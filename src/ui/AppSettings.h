@@ -42,6 +42,7 @@ public:
     bool authorAsked = false;   // 0.94.0: the first compile with a title page asked for the author's name (kept with it)
     int autosaveSeconds = 2;
     bool openLastProject = true;
+    bool reopenFullScreen = true; // 0.106.0 (item 258): start in full screen when the program was closed in full screen
     QString language = QStringLiteral("en"); // 0.70.0: "en" or "de"; takes effect at the next start (ui/Language.h)
     int aiThreads = 0;                       // 0.99.0: the AI's CPU cores for every AI function; 0 = the default (app/aiThreads)
     int aiUnloadMinutes = 10;                // 0.99.0: a model unused this long is unloaded (app/aiUnloadMinutes)
@@ -127,6 +128,9 @@ public:
     QStringList recentIcons;                      // the last five icons chosen, newest first
     QStringList iconBar;                          // the icons of the icon bar (at most 10); empty = standard set
     bool iconBarSet = false;                      // iconBar was chosen by the writer (an empty bar stays empty)
+    // 0.106.0 (item 257): the profile's own standard set (Icon Bar > Save as Standard Set); without one, the program's
+    QStringList iconBarStandard;
+    bool iconBarStandardSet = false;
     // File > Compare and Transfer (0.18): decide by chapter / change by change
     bool compareByChapter = true;
     bool compareStepByStep = false;

@@ -5,6 +5,7 @@ Bir başlığa tıklamak sayfayı açar. Binder'daki bir klasöre tıklarsanız 
 
 **Pencere**
 - [Simge Çubuğu](qb-title:Simge Çubuğu): tek tıkla belge simgeleri
+- [Araç Çubukları](qb-title:Araç Çubukları): satırlarda ya da yanlarda dikey olarak
 - [İşaret Ettiğiniz Yeri Yakınlaştırın](qb-title:İşaret Ettiğiniz Yeri Yakınlaştırın): her bölüm kendi yakınlaştırmasını saklar
 - [Temalar, Renkler ve Yazı Tipleri](qb-title:Temalar, Renkler ve Yazı Tipleri): koyu mod ve daha fazlası
 - [Temalar ve Profiller](qb-title:Temalar ve Profiller): tüm ayarlarınız tek seferde değişir

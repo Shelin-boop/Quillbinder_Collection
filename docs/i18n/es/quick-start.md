@@ -26,7 +26,9 @@
 | Formato de fuente y de párrafo de **este** proyecto | **Proyecto > Ajustes del proyecto > Formato** |
 | Zoom | **Ctrl+rueda del ratón** sobre cualquier parte de la ventana: cada parte conserva su propio zoom. Valores iniciales: **Archivo > Opciones > Edición**. |
 | Barras de herramientas | **Ver > Barras de herramientas > Personalizar las barras de herramientas…** (o clic derecho sobre una barra) |
-| La barra de iconos | **Ver > Barras de herramientas > Barra de iconos**; **Elegir iconos para la barra de iconos…** |
+| Dónde están las barras de herramientas: en filas, en los bordes de la ventana, a los lados del archivador, del editor y del inspector | Arrastra una barra por su asa, o haz clic derecho sobre ella: **Colocar esta barra de herramientas**; **Ver > Barras de herramientas > Restablecer la posición de las barras de herramientas** |
+| La barra de iconos | **Ver > Barras de herramientas > Barra de iconos**; **Elegir iconos para la barra de iconos…** (**Guardar como conjunto estándar** conserva tu conjunto en el perfil) |
+| Pantalla completa, sin la barra de menús | **Ver > Pantalla completa** (**Ctrl+Mayús+F11**; **Esc** sale de la pantalla completa); si vuelve a iniciarse así: **Archivo > Opciones > General > Inicio** |
 | Atajos de teclado | **Archivo > Opciones > Teclado** (buscar, pulsar teclas nuevas, exportar e importar); **Ayuda > Atajos de teclado…** los enumera |
 | Encontrar un comando en los menús | **Ayuda > Buscar comando…** (escribe parte de su nombre; Intro lo ejecuta) |
 | Disposiciones de ventana | **Ver > Disposición** (siete integradas; guarda las tuyas) |

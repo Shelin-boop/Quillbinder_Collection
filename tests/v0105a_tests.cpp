@@ -480,8 +480,8 @@ static void toolbarEdges()
           QStringLiteral("another one to the right edge; the row it left goes"), describe(p));
     p.left[0][0].lead = 300;
     const QStringList text = toText(p);
-    check(text.contains(QStringLiteral("left|b:300")) && normalized(fromText(text), standard).left.first().first().lead == 0,
-          QStringLiteral("written as left|... and right|...; a column keeps no free space"), text.join(QLatin1String(" / ")));
+    check(text.contains(QStringLiteral("left|b:300")) && normalized(fromText(text), standard).left.first().first().lead == 300,
+          QStringLiteral("written as left|... and right|...; a column keeps the toolbar's top (0.106.0, item 254)"), text.join(QLatin1String(" / ")));
     check(normalized(fromText(text), standard) == normalized(p, standard), QStringLiteral("read back, the same places"));
     Places old = fromText({QStringLiteral("top|a:0 b:0"), QStringLiteral("sideways|c:0")});
     check(normalized(old, standard).top.size() == 2 && find(normalized(old, standard), QStringLiteral("c")).edge == Top,

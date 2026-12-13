@@ -24,6 +24,12 @@
      "synopsis": "Sepuluh ikon dokumen, satu klik masing-masing; ikon dari teks dan dari gambar Anda sendiri."
     },
     {
+     "title": "Bilah Alat",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Bilah alat dalam baris, di tepi jendela, dan di sisi panel; kotak yang diputar."
+    },
+    {
      "title": "Zoom di Tempat Anda Mengarah",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

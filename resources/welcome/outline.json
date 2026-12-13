@@ -24,6 +24,12 @@
      "synopsis": "Ten document icons, one click each; icons from text and from your own pictures."
     },
     {
+     "title": "The Toolbars",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Toolbars in rows, at the window's edges and at the sides of the panes; turned boxes."
+    },
+    {
      "title": "Zoom Where You Point",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

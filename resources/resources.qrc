@@ -1874,6 +1874,8 @@
     <file alias="welcome/outline.json">welcome/outline.json</file>
     <file alias="welcome/docs/00-welcome.md">welcome/docs/00-welcome.md</file>
     <file alias="welcome/docs/01-icon-bar.md">welcome/docs/01-icon-bar.md</file>
+    <file alias="welcome/docs/01a-toolbars.md">welcome/docs/01a-toolbars.md</file>
+    <file alias="welcome/pictures/toolbars.jpg">welcome/pictures/toolbars.jpg</file>
     <file alias="welcome/docs/02-zoom.md">welcome/docs/02-zoom.md</file>
     <file alias="welcome/docs/03-mind-maps.md">welcome/docs/03-mind-maps.md</file>
     <file alias="welcome/docs/04-objects.md">welcome/docs/04-objects.md</file>
@@ -1899,6 +1901,8 @@
     <file alias="welcome/i18n/de/outline.json">welcome/i18n/de/outline.json</file>
     <file alias="welcome/i18n/de/docs/00-welcome.md">welcome/i18n/de/docs/00-welcome.md</file>
     <file alias="welcome/i18n/de/docs/01-icon-bar.md">welcome/i18n/de/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/de/docs/01a-toolbars.md">welcome/i18n/de/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/de/pictures/toolbars.jpg">welcome/i18n/de/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/de/docs/02-zoom.md">welcome/i18n/de/docs/02-zoom.md</file>
     <file alias="welcome/i18n/de/docs/03-mind-maps.md">welcome/i18n/de/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/de/docs/04-objects.md">welcome/i18n/de/docs/04-objects.md</file>
@@ -1924,6 +1928,8 @@
     <file alias="welcome/i18n/es/outline.json">welcome/i18n/es/outline.json</file>
     <file alias="welcome/i18n/es/docs/00-welcome.md">welcome/i18n/es/docs/00-welcome.md</file>
     <file alias="welcome/i18n/es/docs/01-icon-bar.md">welcome/i18n/es/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/es/docs/01a-toolbars.md">welcome/i18n/es/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/es/pictures/toolbars.jpg">welcome/i18n/es/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/es/docs/02-zoom.md">welcome/i18n/es/docs/02-zoom.md</file>
     <file alias="welcome/i18n/es/docs/03-mind-maps.md">welcome/i18n/es/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/es/docs/04-objects.md">welcome/i18n/es/docs/04-objects.md</file>
@@ -1949,6 +1955,8 @@
     <file alias="welcome/i18n/fr/outline.json">welcome/i18n/fr/outline.json</file>
     <file alias="welcome/i18n/fr/docs/00-welcome.md">welcome/i18n/fr/docs/00-welcome.md</file>
     <file alias="welcome/i18n/fr/docs/01-icon-bar.md">welcome/i18n/fr/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/fr/docs/01a-toolbars.md">welcome/i18n/fr/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/fr/pictures/toolbars.jpg">welcome/i18n/fr/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/fr/docs/02-zoom.md">welcome/i18n/fr/docs/02-zoom.md</file>
     <file alias="welcome/i18n/fr/docs/03-mind-maps.md">welcome/i18n/fr/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/fr/docs/04-objects.md">welcome/i18n/fr/docs/04-objects.md</file>
@@ -1974,6 +1982,8 @@
     <file alias="welcome/i18n/id/outline.json">welcome/i18n/id/outline.json</file>
     <file alias="welcome/i18n/id/docs/00-welcome.md">welcome/i18n/id/docs/00-welcome.md</file>
     <file alias="welcome/i18n/id/docs/01-icon-bar.md">welcome/i18n/id/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/id/docs/01a-toolbars.md">welcome/i18n/id/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/id/pictures/toolbars.jpg">welcome/i18n/id/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/id/docs/02-zoom.md">welcome/i18n/id/docs/02-zoom.md</file>
     <file alias="welcome/i18n/id/docs/03-mind-maps.md">welcome/i18n/id/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/id/docs/04-objects.md">welcome/i18n/id/docs/04-objects.md</file>
@@ -1999,6 +2009,8 @@
     <file alias="welcome/i18n/it/outline.json">welcome/i18n/it/outline.json</file>
     <file alias="welcome/i18n/it/docs/00-welcome.md">welcome/i18n/it/docs/00-welcome.md</file>
     <file alias="welcome/i18n/it/docs/01-icon-bar.md">welcome/i18n/it/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/it/docs/01a-toolbars.md">welcome/i18n/it/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/it/pictures/toolbars.jpg">welcome/i18n/it/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/it/docs/02-zoom.md">welcome/i18n/it/docs/02-zoom.md</file>
     <file alias="welcome/i18n/it/docs/03-mind-maps.md">welcome/i18n/it/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/it/docs/04-objects.md">welcome/i18n/it/docs/04-objects.md</file>
@@ -2024,6 +2036,8 @@
     <file alias="welcome/i18n/nl/outline.json">welcome/i18n/nl/outline.json</file>
     <file alias="welcome/i18n/nl/docs/00-welcome.md">welcome/i18n/nl/docs/00-welcome.md</file>
     <file alias="welcome/i18n/nl/docs/01-icon-bar.md">welcome/i18n/nl/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/nl/docs/01a-toolbars.md">welcome/i18n/nl/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/nl/pictures/toolbars.jpg">welcome/i18n/nl/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/nl/docs/02-zoom.md">welcome/i18n/nl/docs/02-zoom.md</file>
     <file alias="welcome/i18n/nl/docs/03-mind-maps.md">welcome/i18n/nl/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/nl/docs/04-objects.md">welcome/i18n/nl/docs/04-objects.md</file>
@@ -2049,6 +2063,8 @@
     <file alias="welcome/i18n/pl/outline.json">welcome/i18n/pl/outline.json</file>
     <file alias="welcome/i18n/pl/docs/00-welcome.md">welcome/i18n/pl/docs/00-welcome.md</file>
     <file alias="welcome/i18n/pl/docs/01-icon-bar.md">welcome/i18n/pl/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/pl/docs/01a-toolbars.md">welcome/i18n/pl/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/pl/pictures/toolbars.jpg">welcome/i18n/pl/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/pl/docs/02-zoom.md">welcome/i18n/pl/docs/02-zoom.md</file>
     <file alias="welcome/i18n/pl/docs/03-mind-maps.md">welcome/i18n/pl/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/pl/docs/04-objects.md">welcome/i18n/pl/docs/04-objects.md</file>
@@ -2074,6 +2090,8 @@
     <file alias="welcome/i18n/pt/outline.json">welcome/i18n/pt/outline.json</file>
     <file alias="welcome/i18n/pt/docs/00-welcome.md">welcome/i18n/pt/docs/00-welcome.md</file>
     <file alias="welcome/i18n/pt/docs/01-icon-bar.md">welcome/i18n/pt/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/pt/docs/01a-toolbars.md">welcome/i18n/pt/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/pt/pictures/toolbars.jpg">welcome/i18n/pt/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/pt/docs/02-zoom.md">welcome/i18n/pt/docs/02-zoom.md</file>
     <file alias="welcome/i18n/pt/docs/03-mind-maps.md">welcome/i18n/pt/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/pt/docs/04-objects.md">welcome/i18n/pt/docs/04-objects.md</file>
@@ -2099,6 +2117,8 @@
     <file alias="welcome/i18n/ru/outline.json">welcome/i18n/ru/outline.json</file>
     <file alias="welcome/i18n/ru/docs/00-welcome.md">welcome/i18n/ru/docs/00-welcome.md</file>
     <file alias="welcome/i18n/ru/docs/01-icon-bar.md">welcome/i18n/ru/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/ru/docs/01a-toolbars.md">welcome/i18n/ru/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/ru/pictures/toolbars.jpg">welcome/i18n/ru/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/ru/docs/02-zoom.md">welcome/i18n/ru/docs/02-zoom.md</file>
     <file alias="welcome/i18n/ru/docs/03-mind-maps.md">welcome/i18n/ru/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/ru/docs/04-objects.md">welcome/i18n/ru/docs/04-objects.md</file>
@@ -2124,6 +2144,8 @@
     <file alias="welcome/i18n/tr/outline.json">welcome/i18n/tr/outline.json</file>
     <file alias="welcome/i18n/tr/docs/00-welcome.md">welcome/i18n/tr/docs/00-welcome.md</file>
     <file alias="welcome/i18n/tr/docs/01-icon-bar.md">welcome/i18n/tr/docs/01-icon-bar.md</file>
+    <file alias="welcome/i18n/tr/docs/01a-toolbars.md">welcome/i18n/tr/docs/01a-toolbars.md</file>
+    <file alias="welcome/i18n/tr/pictures/toolbars.jpg">welcome/i18n/tr/pictures/toolbars.jpg</file>
     <file alias="welcome/i18n/tr/docs/02-zoom.md">welcome/i18n/tr/docs/02-zoom.md</file>
     <file alias="welcome/i18n/tr/docs/03-mind-maps.md">welcome/i18n/tr/docs/03-mind-maps.md</file>
     <file alias="welcome/i18n/tr/docs/04-objects.md">welcome/i18n/tr/docs/04-objects.md</file>

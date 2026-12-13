@@ -2,6 +2,48 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.106.0: toolbars at the panes' sides, kept tops, turned boxes; the icon bar's standard set; full screen (items 254 to 258)
+
+- **254**: `barplaces::Edge` has ten places: `Top`, `Bottom`, `Left`, `Right` and the panes' sides `BinderLeft` ... `InspectorRight`
+  (`isPaneEdge`, `paneOf`, `isRightSide`, `paneEdge`, `edgeName`; text lines `binderLeft|...` and so on, which 0.105.0 leaves out). In
+  every column (an upright place) `Slot::lead` is the toolbar's **top** from the column's top (it was 0 there before); `tidy` sorts a
+  column by it, `moved` with `Target::top` puts a toolbar at its top (`top < 0`: just after the column's last), and `columnTops` says
+  where they show (pushed down when they would cover each other, moved up from the last one when the column is too short).
+- Every upright place is a `SideBar` (`ui/SideBar.*`): the window's two edges sit in the central widget `windowMiddle` beside
+  `mainSplit`; each pane is in a `PaneFrame` (`binderFrame`, `editorFrame`, `inspectorFrame`) with its two side bars, and the
+  frames stand in the splitters (`MainWindow::paneFrame`; `paneWidget` is still the pane). A frame shows while its pane is in it and
+  not hidden, so a pane switched off hides its side bars' toolbars without switching them off; the small interface takes the binder
+  and the inspector into its panels and `arrangePanes` gives them back (`PaneFrame::takePane`). A side bar without a shown toolbar
+  hides itself. `BarDock::setSideBars` gets them by edge; without side bars (a bare QMainWindow in the checks) the window's edges are
+  Qt's areas as in 0.105.0. The drag: a column of a side bar takes the toolbar at the mouse's height (the grip under the mouse, a
+  line marks its top); `kEdgeStrip` (10 px) just inside the window's middle part makes a column at the window's edge, the next
+  `kZone` (28 px) inside each pane that shows a column at that pane's side; the note names the place.
+- A toolbar in a side bar is not a child of the QMainWindow, and Qt gives it no grip: `GripBar` puts a strip of its own at its start
+  (`barOwnGrip`, `ownGrip()`) on a `ParentChange`. `GripBar` also keeps a stand-in after each box marked with `turned::markList`,
+  `markLabel` or `markField` (`ui/TurnedBox.*`) and swaps them on `orientationChanged`: Status, Style, Font, line spacing and the
+  Profiles button as a `TurnedButton` with the value written top to bottom (a click opens the combo's items, the button's menu or the
+  window's `fillStyleList`; a choice sets the combo and emits `activated` and `textActivated`), the Profiles label as turned text, the
+  quick search and the size as icons that open a popup field (`quickSearchPopupField`: the completer's widget while it is open;
+  `sizeSpinPopupField`).
+- **257**: `appearance/iconBarStandard` (`AppSettings::iconBarStandard`, `iconBarStandardSet`), written by the Icon Bar window's **Save
+  as Standard Set** (`iconBarSaveStandard`, at once); `ownStandardIconBar()` is the profile's set or the program's; the bar shows it
+  while `appearance/iconBar` is not set; `resetToDefaults` keeps it. **256**: `profiles::builtInText()` has both keys.
+- **258**: `MainWindow::followFullScreen` (on every `WindowStateChange`) hides the menu bar in full screen and shows
+  `fullScreenMenuButton` (bottom left, above the bottom line; its menu `fullScreenMenu` holds the menu bar's menus and
+  `leaveFullScreen`), and writes `window/fullScreen` and `window/maximizedBeforeFullScreen`; the start goes into full screen again
+  when `app/reopenFullScreen` (File > Options > General > Startup) is on. `keyPressEvent`: Escape that nothing took (not in a line
+  edit or spin box) leaves full screen. With the small interface the two keep the menu bar's state for each other
+  (`m_menuBarBeforeFullScreen`, `m_smallMenuBarShown`). Every command with a shortcut is an action of the window, so the shortcuts
+  work with the menu bar hidden (`v0106a` checks it).
+- **255**: an outline's text may name `![...](outline:pictures/x.jpg){width=600}`; `outline::build` stores the picture in the project
+  (`DocumentStore::importImage`); a missing picture is a warning and leaves the page without it. Checks: `v0106a`, system test U-32 to
+  U-35.
+- **Pitfalls found in the run**: Qt enables or disables the widget of a `QWidgetAction` that is shown or hidden; `GripBar::turn` puts
+  back the state the program set, so a turned button (which follows its box's enabled state) is grayed only when its box would
+  be. `profiles::computerId()` reads the id without pausing the project's settings layer: a `LayerPause` and its end read every
+  setting anew (`BarDock::save()` asked for the id after every toolbar move, which re-highlighted every text and marked the
+  project unsaved). The Status box also follows `EditorPane::currentItemChanged` (a link or the history).
+
 ## 0.105.0: toolbars at the side edges; handwriting learns the hand; the note paper (items 249, 251, 248)
 
 - **249**: `barplaces::Places` has four edges (`top`, `bottom`, `left`, `right`); a column is a row of the left or right edge and keeps

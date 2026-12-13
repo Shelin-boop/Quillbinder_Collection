@@ -1,4 +1,6 @@
 #include "ui/IconDialogs.h"
+
+#include "ui/AppSettings.h"
 #include "core/crypto/Vault.h"
 #include "ui/Ask.h"
 #include <QPixmap>
@@ -59,6 +61,12 @@ QStringList standardIconBar()
             QStringLiteral("qb-unchecked"),  QStringLiteral("qb-question"),    QStringLiteral("qb-flag-red"),
             QStringLiteral("qb-notepad-yellow"), QStringLiteral("qb-character-sheet"), QStringLiteral("qb-location-sheet"),
             QStringLiteral("qb-warning")};
+}
+
+QStringList ownStandardIconBar()
+{
+    const AppSettings &s = AppSettings::instance();
+    return s.iconBarStandardSet ? s.iconBarStandard : standardIconBar();
 }
 
 // ------------------------------------------------------------------ icon from text
@@ -311,8 +319,14 @@ IconBarDialog::IconBarDialog(Project *project, const QStringList &current, QWidg
     auto *up = new QPushButton(tr("Up"), this);
     auto *down = new QPushButton(tr("Down"), this);
     auto *standard = new QPushButton(tr("Standard Set"), this);
+    standard->setObjectName(QStringLiteral("iconBarStandard"));
+    standard->setToolTip(tr("The icons of this profile's standard set (the program's own until one is saved)"));
+    // 0.106.0 (item 257): the chosen icons as the profile's standard set
+    auto *saveStandard = new QPushButton(tr("Save as Standard Set"), this);
+    saveStandard->setObjectName(QStringLiteral("iconBarSaveStandard"));
+    saveStandard->setToolTip(tr("The icons on the right become this profile's standard set: Standard Set gives them back"));
     mid->addStretch(1);
-    for (QPushButton *b : {add, remove, up, down, standard})
+    for (QPushButton *b : {add, remove, up, down, standard, saveStandard})
         mid->addWidget(b);
     mid->addStretch(1);
     auto *left = new QVBoxLayout;
@@ -322,6 +336,11 @@ IconBarDialog::IconBarDialog(Project *project, const QStringList &current, QWidg
     m_count = new QLabel(this);
     right->addWidget(m_count);
     right->addWidget(m_chosen);
+    m_savedNote = new QLabel(this);
+    m_savedNote->setObjectName(QStringLiteral("iconBarSavedNote"));
+    m_savedNote->setWordWrap(true);
+    m_savedNote->hide();
+    right->addWidget(m_savedNote);
     row->addLayout(left, 1);
     row->addLayout(mid);
     row->addLayout(right, 1);
@@ -361,9 +380,11 @@ IconBarDialog::IconBarDialog(Project *project, const QStringList &current, QWidg
     });
     connect(standard, &QPushButton::clicked, this, [this] {
         m_chosen->clear();
-        for (const QString &id : standardIconBar())
+        for (const QString &id : ownStandardIconBar())
             addIcon(id);
+        updateCount();
     });
+    connect(saveStandard, &QPushButton::clicked, this, &IconBarDialog::saveAsStandard);
     m_all->setSelectionMode(QAbstractItemView::ExtendedSelection);
     updateCount();
 }
@@ -387,6 +408,16 @@ QStringList IconBarDialog::icons() const
     for (int i = 0; i < m_chosen->count(); ++i)
         l << m_chosen->item(i)->data(Qt::UserRole).toString();
     return l;
+}
+
+void IconBarDialog::saveAsStandard()
+{
+    AppSettings &s = AppSettings::instance();
+    s.iconBarStandard = icons();
+    s.iconBarStandardSet = true;
+    s.save();
+    m_savedNote->setText(tr("Saved as the standard set of this profile (%1 icons).").arg(s.iconBarStandard.size()));
+    m_savedNote->show();
 }
 
 void IconBarDialog::updateCount() { m_count->setText(tr("In the icon bar (%1 of %2):").arg(m_chosen->count()).arg(kMax)); }

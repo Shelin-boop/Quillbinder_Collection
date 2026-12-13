@@ -2,11 +2,15 @@
 
 #include <QtGlobal>
 
+#include <algorithm>
+
 namespace qb {
 namespace barplaces {
 
 QList<Row> &rowsAt(Places &p, int edge)
 {
+    if (isPaneEdge(edge))
+        return p.pane[edge - BinderLeft];
     switch (edge) {
     case Bottom:
         return p.bottom;
@@ -21,7 +25,10 @@ QList<Row> &rowsAt(Places &p, int edge)
 
 const QList<Row> &rowsAt(const Places &p, int edge) { return rowsAt(const_cast<Places &>(p), edge); }
 
-static const char *const kEdgeNames[kEdges] = {"top", "bottom", "left", "right"};
+static const char *const kEdgeNames[kEdges] = {"top",         "bottom",    "left",          "right",         "binderLeft",
+                                               "binderRight", "editorLeft", "editorRight", "inspectorLeft", "inspectorRight"};
+
+QString edgeName(int edge) { return edge >= 0 && edge < kEdges ? QLatin1String(kEdgeNames[edge]) : QString(); }
 
 Places fromRows(const QList<QStringList> &topRows, const QList<QStringList> &bottomRows)
 {
@@ -110,6 +117,9 @@ QString describe(const Places &p)
         s += QLatin1String("; left: ") + rows(p.left);
     if (!p.right.isEmpty())
         s += QLatin1String("; right: ") + rows(p.right);
+    for (int e = BinderLeft; e < kEdges; ++e)
+        if (!rowsAt(p, e).isEmpty())
+            s += QLatin1String("; ") + edgeName(e) + QLatin1String(": ") + rows(rowsAt(p, e));
     return s;
 }
 
@@ -127,7 +137,7 @@ Where find(const Places &p, const QString &name)
 
 namespace {
 
-// no empty rows, no free space in front of a row's first toolbar, none in a column (0.105.0)
+// no empty rows, no free space in front of a row's first toolbar; a column (0.106.0, item 254) in the order of its tops
 void tidy(Places *p)
 {
     for (int edge = 0; edge < kEdges; ++edge) {
@@ -138,8 +148,11 @@ void tidy(Places *p)
         }
         for (Row &row : *rows) {
             for (Slot &s : row)
-                s.lead = isUpright(edge) ? 0 : qBound(0, s.lead, kMaxLead);
-            row[0].lead = 0;
+                s.lead = qBound(0, s.lead, kMaxLead);
+            if (isUpright(edge))
+                std::stable_sort(row.begin(), row.end(), [](const Slot &a, const Slot &b) { return a.lead < b.lead; });
+            else
+                row[0].lead = 0;
         }
     }
 }
@@ -180,17 +193,20 @@ Places normalized(const Places &p, const Places &standard)
                 seen.insert(name);
                 bool placed = false;
                 // the nearest standard neighbor that has a place: the ones before it first, then the ones after it
+                // (in a column it takes its neighbor's top, so that it keeps its order beside it)
                 for (int k = i - 1; k >= 0 && !placed; --k) {
                     const Where w = find(out, row[k].name);
                     if (w.found) {
-                        rowsAt(out, w.edge)[w.row].insert(w.index + 1, Slot{name, 0});
+                        Row &to = rowsAt(out, w.edge)[w.row];
+                        to.insert(w.index + 1, Slot{name, isUpright(w.edge) ? to[w.index].lead : 0});
                         placed = true;
                     }
                 }
                 for (int k = i + 1; k < row.size() && !placed; ++k) {
                     const Where w = find(out, row[k].name);
                     if (w.found) {
-                        rowsAt(out, w.edge)[w.row].insert(w.index, Slot{name, 0});
+                        Row &to = rowsAt(out, w.edge)[w.row];
+                        to.insert(w.index, Slot{name, isUpright(w.edge) ? to[w.index].lead : 0});
                         placed = true;
                     }
                 }
@@ -213,14 +229,38 @@ Places moved(const Places &p, const QString &name, const Target &to, const QSet<
     Row &old = rowsAt(out, from.edge)[from.row];
     const int freed = old[from.index].lead;
     old[from.index].name.clear();
-    // free space that was in front of it stays: the next toolbar of the row that shows takes it over
-    for (int i = from.index + 1; i < old.size(); ++i)
-        if (!hidden.contains(old[i].name)) {
-            old[i].lead += freed;
-            break;
+    // free space that was in front of it stays: the next toolbar of the row that shows takes it over (a column keeps the
+    // others' tops as they are: 0.106.0)
+    if (!isUpright(from.edge))
+        for (int i = from.index + 1; i < old.size(); ++i)
+            if (!hidden.contains(old[i].name)) {
+                old[i].lead += freed;
+                break;
+            }
+    const int edge = to.edgeOf();
+    QList<Row> &rows = rowsAt(out, edge);
+    if (isUpright(edge)) {
+        // 0.106.0 (item 254): in a column at its top; without one, just after the column's last toolbar
+        if (to.newRow || rows.isEmpty()) {
+            rows.insert(to.newRow ? qBound(0, to.row, int(rows.size())) : 0, Row{Slot{name, qMax(0, to.top)}});
+        } else {
+            Row &row = rows[qBound(0, to.row, int(rows.size()) - 1)];
+            int top = to.top;
+            if (top < 0) {
+                top = 0;
+                for (const Slot &s : row)
+                    if (!s.name.isEmpty())
+                        top = qMax(top, s.lead + 1);
+            }
+            int at = row.size();
+            for (int i = 0; i < row.size(); ++i)
+                if (!row[i].name.isEmpty() && row[i].lead >= top) {
+                    at = i;
+                    break;
+                }
+            row.insert(at, Slot{name, top});
         }
-    QList<Row> &rows = rowsAt(out, to.edgeOf());
-    if (to.newRow) {
+    } else if (to.newRow) {
         rows.insert(qBound(0, to.row, int(rows.size())), Row{Slot{name, 0}});
     } else if (rows.isEmpty()) {
         rows << Row{Slot{name, 0}};
@@ -302,6 +342,30 @@ QList<int> shifted(const QList<Shown> &row, int rowWidth, int index, int left, i
         end += lead + row[i].width;
     }
     return leads;
+}
+
+QList<int> columnTops(const QList<Shown> &column, int columnHeight)
+{
+    QList<int> tops;
+    int end = 0;
+    for (const Shown &s : column) {
+        const int top = qMax(qBound(0, s.lead, kMaxLead), end);
+        tops << top;
+        end = top + qMax(0, s.width);
+    }
+    int limit = columnHeight;
+    for (int i = int(column.size()) - 1; i >= 0; --i) {
+        tops[i] = qMin(tops[i], limit - qMax(0, column[i].width));
+        limit = tops[i];
+    }
+    if (!tops.isEmpty() && tops.first() < 0) { // too short for all of them: from the top, one after the other
+        int at = 0;
+        for (int i = 0; i < tops.size(); ++i) {
+            tops[i] = at;
+            at += qMax(0, column[i].width);
+        }
+    }
+    return tops;
 }
 
 } // namespace barplaces

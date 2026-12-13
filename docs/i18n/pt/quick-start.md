@@ -26,7 +26,9 @@ O {{APP}} é um programa de escrita para textos longos. Se você já trabalhou c
 | Fonte e formatação de parágrafo **deste** projeto | **Projeto > Configurações do projeto > Formatação** |
 | Zoom | **Ctrl+roda do mouse** sobre qualquer parte da janela: cada parte guarda o seu próprio zoom. Valores iniciais: **Arquivo > Opções > Edição**. |
 | Barras de ferramentas | **Visualizar > Barras de ferramentas > Personalizar barras de ferramentas…** (ou clique com o botão direito em uma barra) |
-| A barra de ícones | **Visualizar > Barras de ferramentas > Barra de ícones**; **Escolher ícones para a barra de ícones…** |
+| Onde ficam as barras de ferramentas: em fileiras, nas bordas da janela, nos lados do Fichário, do editor e do inspetor | Arraste uma barra pela alça, ou clique com o botão direito nela: **Posicionar esta barra de ferramentas**; **Visualizar > Barras de ferramentas > Redefinir posições das barras** |
+| A barra de ícones | **Visualizar > Barras de ferramentas > Barra de ícones**; **Escolher ícones para a barra de ícones…** (**Salvar como conjunto padrão** guarda o seu conjunto no perfil) |
+| Tela cheia, sem a barra de menus | **Visualizar > Tela cheia** (**Ctrl+Shift+F11**; **Esc** sai da tela cheia); se ela começa assim de novo: **Arquivo > Opções > Geral > Inicialização** |
 | Atalhos de teclado | **Arquivo > Opções > Teclado** (busca, pressionar novas teclas, exportar e importar); **Ajuda > Atalhos de teclado…** os lista |
 | Encontrar um comando nos menus | **Ajuda > Localizar comando…** (digite parte do nome; Enter o executa) |
 | Layouts de janela | **Visualizar > Layout** (sete internos; salve os seus) |

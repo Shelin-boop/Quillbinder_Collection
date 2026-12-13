@@ -1,8 +1,12 @@
 #include "ui/GripBar.h"
 
+#include "ui/TurnedBox.h"
+
+#include <QToolButton>
 #include <QActionEvent>
 #include <QApplication>
 #include <QHoverEvent>
+#include <QMainWindow>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QStyle>
@@ -20,11 +24,28 @@ GripBar::GripBar(const QString &title, QWidget *parent) : QToolBar(title, parent
     m_gapWidget->setAttribute(Qt::WA_TransparentForMouseEvents);
     m_gapAction = new QWidgetAction(this);
     m_gapAction->setDefaultWidget(m_gapWidget);
+    // 0.106.0 (item 254): the grip of the bar's own, for a bar outside the QMainWindow (a side bar)
+    m_gripWidget = new QWidget;
+    m_gripWidget->setObjectName(QStringLiteral("barOwnGrip"));
+    m_gripWidget->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_gripAction = new QWidgetAction(this);
+    m_gripAction->setDefaultWidget(m_gripWidget);
     setAttribute(Qt::WA_Hover); // the pointer over the grip shows that the bar can be moved
+    connect(this, &QToolBar::orientationChanged, this, [this](Qt::Orientation o) {
+        turn(o);
+        if (m_ownGrip)
+            updateOwnGrip(); // (the strip lies across the bar's start)
+    });
 }
 
 QRect GripBar::gripRect() const
 {
+    if (m_ownGrip) {
+        if (!isMovable() || !m_gripWidget->isVisible())
+            return QRect();
+        const QRect g = m_gripWidget->geometry();
+        return orientation() == Qt::Vertical ? QRect(0, g.top(), width(), g.height()) : QRect(g.left(), 0, g.width(), height());
+    }
     if (!isMovable())
         return QRect();
     QStyleOptionToolBar opt;
@@ -78,9 +99,145 @@ void GripBar::keepGapLast()
     m_fixing = false;
 }
 
+// 0.106.0 (item 254): outside the QMainWindow the bar shows its own grip, a strip at its start
+void GripBar::updateOwnGrip()
+{
+    const bool own = parentWidget() && !qobject_cast<QMainWindow *>(parentWidget()) && isMovable();
+    const int extent = qMax(12, style()->pixelMetric(QStyle::PM_ToolBarHandleExtent, nullptr, this));
+    if (orientation() == Qt::Vertical) {
+        m_gripWidget->setMinimumSize(0, 0);
+        m_gripWidget->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        m_gripWidget->setFixedHeight(extent);
+        m_gripWidget->setMinimumWidth(16);
+    } else {
+        m_gripWidget->setMinimumSize(0, 0);
+        m_gripWidget->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        m_gripWidget->setFixedWidth(extent);
+        m_gripWidget->setMinimumHeight(16);
+    }
+    if (own == m_ownGrip)
+        return;
+    m_ownGrip = own;
+    keepGripFirst();
+    update();
+}
+
+void GripBar::keepGripFirst()
+{
+    const QList<QAction *> all = actions();
+    const bool there = all.contains(m_gripAction);
+    if (!m_ownGrip) {
+        if (there) {
+            m_fixing = true;
+            removeAction(m_gripAction);
+            m_fixing = false;
+        }
+        return;
+    }
+    if (there && all.first() == m_gripAction)
+        return;
+    m_fixing = true;
+    if (there)
+        removeAction(m_gripAction);
+    const QList<QAction *> rest = actions();
+    insertAction(rest.isEmpty() ? nullptr : rest.first(), m_gripAction);
+    m_fixing = false;
+}
+
+QList<QWidget *> GripBar::standIns() const
+{
+    QList<QWidget *> out;
+    for (QWidgetAction *si : m_standIns)
+        if (QWidget *w = widgetForAction(si))
+            out << w;
+    return out;
+}
+
+void GripBar::refreshStandIns()
+{
+    for (QWidget *w : standIns())
+        if (auto *tb = qobject_cast<TurnedButton *>(w))
+            tb->refresh();
+}
+
+// a stand-in after each marked wide box (and none for a box that left the bar)
+void GripBar::ensureStandIns()
+{
+    m_fixing = true;
+    for (auto it = m_standIns.begin(); it != m_standIns.end();) {
+        if (!actions().contains(it.key())) {
+            removeAction(it.value());
+            it.value()->deleteLater();
+            it = m_standIns.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    const QList<QAction *> all = actions();
+    for (int i = 0; i < all.size(); ++i) {
+        auto *wa = qobject_cast<QWidgetAction *>(all[i]);
+        if (!wa || m_standIns.contains(wa) || wa == m_gapAction || wa == m_gripAction)
+            continue;
+        QWidget *box = wa->defaultWidget();
+        if (turned::kindOf(box) == turned::Kind::None)
+            continue;
+        auto *si = new QWidgetAction(this);
+        si->setObjectName(QStringLiteral("standIn"));
+        QWidget *standIn = turned::makeStandIn(box);
+        if (auto *tb = qobject_cast<QToolButton *>(standIn)) { // the toolbar size, also when it is made after the size was set
+            tb->setIconSize(iconSize());
+            connect(this, &QToolBar::iconSizeChanged, tb, &QToolButton::setIconSize);
+        }
+        si->setDefaultWidget(standIn);
+        const QList<QAction *> now = actions();
+        const int at = int(now.indexOf(wa));
+        insertAction(at + 1 < now.size() ? now[at + 1] : nullptr, si);
+        m_standIns.insert(wa, si);
+    }
+    m_fixing = false;
+    turn(orientation());
+}
+
+void GripBar::turn(Qt::Orientation o)
+{
+    const bool upright = o == Qt::Vertical;
+    for (auto it = m_standIns.begin(); it != m_standIns.end(); ++it) {
+        // (a QWidgetAction shown or hidden enables or disables its widget: the box keeps what the program set, so that
+        // its turned button is grayed only when the box would be)
+        auto *wide = qobject_cast<QWidgetAction *>(it.key());
+        QWidget *box = wide ? wide->defaultWidget() : nullptr;
+        const bool enabled = box && !box->testAttribute(Qt::WA_ForceDisabled);
+        it.key()->setVisible(!upright);
+        it.value()->setVisible(upright);
+        if (box)
+            box->setEnabled(enabled);
+    }
+    if (upright)
+        refreshStandIns();
+}
+
+void GripBar::queueFix()
+{
+    if (m_fixQueued)
+        return;
+    m_fixQueued = true;
+    QTimer::singleShot(0, this, [this] {
+        m_fixQueued = false;
+        ensureStandIns();
+        keepGripFirst();
+        keepGapLast();
+    });
+}
+
 void GripBar::actionEvent(QActionEvent *e)
 {
     QToolBar::actionEvent(e);
+    if (!m_fixing && e->action() != m_gapAction && e->action() != m_gripAction
+        && (e->type() == QEvent::ActionAdded || e->type() == QEvent::ActionRemoved)) {
+        // (0.106.0: a wide box added or taken away, or a button before the grip: the stand-ins and the grip follow)
+        if (!m_standIns.isEmpty() || m_ownGrip || qobject_cast<QWidgetAction *>(e->action()))
+            queueFix();
+    }
     if (!m_fixing && e->action() != m_gapAction && (e->type() == QEvent::ActionAdded || e->type() == QEvent::ActionRemoved))
         emit contentsChanged();
     // a button added or the bar filled anew: the gap goes behind the last button again
@@ -94,6 +251,9 @@ void GripBar::actionEvent(QActionEvent *e)
 bool GripBar::event(QEvent *e)
 {
     switch (e->type()) {
+    case QEvent::ParentChange: // (0.106.0: into a side bar or back into the window: the grip of its own or Qt's)
+        updateOwnGrip();
+        break;
     // The grip is this class's own: Qt's toolbar never sees a press on it, so its own drag (see GripBar.h) cannot begin.
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick: {

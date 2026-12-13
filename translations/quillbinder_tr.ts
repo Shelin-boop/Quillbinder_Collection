@@ -6973,8 +6973,44 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>pencerenin sol kenarına</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>pencerenin sağ kenarına</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>binder&apos;ın sol tarafına</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>binder&apos;ın sağ tarafına</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>düzenleyicinin sol tarafına</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>düzenleyicinin sağ tarafına</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>denetçinin sol tarafına</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>denetçinin sağ tarafına</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Araç çubuğunu işaretli yere koymak için fare düğmesini bırakın. Esc onu olduğu yerde bırakır.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Araç çubuğunu %1, işaretli yere koymak için fare düğmesini bırakın. Esc onu olduğu yerde bırakır.</translation>
     </message>
 </context>
 <context>
@@ -10348,12 +10384,28 @@ Program yine de başlar. Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti 
         <translation>Standart Takım</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Bu profilin standart takımının simgeleri (biri kaydedilene kadar programın kendi takımı)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Standart Takım Olarak Kaydet</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Sağdaki simgeler bu profilin standart takımı olur: Standart Takım onları geri verir</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Tüm simgeler:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>Simge çubuğu en çok %1 simge taşır.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Bu profilin standart takımı olarak kaydedildi (%1 simge).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12629,6 +12681,18 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
         <translation>Tam &amp;Ekran</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menüler</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Pencere tam ekrandayken tüm menüler; Escape tam ekrandan çıkarır</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Tam &amp;Ekrandan Çık</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Serbest Biçim</translation>
     </message>
@@ -14181,6 +14245,30 @@ Bunu sonradan Yardım &gt; Uygulama Menüsüne Ekle ile yapabilirsiniz.</transla
     <message>
         <source>At the Bottom</source>
         <translation>Altta</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>Binder&apos;ın Sol Tarafına</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>Binder&apos;ın Sağ Tarafına</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>Düzenleyicinin Sol Tarafına</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>Düzenleyicinin Sağ Tarafına</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>Denetçinin Sol Tarafına</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>Denetçinin Sağ Tarafına</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18496,6 +18584,10 @@ Devam edilsin mi?</translation>
     <message>
         <source>Pronunciation</source>
         <translation>Telaffuz</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Program tam ekranda kapatıldıysa tam ekranda başlat</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

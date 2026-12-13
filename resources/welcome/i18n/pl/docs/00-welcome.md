@@ -5,6 +5,7 @@ Kliknięcie tytułu otwiera dokument. Kliknięcie folderu w segregatorze pokazuj
 
 **Okno programu**
 - [Pasek ikon](qb-title:Pasek ikon): ikony dokumentów jednym kliknięciem
+- [Paski narzędzi](qb-title:Paski narzędzi): w rzędach lub pionowo po bokach
 - [Powiększaj tam, gdzie wskazujesz](qb-title:Powiększaj tam, gdzie wskazujesz): każda część ma własne powiększenie
 - [Motywy, kolory i czcionki](qb-title:Motywy, kolory i czcionki): tryb ciemny i nie tylko
 - [Motywy i profile](qb-title:Motywy i profile): wszystkie ustawienia naraz

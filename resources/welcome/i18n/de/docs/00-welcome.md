@@ -5,6 +5,7 @@ Ein Klick auf einen Titel öffnet die Seite. Ein Klick auf einen Ordner im Binde
 
 **Das Fenster**
 - [Die Icon-Leiste](qb-title:Die Icon-Leiste): Dokumentsymbole mit einem Klick
+- [Die Symbolleisten](qb-title:Die Symbolleisten): in Reihen oder aufrecht an den Seiten
 - [Zoomen, wo Sie hinzeigen](qb-title:Zoomen, wo Sie hinzeigen): jeder Bereich behält seinen eigenen Zoom
 - [Designs, Farben und Schriften](qb-title:Designs, Farben und Schriften): Dunkelmodus und mehr
 - [Design und Profile](qb-title:Design und Profile): alle Einstellungen, auf einmal umgeschaltet

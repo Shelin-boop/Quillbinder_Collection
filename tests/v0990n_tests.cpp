@@ -591,6 +591,8 @@ int main(int argc, char **argv)
         BinderPanel *binder = nullptr;
         for (BinderPanel *b : w.findChildren<BinderPanel *>()) {
             QWidget *par = b->parentWidget();
+            if (par && par->inherits("qb::PaneFrame")) // (0.106.0, item 254)
+                par = par->parentWidget();
             if (par == static_cast<QWidget *>(w.paneSplitter()) || par == static_cast<QWidget *>(w.sideSplitter()))
                 binder = b;
         }

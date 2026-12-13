@@ -507,6 +507,7 @@ void EditorPane::buildFooter()
     m_statusPlaces[0] = {tl, int(tl->count())};
     tl->addWidget(m_status, 1);
     m_countButton = new QToolButton(tf);
+    m_countButton->setObjectName(QStringLiteral("countButton")); // (0.106.0: the checks find it)
     m_countButton->setAutoRaise(true);
     m_countButton->setToolTip(tr("Click for details"));
     tl->addWidget(m_countButton);
@@ -1551,9 +1552,10 @@ void EditorPane::updateCounts()
         return;
     }
     int words = 0, cs = 0;
+    const DocumentStore *docs = m_project ? m_project->docs() : nullptr;
     for (BinderItem *it : m_text->items()) {
-        words += it->wordCount;
-        cs += it->charCount;
+        words += docs ? docs->wordsShown(it) : it->wordCount; // (0.106.0, item 253: a document written live: its live text)
+        cs += docs ? docs->charsShown(it) : it->charCount;
     }
     m_countButton->setText(chars ? tr("Characters: %1").arg(loc.toString(cs)) : tr("Words: %1").arg(loc.toString(words)));
     updatePageLabel();
@@ -1570,7 +1572,8 @@ void EditorPane::updateFooter()
     updateCounts();
     BinderItem *it = m_mode == ViewMode::Single ? (m_items.isEmpty() ? nullptr : m_items.first()) : m_text->activeItem();
     if (it && it->target != 0) {
-        const int cur = it->targetChars ? it->charCount : it->wordCount;
+        const DocumentStore *docs = m_project ? m_project->docs() : nullptr;
+        const int cur = it->targetChars ? (docs ? docs->charsShown(it) : it->charCount) : (docs ? docs->wordsShown(it) : it->wordCount);
         if (it->target < 0) { // a cutting target: the bar fills as the count falls to the number
             m_targetBar->setRange(0, 1000);
             m_targetBar->setValue(int(targetmath::fill(cur, it->target) * 1000));

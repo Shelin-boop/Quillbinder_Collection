@@ -73,15 +73,21 @@ public:
     QListWidget *chosenList() const { return m_chosen; }
     bool addIcon(const QString &id);   // false when the bar is full (10)
     static constexpr int kMax = 10;
+    // 0.106.0 (item 257): the chosen icons become the profile's own standard set (at once; Cancel does not take it back)
+    void saveAsStandard();
 
 private:
     void updateCount();
     Project *m_project;
     QListWidget *m_all, *m_chosen;
     QLabel *m_count;
+    QLabel *m_savedNote = nullptr;
 };
 
-// The standard icons of the icon bar.
+// The program's standard icons of the icon bar.
 QStringList standardIconBar();
+// 0.106.0 (item 257): the standard set of the profile in use: the one saved with Save as Standard Set, else the program's
+// (what the Standard Set button gives, and what the bar shows while no icons were chosen for it)
+QStringList ownStandardIconBar();
 
 } // namespace qb

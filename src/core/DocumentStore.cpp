@@ -60,6 +60,8 @@ DocumentStore::DocumentStore(Project *project) : QObject(project), m_project(pro
         for (const QString &id : ids)
             recount(id, true);
     });
+    m_liveTimer.setSingleShot(true);
+    connect(&m_liveTimer, &QTimer::timeout, this, &DocumentStore::countLive);
     m_unloadTimer.setSingleShot(true);
     m_unloadTimer.setInterval(1500);
     connect(&m_unloadTimer, &QTimer::timeout, this, [this] {
@@ -404,8 +406,11 @@ bool DocumentStore::reload(const QString &id)
             if (!notes)
                 m_missing.remove(id);
             dropPlain(key);
-            if (!notes)
+            if (!notes) {
                 dropPlain(id);
+                if (dropLive(id)) // (0.106.0, item 253)
+                    emit countsUpdated(id);
+            }
             continue;
         }
         if (it->dirty || (it->doc->isModified() && it->doc->isUndoAvailable())) {
@@ -455,6 +460,8 @@ bool DocumentStore::reload(const QString &id)
         if (!notes)
             dropPlain(id);
         emit reloaded(id, notes);
+        if (!notes && dropLive(id))
+            emit countsUpdated(id); // (0.106.0, item 253: the item's own count is shown again)
     }
     return all;
 }
@@ -491,7 +498,46 @@ bool DocumentStore::applyLive(const QString &id, const QList<QPair<int, QPair<in
     m_reloadingKey.clear();
     dropPlain(key);
     dropPlain(id);
+    // 0.106.0 (item 253): the count follows the live text, at most once a second (the first change at once)
+    m_livePending.insert(id);
+    if (!m_liveTimer.isActive()) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const qint64 wait = m_liveLast < 0 ? 0 : kLiveCountMs - (now - m_liveLast);
+        m_liveTimer.start(int(qBound<qint64>(0, wait, qint64(kLiveCountMs))));
+    }
     return ok;
+}
+
+void DocumentStore::countLive()
+{
+    m_liveLast = QDateTime::currentMSecsSinceEpoch();
+    const QSet<QString> ids = m_livePending;
+    m_livePending.clear();
+    for (const QString &id : ids) {
+        if (!m_project->item(id) || !m_entries.contains(keyFor(id, false)))
+            continue;
+        const text::Counts c = text::count(plainText(id));
+        m_live.insert(id, qMakePair(c.words, c.chars));
+        emit countsUpdated(id);
+    }
+}
+
+bool DocumentStore::dropLive(const QString &id)
+{
+    m_livePending.remove(id);
+    return m_live.remove(id) > 0;
+}
+
+int DocumentStore::wordsShown(const BinderItem *item) const
+{
+    const auto it = m_live.constFind(item->id);
+    return it == m_live.constEnd() ? item->wordCount : it->first;
+}
+
+int DocumentStore::charsShown(const BinderItem *item) const
+{
+    const auto it = m_live.constFind(item->id);
+    return it == m_live.constEnd() ? item->charCount : it->second;
 }
 
 QString DocumentStore::rawText(const QTextDocument *doc)
@@ -576,6 +622,8 @@ int DocumentStore::unloadUnused(int keep)
         doc->deleteLater();
         m_entries.remove(key); // (by key: a slot of the signal may have changed the table)
         dropPlain(key);
+        if (!key.startsWith(QLatin1String("n:")) && dropLive(key)) // (0.106.0, item 253: no live text any more, no live count)
+            emit countsUpdated(key);
     }
     return done;
 }
@@ -1253,6 +1301,7 @@ void DocumentStore::removeDocumentFiles(const QString &id)
 
 void DocumentStore::forgetDocument(const QString &id)
 {
+    dropLive(id);
     for (const QString &key : {id, keyFor(id, true)}) {
         auto it = m_entries.find(key);
         if (it != m_entries.end()) {
@@ -1773,10 +1822,13 @@ void DocumentStore::flushCounts()
 void DocumentStore::recount(const QString &id, bool typed)
 {
     BinderItem *it = m_project->item(id);
+    const bool hadLive = dropLive(id); // (0.106.0, item 253)
     if (!it || m_missing.contains(id))
         return;
     const text::Counts c = text::count(plainText(id));
     const bool changed = c.words != it->wordCount || c.chars != it->charCount;
+    if (hadLive && !changed)
+        emit countsUpdated(id);
     const bool hadText = it->charCount > 0;
     if (typed && changed && c.words - it->wordCount > 200 && m_project->m_sessionExcludeDepth == 0)
         m_project->excludeFromSession(it, c.words - it->wordCount, c.chars - it->charCount);

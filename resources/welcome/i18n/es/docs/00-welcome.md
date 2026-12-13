@@ -5,6 +5,7 @@ Un clic en un título abre la página. Un clic en una carpeta del archivador mue
 
 **La ventana**
 - [La barra de iconos](qb-title:La barra de iconos): iconos de documento con un solo clic
+- [Las barras de herramientas](qb-title:Las barras de herramientas): en filas o en vertical a los lados
 - [Zoom donde apuntas](qb-title:Zoom donde apuntas): cada parte conserva su propio zoom
 - [Temas, colores y fuentes](qb-title:Temas, colores y fuentes): modo oscuro y más
 - [Temas y perfiles](qb-title:Temas y perfiles): todos tus ajustes, cambiados a la vez

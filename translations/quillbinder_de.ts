@@ -6998,8 +6998,44 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>am linken Fensterrand</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>am rechten Fensterrand</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>an der linken Seite des Binders</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>an der rechten Seite des Binders</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>an der linken Seite des Editors</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>an der rechten Seite des Editors</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>an der linken Seite des Inspektors</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>an der rechten Seite des Inspektors</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Maustaste loslassen, um die Symbolleiste an die markierte Stelle zu setzen. Esc lässt sie, wo sie ist.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Maustaste loslassen, um die Symbolleiste %1 an die markierte Stelle zu setzen. Esc lässt sie, wo sie ist.</translation>
     </message>
 </context>
 <context>
@@ -10391,12 +10427,28 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Standardsatz</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Die Icons des Standardsatzes dieses Profils (bis einer gespeichert ist, die des Programms)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Als Standardsatz speichern</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Die Icons rechts werden zum Standardsatz dieses Profils: „Standardsatz“ gibt sie zurück</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Alle Icons:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>Die Icon-Leiste enthält höchstens %1 Icons.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Als Standardsatz dieses Profils gespeichert (%1 Icons).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12618,6 +12670,18 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>Entfernt das Programm, seine Einstellungen, Erweiterungen und Modelle; Ihre Projekte und Sicherungen bleiben erhalten</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menüs</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Alle Menüs, solange das Fenster im Vollbild ist; Esc beendet den Vollbildmodus</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Vollbild &amp;beenden</translation>
+    </message>
+    <message>
         <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
         <translation>Wenn es sich auf einem nicht verbundenen Laufwerk befindet, verbinden Sie das Laufwerk und versuchen Sie es erneut. Unter Datei &gt; Neues Projekt &gt; Zuletzt verwendete Projekte können Sie anderswo danach suchen oder es aus der Liste entfernen.</translation>
     </message>
@@ -13696,6 +13760,30 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
     <message>
         <source>At the Bottom</source>
         <translation>Unten</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>An der linken Seite des Binders</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>An der rechten Seite des Binders</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>An der linken Seite des Editors</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>An der rechten Seite des Editors</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>An der linken Seite des Inspektors</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>An der rechten Seite des Inspektors</translation>
     </message>
     <message>
         <source>Upright window</source>
@@ -18566,6 +18654,10 @@ Fortfahren?</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Im Vollbild starten, wenn das Programm im Vollbild geschlossen wurde</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

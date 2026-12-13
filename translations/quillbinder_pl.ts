@@ -7023,8 +7023,44 @@ Nie można ich pobrać ponownie, jeśli zostały utworzone przez ciebie.</transl
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>przy lewej krawędzi okna</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>przy prawej krawędzi okna</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>po lewej stronie segregatora</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>po prawej stronie segregatora</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>po lewej stronie edytora</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>po prawej stronie edytora</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>po lewej stronie inspektora</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>po prawej stronie inspektora</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Zwolnij przycisk myszy, aby umieścić pasek narzędzi w zaznaczonym miejscu. Esc zostawia go tam, gdzie jest.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Zwolnij przycisk myszy, aby umieścić pasek narzędzi %1 w zaznaczonym miejscu. Esc zostawia go tam, gdzie jest.</translation>
     </message>
 </context>
 <context>
@@ -10434,12 +10470,28 @@ Program mimo to się uruchomi. Pomoc &gt; Dodatki i aktualizacje &gt; Menedżer 
         <translation>Zestaw standardowy</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Ikony standardowego zestawu tego profilu (do zapisania własnego obowiązuje zestaw programu)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Zapisz jako zestaw standardowy</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Ikony po prawej stają się standardowym zestawem tego profilu: Zestaw standardowy przywraca je</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Wszystkie ikony:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>Pasek ikon zawiera najwyżej %1 ikon.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Zapisano jako zestaw standardowy tego profilu (%1 ikon).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12731,6 +12783,18 @@ Jest pokazywany jako pusty i nie można go edytować, aby plik nie został nadpi
         <translation>Pełny ek&amp;ran</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Wszystkie menu, gdy okno jest na pełnym ekranie; Escape wychodzi z pełnego ekranu</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Wyjdź z pełnego e&amp;kranu</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Dowolny</translation>
     </message>
@@ -14319,6 +14383,30 @@ Możesz to zrobić później w menu Pomoc &gt; Dodaj do menu aplikacji.</transla
     <message>
         <source>At the Bottom</source>
         <translation>Na dole</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>Po lewej stronie segregatora</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>Po prawej stronie segregatora</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>Po lewej stronie edytora</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>Po prawej stronie edytora</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>Po lewej stronie inspektora</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>Po prawej stronie inspektora</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18700,6 +18788,10 @@ Kontynuować?</translation>
     <message>
         <source>Pronunciation</source>
         <translation>Wymowa</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Uruchamiaj na pełnym ekranie, jeśli program został zamknięty na pełnym ekranie</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

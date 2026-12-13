@@ -25,6 +25,8 @@
 //
 // In texts, {{APP}} is the program's name, [words](qb-title:Title) a link to the
 // document of that title and [words](qbobj-name:Name) a link to the object of that name.
+// 0.106.0 (item 255): ![what it shows](outline:pictures/name.jpg){width=600} is a picture from the outline's folder (for the
+// welcome project: the folder of the language), stored in the project like a picture inserted from a file.
 // The folder of the files may be a resource folder (":/welcome").
 #include <QJsonObject>
 #include <QString>

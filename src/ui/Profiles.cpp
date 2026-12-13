@@ -441,7 +441,14 @@ void setActive(const QString &name)
 
 QString computerId()
 {
-    LayerPause pause; // the id is the program's own, not the project's
+    {
+        // 0.106.0 (found in the walk): read without pausing a project's settings layer, which holds the program's values
+        // too ("profile/" is the program's only); a pause and its end read every setting anew (a toolbar moved did so)
+        const QString id = QSettings().value(QStringLiteral("profile/computerId")).toString();
+        if (!id.isEmpty())
+            return id;
+    }
+    LayerPause pause; // the id is the program's own, not the project's: made once, in the program's own file
     QSettings s;
     QString id = s.value(QStringLiteral("profile/computerId")).toString();
     if (id.isEmpty()) {
@@ -807,6 +814,8 @@ compareByChapter=true
 compareStepByStep=false
 editorWidth=500
 fixedWidth=true
+iconBar=qb-book-green, qb-book-blue, qb-proofread, qb-checked, qb-unchecked, qb-notepad-white, qb-thought-bubble, qb-cog, qb-question, qb-warning
+iconBarStandard=qb-book-green, qb-book-blue, qb-proofread, qb-checked, qb-unchecked, qb-notepad-white, qb-thought-bubble, qb-cog, qb-question, qb-warning
 labelInBinder=true
 labelInIcons=true
 progressUnderSearch=true

@@ -6998,8 +6998,44 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>au bord gauche de la fenêtre</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>au bord droit de la fenêtre</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>du côté gauche du classeur</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>du côté droit du classeur</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>du côté gauche de l&apos;éditeur</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>du côté droit de l&apos;éditeur</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>du côté gauche de l&apos;inspecteur</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>du côté droit de l&apos;inspecteur</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Relâchez le bouton de la souris pour placer la barre d&apos;outils à l&apos;endroit indiqué. Échap la laisse où elle est.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Relâchez le bouton de la souris pour placer la barre d&apos;outils %1, à l&apos;endroit indiqué. Échap la laisse où elle est.</translation>
     </message>
 </context>
 <context>
@@ -10391,12 +10427,28 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
         <translation>Jeu standard</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Les icônes du jeu standard de ce profil (celui du programme tant qu&apos;aucun n&apos;est enregistré)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Enregistrer comme jeu standard</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Les icônes de droite deviennent le jeu standard de ce profil : Jeu standard les rend</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Toutes les icônes&#xa0;:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>La barre d&apos;icônes contient au plus %1 icônes.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Enregistré comme jeu standard de ce profil (%1 icônes).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12680,6 +12732,18 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
         <translation>Plein &amp;écran</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menus</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Tous les menus quand la fenêtre est en plein écran ; Échap quitte le plein écran</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>&amp;Quitter le plein écran</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Libre</translation>
     </message>
@@ -14250,6 +14314,30 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     <message>
         <source>At the Bottom</source>
         <translation>En bas</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>Du côté gauche du classeur</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>Du côté droit du classeur</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>Du côté gauche de l&apos;éditeur</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>Du côté droit de l&apos;éditeur</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>Du côté gauche de l&apos;inspecteur</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>Du côté droit de l&apos;inspecteur</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18598,6 +18686,10 @@ Continuer&#xa0;?</translation>
     <message>
         <source>Pronunciation</source>
         <translation>Prononciation</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Démarrer en plein écran si le programme a été fermé en plein écran</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

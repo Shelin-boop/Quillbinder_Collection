@@ -132,6 +132,8 @@ static BinderPanel *binderOf(MainWindow &w)
 {
     for (BinderPanel *b : w.findChildren<BinderPanel *>()) {
         QWidget *p = b->parentWidget();
+        if (p && p->inherits("qb::PaneFrame")) // (0.106.0, item 254: the pane in its frame with its side bars)
+            p = p->parentWidget();
         if (p == w.paneSplitter() || p == w.sideSplitter() || (w.smallPanel(false) && p == w.smallPanel(false)->contentArea()))
             return b;
     }
@@ -142,6 +144,8 @@ static Inspector *inspectorOf(MainWindow &w)
 {
     for (Inspector *i : w.findChildren<Inspector *>()) {
         QWidget *p = i->parentWidget();
+        if (p && p->inherits("qb::PaneFrame")) // (0.106.0, item 254: the pane in its frame with its side bars)
+            p = p->parentWidget();
         if (p == w.paneSplitter() || p == w.sideSplitter() || (w.smallPanel(true) && p == w.smallPanel(true)->contentArea()))
             return i;
     }
@@ -327,9 +331,11 @@ static void cycle(MainWindow &w, bool upright, const QString &what, bool hideIns
     settle(600);
     check(!w.smallInterface() && !item->isChecked(), QStringLiteral("the check item switches the mode off"));
     check(!w.smallBar()->isVisible(), QStringLiteral("the buttons are gone"));
-    check((upright ? w.sideSplitter()->indexOf(binder) >= 0 : w.paneSplitter()->indexOf(binder) >= 0)
-              && (upright ? w.sideSplitter()->indexOf(inspector) >= 0 : w.paneSplitter()->indexOf(inspector) >= 0),
-          QStringLiteral("the binder and the inspector are back in the splitters"));
+    // (0.106.0, item 254: each pane in its frame, the frame in the splitter)
+    check((upright ? w.sideSplitter()->indexOf(binder->parentWidget()) >= 0 : w.paneSplitter()->indexOf(binder->parentWidget()) >= 0)
+              && (upright ? w.sideSplitter()->indexOf(inspector->parentWidget()) >= 0 : w.paneSplitter()->indexOf(inspector->parentWidget()) >= 0)
+              && binder->parentWidget()->inherits("qb::PaneFrame") && inspector->parentWidget()->inherits("qb::PaneFrame"),
+          QStringLiteral("the binder and the inspector are back in the splitters (in their frames)"));
     sameAs(w, b, what);
     if (hideInspector)
         inspectorSwitch->setChecked(true);
@@ -562,7 +568,8 @@ static void profilesKeep(MainWindow &w)
     check(viewAction(w, QStringLiteral("Small Interface")) && viewAction(w, QStringLiteral("Small Interface"))->isChecked(), QStringLiteral("and the menu item shows it"));
     check(w.switchProfile(QStringLiteral("Default")), QStringLiteral("(back to the full profile)"));
     settle(600);
-    check(!w.smallInterface() && w.paneSplitter()->indexOf(binderOf(w)) >= 0, QStringLiteral("leaving by a profile puts the binder back in its place"));
+    check(!w.smallInterface() && binderOf(w) && w.paneSplitter()->indexOf(binderOf(w)->parentWidget()) >= 0,
+          QStringLiteral("leaving by a profile puts the binder back in its place (in its frame)"));
 }
 
 static void android(MainWindow &w)

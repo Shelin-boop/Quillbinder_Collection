@@ -26,7 +26,9 @@
 | Formatowanie czcionki i akapitów **tego** projektu | **Projekt > Ustawienia projektu > Formatowanie** |
 | Powiększenie | **Ctrl+kółko myszy** nad dowolną częścią okna: każda część ma własne powiększenie. Wartości początkowe: **Plik > Opcje > Edycja**. |
 | Paski narzędzi | **Widok > Paski narzędzi > Dostosuj paski narzędzi…** (lub kliknięcie prawym przyciskiem myszy na pasku) |
-| Pasek ikon | **Widok > Paski narzędzi > Pasek ikon**; **Wybierz ikony dla paska ikon…** |
+| Gdzie stoją paski narzędzi: w rzędach, przy krawędziach okna, po bokach segregatora, edytora i inspektora | Przeciągnij pasek za uchwyt albo kliknij go prawym przyciskiem myszy: **Umieść ten pasek narzędzi**; **Widok > Paski narzędzi > Przywróć położenie pasków narzędzi** |
+| Pasek ikon | **Widok > Paski narzędzi > Pasek ikon**; **Wybierz ikony dla paska ikon…** (**Zapisz jako zestaw standardowy** zachowuje twój zestaw w profilu) |
+| Pełny ekran, bez paska menu | **Widok > Pełny ekran** (**Ctrl+Shift+F11**; **Esc** z niego wychodzi); czy ma się tak uruchamiać ponownie: **Plik > Opcje > Ogólne > Uruchamianie** |
 | Skróty klawiaturowe | **Plik > Opcje > Klawiatura** (wyszukiwanie, naciskanie nowych klawiszy, eksport i import); **Pomoc > Skróty klawiaturowe…** wyświetla ich listę |
 | Szukanie polecenia w menu | **Pomoc > Znajdź polecenie…** (wpisz część nazwy; Enter uruchamia polecenie) |
 | Układy okna | **Widok > Układ** (siedem wbudowanych; możesz zapisać własne) |

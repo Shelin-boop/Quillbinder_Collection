@@ -248,6 +248,7 @@ bool programOnly(const QString &key)
         QStringLiteral("app/portal"), QStringLiteral("app/aiThreads"), QStringLiteral("app/aiUnloadMinutes"), QStringLiteral("app/recentCount"), QStringLiteral("app/projectFirst"),
         QStringLiteral("app/firstStartDone"), QStringLiteral("app/standard0212"), QStringLiteral("app/freezeSeconds"),
         QStringLiteral("app/keepReports"), QStringLiteral("app/language"), // 0.70.0: the language is the program's
+        QStringLiteral("app/reopenFullScreen"), // 0.106.0: read when the window is made, before a project opens
         // the look of a project is its settings/look.json (0.40.2); these are the look for new projects
         QStringLiteral("appearance/theme"), QStringLiteral("appearance/editorWidth"), QStringLiteral("appearance/textBorder"),
         QStringLiteral("appearance/recentIcons"),

@@ -217,7 +217,7 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     connect(p->docs(), &DocumentStore::countsUpdated, this, [this] {
         int words = 0;
         for (BinderItem *it : m_view->items())
-            words += it->wordCount;
+            words += m_project ? m_project->docs()->wordsShown(it) : it->wordCount; // (0.106.0, item 253)
         m_count->setText(tr("%1 words").arg(QLocale().toString(words)));
     });
 

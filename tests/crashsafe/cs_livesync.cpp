@@ -30,6 +30,7 @@
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/Vault.h"
+#include "text/TextUtil.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -1875,6 +1876,16 @@ void caseSF09()
     std::sort(sorted.begin(), sorted.end());
     check(all && sorted.at(sorted.size() / 2) <= 500, QStringLiteral("... half of them or more within 0.5 s (the goal; measured by asking both programs, which adds its own time)"),
           shown.join(QStringLiteral(", ")));
+    // 0.106.0 (item 253): Laptop's word count follows the live text it shows (at most once a second), with no save in between
+    int liveWords = -1, shownWords = -2;
+    waitFor([&] {
+        const QJsonObject o = editorOf(b);
+        liveWords = text::count(o.value(QStringLiteral("text")).toString()).words;
+        shownWords = o.value(QStringLiteral("count")).toString().remove(QRegularExpression(QStringLiteral("[^0-9]"))).toInt();
+        return liveWords > 5 && shownWords == liveWords;
+    }, 2500);
+    check(liveWords > 5 && shownWords == liveWords, QStringLiteral("Laptop's word count follows the live text while Desk writes (no save in between)"),
+          QStringLiteral("%1 shown, %2 in the text").arg(shownWords).arg(liveWords));
     const QJsonObject during = editorOf(b);
     check(during.value(QStringLiteral("coopCursor")).toInt() >= 0 && during.value(QStringLiteral("coopName")).toString() == QLatin1String("Desk")
               && during.value(QStringLiteral("coopColor")).toString() == QLatin1String("#3cb44b")

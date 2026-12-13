@@ -8,7 +8,12 @@
 // row's first toolbar has none: it starts at the window's edge.
 //
 // 0.105.0 (item 249): a toolbar may also stand upright at the window's left or right edge. Those edges have columns
-// (listed from the window's edge inward), each in its order from the top; a toolbar in a column has no free space.
+// (listed from the window's edge inward), each in its order from the top.
+//
+// 0.106.0 (item 254): six more upright places, at the left and the right side of each pane (the binder, the editor, the
+// inspector); they belong to the pane, wherever it stands. In every column (the window's edges too) each toolbar stands
+// where it was put: a column's Slot::lead is the toolbar's top, counted from the column's top (no longer the free space in
+// front of it), so the gaps stay when another toolbar moves. columnTops() says where they show.
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -20,21 +25,47 @@ namespace barplaces {
 struct Slot
 {
     QString name; // the toolbar's object name
-    int lead = 0; // free space in front of it, in pixels
+    int lead = 0; // free space in front of it, in pixels (0.106.0: in a column its top, from the column's top)
     bool operator==(const Slot &o) const { return name == o.name && lead == o.lead; }
 };
 using Row = QList<Slot>;
 
-// the window's edges (0.105.0: left and right)
-enum Edge { Top = 0, Bottom = 1, Left = 2, Right = 3 };
-constexpr int kEdges = 4;
-inline bool isUpright(int edge) { return edge == Left || edge == Right; }
+// the window's edges (0.105.0: left and right) and the panes' sides (0.106.0, item 254)
+enum Edge {
+    Top = 0,
+    Bottom = 1,
+    Left = 2,
+    Right = 3,
+    BinderLeft = 4,
+    BinderRight = 5,
+    EditorLeft = 6,
+    EditorRight = 7,
+    InspectorLeft = 8,
+    InspectorRight = 9
+};
+constexpr int kEdges = 10;
+constexpr int kPaneEdges = 6;
+inline bool isUpright(int edge) { return edge >= Left && edge < kEdges; }
+inline bool isPaneEdge(int edge) { return edge >= BinderLeft && edge < kEdges; }
+// a pane side's pane (0 the binder, 1 the editor, 2 the inspector) and whether it is the right side
+inline int paneOf(int edge) { return (edge - BinderLeft) / 2; }
+inline bool isRightSide(int edge) { return edge == Right || (isPaneEdge(edge) && (edge - BinderLeft) % 2 == 1); }
+inline int paneEdge(int pane, bool right) { return BinderLeft + pane * 2 + (right ? 1 : 0); }
+// the name in the settings' text and in the tests ("top", "left", "binderLeft", ...)
+QString edgeName(int edge);
 
 struct Places
 {
     QList<Row> top, bottom; // the rows as they show, from the top down
     QList<Row> left, right; // 0.105.0 (item 249): the columns, from the window's edge inward, each from the top down
-    bool operator==(const Places &o) const { return top == o.top && bottom == o.bottom && left == o.left && right == o.right; }
+    QList<Row> pane[kPaneEdges]; // 0.106.0 (item 254): the panes' sides (Edge - BinderLeft), from the side's outer edge inward
+    bool operator==(const Places &o) const
+    {
+        for (int i = 0; i < kPaneEdges; ++i)
+            if (pane[i] != o.pane[i])
+                return false;
+        return top == o.top && bottom == o.bottom && left == o.left && right == o.right;
+    }
     bool operator!=(const Places &o) const { return !(*this == o); }
 };
 QList<Row> &rowsAt(Places &p, int edge);
@@ -45,14 +76,15 @@ constexpr int kMaxLead = 4000;
 // Rows of names without free space (the standard places are given this way).
 Places fromRows(const QList<QStringList> &topRows, const QList<QStringList> &bottomRows = {});
 // One line per row: "top|mainToolbar:0 themesBar:0 searchBar:120" (what the settings keep); a column: "left|..." or
-// "right|..." (0.105.0; an older version leaves such a line out and puts its toolbars back by the standard places).
+// "right|..." (0.105.0; an older version leaves such a line out and puts its toolbars back by the standard places); a
+// pane's side: "binderLeft|...", "editorRight|..." (0.106.0, the same for an older version).
 QStringList toText(const Places &p);
 Places fromText(const QStringList &lines);
 // The same for a person: "top: mainToolbar themesBar +120 searchBar / formatBar; bottom: paragraphBar".
 QString describe(const Places &p);
 
 // Whatever the text said: every toolbar of the standard places stands exactly once, none that is unknown, no empty
-// row, leads between 0 and kMaxLead and none for a row's first toolbar. A toolbar the places do not name (one a newer
+// row, leads between 0 and kMaxLead and none for a row's first toolbar; a column in the order of its tops. A toolbar the places do not name (one a newer
 // version added) goes behind the toolbar that stands before it in the standard places.
 Places normalized(const Places &p, const Places &standard);
 
@@ -76,6 +108,7 @@ struct Target
     bool newRow = false;
     QString before;
     int edge = -1; // an Edge; -1: the top or the bottom edge as `bottom` says
+    int top = -1;  // 0.106.0 (item 254): in a column, the toolbar's top (from the column's top); -1: after the column's last
     int edgeOf() const { return edge >= 0 ? edge : (bottom ? Bottom : Top); }
 };
 // The toolbar `name` taken out of its place and put where the target says. The toolbars after its old place close up
@@ -103,6 +136,12 @@ QList<int> lefts(const QList<Shown> &row);
 // together at the row's end. The others stay where they are until it touches them: free space after it is used up
 // first, then they are pushed. The row's first toolbar stays. Returns the new leads of all toolbars of the row.
 QList<int> shifted(const QList<Shown> &row, int rowWidth, int index, int left, int minLead = 0);
+
+// ---- 0.106.0 (item 254): one column as it shows (Shown::width is the toolbar's height, Shown::lead its top)
+// Where the toolbars stand, from the column's top: each at its own top unless the one above reaches further (then just
+// below it); then, from the last one up, none past the column's end: a toolbar that would reach past it moves up as far as
+// needed, and the ones above it only when it reaches them. In a column too short for all of them they start at 0.
+QList<int> columnTops(const QList<Shown> &column, int columnHeight);
 
 } // namespace barplaces
 } // namespace qb

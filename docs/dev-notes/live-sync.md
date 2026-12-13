@@ -5,6 +5,13 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.106.0: a watcher's word count follows the live text (item 253)
+
+- `DocumentStore::applyLive` counts the live text at most once a second (`kLiveCountMs`, the first change at once) into `m_live` and
+  emits `countsUpdated`; `wordsShown` / `charsShown` give the live count while there is one (the editor's foot and its target bar,
+  Composition Mode). It is never kept: the item's counts still come with the writer's commit; `reload`, `recount` (this device types),
+  unloading and `forgetDocument` drop it. Checks: `v0106a` (`liveCount`), system test S-F09 (Laptop's count while Desk writes).
+
 ## 0.105.0: Co-Op, live writing with a write token (item 250)
 
 - **The token is the document lock** (`doc:<id>` in `LockTable`); nothing new on the host's side of locking. What is new is that the

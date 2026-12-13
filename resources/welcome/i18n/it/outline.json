@@ -24,6 +24,12 @@
      "synopsis": "Dieci icone di documento, un clic ciascuna; icone da testo e da immagini tue."
     },
     {
+     "title": "Le barre degli strumenti",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Barre degli strumenti in righe, sui bordi della finestra e ai lati dei pannelli; caselle ruotate."
+    },
+    {
      "title": "Zoom dove punti",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",
