@@ -5,7 +5,7 @@ A click on a title opens the page. A click on a folder in the binder shows its p
 
 **The Window**
 - [The Icon Bar](qb-title:The Icon Bar): document icons with one click
-- [The Toolbars](qb-title:The Toolbars): in rows, at the edges, at the sides of the panes
+- [The Toolbars](qb-title:The Toolbars): in rows or upright at the sides
 - [Zoom Where You Point](qb-title:Zoom Where You Point): every part keeps its own zoom
 - [Themes, Colors, and Fonts](qb-title:Themes, Colors, and Fonts): dark mode and more
 - [Themes and Profiles](qb-title:Themes and Profiles): all your settings, switched at once

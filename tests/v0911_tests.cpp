@@ -15,6 +15,7 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "ui/AppSettings.h"
+#include "ui/SideBar.h"
 #include "ui/BarDock.h"
 #include "ui/BarPlaces.h"
 #include "ui/GripBar.h"
@@ -219,7 +220,7 @@ struct Bars
     {
         QList<GripBar *> v;
         for (GripBar *b : all)
-            if (b->isVisible())
+            if (b->isVisible() && b->orientation() == Qt::Horizontal) // (0.106.0: the upright ones are told by upright())
                 v << b;
         std::sort(v.begin(), v.end(), [this](GripBar *x, GripBar *y) {
             const QPoint px = at(x), py = at(y);
@@ -258,12 +259,28 @@ struct Bars
         return describe(q);
     }
     // everything agrees: the places, what the QMainWindow holds and what shows
+    // 0.106.0 (item 254): a toolbar at a window's edge or a pane's side stands upright in that place's side bar
+    QString upright(const Places &p) const
+    {
+        QStringList wrong;
+        for (int e = barplaces::Left; e < barplaces::kEdges; ++e)
+            for (const Row &row : barplaces::rowsAt(p, e))
+                for (const Slot &s : row)
+                    if (GripBar *b = w->findChild<GripBar *>(s.name);
+                        b && (b->orientation() != Qt::Vertical || (dock->sideBar(e) && b->parentWidget() != dock->sideBar(e))))
+                        wrong << s.name + QLatin1Char('@') + barplaces::edgeName(e);
+        return wrong.join(QLatin1Char(' '));
+    }
     bool consistent(QString *why = nullptr) const
     {
         const Places p = dock->places();
-        const bool ok = names(p) == names(dock->placesOfWindow()) && kept(p) == seen() && normalized(p, dock->standardPlaces()) == p;
+        const QString notUpright = upright(p);
+        const bool ok = names(p) == names(dock->placesOfWindow()) && kept(p) == seen() && notUpright.isEmpty()
+                        && normalized(p, dock->standardPlaces()) == p;
         if (why)
-            *why = QStringLiteral("places: %1 | window: %2 | seen: %3").arg(describe(p), names(dock->placesOfWindow()), seen());
+            *why = QStringLiteral("places: %1 | window: %2 | seen: %3%4")
+                       .arg(describe(p), names(dock->placesOfWindow()), seen(),
+                            notUpright.isEmpty() ? QString() : QStringLiteral(" | not upright in their side bar: ") + notUpright);
         return ok;
     }
     int rowY(GripBar *bar) const { return at(bar).y() + bar->height() / 2; }

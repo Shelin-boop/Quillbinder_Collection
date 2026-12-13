@@ -530,9 +530,9 @@ int main(int argc, char **argv)
 
     // ============================================================ what the welcome project holds
     if (p) {
-        // 0.103.1 (item 216): five folders and Where Next; 20 pages
+        // 0.103.1 (item 216): five folders and Where Next; 20 pages (0.106.0, item 255: 21, The Toolbars)
         const QList<QPair<QString, QStringList>> folders = {
-            {QStringLiteral("The Window"), {QStringLiteral("The Icon Bar"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Themes, Colors, and Fonts"),
+            {QStringLiteral("The Window"), {QStringLiteral("The Icon Bar"), QStringLiteral("The Toolbars"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Themes, Colors, and Fonts"),
                                             QStringLiteral("Themes and Profiles")}},
             {QStringLiteral("Your Story"), {QStringLiteral("Sticky Notes"), QStringLiteral("Tables and Pictures"), QStringLiteral("Mind Maps"),
                                             QStringLiteral("Object Sheets"), QStringLiteral("Comments of a Whole Folder"), QStringLiteral("A Chapter with Comments")}},
@@ -580,7 +580,8 @@ int main(int argc, char **argv)
         }
         check(emptyOrRaw.isEmpty(), QStringLiteral("every text is filled in (program name, links), none says \"Scrivenings\""),
               emptyOrRaw.join(QLatin1String(", ")));
-        check(longOnes.isEmpty() && words < 4200, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
+        // (0.106.0: 4,200 words before the page The Toolbars)
+        check(longOnes.isEmpty() && words < 4450, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
               longOnes.join(QLatin1String(", ")));
         // the Welcome document links to every stop of the tour
         BinderItem *welcome = find(p, QStringLiteral("Welcome"));
@@ -592,7 +593,7 @@ int main(int argc, char **argv)
         for (const QString &t : tour)
             if (t != QLatin1String("A Chapter with Comments") && !linked.contains(t))
                 notLinked << t;
-        check(notLinked.isEmpty() && linked.size() == 20, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
+        check(notLinked.isEmpty() && linked.size() == 21, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
               notLinked.join(QLatin1String(", ")));
         // 0.103.1 (item 216): the page Sticky Notes has its sample note, as the tool keeps notes in a project
         {

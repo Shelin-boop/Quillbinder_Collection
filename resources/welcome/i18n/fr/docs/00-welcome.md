@@ -5,7 +5,7 @@ Un clic sur un titre ouvre la page. Un clic sur un dossier du classeur affiche s
 
 **La fenêtre**
 - [La barre d'icônes](qb-title:La barre d'icônes) : icônes de documents en un clic
-- [Les barres d'outils](qb-title:Les barres d'outils) : en rangées, aux bords, sur les côtés des panneaux
+- [Les barres d'outils](qb-title:Les barres d'outils) : en rangées ou à la verticale sur les côtés
 - [Zoomer là où vous pointez](qb-title:Zoomer là où vous pointez) : chaque partie a son zoom
 - [Thèmes, couleurs et polices](qb-title:Thèmes, couleurs et polices) : mode sombre et plus
 - [Thèmes et profils](qb-title:Thèmes et profils) : tous vos réglages d'un coup

@@ -334,7 +334,8 @@ int main(int argc, char **argv)
     settle(500);
     {
         QString why;
-        check(barsHave(w2, 32, &why) && sizeAction(w2, 32)->isChecked() && !sizeAction(w2, 22)->isChecked(),
+        const bool have = barsHave(w2, 32, &why); // (first: the detail below reads what it found)
+        check(have && sizeAction(w2, 32)->isChecked() && !sizeAction(w2, 22)->isChecked(),
               QStringLiteral("after a restart every bar has the size and the menu shows it"), why + sizes(w2));
     }
     // a profile switch applies the size of the profile

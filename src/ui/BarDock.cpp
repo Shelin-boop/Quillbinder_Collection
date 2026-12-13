@@ -265,6 +265,22 @@ Places BarDock::placesOfWindow() const
     }
     for (int r = bottomUp.size() - 1; r >= 0; --r)
         p.bottom << bottomUp[r];
+    // 0.106.0 (item 254): the upright places that have a side bar of their own (the window's left and right edges, the panes'
+    // sides): their columns as the side bars hold them, each toolbar with its top
+    for (int e = 0; e < kEdges && e < int(m_sides.size()); ++e) {
+        const SideBar *side = m_sides.at(e);
+        if (!side || !isUpright(e))
+            continue;
+        QList<Row> &rows = rowsAt(p, e); // (after what a window state of before 0.106.0 put into Qt's area at that edge)
+        for (const SideBar::Column &c : side->columns()) {
+            Row r;
+            for (const auto &one : c)
+                if (one.first && m_bars.contains(one.first))
+                    r << Slot{one.first->objectName(), one.second};
+            if (!r.isEmpty())
+                rows << r;
+        }
+    }
     return p;
 }
 

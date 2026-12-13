@@ -2,6 +2,7 @@
 
 #include "ui/TurnedBox.h"
 
+#include <QToolButton>
 #include <QActionEvent>
 #include <QApplication>
 #include <QHoverEvent>
@@ -182,7 +183,12 @@ void GripBar::ensureStandIns()
             continue;
         auto *si = new QWidgetAction(this);
         si->setObjectName(QStringLiteral("standIn"));
-        si->setDefaultWidget(turned::makeStandIn(box));
+        QWidget *standIn = turned::makeStandIn(box);
+        if (auto *tb = qobject_cast<QToolButton *>(standIn)) { // the toolbar size, also when it is made after the size was set
+            tb->setIconSize(iconSize());
+            connect(this, &QToolBar::iconSizeChanged, tb, &QToolButton::setIconSize);
+        }
+        si->setDefaultWidget(standIn);
         const QList<QAction *> now = actions();
         const int at = int(now.indexOf(wa));
         insertAction(at + 1 < now.size() ? now[at + 1] : nullptr, si);

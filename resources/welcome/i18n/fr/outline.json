@@ -27,7 +27,7 @@
      "title": "Les barres d'outils",
      "icon": "qb-cog",
      "textFile": "docs/01a-toolbars.md",
-     "synopsis": "Barres d'outils en rangées, aux bords de la fenêtre et sur les côtés des panneaux ; zones pivotées."
+     "synopsis": "Barres d'outils en rangées, aux bords de la fenêtre et sur les côtés des panneaux ; boîtes pivotées."
     },
     {
      "title": "Zoomer là où vous pointez",

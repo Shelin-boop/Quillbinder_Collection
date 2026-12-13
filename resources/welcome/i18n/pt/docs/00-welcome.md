@@ -5,7 +5,7 @@ Um clique em um título abre o documento. Um clique em uma pasta do Fichário mo
 
 **A janela**
 - [A barra de ícones](qb-title:A barra de ícones): ícones de documento com um clique
-- [As barras de ferramentas](qb-title:As barras de ferramentas): em fileiras, nas bordas, nos lados dos painéis
+- [As barras de ferramentas](qb-title:As barras de ferramentas): em fileiras ou na vertical nos lados
 - [Zoom onde você aponta](qb-title:Zoom onde você aponta): cada parte guarda o seu próprio zoom
 - [Temas, cores e fontes](qb-title:Temas, cores e fontes): modo escuro e mais
 - [Temas e perfis](qb-title:Temas e perfis): todas as opções, trocadas de uma vez

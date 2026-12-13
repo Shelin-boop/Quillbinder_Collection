@@ -101,6 +101,7 @@ void OptionsDialog::markStorage()
     optstore::mark(m_quoteStyle, QStringLiteral("editing/quoteStyle"));
     optstore::mark(m_quotes, QStringLiteral("editing/smartQuotes"));
     optstore::mark(m_recentCount, QStringLiteral("app/recentCount"));
+    optstore::mark(m_reopenFullScreen, QStringLiteral("app/reopenFullScreen")); // (0.106.0, item 258)
     optstore::mark(m_reloadZoom, QStringLiteral("editing/reloadZoom"));
     optstore::mark(m_reopenQuickRefs, QStringLiteral("behaviour/reopenQuickRefs"));
     optstore::mark(m_returnCreates, QStringLiteral("behaviour/returnCreatesItem"));
