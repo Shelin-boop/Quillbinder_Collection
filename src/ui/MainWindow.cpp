@@ -4469,7 +4469,7 @@ void MainWindow::followFullScreen()
             menuBar()->setVisible(m_menuBarBeforeFullScreen);
     }
     if (m_fullScreenButton) {
-        m_fullScreenButton->setVisible(fs);
+        m_fullScreenButton->setVisible(fs && !m_small); // (the small interface has its own Menu button)
         placeFullScreenButton();
     }
     if (isVisible()) {

@@ -139,6 +139,24 @@ static void liveCount(const QString &tmp)
     typing.insertText(QStringLiteral(" typed"));
     check(waitFor([&] { return !p->docs()->hasLiveCounts(a->id); }, 1500) && p->docs()->wordsShown(a) == a->wordCount,
           QStringLiteral("this device types (it took the token): its own count again, from its own text"));
+    // a document with a live count that is unloaded (not shown, the memory needed elsewhere): its live count goes with it
+    BinderItem *b = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Chapter Two"));
+    p->docs()->text(b->id)->setPlainText(QStringLiteral("Alpha beta."));
+    p->save(&err);
+    settle(800);
+    p->docs()->setShownProbe([](QSet<const QTextDocument *> *) { return true; }); // (nothing is shown)
+    p->docs()->applyLive(b->id, {qMakePair(11, qMakePair(0, QStringLiteral(" Gamma delta epsilon.")))});
+    waitFor([&] { return p->docs()->hasLiveCounts(b->id); }, 1500);
+    check(p->docs()->wordsShown(b) == 5 && b->wordCount == 2, QStringLiteral("(the second document: 5 words live, 2 of its own)"),
+          QString::number(p->docs()->wordsShown(b)));
+    QSignalSpy again(p->docs(), &DocumentStore::countsUpdated);
+    const int gone = p->docs()->unloadUnused(0);
+    check(gone >= 1 && !p->docs()->hasLiveCounts(b->id) && p->docs()->wordsShown(b) == b->wordCount,
+          QStringLiteral("unloaded: no live count is left behind, its own count shows again"), QString::number(p->docs()->wordsShown(b)));
+    bool told = false;
+    for (const QList<QVariant> &args : again)
+        told = told || args.value(0).toString() == b->id;
+    check(told, QStringLiteral("... and the views are told (countsUpdated)"));
 }
 
 // ------------------------------------------------------------------ 254: the arithmetic
@@ -256,6 +274,13 @@ static void paneBars(MainWindow &w)
         shot(&w, QStringLiteral("01-status-turned"));
         if (menu)
             menu->close();
+        // grayed with its box (no project, no text)
+        box->setEnabled(false);
+        settle(50);
+        const bool grayed = !turned->isEnabled();
+        box->setEnabled(true);
+        settle(50);
+        check(grayed && turned->isEnabled(), QStringLiteral("the turned button is grayed and enabled with its box"));
     }
     // the gaps stay: a top of its own, kept after a new load
     barplaces::Places pl = dock->places();
@@ -523,8 +548,18 @@ static void fullScreen(MainWindow &w)
     }
     AppSettings::instance().reopenFullScreen = true;
     AppSettings::instance().save();
+    // with the small interface: its own Menu button, no second one; the menu bar comes back only when full screen ends
+    w.setSmallInterface(true);
+    settle(300);
+    check(w.isFullScreen() && !button->isVisible() && w.menuBar()->isHidden(),
+          QStringLiteral("full screen and the small interface: only the small interface's Menu button, no menu bar"));
+    w.setSmallInterface(false);
+    settle(300);
+    check(w.isFullScreen() && button->isVisible() && w.menuBar()->isHidden(),
+          QStringLiteral("... back to the full interface in full screen: the Menus button again, the menu bar stays hidden"));
     fs->trigger();
-    waitFor([&] { return !w.isFullScreen(); }, 2000);
+    check(waitFor([&] { return !w.isFullScreen(); }, 2000) && !w.menuBar()->isHidden() && !button->isVisible(),
+          QStringLiteral("... full screen left: the menu bar shows again"));
 }
 
 // ------------------------------------------------------------------ 255

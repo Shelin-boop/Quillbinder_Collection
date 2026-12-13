@@ -639,6 +639,8 @@ void MainWindow::setSmallInterface(bool on)
             QSignalBlocker block(ac);
             ac->setChecked(false);
         }
+    if (m_fullScreenButton) // (0.106.0, item 258: full screen's Menus button only in the full interface)
+        m_fullScreenButton->setVisible(isFullScreen() && !m_small);
 }
 
 } // namespace qb

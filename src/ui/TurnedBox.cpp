@@ -77,6 +77,10 @@ TurnedButton::TurnedButton(QWidget *box, QWidget *parent) : QToolButton(parent),
     }
     if (auto *combo = qobject_cast<QComboBox *>(box))
         connect(combo, &QComboBox::currentTextChanged, this, [this] { refresh(); });
+    if (box) {
+        box->installEventFilter(this); // (grayed with the box: no project, no text)
+        setEnabled(box->isEnabled());
+    }
     if (m_kind != turned::Kind::Label)
         connect(this, &QToolButton::clicked, this, [this] { openPopup(); });
 }
@@ -100,8 +104,21 @@ QString TurnedButton::turnedText() const
 
 void TurnedButton::refresh()
 {
+    if (m_box)
+        setEnabled(m_box->isEnabled());
     updateGeometry();
     update();
+}
+
+bool TurnedButton::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == m_box && (e->type() == QEvent::EnabledChange || e->type() == QEvent::ToolTipChange)) {
+        setEnabled(m_box->isEnabled());
+        if (m_kind != turned::Kind::Field || toolTip().isEmpty())
+            setToolTip(m_box->toolTip());
+        update();
+    }
+    return QToolButton::eventFilter(o, e);
 }
 
 QSize TurnedButton::sizeHint() const

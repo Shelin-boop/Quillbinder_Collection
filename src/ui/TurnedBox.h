@@ -52,6 +52,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *e) override;
+    bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
     QPointer<QWidget> m_box;
