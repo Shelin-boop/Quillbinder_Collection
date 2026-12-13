@@ -1,4 +1,5 @@
 #include "ui/MainWindowLiveSync.h"
+#include "ui/CoOpWindow.h"
 
 #include "core/Launcher.h"   // (0.104.0, item 232: on every system)
 #include "core/BinderModel.h"
@@ -401,6 +402,10 @@ void LiveSyncGlue::begin(Project *project)
     connect(m_client, &collab::ServiceClient::serviceGone, this, [this] {
         m_window->showStatusNote(tr("The connection to the Live Sync service was lost. Your changes are kept on this device."), 0);
     });
+    // 0.105.0 (item 250): Co-Op: the live stream of what this window writes, and of what the others write
+    m_coop = new CoOpWindow(m_client, project, this);
+    connect(m_client, &collab::ServiceClient::liveReceived, m_coop, &CoOpWindow::take);
+    connect(m_coop, &CoOpWindow::reloadNow, this, &LiveSyncGlue::readLive);
     TextEditor::setLockGate(m_project, [this](const QString &docId, bool) {
         const QString resource = QStringLiteral("doc:") + docId;
         if (m_client->holds(resource))
@@ -424,6 +429,8 @@ void LiveSyncGlue::end()
         return;
     m_ended = true;
     m_release.stop();
+    if (m_coop)
+        m_coop->stop();
     if (!m_jobsFolder.isEmpty() && snapshots::remoteJobsFor(m_jobsFolder) == m_jobs.get())
         snapshots::setRemoteJobs(m_jobsFolder, nullptr);
     TextEditor::setLockGate(m_project, TextEditor::LockGate());
@@ -479,6 +486,24 @@ bool LiveSyncGlue::lockAndWait(const QString &docId, QString *why, int timeoutMs
     return granted;
 }
 
+// 0.105.0 (item 250): a document whose commit came while it was written live is read now, as onEvent reads a commit
+void LiveSyncGlue::readLive(const QString &docId)
+{
+    Project *p = m_project.data();
+    if (!p || m_ended || !p->item(docId))
+        return;
+    collab::WindowScope window;
+    collab::Capture &cap = m_client->follower()->capture();
+    cap.setSuspended(true);
+    p->beginRemoteApply();
+    p->docs()->reload(docId);
+    p->docs()->recount(docId);
+    p->endRemoteApply();
+    cap.setSuspended(false);
+    if (m_coop)
+        m_coop->readAgain(docId);
+}
+
 void LiveSyncGlue::onState()
 {
     const int st = m_client->stateCode();
@@ -513,6 +538,8 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
         return;
     const QString id = resource.mid(4);
     m_wanted.remove(id);
+    if (granted && m_coop)
+        m_coop->lockGranted(id); // (before the editor types the keys it held: Co-Op follows them from the first)
     TextEditor::lockResult(m_project, id, granted);
     if (!granted)
         m_window->showStatusNote(tr("\"%1\" cannot be edited here now: %2").arg(titleOf(id), text.isEmpty() ? tr("the lock was refused") : text), 8000);
@@ -572,8 +599,13 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
                 docs.insert(op.id);
         for (const QString &id : docs)
             if (p->item(id)) {
+                // 0.105.0 (item 250): a document written live here is newer than its commit: it is read once the writing stops
+                if (m_coop && m_coop->deferReload(id))
+                    continue;
                 p->docs()->reload(id);
                 p->docs()->recount(id);
+                if (m_coop)
+                    m_coop->readAgain(id);
             }
         if (objects && p->objects())
             p->objects()->load();

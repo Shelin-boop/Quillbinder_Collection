@@ -276,7 +276,7 @@ void MainWindow::createIconBar()
     // 0.91.0: movable by its grip like the seven toolbars (top or bottom edge)
     m_iconBar->setMovable(true);
     m_iconBar->setFloatable(false);
-    m_iconBar->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+    m_iconBar->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249)
     m_iconBar->setIconSize(QSize(20, 20));
     m_iconBar->setToolTip(tr("Icon Bar"));
     addToolBar(Qt::TopToolBarArea, m_iconBar);

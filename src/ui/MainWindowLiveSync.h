@@ -19,6 +19,7 @@ class LiveSyncControl;
 }
 class MainWindow;
 class Project;
+class CoOpWindow;
 namespace collab {
 class Service;
 }
@@ -54,6 +55,8 @@ public:
     QString whyReadOnly() const;
     // takes the explicit lock of a document and waits (running the event loop) for the answer; false with the reason
     bool lockAndWait(const QString &docId, QString *why, int timeoutMs = 6000);
+    // 0.105.0 (item 250): Co-Op in this window (null before begin())
+    CoOpWindow *coOp() const { return m_coop; }
 
 private:
     void onEvent(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths);
@@ -70,6 +73,8 @@ private:
     bool m_ended = false;
     int m_lastState = -1;
     bool m_offlineNote = false; // the "Not connected" note is shown (it has no time limit)
+    CoOpWindow *m_coop = nullptr;                    // 0.105.0 (item 250)
+    void readLive(const QString &docId);             // a document written live is read from its commit (once the writing stopped)
     std::unique_ptr<snapshots::RemoteJobs> m_jobs; // the snapshot jobs of this window's project: done by the host through the service
     QString m_jobsFolder;
 };

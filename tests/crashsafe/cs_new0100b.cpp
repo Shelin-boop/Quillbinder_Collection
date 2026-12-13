@@ -21,9 +21,11 @@
 #include "tools/ToolApi.h"
 #include "ui/AddonDialogs.h"
 #include "ui/AiModelWindow.h"
+#include "ui/BarDock.h"
 #include "ui/EditorPane.h"
 #include "ui/FooterStatus.h"
 #include "ui/FullMessageDialog.h"
+#include "ui/GripBar.h"
 #include "ui/Inspector.h"
 #include "ui/MainWindow.h"
 #include "ui/MessageLine.h"
@@ -34,6 +36,7 @@
 #include "ui/OptionsDialog.h"
 #include "ui/TextEditor.h"
 #include "ui/ToolHost.h"
+#include "ui/ToolbarConfig.h"
 
 #include <QClipboard>
 #include <QComboBox>
@@ -705,16 +708,27 @@ void caseU30()
                 d = f;
         return d;
     };
-    step(QStringLiteral("a long note in the footer"));
+    // 0.103.1 (item 227): the window's notes show in the bottom line's right part (the inspector's foot) while the inspector is
+    // shown, else in the editor's footer; the case follows the place (0.105.0, item 246: it looked only in the footer)
+    step(QStringLiteral("a long note in the bottom line"));
     w->showStatusNote(longText, 0);
     settle(300);
+    MessageLine *line = w->messageLine();
+    const bool inBottomLine = line && line->isInline() && line->isVisible();
     FooterStatus *fs = visiblePane(w) ? visiblePane(w)->footerStatus() : nullptr;
-    check(fs && fs->noteText() == longText && fs->cutText() == longText, QStringLiteral("the footer holds the note and it is cut off"), fs ? fs->cutText().left(60) : QString());
+    QWidget *where = inBottomLine ? static_cast<QWidget *>(line) : static_cast<QWidget *>(fs);
+    const QString place = inBottomLine ? QStringLiteral("the bottom line") : QStringLiteral("the editor's footer");
+    if (inBottomLine)
+        check(line->shownStanding() == longText && line->isCutOff(), QStringLiteral("%1 holds the note and it is cut off").arg(place),
+              line->shownStanding().left(60));
+    else
+        check(fs && fs->noteText() == longText && fs->cutText() == longText, QStringLiteral("%1 holds the note and it is cut off").arg(place),
+              fs ? fs->cutText().left(60) : QString());
     shot(w, QStringLiteral("u30-footer"));
     QString copied, shownText;
     QSize dialogSize;
-    if (fs) {
-        const QPoint c = fs->mapToGlobal(fs->rect().center());
+    if (where) {
+        const QPoint c = where->mapToGlobal(where->rect().center());
         QApplication::clipboard()->setText(QStringLiteral("before"));
         xdo({QStringLiteral("mousemove"), QString::number(c.x()), QString::number(c.y()), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("click"), QStringLiteral("1")});
         settle(400);
@@ -731,7 +745,7 @@ void caseU30()
             settle(200);
         }
     }
-    check(shownText == longText, QStringLiteral("a click on it opens a window with the whole text"), shownText.left(80));
+    check(shownText == longText, QStringLiteral("a click on it opens a window with the whole text (%1)").arg(place), shownText.left(80));
     check(dialogSize.width() <= w->width() * 0.9 + 1 && dialogSize.height() <= w->height() * 0.9 + 1, QStringLiteral("... never larger than 90 % of the window"),
           QStringLiteral("%1 x %2").arg(dialogSize.width()).arg(dialogSize.height()));
     check(copied == longText, QStringLiteral("... Copy puts the whole text on the clipboard"));
@@ -740,11 +754,12 @@ void caseU30()
     step(QStringLiteral("a short note"));
     w->showStatusNote(QStringLiteral("Saved."), 0);
     settle(200);
-    if (fs)
-        QTest::mouseClick(fs, Qt::LeftButton);
+    if (where)
+        QTest::mouseClick(where, Qt::LeftButton);
     settle(300);
     check(shownDialog() == nullptr, QStringLiteral("a short note opens nothing"));
-    step(QStringLiteral("a long message under the binder"));
+    w->showStatusNote(QString(), 0);
+    step(QStringLiteral("a long message in the window's message line"));
     MessageLine *ml = w->messageLine();
     QString lineShown;
     if (ml) {
@@ -754,7 +769,7 @@ void caseU30()
         veryLong += QStringLiteral("END-MARK");
         ml->post(veryLong, 60000);
         settle(300);
-        check(ml->isVisible() && ml->isCutOff(), QStringLiteral("the message line under the binder cuts a long message off"));
+        check(ml->isVisible() && ml->isCutOff(), QStringLiteral("the window's message line cuts a long message off"));
         QTest::mouseClick(ml, Qt::LeftButton);
         settle(300);
         if (FullMessageDialog *d = shownDialog()) {
@@ -763,7 +778,7 @@ void caseU30()
         }
         check(lineShown == veryLong, QStringLiteral("... a click opens it in full"), lineShown.right(40));
     } else {
-        check(false, QStringLiteral("the window has the message line under the binder"));
+        check(false, QStringLiteral("the window has a message line"));
     }
     finishProject(w);
 }
@@ -998,6 +1013,79 @@ void caseSA10()
     check(listedPart && removable, QStringLiteral("the downloaded dictionary is listed with the parts, and it can be removed"));
     check(removed && !dictionaries::installed(QStringLiteral("dictionary-fr")), QStringLiteral("Remove Add-on and Yes: it is gone"));
     qunsetenv("QB_AI_ENGINE_SOURCE");
+    finishProject(w);
+}
+
+// ================================================================ U-31 toolbars at the window's edges (0.105.0, item 249)
+// A toolbar goes to the left edge by its right-click menu and another to the right edge by its grip; both stand upright and
+// keep their places when the project is opened again; Reset Toolbar Places brings them back to the top.
+void caseU31()
+{
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1500, 950);
+    if (!w || !w->project())
+        return;
+    chooseByMenu(w, QStringLiteral("resetToolbarPlaces"));
+    settle(300);
+    auto barNamed = [&w](toolbars::Bar b) { return w ? w->findChild<GripBar *>(toolbars::barObjectName(b)) : nullptr; };
+    GripBar *main = barNamed(toolbars::Bar::Main);
+    GripBar *search = barNamed(toolbars::Bar::Search);
+    if (!main || !search || !main->isVisible() || !search->isVisible()) {
+        check(false, QStringLiteral("the Main and Search toolbars are shown"));
+        finishProject(w);
+        return;
+    }
+    check(w->toolBarArea(main) == Qt::TopToolBarArea && w->toolBarArea(search) == Qt::TopToolBarArea, QStringLiteral("(at first both stand at the top)"));
+    auto upright = [&w](GripBar *b) {
+        const QRect c = w->centralWidget()->geometry();
+        return b->orientation() == Qt::Vertical && b->height() > b->width() && b->geometry().top() >= c.top() - 2;
+    };
+    step(QStringLiteral("right-click > Place This Toolbar > At the Left Edge"));
+    QStringList entries;
+    const QPoint inside(main->gripRect().right() + 6, main->height() / 2);
+    check(rightClickChooseOn(main, inside, QStringLiteral("Place This Toolbar > At the Left Edge"), &entries),
+          QStringLiteral("the toolbar's right-click menu has Place This Toolbar > At the Left Edge"), entries.join(QLatin1String(", ")));
+    settle(400);
+    check(w->toolBarArea(main) == Qt::LeftToolBarArea && upright(main) && main->geometry().right() <= w->centralWidget()->geometry().left() + 1,
+          QStringLiteral("the Main toolbar stands upright at the window's left edge, beside the middle part"));
+    int hidden = 0;
+    for (QAction *a : main->actions())
+        if (QWidget *b = main->widgetForAction(a); b && !a->isSeparator() && a->isVisible() && !b->isVisible())
+            ++hidden;
+    check(hidden == 0, QStringLiteral("... with all its buttons in sight"), QString::number(hidden));
+    shot(w, QStringLiteral("u31-left"));
+    step(QStringLiteral("the Search toolbar by its grip to the right edge"));
+    const QRect c = w->centralWidget()->geometry();
+    const QPoint from = search->gripRect().center();
+    const QPoint to = search->mapFrom(w, QPoint(c.right() - 10, c.center().y()));
+    QTest::mousePress(search, Qt::LeftButton, Qt::NoModifier, from);
+    for (int i = 1; i <= 12; ++i) {
+        QTest::mouseMove(search, from + (to - from) * i / 12);
+        settle(30);
+    }
+    shot(w, QStringLiteral("u31-dragging"));
+    QTest::mouseRelease(search, Qt::LeftButton, Qt::NoModifier, search->mapFrom(w, QPoint(c.right() - 10, c.center().y())));
+    settle(500);
+    check(w->toolBarArea(search) == Qt::RightToolBarArea && upright(search) && search->geometry().left() >= w->centralWidget()->geometry().right() - 1,
+          QStringLiteral("the Search toolbar stands upright at the right edge"));
+    shot(w, QStringLiteral("u31-both"));
+    step(QStringLiteral("the project closed and opened again"));
+    w = reopenWindow(w);
+    if (!w)
+        return;
+    settle(500);
+    main = barNamed(toolbars::Bar::Main);
+    search = barNamed(toolbars::Bar::Search);
+    check(main && search && w->toolBarArea(main) == Qt::LeftToolBarArea && w->toolBarArea(search) == Qt::RightToolBarArea && upright(main) && upright(search),
+          QStringLiteral("both toolbars are where they were put"));
+    QStringList mine = QSettings().value(BarDock::computerKey()).toStringList();
+    check(mine.join(QLatin1Char(' ')).contains(QLatin1String("left|")) && mine.join(QLatin1Char(' ')).contains(QLatin1String("right|")),
+          QStringLiteral("... kept for this computer"), mine.join(QLatin1String(" / ")));
+    step(QStringLiteral("View > Toolbars > Reset Toolbar Places"));
+    check(chooseByMenu(w, QStringLiteral("resetToolbarPlaces")), QStringLiteral("Reset Toolbar Places is chosen by mouse"));
+    settle(400);
+    check(main && search && w->toolBarArea(main) == Qt::TopToolBarArea && w->toolBarArea(search) == Qt::TopToolBarArea
+              && main->orientation() == Qt::Horizontal && search->orientation() == Qt::Horizontal,
+          QStringLiteral("both are back at the top, lying"));
     finishProject(w);
 }
 

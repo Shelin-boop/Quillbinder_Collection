@@ -7318,6 +7318,13 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
     </message>
 </context>
 <context>
+    <name>qb::CoOpWindow</name>
+    <message>
+        <source>another device</source>
+        <translation>perangkat lain</translation>
+    </message>
+</context>
+<context>
     <name>qb::ColorPickButton</name>
     <message>
         <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
@@ -14154,6 +14161,26 @@ Anda dapat melakukannya nanti dengan Bantuan &gt; Tambahkan ke Menu Aplikasi.</t
     <message>
         <source>The toolbars are back in their standard places.</source>
         <translation>Bilah alat kembali ke posisi standarnya.</translation>
+    </message>
+    <message>
+        <source>Place This Toolbar</source>
+        <translation>Tempatkan Bilah Alat Ini</translation>
+    </message>
+    <message>
+        <source>At the Top</source>
+        <translation>Di Atas</translation>
+    </message>
+    <message>
+        <source>At the Left Edge</source>
+        <translation>Di Tepi Kiri</translation>
+    </message>
+    <message>
+        <source>At the Right Edge</source>
+        <translation>Di Tepi Kanan</translation>
+    </message>
+    <message>
+        <source>At the Bottom</source>
+        <translation>Di Bawah</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -25452,6 +25479,14 @@ Teks yang Anda tulis dikumpulkan di bawah.</translation>
         <translation>Simpan baris yang dikoreksi di perangkat ini</translation>
     </message>
     <message>
+        <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain). From your corrections the recognizer learns your words and the letters it misreads; from about 150 lines it is also trained for your hand, on this device.</source>
+        <translation>Hanya baris yang Anda koreksi yang disimpan: gambar tinta dan teks yang dikoreksi. Semuanya tetap di perangkat ini dan tidak pernah dikirim ke mana pun. Selama proyek terenkripsi terbuka, tidak ada yang disimpan (berkasnya akan biasa). Dari koreksi Anda, pengenal belajar kata-kata Anda dan huruf yang salah dibacanya; dari sekitar 150 baris, pengenal juga dilatih untuk tangan Anda, di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>; the recognizer is trained for your hand</source>
+        <translation>; pengenal dilatih untuk tangan Anda</translation>
+    </message>
+    <message>
         <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain).</source>
         <translation>Hanya baris yang Anda koreksi yang disimpan: gambar tinta dan teks yang dikoreksi. Semuanya tetap di perangkat ini dan tidak pernah dikirim ke mana pun. Selama proyek terenkripsi terbuka, tidak ada yang disimpan (berkasnya akan biasa).</translation>
     </message>
@@ -26312,6 +26347,26 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Nama perangkat ini:</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation>Standar</translation>
+    </message>
+    <message>
+        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device&apos;s name beside it.</source>
+        <translation>Saat Anda menulis di dokumen yang dibagikan, yang lain melihat kursor dan teks baru Anda dalam warna ini, dengan nama perangkat ini di sebelahnya.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s standard color</source>
+        <translation>Warna standar perangkat ini</translation>
+    </message>
+    <message>
+        <source>Your Color in Co-Op</source>
+        <translation>Warna Anda di Co-Op</translation>
+    </message>
+    <message>
+        <source>Your color in Co-Op:</source>
+        <translation>Warna Anda di Co-Op:</translation>
+    </message>
+    <message>
         <source>Keep hosting when the last window is closed</source>
         <translation>Tetap menjadi host saat jendela terakhir ditutup</translation>
     </message>
@@ -26730,6 +26785,14 @@ Keadaan: %3</translation>
     <message>
         <source>Recovery Drafts...</source>
         <translation>Draf Pemulihan...</translation>
+    </message>
+    <message>
+        <source>Follow the Writer</source>
+        <translation>Ikuti Penulis</translation>
+    </message>
+    <message>
+        <source>While another device writes in the document you look at, your view goes with its cursor.</source>
+        <translation>Saat perangkat lain menulis di dokumen yang Anda lihat, tampilan Anda mengikuti kursornya.</translation>
     </message>
     <message>
         <source>Stop Sharing</source>

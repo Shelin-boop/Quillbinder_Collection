@@ -90,6 +90,8 @@ public:
     bool busy() const { return !m_open.isEmpty() || !m_submitIds.isEmpty(); }
     void lock(const QStringList &resources);
     void unlock(const QStringList &resources);
+    // 0.105.0 (item 250, Co-Op): the window's live stream of a document it holds the lock of (collab/CoOp.h)
+    void sendLive(const QJsonObject &live);
     void askToEdit(const QString &resource);
     void cancelAsk(const QString &resource);
     void takeOver(const QString &resource);
@@ -114,6 +116,7 @@ signals:
     void eventApplied(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths,
                       const QJsonObject &revs);
     void replicaReplaced();
+    void liveReceived(const QJsonObject &live); // 0.105.0 (item 250): another window's or device's Co-Op stream
     void sharingEnded(); // 0.100.0 (S-F05)
     void committed(const QString &opId, qint64 seq);
     void rejected(const QString &opId, const QJsonArray &rejects);

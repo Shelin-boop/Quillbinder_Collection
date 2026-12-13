@@ -3,6 +3,7 @@
 #include "ui/PenInput.h"
 #include "ui/handwriting/HandwritingSettings.h"
 #include "ui/handwriting/LearningStore.h"
+#include "ui/handwriting/HandLearning.h"
 
 #include <QMenu>
 #include <QMouseEvent>
@@ -241,9 +242,12 @@ void WordStrip::replaceWord(int index, const QString &text)
     QStringList alts = t.alternatives;
     alts.removeAll(text);
     alts.prepend(t.text);
+    const QString read = t.text;
     t.text = text;
     t.alternatives = alts;
     relayout();
+    // 0.105.0 (item 251): the writer's words and letter mix-ups rank the next readings
+    WriterHand::instance().learn(read, text, lineText(t.lineId));
     keepCorrection(t.lineId);
     emit changed();
 }

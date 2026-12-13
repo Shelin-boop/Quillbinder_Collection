@@ -53,6 +53,10 @@ constexpr const char *SNAPSHOT_OP = "SNAPSHOT_OP", *SNAPSHOT_RESULT = "SNAPSHOT_
 constexpr const char *PRESENCE = "PRESENCE", *MEMBERSHIP = "MEMBERSHIP", *HANDOVER_PREPARE = "HANDOVER_PREPARE",
                      *HANDOVER_READY = "HANDOVER_READY", *HANDOVER_COMMIT = "HANDOVER_COMMIT", *HANDOVER_DONE = "HANDOVER_DONE",
                      *HANDOVER_ABORT = "HANDOVER_ABORT", *ELECTION_REQUEST = "ELECTION_REQUEST", *VOTE = "VOTE", *AUTHORITY = "AUTHORITY";
+// 0.105.0 (item 250, Co-Op): the writer's live stream of one document (collab/CoOp.h), writer -> host -> watchers; never saved. A
+// device sends it only to a host whose WELCOME named the capability "live", and a host relays it only to peers whose HELLO named it
+// and only from the device that holds the document's lock. Not a session type: the service's extension handlers take it.
+constexpr const char *LIVE = "LIVE";
 } // namespace T
 
 inline bool is(const QString &type, const char *name) { return type == QLatin1String(name); }

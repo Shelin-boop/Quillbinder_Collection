@@ -8,6 +8,7 @@
 #include "test_links.h"
 #include "core/collab/Blobs.h"
 #include "core/collab/ClientSession.h"
+#include "core/collab/CoOp.h"
 #include "core/collab/Clock.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/Locks.h"
@@ -370,7 +371,7 @@ static void testMessages()
 {
     std::printf("== messages\n");
     const QStringList types = messageTypes();
-    check(types.size() == 55 && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request)"),
+    check(types.size() == 56 && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream)"),
           QString::number(types.size()));
     check(errorCodes().size() == 31 && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
     QString code, why;
@@ -1660,6 +1661,81 @@ static void testTls(const QString &tmp)
 
 // ---------------------------------------------------------------- main
 
+// 0.105.0 (item 250, Co-Op): the writer's live stream through the host (HostSession::relayLive, as the service calls it)
+static void testCoOpRelay()
+{
+    std::printf("== 0.105.0 (item 250): Co-Op's live stream through the host\n");
+    World w("coop");
+    if (!w.startHost()) {
+        check(false, QStringLiteral("(the host starts)"));
+        return;
+    }
+    w.host->setExtensionHandler([&w](const QString &device, net::Link *link, const QJsonObject &m) {
+        if (m.value("t").toString() != QLatin1String(T::LIVE))
+            return false;
+        w.host->relayLive(device, link, m);
+        return true;
+    });
+    auto a = w.client("Anna");
+    auto b = w.client("Ben");
+    check(w.join(*a) && w.join(*b), QStringLiteral("two programs join"));
+    QList<QJsonObject> atA, atB;
+    a->s->setExtensionHandler([&atA](const QJsonObject &m) {
+        if (m.value("t").toString() != QLatin1String(T::LIVE))
+            return false;
+        atA << m;
+        return true;
+    });
+    b->s->setExtensionHandler([&atB](const QJsonObject &m) {
+        if (m.value("t").toString() != QLatin1String(T::LIVE))
+            return false;
+        atB << m;
+        return true;
+    });
+    auto old = rawPeer(w, "Old", Role::Editor); // (its HELLO names no "live": a program before 0.105.0)
+    check(a->s->hostHas(QStringLiteral("live")), QStringLiteral("the host's WELCOME names \"live\""));
+    coop::Writer wr;
+    wr.reset(QStringLiteral("Hello"));
+    wr.change(5, 0, QStringLiteral(" world"));
+    const QJsonObject body = wr.take(QStringLiteral("docA"), 11);
+    a->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), body));
+    settle();
+    check(atB.isEmpty(), QStringLiteral("without the document's lock nothing is relayed"));
+    check(lockOn(w, *a, QStringLiteral("doc:docA")), QStringLiteral("Anna takes the document's lock (the token)"));
+    a->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), body));
+    waitFor([&] { return !atB.isEmpty(); }, 3000);
+    coop::Message got;
+    check(atB.size() == 1 && coop::read(atB.first(), &got) && got.from == a->device && got.name == QLatin1String("Anna") && got.full
+              && got.text == QLatin1String("Hello world"),
+          QStringLiteral("relayed to Ben with Anna's device id and name, as it was sent"));
+    check(atA.isEmpty(), QStringLiteral("not sent back to Anna"));
+    bool oldGot = false;
+    for (const QJsonObject &m : old->got)
+        oldGot = oldGot || m.value("t").toString() == QLatin1String(T::LIVE);
+    check(!oldGot, QStringLiteral("not sent to a program whose HELLO named no \"live\" (it would close its session)"));
+    // a message that coop::read refuses is not relayed, and Ben's session stays
+    QJsonObject bad = body;
+    bad.remove(QStringLiteral("text"));
+    a->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), bad));
+    settle();
+    check(atB.size() == 1 && b->s->state() == ClientSession::State::Ready, QStringLiteral("a damaged message is not relayed; Ben's session stays"));
+    // Ben, without the lock, cannot stream into Anna's document
+    b->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), body));
+    settle();
+    check(atA.isEmpty(), QStringLiteral("a device without the lock is not relayed"));
+    // the edits that follow
+    wr.change(0, 5, QStringLiteral("Howdy"));
+    a->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), wr.take(QStringLiteral("docA"), 5)));
+    waitFor([&] { return atB.size() == 2; }, 3000);
+    coop::Reader reader;
+    QString raw;
+    QList<coop::Edit> edits;
+    coop::Message m1, m2;
+    const bool r1 = coop::read(atB.value(0), &m1) && reader.take(m1, raw, &edits) == coop::Reader::Result::Applied;
+    const bool r2 = coop::read(atB.value(1), &m2) && reader.take(m2, raw, &edits) == coop::Reader::Result::Applied;
+    check(r1 && r2 && raw == QLatin1String("Howdy world"), QStringLiteral("Ben's copy follows: \"Howdy world\""), raw);
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QB_NO_UPDATE_CHECK", "1");
@@ -1682,6 +1758,7 @@ int main(int argc, char **argv)
     testRestartAndReacquire();
     testSecurity(tmp.path());
     testTls(tmp.path());
+    testCoOpRelay();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;
 }

@@ -6,6 +6,9 @@
 // The places are rows of toolbars at the window's top edge and at its bottom edge, each row in its order from the
 // left. A toolbar can have free space in front of it (its lead; the adjustable separators of 0.91.0). A
 // row's first toolbar has none: it starts at the window's edge.
+//
+// 0.105.0 (item 249): a toolbar may also stand upright at the window's left or right edge. Those edges have columns
+// (listed from the window's edge inward), each in its order from the top; a toolbar in a column has no free space.
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -22,18 +25,27 @@ struct Slot
 };
 using Row = QList<Slot>;
 
+// the window's edges (0.105.0: left and right)
+enum Edge { Top = 0, Bottom = 1, Left = 2, Right = 3 };
+constexpr int kEdges = 4;
+inline bool isUpright(int edge) { return edge == Left || edge == Right; }
+
 struct Places
 {
     QList<Row> top, bottom; // the rows as they show, from the top down
-    bool operator==(const Places &o) const { return top == o.top && bottom == o.bottom; }
+    QList<Row> left, right; // 0.105.0 (item 249): the columns, from the window's edge inward, each from the top down
+    bool operator==(const Places &o) const { return top == o.top && bottom == o.bottom && left == o.left && right == o.right; }
     bool operator!=(const Places &o) const { return !(*this == o); }
 };
+QList<Row> &rowsAt(Places &p, int edge);
+const QList<Row> &rowsAt(const Places &p, int edge);
 
 constexpr int kMaxLead = 4000;
 
 // Rows of names without free space (the standard places are given this way).
 Places fromRows(const QList<QStringList> &topRows, const QList<QStringList> &bottomRows = {});
-// One line per row: "top|mainToolbar:0 themesBar:0 searchBar:120" (what the settings keep).
+// One line per row: "top|mainToolbar:0 themesBar:0 searchBar:120" (what the settings keep); a column: "left|..." or
+// "right|..." (0.105.0; an older version leaves such a line out and puts its toolbars back by the standard places).
 QStringList toText(const Places &p);
 Places fromText(const QStringList &lines);
 // The same for a person: "top: mainToolbar themesBar +120 searchBar / formatBar; bottom: paragraphBar".
@@ -49,11 +61,13 @@ struct Where
     bool found = false;
     bool bottom = false;
     int row = -1, index = -1;
+    int edge = Top; // (0.105.0: an Edge; bottom is edge == Bottom)
 };
 Where find(const Places &p, const QString &name);
 
 // Where a toolbar is put: into the row `row` of the top or bottom edge, in front of the toolbar `before` (at the row's
 // end when that is empty or not in the row); or, with newRow, into a row of its own that becomes row number `row`.
+// 0.105.0: `edge` names the left or right edge too (its columns, as rows).
 struct Target
 {
     bool valid = false;
@@ -61,6 +75,8 @@ struct Target
     int row = 0;
     bool newRow = false;
     QString before;
+    int edge = -1; // an Edge; -1: the top or the bottom edge as `bottom` says
+    int edgeOf() const { return edge >= 0 ? edge : (bottom ? Bottom : Top); }
 };
 // The toolbar `name` taken out of its place and put where the target says. The toolbars after its old place close up
 // by its width, and free space that was in front of it stays there (the next toolbar that shows takes it over: bars in

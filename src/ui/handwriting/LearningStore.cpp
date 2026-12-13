@@ -2,12 +2,15 @@
 #include "core/crypto/Vault.h"
 
 #include "ui/handwriting/HandwritingSettings.h"
+#include "ui/handwriting/HandLearning.h"
+#include "ui/handwriting/OnnxRecognizer.h"
 
 #include <QBuffer>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 
 namespace qb {
@@ -100,7 +103,30 @@ int LearningStore::removeAll(QStringList *left)
     for (const QString &base : lines(d))
         if (removeLine(d, base, left))
             ++n;
+    // 0.105.0 (item 251): what was learned from the lines
+    WriterHand::instance().clear();
+    if (auto *onnx = qobject_cast<OnnxRecognizer *>(Recognizer::current()))
+        onnx->forgetPersonal();
+    QSettings().remove(QStringLiteral("handwriting/layerTriedAt"));
+    if (QFile::exists(PersonalLayer::file()) && !QFile::remove(PersonalLayer::file()) && left)
+        *left << QDir::toNativeSeparators(PersonalLayer::file());
+    if (QFile::exists(WriterHand::file()) && left)
+        *left << QDir::toNativeSeparators(WriterHand::file());
     return n;
+}
+
+QList<LearningStore::Line> LearningStore::all()
+{
+    QList<Line> out;
+    QDir d(folder());
+    for (const QString &base : lines(d)) {
+        QFile t(d.filePath(base + QStringLiteral(".txt")));
+        const QString picture = d.filePath(base + QStringLiteral(".png"));
+        if (!QFile::exists(picture) || !t.open(QIODevice::ReadOnly))
+            continue;
+        out << Line{picture, QString::fromUtf8(t.readAll())};
+    }
+    return out;
 }
 
 } // namespace handwriting

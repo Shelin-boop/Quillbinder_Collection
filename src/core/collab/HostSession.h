@@ -138,6 +138,14 @@ public:
     void setAcceptingCommits(bool on) { m_acceptCommits = on; }
     // sends a message to the first joined connection of this device; false when there is none
     bool sendToDevice(const QString &deviceId, const QJsonObject &message);
+    // 0.105.0 (item 250, Co-Op): a message to every joined peer whose HELLO named `cap` (all when empty), except the link it came
+    // from; how many got it. And the name a link's HELLO gave.
+    int relay(const QJsonObject &message, const net::Link *except, const QString &cap);
+    QString nameOf(const net::Link *link) const;
+    // A device's live stream of a document (T::LIVE): relayed to the joined peers that can take it ("live" in their HELLO), the
+    // device's own link left out, with the device's id and the name its HELLO gave; only from the device that holds the document's
+    // lock. How many got it; -1 when it was not relayed (a bad message, a device without the lock).
+    int relayLive(const QString &deviceId, net::Link *from, const QJsonObject &message);
     void setEpoch(qint64 epoch);
 
     // ---- hooks

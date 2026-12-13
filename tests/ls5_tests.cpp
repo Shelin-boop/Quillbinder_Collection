@@ -1852,6 +1852,9 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_UPDATE_CHECK", "1");
     qputenv("QB_LS_STRICT", "0");
+    // (0.105.0, Co-Op: a lock is given up 5 s after its holder's last change; asking, declining and taking over here need a holder
+    // that keeps it while it waits, as one that goes on typing does: S-F02 of the system test types on)
+    qputenv("QB_LS_COOP_IDLE_MS", "600000");
     qputenv("QB_LS_SWITCH_ON", "1"); // (AU-15) a service process ends at once with the switch off; these suites have no settings of their own
     qputenv("QB_TEST_KEYSTORE", "memory");
     qputenv("QB_NO_DIALOGS", "1");

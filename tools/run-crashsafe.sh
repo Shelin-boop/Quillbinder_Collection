@@ -17,16 +17,41 @@
 #   QB_CS_FRESH=1              start again: forget the cases done in <dir>
 #   QB_CS_JOBS=<n>             cases run side by side (default 1; more only for a shakedown: the timings
 #                              and the typing gates need the machine to themselves)
+#   QB_CS_COMMIT=<sha>         the program's commit, written into each case's result (default: the commit checked out)
+#
+#   tools/run-crashsafe.sh --older <commit> [<dir>]
+#                              (0.105.0) the repeat's list: the cases of <dir> (default QB_CS_OUT) that ended on a program
+#                              commit other than <commit> and passed there; one id per line. Run them again with
+#                              "QB_CS_COMMIT=<commit> tools/run-crashsafe.sh <ids>" after removing their result.line.
 #
 # Resuming: every case that ended writes <dir>/<id>/result.line; a later call with the same <dir> and
 # profile goes on with the cases that have none. The call ends with "crashsafe rc=3" (more to do: call
 # again, same command) or "crashsafe rc=0" (all done; the summary of every case follows).
 #
-# One line per case like the test runner: "<id> rc=.. verify=.. pass=.. fail=.. time=..s <state>",
+# One line per case like the test runner: "<id> rc=.. verify=.. pass=.. fail=.. time=..s commit=.. <state>",
 # then its FAIL lines; crash and freeze reports are copied into <dir>/<id>/reports. Logs stay in files.
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
+# 0.105.0 (the new test method): the cases that passed on an older program build than <commit>, for the repeat
+if [ "${1:-}" = --older ]; then
+    want=${2:?the commit of the newest program build}
+    dir=${3:-${QB_CS_OUT:-${QB_BUILD:-build}/crashsafe-results}}
+    for r in "$dir"/*/result.line; do
+        [ -f "$r" ] || continue
+        first=$(head -1 "$r")
+        got=$(echo "$first" | sed -n 's/.* commit=\([0-9a-f]*\).*/\1/p')
+        echo "$first" | grep -q ' fail=0 ' || continue
+        # a short id and a long one name the same commit when one begins with the other; no commit: an older run
+        if [ -n "$got" ]; then
+            case "$want" in "$got"*) continue ;; esac
+            case "$got" in "$want"*) continue ;; esac
+        fi
+        echo "${first%% *}"
+    done
+    exit 0
+fi
+PROG_COMMIT=${QB_CS_COMMIT:-$(git -C "$ROOT" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)}
 B=${QB_BUILD:-build}
 BIN=$B/tests/qb_crashsafe_tests
 OUT=${QB_CS_OUT:-$B/crashsafe-results}
@@ -172,7 +197,7 @@ run_case() {
     fail=$(cat "$d/case.log" "$d/verify.log" | grep -c "^FAIL")
     [ -n "$state" ] && [[ "$state" != skipped* ]] && fail=$((fail + 1))
     {
-        echo "$id rc=$rc verify=$vrc pass=$pass fail=$fail time=$(( $(date +%s) - start ))s $state"
+        echo "$id rc=$rc verify=$vrc pass=$pass fail=$fail time=$(( $(date +%s) - start ))s commit=$PROG_COMMIT $state"
         grep -h "^FAIL" "$d/case.log" "$d/verify.log" | head -8 | sed 's/^/    /'
         grep -h "^UNANSWERED" "$d/case.log" | head -4 | sed 's/^/    /' | cut -c1-220
         grep -h "G7 .*writer: Pass\|G7 .*writer: Fail" "$d/case.log" | sed 's/^ */    /' | cut -c1-220

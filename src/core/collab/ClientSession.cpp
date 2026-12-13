@@ -151,7 +151,8 @@ void ClientSession::attach(net::Link *link)
               object({{QStringLiteral("protoMin"), kProtocol},
                       {QStringLiteral("protoMax"), kProtocol},
                       {QStringLiteral("name"), m_cfg.deviceName},
-                      {QStringLiteral("session"), m_cfg.session}})));
+                      {QStringLiteral("session"), m_cfg.session},
+                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live")}}}))); // (0.105.0, item 250)
 }
 
 void ClientSession::detach()
@@ -261,8 +262,11 @@ void ClientSession::onMessage(const QJsonObject &m)
     }
 }
 
-void ClientSession::onWelcome(const QJsonObject &)
+void ClientSession::onWelcome(const QJsonObject &m)
 {
+    m_hostCaps.clear();
+    for (const QJsonValue &v : m.value(QStringLiteral("caps")).toArray())
+        m_hostCaps << v.toString();
     setState(State::Joining);
     send(make(QLatin1String(T::JOIN), m_cfg.uuid, object({{QStringLiteral("epoch"), double(m_epoch)}, {QStringLiteral("seq"), double(m_seq)}})));
 }

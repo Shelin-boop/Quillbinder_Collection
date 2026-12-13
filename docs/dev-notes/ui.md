@@ -2,6 +2,27 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.105.0: toolbars at the side edges; handwriting learns the hand; the note paper (items 249, 251, 248)
+
+- **249**: `barplaces::Places` has four edges (`top`, `bottom`, `left`, `right`); a column is a row of the left or right edge and keeps
+  no lead (free space). `BarDock::arrange` adds columns from the edge inward; the drag's new-column zones are `kZone` px inside the
+  central widget's left and right edges. The places are written under `BarDock::computerKey()`
+  (`window/barPlacesOf/<computer id>/rows`) and, as before, `window/barRows` (the last ones written: the fallback of a computer that
+  has none of its own). `profiles::writeFileFor` carries the other computers' keys over from the profile's file, so a profile used on
+  two computers keeps both. `MainWindow::fillBarsMenu` has **Place This Toolbar** (`barPlaceMenu`, `barPlaceTop/Left/Right/Bottom`).
+  Floating stays off. Checks: `v0105a` (`toolbarEdges`), system test U-31.
+- **251** (`src/ui/handwriting/HandLearning.*`): step 1, `WriterHand` (the writer's words and letter mix-ups, `<data>/handwriting-hand.json`)
+  ranks a word's candidates in `HandwritingController::textReady`; a candidate changes the reading only with a margin of 0.75. Step 2,
+  `readHead` finds the model's last MatMul [D, classes] + Add [classes] in the ONNX file with a small protobuf reader of its own and
+  writes a copy whose graph has the features as a second output (`OnnxRecognizer` opens that copy from memory); `train()` fits the
+  rows of the labels the writer uses plus the blank (CTC, Adam, a pull to the model's weights), every 10th line held back, and the
+  `PersonalLayer` (`<data>/handwriting-layer.bin`, tied to the model's SHA-256) is used only when it reads the held-back lines with
+  fewer errors. `OnnxRecognizer::learnLater` starts it from 150 kept lines, again after 50 more, never on battery or while saving
+  energy. `LearningStore::removeAll` deletes all of it. Checks: `v0105b` (a made-up model and writer; the real model with QB_HW_MODELS),
+  system test S-H07.
+- **248**: `text::readableAnnotation` measures against `text::notePaper()` (the theme's editor paper, set by `Theme::apply`), not the
+  palette's Base, which a dark theme keeps dark while a light project's page stays light.
+
 ## 0.100.0: texts that lupdate cannot see (F6)
 
 - `lupdate` reads only literal `tr()`, `QT_TRANSLATE_NOOP()` and `QCoreApplication::translate()` calls. A small wrapper such as

@@ -4,6 +4,8 @@
 #include "core/SyncSafety.h"
 
 #include <QHash>
+#include <QList>
+#include <QPair>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -169,6 +171,12 @@ public:
     // false is returned for it. aboutToReload / reloaded surround the change, so that an editor can note its cursor and
     // scroll position and put them back (clamped to the new length). True when nothing was skipped.
     bool reload(const QString &id);
+    // 0.105.0 (item 250, Co-Op): a watcher's copy of a document takes the writer's live edits (positions in its raw text: one
+    // character per cursor position) without becoming a change of its own: nothing is saved, no undo step is made, and the next
+    // reload() is not held up by it. False when the text is not loaded or has unsaved changes here, or an edit does not fit.
+    bool applyLive(const QString &id, const QList<QPair<int, QPair<int, QString>>> &edits);
+    // the raw text of a loaded document as the live edits count it ("" when it is not loaded)
+    static QString rawText(const QTextDocument *doc);
     // 0.81.1 (F-01, Roll Back): a damaged text becomes editable again; its damaged file is kept as a copy in
     // settings/conflicts first (*copy). False with a reason when the copy could not be made, or when the file was
     // not read at all (cannot be read, has not arrived): such a text stays read-only.

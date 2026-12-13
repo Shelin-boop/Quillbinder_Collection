@@ -3,6 +3,26 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.105.0 rc5
+
+- **Co-Op: writing together, live.** In a shared project everyone who has a document open sees it being written within about
+  half a second: a blinking mark in the writer's color with the writer's name, and the new text tinted in that color for
+  5 seconds. One device writes at a time: its write token is free 5 seconds after the last change, and the next one to type
+  takes it; nothing typed is lost at the handover. **Follow the Writer** (the Live Sync button's menu) keeps the writer's place
+  in sight; each device chooses its color on the Live Sync page. The devices need 0.105.0; older ones get the changes as before.
+- **Toolbars at the window's left and right edges.** A toolbar can stand upright at either edge, by its grip or with
+  **Place This Toolbar** in its right-click menu. The places are kept for each computer, so one profile on a desktop and a
+  laptop keeps two layouts.
+- **Handwriting learns your hand.** From the first correction your own words and the letters it misread rank its readings;
+  from about 150 corrected lines it retrains the recognizer's last layer on this device (in the background, never on battery),
+  and uses it only if it reads lines it did not train on with fewer errors. **Delete the kept lines** forgets all of it.
+- **Help > Uninstall on Linux** also removes the registration of the invitation links (the handler and its line in the
+  system's list), as on Windows.
+- **Inline annotations stay readable on a page of another color**: a light project opened in a dark theme showed its red
+  annotations at a low contrast, because the color was measured against the theme's background instead of the page.
+- The program's own system test now reports a run with failures as failed, and a release is made only from a commit whose
+  full system test passed (the tests and the release, not the program).
+
 ## 0.104.0 rc4
 
 - **A crash when Options was closed is fixed**: switching on Live Sync in File > Options closes the open project and opens it

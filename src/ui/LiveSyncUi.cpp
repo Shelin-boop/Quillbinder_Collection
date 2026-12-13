@@ -1,6 +1,8 @@
 #include "ui/LiveSyncUi.h"
+#include "ui/CoOpWindow.h"
 #include "ui/JoinLinks.h"
 
+#include <QSignalBlocker>
 #include <QTimer>
 
 #include "core/Project.h"
@@ -191,6 +193,14 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_hosted->setObjectName(QStringLiteral("lsHostedProjects"));
     m_drafts = m_menu->addAction(tr("Recovery Drafts..."));
     m_drafts->setObjectName(QStringLiteral("lsRecoveryDrafts"));
+    m_menu->addSeparator();
+    // 0.105.0 (item 250, Co-Op): a watcher's view follows the cursor of the one who writes (each device its own choice)
+    m_follow = m_menu->addAction(tr("Follow the Writer"));
+    m_follow->setObjectName(QStringLiteral("lsCoopFollow"));
+    m_follow->setCheckable(true);
+    m_follow->setChecked(CoOpWindow::followSetting());
+    m_follow->setToolTip(tr("While another device writes in the document you look at, your view goes with its cursor."));
+    connect(m_follow, &QAction::toggled, this, [](bool on) { CoOpWindow::setFollowSetting(on); });
     m_menu->addSeparator();
     m_stop = m_menu->addAction(tr("Stop Sharing"));
     m_stop->setObjectName(QStringLiteral("lsStopSharing"));
@@ -434,6 +444,11 @@ void LiveSyncUi::refreshMenu()
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));
     m_drafts->setEnabled(on && (drafts > 0 || c.waiting()));
     m_stop->setEnabled(on && shared);
+    m_follow->setEnabled(on && shared); // (it acts only on a shared project's documents)
+    if (m_follow->isChecked() != CoOpWindow::followSetting()) {
+        const QSignalBlocker quiet(m_follow);
+        m_follow->setChecked(CoOpWindow::followSetting()); // (another window may have changed it)
+    }
     m_stop->setText(shared && !p.thisDeviceHosts() ? tr("Leave") : tr("Stop Sharing"));
 }
 

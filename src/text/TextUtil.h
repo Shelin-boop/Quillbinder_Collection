@@ -58,6 +58,10 @@ QTextCharFormat noteFormat(NoteKind kind, const QString &id = QString(), const Q
                            const QColor &color = QColor());
 // Update only the display properties of a format that carries a note.
 void applyNoteDisplay(QTextCharFormat &cf);
+// 0.105.0 (item 248): the editor's paper that the default red of an inline annotation is made readable on (theme::apply sets it from
+// the look shown now); invalid: the application palette's Base
+void setNotePaper(const QColor &paper);
+QColor notePaper();
 // Imported texts (File > Options > Sharing > Import, 0.21): comments become inline
 // annotations (commentsInline) and linked footnotes inline footnotes (footnotesInline),
 // or the other way round: an inline footnote (and, when annotationsAreComments, an

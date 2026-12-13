@@ -11,6 +11,10 @@
 
 #include <QCheckBox>
 #include <QFormLayout>
+#include <QSettings>
+#include <QIcon>
+#include <QPixmap>
+#include <QColorDialog>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -67,6 +71,44 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_name->setObjectName(QStringLiteral("liveSyncName"));
     m_name->setMaxLength(60);
     form->addRow(tr("This device's name:"), m_name);
+    // 0.105.0 (item 250, Co-Op): the color this device writes in, for the others (each device its own)
+    {
+        auto *crow = new QHBoxLayout;
+        auto *color = new QPushButton(this);
+        color->setObjectName(QStringLiteral("liveSyncCoopColor"));
+        auto *standard = new QPushButton(tr("Standard"), this);
+        standard->setObjectName(QStringLiteral("liveSyncCoopColorStandard"));
+        color->setToolTip(tr("When you write in a shared document, the others see your cursor and your new text in this color, "
+                              "with this device's name beside it."));
+        auto show = [color, standard] {
+            const QString own = QSettings().value(QStringLiteral("livesync/coopColor")).toString();
+            const QColor c = QColor(own).isValid() ? QColor(own) : QColor(Qt::gray);
+            QPixmap swatch(28, 14);
+            swatch.fill(c);
+            color->setIcon(QIcon(swatch));
+            color->setText(QColor(own).isValid() ? c.name() : tr("This device's standard color"));
+            standard->setEnabled(QColor(own).isValid());
+        };
+        show();
+        connect(color, &QPushButton::clicked, this, [this, show] {
+            if (QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+                return;
+            const QColor now(QSettings().value(QStringLiteral("livesync/coopColor")).toString());
+            const QColor c = QColorDialog::getColor(now.isValid() ? now : QColor(Qt::blue), this, tr("Your Color in Co-Op"));
+            if (!c.isValid())
+                return;
+            QSettings().setValue(QStringLiteral("livesync/coopColor"), c.name());
+            show();
+        });
+        connect(standard, &QPushButton::clicked, this, [show] {
+            QSettings().remove(QStringLiteral("livesync/coopColor"));
+            show();
+        });
+        crow->addWidget(color);
+        crow->addWidget(standard);
+        crow->addStretch(1);
+        form->addRow(tr("Your color in Co-Op:"), crow);
+    }
     v->addLayout(form);
     m_keep = new QCheckBox(tr("Keep hosting when the last window is closed"), this);
     m_keep->setObjectName(QStringLiteral("liveSyncKeep"));

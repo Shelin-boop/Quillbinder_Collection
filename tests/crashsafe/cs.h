@@ -212,6 +212,8 @@ bool chooseByMenu(MainWindow *w, const QString &actionName);
 QStringList menuPathOf(MainWindow *w, const QString &actionName);
 // the text's right-click menu at a position; the entry chosen by mouse. "" = only open and close
 bool rightClickChoose(TextEditor *e, int position, const QString &entry, QStringList *entries = nullptr);
+// 0.105.0: the same on any widget at `pos` (a toolbar's menu)
+bool rightClickChooseOn(QWidget *w, const QPoint &pos, const QString &entry, QStringList *entries = nullptr);
 BinderItem *itemByTitle(Project *p, const QString &title);
 QList<BinderItem *> textItems(Project *p, BinderItem *under = nullptr);
 QString rawText(QTextDocument *d);
@@ -276,6 +278,7 @@ void caseSH03();
 void caseSH04();
 void caseSH05();
 void caseSH06();
+void caseSH07(); // 0.105.0 (item 251)
 void caseSG01();
 void caseSG02();
 void caseSG03();
@@ -312,6 +315,7 @@ void caseSR07();
 void caseSI13();
 void caseSI14();
 void caseU30();
+void caseU31(); // 0.105.0 (item 249)
 void caseSA09();
 void caseSA10();
 // 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0
@@ -325,6 +329,8 @@ void caseSF05();
 void caseSF06();
 void caseSF07();
 void caseSF08();
+void caseSF09(); // 0.105.0 (item 250, Co-Op)
+void caseSF10();
 void caseU27();
 void caseU28();
 void caseU29();

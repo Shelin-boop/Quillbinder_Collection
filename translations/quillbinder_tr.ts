@@ -7318,6 +7318,13 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
     </message>
 </context>
 <context>
+    <name>qb::CoOpWindow</name>
+    <message>
+        <source>another device</source>
+        <translation>başka bir cihaz</translation>
+    </message>
+</context>
+<context>
     <name>qb::ColorPickButton</name>
     <message>
         <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
@@ -14154,6 +14161,26 @@ Bunu sonradan Yardım &gt; Uygulama Menüsüne Ekle ile yapabilirsiniz.</transla
     <message>
         <source>The toolbars are back in their standard places.</source>
         <translation>Araç çubukları standart yerlerine döndü.</translation>
+    </message>
+    <message>
+        <source>Place This Toolbar</source>
+        <translation>Bu Araç Çubuğunu Yerleştir</translation>
+    </message>
+    <message>
+        <source>At the Top</source>
+        <translation>Üstte</translation>
+    </message>
+    <message>
+        <source>At the Left Edge</source>
+        <translation>Sol Kenarda</translation>
+    </message>
+    <message>
+        <source>At the Right Edge</source>
+        <translation>Sağ Kenarda</translation>
+    </message>
+    <message>
+        <source>At the Bottom</source>
+        <translation>Altta</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -25452,6 +25479,14 @@ Yazdığınız metin aşağıda toplanır.</translation>
         <translation>Düzeltilen satırları bu cihazda sakla</translation>
     </message>
     <message>
+        <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain). From your corrections the recognizer learns your words and the letters it misreads; from about 150 lines it is also trained for your hand, on this device.</source>
+        <translation>Yalnızca düzelttiğiniz satırlar saklanır: mürekkebin resmi ve düzeltilmiş metin. Bunlar bu cihazda kalır ve hiçbir yere gönderilmez. Şifrelenmiş bir proje açıkken hiçbir şey saklanmaz (dosyalar düz olurdu). Tanıyıcı, düzeltmelerinizden sözcüklerinizi ve yanlış okuduğu harfleri öğrenir; yaklaşık 150 satırdan sonra ayrıca elinize göre, bu cihazda eğitilir.</translation>
+    </message>
+    <message>
+        <source>; the recognizer is trained for your hand</source>
+        <translation>; tanıyıcı elinize göre eğitilir</translation>
+    </message>
+    <message>
         <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain).</source>
         <translation>Yalnızca düzelttiğiniz satırlar saklanır: mürekkebin resmi ve düzeltilmiş metin. Bunlar bu cihazda kalır ve hiçbir yere gönderilmez. Şifrelenmiş bir proje açıkken hiçbir şey saklanmaz (dosyalar düz olurdu).</translation>
     </message>
@@ -26312,6 +26347,26 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Bu cihazın adı:</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation>Standart</translation>
+    </message>
+    <message>
+        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device&apos;s name beside it.</source>
+        <translation>Paylaşılan bir belgede yazdığınızda, diğerleri imlecinizi ve yeni metninizi bu renkte, yanında bu cihazın adıyla görür.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s standard color</source>
+        <translation>Bu cihazın standart rengi</translation>
+    </message>
+    <message>
+        <source>Your Color in Co-Op</source>
+        <translation>Co-Op&apos;taki Renginiz</translation>
+    </message>
+    <message>
+        <source>Your color in Co-Op:</source>
+        <translation>Co-Op&apos;taki renginiz:</translation>
+    </message>
+    <message>
         <source>Keep hosting when the last window is closed</source>
         <translation>Son pencere kapatıldığında barındırmayı sürdür</translation>
     </message>
@@ -26730,6 +26785,14 @@ Durum: %3</translation>
     <message>
         <source>Recovery Drafts...</source>
         <translation>Kurtarma Taslakları...</translation>
+    </message>
+    <message>
+        <source>Follow the Writer</source>
+        <translation>Yazanı Takip Et</translation>
+    </message>
+    <message>
+        <source>While another device writes in the document you look at, your view goes with its cursor.</source>
+        <translation>Başka bir cihaz baktığınız belgeye yazarken, görünümünüz onun imleciyle birlikte ilerler.</translation>
     </message>
     <message>
         <source>Stop Sharing</source>

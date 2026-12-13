@@ -2,6 +2,7 @@
 
 #include "ui/GripBar.h"
 #include "ui/MainWindow.h"
+#include "ui/Profiles.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -116,16 +117,46 @@ bool BarDock::eventFilter(QObject *o, QEvent *e)
 // last row without being hidden in between, so adding all of them row by row, with a break between two rows, leaves
 // exactly the rows of m_places (rows that lose their last toolbar on the way are dropped by Qt). Qt counts the rows of
 // the bottom edge from the window's edge upward.
+// 0.105.0: the columns of the left and right edges are listed from the window's edge inward, the order in which Qt lines
+// them up, so they are added as they are listed.
+static Qt::ToolBarArea areaOf(int edge)
+{
+    switch (edge) {
+    case Bottom:
+        return Qt::BottomToolBarArea;
+    case Left:
+        return Qt::LeftToolBarArea;
+    case Right:
+        return Qt::RightToolBarArea;
+    default:
+        return Qt::TopToolBarArea;
+    }
+}
+
+static int edgeOfArea(Qt::ToolBarArea a)
+{
+    switch (a) {
+    case Qt::BottomToolBarArea:
+        return Bottom;
+    case Qt::LeftToolBarArea:
+        return Left;
+    case Qt::RightToolBarArea:
+        return Right;
+    default:
+        return Top;
+    }
+}
+
 void BarDock::arrange()
 {
     m_arranging = true;
     m_window->setUpdatesEnabled(false);
-    for (int edge = 0; edge < 2; ++edge) {
-        const Qt::ToolBarArea area = edge ? Qt::BottomToolBarArea : Qt::TopToolBarArea;
-        const QList<Row> &rows = edge ? m_places.bottom : m_places.top;
+    for (int edge = 0; edge < kEdges; ++edge) {
+        const Qt::ToolBarArea area = areaOf(edge);
+        const QList<Row> &rows = rowsAt(m_places, edge);
         bool first = true;
         for (int k = 0; k < rows.size(); ++k) {
-            const Row &row = rows[edge ? rows.size() - 1 - k : k];
+            const Row &row = rows[edge == Bottom ? rows.size() - 1 - k : k];
             bool any = false;
             for (const Slot &s : row)
                 any = any || barNamed(s.name) != nullptr;
@@ -135,8 +166,11 @@ void BarDock::arrange()
                 m_window->addToolBarBreak(area);
             first = false;
             for (const Slot &s : row)
-                if (GripBar *bar = barNamed(s.name))
+                if (GripBar *bar = barNamed(s.name)) {
                     m_window->addToolBar(area, bar);
+                    if (isUpright(edge))
+                        bar->setGap(0); // (a column has no free space)
+                }
         }
     }
     m_window->setUpdatesEnabled(true);
@@ -147,6 +181,7 @@ Places BarDock::placesOfWindow() const
 {
     Places p;
     QList<Row> bottomUp;
+    bool fresh[kEdges] = {true, true, true, true};
     QLayout *lay = m_window->layout();
     // (the window's layout lists its toolbars edge by edge, row by row, from the left)
     for (int i = 0; lay; ++i) {
@@ -156,9 +191,11 @@ Places BarDock::placesOfWindow() const
         auto *bar = qobject_cast<GripBar *>(item->widget());
         if (!bar || !m_bars.contains(bar))
             continue;
-        QList<Row> &rows = m_window->toolBarArea(bar) == Qt::BottomToolBarArea ? bottomUp : p.top;
-        if (rows.isEmpty() || m_window->toolBarBreak(bar))
+        const int edge = edgeOfArea(m_window->toolBarArea(bar));
+        QList<Row> &rows = edge == Bottom ? bottomUp : rowsAt(p, edge);
+        if (rows.isEmpty() || m_window->toolBarBreak(bar) || fresh[edge])
             rows << Row();
+        fresh[edge] = false;
         rows.last() << Slot{bar->objectName(), 0};
     }
     for (int r = bottomUp.size() - 1; r >= 0; --r)
@@ -166,10 +203,14 @@ Places BarDock::placesOfWindow() const
     return p;
 }
 
+QString BarDock::computerKey() { return QStringLiteral("window/barPlacesOf/") + profiles::computerId() + QStringLiteral("/rows"); }
+
 void BarDock::load()
 {
     QSettings s;
-    const QString key = QStringLiteral("window/barRows");
+    // 0.105.0 (item 249): this computer's own places first; else the last ones written (a profile from another computer)
+    const QString own = computerKey();
+    const QString key = s.contains(own) ? own : QStringLiteral("window/barRows");
     Places p;
     const bool kept = s.contains(key);
     if (kept) {
@@ -194,7 +235,7 @@ void BarDock::load()
     m_places = normalized(p, m_standard);
     arrange();
     refit();
-    if (!kept || toText(m_places) != s.value(key).toStringList())
+    if (!kept || key != own || toText(m_places) != s.value(key).toStringList())
         save();
     emit placesChanged();
 }
@@ -211,10 +252,40 @@ void BarDock::setPlaces(const Places &p)
     emit placesChanged();
 }
 
+int BarDock::edgeOf(const QString &name) const
+{
+    const Where w = find(m_places, name);
+    return w.found ? w.edge : -1;
+}
+
+void BarDock::putAt(const QString &name, int edge)
+{
+    if (edge < 0 || edge >= kEdges || edgeOf(name) == edge || !barNamed(name))
+        return;
+    cancelDrag();
+    const QList<Row> &rows = rowsAt(m_places, edge);
+    Target t;
+    t.valid = true;
+    t.edge = edge;
+    if (rows.isEmpty()) {
+        t.newRow = true;
+        t.row = 0;
+    } else {
+        // the row nearest the editor (top: the lowest; bottom: the highest; a column: the innermost)
+        t.row = edge == Bottom ? 0 : int(rows.size()) - 1;
+    }
+    m_places = moved(m_places, name, t, hiddenBars());
+    arrange();
+    refit();
+    save();
+    emit placesChanged();
+}
+
 void BarDock::save()
 {
     QSettings s;
     s.setValue(QStringLiteral("window/barRows"), toText(m_places));
+    s.setValue(computerKey(), toText(m_places)); // 0.105.0 (item 249): this computer's own
     // (what 0.91.0 reads, so that it shows the same free space when it is started later)
     QVariantMap gaps;
     for (GripBar *bar : m_bars)
@@ -230,7 +301,7 @@ void BarDock::refit()
     if (m_drag.started)
         return; // (a drag shows its own free space and settles it at its end)
     const int width = m_window->width(), least = smallestLead();
-    for (const QList<Row> *rows : {&m_places.top, &m_places.bottom})
+    for (const QList<Row> *rows : {&m_places.top, &m_places.bottom}) // (a column has no free space: arrange() set it)
         for (const Row &row : *rows) {
             QList<GripBar *> bars;
             QList<Shown> shown;
@@ -256,26 +327,31 @@ void BarDock::refit()
 QList<BarDock::Band> BarDock::bandsNow() const
 {
     QList<Band> bands;
-    for (int edge = 0; edge < 2; ++edge) {
-        const QList<Row> &rows = edge ? m_places.bottom : m_places.top;
+    for (int edge = 0; edge < kEdges; ++edge) {
+        const QList<Row> &rows = rowsAt(m_places, edge);
+        const bool upright = isUpright(edge);
         for (int r = 0; r < rows.size(); ++r) {
             Band band;
-            band.bottom = edge == 1;
+            band.bottom = edge == Bottom;
+            band.edge = edge;
             band.row = r;
-            int top = 0, bottom = -1;
+            int lo = 0, hi = -1;
             for (const Slot &s : rows[r]) {
                 GripBar *bar = barNamed(s.name);
                 if (!bar || bar->isHidden())
                     continue;
                 const QPoint at = bar->mapTo(m_window, QPoint(0, 0));
-                if (band.bars.isEmpty() || at.y() < top)
-                    top = at.y();
-                bottom = qMax(bottom, at.y() + bar->height() - 1);
-                band.bars << BandBar{bar, at.x(), bar->naturalWidth()};
+                // a row: its top and bottom; a column (0.105.0): its left and right
+                const int a = upright ? at.x() : at.y(), b = upright ? at.x() + bar->width() - 1 : at.y() + bar->height() - 1;
+                if (band.bars.isEmpty() || a < lo)
+                    lo = a;
+                hi = qMax(hi, b);
+                band.bars << BandBar{bar, upright ? at.y() : at.x(), upright ? bar->height() : bar->naturalWidth()};
             }
             if (band.bars.isEmpty())
                 continue;
-            band.rect = QRect(QPoint(0, top), QPoint(m_window->width() - 1, bottom));
+            band.rect = upright ? QRect(QPoint(lo, 0), QPoint(hi, m_window->height() - 1))
+                                : QRect(QPoint(0, lo), QPoint(m_window->width() - 1, hi));
             bands << band;
         }
     }
@@ -325,6 +401,15 @@ void BarDock::beginDrag()
     }
     // the row as it shows: each toolbar's width and the free space in front of it, read from where the toolbars stand
     const Band &band = m_drag.bands[m_drag.own];
+    if (band.upright()) {
+        // a column (0.105.0): no free space, no shift along it; the drag only finds another place
+        m_drag.mode = Mode::Place;
+        m_drag.started = true;
+        QGuiApplication::setOverrideCursor(Qt::ClosedHandCursor);
+        m_cursorSet = true;
+        qApp->installEventFilter(this);
+        return;
+    }
     const int least = smallestLead();
     for (int i = 0; i < band.bars.size(); ++i) {
         int lead = i == 0 ? 0 : band.bars[i].x - (band.bars[i - 1].x + band.bars[i - 1].natural);
@@ -344,6 +429,8 @@ void BarDock::beginDrag()
 void BarDock::showLeads(const QList<int> &leads)
 {
     const Band &band = m_drag.bands[m_drag.own];
+    if (band.upright())
+        return;
     for (int i = 0; i < band.bars.size(); ++i)
         band.bars[i].bar->setGap(i + 1 < band.bars.size() && i + 1 < leads.size() ? leads[i + 1] : 0);
 }
@@ -356,7 +443,7 @@ void BarDock::follow(const QPoint &p)
     const QRect ownRect = band.rect.adjusted(0, -kSlack, 0, kSlack);
     Mode mode = Mode::None;
     QList<int> leads = m_drag.startLeads;
-    if (p.y() >= ownRect.top() && p.y() <= ownRect.bottom()) {
+    if (!band.upright() && p.y() >= ownRect.top() && p.y() <= ownRect.bottom()) {
         // between which of the row's other toolbars the mouse is, by their middles as the drag began
         int k = 0;
         for (int i = 0; i < band.bars.size(); ++i)
@@ -425,6 +512,26 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
             if ((pass == 0) != (i == m_drag.own))
                 continue;
             const Band &band = m_drag.bands[i];
+            if (band.upright()) {
+                // a column (0.105.0): the mouse over it; the toolbar goes in front of the first one whose middle is below it
+                const QRect r = i == m_drag.own ? band.rect.adjusted(-kSlack, 0, kSlack, 0) : band.rect;
+                if (p.x() < r.left() || p.x() > r.right())
+                    continue;
+                QList<BandBar> others;
+                for (const BandBar &b : band.bars)
+                    if (b.bar != m_drag.bar)
+                        others << b;
+                int k = 0;
+                while (k < others.size() && others[k].x + others[k].natural / 2 <= p.y())
+                    ++k;
+                Target t;
+                t.edge = band.edge;
+                t.row = band.row;
+                t.before = k < others.size() ? others[k].bar->objectName() : QString();
+                const int y = k == 0 ? (others.isEmpty() ? band.bars.first().x : others.first().x) : others[k - 1].x + others[k - 1].natural;
+                *marker = QRect(band.rect.left(), qBound(0, y - 1, m_window->height() - 3), band.rect.width(), 3);
+                return worth(t);
+            }
             const QRect r = i == m_drag.own ? band.rect.adjusted(0, -kSlack, 0, kSlack) : band.rect;
             if (p.y() < r.top() || p.y() > r.bottom())
                 continue;
@@ -455,6 +562,20 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
             lowest = qMax(lowest, band.rect.bottom());
     Target t;
     t.newRow = true;
+    // 0.105.0 (item 249): a column of its own just inside the left or right edge of the window's middle part
+    const bool between = p.y() >= c.top() + kZone && p.y() <= c.bottom() - kZone;
+    if (between && p.x() >= c.left() && p.x() < c.left() + kZone) {
+        t.edge = Left;
+        t.row = int(m_places.left.size());
+        *marker = QRect(qMax(0, c.left() - 1), c.top(), 3, c.height());
+        return worth(t);
+    }
+    if (between && p.x() > c.right() - kZone && p.x() <= c.right()) {
+        t.edge = Right;
+        t.row = int(m_places.right.size());
+        *marker = QRect(qMin(width - 3, c.right() - 1), c.top(), 3, c.height());
+        return worth(t);
+    }
     if (p.y() >= c.top() && p.y() < c.top() + kZone) {
         t.row = int(m_places.top.size());
         *marker = QRect(0, qMax(0, c.top() - 1), width, 3);
@@ -487,8 +608,8 @@ void BarDock::released(GripBar *bar, const QPoint &pos)
         // the free space of the row as it shows now is what the places keep
         for (int i = 1; i < d.shown.size() && i < d.leads.size(); ++i) {
             const Where w = find(m_places, d.shown[i].name);
-            if (w.found && w.index > 0)
-                (w.bottom ? m_places.bottom : m_places.top)[w.row][w.index].lead = d.leads[i];
+            if (w.found && w.index > 0 && !isUpright(w.edge))
+                rowsAt(m_places, w.edge)[w.row][w.index].lead = d.leads[i];
         }
         refit();
         save();

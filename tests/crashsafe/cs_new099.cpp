@@ -29,11 +29,13 @@
 #include "ui/Theme.h"
 #include "ui/ToolHost.h"
 #include "ui/ToolbarConfig.h"
+#include "ui/handwriting/HandLearning.h"
 #include "ui/handwriting/HandwritingController.h"
 #include "ui/handwriting/HandwritingPage.h"
 #include "ui/handwriting/HandwritingPanel.h"
 #include "ui/handwriting/HandwritingSettings.h"
 #include "ui/handwriting/InkCanvas.h"
+#include "ui/handwriting/LearningStore.h"
 #include "ui/handwriting/Recognizer.h"
 #include "ui/handwriting/WordStrip.h"
 
@@ -555,6 +557,73 @@ void caseSH06()
     r.hw->setMode(Mode::Off);
     QString err;
     check(r.p->save(&err), QStringLiteral("the project saves"), err);
+    finishProject(r.w);
+}
+
+// ================================================================ S-H07 a correction teaches the next reading (0.105.0, item 251)
+// The writer corrects a word twice where the same letter was misread ("o" for "a"); the next line that is read with that mix-up shows
+// the writer's word first, the recognizer's reading as an alternative. Delete the Kept Lines forgets it.
+void caseSH07()
+{
+    Hw r;
+    if (!hwUp(r, true))
+        return;
+    LearningStore::removeAll();
+    HandwritingSettings hs = HandwritingConfig::instance().get();
+    hs.learning = true;
+    HandwritingConfig::instance().set(hs);
+    r.hw->setMode(Mode::Editor);
+    settle(300);
+    InkCanvas::scrollBarFor(r.ed)->setValue(0);
+    auto writeLine = [&](const QString &read, int row) {
+        fakeRecognizer().setLines({read});
+        penStroke(r.canvas, lineOf(canvasPointOf(r.canvas, r.ed, row) + QPointF(0, 40), canvasPointOf(r.canvas, r.ed, row) + QPointF(180, 55), 14));
+        r.readAndFade();
+    };
+    auto choose = [&](const QString &instead) {
+        // a tap on a word shows its other readings; the writer picks one (a new menu takes the place of the one before)
+        bool chosen = false;
+        for (int i = 0; i < 50 && !chosen; ++i) {
+            QMenu *m = r.strip->showAlternatives(i, QPoint());
+            if (!m)
+                continue;
+            settle(50);
+            for (QAction *a : m->actions())
+                if (!chosen && a->isEnabled() && a->text() == instead) {
+                    a->trigger();
+                    chosen = true;
+                }
+            m->close(); // (an open menu would take the next strokes)
+            settle(100);
+        }
+        return chosen;
+    };
+    step(QStringLiteral("two corrections of the same misreading"));
+    fakeRecognizer().setAlternatives(QStringLiteral("cot"), {QStringLiteral("cat"), QStringLiteral("cut")});
+    writeLine(QStringLiteral("the cot slept"), 4);
+    check(choose(QStringLiteral("cat")) && r.strip->text() == QLatin1String("the cat slept"), QStringLiteral("the writer picks \"cat\" for \"cot\""),
+          r.strip->text());
+    r.strip->clear();
+    fakeRecognizer().setAlternatives(QStringLiteral("mot"), {QStringLiteral("mat")});
+    writeLine(QStringLiteral("the cat sat on the mot"), 6);
+    check(r.strip->text() == QLatin1String("the cat sat on the mot"), QStringLiteral("(one correction is not enough to change a reading)"), r.strip->text());
+    check(choose(QStringLiteral("mat")) && r.strip->text() == QLatin1String("the cat sat on the mat"), QStringLiteral("... and \"mat\" for \"mot\" in another line"),
+          r.strip->text());
+    check(WriterHand::instance().mixCount(QStringLiteral("o"), QStringLiteral("a")) == 2 && WriterHand::instance().wordCount(QStringLiteral("cat")) == 2,
+          QStringLiteral("the mix-up o for a is counted twice, the word \"cat\" too"));
+    r.strip->clear();
+    step(QStringLiteral("the next line with that mix-up"));
+    fakeRecognizer().setAlternatives(QStringLiteral("cot"), {QStringLiteral("cut")}); // (the recognizer alone would not offer "cat")
+    writeLine(QStringLiteral("a cot again"), 8);
+    check(r.strip->text() == QLatin1String("a cat again"), QStringLiteral("the writer's word comes first: \"a cat again\""), r.strip->text());
+    shot(r.w, QStringLiteral("h07-learned"));
+    r.strip->clear();
+    step(QStringLiteral("Delete the Kept Lines"));
+    LearningStore::removeAll();
+    writeLine(QStringLiteral("a cot again"), 10);
+    check(r.strip->text() == QLatin1String("a cot again"), QStringLiteral("after Delete the Kept Lines the recognizer's reading stands again"), r.strip->text());
+    r.strip->clear();
+    r.hw->setMode(Mode::Off);
     finishProject(r.w);
 }
 

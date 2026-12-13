@@ -44,6 +44,7 @@
 #include <QActionGroup>
 #include <QInputDialog>
 #include <QApplication>
+#include <QCursor>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCompleter>
@@ -771,7 +772,7 @@ void MainWindow::createToolBars()
         bar->setObjectName(toolbars::barObjectName(b));
         bar->setMovable(true);
         bar->setFloatable(false);
-        bar->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+        bar->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249: the left and right edges too)
         m_bars[int(b)] = bar; // (0.99.0: every bar has the one size of applyToolbarSize(), the format bars too)
     }
     m_toolbar = m_bars[int(toolbars::Bar::Main)];
@@ -1390,6 +1391,40 @@ void MainWindow::fillBarsMenu(QMenu *menu, int bar)
     if (m_toolbarSizeMenu)
         menu->addAction(m_toolbarSizeMenu->menuAction()); // 0.99.0
     menu->addAction(m_handwriting->showButtonAction());   // 0.99.0 (item 112)
+    // 0.105.0 (item 249): the toolbar the menu was opened on goes to another edge of the window (the drag does it too)
+    GripBar *gb = bar >= 0 ? qobject_cast<GripBar *>(m_bars[bar]) : nullptr;
+    if (!gb) {
+        QWidget *w = QApplication::widgetAt(QCursor::pos());
+        while (w && !qobject_cast<GripBar *>(w))
+            w = w->parentWidget();
+        gb = qobject_cast<GripBar *>(w);
+    }
+    if (gb && m_barDock && m_barDock->edgeOf(gb->objectName()) >= 0) {
+        QMenu *place = menu->addMenu(tr("Place This Toolbar"));
+        place->setObjectName(QStringLiteral("barPlaceMenu"));
+        auto *group = new QActionGroup(place);
+        const int now = m_barDock->edgeOf(gb->objectName());
+        const struct
+        {
+            int edge;
+            const char *name;
+            QString text;
+        } edges[] = {{barplaces::Top, "barPlaceTop", tr("At the Top")},
+                     {barplaces::Left, "barPlaceLeft", tr("At the Left Edge")},
+                     {barplaces::Right, "barPlaceRight", tr("At the Right Edge")},
+                     {barplaces::Bottom, "barPlaceBottom", tr("At the Bottom")}};
+        for (const auto &e : edges) {
+            QAction *ac = place->addAction(e.text);
+            ac->setObjectName(QLatin1String(e.name));
+            ac->setCheckable(true);
+            ac->setChecked(e.edge == now);
+            group->addAction(ac);
+            connect(ac, &QAction::triggered, this, [this, n = gb->objectName(), edge = e.edge] {
+                if (m_barDock)
+                    m_barDock->putAt(n, edge);
+            });
+        }
+    }
     menu->addAction(a[QStringLiteral("resetToolbarPlaces")]);
     menu->addSeparator();
     if (bar < 0)

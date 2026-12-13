@@ -126,6 +126,7 @@ private:
     QAction *m_transfer = nullptr;
     QAction *m_hosted = nullptr;
     QAction *m_drafts = nullptr;
+    QAction *m_follow = nullptr; // 0.105.0 (item 250)
     QAction *m_stop = nullptr;
     QPointer<LiveSyncTab> m_tab;     // (the window may delete them first)
     QPointer<LiveSyncBars> m_bars;

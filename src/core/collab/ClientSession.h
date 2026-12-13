@@ -128,6 +128,8 @@ public:
     void setExtensionHandler(Extension e) { m_extension = std::move(e); }
     // sends a message of an extension (false when not attached)
     bool sendMessage(const QJsonObject &m);
+    // 0.105.0 (item 250): what the host's WELCOME said it can take ("live": the Co-Op stream)
+    bool hostHas(const QString &cap) const { return m_hostCaps.contains(cap); }
     void setFreeSpaceProbe(std::function<qint64()> probe) { m_free = std::move(probe); }
     // makes the replica again from the host's manifest (repairs files that differ; also what a gap in the log leads to)
     void resync() { startFullSync(); }
@@ -215,6 +217,7 @@ private:
     bool m_ready = false;
     qint64 m_epoch = 0, m_seq = 0, m_head = 0;
     QString m_role;
+    QStringList m_hostCaps; // 0.105.0 (item 250)
     QHash<QString, qint64> m_revs;
     QSet<QString> m_ownRevs; // "resource@rev" produced by this session's own commits
     QMap<qint64, QJsonObject> m_events;

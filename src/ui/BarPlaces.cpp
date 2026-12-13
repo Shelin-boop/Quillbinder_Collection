@@ -5,6 +5,24 @@
 namespace qb {
 namespace barplaces {
 
+QList<Row> &rowsAt(Places &p, int edge)
+{
+    switch (edge) {
+    case Bottom:
+        return p.bottom;
+    case Left:
+        return p.left;
+    case Right:
+        return p.right;
+    default:
+        return p.top;
+    }
+}
+
+const QList<Row> &rowsAt(const Places &p, int edge) { return rowsAt(const_cast<Places &>(p), edge); }
+
+static const char *const kEdgeNames[kEdges] = {"top", "bottom", "left", "right"};
+
 Places fromRows(const QList<QStringList> &topRows, const QList<QStringList> &bottomRows)
 {
     Places p;
@@ -33,8 +51,8 @@ QStringList toText(const Places &p)
             lines << edge + QLatin1Char('|') + parts.join(QLatin1Char(' '));
         }
     };
-    write(p.top, QStringLiteral("top"));
-    write(p.bottom, QStringLiteral("bottom"));
+    for (int e = 0; e < kEdges; ++e)
+        write(rowsAt(p, e), QLatin1String(kEdgeNames[e]));
     return lines;
 }
 
@@ -45,8 +63,12 @@ Places fromText(const QStringList &lines)
         const int bar = line.indexOf(QLatin1Char('|'));
         if (bar < 0)
             continue;
-        const QString edge = line.left(bar).trimmed();
-        if (edge != QLatin1String("top") && edge != QLatin1String("bottom"))
+        const QString edgeName = line.left(bar).trimmed();
+        int edge = -1;
+        for (int e = 0; e < kEdges; ++e)
+            if (edgeName == QLatin1String(kEdgeNames[e]))
+                edge = e;
+        if (edge < 0)
             continue;
         Row row;
         // (toolbars are set apart by spaces; commas are read too)
@@ -61,7 +83,7 @@ Places fromText(const QStringList &lines)
             if (!s.name.isEmpty())
                 row << s;
         }
-        (edge == QLatin1String("top") ? p.top : p.bottom) << row; // (an empty row goes in normalized())
+        rowsAt(p, edge) << row; // (an empty row goes in normalized())
     }
     return p;
 }
@@ -84,34 +106,39 @@ QString describe(const Places &p)
     QString s = QLatin1String("top: ") + rows(p.top);
     if (!p.bottom.isEmpty())
         s += QLatin1String("; bottom: ") + rows(p.bottom);
+    if (!p.left.isEmpty())
+        s += QLatin1String("; left: ") + rows(p.left);
+    if (!p.right.isEmpty())
+        s += QLatin1String("; right: ") + rows(p.right);
     return s;
 }
 
 Where find(const Places &p, const QString &name)
 {
-    for (int edge = 0; edge < 2; ++edge) {
-        const QList<Row> &rows = edge ? p.bottom : p.top;
+    for (int edge = 0; edge < kEdges; ++edge) {
+        const QList<Row> &rows = rowsAt(p, edge);
         for (int r = 0; r < rows.size(); ++r)
             for (int i = 0; i < rows[r].size(); ++i)
                 if (rows[r][i].name == name)
-                    return {true, edge == 1, r, i};
+                    return {true, edge == Bottom, r, i, edge};
     }
     return {};
 }
 
 namespace {
 
-// no empty rows, and no free space in front of a row's first toolbar
+// no empty rows, no free space in front of a row's first toolbar, none in a column (0.105.0)
 void tidy(Places *p)
 {
-    for (QList<Row> *rows : {&p->top, &p->bottom}) {
+    for (int edge = 0; edge < kEdges; ++edge) {
+        QList<Row> *rows = &rowsAt(*p, edge);
         for (int r = rows->size() - 1; r >= 0; --r) {
             if ((*rows)[r].isEmpty())
                 rows->removeAt(r);
         }
         for (Row &row : *rows) {
             for (Slot &s : row)
-                s.lead = qBound(0, s.lead, kMaxLead);
+                s.lead = isUpright(edge) ? 0 : qBound(0, s.lead, kMaxLead);
             row[0].lead = 0;
         }
     }
@@ -122,15 +149,15 @@ void tidy(Places *p)
 Places normalized(const Places &p, const Places &standard)
 {
     QStringList known; // in the standard order
-    for (const QList<Row> *rows : {&standard.top, &standard.bottom})
-        for (const Row &row : *rows)
+    for (int edge = 0; edge < kEdges; ++edge)
+        for (const Row &row : rowsAt(standard, edge))
             for (const Slot &s : row)
                 known << s.name;
     Places out;
     QSet<QString> seen;
-    for (int edge = 0; edge < 2; ++edge) {
-        const QList<Row> &from = edge ? p.bottom : p.top;
-        QList<Row> &to = edge ? out.bottom : out.top;
+    for (int edge = 0; edge < kEdges; ++edge) {
+        const QList<Row> &from = rowsAt(p, edge);
+        QList<Row> &to = rowsAt(out, edge);
         for (const Row &row : from) {
             Row kept;
             for (const Slot &s : row)
@@ -143,8 +170,8 @@ Places normalized(const Places &p, const Places &standard)
     }
     // a toolbar that is missing: behind the one before it in the standard places; the first of a standard row that
     // has no neighbor yet opens a row of its own at that edge
-    for (int edge = 0; edge < 2; ++edge) {
-        const QList<Row> &rows = edge ? standard.bottom : standard.top;
+    for (int edge = 0; edge < kEdges; ++edge) {
+        const QList<Row> &rows = rowsAt(standard, edge);
         for (const Row &row : rows) {
             for (int i = 0; i < row.size(); ++i) {
                 const QString &name = row[i].name;
@@ -156,19 +183,19 @@ Places normalized(const Places &p, const Places &standard)
                 for (int k = i - 1; k >= 0 && !placed; --k) {
                     const Where w = find(out, row[k].name);
                     if (w.found) {
-                        (w.bottom ? out.bottom : out.top)[w.row].insert(w.index + 1, Slot{name, 0});
+                        rowsAt(out, w.edge)[w.row].insert(w.index + 1, Slot{name, 0});
                         placed = true;
                     }
                 }
                 for (int k = i + 1; k < row.size() && !placed; ++k) {
                     const Where w = find(out, row[k].name);
                     if (w.found) {
-                        (w.bottom ? out.bottom : out.top)[w.row].insert(w.index, Slot{name, 0});
+                        rowsAt(out, w.edge)[w.row].insert(w.index, Slot{name, 0});
                         placed = true;
                     }
                 }
                 if (!placed)
-                    (edge ? out.bottom : out.top) << Row{Slot{name, 0}};
+                    rowsAt(out, edge) << Row{Slot{name, 0}};
             }
         }
     }
@@ -183,7 +210,7 @@ Places moved(const Places &p, const QString &name, const Target &to, const QSet<
         return p;
     Places out = p;
     // mark the old slot (it is taken out after the toolbar has its new place, so the rows keep their numbers)
-    Row &old = (from.bottom ? out.bottom : out.top)[from.row];
+    Row &old = rowsAt(out, from.edge)[from.row];
     const int freed = old[from.index].lead;
     old[from.index].name.clear();
     // free space that was in front of it stays: the next toolbar of the row that shows takes it over
@@ -192,7 +219,7 @@ Places moved(const Places &p, const QString &name, const Target &to, const QSet<
             old[i].lead += freed;
             break;
         }
-    QList<Row> &rows = to.bottom ? out.bottom : out.top;
+    QList<Row> &rows = rowsAt(out, to.edgeOf());
     if (to.newRow) {
         rows.insert(qBound(0, to.row, int(rows.size())), Row{Slot{name, 0}});
     } else if (rows.isEmpty()) {
@@ -207,8 +234,8 @@ Places moved(const Places &p, const QString &name, const Target &to, const QSet<
             }
         row.insert(at, Slot{name, 0});
     }
-    for (QList<Row> *list : {&out.top, &out.bottom})
-        for (Row &row : *list)
+    for (int edge = 0; edge < kEdges; ++edge)
+        for (Row &row : rowsAt(out, edge))
             for (int i = row.size() - 1; i >= 0; --i)
                 if (row[i].name.isEmpty())
                     row.removeAt(i);

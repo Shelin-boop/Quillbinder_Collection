@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0105a, v0105b; the system test's failures and its proof (0.105.0, items 244 to 251)
+
+`tests/v0105a_tests.cpp`: Co-Op's arithmetic (diff, apply, the checksum, the message, refusals), `DocumentStore::applyLive`, the
+editor's marks, `CoOpWindow` against a fake service on a memory link pair (the stream, the release after 5 s with a last full copy,
+the watcher's apply, its put-off reload), the annotation on the editor's paper (248), the toolbars at the side edges and the places
+per computer (249). `tests/v0105b_tests.cpp`: the writer's words and mix-ups (251, step 1); the last layer read from an ONNX file
+made in the test, the writer's rows and their file, the training on a made-up model whose "2" the writer writes like its "1"
+(step 2); with QB_HW_MODELS (a folder with `ppocrv6-small.onnx` and its codec, `tools/real-model-checks.sh` fetches it) and the
+ONNX Runtime pack: the copy with the features reads, a training on 160 drawn lines runs. `v0104a` has 244's check (the link
+handler's registration removed by Uninstall).
+
+The system test (`system-test.yml`) writes `failed=` and `all=` into its notes and its job ends red when a case failed or did not end
+(`tools/system-test-join.sh` counts the planned cases of each shard); `release.yml` releases Linux only from a commit whose tree has
+a `status=done profile=full all=yes failed=0` system test (`untested: true` to override, by the user's word only).
+`tools/run-crashsafe.sh` writes each case's commit into its result line; `--older <commit>` lists the passed cases of an older commit
+(the case-by-case method's proof). New cases: S-F09, S-F10 (Co-Op), S-H07 (251), U-31 (249).
+
 ## wan3: joining over the internet with a code, the QR code, the link handler, the icons (1.0, card N4, item 164)
 
 `tests/wan3_tests.cpp`, on Linux, Windows and the Android suites' app (the runner starts the test relay for wan1 to wan3).

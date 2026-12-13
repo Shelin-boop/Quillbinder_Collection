@@ -296,7 +296,8 @@ static void toolbarChecks(MainWindow &w)
         there = there && bar != nullptr;
         if (!bar)
             continue;
-        grips = grips && bar->isMovable() && !bar->isFloatable() && bar->allowedAreas() == (Qt::TopToolBarArea | Qt::BottomToolBarArea)
+        // (0.105.0, item 249: also at the left and right edges)
+        grips = grips && bar->isMovable() && !bar->isFloatable() && bar->allowedAreas() == Qt::AllToolBarAreas
                 && w.toolBarArea(bar) == Qt::TopToolBarArea;
     }
     check(there, QStringLiteral("the seven toolbars and the icon bar are there"),
@@ -304,7 +305,7 @@ static void toolbarChecks(MainWindow &w)
     if (!there)
         return;
     check(grips && iconBar->isMovable() && !iconBar->isFloatable(),
-          QStringLiteral("each has a grip to move it by; it can stand at the top or the bottom edge, not as a window of its own"));
+          QStringLiteral("each has a grip to move it by; it can stand at any edge of the window (since 0.105.0 the left and right ones too), not as a window of its own"));
     QToolBar *mainBar = bars[0], *themesBar = bars[1], *searchBar = bars[2], *toolsBar = bars[3], *styleBar = bars[4],
              *characterBar = bars[5], *paragraphBar = bars[6];
     // the standard places: two rows, in this order

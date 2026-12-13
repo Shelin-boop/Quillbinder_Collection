@@ -3,6 +3,7 @@
 // corrected text, in files on this device (the program's data folder, "handwriting-lines"). They are never sent anywhere;
 // the settings have an off switch and a delete. No learning itself happens in this part: a later part reads these files.
 #include <QImage>
+#include <QList>
 #include <QString>
 #include <QStringList>
 
@@ -23,7 +24,13 @@ public:
     // some hundred MB at most)
     static constexpr int kMaxLines = 3000;
     // Returns the number of lines deleted (the picture and the text both gone); `left`: the files that could not be deleted.
+    // 0.105.0 (item 251): what was learned from them goes too (the writer's words and mix-ups, the trained layer).
     static int removeAll(QStringList *left = nullptr);
+    // 0.105.0 (item 251): every kept line, oldest first (the picture's file and the corrected text)
+    struct Line {
+        QString picture, text;
+    };
+    static QList<Line> all();
 };
 
 } // namespace handwriting

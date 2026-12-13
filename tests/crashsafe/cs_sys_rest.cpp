@@ -367,8 +367,10 @@ void caseSD02()
     settle(1500);
     fact(QStringLiteral("S-D02 (a) the message after opening"), msg.left(200));
     int shown = 0;
+    // (every text of the binder, not the draft's only: the files changed above can be any document's, the front matter's title
+    // page for one; which ones come first depends on the order of the folders, so the case failed now and then, 0.105.0)
     if (w->project())
-        for (BinderItem *x : textItems(w->project()))
+        for (BinderItem *x : textItems(w->project(), w->project()->root()))
             if (docText(w->project(), x).contains(QLatin1String("Changed in Scrivener (a).")))
                 ++shown;
     check(shown == changed.size(), QStringLiteral("(a) the documents changed in Scrivener show their new text (%1 of %2)").arg(shown).arg(changed.size()));

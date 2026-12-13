@@ -172,6 +172,8 @@ void ServiceClient::onFrame(const Frame &f)
         emit eventApplied(qint64(m.value(QStringLiteral("seq")).toDouble()), m.value(QStringLiteral("opId")).toString(),
                           m.value(QStringLiteral("actor")).toString(), m.value(QStringLiteral("own")).toBool(),
                           m.value(QStringLiteral("ops")).toArray(), paths, m.value(QStringLiteral("revs")).toObject());
+    } else if (t == QLatin1String(local::LIVE)) { // 0.105.0 (item 250)
+        emit liveReceived(m.value(QStringLiteral("live")).toObject());
     } else if (t == QLatin1String(local::REPLACED)) {
         emit replicaReplaced();
     } else if (t == QLatin1String(local::ENDED)) {
@@ -257,6 +259,7 @@ bool ServiceClient::flush(int timeoutMs)
     return m_open.isEmpty() && m_submitIds.isEmpty();
 }
 
+void ServiceClient::sendLive(const QJsonObject &live) { sendMsg(local::msg(local::LIVE, {{"uuid", m_uuid}, {"live", live}})); }
 void ServiceClient::lock(const QStringList &r) { sendMsg(local::msg(local::LOCK, {{"uuid", m_uuid}, {"resources", QJsonArray::fromStringList(r)}})); }
 void ServiceClient::unlock(const QStringList &r) { sendMsg(local::msg(local::UNLOCK, {{"uuid", m_uuid}, {"resources", QJsonArray::fromStringList(r)}})); }
 void ServiceClient::askToEdit(const QString &r) { sendMsg(local::msg(local::ASK, {{"uuid", m_uuid}, {"resource", r}})); }

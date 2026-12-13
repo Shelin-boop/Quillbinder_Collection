@@ -55,6 +55,7 @@ const QList<Rule> &rules()
         {T::EDIT_FORCE, {{"resource", S}}, 0},
         {T::EDIT_CANCEL, {{"resource", S}}, 0},
         {T::EDIT_ENDED, {{"resource", S}}, 0},
+        {T::LIVE, {{"doc", S}, {"seq", I}, {"len", I}, {"sum", I}}, 256}, // 0.105.0 (item 250); the rest: coop::read
     };
     return r;
 }
@@ -90,7 +91,7 @@ QStringList messageTypes()
             T::LOCK_RELEASE, T::LOCK_REVOKED,  T::LOCK_TABLE,   T::EDIT_REQUEST,  T::EDIT_ASKED,   T::EDIT_ANSWER,  T::EDIT_STATUS,
             T::EDIT_FORCE,   T::EDIT_CANCEL,   T::EDIT_ENDED,   T::SNAPSHOT_OP,  T::SNAPSHOT_RESULT, T::BACKUP_REQUEST, T::BACKUP_STATUS, T::PRESENCE,
             T::MEMBERSHIP,   T::HANDOVER_PREPARE, T::HANDOVER_READY, T::HANDOVER_COMMIT, T::HANDOVER_DONE, T::HANDOVER_ABORT,
-            T::ELECTION_REQUEST, T::VOTE,      T::AUTHORITY};
+            T::ELECTION_REQUEST, T::VOTE,      T::AUTHORITY, T::LIVE};
 }
 
 bool knownType(const QString &type)
@@ -112,7 +113,7 @@ bool isSessionType(const QString &type)
                                        QLatin1String(T::BACKUP_STATUS), QLatin1String(T::PRESENCE), QLatin1String(T::MEMBERSHIP),
                                        QLatin1String(T::HANDOVER_PREPARE), QLatin1String(T::HANDOVER_READY), QLatin1String(T::HANDOVER_COMMIT),
                                        QLatin1String(T::HANDOVER_DONE), QLatin1String(T::HANDOVER_ABORT), QLatin1String(T::ELECTION_REQUEST),
-                                       QLatin1String(T::VOTE), QLatin1String(T::AUTHORITY)};
+                                       QLatin1String(T::VOTE), QLatin1String(T::AUTHORITY), QLatin1String(T::LIVE)};
     return knownType(type) && !pass.contains(type);
 }
 

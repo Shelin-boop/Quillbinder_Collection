@@ -203,6 +203,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-H04"), QStringLiteral("Handwriting: Insert and Pin"), 60, 60, QString(), caseSH04, false},
         {QStringLiteral("S-H05"), QStringLiteral("Handwriting: scratching out"), 45, 45, QString(), caseSH05, false},
         {QStringLiteral("S-H06"), QStringLiteral("Handwriting: without a recognizer, then with one"), 60, 60, QString(), caseSH06, false},
+        {QStringLiteral("S-H07"), QStringLiteral("Handwriting: a correction teaches the next reading"), 60, 60, QString(), caseSH07, false},
         {QStringLiteral("S-Z01"), QStringLiteral("Encryption: the key wizard and its files"), 60, 60, QString(), caseSZ01, false},
         {QStringLiteral("S-Z02"), QStringLiteral("Encryption: Import Keys on a second computer"), 60, 60, QString(), caseSZ02, false},
         {QStringLiteral("S-Z03"), QStringLiteral("Encryption: an encrypted project synced, conflict copies"), 60, 60, QString(), caseSZ03, false},
@@ -272,6 +273,8 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F06"), QStringLiteral("Live Sync off: nothing starts, nothing listens"), 60, 60, QString(), caseSF06, false},
         {QStringLiteral("S-F07"), QStringLiteral("Live Sync: an encrypted project hosted again after a restart"), 160, 160, QString(), caseSF07, false},
         {QStringLiteral("S-F08"), QStringLiteral("Live Sync: a recovery draft compared, kept as a copy, taken over"), 110, 110, QString(), caseSF08, false},
+        {QStringLiteral("S-F09"), QStringLiteral("Co-Op: live writing, the token after 5 s, the colors"), 120, 120, QString(), caseSF09, false},
+        {QStringLiteral("S-F10"), QStringLiteral("Co-Op with three programs: the host relays, the handover"), 130, 130, QString(), caseSF10, false},
         // ---- endurance
         {QStringLiteral("S-E01"), QStringLiteral("A writing day in Scrivener format"), 600, 3600, QString(), caseSE01, true},
         {QStringLiteral("S-E02"), QStringLiteral("A writing day in Quillbinder format"), 300, 1200, QString(), caseSE02, true},
@@ -307,6 +310,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("U-28"), QStringLiteral("Navigate > Inspect lists a tab added later"), 30, 30, QString(), caseU28, false},
         {QStringLiteral("U-29"), QStringLiteral("The welcome project in the dark theme"), 40, 40, QString(), caseU29, false},
         {QStringLiteral("U-30"), QStringLiteral("A cut-off message opens in full, with Copy"), 30, 30, QString(), caseU30, false},
+        {QStringLiteral("U-31"), QStringLiteral("Toolbars at the window's left and right edges"), 45, 45, QString(), caseU31, false},
         // ---- whole program (6.4)
         {QStringLiteral("X-01"), QStringLiteral("Real start, real keys"), 240, 240, QString(), caseX01, false},
         {QStringLiteral("X-02"), QStringLiteral("Killed while typing"), 360, 360, QString(), caseX02, false},

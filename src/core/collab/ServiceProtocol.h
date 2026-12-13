@@ -18,6 +18,9 @@
 //                                                      project, which may be this device; answered by W_JOB_RESULT
 //     W_STOP       {}                                  asks a service process to end (a program that wants to host itself); ignored
 //                                                      by a service that lives inside a program
+//     W_LIVE       {uuid, live{}}                      (0.105.0, item 250) the window's Co-Op stream of a document it holds the lock of
+//                                                      (collab/CoOp.h); the service sends it to its other windows of the project and,
+//                                                      through the host, to the other devices
 //   service -> window
 //     W_ATTACHED   {re, ok, code, uuid, host, state...}
 //     W_SUBMITTED  {re, ok, opId, error}
@@ -33,6 +36,8 @@
 //     W_QUIT       {}                                  the service ends (another version, or "Stop Hosting and Quit")
 //     W_NET        {uuid, on, wan, online, server, host, client, connected, overWan, peers, transfer}   (1.0, card N4) the network
 //                                                      state of the project for the status icons (Service::netJson)
+//     W_LIVE       {uuid, live{}}                      (0.105.0, item 250) another window's or device's Co-Op stream, with the writer's
+//                                                      device id, name and color
 #include <QByteArray>
 #include <QJsonObject>
 #include <QString>
@@ -48,6 +53,7 @@ constexpr const char *ATTACHED = "W_ATTACHED", *SUBMITTED = "W_SUBMITTED", *STAT
                      *REPLACED = "W_REPLACED", *ENDED = "W_ENDED", *RESULT = "W_RESULT", *LOCK_EVT = "W_LOCK_EVT", *EDIT_EVT = "W_EDIT_EVT",
                      *PONG = "W_PONG", *QUIT = "W_QUIT", *JOB_RESULT = "W_JOB_RESULT";
 constexpr const char *NET = "W_NET"; // (1.0, card N4)
+constexpr const char *LIVE = "W_LIVE"; // (0.105.0, item 250) both ways
 
 inline QJsonObject msg(const char *type, const QJsonObject &body = QJsonObject())
 {

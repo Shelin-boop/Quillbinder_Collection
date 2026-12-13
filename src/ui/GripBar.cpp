@@ -138,16 +138,26 @@ bool GripBar::event(QEvent *e)
     return QToolBar::event(e);
 }
 
-// The grip as a pattern that shows in every theme: two columns of dots over the style's own (in Fusion, faint) marks.
+// The grip as a pattern that shows in every theme: two columns of dots over the style's own (in Fusion, faint) marks; on an
+// upright toolbar (0.105.0, item 249: at the left or right edge) two rows of dots across its top.
 void GripBar::paintEvent(QPaintEvent *e)
 {
     QToolBar::paintEvent(e);
     const QRect r = gripRect();
-    if (!r.isValid() || r.height() < 12)
+    const bool upright = orientation() == Qt::Vertical;
+    if (!r.isValid() || (upright ? r.width() : r.height()) < 12)
         return;
     QPainter p(this);
     QColor dot = palette().color(m_onGrip ? QPalette::Highlight : QPalette::WindowText);
     dot.setAlpha(m_onGrip ? 255 : 150);
+    if (upright) {
+        const int y = r.center().y() - 2;
+        for (int x = r.left() + 6; x + 2 <= r.right() - 5; x += 4) {
+            p.fillRect(QRect(x, y, 2, 2), dot);
+            p.fillRect(QRect(x, y + 4, 2, 2), dot);
+        }
+        return;
+    }
     const int x = r.center().x() - 2;
     for (int y = r.top() + 6; y + 2 <= r.bottom() - 5; y += 4) {
         p.fillRect(QRect(x, y, 2, 2), dot);

@@ -432,6 +432,8 @@ private:
     void windowAttach(Window *w, const QJsonObject &m);
     void windowSubmit(Window *w, const QJsonObject &m);
     void windowJob(Window *w, const QJsonObject &m);
+    void windowLive(Window *w, const QJsonObject &m);                                   // 0.105.0 (item 250)
+    void hostLive(Proj *p, const QString &device, net::Link *link, const QJsonObject &m); // 0.105.0 (item 250)
     void finishSubmit(Window *w, const QString &id);
     void sendWindow(Window *w, const QJsonObject &m);
     void tellWindows(const QString &uuid, const QJsonObject &m);

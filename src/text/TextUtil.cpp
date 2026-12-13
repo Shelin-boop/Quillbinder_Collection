@@ -40,13 +40,23 @@ static double contrastOf(const QColor &a, const QColor &b)
     return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
 }
 
+// 0.105.0 (item 248): the editor's paper as the theme shows it now (the open project's look); unset: the palette's Base
+static QColor s_notePaper;
+void setNotePaper(const QColor &paper) { s_notePaper = paper; }
+QColor notePaper() { return s_notePaper; }
+
 // 0.100.0 (U-29): the default red of an inline annotation, made lighter on a dark editor (darker on a light one) until its text
-// reaches 4.8 : 1 (a margin over 4.5 : 1, because the painted mark differs a little from this blend) on the mark over the editor's background; a color the writer chose is shown as it is
+// reaches 4.8 : 1 (a margin over 4.5 : 1, because the painted mark differs a little from this blend) on the mark over the editor's background; a color the writer chose is shown as it is.
+// 0.105.0 (item 248): the editor's background is its paper, not the window's palette: a project that keeps its light look in the dark
+// program showed the red made lighter for a dark editor on its light paper (1.77 : 1)
 static QColor readableAnnotation(const QColor &ink)
 {
-    if (!qGuiApp) // (a program without a window system: no editor)
-        return ink;
-    const QColor base = QGuiApplication::palette().color(QPalette::Base);
+    QColor base = s_notePaper;
+    if (!base.isValid()) {
+        if (!qGuiApp) // (a program without a window system: no editor)
+            return ink;
+        base = QGuiApplication::palette().color(QPalette::Base);
+    }
     if (!base.isValid())
         return ink;
     const double a = 28.0 / 255.0; // (the mark is drawn with this much of its color)

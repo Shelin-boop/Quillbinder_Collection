@@ -491,6 +491,10 @@ static void shapes(MainWindow &w, Project *p, BinderPanel *binder)
         int c = int(wantHead.indexOf(QStringLiteral("Customize Toolbars")));
         if (c >= 0)
             wantHead[c] = QStringLiteral("Customize This Toolbar");
+        // (0.105.0, item 249: and Place This Toolbar, for the bar it was opened on, before Reset Toolbar Places)
+        const int pr = int(wantHead.indexOf(QStringLiteral("Reset Toolbar Places")));
+        if (pr >= 0)
+            wantHead.insert(pr, QStringLiteral("Place This Toolbar"));
         check(pop.name == QLatin1String("barsMenu") && head == wantHead, QStringLiteral("the toolbars' right-click menu has the same groups"),
               QStringLiteral("%1: %2").arg(pop.name, head.join(QStringLiteral(" | "))));
     }
