@@ -1384,7 +1384,7 @@ QWidget *OptionsDialog::behaviorsSection()
     QList<std::pair<QString, QWidget *>> pages;
     QFormLayout *f = nullptr;
 
-    // Composition Mode
+    // Focus Mode (its page goes into the list after Dragging & Dropping)
     QWidget *comp = page(&f);
     m_compScreen = new QComboBox(comp);
     m_compScreen->setObjectName(QStringLiteral("optCompScreen"));
@@ -1405,7 +1405,6 @@ QWidget *OptionsDialog::behaviorsSection()
     m_compEsc->setChecked(s.compositionEscCloses);
     f->addRow(m_compEsc);
     f->addRow(hint(tr("F11 and the Exit button in the bar at the bottom always close it."), comp));
-    pages.append({tr("Focus Mode"), comp});
 
     // Document Links
     QWidget *links = page(&f);
@@ -1458,6 +1457,7 @@ QWidget *OptionsDialog::behaviorsSection()
                       "or Bookmarks button of the toolbar, or onto a collection."),
                    drag));
     pages.append({tr("Dragging & Dropping"), drag});
+    pages.append({tr("Focus Mode"), comp}); // (rc8: called Composition Mode before, first in the list; in the order of the names)
 
     // Folders & Files
     QWidget *folders = page(&f);
