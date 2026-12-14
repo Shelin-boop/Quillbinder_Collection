@@ -3876,6 +3876,7 @@ QProcessEnvironment appEnv(Fleet &f, Dev &d, bool fuse)
     for (const char *k : {"APPIMAGE", "APPDIR", "ARGV0", "OWD", "QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK", "QB_LS_SWITCH_ON"})
         pe.remove(QLatin1String(k));
     pe.insert(QStringLiteral("QB_CS_DRIVER_NAME"), d.drvName);
+    pe.insert(QStringLiteral("QB_CS_DRIVER_SERVICE_NAME"), d.drvName + QStringLiteral("-svc"));
     const QString run = d.home + QStringLiteral("/run");
     QDir().mkpath(run);
     QFile::setPermissions(run, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
@@ -3978,6 +3979,30 @@ bool quitApp(Dev &d, int *pins)
     if (!d.proc || d.proc->state() == QProcess::NotRunning)
         return true;
     auto gone = [&] { return d.proc->state() == QProcess::NotRunning || programProcessesOf(d).isEmpty(); };
+    // (with Keep hosting the program hands the hosting to a service process; under a Quillbinder PIN that service asks for the PIN in a
+    // window of its own: answered as the writer answers it)
+    Dev svc;
+    svc.name = d.name + QStringLiteral("'s service");
+    bool svcPin = false;
+    auto serviceAsks = [&] {
+        if (!svc.sock || svc.sock->state() != QLocalSocket::ConnectedState) {
+            delete svc.sock;
+            svc.sock = new QLocalSocket;
+            svc.sock->connectToServer(d.drvName + QStringLiteral("-svc"));
+            if (!svc.sock->waitForConnected(200))
+                return;
+        }
+        if (pinWindowOf(svc).open) {
+            if (!svcPin) {
+                ++*pins;
+                svcPin = true;
+                note(QStringLiteral("%1 asks for the PIN: %2").arg(svc.name, pinWindowOf(svc).title));
+                grabOn(svc, QStringLiteral("service-pin"), QStringLiteral("walletDialog"));
+                answerPin(svc, kAppPin);
+            }
+        } else
+            svcPin = false;
+    };
     trigger(d, QStringLiteral("quit"));
     bool pinShown = false;
     const bool ended = waitFor([&] {
@@ -3999,9 +4024,12 @@ bool quitApp(Dev &d, int *pins)
             }
         } else
             pinShown = false;
+        serviceAsks();
         settle(300);
         return gone();
-    }, 60000);
+    }, 240000);
+    delete svc.sock;
+    svc.sock = nullptr;
     if (!ended) {
         QStringList shown;
         for (const QJsonValue &v : op(d, "windows").value(QStringLiteral("windows")).toArray())
