@@ -220,8 +220,11 @@ static VoiceResult readSentences(ai::Model &model, const QString &lang, const ai
     return r;
 }
 
+static int g_voicesRead = 0; // (rc8: the voices that read, so that a run that read none cannot pass)
+
 static void report(const QString &what, const VoiceResult &r)
 {
+    ++g_voicesRead;
     check(r.silent == 0, QStringLiteral("221: %1: each of its %2 sentences gives sound").arg(what).arg(r.sentences), r.silentOnes.join(QStringLiteral("; ")));
     check(r.loudness > -23.0 && r.loudness < -19.0, QStringLiteral("275: %1: %2 LUFS (204's -21 LUFS, within 2 LU)").arg(what).arg(r.loudness, 0, 'f', 1));
 }
@@ -237,7 +240,9 @@ int main(int argc, char **argv)
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_TEST_KEYSTORE", "memory");
     qputenv("QB_NO_UPDATE_CHECK", "1");
-    qunsetenv("QB_AI_CATALOG"); // (the program's own catalog: the real voices' names and gains)
+    // the program's own catalog (the real voices' names and gains): this test program has not the program's resources, so the file
+    // itself (rc8: without it the catalog was empty and every model was passed over without a word)
+    qputenv("QB_AI_CATALOG", QB_TEST_SOURCE_DIR "/resources/ai/models.json");
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106cTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106cTest"));
     QGuiApplication app(argc, argv);
@@ -252,6 +257,7 @@ int main(int argc, char **argv)
     }
     const QStringList only = qEnvironmentVariable("QB_V0106C_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const ai::Catalog &cat = ai::Catalog::builtIn();
+    check(cat.models.size() > 10, QStringLiteral("(the program's catalog is read: %1 models)").arg(cat.models.size()));
     modelmem::ModelMemory mm;
     QString err;
 
@@ -355,6 +361,7 @@ int main(int argc, char **argv)
             model.unload();
         }
     }
+    check(g_voicesRead > 0, QStringLiteral("(voices read in this run: %1)").arg(g_voicesRead));
     std::printf("%d failure(s)\n", failures);
     return failures;
 }
