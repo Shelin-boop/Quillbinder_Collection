@@ -278,7 +278,8 @@ int main(int argc, char **argv)
         info(QStringLiteral("SKIP  (the small voices) QB_V0106C_REAL_LIB (libqbvoice) is not there"));
     } else {
         qputenv("QB_VOICE_ENGINE_LIB", smallLib.toUtf8());
-        check(ai::VoiceEngine::instance().ensureLoaded(&err), QStringLiteral("(the small voices' engine loads: %1)").arg(ai::VoiceEngine::instance().version()), err);
+        const bool loaded = ai::VoiceEngine::instance().ensureLoaded(&err); // (first: the version is there only after the load)
+        check(loaded, QStringLiteral("(the small voices' engine loads: %1)").arg(ai::VoiceEngine::instance().version()), err);
         for (const ai::CatalogModel &m : cat.models) {
             if (!isSmallVoice(&m) || (!only.isEmpty() && !only.contains(m.id)))
                 continue;
