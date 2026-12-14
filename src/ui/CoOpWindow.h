@@ -59,6 +59,8 @@ public:
     bool writes(const QString &docId) const { return m_writers.contains(docId); }
     bool releasing(const QString &docId) const { return m_releasing.contains(docId); }
     bool watchedInStep(const QString &docId) const { return m_watched.contains(docId) && m_watched.value(docId).reader.inStep(); }
+    // 0.106.2: ms since the other writer of the document last changed its text or moved its cursor, as seen here; -1: never
+    qint64 sinceMoved(const QString &docId) const;
     int sentCount() const { return m_sent; }
     int appliedCount() const { return m_applied; }
 
@@ -82,6 +84,7 @@ private:
         int cursor = -1;
         qint64 lastAt = 0;
         qint64 movedAt = 0; // 0.106.2 (item 263): the writer's last typing or cursor move (the name plate goes 2 s after it)
+        bool moved = false; // (movedAt is set: the window's clock may still read 0 then)
         QList<Tint> tints;
         bool marked = false;
     };

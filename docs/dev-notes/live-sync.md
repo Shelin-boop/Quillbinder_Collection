@@ -11,6 +11,10 @@ why; the details of each part are in the header of its files and in `live-sync-a
   came later and the first letters were lost). `LiveSyncGlue::onLockResult` asks again, every 400 ms for up to 8 s, when a lock is
   refused while an editor holds keys (the Co-Op writer gives the token up only after its last copy reached the host); the refusal
   is told only after that. `TextEditor::holdsKeys`; v0106b checks a slow answer.
+- Only when the other writer has been quiet for 4 s (`coop::askAgain`, `CoOpWindow::sinceMoved`: the last change or cursor move
+  of the writer as the watcher saw it; a full copy of the same text is none). Keys typed while the other writes are let go at once,
+  as before: the first version asked again in every case, and S-F11 (two computers in one network) found the keys typed while Desk
+  wrote coming in once Desk stopped. v0106b checks the rule and the window's measure.
 
 ## 0.106.2 rc8: colors, Live Sync switched off with a project open, the server check, a long join (items 262 to 264, 270, 274, 280)
 

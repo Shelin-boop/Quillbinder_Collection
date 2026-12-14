@@ -30,7 +30,8 @@ Manual in the program) describes every function.
 - **"Stop waiting" for the system's key store** now also says where to choose a Quillbinder PIN instead (File > Options >
   Encryption), for a computer whose key store does not answer.
 - **Co-Op over the internet keeps every letter**: who starts typing just as the other writer's turn ends no longer loses the
-  first letters; the keys wait for the turn (before, they were dropped after 1.5 s).
+  first letters; the keys wait for the turn (before, they were dropped after 1.5 s). Keys typed while the other one writes are
+  still not taken.
 - **Read Aloud never skips a sentence in silence**: when a voice gives no sound for a sentence (it happened with very short
   ones, such as "Sí."), the sentence is made again. When a Qwen3-TTS voice gives no sound at all after its reference clip
   (Qwen3-TTS 1.7B did so for "Yes." with some voices, and for most sentences of Portuguese Female 1), the sentence is read with

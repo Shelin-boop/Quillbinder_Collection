@@ -48,6 +48,12 @@ Edit diff(const QString &from, const QString &to)
     return e;
 }
 
+bool askAgain(qint64 sinceOtherMoved, qint64 askingFor)
+{
+    const bool otherQuiet = sinceOtherMoved < 0 || sinceOtherMoved >= kIdleReleaseMs - 1000;
+    return otherQuiet && askingFor >= 0 && askingFor < kAskAgainForMs;
+}
+
 bool apply(QString &raw, const Edit &e)
 {
     if (e.pos < 0 || e.del < 0 || e.pos > raw.size() || qint64(e.pos) + e.del > raw.size())

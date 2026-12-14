@@ -236,8 +236,10 @@ void CoOpWindow::take(const QJsonObject &live)
     if (r == coop::Reader::Result::Applied || r == coop::Reader::Result::Same) {
         const int cursor = qBound(-1, m.cursor, int(raw.size()));
         // 0.106.2 (item 263): a move of the writer (new text or another cursor place; a full copy of the same text is none)
-        if ((r == coop::Reader::Result::Applied && !edits.isEmpty()) || cursor != w.cursor)
+        if ((r == coop::Reader::Result::Applied && !edits.isEmpty()) || cursor != w.cursor) {
             w.movedAt = now();
+            w.moved = true;
+        }
         w.cursor = cursor;
     }
     updateMarks(m.doc, w, now());
@@ -269,6 +271,12 @@ void CoOpWindow::updateMarks(const QString &docId, WatchedDoc &w, qint64 t)
         return;
     TextEditor::setCoOpMarks(m_project, docId, mark);
     w.marked = !mark.isEmpty();
+}
+
+qint64 CoOpWindow::sinceMoved(const QString &docId) const
+{
+    const auto it = m_watched.constFind(docId);
+    return it == m_watched.constEnd() || !it->moved ? -1 : now() - it->movedAt;
 }
 
 bool CoOpWindow::deferReload(const QString &docId)

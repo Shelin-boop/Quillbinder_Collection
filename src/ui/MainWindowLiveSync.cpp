@@ -547,18 +547,23 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
     const QString id = resource.mid(4);
     m_wanted.remove(id);
     // 0.106.2 (found by S-F12 over the internet): a watcher who starts typing just as the Co-Op writer gives the token up was refused
-    // and lost the first letters. While the editor holds keys, a refusal is asked again for up to 8 s; the keys wait meanwhile
+    // and lost the first letters. While the editor holds keys and the other writer has been quiet for 4 s, a refusal is asked again
+    // for up to 8 s; the keys wait meanwhile. Keys typed while the other writes are let go at once (S-F11: they came in later)
     if (!granted && !m_ended && TextEditor::holdsKeys(m_project, id)) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         const qint64 since = m_askingSince.value(id, now);
         m_askingSince.insert(id, since);
-        if (now - since < 8000) {
-            QTimer::singleShot(400, this, [this, id] {
+        if (collab::coop::askAgain(m_coop ? m_coop->sinceMoved(id) : -1, now - since)) {
+            QTimer::singleShot(400, this, [this, id, text] {
                 if (m_ended || !m_project || !TextEditor::holdsKeys(m_project, id) || m_wanted.contains(id))
                     return;
                 const QString res = QStringLiteral("doc:") + id;
                 if (m_client->holds(res)) {
                     onLockResult(res, true, QString());
+                    return;
+                }
+                if (m_coop && !collab::coop::askAgain(m_coop->sinceMoved(id), 0)) {
+                    onLockResult(res, false, text); // (the other writes again: the refusal stands)
                     return;
                 }
                 m_wanted.insert(id);

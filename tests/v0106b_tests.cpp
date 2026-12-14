@@ -327,6 +327,48 @@ static void heldKeys(const QString &tmp)
     TextEditor::setLockGate(p.get(), TextEditor::LockGate());
 }
 
+// a refused lock while the editor holds keys: asked again only while the other writer is quiet (S-F12), the keys let go at once
+// while it writes (S-F11: with the asking again of 1a14181 they came in later, once the writer stopped)
+static void askAgainRule(const QString &tmp)
+{
+    std::printf("== a refused lock while keys are held: asked again only when the other writer has been quiet for 4 s\n");
+    check(coop::askAgain(-1, 0) && coop::askAgain(4000, 0) && coop::askAgain(7000, 7900) && !coop::askAgain(7000, 8000)
+              && !coop::askAgain(300, 0) && !coop::askAgain(3900, 100),
+          QStringLiteral("asked again when the other was quiet for 4 s or was never seen, for 8 s at most; not while the other writes"));
+    auto p = makeProject(tmp + QStringLiteral("/askagain"), {QStringLiteral("Chapter One")});
+    if (!p)
+        return;
+    const QString id = p->draft()->children.first()->id;
+    collab::net::MemLink::Pair pair = collab::net::MemLink::createPair(QByteArray(32, 's'), QByteArray(32, 'w'), nullptr);
+    auto *client = new collab::ServiceClient(pair.b);
+    TextEditor ed;
+    ed.resize(500, 300);
+    ed.setProjectDocument(p.get(), p->item(id), p->docs()->text(id));
+    ed.show();
+    settle(100);
+    CoOpWindow window(client, p.get());
+    const qint64 before = window.sinceMoved(id);
+    coop::Writer other;
+    other.reset(DocumentStore::rawText(p->docs()->text(id)));
+    auto send = [&](bool full = false) {
+        coop::Message m;
+        coop::read(other.take(id, int(other.shadow().size()), full), &m);
+        m.from = QStringLiteral("dev-other");
+        m.name = QStringLiteral("Desk");
+        m.window = QStringLiteral("w-other");
+        window.take(coop::write(m));
+    };
+    send(true);
+    other.change(int(other.shadow().size()), 0, QStringLiteral(" Desk types."));
+    send();
+    settle(300);
+    const qint64 justNow = window.sinceMoved(id);
+    check(before == -1 && justNow >= 0 && justNow < 1500 && !coop::askAgain(justNow, 0),
+          QStringLiteral("the window sees when the other writer last changed the text: just now, so a refusal lets the keys go"),
+          QStringLiteral("%1, %2 ms").arg(before).arg(justNow));
+    window.stop();
+}
+
 // ------------------------------------------------------------------ 263, 264
 static void namePlate(const QString &tmp)
 {
@@ -874,6 +916,7 @@ int main(int argc, char **argv)
     serverCheck();
     namePlate(tmp.path());
     heldKeys(tmp.path());
+    askAgainRule(tmp.path());
     {
         MainWindow w;
         w.resize(1300, 820);
