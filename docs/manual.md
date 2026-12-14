@@ -657,7 +657,7 @@ Choose the view with the three toolbar buttons or with **Ctrl+1**, **Ctrl+2**, a
 
 ### Combined Text (Ctrl+1): many documents as one text
 
-Select several documents in the binder (Ctrl+click or Shift+click) or a folder, and press **Ctrl+1**. All the texts appear one after another, separated by a thin dashed line, and you can write in all of them as if they were one document. Changes go into the right documents automatically. Show the document titles between them with **View > Text Editing > Show Titles in Combined Text**.
+Select several documents in the binder (Ctrl+click or Shift+click) or a folder, and press **Ctrl+1**. All the texts appear one after another, separated by a thin dashed line, and you can write in all of them as if they were one document. Changes go into the right documents automatically. Show the document titles between them with **View > Text Editing > Show Titles in Combined Text**. **Page Up** and **Page Down** go through it as through one text: at its top, Page Up goes to the start of the first document, and at its end, Page Down to the end of the last one.
 
 ### Corkboard (Ctrl+2): index cards
 

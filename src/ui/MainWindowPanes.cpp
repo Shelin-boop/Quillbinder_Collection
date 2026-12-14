@@ -12,6 +12,7 @@
 #include "ui/MainWindow.h"
 
 #include "ui/AppSettings.h"
+#include "ui/BarDock.h"
 #include "ui/BinderPanel.h"
 #include "ui/Inspector.h"
 #include "ui/SideBar.h"
@@ -20,6 +21,7 @@
 #include <QActionGroup>
 #include <QGuiApplication>
 #include <QInputMethod>
+#include <QLayout>
 #include <QResizeEvent>
 #include <QSettings>
 #include <QSplitter>
@@ -246,6 +248,13 @@ void MainWindow::followWindowShape()
     if (up == m_upright)
         return;
     m_upright = up;
+    // 0.106.2 (item 268): the toolbar rows as they fit the new width first (a narrower window can need a row more), so that the
+    // panes get the sizes they were left with in the room they really have; else the editor gives the new row's height
+    if (m_barDock) {
+        m_barDock->refit();
+        if (layout())
+            layout()->activate();
+    }
     arrangePanes();
     updatePaneActions();
     if (m_small)

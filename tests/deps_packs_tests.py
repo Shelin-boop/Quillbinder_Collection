@@ -317,7 +317,11 @@ check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)
 check("no other workflow configures the program on Linux without the packs",
-      sorted(other) == ["android-system-test.yml", "ccache.yml", "linux.yml", "release.yml", "system-test.yml"], other)
+      sorted(other) == ["android-system-test.yml", "ccache.yml", "linux.yml", "release.yml", "system-test.yml", "wan-peer.yml"], other)
+# rc8 (items 272, 273): wan-peer.yml builds the program and the system test for Live Sync over the internet (the encryption pack only)
+wp_text = read(".github/workflows/wan-peer.yml")
+check("wan-peer.yml: the encryption pack is fetched before its configure",
+      0 < wp_text.find("tools/get-crypto.sh") < wp_text.find("cmake -S . -B build -G Ninja"))
 # 1.0 (card L): android-system-test.yml's job lsx builds the suite lsx alone for Linux (Live Sync needs the encryption pack only)
 ast_text = read(".github/workflows/android-system-test.yml")
 check("android-system-test.yml: its job lsx builds only the suite lsx, with the encryption pack fetched before its configure",

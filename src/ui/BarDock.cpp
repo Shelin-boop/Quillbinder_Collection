@@ -262,14 +262,22 @@ Places BarDock::placesOfWindow() const
             continue;
         const int edge = edgeOfArea(m_window->toolBarArea(bar));
         QList<Row> &rows = edge == Bottom ? bottomUp : rowsAt(p, edge);
-        // (0.106.2, item 268: a break where a row only goes on because the window is narrow is no row of its own)
-        if (rows.isEmpty() || (m_window->toolBarBreak(bar) && !m_wrapStarts.contains(bar->objectName())) || fresh[edge])
+        if (rows.isEmpty() || m_window->toolBarBreak(bar) || fresh[edge])
             rows << Row();
         fresh[edge] = false;
         rows.last() << Slot{bar->objectName(), 0};
     }
     for (int r = bottomUp.size() - 1; r >= 0; --r)
         p.bottom << bottomUp[r];
+    // (0.106.2, item 268: a row that only goes on below because the window is narrow is no row of its own: it joins the row above it.
+    // Told from the rows top down, as they show: at the bottom edge the window's layout lists them from the lowest one up, so the
+    // break it keeps stands on the row above a continuation, not on the continuation's first toolbar)
+    for (QList<Row> *rows : {&p.top, &p.bottom})
+        for (int r = rows->size() - 1; r > 0; --r)
+            if (!(*rows)[r].isEmpty() && m_wrapStarts.contains((*rows)[r].first().name)) {
+                (*rows)[r - 1] << (*rows)[r];
+                rows->removeAt(r);
+            }
     // 0.106.0 (item 254): the upright places that have a side bar of their own (the window's left and right edges, the panes'
     // sides): their columns as the side bars hold them, each toolbar with its top
     for (int e = 0; e < kEdges && e < int(m_sides.size()); ++e) {

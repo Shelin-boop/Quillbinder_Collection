@@ -29,6 +29,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -271,15 +272,38 @@ struct Bars
                         wrong << s.name + QLatin1Char('@') + barplaces::edgeName(e);
         return wrong.join(QLatin1Char(' '));
     }
+    // 0.106.2 (item 268): a row too long for the window goes on in a row of its own below: what shows is the dock's shown rows,
+    // the places' rows in the same order, each of them one or more shown rows
+    static QString flat(const Places &p)
+    {
+        QStringList edges;
+        for (const QList<Row> *list : {&p.top, &p.bottom}) {
+            QStringList all;
+            for (const Row &row : *list)
+                for (const Slot &s : row)
+                    all << s.name;
+            edges << all.join(QLatin1Char(' '));
+        }
+        return edges.join(QLatin1String(" | "));
+    }
+    static QSet<QString> rowStarts(const Places &p)
+    {
+        QSet<QString> starts;
+        for (const QList<Row> *list : {&p.top, &p.bottom})
+            for (const Row &row : *list)
+                if (!row.isEmpty())
+                    starts.insert(row.first().name);
+        return starts;
+    }
     bool consistent(QString *why = nullptr) const
     {
-        const Places p = dock->places();
+        const Places p = dock->places(), shown = dock->shownPlaces();
         const QString notUpright = upright(p);
-        const bool ok = names(p) == names(dock->placesOfWindow()) && kept(p) == seen() && notUpright.isEmpty()
-                        && normalized(p, dock->standardPlaces()) == p;
+        const bool ok = names(p) == names(dock->placesOfWindow()) && kept(shown) == seen() && flat(shown) == flat(p)
+                        && rowStarts(shown).contains(rowStarts(p)) && notUpright.isEmpty() && normalized(p, dock->standardPlaces()) == p;
         if (why)
-            *why = QStringLiteral("places: %1 | window: %2 | seen: %3%4")
-                       .arg(describe(p), names(dock->placesOfWindow()), seen(),
+            *why = QStringLiteral("places: %1 | window: %2 | shown: %3 | seen: %4%5")
+                       .arg(describe(p), names(dock->placesOfWindow()), kept(shown), seen(),
                             notUpright.isEmpty() ? QString() : QStringLiteral(" | not upright in their side bar: ") + notUpright);
         return ok;
     }
@@ -471,8 +495,10 @@ static void windowChecks(MainWindow &w)
         shot(&w, QStringLiteral("bars-character-in-row-one"));
         b.drag(search, QPoint(w.width() - 20, b.rowY(style)));
         b.drag(mainBar, QPoint(b.at(paragraph).x() + 10, b.rowY(style)));
-        check(b.seen() == QLatin1String("characterBar themesBar toolsBar / formatBar mainToolbar paragraphBar iconBar searchBar")
-                  && b.consistent(&why),
+        // (0.106.2, item 268: the format row is now wider than this window: Search, its last toolbar, goes on in a row below;
+        // the places keep the row as it was made)
+        const bool mixed = b.consistent(&why);
+        check(b.kept(b.dock->places()) == QLatin1String("characterBar themesBar toolsBar / formatBar mainToolbar paragraphBar iconBar searchBar") && mixed,
               QStringLiteral("THE REPORT: a main toolbar goes into the format row: Search to its end, Main between two format toolbars"),
               why);
         shot(&w, QStringLiteral("bars-mixed-rows"));
@@ -486,7 +512,7 @@ static void windowChecks(MainWindow &w)
         if (formatRow)
             formatRow->trigger();
         settle(300);
-        check(off && b.seen() == QLatin1String("characterBar themesBar toolsBar / formatBar mainToolbar paragraphBar iconBar searchBar")
+        check(off && b.kept(b.dock->places()) == QLatin1String("characterBar themesBar toolsBar / formatBar mainToolbar paragraphBar iconBar searchBar")
                   && b.consistent(&why),
               QStringLiteral("Show Format Bar still switches the three format toolbars, wherever they stand, and they come back to "
                              "their places"),
@@ -709,7 +735,18 @@ static void windowChecks(MainWindow &w)
                 continue;
             }
             b.drag(bar, QPoint(2, b.rowY(other)));
-            if (b.at(bar).x() != 0 || b.at(bar).y() != b.at(other).y() || !b.consistent()) {
+            // (0.106.2, item 268: the row it now starts may be too long for the window; then its last toolbars go on in a row
+            // below, `other` among them: the places tell the row)
+            bool leads = false;
+            const Places now = b.dock->places();
+            for (const QList<Row> *list : {&now.top, &now.bottom})
+                for (const Row &row : *list) {
+                    QStringList names;
+                    for (const Slot &s : row)
+                        names << s.name;
+                    leads = leads || (names.value(0) == bar->objectName() && names.contains(other->objectName()));
+                }
+            if (b.at(bar).x() != 0 || !leads || !b.consistent()) {
                 movable = false;
                 stuck += bar->objectName() + QLatin1Char(' ');
             }

@@ -8,7 +8,7 @@
 #include <cstring>
 #include <initializer_list>
 
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#if !defined(Q_OS_WIN) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <dlfcn.h>
 #define QB_WL_FAKE_INPUT 1
 #endif
