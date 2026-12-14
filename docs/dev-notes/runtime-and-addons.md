@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.106.2 rc8: a sentence without speech is made again (item 221)
+
+- `readaloud::synthesizeSentence` (ReadAloud.*) is how Read Aloud makes one sentence: when the take has less speech than
+  `leastSpeech(text)` (0.05 s a word, at least 0.1 s; `speechSeconds`: 10 ms frames above -40 dBFS as the voice's gain will play
+  them), it is made again with another seed (a fixed seed gets `+ 7919 * take`, so a fixed reading stays the same), at most twice,
+  and the take with the most speech is kept. The speed test makes one take. The real-voice check `v0106c` calls the same function.
+- Found by `v0106c` with the real models: Qwen3-TTS 0.6B Spanish "Sí." without any speech, Portuguese Female 1 with several
+  sentences without speech; Pocket TTS Dutch "Ja." with 0.13 s.
+
 ## 0.103.0: Qwen3-TTS on the processor (items 204 to 207, 215); AI Engine 1.2
 
 - **Why it was slow**: `qt_synthesize` without `on_chunk` decodes the whole sentence at the end in windows of `codec_chunk_sec` (4 s) that
