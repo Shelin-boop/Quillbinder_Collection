@@ -29,6 +29,8 @@ Manual in the program) describes every function.
 - **Composition Mode is now called Focus Mode** (View > Focus Mode, F11 as before); its settings and colors stay as they were.
 - **"Stop waiting" for the system's key store** now also says where to choose a Quillbinder PIN instead (File > Options >
   Encryption), for a computer whose key store does not answer.
+- **Co-Op over the internet keeps every letter**: who starts typing just as the other writer's turn ends no longer loses the
+  first letters; the keys wait for the turn (before, they were dropped after 1.5 s).
 - **Read Aloud never skips a sentence in silence**: when a voice gives no sound for a sentence (it happened with very short
   ones, such as "Sí."), the sentence is made again.
 - **Page Up at the top of Combined Text** goes to the start of the first document, and Page Down at its end to the end of the

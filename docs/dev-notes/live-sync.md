@@ -5,6 +5,13 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.106.2 rc8: a watcher's first keys over the internet (found by S-F12)
+
+- The editor holds the keys typed while it asks for a document's lock for up to 12 s (1.5 s before: over the internet the answer
+  came later and the first letters were lost). `LiveSyncGlue::onLockResult` asks again, every 400 ms for up to 8 s, when a lock is
+  refused while an editor holds keys (the Co-Op writer gives the token up only after its last copy reached the host); the refusal
+  is told only after that. `TextEditor::holdsKeys`; v0106b checks a slow answer.
+
 ## 0.106.2 rc8: colors, Live Sync switched off with a project open, the server check, a long join (items 262 to 264, 270, 274, 280)
 
 - Co-Op's colors are the host's (`HostSession::coopColorOf`, used in `relayLive`): each device of the session a free one

@@ -297,6 +297,36 @@ static void coopColorButton()
     QSettings().remove(QStringLiteral("livesync/coopColor"));
 }
 
+// ------------------------------------------------------------------ the first keys of a watcher (found by S-F12 over the internet)
+static void heldKeys(const QString &tmp)
+{
+    std::printf("== the keys typed while the lock is asked for wait for the answer, also a slow one\n");
+    auto p = makeProject(tmp + QStringLiteral("/held"), {QStringLiteral("Chapter One")});
+    if (!p)
+        return;
+    const QString id = p->draft()->children.first()->id;
+    bool held = false;
+    TextEditor::setLockGate(p.get(), [&](const QString &, bool) { return held; });
+    TextEditor ed;
+    ed.resize(500, 300);
+    ed.setProjectDocument(p.get(), p->item(id), p->docs()->text(id));
+    ed.show();
+    settle(100);
+    ed.setFocus();
+    QTextCursor c = ed.textCursor();
+    c.movePosition(QTextCursor::End);
+    ed.setTextCursor(c);
+    QTest::keyClicks(&ed, QStringLiteral("Guest"));
+    const bool waiting = !ed.toPlainText().contains(QLatin1String("Guest")) && TextEditor::holdsKeys(p.get(), id);
+    settle(3000); // (an answer over the internet; 1.5 s dropped the keys before 0.106.2)
+    held = true;
+    TextEditor::lockResult(p.get(), id, true);
+    settle(100);
+    check(waiting && ed.toPlainText().endsWith(QLatin1String("Guest")) && !TextEditor::holdsKeys(p.get(), id),
+          QStringLiteral("the keys typed while the lock is asked for are typed when it comes after 3 s, the first one too"), ed.toPlainText().right(30));
+    TextEditor::setLockGate(p.get(), TextEditor::LockGate());
+}
+
 // ------------------------------------------------------------------ 263, 264
 static void namePlate(const QString &tmp)
 {
@@ -843,6 +873,7 @@ int main(int argc, char **argv)
     coopColorButton();
     serverCheck();
     namePlate(tmp.path());
+    heldKeys(tmp.path());
     {
         MainWindow w;
         w.resize(1300, 820);

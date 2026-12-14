@@ -37,6 +37,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QProcess>
@@ -545,6 +546,28 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
         return;
     const QString id = resource.mid(4);
     m_wanted.remove(id);
+    // 0.106.2 (found by S-F12 over the internet): a watcher who starts typing just as the Co-Op writer gives the token up was refused
+    // and lost the first letters. While the editor holds keys, a refusal is asked again for up to 8 s; the keys wait meanwhile
+    if (!granted && !m_ended && TextEditor::holdsKeys(m_project, id)) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const qint64 since = m_askingSince.value(id, now);
+        m_askingSince.insert(id, since);
+        if (now - since < 8000) {
+            QTimer::singleShot(400, this, [this, id] {
+                if (m_ended || !m_project || !TextEditor::holdsKeys(m_project, id) || m_wanted.contains(id))
+                    return;
+                const QString res = QStringLiteral("doc:") + id;
+                if (m_client->holds(res)) {
+                    onLockResult(res, true, QString());
+                    return;
+                }
+                m_wanted.insert(id);
+                m_client->lock({res});
+            });
+            return;
+        }
+    }
+    m_askingSince.remove(id);
     if (granted && m_coop)
         m_coop->lockGranted(id); // (before the editor types the keys it held: Co-Op follows them from the first)
     TextEditor::lockResult(m_project, id, granted);

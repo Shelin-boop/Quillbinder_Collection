@@ -940,6 +940,14 @@ void TextEditor::lockResult(const Project *project, const QString &docId, bool g
             t->replayHeldKeys(granted);
 }
 
+bool TextEditor::holdsKeys(const Project *project, const QString &docId)
+{
+    for (TextEditor *t : allEditors())
+        if (t->m_project == project && t->m_item && t->m_item->id == docId && !t->m_heldKeys.isEmpty())
+            return true;
+    return false;
+}
+
 // true: the change may go on now (no gate, a document this does not concern, or the lock is held)
 bool TextEditor::needsLock(bool notesOnly)
 {
@@ -977,7 +985,7 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
         if (!m_heldTimer) {
             m_heldTimer = new QTimer(this);
             m_heldTimer->setSingleShot(true);
-            m_heldTimer->setInterval(1500);
+            m_heldTimer->setInterval(12000); // (0.106.2: the answer over the internet, and the window's asking again: LiveSyncGlue)
             connect(m_heldTimer, &QTimer::timeout, this, [this] { replayHeldKeys(false); });
         }
         m_heldTimer->start();

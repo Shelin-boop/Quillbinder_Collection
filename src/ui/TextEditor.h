@@ -63,8 +63,9 @@ public:
     bool isNotes() const { return m_isNotes; }
     // 0.99.0 (Live Sync): the editor of a shared project takes the document's lock at the first key (design 5.2). The window
     // sets one gate for the program: it gets the document's id and whether it is the notes, and answers true when the lock is
-    // held (the key goes on) or false when it was asked for: the editor then keeps the keys of the next 1.5 s and types them
-    // when lockResult(true) comes, and drops them when lockResult(false) comes or the time is up. A paste, a drop or an input
+    // held (the key goes on) or false when it was asked for: the editor then keeps the keys and types them when lockResult(true)
+    // comes, and drops them when lockResult(false) comes or no answer came for 12 s (0.106.2: 1.5 s before; over the internet the
+    // answer can take longer, and the window asks again for a few seconds while a Co-Op writer gives the token up). A paste, a drop or an input
     // method text arriving without the lock is refused (the lock is asked for; the writer does it again). Without a gate
     // (the program as it was) nothing changes.
     using LockGate = std::function<bool(const QString &docId, bool notes)>;
@@ -75,6 +76,8 @@ public:
     static void refreshLiveReadOnly(const Project *project);
     // every editor that waits for the lock of this document is told the result
     static void lockResult(const Project *project, const QString &docId, bool granted);
+    // 0.106.2: whether some editor of the project holds keys that wait for the lock of this document
+    static bool holdsKeys(const Project *project, const QString &docId);
     // whether some editor shows this document (text or notes): the window gives its lock up when none does
     static bool shown(const Project *project, const QString &docId);
     // 0.105.0 (item 250, Co-Op): what a watcher's editors show of the writer of a document: the writer's cursor as a blinking mark
