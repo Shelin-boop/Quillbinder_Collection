@@ -659,7 +659,7 @@ Görünümü üç araç çubuğu düğmesiyle ya da **Ctrl+1**, **Ctrl+2** ve **
 
 ### Birleşik Metin (Ctrl+1): birçok belge tek bir metin olarak
 
-Binder'da birkaç belge (Ctrl+tıklama ya da Shift+tıklama) ya da bir klasör seçin ve **Ctrl+1** tuşuna basın. Tüm metinler ince kesikli bir çizgiyle ayrılarak art arda görünür ve hepsine tek bir belgeymiş gibi yazabilirsiniz. Değişiklikler kendiliğinden doğru belgelere gider. Aralarında belge başlıklarını **Görünüm > Metin Düzenleme > Birleşik Metinde Başlıkları Göster** ile gösterin.
+Binder'da birkaç belge (Ctrl+tıklama ya da Shift+tıklama) ya da bir klasör seçin ve **Ctrl+1** tuşuna basın. Tüm metinler ince kesikli bir çizgiyle ayrılarak art arda görünür ve hepsine tek bir belgeymiş gibi yazabilirsiniz. Değişiklikler kendiliğinden doğru belgelere gider. Aralarında belge başlıklarını **Görünüm > Metin Düzenleme > Birleşik Metinde Başlıkları Göster** ile gösterin. **Page Up** ve **Page Down** tuşları metinde tek bir metinmiş gibi gezinir: en üstteyken Page Up ilk belgenin başına, en sondayken Page Down son belgenin sonuna gider.
 
 ### Mantar Pano (Ctrl+2): dizin kartları
 

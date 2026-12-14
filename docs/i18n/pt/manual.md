@@ -659,7 +659,7 @@ Escolha a visualização com os três botões da barra de ferramentas ou com **C
 
 ### Texto combinado (Ctrl+1): vários documentos como um só texto
 
-Selecione vários documentos no Fichário (Ctrl+clique ou Shift+clique) ou uma pasta, e pressione **Ctrl+1**. Todos os textos aparecem um após o outro, separados por uma fina linha tracejada, e você pode escrever em todos eles como se fossem um só documento. As alterações vão para os documentos certos automaticamente. Mostre os títulos dos documentos entre eles com **Visualizar > Edição de texto > Mostrar títulos no Texto combinado**.
+Selecione vários documentos no Fichário (Ctrl+clique ou Shift+clique) ou uma pasta, e pressione **Ctrl+1**. Todos os textos aparecem um após o outro, separados por uma fina linha tracejada, e você pode escrever em todos eles como se fossem um só documento. As alterações vão para os documentos certos automaticamente. Mostre os títulos dos documentos entre eles com **Visualizar > Edição de texto > Mostrar títulos no Texto combinado**. **Page Up** e **Page Down** percorrem o conjunto como um só texto: no topo dele, Page Up vai para o início do primeiro documento, e no fim, Page Down vai para o fim do último.
 
 ### Quadro de cortiça (Ctrl+2): fichas
 

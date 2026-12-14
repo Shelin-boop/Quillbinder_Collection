@@ -659,7 +659,7 @@ Choisissez l'affichage avec les trois boutons de la barre d'outils ou avec **Ctr
 
 ### Texte combiné (Ctrl+1) : plusieurs documents comme un seul texte
 
-Sélectionnez plusieurs documents dans le classeur (Ctrl+clic ou Maj+clic) ou un dossier, et appuyez sur **Ctrl+1**. Tous les textes apparaissent les uns après les autres, séparés par un fin trait en pointillés, et vous pouvez écrire dans tous comme s'ils formaient un seul document. Les modifications vont automatiquement dans les bons documents. Affichez les titres des documents entre eux avec **Affichage > Édition du texte > Afficher les titres dans le texte combiné**.
+Sélectionnez plusieurs documents dans le classeur (Ctrl+clic ou Maj+clic) ou un dossier, et appuyez sur **Ctrl+1**. Tous les textes apparaissent les uns après les autres, séparés par un fin trait en pointillés, et vous pouvez écrire dans tous comme s'ils formaient un seul document. Les modifications vont automatiquement dans les bons documents. Affichez les titres des documents entre eux avec **Affichage > Édition du texte > Afficher les titres dans le texte combiné**. **Page précédente** et **Page suivante** le parcourent comme un seul texte : tout en haut, Page précédente va au début du premier document, et tout à la fin, Page suivante va à la fin du dernier.
 
 ### Tableau en liège (Ctrl+2) : des fiches
 

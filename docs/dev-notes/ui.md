@@ -14,6 +14,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   takes it from the editor, which keeps 300 px). `placesChanged` alone (loading, a profile) only notes the widths, so a restart never
   widens a pane again (265). When the window becomes narrower, Qt's splitter shrinks the frames, toolbars included.
 - `FocusLine` has `lineRect` as a property (the system test's driver reads it).
+- `BarDock::placesOfWindow` reads every break as a row, then joins a row whose first toolbar is a wrap start (`m_wrapStarts`) to
+  the row above it, top down: at the bottom edge the window's layout lists the rows from the lowest up, so its break stands on
+  the row above a continuation. `MainWindow::followWindowShape` lets the dock refit and the layout activate before
+  `arrangePanes`, so the upright sizes are applied in the room the panes really get.
+- `TextColumnView::page`: where the scroll bar cannot move on, Page Up goes to the start of the first section and Page Down to
+  the end of the last one.
 
 ## 0.106.1: the focus line only while a toolbar is dragged (item 260)
 

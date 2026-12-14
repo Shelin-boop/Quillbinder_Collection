@@ -659,7 +659,7 @@ Widok wybierzesz trzema przyciskami paska narzędzi albo **Ctrl+1**, **Ctrl+2** 
 
 ### Tekst połączony (Ctrl+1): wiele dokumentów jako jeden tekst
 
-Zaznacz kilka dokumentów w segregatorze (Ctrl+klik lub Shift+klik) albo folder i naciśnij **Ctrl+1**. Wszystkie teksty pojawiają się jeden za drugim, rozdzielone cienką przerywaną linią, a ty możesz pisać we wszystkich, jakby były jednym dokumentem. Zmiany trafiają do właściwych dokumentów automatycznie. Tytuły dokumentów między nimi pokażesz poleceniem **Widok > Edycja tekstu > Pokaż tytuły w tekście połączonym**.
+Zaznacz kilka dokumentów w segregatorze (Ctrl+klik lub Shift+klik) albo folder i naciśnij **Ctrl+1**. Wszystkie teksty pojawiają się jeden za drugim, rozdzielone cienką przerywaną linią, a ty możesz pisać we wszystkich, jakby były jednym dokumentem. Zmiany trafiają do właściwych dokumentów automatycznie. Tytuły dokumentów między nimi pokażesz poleceniem **Widok > Edycja tekstu > Pokaż tytuły w tekście połączonym**. **Page Up** i **Page Down** przechodzą po nim jak po jednym tekście: na jego początku Page Up przenosi na początek pierwszego dokumentu, a na jego końcu Page Down na koniec ostatniego.
 
 ### Tablica korkowa (Ctrl+2): fiszki
 

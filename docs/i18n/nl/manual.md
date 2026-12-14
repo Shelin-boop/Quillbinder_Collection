@@ -659,7 +659,7 @@ Kies de weergave met de drie werkbalkknoppen of met **Ctrl+1**, **Ctrl+2** en **
 
 ### Gecombineerde tekst (Ctrl+1): veel documenten als één tekst
 
-Selecteer meerdere documenten in de binder (Ctrl+klik of Shift+klik) of een map, en druk op **Ctrl+1**. Alle teksten verschijnen na elkaar, gescheiden door een dunne gestippelde lijn, en je kunt in allemaal schrijven alsof het één document is. Wijzigingen komen automatisch in de juiste documenten terecht. Toon de documenttitels ertussen met **Weergave > Tekstbewerking > Titels tonen in Gecombineerde tekst**.
+Selecteer meerdere documenten in de binder (Ctrl+klik of Shift+klik) of een map, en druk op **Ctrl+1**. Alle teksten verschijnen na elkaar, gescheiden door een dunne gestippelde lijn, en je kunt in allemaal schrijven alsof het één document is. Wijzigingen komen automatisch in de juiste documenten terecht. Toon de documenttitels ertussen met **Weergave > Tekstbewerking > Titels tonen in Gecombineerde tekst**. **Page Up** en **Page Down** lopen er doorheen als door één tekst: bovenaan gaat Page Up naar het begin van het eerste document, en aan het einde gaat Page Down naar het einde van het laatste.
 
 ### Prikbord (Ctrl+2): indexkaarten
 

@@ -659,7 +659,7 @@ Elige la vista con los tres botones de la barra de herramientas o con **Ctrl+1**
 
 ### Texto combinado (Ctrl+1): varios documentos como un solo texto
 
-Selecciona varios documentos en el archivador (Ctrl+clic o Shift+clic) o una carpeta y pulsa **Ctrl+1**. Todos los textos aparecen uno tras otro, separados por una fina línea discontinua, y puedes escribir en todos ellos como si fueran un solo documento. Los cambios van automáticamente a los documentos correctos. Muestra los títulos de los documentos entre ellos con **Ver > Edición de texto > Mostrar títulos en el texto combinado**.
+Selecciona varios documentos en el archivador (Ctrl+clic o Shift+clic) o una carpeta y pulsa **Ctrl+1**. Todos los textos aparecen uno tras otro, separados por una fina línea discontinua, y puedes escribir en todos ellos como si fueran un solo documento. Los cambios van automáticamente a los documentos correctos. Muestra los títulos de los documentos entre ellos con **Ver > Edición de texto > Mostrar títulos en el texto combinado**. **Re Pág** y **Av Pág** lo recorren como si fuera un solo texto: al principio, Re Pág va al comienzo del primer documento, y al final, Av Pág va al final del último.
 
 ### Corcho (Ctrl+2): fichas
 

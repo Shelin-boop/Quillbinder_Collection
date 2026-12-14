@@ -659,7 +659,7 @@ Scegli la vista con i tre pulsanti della barra degli strumenti o con **Ctrl+1**,
 
 ### Testo combinato (Ctrl+1): molti documenti come un unico testo
 
-Seleziona più documenti nel raccoglitore (Ctrl+clic o Shift+clic) o una cartella e premi **Ctrl+1**. Tutti i testi compaiono uno dopo l'altro, separati da una sottile linea tratteggiata, e puoi scrivere in tutti come se fossero un unico documento. Le modifiche vanno automaticamente nei documenti giusti. Mostra i titoli dei documenti tra di essi con **Vista > Modifica del testo > Mostra i titoli nel Testo combinato**.
+Seleziona più documenti nel raccoglitore (Ctrl+clic o Shift+clic) o una cartella e premi **Ctrl+1**. Tutti i testi compaiono uno dopo l'altro, separati da una sottile linea tratteggiata, e puoi scrivere in tutti come se fossero un unico documento. Le modifiche vanno automaticamente nei documenti giusti. Mostra i titoli dei documenti tra di essi con **Vista > Modifica del testo > Mostra i titoli nel Testo combinato**. **Pag su** e **Pag giù** lo scorrono come un unico testo: in cima, Pag su porta all'inizio del primo documento, e in fondo, Pag giù alla fine dell'ultimo.
 
 ### Bacheca (Ctrl+2): schede
 

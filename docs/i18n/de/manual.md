@@ -659,7 +659,7 @@ Wählen Sie die Ansicht mit den drei Symbolleistenschaltflächen oder mit **Ctrl
 
 ### Gesamttext (Ctrl+1): viele Dokumente als ein Text
 
-Wählen Sie im Binder mehrere Dokumente (Ctrl+Klick oder Shift+Klick) oder einen Ordner aus und drücken Sie **Ctrl+1**. Alle Texte erscheinen hintereinander, getrennt durch eine dünne gestrichelte Linie, und Sie können in allen schreiben, als wären sie ein Dokument. Änderungen gehen automatisch in die richtigen Dokumente. Zeigen Sie die Dokumenttitel dazwischen mit **Ansicht > Textbearbeitung > Titel im Gesamttext anzeigen**.
+Wählen Sie im Binder mehrere Dokumente (Ctrl+Klick oder Shift+Klick) oder einen Ordner aus und drücken Sie **Ctrl+1**. Alle Texte erscheinen hintereinander, getrennt durch eine dünne gestrichelte Linie, und Sie können in allen schreiben, als wären sie ein Dokument. Änderungen gehen automatisch in die richtigen Dokumente. Zeigen Sie die Dokumenttitel dazwischen mit **Ansicht > Textbearbeitung > Titel im Gesamttext anzeigen**. **Bild auf** und **Bild ab** bewegen sich darin wie in einem einzigen Text: Am Anfang springt Bild auf zum Beginn des ersten Dokuments, und am Ende springt Bild ab zum Ende des letzten.
 
 ### Pinnwand (Ctrl+2): Karteikarten
 

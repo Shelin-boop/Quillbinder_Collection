@@ -659,7 +659,7 @@ Pilih tampilan dengan ketiga tombol bilah alat atau dengan **Ctrl+1**, **Ctrl+2*
 
 ### Teks Gabungan (Ctrl+1): banyak dokumen sebagai satu teks
 
-Pilih beberapa dokumen di binder (Ctrl+klik atau Shift+klik) atau sebuah folder, lalu tekan **Ctrl+1**. Semua teks muncul satu demi satu, dipisahkan oleh garis putus-putus tipis, dan Anda dapat menulis di semuanya seolah-olah satu dokumen. Perubahan masuk ke dokumen yang tepat secara otomatis. Tampilkan judul dokumen di antaranya dengan **Tampilan > Pengeditan Teks > Tampilkan Judul di Teks Gabungan**.
+Pilih beberapa dokumen di binder (Ctrl+klik atau Shift+klik) atau sebuah folder, lalu tekan **Ctrl+1**. Semua teks muncul satu demi satu, dipisahkan oleh garis putus-putus tipis, dan Anda dapat menulis di semuanya seolah-olah satu dokumen. Perubahan masuk ke dokumen yang tepat secara otomatis. Tampilkan judul dokumen di antaranya dengan **Tampilan > Pengeditan Teks > Tampilkan Judul di Teks Gabungan**. **Page Up** dan **Page Down** menelusurinya seperti satu teks: di bagian paling atas, Page Up menuju awal dokumen pertama, dan di bagian akhir, Page Down menuju akhir dokumen terakhir.
 
 ### Papan Gabus (Ctrl+2): kartu indeks
 
