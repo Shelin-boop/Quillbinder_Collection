@@ -2,7 +2,7 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## v0106b, v0106c; S-Q01, S-F11 to S-F14, X-17, X-18 (0.106.2 rc8, items 221, 232, 259 to 281)
+## v0106b, v0106c; S-Q01, S-F11 to S-F15, X-17, X-18 (0.106.2 rc8, items 221, 232, 259 to 281)
 
 - `qb_v0106b_tests`: Down and Up in the quick search's list skip the headings (259), Place This Toolbar's line around the pane
   pointed at (261), the Co-Op color button with and without the device's id (262), the name plate (263), the window as it was left
@@ -34,6 +34,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`window`), the open menus with their entries (`popups`), a menu entry by its text (`menuEntry`), a view's scroll bars, rectangle
   properties as `x,y,w,h`, the platform in `ping`.
 
+- **S-F15** (232 with a released AppImage, as a writer has it): `QB_CS_APPIMAGE`, `QB_CS_ENGINE_PKGS` (the release's
+  `voice-engine.qbpkg` and `ai-engine.qbpkg`, installed with the program's own `--install`) and `QB_CS_POCKET_DIR`; all three from
+  `QB_GET_VOICE=1 tools/get-wan-lib.sh <tag>`. The AppImage is started from its file through its runtime (FUSE where the machine allows
+  it, else `APPIMAGE_EXTRACT_AND_RUN`; `QB_CS_APPIMAGE_EXTRACT=1` forces that), First Start answered with OK (it moves the AppImage to
+  `~/Applications`), Live Sync turned on in Options (without a key store the program asks: the Quillbinder PIN). The driver is
+  preloaded into the release program (its Qt files are byte for byte the test machine's 6.12.1) and named by `QB_CS_DRIVER_NAME`,
+  because the program's process is not always the one the case started; it does not start in `--install...` runs.
 ## v0106a; U-32 to U-35 (0.106.0, items 253 to 258)
 
 - `qb_v0106a_tests`: a watcher's live count (253), the column arithmetic and the pane sides (254), the welcome page and its picture in

@@ -36,8 +36,9 @@ cmake --build build -j$(nproc)
 
 The same steps work on Ubuntu 26.04 (and its flavors such as Kubuntu), with its own compiler (GCC 15) and CMake 4. The libraries of
 Translation Helper, Speech Transcription and the encryption come as ready-made packs only for Ubuntu 24.04: on 26.04 the `tools/get-*.sh`
-scripts build them from their sources the first time (that takes long: an hour or more on four processor cores), and the speech library
-of Read Aloud's small voices (espeak-ng) needs the build tools `autoconf`, `automake` and `libtool` for that:
+scripts build them from their sources the first time (measured on a computer with four processor cores: about 35 minutes for these
+parts, then about 16 minutes for the program itself), and the speech library of Read Aloud's small voices (espeak-ng) needs the build
+tools `autoconf`, `automake` and `libtool` for that:
 
 ```
 sudo apt install build-essential cmake ninja-build python3-pip libhunspell-dev zlib1g-dev libgl-dev libegl-dev \
