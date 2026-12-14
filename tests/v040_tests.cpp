@@ -458,7 +458,8 @@ int main(int argc, char **argv)
                     settle(100);
                     qt = text->toPlainText();
                 }
-                if (list->item(i)->text().trimmed() == QLatin1String("LGPL-3")) {
+                // (Windows 0.106.0: Windows' list names it LGPL-3.0, collect-licenses-windows.py)
+                if (list->item(i)->text().trimmed() == QLatin1String("LGPL-3") || list->item(i)->text().trimmed() == QLatin1String("LGPL-3.0")) {
                     list->setCurrentRow(i);
                     settle(100);
                     lgpl = text->toPlainText();
@@ -475,8 +476,14 @@ int main(int argc, char **argv)
               QStringLiteral("Third-Party Licenses: %1 entries, the first is %2 itself with its GNU GPL version 3 text").arg(names.size()).arg(appName),
               names.join(QLatin1String(", ")));
         // (0.50: the source is named as a file of the release "Third-party source code", qb_v050_tests checks it)
+#ifdef Q_OS_WIN
+        // (Windows 0.106.0, item 301) Windows' list: the DLLs beside the program, The Qt Company's own build for Windows
+        check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("The Qt Company's own build"))
+                  && qt.contains(QLatin1String("Qt6Core")),
+#else
         check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("The Qt Company's own build of Qt " QT_VERSION_STR))
                   && qt.contains(QLatin1String("libQt6Core.so.6")),
+#endif
               QStringLiteral("... Qt: its libraries, its license, where its source code is (0.80.0: The Qt Company's own build)"), qt.left(600));
         check(lgpl.contains(QLatin1String("GNU LESSER GENERAL PUBLIC LICENSE")) && lgpl.contains(QLatin1String("Version 3")),
               QStringLiteral("... the full text of the LGPL 3 is there"), lgpl.left(300));
@@ -493,12 +500,21 @@ int main(int argc, char **argv)
         }
         const QString all = where.join(QLatin1String(", "));
         QStringList absent;
+#ifdef Q_OS_WIN
+        // (Windows 0.106.0, item 301) Windows' list: the DLLs and plugins beside the program, the WAN library and the text font
+        for (const char *lib : {"Qt6Core", "Qt6Widgets", "Qt6Pdf", "qwindows", "qbwan", "Noto"})
+            if (!all.contains(QLatin1String(lib), Qt::CaseInsensitive))
+                absent << QLatin1String(lib);
+        check(absent.isEmpty() && unreadable.isEmpty(),
+              QStringLiteral("... the libraries, plugins and the font beside the program are all listed, every text can be read"),
+#else
         for (const char *lib : {"libQt6Core.so.6", "libQt6Widgets.so.6", "libhunspell-1.7.so.0", "libicuuc.so.73", "libpng16.so.16",
                                 "libqxcb.so", "libqwayland.so", "libxkbcommon.so.0", "libxcb-cursor.so.0"})
             if (!all.contains(QLatin1String(lib)))
                 absent << QLatin1String(lib);
         check(absent.isEmpty() && unreadable.isEmpty() && all.contains(QLatin1String("AppImage runtime")),
               QStringLiteral("... the libraries and plugins of the AppImage and its runtime are all listed, every text can be read"),
+#endif
               absent.join(QLatin1String(", ")) + QLatin1String(" / ") + unreadable.join(QLatin1String(", ")));
         if (lw)
             lw->close();
@@ -862,9 +878,17 @@ int main(int argc, char **argv)
         p = w.project();
         const bool fresh = p && find(p, QStringLiteral("Welcome")) && !find(p, QStringLiteral("Changed by the reader"));
         bool trashed = false;
+#ifdef Q_OS_WIN
+        // (Windows 0.106.0, item 301) Windows' Recycle Bin of the folder's drive: the old project's files in it ($R... folders)
+        QDirIterator t(folder.left(2) + QLatin1String("/$Recycle.Bin"), {QStringLiteral("*Welcome to*")},
+                       QDir::Files | QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+        while (t.hasNext())
+            trashed = !t.next().isEmpty() || trashed;
+#else
         QDirIterator t(home.path() + QLatin1String("/data/Trash/files"), QDir::Dirs | QDir::NoDotAndDotDot);
         while (t.hasNext())
             trashed = t.next().contains(QStringLiteral("Welcome to")) || trashed; // next() on every turn (W4c)
+#endif
         check(fresh && trashed && QFileInfo(p->folderPath()).absoluteFilePath() == QFileInfo(folder).absoluteFilePath()
                   && !QFileInfo::exists(QDir::currentPath() + QLatin1String("/files")),
               QStringLiteral("... \"Make a Fresh Copy\" puts the old one into the trash and starts again in the same place"),

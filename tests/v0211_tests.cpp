@@ -104,6 +104,21 @@
 
 using namespace qb;
 
+// (Windows 0.106.0, item 301) a font of the list that is not the one it shows: DejaVu Serif, unless that is the automatic font there
+// (GitHub's Windows machine has no Noto Serif among its fonts, so its automatic font is DejaVu Serif, and choosing it changed nothing)
+static QString g_otherFont;
+static QString otherFont(QFontComboBox *c)
+{
+    if (!g_otherFont.isEmpty())
+        return g_otherFont;
+    for (const char *n : {"DejaVu Serif", "FreeSerif", "Liberation Serif", "Georgia", "Times New Roman"}) {
+        const QString name = QLatin1String(n);
+        if (c && c->currentFont().family() != name && c->findText(name) >= 0)
+            return g_otherFont = name;
+    }
+    return g_otherFont = QStringLiteral("DejaVu Serif");
+}
+
 static int failures = 0;
 static QString outDir;
 static void check(bool ok, const QString &what, const QString &detail = QString())
@@ -362,10 +377,10 @@ static void formatTargetChecks()
     settle(50);
     auto *fonts = findVisible<QFontComboBox>(f.w.get());
     if (fonts) {
-        fonts->setCurrentFont(QFont(QStringLiteral("DejaVu Serif")));
+        fonts->setCurrentFont(QFont(otherFont(fonts)));
         settle(150);
     }
-    check(fonts && formatAt(notes->document(), 3).fontFamilies().toStringList().value(0) == QLatin1String("DejaVu Serif")
+    check(fonts && formatAt(notes->document(), 3).fontFamilies().toStringList().value(0) == otherFont(nullptr)
               && main->document()->toHtml() == mainBefore,
           QStringLiteral("the font list changes the notes as well, the main editor stays"));
     // a click in the binder: the format bar acts on the editor again
@@ -413,11 +428,11 @@ static void previewChecks()
     selectWord(pv, QStringLiteral("keeper"));
     auto *fonts = findVisible<QFontComboBox>(f.w.get());
     if (fonts) {
-        fonts->setCurrentFont(QFont(QStringLiteral("DejaVu Serif")));
+        fonts->setCurrentFont(QFont(otherFont(fonts)));
         settle(150);
     }
     const int at = plain(p, f.b).indexOf(QLatin1String("keeper"));
-    check(formatAt(doc, at).fontFamilies().toStringList().value(0) == QLatin1String("DejaVu Serif"),
+    check(formatAt(doc, at).fontFamilies().toStringList().value(0) == otherFont(nullptr),
           QStringLiteral("a font chosen with the cursor in the preview: in the document (the request of the writer)"),
           formatAt(doc, at).fontFamilies().toStringList().join(QLatin1String(",")));
     // the size field (it takes the keyboard)
@@ -491,7 +506,7 @@ static void previewChecks()
         return;
     QTextDocument *d2 = f.p->docs()->text(f.b->id);
     const int at2 = d2->toPlainText().indexOf(QLatin1String("keeper"));
-    check(d2->toPlainText() == kept && formatAt(d2, at2).fontFamilies().toStringList().value(0) == QLatin1String("DejaVu Serif"),
+    check(d2->toPlainText() == kept && formatAt(d2, at2).fontFamilies().toStringList().value(0) == otherFont(nullptr),
           QStringLiteral("after reopening: the text and the font chosen in the preview are in the file"),
           QStringLiteral("%1 / %2").arg(d2->toPlainText(), formatAt(d2, at2).fontFamilies().toStringList().join(QLatin1Char(','))));
     // the preview of the reopened project, and a run of edits in both

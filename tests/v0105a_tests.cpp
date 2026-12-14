@@ -556,7 +556,11 @@ static void toolbarEdges()
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

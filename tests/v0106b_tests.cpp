@@ -872,7 +872,11 @@ static void keyStoreStopped(MainWindow &w)
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     if (qEnvironmentVariableIsSet("QB_V0106B_LOCALE")) {
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));
