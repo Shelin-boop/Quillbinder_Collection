@@ -10,7 +10,11 @@
 #                                                         voice-engine.qbpkg) and Pocket TTS's English voice (<out>/pocket-en, the
 #                                                         files resources/ai/models.json names, checked by their SHA-256)
 #
-# Also keeps the AppImage there (<out>/Quillbinder.AppImage). The system test case S-F14 (item 232) uses all three.
+#                                                         and the release's packages voice-engine.qbpkg and ai-engine.qbpkg
+#
+# Also keeps the AppImage there (<out>/Quillbinder.AppImage). The system test case S-F14 (item 232) uses the three files; S-F15
+# the AppImage itself, the two packages and the voice:
+#   QB_CS_APPIMAGE=<out>/Quillbinder.AppImage QB_CS_ENGINE_PKGS=<out>/voice-engine.qbpkg:<out>/ai-engine.qbpkg QB_CS_POCKET_DIR=<out>/pocket-en
 set -eu
 TAG=${1:-v0.106.1-rc7}
 OUT=${2:-build/qbwan-released}
@@ -60,6 +64,15 @@ with zipfile.ZipFile(pkg) as z:
                 f.write(z.read(n))
 PY
 echo "$OUT/voice/libqbvoice.so.1"
+# (S-F15) the release's two engine packages as they are, for the program's own --install
+cp "$W/voice-engine.qbpkg" "$OUT/voice-engine.qbpkg"
+ae=$(grep -F ' ai-engine.qbpkg' "$W/SHA256SUMS.txt" | awk '{print $1}' | head -1)
+if [ ! -f "$OUT/ai-engine.qbpkg" ] || [ "$(sha256sum "$OUT/ai-engine.qbpkg" | cut -d' ' -f1)" != "$ae" ]; then
+    curl -sfL --retry 3 -o "$W/ai-engine.qbpkg" "$REPO/ai-engine.qbpkg"
+    [ "$(sha256sum "$W/ai-engine.qbpkg" | cut -d' ' -f1)" = "$ae" ] || { echo "ai-engine.qbpkg: not the SHA-256 SHA256SUMS.txt names"; exit 1; }
+    mv "$W/ai-engine.qbpkg" "$OUT/ai-engine.qbpkg"
+fi
+echo "$OUT/voice-engine.qbpkg $OUT/ai-engine.qbpkg"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$OUT/pocket-en"
 python3 -I - "$ROOT/resources/ai/models.json" "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download" << 'PY' | while read -r url file sha; do

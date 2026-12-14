@@ -6,7 +6,8 @@
 // dialog, picks an entry of a list, reads the texts a window shows (labels, buttons, the bars, the window titles), the
 // binder's rows with the tips a writer sees on them, and the editor's text, types keys into the editor (key events, as the
 // harness types into its own windows), and saves a picture of a window. It uses Qt only: the program's own classes cannot
-// be reached from a library, so it sees what a writer sees. Not in a `--live-sync-service` process.
+// be reached from a library, so it sees what a writer sees. Not in a `--live-sync-service` process. (rc8) It also runs in a released
+// AppImage's program (S-F15): its Qt is the same 6.12.1 build as the test machine's.
 //
 // One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
 // after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
@@ -263,7 +264,10 @@ public:
     explicit Driver(QObject *parent) : QObject(parent)
     {
         m_server = new QLocalServer(this);
-        const QString name = QStringLiteral("qbdrv-%1").arg(QCoreApplication::applicationPid());
+        // (rc8, S-F15: a program started through an AppImage's runtime has another process id than the one the case started; the
+        // case then names the socket itself)
+        const QString fixed = qEnvironmentVariable("QB_CS_DRIVER_NAME");
+        const QString name = fixed.isEmpty() ? QStringLiteral("qbdrv-%1").arg(QCoreApplication::applicationPid()) : fixed;
         QLocalServer::removeServer(name);
         m_server->listen(name);
         connect(m_server, &QLocalServer::newConnection, this, [this] {
@@ -704,6 +708,10 @@ void startDriver()
 {
     if (qEnvironmentVariableIsEmpty("QB_CS_DRIVER") || QCoreApplication::arguments().contains(QStringLiteral("--live-sync-service")))
         return;
+    // (rc8) nor in the AppImage's own installation of its parts before the first start (--install-builtin-folder and the like)
+    for (const QString &a : QCoreApplication::arguments())
+        if (a.startsWith(QLatin1String("--install")))
+            return;
     QTimer::singleShot(0, qApp, [] { new Driver(qApp); });
 }
 

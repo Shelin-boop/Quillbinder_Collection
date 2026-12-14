@@ -46,6 +46,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSslCertificate>
+#include <QStandardPaths>
 #include <QSslKey>
 #include <QNetworkInterface>
 #include <QTcpServer>
@@ -81,6 +82,8 @@ struct Dev {
     bool switches = true;         // the suites' Live Sync switches (S-F06 starts without them)
     // rc8 (items 272 to 274): a device on another computer, reached through the system test's agent there (remoteAgent())
     QTcpSocket *agent = nullptr;
+    // rc8 (S-F15): the driver's socket when the program is not the process the case started (a released AppImage)
+    QString drvName;
 };
 
 // a question to the agent of another computer: one JSON line each way
@@ -530,7 +533,7 @@ bool connectDriver(Dev &d, int ms)
 {
     delete d.sock;
     d.sock = new QLocalSocket;
-    const QString name = QStringLiteral("qbdrv-%1").arg(d.pid);
+    const QString name = d.drvName.isEmpty() ? QStringLiteral("qbdrv-%1").arg(d.pid) : d.drvName;
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < ms) {
@@ -3806,6 +3809,255 @@ void caseSF14()
     quit(a);
     for (qint64 pid : serviceProcessesOf(a))
         plat::killHard(pid);
+}
+
+// ================================================================ S-F15 the released AppImage: Live Sync online while Read Aloud reads (rc8, item 232)
+// S-F14 again, but the program and its Live Sync service are the ones a writer has: a released AppImage (QB_CS_APPIMAGE; tools/
+// get-wan-lib.sh keeps one, with QB_GET_VOICE=1 also the release's engine packages and Pocket TTS's English voice), started from its
+// file through the AppImage's runtime (mounted with FUSE where the machine allows it, else unpacked: APPIMAGE_EXTRACT_AND_RUN;
+// QB_CS_APPIMAGE_EXTRACT=1 forces that), the First Start window answered with OK (it puts the AppImage into ~/Applications and
+// installs the AppImage's own parts), Read Aloud's two engine packages of the same release installed with the program's own
+// --install (QB_CS_ENGINE_PKGS, a list with ':'), Pocket TTS's English voice as a download leaves it (QB_CS_POCKET_DIR). Live Sync
+// turned on in File > Options (on a machine without a key store the program asks: the Quillbinder PIN), sync over the internet
+// through the official server, the project shared, Read Aloud reads for three minutes; then once more after Keep hosting and a
+// new start. The driver is preloaded: the AppImage's Qt is the same 6.12.1 build as the test machine's, and the driver needs one Qt.
+namespace {
+
+const QString kAppPin = QStringLiteral("rv6tm3kq");
+
+bool fuseUsable()
+{
+    if (qEnvironmentVariableIsSet("QB_CS_APPIMAGE_EXTRACT"))
+        return false;
+    const QFileInfo dev(QStringLiteral("/dev/fuse"));
+    if (!dev.exists() || !dev.isReadable() || !dev.isWritable())
+        return false;
+    return !QStandardPaths::findExecutable(QStringLiteral("fusermount3")).isEmpty() || !QStandardPaths::findExecutable(QStringLiteral("fusermount")).isEmpty();
+}
+
+QProcessEnvironment appEnv(Fleet &f, Dev &d, bool fuse)
+{
+    QProcessEnvironment pe = QProcessEnvironment::systemEnvironment();
+    const QMap<QString, QString> e = f.env(d, true);
+    for (auto i = e.begin(); i != e.end(); ++i)
+        pe.insert(i.key(), i.value());
+    // (the runtime sets these for the program; none of the suites' Live Sync switches: a release build reads none of them anyway)
+    for (const char *k : {"APPIMAGE", "APPDIR", "ARGV0", "OWD", "QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK", "QB_LS_SWITCH_ON"})
+        pe.remove(QLatin1String(k));
+    pe.insert(QStringLiteral("QB_CS_DRIVER_NAME"), d.drvName);
+    const QString run = d.home + QStringLiteral("/run");
+    QDir().mkpath(run);
+    QFile::setPermissions(run, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    pe.insert(QStringLiteral("XDG_RUNTIME_DIR"), run);
+    if (!fuse) {
+        pe.insert(QStringLiteral("APPIMAGE_EXTRACT_AND_RUN"), QStringLiteral("1"));
+        pe.insert(QStringLiteral("NO_CLEANUP"), QStringLiteral("1"));   // (the service runs from the same unpacked folder)
+    }
+    return pe;
+}
+
+// the AppImage started from its file with `args`, as a writer starts it; true once its driver answers
+bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args, bool fuse)
+{
+    if (d.proc) {
+        delete d.proc;
+        d.proc = nullptr;
+    }
+    auto *p = new QProcess;
+    p->setProcessEnvironment(appEnv(f, d, fuse));
+    plat::prepareChild(p);
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    p->setStandardOutputFile(d.log, QIODevice::Append);
+    p->setWorkingDirectory(d.home);
+    p->start(appImage, args);
+    p->waitForStarted(10000);
+    d.proc = p;
+    d.pid = p->processId();
+    if (!connectDriver(d, 180000)) {
+        check(false, QStringLiteral("%1: the AppImage's program starts and its window can be reached").arg(d.name), readText(d.log).right(600));
+        return false;
+    }
+    return true;
+}
+
+// the program's own --install of a package (no window); its output
+QString installByHand(Fleet &f, Dev &d, const QString &appImage, const QString &pkg, bool fuse, bool *ok)
+{
+    QProcess p;
+    p.setProcessEnvironment(appEnv(f, d, fuse));
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    p.setWorkingDirectory(d.home);
+    p.start(appImage, {QStringLiteral("--install"), pkg});
+    *ok = p.waitForFinished(300000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+    return QString::fromLocal8Bit(p.readAll()).trimmed().right(300);
+}
+
+// Live Sync on in File > Options > Live Sync; where the program asks where to keep keys, the Quillbinder PIN (`how` says which)
+bool liveSyncOnByHand(Dev &d, QString *how)
+{
+    trigger(d, QStringLiteral("options"));
+    waitWindow(d, QStringLiteral("qb::OptionsDialog"));
+    op(d, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(600);
+    if (!op(d, "find", {{"name", "liveSyncOn"}}).value(QStringLiteral("checked")).toBool())
+        click(d, QStringLiteral("liveSyncOn"));
+    *how = QStringLiteral("the system's key store");
+    if (waitWindow(d, QStringLiteral("secretPlaceDialog"), 10000)) {
+        grabOn(d, QStringLiteral("question"), QStringLiteral("secretPlaceDialog"));
+        click(d, QStringLiteral("placePin"), QStringLiteral("secretPlaceDialog"));
+        settle(300);
+        op(d, "click", {{"text", "OK"}, {"in", "secretPlaceDialog"}});
+        *how = QStringLiteral("the Quillbinder PIN (the program asked: no key store here)");
+    }
+    if (waitFor([&] { return pinWindowOf(d).open; }, 8000)) {
+        answerPin(d, kAppPin, pinWindowOf(d).two);
+        waitFor([&] { return !pinWindowOf(d).open; }, 20000);
+    }
+    settle(1500);
+    const bool on = op(d, "find", {{"name", "liveSyncOn"}}).value(QStringLiteral("checked")).toBool();
+    grabOn(d, QStringLiteral("live-sync-on"), QStringLiteral("qb::OptionsDialog"));
+    op(d, "close", {{"in", "qb::OptionsDialog"}});
+    settle(600);
+    return on;
+}
+
+QStringList newExtracted(const QDateTime &since)
+{
+    QStringList l;
+    for (const QFileInfo &i : QDir(QDir::tempPath()).entryInfoList({QStringLiteral("appimage_extracted_*")}, QDir::Dirs | QDir::NoDotAndDotDot))
+        if (i.birthTime().isValid() ? i.birthTime() >= since : i.lastModified() >= since)
+            l << i.absoluteFilePath();
+    return l;
+}
+
+} // namespace
+
+void caseSF15()
+{
+    const QString app = qEnvironmentVariable("QB_CS_APPIMAGE");
+    const QString pocket = qEnvironmentVariable("QB_CS_POCKET_DIR");
+    const QStringList pkgs = qEnvironmentVariable("QB_CS_ENGINE_PKGS").split(QLatin1Char(':'), Qt::SkipEmptyParts);
+    if (!QFileInfo(app).isFile() || !QFileInfo::exists(pocket + QStringLiteral("/model.safetensors")) || pkgs.size() < 2) {
+        std::printf("SKIP  [internet, voice] needs QB_CS_APPIMAGE, QB_CS_ENGINE_PKGS and QB_CS_POCKET_DIR (a released AppImage and its parts)\n");
+        return;
+    }
+    const QDateTime began = QDateTime::currentDateTime().addSecs(-2);
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    a.switches = false;
+    a.drvName = QStringLiteral("qbdrv-sf15-%1").arg(QCoreApplication::applicationPid());
+    // a writer's computer: no settings of the program yet, the AppImage as downloaded
+    QDir(a.config + QStringLiteral("/Quillbinder")).removeRecursively();
+    const QString downloaded = a.home + QStringLiteral("/Downloads/") + QFileInfo(app).fileName();
+    QDir().mkpath(QFileInfo(downloaded).absolutePath());
+    check(QFile::copy(app, downloaded) && QFile::setPermissions(downloaded, QFile(downloaded).permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser),
+          QStringLiteral("the AppImage is downloaded"));
+    const bool fuse = fuseUsable();
+    fact(QStringLiteral("S-F15 AppImage"), QStringLiteral("%1, %2").arg(QFileInfo(app).fileName(), fuse ? QStringLiteral("mounted (FUSE)") : QStringLiteral("unpacked (no FUSE)")));
+
+    step(QStringLiteral("the first start of the downloaded AppImage: First Start, OK"));
+    if (!spawnApp(f, a, downloaded, {}, fuse))
+        return;
+    check(waitWindow(a, QStringLiteral("firstStartDialog"), 120000), QStringLiteral("the First Start window comes"));
+    grabOn(a, QStringLiteral("first-start"), QStringLiteral("firstStartDialog"));
+    op(a, "click", {{"text", "OK"}, {"in", "firstStartDialog"}});
+    check(waitFor([&] { return op(a, "ping").value(QStringLiteral("main")).toBool(); }, 60000), QStringLiteral("the program's window comes"),
+          op(a, "ping").value(QStringLiteral("title")).toString());
+    settle(3000);
+    const QString moved = a.home + QStringLiteral("/Applications/") + QFileInfo(app).fileName();
+    const QString appNow = QFileInfo::exists(moved) ? moved : downloaded;
+    fact(QStringLiteral("S-F15 the AppImage after the first start"), QDir(a.home).relativeFilePath(appNow));
+    check(quit(a), QStringLiteral("the program closes"));
+
+    step(QStringLiteral("Read Aloud's parts: the release's engine packages (--install), Pocket TTS's English voice"));
+    for (const QString &pkg : pkgs) {
+        bool ok = false;
+        const QString out = installByHand(f, a, appNow, pkg, fuse, &ok);
+        check(ok, QStringLiteral("%1 is installed with the program's --install").arg(QFileInfo(pkg).fileName()), out);
+    }
+    {
+        QSettings st(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        st.setValue(QStringLiteral("readaloud/engine"), QStringLiteral("pocket"));
+        st.setValue(QStringLiteral("readaloud/language"), QStringLiteral("en"));
+        st.setValue(QStringLiteral("readaloud/voice"), QStringLiteral("female1"));
+        st.setValue(QStringLiteral("readaloud/settingsOpened"), true);
+        st.sync();
+        const QString dir = a.data + QStringLiteral("/Quillbinder/ai-models/pocket-en");
+        check(copyTree(pocket, dir) && writeText(dir + QStringLiteral("/.checked"), QByteArray()), QStringLiteral("Pocket TTS's English voice is installed"));
+    }
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Reading Novel"));
+    writeText(m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md"), wordsText(ctx().seed, 2500).toUtf8());
+
+    step(QStringLiteral("the second start with a project; Live Sync on, sync over the internet on, the project shared"));
+    int pins = 0, passes = 0;
+    if (!spawnApp(f, a, appNow, {m.file}, fuse))
+        return;
+    const bool up = upAnswering(a, QStringLiteral("Reading Novel"), kAppPin, QByteArray(), &pins, &passes);
+    check(up, QStringLiteral("the program shows the project"), op(a, "ping").value(QStringLiteral("title")).toString());
+    if (!up)
+        return;
+    QString how;
+    check(liveSyncOnByHand(a, &how), QStringLiteral("Live Sync is on (File > Options > Live Sync)"), how);
+    fact(QStringLiteral("S-F15 keys kept in"), how);
+    QString state;
+    check(internetOn(a, &state), QStringLiteral("item 232: sync over the internet is on through the official server"), state);
+    fact(QStringLiteral("S-F15 internet state"), state);
+    check(trigger(a, QStringLiteral("lsShareProject")) && waitFor([&] {
+              const QJsonObject b = op(a, "msgbox");
+              if (ok(b))
+                  op(a, "msgbox", {{"button", b.value(QStringLiteral("buttons")).toArray().contains(QStringLiteral("Share")) ? QStringLiteral("Share") : QStringLiteral("OK")}});
+              return buttonText(a) == QLatin1String("Up to date");
+          }, 60000),
+          QStringLiteral("the project is shared"), buttonText(a) + QStringLiteral(" / ") + buttonTip(a));
+    op(a, "close", {{"in", "hostedDialog"}});
+    // (the service runs inside the program until Keep hosting needs a process of its own: counted, not checked)
+    fact(QStringLiteral("S-F15 service processes while the program hosts"), QString::number(serviceProcessesOf(a).size()));
+
+    step(QStringLiteral("Read Aloud reads for three minutes while Live Sync is online"));
+    int checks = 0, reading = 0;
+    QString wrong = readWhileOnline(a, 180, &checks, &reading);
+    fact(QStringLiteral("S-F15 reading"), QStringLiteral("%1 looks, reading at %2").arg(checks).arg(reading));
+    check(reading >= checks / 2, QStringLiteral("Read Aloud reads (the release's voice engine and Pocket TTS)"), QStringLiteral("%1 of %2 looks").arg(reading).arg(checks));
+    check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (the released AppImage)"), wrong);
+    grabOn(a, QStringLiteral("reading"));
+    op(a, "focusEditor");
+    typeOn(a, QStringLiteral(" Typed after the reading."), 90);
+    waitTyped(a, 20000);
+    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
+          QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
+
+    step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
+    trigger(a, QStringLiteral("options"));
+    waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+    op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(500);
+    if (!op(a, "find", {{"name", "liveSyncKeep"}}).value(QStringLiteral("checked")).toBool())
+        click(a, QStringLiteral("liveSyncKeep"));
+    if (!op(a, "find", {{"name", "liveSyncWanKeep"}}).value(QStringLiteral("checked")).toBool())
+        click(a, QStringLiteral("liveSyncWanKeep"));
+    settle(500);
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    check(quit(a), QStringLiteral("the program closes (the hosting goes on in the service process)"));
+    check(waitFor([&] { return !serviceProcessesOf(a).isEmpty(); }, 20000), QStringLiteral("the service process hosts on"));
+    if (spawnApp(f, a, appNow, {m.file}, fuse) && upAnswering(a, QStringLiteral("Reading Novel"), kAppPin, QByteArray(), &pins, &passes)) {
+        check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
+        wrong = readWhileOnline(a, 90, &checks, &reading);
+        check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (after the hosting came back)"), wrong);
+        trigger(a, QStringLiteral("options"));
+        waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+        op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+        settle(500);
+        if (op(a, "find", {{"name", "liveSyncKeep"}}).value(QStringLiteral("checked")).toBool())
+            click(a, QStringLiteral("liveSyncKeep"));
+        op(a, "close", {{"in", "qb::OptionsDialog"}});
+    } else
+        check(false, QStringLiteral("the AppImage's program starts again with the project"));
+    fact(QStringLiteral("S-F15 PIN windows at the starts"), QString::number(pins));
+    quit(a);
+    for (qint64 pid : serviceProcessesOf(a))
+        plat::killHard(pid);
+    for (const QString &dir : newExtracted(began))
+        QDir(dir).removeRecursively();
 }
 
 } // namespace cs

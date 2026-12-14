@@ -347,6 +347,7 @@ void caseSF11();
 void caseSF12();
 void caseSF13();
 void caseSF14();
+void caseSF15();
 int remoteAgent(quint16 port);
 void caseU27();
 void caseU28();
