@@ -3663,4 +3663,132 @@ void caseX18()
     check(quit(a), QStringLiteral("the program closes"));
 }
 
+// ================================================================ S-F14 Live Sync online at quillbinder.net while Read Aloud reads (rc8, item 232)
+// The real program with the real parts: the internet library (QB_WAN_LIB, from a released AppImage: tools/get-wan-lib.sh), the voice
+// engine (QB_VOICE_ENGINE_LIB) and Pocket TTS's English voice (QB_CS_POCKET_DIR, its files as the catalog names them). Sync over the
+// internet on through the official server, a shared project, Read Aloud reads a long chapter for three minutes: Live Sync stays
+// connected the whole time (no "The connection to the Live Sync service was lost", the button "Up to date", the text not read-only),
+// and what is typed afterwards is saved through Live Sync. Then the same once more after the program was closed with "Keep hosting"
+// on (the hosting went on in the service process, the program takes it back at its start).
+namespace {
+
+QString lostNote(Dev &d)
+{
+    for (const QJsonValue &v : op(d, "texts", {{"in", "qb::MainWindow"}}).value(QStringLiteral("texts")).toArray()) {
+        const QString t = v.toObject().value(QStringLiteral("text")).toString();
+        if (t.contains(QLatin1String("connection to the Live Sync service was lost"), Qt::CaseInsensitive))
+            return t;
+    }
+    return QString();
+}
+
+// Read Aloud reads for `seconds`; every 5 s Live Sync is looked at; the first thing that went wrong is returned ("" when all held)
+QString readWhileOnline(Dev &d, int seconds, int *checks, int *reading)
+{
+    showOn(d, QStringLiteral("Chapter One"));
+    op(d, "focusEditor");
+    op(d, "key", {{"keys", "Ctrl+Home"}});
+    trigger(d, QStringLiteral("readAloudPlay"));
+    QString wrong;
+    QElapsedTimer t;
+    t.start();
+    *checks = *reading = 0;
+    while (t.elapsed() < seconds * 1000 && wrong.isEmpty()) {
+        waitFor([] { return false; }, 5000);
+        ++*checks;
+        *reading += op(d, "action", {{"name", "readAloudStop"}}).value(QStringLiteral("enabled")).toBool();
+        const QString lost = lostNote(d), button = buttonText(d);
+        bool ro = false;
+        editorText(d, &ro);
+        if (!lost.isEmpty())
+            wrong = QStringLiteral("after %1 s: %2").arg(t.elapsed() / 1000).arg(lost);
+        else if (button != QLatin1String("Up to date") && button != QLatin1String("Sending changes..."))
+            wrong = QStringLiteral("after %1 s the Live Sync button says \"%2\" (%3)").arg(t.elapsed() / 1000).arg(button, buttonTip(d));
+        else if (ro)
+            wrong = QStringLiteral("after %1 s the text is read-only").arg(t.elapsed() / 1000);
+    }
+    trigger(d, QStringLiteral("readAloudStop"));
+    return wrong;
+}
+
+} // namespace
+
+void caseSF14()
+{
+    const QString pocket = qEnvironmentVariable("QB_CS_POCKET_DIR");
+    if (qEnvironmentVariableIsEmpty("QB_WAN_LIB") || qEnvironmentVariableIsEmpty("QB_VOICE_ENGINE_LIB") || !QFileInfo::exists(pocket + QStringLiteral("/model.safetensors"))) {
+        std::printf("SKIP  [internet, voice] needs QB_WAN_LIB, QB_VOICE_ENGINE_LIB and QB_CS_POCKET_DIR (the real parts)\n");
+        return;
+    }
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    a.switches = false;
+    {
+        // Read Aloud: Pocket TTS, English, as Options > Read Aloud leaves it; the voice installed as the program installs it
+        QSettings st(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        st.setValue(QStringLiteral("readaloud/engine"), QStringLiteral("pocket"));
+        st.setValue(QStringLiteral("readaloud/language"), QStringLiteral("en"));
+        st.setValue(QStringLiteral("readaloud/voice"), QStringLiteral("female1"));
+        st.setValue(QStringLiteral("readaloud/settingsOpened"), true);
+        st.sync();
+        const QString dir = a.data + QStringLiteral("/Quillbinder/ai-models/pocket-en");
+        check(copyTree(pocket, dir) && writeText(dir + QStringLiteral("/.checked"), QByteArray()), QStringLiteral("Pocket TTS's English voice is installed"));
+    }
+    if (!f.identities())
+        return;
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Reading Novel"));
+    writeText(m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md"), wordsText(ctx().seed, 2500).toUtf8());
+    if (!start(f, a, m.file))
+        return;
+    QString state;
+    check(internetOn(a, &state), QStringLiteral("item 232: sync over the internet is on through the official server"), state);
+    fact(QStringLiteral("S-F14 internet state"), state);
+    check(trigger(a, QStringLiteral("lsShareProject")) && waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 30000), QStringLiteral("the project is shared"),
+          buttonText(a));
+    op(a, "close", {{"in", "hostedDialog"}});
+
+    step(QStringLiteral("Read Aloud reads for three minutes while Live Sync is online"));
+    int checks = 0, reading = 0;
+    QString wrong = readWhileOnline(a, 180, &checks, &reading);
+    fact(QStringLiteral("S-F14 reading"), QStringLiteral("%1 looks, reading at %2").arg(checks).arg(reading));
+    check(reading >= checks / 2, QStringLiteral("Read Aloud reads (the voice engine and Pocket TTS)"), QStringLiteral("%1 of %2 looks").arg(reading).arg(checks));
+    check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (in the program)"), wrong);
+    grabOn(a, QStringLiteral("reading"));
+    op(a, "focusEditor");
+    typeOn(a, QStringLiteral(" Typed after the reading."), 90);
+    waitTyped(a, 20000);
+    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
+          QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
+
+    step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
+    trigger(a, QStringLiteral("options"));
+    waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+    op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(500);
+    if (!op(a, "find", {{"name", "liveSyncKeep"}}).value(QStringLiteral("checked")).toBool())
+        click(a, QStringLiteral("liveSyncKeep"));
+    if (!op(a, "find", {{"name", "liveSyncWanKeep"}}).value(QStringLiteral("checked")).toBool())
+        click(a, QStringLiteral("liveSyncWanKeep"));
+    settle(500);
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    check(quit(a), QStringLiteral("the program closes (the hosting goes on in the service process)"));
+    check(waitFor([&] { return !serviceProcessesOf(a).isEmpty(); }, 20000), QStringLiteral("the service process hosts on"));
+    if (!start(f, a, m.file))
+        return;
+    check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
+    wrong = readWhileOnline(a, 90, &checks, &reading);
+    check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (after the hosting came back)"), wrong);
+    // the service process of Keep hosting is ended by the next close: Keep hosting off again
+    trigger(a, QStringLiteral("options"));
+    waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+    op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(500);
+    if (op(a, "find", {{"name", "liveSyncKeep"}}).value(QStringLiteral("checked")).toBool())
+        click(a, QStringLiteral("liveSyncKeep"));
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    quit(a);
+    for (qint64 pid : serviceProcessesOf(a))
+        plat::killHard(pid);
+}
+
 } // namespace cs
