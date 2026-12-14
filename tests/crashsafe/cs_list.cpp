@@ -100,7 +100,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-W10"), QStringLiteral("Revision mode"), 60, 60, QString(), caseSW10, true},
         {QStringLiteral("S-W11"), QStringLiteral("A very long document"), 300, 300, QString(), caseSW11, true},
         {QStringLiteral("S-W12"), QStringLiteral("Titles from the first line"), 60, 60, QString(), caseSW12, true},
-        {QStringLiteral("S-W13"), QStringLiteral("Composition mode and full screen"), 90, 90, QString(), caseSW13, true},
+        {QStringLiteral("S-W13"), QStringLiteral("Focus mode and full screen"), 90, 90, QString(), caseSW13, true},
         {QStringLiteral("S-W14"), QStringLiteral("Undo marathon"), 180, 300, QString(), caseSW14, true},
         {QStringLiteral("S-W15"), QStringLiteral("Split and merge: where the content goes"), 180, 180, QString(), caseSW15, true},
         {QStringLiteral("S-W16"), QStringLiteral("Clipboard with pictures and tables"), 180, 180, QString(), caseSW16, true},
@@ -275,6 +275,13 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F08"), QStringLiteral("Live Sync: a recovery draft compared, kept as a copy, taken over"), 110, 110, QString(), caseSF08, false},
         {QStringLiteral("S-F09"), QStringLiteral("Co-Op: live writing, the token after 5 s, the colors"), 120, 120, QString(), caseSF09, false},
         {QStringLiteral("S-F10"), QStringLiteral("Co-Op with three programs: the host relays, the handover"), 130, 130, QString(), caseSF10, false},
+        {QStringLiteral("S-F11"), QStringLiteral("Co-Op on two computers in one network"), 150, 150, QString(), caseSF11, false},
+        {QStringLiteral("S-F12"), QStringLiteral("Over the internet: Invite, Ask to Join, Co-Op (one side; QB_CS_ROLE)"), 60, 60, QString(), caseSF12, false},
+        {QStringLiteral("S-F13"), QStringLiteral("Two computers: Live Sync switched on with the hosted project open, takeover and reunion"), 420, 420, QString(), caseSF13, false},
+        {QStringLiteral("S-F14"), QStringLiteral("Live Sync online at quillbinder.net while Read Aloud reads (real parts)"), 60, 60, QString(), caseSF14, false},
+        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 600, 600, QString(), caseSF15, false},
+        // ---- the Quillbinder PIN (rc8, item 278): the real program through its windows
+        {QStringLiteral("S-Q01"), QStringLiteral("The Quillbinder PIN, the whole way"), 300, 300, QString(), caseSQ01, false},
         // ---- endurance
         {QStringLiteral("S-E01"), QStringLiteral("A writing day in Scrivener format"), 600, 3600, QString(), caseSE01, true},
         {QStringLiteral("S-E02"), QStringLiteral("A writing day in Quillbinder format"), 300, 1200, QString(), caseSE02, true},
@@ -332,6 +339,8 @@ const std::vector<Case> &cases()
         {QStringLiteral("X-14"), QStringLiteral("Killed during a model load"), 60, 60, QString(), caseX14, false},
         {QStringLiteral("X-15"), QStringLiteral("Killed while a handwriting insert is saved"), 120, 120, QString(), caseX15, false},
         {QStringLiteral("X-16"), QStringLiteral("Killed during a cancelled compile"), 90, 90, QString(), caseX16, false},
+        {QStringLiteral("X-17"), QStringLiteral("Wayland and KDE: the toolbars and full screen, pointer and keys through KWin"), 120, 120, QString(), caseX17, false},
+        {QStringLiteral("X-18"), QStringLiteral("Wayland and KDE: the window as it was left, the binder beside a toolbar"), 120, 120, QString(), caseX18, false},
         // ---- read the results of the other cases of the run: last
         {QStringLiteral("U-06"), QStringLiteral("Messages"), 60, 60, QString(), caseU06, false},
         {QStringLiteral("U-17"), QStringLiteral("Undo and Redo follow the writer"), 90, 90, QString(), caseU17, false},

@@ -460,6 +460,7 @@ void ServiceControl::setEnabled(bool on)
         if (!startService())
             setPrefEnabled(false);
     } else if (!on && m_svc->isRunning()) {
+        emit aboutToStop(); // (rc8, item 274: the windows hand over what was typed in their shared projects first)
         if (ui::inProcessLiveSyncService() == m_svc)
             ui::setInProcessLiveSyncService(nullptr);
         m_svc->stop();
@@ -625,26 +626,56 @@ void ServiceControl::followJoin(const QString &uuid, const QString &folder)
         old->deleteLater();
     auto *timer = new QTimer(this);
     m_joins.insert(uuid, timer);
-    auto *tries = new int(0);
-    connect(timer, &QTimer::timeout, this, [this, uuid, folder, timer, tries] {
+    // (held by the connection: a follow that is replaced by a newer one for the same project leaves nothing behind)
+    auto since = std::make_shared<QElapsedTimer>();
+    since->start();
+    auto offlineSince = std::make_shared<qint64>(-1);
+    connect(timer, &QTimer::timeout, this, [this, uuid, folder, timer, since, offlineSince] {
         collab::ClientSession *c = m_svc->clientSession(uuid);
         const collab::ProjectStatus st = m_svc->statusModel()->project(uuid);
-        ++*tries;
-        if (c && c->state() == collab::ClientSession::State::Ready && c->replicaReady()) {
+        const qint64 waited = since->elapsed();
+        const bool offline = c && c->state() == collab::ClientSession::State::Offline;
+        if (!offline)
+            *offlineSince = -1;
+        else if (*offlineSince < 0)
+            *offlineSince = waited;
+        switch (joinStep(c != nullptr, c && c->state() == collab::ClientSession::State::Failed,
+                         c && c->state() == collab::ClientSession::State::Ready && c->replicaReady(), waited,
+                         offline ? waited - *offlineSince : 0)) {
+        case JoinStep::Done:
             emit joinFinished(uuid, true, folder);
-        } else if (c && c->state() == collab::ClientSession::State::Failed) {
+            break;
+        case JoinStep::Failed:
             emit joinFinished(uuid, false, st.problemText.isEmpty() ? tr("The host did not let this device in.") : st.problemText);
-        } else if (*tries < 120) {
-            emit joinProgress(uuid, qMin(90, 10 + *tries), tr("Copying the project..."));
+            break;
+        case JoinStep::NeverStarted:
+            emit joinFinished(uuid, false, tr("The copy did not start. Try joining again."));
+            break;
+        case JoinStep::HostGone:
+            emit joinFinished(uuid, false, tr("The host cannot be reached any more. Try joining again later."));
+            break;
+        case JoinStep::Wait:
+            // (the bar moves on slowly and stops short of the end: a large project over the internet may take many minutes)
+            emit joinProgress(uuid, int(qMin<qint64>(90, 10 + waited / 1000)), tr("Copying the project..."));
             return;
-        } else {
-            emit joinFinished(uuid, false, tr("The copy did not finish in time."));
         }
         m_joins.remove(uuid);
-        delete tries;
         timer->deleteLater();
     });
     timer->start(500);
+}
+
+ServiceControl::JoinStep ServiceControl::joinStep(bool haveSession, bool sessionFailed, bool copyWhole, qint64 waitedMs, qint64 offlineMs)
+{
+    if (haveSession && copyWhole)
+        return JoinStep::Done;
+    if (haveSession && sessionFailed)
+        return JoinStep::Failed;
+    if (!haveSession && waitedMs >= 60000)
+        return JoinStep::NeverStarted;
+    if (haveSession && offlineMs >= 5 * 60000)
+        return JoinStep::HostGone;
+    return JoinStep::Wait;
 }
 
 QList<AccessEntry> ServiceControl::access(const QString &uuid) const

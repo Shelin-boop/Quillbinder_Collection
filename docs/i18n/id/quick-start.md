@@ -35,7 +35,7 @@
 | Simpan otomatis, proyek terbaru, informasi penulis | **Berkas > Opsi > Umum** |
 | Cadangan | **Berkas > Opsi > Cadangan** (kapan, berapa banyak, di mana); **Berkas > Cadangkan** membuat satu sekarang |
 | Ejaan dan koreksi saat mengetik | **Berkas > Opsi > Koreksi** |
-| Tempat tautan dibuka, tombol Enter, mode menulis, pemutaran | **Berkas > Opsi > Perilaku** |
+| Tempat tautan dibuka, tombol Enter, mode fokus, pemutaran | **Berkas > Opsi > Perilaku** |
 | Pengaturan impor dan ekspor | **Berkas > Opsi > Berbagi** |
 | Peta pikiran, objek, pengaya, laporan crash | **Berkas > Opsi > Ekstra** |
 | Label, status, tipe seksi, metadata kustom, folder khusus | **Proyek > Pengaturan Proyek** |
@@ -51,7 +51,7 @@
 
 - **Binder, editor, inspektor**: dokumen dan folder dengan ukuran berapa pun, sinopsis dan catatan, label dan status, kata kunci, metadata kustom, penanda, snapshot, komentar dan catatan kaki (di samping teks atau sebaris).
 - **Tiga tampilan** untuk sebuah folder: **Teks Gabungan** (**Ctrl+1**, semua dokumennya sebagai satu teks berkesinambungan yang dapat Anda edit), **Papan Gabus** (**Ctrl+2**, kartu indeks, bebas, benang label), dan **Kerangka** (**Ctrl+3**).
-- **Dua editor** berdampingan atau satu di atas yang lain, **pemegang salinan** di dalam editor, jendela **Referensi Cepat**, **mode menulis** (**F11**), tampilan halaman, penggaris, gaya, mode revisi, penulisan skenario (skenario film, naskah drama, komik), target, statistik, dan riwayat penulisan.
+- **Dua editor** berdampingan atau satu di atas yang lain, **pemegang salinan** di dalam editor, jendela **Referensi Cepat**, **mode fokus** (**F11**), tampilan halaman, penggaris, gaya, mode revisi, penulisan skenario (skenario film, naskah drama, komik), target, statistik, dan riwayat penulisan.
 - **Pencarian**: pencarian cepat, pencarian proyek, **Ganti di Proyek**, dan **Cari menurut Pemformatan**; pencarian yang disimpan menjadi koleksi.
 
 ### Proyek Anda: dua format

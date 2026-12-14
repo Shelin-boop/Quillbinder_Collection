@@ -488,7 +488,7 @@ void caseSW12()
     }
 }
 
-// ================================================================ S-W13 composition mode and full screen
+// ================================================================ S-W13 focus mode and full screen
 void caseSW13()
 {
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -505,7 +505,7 @@ void caseSW13()
     for (QWidget *tl : QApplication::topLevelWidgets())
         if (auto *c = qobject_cast<CompositionWindow *>(tl); c && c->isVisible())
             cw = c;
-    check(cw != nullptr, QStringLiteral("View > Composition Mode opens"));
+    check(cw != nullptr, QStringLiteral("View > Focus Mode opens"));
     QString want;
     if (cw) {
         TextEditor *ce = cw->findChild<TextEditor *>();
@@ -524,7 +524,7 @@ void caseSW13()
         settle(600);
     }
     Project *p = w->project();
-    check(rawText(p->docs()->text(it->id)) == want, QStringLiteral("the text typed in composition mode equals the model"), firstDifference(want, rawText(p->docs()->text(it->id))));
+    check(rawText(p->docs()->text(it->id)) == want, QStringLiteral("the text typed in focus mode equals the model"), firstDifference(want, rawText(p->docs()->text(it->id))));
     chooseByMenu(w, QStringLiteral("splitV"));
     chooseByMenu(w, QStringLiteral("fullScreen"));
     settle(600);
@@ -533,7 +533,7 @@ void caseSW13()
     chooseByMenu(w, QStringLiteral("noSplit"));
     fact(QStringLiteral("S-W13 the window after full screen"), QStringLiteral("%1 x %2 (before %3 x %4)").arg(w->width()).arg(w->height()).arg(geometry.width()).arg(geometry.height()));
     check(w->size() == geometry.size(), QStringLiteral("the window comes back to its size"));
-    // composition mode with a 60,000-word document
+    // focus mode with a 60,000-word document
     QString big;
     for (quint32 s = 0; big.size() < 360000; ++s)
         big += atParagraphs(3100 + s, 3000).join(QLatin1Char('\n')) + QLatin1Char('\n');
@@ -545,7 +545,7 @@ void caseSW13()
         t.start();
         chooseByMenu(w, QStringLiteral("composition"));
         settle(1500);
-        fact(QStringLiteral("S-W13 composition mode with 60,000 words opens in (ms)"), int(t.elapsed()));
+        fact(QStringLiteral("S-W13 focus mode with 60,000 words opens in (ms)"), int(t.elapsed()));
         for (QWidget *tl : QApplication::topLevelWidgets())
             if (auto *c2 = qobject_cast<CompositionWindow *>(tl); c2 && c2->isVisible())
                 QTest::keyClick(c2, Qt::Key_Escape);

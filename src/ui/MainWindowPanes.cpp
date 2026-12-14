@@ -12,6 +12,7 @@
 #include "ui/MainWindow.h"
 
 #include "ui/AppSettings.h"
+#include "ui/BarDock.h"
 #include "ui/BinderPanel.h"
 #include "ui/Inspector.h"
 #include "ui/SideBar.h"
@@ -20,6 +21,7 @@
 #include <QActionGroup>
 #include <QGuiApplication>
 #include <QInputMethod>
+#include <QLayout>
 #include <QResizeEvent>
 #include <QSettings>
 #include <QSplitter>
@@ -246,6 +248,15 @@ void MainWindow::followWindowShape()
     if (up == m_upright)
         return;
     m_upright = up;
+    // 0.106.2 (item 268): the toolbar rows as they fit the new width first (a narrower window can need a row more), so that the
+    // panes get the sizes they were left with in the room they really have; else the editor gives the new row's height
+    // (only when that changes the rows: Android's v0930d saw the upright sizes 13 px off when the layout was made anew without a change)
+    if (m_barDock) {
+        const barplaces::Places before = m_barDock->shownPlaces();
+        m_barDock->refit();
+        if (m_barDock->shownPlaces() != before && layout())
+            layout()->activate();
+    }
     arrangePanes();
     updatePaneActions();
     if (m_small)
@@ -385,6 +396,43 @@ void MainWindow::createPaneActions()
     connect(a[QStringLiteral("showBinder")], &QAction::toggled, this, [this] { updatePaneRow(); });
     connect(a[QStringLiteral("showInspector")], &QAction::toggled, this, [this] { updatePaneRow(); });
     updatePaneActions();
+}
+
+// rc8 (item 266): a toolbar the writer puts beside the binder or the inspector adds its width to that pane (the editor gives it), one
+// taken away gives it back, so that the pane's list keeps its width; otherwise only the toolbars' widths are noted
+void MainWindow::keepPaneBars(bool writerMoved)
+{
+    int now[3] = {0, 0, 0};
+    for (int p = 0; p < 3; ++p)
+        if (PaneFrame *f = m_paneFrames[p])
+            for (SideBar *b : {f->leftBar(), f->rightBar()})
+                if (b && !b->isHidden())
+                    now[p] += b->width();
+    const bool known = m_paneBarsWidth[0] >= 0;
+    if (writerMoved && known && !m_upright && !m_small && m_mainSplit) {
+        capturePaneSizes();
+        int asked = 0;
+        int delta[3] = {0, 0, 0};
+        for (int p : {0, 2})
+            if (!paneWidget(p)->isHidden()) {
+                delta[p] = now[p] - m_paneBarsWidth[p];
+                asked += delta[p];
+            }
+        if (asked != 0) {
+            // the editor gives the width and keeps at least 300 px; what it cannot give, the side panes do without
+            const int room = qMax(0, m_wideSizes[1] - 300);
+            const int given = asked > 0 ? qMin(asked, room) : asked;
+            for (int p : {0, 2})
+                if (delta[p] != 0)
+                    m_wideSizes[p] = qMax(60, m_wideSizes[p] + (asked == given ? delta[p] : delta[p] * given / asked));
+            m_wideSizes[1] -= given;
+            applyPaneSizes();
+            capturePaneSizes();
+        }
+    }
+    for (int p = 0; p < 3; ++p)
+        m_paneBarsWidth[p] = now[p];
+    m_barsMovedByWriter = false;
 }
 
 } // namespace qb

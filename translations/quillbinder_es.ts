@@ -242,6 +242,14 @@
         <translation>El servidor de conexión oficial (%1) rechazó este dispositivo. Inténtalo de nuevo más tarde o usa un servidor de sincronización propio.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>El servidor de sincronización (%1) no responde. Comprueba la dirección y la conexión a internet de este dispositivo, inténtalo de nuevo más tarde o configura un servidor de sincronización propio.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>El servidor de sincronización (%1) no responde. Inténtalo de nuevo más tarde o configura un servidor de sincronización propio.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Aviso legal</translation>
     </message>
@@ -252,10 +260,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>El servidor de sincronización (%1) rechazó el secreto. Pega de nuevo el código de servidor.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>El servidor de sincronización (%1) no responde. Comprueba la dirección y la conexión a internet de este dispositivo.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -802,8 +806,8 @@ Los nombres de pila de esta lista no están divididos en femeninos y masculinos.
         <translation>Archivador</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Modo de composición</translation>
+        <source>Focus Mode</source>
+        <translation>Modo de concentración</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4154,8 +4158,8 @@ Código fuente: %1</translation>
         <translation>Inspector</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Modo de composición</translation>
+        <source>Focus Mode</source>
+        <translation>Modo de concentración</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8087,8 +8091,8 @@ No se pueden descargar de nuevo si los hiciste tú mismo.</translation>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Composición</translation>
+        <source>Focus Mode</source>
+        <translation>Modo de concentración</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12102,10 +12106,6 @@ Los atajos que hayas definido tú se mantienen.</translation>
         <translation>Mostrar las c&amp;olecciones</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>&amp;Modo de composición</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Vista de página</translation>
     </message>
@@ -12240,6 +12240,10 @@ Se muestra vacío y no se puede editar, para que el archivo no se sobrescriba. C
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>&amp;Modo de concentración</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19040,24 +19044,8 @@ Go on?</source>
         <translation>Pantalla principal</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Abrir el modo de composición en:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Ocultar la ventana principal en el modo de composición</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>La tecla Escape cierra el modo de composición</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 y el botón Salir de la barra inferior siempre lo cierran.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Modo de composición</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19244,10 +19232,6 @@ Go on?</source>
         <translation>Proyectos nuevos</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Cada proyecto conserva su propio aspecto: el tema, los colores y las fuentes del archivador, el editor, el corcho, el esquema, el inspector y el modo de composición, el ancho de la columna de texto y el borde junto al texto, diga lo que diga «Ajustes para» en la parte superior. Los menús y los paneles (General) y la fuente de la interfaz son los mismos en todos los proyectos.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Tema:</translation>
     </message>
@@ -19318,10 +19302,6 @@ Go on?</source>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>El valor estándar de Qt es 20 px; el programa usa 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>El ancho del papel, el zoom y la atenuación del fondo se ajustan en la barra inferior del modo de composición; una imagen de fondo, en Proyecto &gt; Ajustes del proyecto.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19802,8 +19782,32 @@ Go on?</source>
         <translation>El bloc de notas (Ventana &gt; Bloc de notas) es un componente del programa; cuando se activa (Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos), aquí se definen su carpeta y el tipo de las notas nuevas.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Abrir el modo de concentración en:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Ocultar la ventana principal en el modo de concentración</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>La tecla Escape cierra el modo de concentración</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Modo de concentración</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Cada proyecto conserva su propio aspecto: el tema, los colores y las fuentes del archivador, el editor, el corcho, el esquema, el inspector y el modo de concentración, el ancho de la columna de texto y el borde junto al texto, diga lo que diga «Ajustes para» en la parte superior. Los menús y los paneles (General) y la fuente de la interfaz son los mismos en todos los proyectos.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normal (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>El ancho del papel, el zoom y la atenuación del fondo se ajustan en la barra inferior del modo de concentración; una imagen de fondo, en Proyecto &gt; Ajustes del proyecto.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21719,8 +21723,8 @@ Esto no se puede deshacer en conjunto.%4</translation>
         <translation>Examinar…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Imagen de fondo del modo de composición:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Imagen de fondo del modo de concentración:</translation>
     </message>
     <message>
         <source>Background Image</source>
@@ -24998,12 +25002,12 @@ O descargar la versión actual desde la página del proyecto.</translation>
         <translation>KWallet o el Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Dejaste de esperar al almacén de claves del sistema, así que la frase de contraseña no se guardó. Si el almacén la acepta después, se eliminará de nuevo.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Dejaste de esperar al almacén de claves del sistema, así que la frase de contraseña no se guardó. Si el almacén la acepta después, se eliminará de nuevo. Si el almacén de claves del sistema no responde, elige un PIN de Quillbinder en Archivo &gt; Opciones &gt; Cifrado.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Dejaste de esperar al almacén de claves del sistema.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Dejaste de esperar al almacén de claves del sistema. Si no responde, elige un PIN de Quillbinder en Archivo &gt; Opciones &gt; Cifrado.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -26582,6 +26586,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>El color estándar de este dispositivo</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Se establece al iniciarse Live Sync</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Tu color en Co-Op</translation>
     </message>
@@ -26680,6 +26688,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Lo que dice el proyecto sobre su servidor de conexión público: qué hace, qué almacena (nada) y quién es responsable de los servidores gestionados por otros.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Cómo configurar un servidor de sincronización propio</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27316,16 +27328,20 @@ Estado: %3</translation>
         <translation>El anfitrión no dejó entrar a este dispositivo.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>La copia no se inició. Intenta unirte de nuevo.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Ya no se puede acceder al anfitrión. Intenta unirte de nuevo más tarde.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Copiando el proyecto...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>No se encuentra el otro dispositivo ahora. Abre Emparejar un dispositivo... en él e inténtalo de nuevo.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>La copia no terminó a tiempo.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

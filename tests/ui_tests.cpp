@@ -389,17 +389,17 @@ int main(int argc, char **argv)
     AppSettings::instance().theme = QStringLiteral("system");
     theme::apply();
 
-    // composition mode
+    // focus mode
     binder->select({scene1}, true);
     settle(200);
-    trigger(&w, QStringLiteral("Composition Mode"));
+    trigger(&w, QStringLiteral("Focus Mode"));
     settle(500);
     CompositionWindow *comp = nullptr;
     for (QWidget *tl : QApplication::topLevelWidgets())
         if (auto *cw = qobject_cast<CompositionWindow *>(tl))
             if (cw->isVisible())
                 comp = cw;
-    check(comp != nullptr, QStringLiteral("composition mode opens"));
+    check(comp != nullptr, QStringLiteral("focus mode opens"));
     if (comp) {
         comp->resize(1440, 900);
         shot(comp, QStringLiteral("11-composition"));
@@ -1670,11 +1670,11 @@ int main(int argc, char **argv)
             addons::setEnabled(QStringLiteral("themes-extra"), true);
         }
 
-        // ---- composition mode takes its colors from the theme
+        // ---- focus mode takes its colors from the theme
         themeui::choose(&w, QStringLiteral("ocean"), false);
         binder->select({item}, true);
         settle(200);
-        trigger(&w, QStringLiteral("Composition Mode"));
+        trigger(&w, QStringLiteral("Focus Mode"));
         settle(500);
         CompositionWindow *cw2 = nullptr;
         for (QWidget *tl : QApplication::topLevelWidgets())
@@ -1687,7 +1687,7 @@ int main(int argc, char **argv)
             TextEditor *ce = view ? view->activeEditor() : nullptr;
             check(ce && ce->palette().color(QPalette::Base) == QColor(0x1a, 0x3d, 0x4b)
                       && ce->palette().color(QPalette::Text) == QColor(0xe6, 0xf1, 0xf5),
-                  QStringLiteral("composition mode: paper and text of the theme"));
+                  QStringLiteral("focus mode: paper and text of the theme"));
             as.ownColors.insert(QStringLiteral("compositionPaper"), QColor(0xff, 0xff, 0xff));
             as.ownColors.insert(QStringLiteral("compositionText"), QColor(0x10, 0x10, 0x10));
             as.notifyChanged();
@@ -1695,12 +1695,12 @@ int main(int argc, char **argv)
             const QColor painted = ce ? ce->viewport()->grab().toImage().pixelColor(2, 2) : QColor();
             check(ce && ce->palette().color(QPalette::Base) == QColor(0xff, 0xff, 0xff)
                       && ce->palette().color(QPalette::Text) == QColor(0x10, 0x10, 0x10) && painted == QColor(0xff, 0xff, 0xff),
-                  QStringLiteral("composition mode: black on white as an own change, while it is open"), painted.name());
+                  QStringLiteral("focus mode: black on white as an own change, while it is open"), painted.name());
             shot(cw2, QStringLiteral("43-composition-own-colors"));
             cw2->close();
             settle(300);
         } else {
-            check(false, QStringLiteral("composition mode opens (themes)"));
+            check(false, QStringLiteral("focus mode opens (themes)"));
         }
         as.ownColors.clear();
         as.ownFonts.clear();
@@ -1759,7 +1759,7 @@ int main(int argc, char **argv)
                 {"View", "Text Editing", "Show Titles in Combined Text"}, {"View", "Corkboard Options", "Status Stamps"},
                 {"View", "Corkboard Options", "Freeform"}, {"View", "Corkboard Options", "Arrange by Label"},
                 {"View", "Outliner Options", "Show Synopses"}, {"View", "Use Label Color In", "Index Cards"},
-                {"View", "Toolbars", "Customize Toolbars…"}, {"View", "Composition Mode"},
+                {"View", "Toolbars", "Customize Toolbars…"}, {"View", "Focus Mode"},
                 {"Navigate", "Reveal in Binder"}, {"Navigate", "Open", "As Quick Reference"}, {"Navigate", "Open", "In Other Editor"}, {"Navigate", "Open", "In Copyholder"},
                 {"Navigate", "Open Quick Reference"}, {"Navigate", "Editor", "Lock in Place"},
                 {"Navigate", "Binder Selection Affects", "Left or Top Editor"}, {"Navigate", "Inspect", "Snapshots"},

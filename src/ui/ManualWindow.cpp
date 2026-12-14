@@ -484,7 +484,7 @@ QString sectionForWindow(const QWidget *window)
         {QStringLiteral("qb::ManageIconsDialog"), QStringLiteral("Icons")},
         {QStringLiteral("qb::IconFromTextDialog"), QStringLiteral("Icons")},
         {QStringLiteral("qb::CommandFinder"), QStringLiteral("The menus")},
-        {QStringLiteral("qb::CompositionWindow"), QStringLiteral("Composition mode")},
+        {QStringLiteral("qb::CompositionWindow"), QStringLiteral("Focus mode")},
     };
     return map.value(QString::fromLatin1(window->metaObject()->className()));
 }

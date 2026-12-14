@@ -35,7 +35,7 @@
 | Automatisches Speichern, zuletzt verwendete Projekte, Angaben zum Autor | **Datei > Einstellungen > Allgemein** |
 | Sicherungen | **Datei > Einstellungen > Sicherung** (wann, wie viele, wohin); **Datei > Sichern** erstellt sofort eine |
 | Rechtschreibung und Korrekturen beim Tippen | **Datei > Einstellungen > Korrekturen** |
-| Wo sich Verknüpfungen öffnen, die Eingabetaste, der Schreibmodus, die Wiedergabe | **Datei > Einstellungen > Verhalten** |
+| Wo sich Verknüpfungen öffnen, die Eingabetaste, der Fokusmodus, die Wiedergabe | **Datei > Einstellungen > Verhalten** |
 | Import- und Exporteinstellungen | **Datei > Einstellungen > Freigabe** |
 | Mindmaps, Objekte, Erweiterungen, Absturzberichte | **Datei > Einstellungen > Extras** |
 | Etiketten, Status, Abschnittstypen, eigene Metadaten, Sonderordner | **Projekt > Projekteinstellungen** |
@@ -51,7 +51,7 @@
 
 - **Binder, Editor, Inspektor**: Dokumente und Ordner in beliebiger Größe, Synopse und Notizen, Etiketten und Status, Stichwörter, eigene Metadaten, Lesezeichen, Momentaufnahmen, Kommentare und Fußnoten (neben dem Text oder im Text).
 - **Drei Ansichten** eines Ordners: **Gesamttext** (**Ctrl+1**, alle Dokumente als ein durchgehender, bearbeitbarer Text), **Pinnwand** (**Ctrl+2**, Karteikarten, frei angeordnet, Etikettenfäden) und **Gliederung** (**Ctrl+3**).
-- **Zwei Editoren** nebeneinander oder übereinander, **Manuskripthalter** innerhalb eines Editors, **Schnellansicht**-Fenster, **Schreibmodus** (**F11**), Seitenansicht, das Lineal, Formatvorlagen, Überarbeitungsmodus, Drehbuchschreiben (Filmdrehbuch, Theaterstück, Comic), Ziele, Statistiken und Schreibverlauf.
+- **Zwei Editoren** nebeneinander oder übereinander, **Manuskripthalter** innerhalb eines Editors, **Schnellansicht**-Fenster, **Fokusmodus** (**F11**), Seitenansicht, das Lineal, Formatvorlagen, Überarbeitungsmodus, Drehbuchschreiben (Filmdrehbuch, Theaterstück, Comic), Ziele, Statistiken und Schreibverlauf.
 - **Suche**: Schnellsuche, Projektsuche, **Projekt ersetzen** und **Nach Formatierung suchen**; gespeicherte Suchen werden zu Sammlungen.
 
 ### Ihre Projekte: zwei Formate

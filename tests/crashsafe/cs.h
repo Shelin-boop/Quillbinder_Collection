@@ -337,6 +337,18 @@ void caseSF07();
 void caseSF08();
 void caseSF09(); // 0.105.0 (item 250, Co-Op)
 void caseSF10();
+// rc8 (cs_livesync.cpp, item 278): the Quillbinder PIN, the whole way, in the real program
+void caseSQ01();
+// rc8 (cs_livesync.cpp, item 277): the toolbars and full screen in KWin's Wayland session, pointer and keys through KWin
+void caseX17();
+void caseX18();
+// rc8 (cs_livesync.cpp, items 272 to 274): two computers; the agent of the other one
+void caseSF11();
+void caseSF12();
+void caseSF13();
+void caseSF14();
+void caseSF15();
+int remoteAgent(quint16 port);
 void caseU27();
 void caseU28();
 void caseU29();

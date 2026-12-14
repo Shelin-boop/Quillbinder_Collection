@@ -445,7 +445,10 @@ void TextEditor::paintCoOp(QPaintEvent *)
         if (plate.top() < 0)
             plate.moveTop(r.bottom() + 1);
         p.setPen(Qt::NoPen);
-        p.setBrush(col);
+        // 0.106.2 (item 263): see-through, so that the letters of the line above it can still be read
+        QColor fill = col;
+        fill.setAlpha(kPlateAlpha);
+        p.setBrush(fill);
         p.drawRoundedRect(plate, 3, 3);
         // the name in black or white, whichever reads better on the color
         p.setPen(col.lightnessF() > 0.55 ? QColor(20, 20, 20) : QColor(250, 250, 250));
@@ -937,6 +940,14 @@ void TextEditor::lockResult(const Project *project, const QString &docId, bool g
             t->replayHeldKeys(granted);
 }
 
+bool TextEditor::holdsKeys(const Project *project, const QString &docId)
+{
+    for (TextEditor *t : allEditors())
+        if (t->m_project == project && t->m_item && t->m_item->id == docId && !t->m_heldKeys.isEmpty())
+            return true;
+    return false;
+}
+
 // true: the change may go on now (no gate, a document this does not concern, or the lock is held)
 bool TextEditor::needsLock(bool notesOnly)
 {
@@ -974,7 +985,7 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
         if (!m_heldTimer) {
             m_heldTimer = new QTimer(this);
             m_heldTimer->setSingleShot(true);
-            m_heldTimer->setInterval(1500);
+            m_heldTimer->setInterval(12000); // (0.106.2: the answer over the internet, and the window's asking again: LiveSyncGlue)
             connect(m_heldTimer, &QTimer::timeout, this, [this] { replayHeldKeys(false); });
         }
         m_heldTimer->start();

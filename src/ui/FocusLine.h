@@ -22,6 +22,8 @@ class EditorPane;
 class FocusLine : public QWidget
 {
     Q_OBJECT
+    // rc8 (item 277): the frame drawn, for the system test's driver, which sees a program only through Qt
+    Q_PROPERTY(QRect lineRect READ lineRect)
 public:
     FocusLine(QWidget *window, QWidget *binder, QWidget *inspector, std::function<QList<EditorPane *>()> panes);
 

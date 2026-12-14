@@ -35,7 +35,7 @@
 | Guardado automático, proyectos recientes, información del autor | **Archivo > Opciones > General** |
 | Copias de seguridad | **Archivo > Opciones > Copia de seguridad** (cuándo, cuántas, dónde); **Archivo > Copia de seguridad > Copia de seguridad ahora** crea una al momento |
 | Ortografía y correcciones mientras escribes | **Archivo > Opciones > Correcciones** |
-| Dónde se abren los enlaces, la tecla Intro, el modo de composición, la reproducción | **Archivo > Opciones > Comportamientos** |
+| Dónde se abren los enlaces, la tecla Intro, el modo de concentración, la reproducción | **Archivo > Opciones > Comportamientos** |
 | Ajustes de importación y exportación | **Archivo > Opciones > Compartir** |
 | Mapas mentales, objetos, complementos, informes de fallos | **Archivo > Opciones > Extras** |
 | Etiquetas, estado, tipos de sección, metadatos personalizados, carpetas especiales | **Proyecto > Ajustes del proyecto** |
@@ -51,7 +51,7 @@
 
 - **Archivador, editor, inspector**: documentos y carpetas de cualquier tamaño, sinopsis y notas, etiquetas y estado, palabras clave, metadatos personalizados, marcadores, instantáneas, comentarios y notas al pie (junto al texto o en línea).
 - **Tres vistas** de una carpeta: **Texto combinado** (**Ctrl+1**, todos sus documentos como un único texto continuo que puedes editar), **Corcho** (**Ctrl+2**, fichas, disposición libre, hilos de etiquetas) y **Esquema** (**Ctrl+3**).
-- **Dos editores** uno al lado del otro o uno encima del otro, **documentos de apoyo** dentro de un editor, ventanas de **Referencia rápida**, **modo de composición** (**F11**), vista de página, la regla, estilos, modo de revisión, escritura de guiones (cine, teatro, cómic), objetivos, estadísticas e historial de escritura.
+- **Dos editores** uno al lado del otro o uno encima del otro, **documentos de apoyo** dentro de un editor, ventanas de **Referencia rápida**, **modo de concentración** (**F11**), vista de página, la regla, estilos, modo de revisión, escritura de guiones (cine, teatro, cómic), objetivos, estadísticas e historial de escritura.
 - **Búsqueda**: búsqueda rápida, búsqueda en el proyecto, **Reemplazar en el proyecto** y **Buscar por formato**; las búsquedas guardadas se convierten en colecciones.
 
 ### Tus proyectos: dos formatos

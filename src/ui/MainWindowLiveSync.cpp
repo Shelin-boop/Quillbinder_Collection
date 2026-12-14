@@ -37,6 +37,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QProcess>
@@ -73,6 +74,13 @@ collab::Service *MainWindow::liveSyncService() const
     if (auto *s = qobject_cast<collab::Service *>(m_liveSyncService.data()))
         return s;
     return ui::inProcessLiveSyncService();
+}
+
+// rc8 (item 274): the window's service runs (one switched off in this session is still there, stopped)
+bool MainWindow::liveSyncRunning() const
+{
+    collab::Service *s = liveSyncService();
+    return s && s->isRunning();
 }
 
 bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
@@ -123,7 +131,7 @@ void MainWindow::liveSyncOpenWithoutService(bool notStarted, const QString &host
 // on (the writer did not give the key store's password or the PIN), and no other program of this device runs the service.
 bool MainWindow::liveSyncWakeFor(const QString &projectFile)
 {
-    if (!liveSyncShared(projectFile) || liveSyncService())
+    if (!liveSyncShared(projectFile) || liveSyncRunning())
         return true;
     ui::programLiveSyncControl(); // (a project that opens before the window's own parts were made)
     livesync::LiveSyncControl &c = livesync::liveSyncControl();
@@ -538,6 +546,33 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
         return;
     const QString id = resource.mid(4);
     m_wanted.remove(id);
+    // 0.106.2 (found by S-F12 over the internet): a watcher who starts typing just as the Co-Op writer gives the token up was refused
+    // and lost the first letters. While the editor holds keys and the other writer has been quiet for 4 s, a refusal is asked again
+    // for up to 8 s; the keys wait meanwhile. Keys typed while the other writes are let go at once (S-F11: they came in later)
+    if (!granted && !m_ended && TextEditor::holdsKeys(m_project, id)) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const qint64 since = m_askingSince.value(id, now);
+        m_askingSince.insert(id, since);
+        if (collab::coop::askAgain(m_coop ? m_coop->sinceMoved(id) : -1, now - since)) {
+            QTimer::singleShot(400, this, [this, id, text] {
+                if (m_ended || !m_project || !TextEditor::holdsKeys(m_project, id) || m_wanted.contains(id))
+                    return;
+                const QString res = QStringLiteral("doc:") + id;
+                if (m_client->holds(res)) {
+                    onLockResult(res, true, QString());
+                    return;
+                }
+                if (m_coop && !collab::coop::askAgain(m_coop->sinceMoved(id), 0)) {
+                    onLockResult(res, false, text); // (the other writes again: the refusal stands)
+                    return;
+                }
+                m_wanted.insert(id);
+                m_client->lock({res});
+            });
+            return;
+        }
+    }
+    m_askingSince.remove(id);
     if (granted && m_coop)
         m_coop->lockGranted(id); // (before the editor types the keys it held: Co-Op follows them from the first)
     TextEditor::lockResult(m_project, id, granted);
@@ -676,6 +711,19 @@ void MainWindow::liveSyncInstallUi()
     // again as a follower once it runs: the service and the window must never both write to its folder
     connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStart, this, [this] {
         if (!m_project || !m_hostedOffline || m_liveSync || m_project->isFollower() || m_liveSyncReopening)
+            return;
+        const QString file = Project::resolveProjectFile(m_project->folderPath());
+        m_liveSyncReopening = true;
+        if (closeProject())
+            m_reopenAfterStart = file;
+        m_liveSyncReopening = false;
+    }, Qt::DirectConnection);
+    // rc8 (item 274, found by the system test S-F13): Live Sync switched off while this window holds a project of the service (a
+    // follower): before, the window kept the follower of a service that had stopped, so what was typed then reached no folder.
+    // Now it closes the project while the service still runs (what was typed is handed over) and opens it again once the service
+    // has stopped: a project this device hosts as any project (item 222), a copy read-only with its note.
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStop, this, [this] {
+        if (!m_project || !m_liveSync || !m_project->isFollower() || m_liveSyncReopening)
             return;
         const QString file = Project::resolveProjectFile(m_project->folderPath());
         m_liveSyncReopening = true;

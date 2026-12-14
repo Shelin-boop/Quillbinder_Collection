@@ -35,7 +35,7 @@
 | Autozapis, ostatnie projekty, dane autora | **Plik > Opcje > Ogólne** |
 | Kopie zapasowe | **Plik > Opcje > Kopia zapasowa** (kiedy, ile, gdzie); **Plik > Kopia zapasowa** tworzy kopię od razu |
 | Pisownia i poprawki w trakcie pisania | **Plik > Opcje > Poprawki** |
-| Gdzie otwierają się odnośniki, klawisz Enter, tryb pisania, odtwarzanie | **Plik > Opcje > Zachowanie** |
+| Gdzie otwierają się odnośniki, klawisz Enter, tryb skupienia, odtwarzanie | **Plik > Opcje > Zachowanie** |
 | Ustawienia importu i eksportu | **Plik > Opcje > Udostępnianie** |
 | Mapy myśli, obiekty, dodatki, raporty o awariach | **Plik > Opcje > Dodatkowe** |
 | Etykiety, status, typy sekcji, własne metadane, foldery specjalne | **Projekt > Ustawienia projektu** |
@@ -51,7 +51,7 @@
 
 - **Segregator, edytor, inspektor**: dokumenty i foldery dowolnej wielkości, streszczenie i notatki, etykiety i status, słowa kluczowe, własne metadane, zakładki, migawki, komentarze i przypisy (obok tekstu lub w tekście).
 - **Trzy widoki** folderu: **Tekst połączony** (**Ctrl+1**, wszystkie jego dokumenty jako jeden ciągły tekst, który możesz edytować), **Tablica korkowa** (**Ctrl+2**, fiszki, układ swobodny, wątki etykiet) i **Konspekt** (**Ctrl+3**).
-- **Dwa edytory** obok siebie lub jeden nad drugim, **podglądy pomocnicze** wewnątrz edytora, okna **Szybkiego podglądu**, **tryb pisania** (**F11**), widok strony, linijka, style, tryb rewizji, pisanie scenariuszy (film, sztuka teatralna, komiks), cele, statystyki i historia pisania.
+- **Dwa edytory** obok siebie lub jeden nad drugim, **podglądy pomocnicze** wewnątrz edytora, okna **Szybkiego podglądu**, **tryb skupienia** (**F11**), widok strony, linijka, style, tryb rewizji, pisanie scenariuszy (film, sztuka teatralna, komiks), cele, statystyki i historia pisania.
 - **Wyszukiwanie**: szybkie wyszukiwanie, przeszukiwanie projektu, **Zamiana w projekcie** i **Znajdź według formatowania**; zapisane wyszukiwania zmieniają się w kolekcje.
 
 ### Twoje projekty: dwa formaty

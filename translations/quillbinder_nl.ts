@@ -242,6 +242,14 @@
         <translation>De officiële verbindingsserver (%1) heeft dit apparaat geweigerd. Probeer het later opnieuw of gebruik een eigen syncserver.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>De syncserver (%1) antwoordt niet. Controleer het adres en de internetverbinding van dit apparaat, probeer het later opnieuw of zet een eigen syncserver op.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>De syncserver (%1) antwoordt niet. Probeer het later opnieuw of zet een eigen syncserver op.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Juridische mededeling</translation>
     </message>
@@ -252,10 +260,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>De syncserver (%1) heeft het geheim geweigerd. Plak de servercode opnieuw.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>De syncserver (%1) antwoordt niet. Controleer het adres en de internetverbinding van dit apparaat.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -802,8 +806,8 @@ De voornamen van deze lijst zijn niet verdeeld in vrouwelijk en mannelijk.</tran
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schrijfmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4154,8 +4158,8 @@ Bron: %1</translation>
         <translation>Inspector</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schrijfmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8087,8 +8091,8 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Schrijven</translation>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12102,10 +12106,6 @@ Sneltoetsen die je zelf hebt ingesteld, blijven zoals ze zijn.</translation>
         <translation>&amp;Verzamelingen tonen</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>S&amp;chrijfmodus</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Paginaweergave</translation>
     </message>
@@ -12240,6 +12240,10 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Fo&amp;cusmodus</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19040,24 +19044,8 @@ Doorgaan?</translation>
         <translation>Hoofdscherm</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Schrijfmodus openen op:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Het hoofdvenster verbergen in schrijfmodus</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>De toets Escape sluit de schrijfmodus</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 en de knop Afsluiten in de balk onderaan sluiten hem altijd.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Schrijfmodus</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19244,10 +19232,6 @@ Doorgaan?</translation>
         <translation>Nieuwe projecten</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Elk project bewaart zijn eigen uiterlijk: het thema, de kleuren en lettertypen van de Binder, editor, prikbord, overzicht, Inspector en schrijfmodus, de breedte van de tekstkolom en de rand naast de tekst, wat &quot;Instellingen voor&quot; bovenaan ook zegt. Menu&apos;s en panelen (Algemeen) en het interfacelettertype zijn in elk project hetzelfde.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Thema:</translation>
     </message>
@@ -19318,10 +19302,6 @@ Doorgaan?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>De standaard van Qt is 20 px; het programma gebruikt 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Papierbreedte, zoom en achtergrondvervaging stel je in met de balk onderaan de schrijfmodus; een achtergrondafbeelding onder Project &gt; Projectinstellingen.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19802,8 +19782,32 @@ Doorgaan?</translation>
         <translation>Het Kladblok (Venster &gt; Kladblok) is een onderdeel van het programma; zodra het aanstaat (Help &gt; Add-ons en updates &gt; Add-onbeheer), stel je hier de map en het soort nieuwe notities in.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Focusmodus openen op:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Het hoofdvenster verbergen in focusmodus</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>De toets Escape sluit de focusmodus</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Elk project bewaart zijn eigen uiterlijk: het thema, de kleuren en lettertypen van de Binder, editor, prikbord, overzicht, Inspector en focusmodus, de breedte van de tekstkolom en de rand naast de tekst, wat "Instellingen voor" bovenaan ook zegt. Menu's en panelen (Algemeen) en het interfacelettertype zijn in elk project hetzelfde.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normaal (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Papierbreedte, zoom en achtergrondvervaging stel je in met de balk onderaan de focusmodus; een achtergrondafbeelding onder Project &gt; Projectinstellingen.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21719,8 +21723,8 @@ Dit kan niet als geheel ongedaan worden gemaakt.%4</translation>
         <translation>Bladeren…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Achtergrondafbeelding van de schrijfmodus:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Achtergrondafbeelding van de focusmodus:</translation>
     </message>
     <message>
         <source>Background Image</source>
@@ -24998,12 +25002,12 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>KWallet of de Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Je bent gestopt met wachten op de sleutelopslag van het systeem, dus de wachtzin is niet bewaard. Als de opslag hem alsnog accepteert, wordt hij weer verwijderd.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Je hebt niet langer gewacht op de sleutelopslag van het systeem, dus de passphrase is niet bewaard. Als de opslag hem alsnog accepteert, wordt hij weer verwijderd. Kies een Quillbinder-PIN in Bestand &gt; Opties &gt; Versleuteling als de sleutelopslag van het systeem niet antwoordt.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Je bent gestopt met wachten op de sleutelopslag van het systeem.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Je hebt niet langer gewacht op de sleutelopslag van het systeem. Kies een Quillbinder-PIN in Bestand &gt; Opties &gt; Versleuteling als die niet antwoordt.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -26582,6 +26586,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Standaardkleur van dit apparaat</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Ingesteld wanneer Live Sync start</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Je kleur in Co-Op</translation>
     </message>
@@ -26680,6 +26688,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Wat het project zegt over zijn openbare verbindingsserver: wat die doet, wat hij opslaat (niets) en wie verantwoordelijk is voor servers die door anderen worden beheerd.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Een eigen syncserver opzetten</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27316,16 +27328,20 @@ Status: %3</translation>
         <translation>De host heeft dit apparaat niet binnengelaten.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>De kopie is niet gestart. Probeer opnieuw deel te nemen.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>De host kan niet meer worden bereikt. Probeer later opnieuw deel te nemen.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Het project wordt gekopieerd...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Het andere apparaat kan nu niet worden gevonden. Open Een apparaat koppelen... erop en probeer het opnieuw.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Het kopiëren is niet op tijd voltooid.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

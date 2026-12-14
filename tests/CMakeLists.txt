@@ -464,7 +464,7 @@ add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe
                crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
-               crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp
+               crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp crashsafe/wl_fake_input.cpp
                crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp
                crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
@@ -756,6 +756,12 @@ target_link_libraries(qb_v0105a_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0106a_tests v0106a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0106a_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+# 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
+# free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
+# row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
+add_executable(qb_v0106b_tests v0106b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0106b_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0106b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # 0.105.0 (item 251): handwriting learns the writer's hand: the words and mix-ups, the model's last layer, the training; with the real
 # model (QB_HW_MODELS and the ONNX Runtime pack) a training on drawn lines (xvfb-run -a ./qb_v0105b_tests /tmp/shots)
 add_executable(qb_v0105b_tests v0105b_tests.cpp ${QB_RESOURCES_OBJECTS})
@@ -769,6 +775,11 @@ add_executable(qb_v0100i_tests v0100i_tests.cpp)
 target_link_libraries(qb_v0100i_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0100i_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0100i_tests qb-fake-qbai qb-fake-qbvoice)
+# 0.106.2 (items 221, 275): every voice of every model reads a set of sentences with sound, and its loudness after ITU-R BS.1770 is
+# -21 LUFS within 2 LU; a real-model check only (tools/real-model-checks.sh sets QB_V0106C_REAL_DIR and QB_V0106C_REAL_LIB)
+add_executable(qb_v0106c_tests v0106c_tests.cpp)
+target_link_libraries(qb_v0106c_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0106c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.100.0: the fallbacks of a reading (KOKORO-6 and 7, since 0.102.0 with the small voices): Automatic without the small voices' engine, a
 # failed load, the reasons that are told (xvfb-run -a ./qb_v0100s_tests /tmp/shots)
 add_executable(qb_v0100s_tests v0100s_tests.cpp)

@@ -1214,7 +1214,7 @@ int main(int argc, char **argv)
         inspector->setVisible(inspectorWasVisible);
     }
 
-    // ---- composition mode: back and forward through the history
+    // ---- focus mode: back and forward through the history
     {
         binder->select({ships}, true);
         settle(200);
@@ -1252,7 +1252,7 @@ int main(int argc, char **argv)
             settle(400);
         }
         check(comp && back && forward && next && boldThere,
-              QStringLiteral("composition mode: Ctrl+[ and Ctrl+] go back and forth in the history, Alt+Shift+Down to the next document, Ctrl+B makes bold"),
+              QStringLiteral("focus mode: Ctrl+[ and Ctrl+] go back and forth in the history, Alt+Shift+Down to the next document, Ctrl+B makes bold"),
               QStringLiteral("window %1 back %2 forward %3 next %4 bold %5").arg(comp != nullptr).arg(back).arg(forward).arg(next).arg(boldThere));
     }
 

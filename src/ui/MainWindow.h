@@ -611,12 +611,14 @@ private:
     livesync::LiveSyncUi *m_liveSyncUi = nullptr; // the button, the tab, the bars and the marks (0.99.0)
     bool m_liveSyncReopening = false;
     // 0.103.1 (item 222): the project was opened as a plain project although this device hosts it (Live Sync was off); when Live Sync
-    // starts it is closed first and opened again as a follower of the service (m_reopenAfterStart)
+    // starts it is closed first and opened again as a follower of the service (m_reopenAfterStart; rc8: also when Live Sync is
+    // switched off while the window holds a project of the service, which is then opened again as any project or as a copy)
     bool m_hostedOffline = false;
     QStringList m_timedNotes; // (0.103.1) the window's own timed notes in the bottom line, which clearStatusNote takes back
     QString m_reopenAfterStart;
     QPointer<QObject> m_liveSyncService; // the in-process service this window belongs to (a program has one; the tests have several)
     collab::Service *liveSyncService() const;
+    bool liveSyncRunning() const; // rc8 (item 274)
     void liveSyncInstallUi();
     void liveSyncSelected(const QString &docId);
     // (0.103.1, item 222: whether this device hosts it, and the name of the device that does)
@@ -644,6 +646,11 @@ private:
     QSplitter *m_sideSplit = nullptr;               // upright: the binder and the inspector beside each other
     QWidget *m_editorArea = nullptr;
     PaneFrame *m_paneFrames[3] = {nullptr, nullptr, nullptr}; // 0.106.0 (item 254)
+    // rc8 (item 266): the width of the toolbars beside each pane when it was last looked at; a toolbar the writer puts beside the
+    // binder or the inspector widens that pane by its width (keepPaneBars(true)); otherwise only the widths are noted
+    int m_paneBarsWidth[3] = {-1, -1, -1};
+    bool m_barsMovedByWriter = false;
+    void keepPaneBars(bool writerMoved);
     SideBar *m_edgeBars[2] = {nullptr, nullptr};               // the window's left and right edges
     QWidget *m_middle = nullptr;                               // the central widget: the edge bars and the panes
     bool m_upright = false;                         // the arrangement shown now

@@ -295,6 +295,38 @@ QList<int> lefts(const QList<Shown> &row)
     return x;
 }
 
+Places wrapped(const Places &p, const std::function<int(const QString &)> &widthOf, int rowWidth, QSet<QString> *starts)
+{
+    Places out = p;
+    for (QList<Row> *rows : {&out.top, &out.bottom}) {
+        QList<Row> result;
+        for (const Row &row : std::as_const(*rows)) {
+            Row now;
+            int used = 0;
+            for (const Slot &slot : row) {
+                const int w = widthOf ? widthOf(slot.name) : 0;
+                if (w > 0 && used > 0 && used + w > rowWidth) {
+                    result << now;
+                    now = Row();
+                    used = 0;
+                    Slot first = slot;
+                    first.lead = 0;
+                    if (starts)
+                        starts->insert(slot.name);
+                    now << first;
+                    used = w;
+                    continue;
+                }
+                used += qMax(0, w);
+                now << slot;
+            }
+            result << now;
+        }
+        *rows = result;
+    }
+    return out;
+}
+
 QList<int> fitted(const QList<Shown> &row, int rowWidth, int minLead)
 {
     QList<int> leads;

@@ -380,6 +380,9 @@ static void keepChecks(const QString &W)
         dragLine(w.paneSplitter(), 1, -80);
         settle(100);
         upEditor = rects(w).editor.height();
+        // (rc8: where the room went, for a system whose numbers differ: the window, the editor's area, the toolbar rows)
+        info(QStringLiteral("(the first window upright: %1x%2, central %3 px high from %4, editor %5)").arg(w.width()).arg(w.height())
+                 .arg(w.centralWidget()->height()).arg(w.centralWidget()->y()).arg(upEditor));
         resizeTo(w, 1300, 820);
         check(snapshot(pf) == files0, QStringLiteral("after the layout was changed, the project's files are unchanged byte by byte"));
         w.manualSave();
@@ -407,12 +410,18 @@ static void keepChecks(const QString &W)
         w.resize(1300, 820);
         w.show();
         settle(400);
+        // (rc8: the project open again, as at a writer's restart: on Android the window without a project had one toolbar row less,
+        // so the panes had 31 px more room than when their sizes were left, and the editor got its share of it)
+        w.openProject(pf);
+        settle(500);
         check(!w.isUpright() && orderOf(w) == QLatin1String("EIB") && action(w, "layoutOrderEIB")->isChecked(),
               QStringLiteral("after a restart the wide order is the one left"), orderOf(w));
         check(near(rects(w).binder.width(), wideBinder, 8), QStringLiteral("after a restart the wide widths are the ones left"),
               QStringLiteral("%1 vs %2").arg(rects(w).binder.width()).arg(wideBinder));
         resizeTo(w, 760, 1000);
         const Rects r = rects(w);
+        info(QStringLiteral("(after the restart upright: %1x%2, central %3 px high from %4, editor %5)").arg(w.width()).arg(w.height())
+                 .arg(w.centralWidget()->height()).arg(w.centralWidget()->y()).arg(r.editor.height()));
         check(w.isUpright() && r.editor.top() >= r.binder.bottom() - 2 && r.inspector.right() <= r.binder.left() + 1,
               QStringLiteral("after a restart the upright places are the ones left (editor at the bottom, binder right)"));
         check(near(r.editor.height(), upEditor, 10), QStringLiteral("after a restart the upright sizes are the ones left"),

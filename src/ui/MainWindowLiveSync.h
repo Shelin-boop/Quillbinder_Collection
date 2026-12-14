@@ -9,6 +9,7 @@
 #include "core/collab/ServiceClient.h"
 
 #include <QObject>
+#include <QHash>
 #include <QSet>
 #include <QTimer>
 #include <memory>
@@ -70,6 +71,7 @@ private:
     QPointer<Project> m_project;
     QTimer m_release;
     QSet<QString> m_wanted; // documents whose lock was asked for by the editor
+    QHash<QString, qint64> m_askingSince; // 0.106.2: since when a refused lock is asked for again while the editor holds keys
     bool m_ended = false;
     int m_lastState = -1;
     bool m_offlineNote = false; // the "Not connected" note is shown (it has no time limit)

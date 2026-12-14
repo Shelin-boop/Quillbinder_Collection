@@ -242,6 +242,14 @@
         <translation>Der offizielle Verbindungsserver (%1) hat dieses Gerät abgewiesen. Versuchen Sie es später erneut oder verwenden Sie einen eigenen Sync-Server.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Der Sync-Server (%1) antwortet nicht. Prüfen Sie die Adresse und die Internetverbindung dieses Geräts, versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Der Sync-Server (%1) antwortet nicht. Versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Rechtlicher Hinweis</translation>
     </message>
@@ -252,10 +260,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Der Sync-Server (%1) hat das Geheimnis abgelehnt. Fügen Sie den Servercode erneut ein.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Der Sync-Server (%1) antwortet nicht. Prüfen Sie die Adresse und die Internetverbindung dieses Geräts.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -802,8 +806,8 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schreibmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -3533,8 +3537,8 @@ Quelle: %1</translation>
         <translation>Inspektor</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schreibmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
     </message>
     <message>
         <source>The theme could not be written to %1: %2</source>
@@ -8087,8 +8091,8 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Schreibmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12138,10 +12142,6 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>&amp;Sammlungen anzeigen</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Sc&amp;hreibmodus</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Seitenansicht</translation>
     </message>
@@ -13000,6 +13000,10 @@ Der Inhalt wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei
     <message>
         <source>notes</source>
         <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Fo&amp;kusmodus</translation>
     </message>
     <message>
         <source>U&amp;ninstall…</source>
@@ -18996,24 +19000,8 @@ Fortfahren?</translation>
         <translation>Primärer Bildschirm</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Schreibmodus öffnen auf:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Hauptfenster im Schreibmodus ausblenden</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Die Esc-Taste beendet den Schreibmodus</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 und die Schaltfläche „Beenden“ in der Leiste unten beenden ihn immer.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Schreibmodus</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19200,10 +19188,6 @@ Fortfahren?</translation>
         <translation>Neue Projekte</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Schreibmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Design:</translation>
     </message>
@@ -19270,10 +19254,6 @@ Fortfahren?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Der Standard von Qt ist 20 px; das Programm verwendet 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Schreibmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19510,6 +19490,30 @@ Fortfahren?</translation>
     <message>
         <source>Dictionary:</source>
         <translation>Wörterbuch:</translation>
+    </message>
+    <message>
+        <source>Open focus mode on:</source>
+        <translation>Fokusmodus öffnen auf:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Hauptfenster im Fokusmodus ausblenden</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Die Esc-Taste beendet den Fokusmodus</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Fokusmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -21719,8 +21723,8 @@ Das lässt sich als Ganzes nicht rückgängig machen.%4</translation>
         <translation>Durchsuchen…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Hintergrundbild des Schreibmodus:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Hintergrundbild des Fokusmodus:</translation>
     </message>
     <message>
         <source>Background Image</source>
@@ -24978,6 +24982,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Quillbinder-Wallet</translation>
     </message>
     <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sie haben nicht länger auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt. Wenn der Schlüsselspeicher des Systems nicht antwortet, wählen Sie unter Datei &gt; Einstellungen &gt; Verschlüsselung eine Quillbinder-PIN.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sie haben nicht länger auf den Schlüsselspeicher des Systems gewartet. Wenn er nicht antwortet, wählen Sie unter Datei &gt; Einstellungen &gt; Verschlüsselung eine Quillbinder-PIN.</translation>
+    </message>
+    <message>
         <source>no key store</source>
         <translation>kein Schlüsselspeicher</translation>
     </message>
@@ -25004,14 +25016,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>KWallet or the Secret Service</source>
         <translation>KWallet oder der Secret Service</translation>
-    </message>
-    <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Sie haben nicht mehr auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
-    </message>
-    <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Sie haben nicht mehr auf den Schlüsselspeicher des Systems gewartet.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -26590,6 +26594,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Standardfarbe dieses Geräts</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Wird beim Start von Live Sync festgelegt</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Ihre Farbe in Co-Op</translation>
     </message>
@@ -26688,6 +26696,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Was das Projekt zu seinem öffentlichen Verbindungsserver sagt: was er tut, was er speichert (nichts) und wer für Server verantwortlich ist, die andere betreiben.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>So richten Sie einen eigenen Sync-Server ein</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27316,16 +27328,20 @@ Zustand: %3</translation>
         <translation>Der Host hat dieses Gerät nicht hereingelassen.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Die Kopie wurde nicht gestartet. Versuchen Sie erneut beizutreten.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Der Host kann nicht mehr erreicht werden. Versuchen Sie es später erneut beizutreten.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Das Projekt wird kopiert...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Das andere Gerät wird jetzt nicht gefunden. Öffnen Sie darauf „Gerät koppeln...“ und versuchen Sie es erneut.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Das Kopieren wurde nicht rechtzeitig beendet.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

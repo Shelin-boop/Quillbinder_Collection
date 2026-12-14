@@ -37,6 +37,7 @@
 #include <QObject>
 #include <QPoint>
 #include <QRect>
+#include <QSet>
 
 class QMainWindow;
 class QTimer;
@@ -63,6 +64,9 @@ public:
     // the standard places, without free space
     void reset();
     barplaces::Places places() const { return m_places; }
+    // 0.106.2 (item 268): the rows as they show now: a top or bottom row too long for the window goes on in a row of its own
+    // (barplaces::wrapped); a drag works on what shows, and a toolbar dragged keeps the rows as they show
+    barplaces::Places shownPlaces() const { return m_shown; }
     barplaces::Places standardPlaces() const { return m_standard; }
     void setPlaces(const barplaces::Places &p);
     // 0.105.0 (item 249): the edge a toolbar stands at (barplaces::Edge; -1: unknown), and a toolbar put at an edge: at the end of
@@ -85,6 +89,9 @@ public:
     void cancelDrag();
 
 signals:
+    // rc8 (item 266): the writer moved a toolbar (dropped it, Place This Toolbar, Reset Toolbar Places, or switched one on or off in
+    // View > Toolbars); not when the places are loaded or a profile sets them
+    void movedByWriter();
     void placesChanged();
     // 0.106.1 (item 260): while a toolbar is dragged, the edge it would go to now (a barplaces::Edge); -1: none, or the drag ended
     void placeChanged(int edge);
@@ -149,6 +156,10 @@ private:
     QList<GripBar *> m_bars;
     QList<SideBar *> m_sides; // by barplaces::Edge (0.106.0)
     barplaces::Places m_standard, m_places;
+    barplaces::Places m_shown;       // 0.106.2 (item 268)
+    QSet<QString> m_wrapStarts;      // the toolbars that begin a row that goes on (no row of their own in m_places)
+    bool m_loaded = false;           // (load() has put the toolbars in: before it nothing is arranged by a refit)
+    barplaces::Places wrappedNow(QSet<QString> *starts = nullptr) const;
     QWidget *m_marker;
     QTimer *m_refitTimer;
     Drag m_drag;

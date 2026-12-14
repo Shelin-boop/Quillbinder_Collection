@@ -327,6 +327,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     loadControls(m_keep);
     if (const presets::Preset p = presets::byId(m_presetId); p.isValid())
         m_name->setText(p.name);
+    m_atLoad = shown(); // (0.106.2, item 271: what the page shows before the writer changes anything)
 }
 
 QString ReadAloudPage::language() const { return effectiveLanguage(shown()); }
@@ -704,12 +705,45 @@ void ReadAloudPage::onMeasured(const QString &id, double, const QString &error)
 
 void ReadAloudPage::apply()
 {
-    Settings s = shown();
-    const Settings &now = Config::instance().get();
-    s.barShown = now.barShown;
-    s.settingsOpened = now.settingsOpened;
-    Config::instance().set(s);
-    m_keep = s;
+    // 0.106.2 (item 271): only what the writer changed on the page is written, on top of what is set now (the toolbar's Voice menu may
+    // have changed something while the window was open). Before, OK wrote everything the page shows: with nothing changed the language
+    // "" (the program's) became "en", a preset's mark could go and the speed 0 (from the voice) became 1.0, and a running reading ended.
+    const Settings page = shown();
+    Settings s = Config::instance().get();
+    bool changed = false;
+    auto take = [&changed](auto &to, const auto &from, const auto &was) {
+        if (!(from == was)) {
+            to = from;
+            changed = true;
+        }
+    };
+    auto takeReal = [&changed](double &to, double from, double was) {
+        if (!qFuzzyCompare(1.0 + from, 1.0 + was)) {
+            to = from;
+            changed = true;
+        }
+    };
+    take(s.language, page.language, m_atLoad.language);
+    take(s.model, page.model, m_atLoad.model);
+    take(s.device, page.device, m_atLoad.device);
+    take(s.voice, page.voice, m_atLoad.voice);
+    take(s.style, page.style, m_atLoad.style);
+    take(s.speed, page.speed, m_atLoad.speed);
+    take(s.emotion, page.emotion, m_atLoad.emotion);
+    take(s.expression, page.expression, m_atLoad.expression);
+    takeReal(s.temperature, page.temperature, m_atLoad.temperature);
+    take(s.seed, page.seed, m_atLoad.seed);
+    takeReal(s.pitch, page.pitch, m_atLoad.pitch);
+    take(s.sentencePauseMs, page.sentencePauseMs, m_atLoad.sentencePauseMs);
+    take(s.paragraphPauseMs, page.paragraphPauseMs, m_atLoad.paragraphPauseMs);
+    takeReal(s.innerPauseFactor, page.innerPauseFactor, m_atLoad.innerPauseFactor);
+    takeReal(s.speedRate, page.speedRate, m_atLoad.speedRate);
+    take(s.presetId, page.presetId, m_atLoad.presetId);
+    take(s.engine, page.engine, m_atLoad.engine);
+    if (changed)
+        Config::instance().set(s);
+    m_keep = Config::instance().get();
+    m_atLoad = page;
 }
 
 } // namespace readaloud

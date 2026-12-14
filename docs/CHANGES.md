@@ -3,6 +3,49 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.106.2 rc8
+
+- **The quick search's list works with the keys.** Down and Up go from hit to hit and pass over the headings (Titles,
+  Synopses, Text); Enter opens the hit, and Up past the first hit gives the field back to what you typed.
+- **Toolbars never fold behind "»".** A toolbar row too long for the window goes on in a row of its own below it, and joins
+  the row before again when the window is wide enough.
+- **Place This Toolbar shows where the toolbar goes:** while a side of the binder, the editor or the inspector is pointed at
+  in the menu, the line runs around that pane, as during a drag.
+- **Co-Op:** every device in a shared project gets a color of its own, the same on every screen (the host gives each a free
+  one; a color chosen in the options is kept when no other device has one like it); the writer's name plate is see-through
+  and goes 2 s after the writer's last move; the color button in the options shows the device's own color once Live Sync has
+  started on it.
+- **Numbers and dates follow your system's format**, whatever the program's language.
+- **Read Aloud's Play reads at once** when a voice is installed; the settings open only while none is. OK in File > Options
+  changes only the Read Aloud settings you changed there, and ends a running reading only when one of them changed.
+- **A sync server you choose is checked at once** while sync over the internet is on; when it does not answer, the line says
+  to try again later or to set up a server of your own, with a link to the guide.
+- **Ask to Join waits for the whole copy**, however long it takes over the internet, instead of ending after a minute.
+- The connecting server's Legal Notice says that the server is a purely voluntary service that may be shut off.
+- Building from source works on Ubuntu 26.04 (and Kubuntu 26.04) too.
+- The snapshot camera icon no longer makes the program write a warning each time it is drawn.
+- **A toolbar put beside the binder or the inspector** makes that pane wider by the toolbar's width, so its list keeps its width
+  (before, the list became narrower, and a narrow binder showed a horizontal scroll bar until a restart).
+- **Composition Mode is now called Focus Mode** (View > Focus Mode, F11 as before); its settings and colors stay as they were.
+- **"Stop waiting" for the system's key store** now also says where to choose a Quillbinder PIN instead (File > Options >
+  Encryption), for a computer whose key store does not answer.
+- **Co-Op over the internet keeps every letter**: who starts typing just as the other writer's turn ends no longer loses the
+  first letters; the keys wait for the turn (before, they were dropped after 1.5 s). Keys typed while the other one writes are
+  still not taken.
+- **Read Aloud never skips a sentence in silence**: when a voice gives no sound for a sentence (it happened with very short
+  ones, such as "Sí."), the sentence is made again. When a Qwen3-TTS voice gives no sound at all after its reference clip
+  (Qwen3-TTS 1.7B did so for "Yes." with some voices, and for most sentences of Portuguese Female 1), the sentence is read with
+  the voice's sound alone.
+- **All voices equally loud**, measured with six sentences per voice in every language: the Portuguese small voices, two
+  French ones, one English one and many Qwen3-TTS voices were changed by 1 to 3 dB. Qwen3-TTS 0.6B and 1.7B have their own
+  loudness for a voice where the two models speak it differently loud (Spanish Male 2 differed by 5 dB).
+- **Page Up at the top of Combined Text** goes to the start of the first document, and Page Down at its end to the end of the
+  last one, as in one document (before, the cursor stayed in its line).
+- **A window made narrow enough for the upright layout** keeps the panes' sizes you left there, also when the toolbars need one
+  row more at the narrower width (before, the editor became lower by that row).
+- **Switching Live Sync off while a shared project is open** saves, closes and opens the project again at once. Before, the
+  window stayed with the stopped Live Sync, and what was typed then was not saved in the project.
+
 ## 0.106.1 rc7
 
 - **No colored line around the binder, the editor or the inspector while you work.** The program still knows which part has

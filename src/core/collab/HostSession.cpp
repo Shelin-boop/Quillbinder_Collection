@@ -738,7 +738,31 @@ int HostSession::relayLive(const QString &deviceId, net::Link *from, const QJson
     const QString name = nameOf(from);
     if (!name.isEmpty())
         live.name = name;
+    // 0.106.2 (item 264): the color is the host's: each device of the session a free one, the same on every screen
+    live.color = coopColorOf(deviceId, QColor(live.color)).name();
     return relay(make(QLatin1String(T::LIVE), m_uuid, coop::write(live)), from, QStringLiteral("live"));
+}
+
+QColor HostSession::coopColorOf(const QString &deviceId, const QColor &asked)
+{
+    QSet<QString> here;
+    for (const Peer *p : m_peers)
+        if (p->joined)
+            here.insert(p->owner.device);
+    here.insert(deviceId);
+    // (a device that left the session gives its color back)
+    for (auto it = m_coopColors.begin(); it != m_coopColors.end();)
+        it = here.contains(it.key()) ? std::next(it) : m_coopColors.erase(it);
+    auto it = m_coopColors.find(deviceId);
+    if (it != m_coopColors.end() && it->asked == asked)
+        return it->given;
+    QList<QColor> taken;
+    for (auto o = m_coopColors.cbegin(); o != m_coopColors.cend(); ++o)
+        if (o.key() != deviceId)
+            taken << o->given;
+    const QColor given = coop::freeColor(deviceId, asked, taken);
+    m_coopColors.insert(deviceId, CoOpColor{asked, given});
+    return given;
 }
 
 QString HostSession::nameOf(const net::Link *link) const

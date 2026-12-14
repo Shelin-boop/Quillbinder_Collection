@@ -361,7 +361,19 @@ void TextColumnView::page(TextEditor *e, bool down)
     const int step = viewport()->height() - 40;
     const QRect r = e->cursorRect();
     const QPoint inViewport = e->viewport()->mapTo(viewport(), r.center());
+    const int before = sb->value();
     sb->setValue(sb->value() + (down ? step : -step));
+    // 0.106.2: the view at its top (Page Up) or at its end (Page Down) cannot go on: the cursor goes to the start of the whole text
+    // (the end), as in one document. Before, it stayed in the line it was in, and where several Page Ups ended depended on how far
+    // the view had got with its layout (the suite v019 saw both)
+    if (sb->value() == before && !m_sections.isEmpty()) {
+        TextEditor *t = down ? m_sections.last().editor : m_sections.first().editor;
+        t->setFocus();
+        QTextCursor c = t->textCursor();
+        c.movePosition(down ? QTextCursor::End : QTextCursor::Start);
+        t->setTextCursor(c);
+        return;
+    }
     // place the cursor at the same viewport height. The container is a child of the
     // viewport: map from the viewport into it (mapTo works only towards a parent, and
     // crashed here before 0.19 on every Page Down / Page Up).

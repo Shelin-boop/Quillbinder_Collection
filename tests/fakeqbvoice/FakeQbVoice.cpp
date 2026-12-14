@@ -120,7 +120,19 @@ int synthesize(qbvoice_model *m, const qbvoice_synth_params *p, qbvoice_pcm *out
             ++words;
         in = !blank;
     }
-    std::vector<float> pcm(size_t(words * 2400), 0.25f);
+    // (rc8, item 221) QBVOICE_FAKE_SILENT=<n>: the next n texts come back as silence of their length, as a model that gave no
+    // speech for a one-word sentence (Qwen3-TTS 0.6B "Sí.", Pocket TTS "Ja.")
+    static int silentLeft = 0;
+    static std::string silentSet;
+    const char *n = std::getenv("QBVOICE_FAKE_SILENT");
+    if (std::string(n ? n : "") != silentSet) { // (a new value counts anew)
+        silentSet = n ? n : "";
+        silentLeft = n ? std::atoi(n) : 0;
+    }
+    const bool silent = silentLeft > 0;
+    if (silent)
+        --silentLeft;
+    std::vector<float> pcm(size_t(words * 2400), silent ? 0.0f : 0.25f);
     if (p->chunk)
         return p->chunk(pcm.data(), int64_t(pcm.size()), p->user) ? QBVOICE_OK : QBVOICE_CANCELLED;
     out->samples = static_cast<float *>(std::malloc(std::max<size_t>(1, pcm.size()) * sizeof(float)));

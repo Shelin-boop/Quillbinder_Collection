@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 // Where the toolbars stand (0.91.1, the writer's request of 2026-11-13: they can be rearranged freely
 // within the toolbar and format bar rows, also in sequence). The arithmetic only; no widgets here, so the rules can
 // be checked one by one (tests/v0911_tests.cpp). BarDock (ui/BarDock.*) applies them to the window.
@@ -115,6 +116,13 @@ struct Target
 // by its width, and free space that was in front of it stays there (the next toolbar that shows takes it over: bars in
 // `hidden` do not show). At its new place it stands straight after the toolbar before it. Rows are counted as in `p`.
 Places moved(const Places &p, const QString &name, const Target &to, const QSet<QString> &hidden = {});
+
+// 0.106.2 (item 268): the rows of the top and bottom edges as they show in a window whose rows are `rowWidth` wide: a row whose
+// visible toolbars need more than that goes on in a row of its own right after it (as many as it takes), so that no toolbar is folded
+// behind Qt's "»" button (at 1280 px the second row did that). `widthOf` gives what a toolbar needs (0: it does not show; it stays
+// with the toolbar before it). The first toolbar of a row that goes on has no free space in front of it; the names of those toolbars
+// are put into `starts`. Columns are not changed. The places kept are not changed either: only what shows.
+Places wrapped(const Places &p, const std::function<int(const QString &)> &widthOf, int rowWidth, QSet<QString> *starts = nullptr);
 
 // ---- one row as it shows: the toolbars that are visible, in order
 struct Shown

@@ -107,6 +107,12 @@ public:
     void handOver(const QString &uuid, const QString &resource) override { m_svc->answerEditRequest(uuid, resource, true); }
     void decline(const QString &uuid, const QString &resource) override { m_svc->answerEditRequest(uuid, resource, false); }
 
+    // 0.106.2 (item 270): one look of the follow of a join. The copy has no time limit: the message comes when it is whole, however
+    // long it takes (before: "The copy did not finish in time." after 60 s, while the copy went on); only a copy that never starts
+    // (no session after 60 s), that the host ends, or whose host cannot be reached for 5 minutes on end gives up.
+    enum class JoinStep { Wait, Done, Failed, NeverStarted, HostGone };
+    static JoinStep joinStep(bool haveSession, bool sessionFailed, bool copyWhole, qint64 waitedMs, qint64 offlineMs = 0);
+
 private:
     bool startService(); // false: m_unavailable says why
     bool m_waiting = false, m_waking = false;

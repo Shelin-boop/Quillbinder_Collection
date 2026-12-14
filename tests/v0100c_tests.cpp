@@ -755,6 +755,20 @@ static void engineTests(const QString &W, const QString &fakeLib)
         r = readText(session, QStringLiteral("A point of the grid."), s);
         clip = g_lastVoice(clipText, sizeof clipText, said, sizeof said);
         check(r.ok && clip == 960 && pointAvailability(model, QStringLiteral("en"), QStringLiteral("female1"), {2, 4}).ok, QStringLiteral("emotion 2 / expression 4 reads with that clip (960 samples)"), QString::number(clip));
+        {
+            // rc8 (item 221): a voice that gives nothing at all after its clip with the clip's text (Qwen3-TTS 1.7B and "Yes.") reads the
+            // sentence with the clip alone, the voice's sound without the text
+            Settings t = base;
+            t.style = QStringLiteral("neutral");
+            const Run plain = readText(session, QStringLiteral("Yes."), t);
+            qputenv("QBAI_FAKE_EMPTY_WITH_CLIP_TEXT", "1");
+            const Run saved = readText(session, QStringLiteral("Yes."), t);
+            clip = g_lastVoice(clipText, sizeof clipText, said, sizeof said);
+            qunsetenv("QBAI_FAKE_EMPTY_WITH_CLIP_TEXT");
+            check(plain.ok && saved.ok && plain.frames >= 4800 && saved.frames == plain.frames && clip == 480 && clipText[0] == 0,
+                  QStringLiteral("221: a voice that gives nothing after its clip with the text reads \"Yes.\" with the clip alone (its sound, without the text)"),
+                  QStringLiteral("%1 frames, %2 without the clip's text; clip %3, text \"%4\"").arg(plain.frames).arg(saved.frames).arg(clip).arg(QString::fromUtf8(clipText)));
+        }
         // a pack with a stranger inside is refused whole
         const QString bad = W + QStringLiteral("/styles-bad.zip");
         {

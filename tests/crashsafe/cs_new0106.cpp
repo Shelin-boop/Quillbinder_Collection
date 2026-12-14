@@ -495,7 +495,7 @@ void caseU35()
     e->setFocus();
     QTest::keyClick(e, Qt::Key_Escape);
     check(waitFor([&] { return !w->isFullScreen(); }, 3000) && !w->menuBar()->isHidden(), QStringLiteral("Escape in the text leaves full screen"));
-    step(QStringLiteral("F11 is still composition mode"));
+    step(QStringLiteral("F11 is still focus mode"));
     e->setFocus();
     QTest::keyClick(e, Qt::Key_F11);
     QPointer<CompositionWindow> comp;
@@ -505,7 +505,7 @@ void caseU35()
                 comp = cw;
         return !comp.isNull();
     }, 3000);
-    check(!comp.isNull(), QStringLiteral("F11 opens composition mode"));
+    check(!comp.isNull(), QStringLiteral("F11 opens focus mode"));
     if (comp) {
         comp->activateWindow();
         (void)QTest::qWaitForWindowActive(comp, 2000);

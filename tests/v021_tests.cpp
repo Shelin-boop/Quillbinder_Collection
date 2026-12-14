@@ -333,9 +333,9 @@ static void optionsChecks()
     check(od.pageNames(OptionsDialog::SEditing) == QStringList({QStringLiteral("Options"), QStringLiteral("Formatting"), QStringLiteral("Revisions")}),
           QStringLiteral("Editing: the tabs Options, Formatting, Revisions"), od.pageNames(OptionsDialog::SEditing).join(QLatin1String(", ")));
     const QStringList beh = od.pageNames(OptionsDialog::SBehaviors);
-    check(beh.contains(QStringLiteral("Composition Mode")) && beh.contains(QStringLiteral("Return Key")) && beh.contains(QStringLiteral("Playback"))
+    check(beh.contains(QStringLiteral("Focus Mode")) && beh.contains(QStringLiteral("Return Key")) && beh.contains(QStringLiteral("Playback"))
               && beh.contains(QStringLiteral("Snapshots")),
-          QStringLiteral("Behaviors: Composition Mode ... Return Key, Snapshots"), beh.join(QLatin1String(", ")));
+          QStringLiteral("Behaviors: Focus Mode ... Return Key, Snapshots"), beh.join(QLatin1String(", ")));
     check(od.pageNames(OptionsDialog::SAppearance).size() == 12, QStringLiteral("Appearance: twelve parts of the window (0.90.2: no Page View; 0.95.0: Standard Colors)"),
           od.pageNames(OptionsDialog::SAppearance).join(QLatin1String(", ")));
     check(od.pageNames(OptionsDialog::SCorrections) == QStringList({QStringLiteral("Corrections"), QStringLiteral("Spelling")}),
@@ -985,7 +985,7 @@ static void behaviorOptionChecks()
     as.subdocsAsFolders = true;
     as.notifyChanged();
 
-    // Composition mode: Escape
+    // Focus mode: Escape
     as.compositionEscCloses = false;
     as.notifyChanged();
     binder->select({s1}, true);
@@ -1003,9 +1003,9 @@ static void behaviorOptionChecks()
         const bool stays = comp && comp->isVisible();
         QTest::keyClick(comp, Qt::Key_F11);
         settle(300);
-        check(stays && (!comp || !comp->isVisible()), QStringLiteral("Behaviors > Composition Mode: Escape leaves it open when chosen; F11 closes it"));
+        check(stays && (!comp || !comp->isVisible()), QStringLiteral("Behaviors > Focus Mode: Escape leaves it open when chosen; F11 closes it"));
     } else {
-        check(false, QStringLiteral("(composition mode opened)"));
+        check(false, QStringLiteral("(focus mode opened)"));
     }
     as.compositionEscCloses = true;
     as.notifyChanged();

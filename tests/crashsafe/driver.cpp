@@ -6,7 +6,9 @@
 // dialog, picks an entry of a list, reads the texts a window shows (labels, buttons, the bars, the window titles), the
 // binder's rows with the tips a writer sees on them, and the editor's text, types keys into the editor (key events, as the
 // harness types into its own windows), and saves a picture of a window. It uses Qt only: the program's own classes cannot
-// be reached from a library, so it sees what a writer sees. Not in a `--live-sync-service` process.
+// be reached from a library, so it sees what a writer sees. Not in a `--live-sync-service` process, unless QB_CS_DRIVER_SERVICE_NAME
+// names its socket (rc8, S-F15: the PIN window such a service shows). (rc8) It also runs in a released AppImage's program (S-F15): its
+// Qt is the same 6.12.1 build as the test machine's.
 //
 // One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
 // after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
@@ -32,7 +34,10 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPointer>
+#include <QScrollBar>
+#include <QAbstractScrollArea>
 #include <QTest>
 #include <QTextEdit>
 #include <QTimer>
@@ -211,8 +216,48 @@ QJsonObject widgetInfo(QWidget *w)
         o["text"] = c->currentText();
     if (!w->toolTip().isEmpty())
         o["tip"] = w->toolTip();
+    // rc8 (item 277): where it stands in its window, and the window, for a pointer from outside (KWin's virtual session)
+    const QPoint at = w->mapTo(w->window(), QPoint());
+    o["x"] = at.x();
+    o["y"] = at.y();
+    o["w"] = w->width();
+    o["h"] = w->height();
+    o["visible"] = w->isVisible();
+    o["win"] = w->window()->objectName().isEmpty() ? cls(w->window()) : w->window()->objectName();
     return o;
 }
+
+// rc8 (item 277): the last mouse event a window of the program had, in that window's coordinates (a pointer moved from outside
+// through the compositor: where it arrived)
+struct LastMouse {
+    QPointF at;
+    QString win, type;
+    int count = 0;
+};
+LastMouse &lastMouse()
+{
+    static LastMouse m;
+    return m;
+}
+class MouseWatch : public QObject
+{
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        const QEvent::Type t = e->type();
+        if ((t == QEvent::MouseMove || t == QEvent::MouseButtonPress || t == QEvent::MouseButtonRelease) && o->isWidgetType()) {
+            auto *w = static_cast<QWidget *>(o);
+            auto *me = static_cast<QMouseEvent *>(e);
+            LastMouse &m = lastMouse();
+            m.at = me->scenePosition();
+            m.win = w->window()->objectName().isEmpty() ? cls(w->window()) : w->window()->objectName();
+            m.type = t == QEvent::MouseMove ? QStringLiteral("move") : t == QEvent::MouseButtonPress ? QStringLiteral("press") : QStringLiteral("release");
+            ++m.count;
+        }
+        return false;
+    }
+};
 
 class Driver : public QObject
 {
@@ -220,7 +265,12 @@ public:
     explicit Driver(QObject *parent) : QObject(parent)
     {
         m_server = new QLocalServer(this);
-        const QString name = QStringLiteral("qbdrv-%1").arg(QCoreApplication::applicationPid());
+        // (rc8, S-F15: a program started through an AppImage's runtime has another process id than the one the case started; the
+        // case then names the socket itself)
+        // (a Live Sync service process, where the case asks for it: the window the service shows itself, its PIN window)
+        const bool service = QCoreApplication::arguments().contains(QStringLiteral("--live-sync-service"));
+        const QString fixed = qEnvironmentVariable(service ? "QB_CS_DRIVER_SERVICE_NAME" : "QB_CS_DRIVER_NAME");
+        const QString name = fixed.isEmpty() ? QStringLiteral("qbdrv-%1").arg(QCoreApplication::applicationPid()) : fixed;
         QLocalServer::removeServer(name);
         m_server->listen(name);
         connect(m_server, &QLocalServer::newConnection, this, [this] {
@@ -242,6 +292,7 @@ public:
         });
         m_typer.setInterval(100);
         connect(&m_typer, &QTimer::timeout, this, [this] { typeOne(); });
+        qApp->installEventFilter(new MouseWatch(this));
     }
 
 private:
@@ -253,15 +304,88 @@ private:
         if (op == QLatin1String("ping")) {
             QMainWindow *mw = mainWindow();
             QWidget *modal = QApplication::activeModalWidget();
-            return {{"ok", true}, {"main", mw != nullptr}, {"title", mw ? mw->windowTitle() : QString()},
+            return {{"ok", true}, {"main", mw != nullptr}, {"title", mw ? mw->windowTitle() : QString()}, {"platform", QGuiApplication::platformName()},
                     {"modal", modal ? modal->objectName() + QLatin1Char('|') + modal->windowTitle() : QString()}};
         }
         if (op == QLatin1String("windows")) {
             QJsonArray l;
             for (QWidget *t : tops())
                 l << QJsonObject{{"name", t->objectName()}, {"class", cls(t)}, {"title", t->windowTitle()}, {"modal", t->isModal()},
-                                 {"active", t->isActiveWindow()}};
-            return {{"ok", true}, {"windows", l}};
+                                 {"active", t->isActiveWindow()}, {"full", t->isFullScreen()}, {"max", t->isMaximized()}, {"w", t->width()},
+                                 {"h", t->height()}};
+            QWidget *popup = QApplication::activePopupWidget();
+            return {{"ok", true}, {"windows", l}, {"popup", popup ? cls(popup) + QLatin1Char('|') + popup->objectName() : QString()}};
+        }
+        if (op == QLatin1String("popups")) {
+            // rc8 (item 277): the open menus (the newest last): where each stands by Qt's count, and its entries
+            QJsonArray l;
+            for (QWidget *t : tops())
+                if (auto *m = qobject_cast<QMenu *>(t)) {
+                    QJsonArray entries;
+                    for (QAction *a : m->actions()) {
+                        if (a->isSeparator())
+                            continue;
+                        const QRect r = m->actionGeometry(a);
+                        entries << QJsonObject{{"text", plain(a->text())}, {"x", r.x()}, {"y", r.y()}, {"w", r.width()}, {"h", r.height()},
+                                               {"enabled", a->isEnabled()}, {"sub", a->menu() != nullptr}};
+                    }
+                    l << QJsonObject{{"name", m->objectName()}, {"title", plain(m->title())}, {"x", m->x()}, {"y", m->y()}, {"w", m->width()}, {"h", m->height()},
+                                     {"active", m == QApplication::activePopupWidget()}, {"entries", entries}};
+                }
+            return {{"ok", !l.isEmpty()}, {"popups", l}};
+        }
+        if (op == QLatin1String("menuEntry")) {
+            // rc8 (items 265, 266): an entry of a menu that has no command name of its own (View > Profiles > a profile), by its text
+            const QString text = q.value("text").toString();
+            for (QWidget *t : QApplication::allWidgets())
+                if (auto *m = qobject_cast<QMenu *>(t); m && nameMatches(m->objectName(), name)) {
+                    emit m->aboutToShow(); // (filled when it opens)
+                    for (QAction *a : m->actions())
+                        if (!a->isSeparator() && plain(a->text()) == text) {
+                            QPointer<QAction> p(a);
+                            *later = [p] {
+                                if (p)
+                                    p->trigger();
+                            };
+                            return {{"ok", a->isEnabled()}, {"checked", a->isChecked()}};
+                        }
+                    return {{"ok", false}, {"error", "no such entry"}};
+                }
+            return {{"ok", false}, {"error", "no such menu"}};
+        }
+        if (op == QLatin1String("scrollbars")) {
+            // rc8 (item 266): the scroll bars of a list or view (by its class, e.g. qb::BinderTree, or its name): shown, and their range
+            for (QWidget *t : QApplication::allWidgets())
+                if (auto *sa = qobject_cast<QAbstractScrollArea *>(t); sa && sa->isVisible() && (cls(sa) == name || sa->objectName() == name)) {
+                    QScrollBar *h = sa->horizontalScrollBar(), *v = sa->verticalScrollBar();
+                    return {{"ok", true}, {"h", h->isVisible()}, {"hmax", h->maximum()}, {"v", v->isVisible()}, {"vmax", v->maximum()},
+                            {"w", sa->viewport()->width()}, {"ww", sa->width()}};
+                }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("lastMouse")) {
+            const LastMouse &m = lastMouse();
+            return {{"ok", m.count > 0}, {"x", m.at.x()}, {"y", m.at.y()}, {"win", m.win}, {"type", m.type}, {"count", m.count}};
+        }
+        if (op == QLatin1String("window")) {
+            // rc8 (item 277): the main window maximized, normal or in full screen, as the window manager's buttons do
+            QMainWindow *mw = mainWindow();
+            if (!mw)
+                return {{"ok", false}};
+            const QString state = q.value("state").toString();
+            QPointer<QMainWindow> p(mw);
+            if (!state.isEmpty())
+                *later = [p, state] {
+                    if (!p)
+                        return;
+                    if (state == QLatin1String("maximized"))
+                        p->showMaximized();
+                    else if (state == QLatin1String("normal"))
+                        p->showNormal();
+                    p->activateWindow();
+                };
+            return {{"ok", true}, {"full", mw->isFullScreen()}, {"max", mw->isMaximized()}, {"w", mw->width()}, {"h", mw->height()},
+                    {"active", mw->isActiveWindow()}};
         }
         if (op == QLatin1String("texts")) {
             QJsonArray l;
@@ -534,6 +658,10 @@ private:
             if (!o)
                 return {{"ok", false}};
             const QVariant v = o->property(q.value("prop").toString().toLatin1().constData());
+            if (v.typeId() == QMetaType::QRect) { // rc8: "x,y,w,h"
+                const QRect r = v.toRect();
+                return {{"ok", true}, {"value", QStringLiteral("%1,%2,%3,%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())}};
+            }
             return {{"ok", v.isValid()}, {"value", v.toString()}};
         }
         if (op == QLatin1String("grab")) {
@@ -581,8 +709,13 @@ private:
 
 void startDriver()
 {
-    if (qEnvironmentVariableIsEmpty("QB_CS_DRIVER") || QCoreApplication::arguments().contains(QStringLiteral("--live-sync-service")))
+    if (qEnvironmentVariableIsEmpty("QB_CS_DRIVER")
+        || (QCoreApplication::arguments().contains(QStringLiteral("--live-sync-service")) && qEnvironmentVariableIsEmpty("QB_CS_DRIVER_SERVICE_NAME")))
         return;
+    // (rc8) nor in the AppImage's own installation of its parts before the first start (--install-builtin-folder and the like)
+    for (const QString &a : QCoreApplication::arguments())
+        if (a.startsWith(QLatin1String("--install")))
+            return;
     QTimer::singleShot(0, qApp, [] { new Driver(qApp); });
 }
 

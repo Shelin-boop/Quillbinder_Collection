@@ -15,7 +15,8 @@
 //    silence (instead of 50 ms of sine) so that a test finds a gap inside a sentence; QBAI_FAKE_TAIL_MS=<n> puts n ms of
 //    silence at the end of every sentence (a model's trailing silence); the last call's parameters are read with
 //    qbai_fake_last_synth / qbai_fake_last_voice
-//    QBAI_FAKE_FIRST_SLOW_MS=<n> (0.103.1): the first sentence after a load takes n ms longer, as a real model's first one does
+//    QBAI_FAKE_FIRST_SLOW_MS=<n> (0.103.1): the first sentence after a load takes n ms longer, as a real model's first one does;
+//    QBAI_FAKE_EMPTY_WITH_CLIP_TEXT (rc8): a voice with a reference clip and its text gives no samples at all
 //  - stretch, stretch_pitch: the samples resampled to 1/speed of their count (the pitch only counted: qbai_fake_last_pitch)
 //  - output_*: a sound output that plays nothing and counts (qbai_fake_out_stats, qbai_fake_out_set_scale); QBAI_FAKE_NO_SOUND: none
 //  - qbai_fake_stats(&loaded, &loads, &lastDevice, &lastThreads): what the tests look at (not part of the interface)
@@ -398,6 +399,10 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(hang)));
     if (std::getenv("QBAI_FAKE_SYNTH_FAIL"))
         return fail(QBAI_NO_MEMORY, "the fake model cannot speak now");
+    // QBAI_FAKE_EMPTY_WITH_CLIP_TEXT (rc8): a voice with a reference clip and its text gives nothing at all, as Qwen3-TTS 1.7B did for
+    // "Yes." after some clips; the clip without its text reads
+    if (std::getenv("QBAI_FAKE_EMPTY_WITH_CLIP_TEXT") && v && v->clip_text && *v->clip_text)
+        whole.clear();
     const int64_t total = int64_t(whole.size());
     const char *slow = std::getenv("QBAI_FAKE_SLOW_MS");
     const int waitMs = slow ? std::atoi(slow) : 0;

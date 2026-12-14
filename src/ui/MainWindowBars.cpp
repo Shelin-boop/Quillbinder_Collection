@@ -12,6 +12,9 @@
 #include "ui/MenuClear.h"
 #include "ui/LinkOpen.h"
 #include "ui/ProjectLook.h"
+#include "ui/QuickSearchKeys.h"
+#include "ui/FocusLine.h"
+#include "ui/SideBar.h"
 #include <QSettings>
 #include <QMimeData>
 #include "ui/QuickRef.h"
@@ -957,6 +960,7 @@ void MainWindow::createToolBars()
     m_completer->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
     m_completer->setMaxVisibleItems(22);
     m_quickSearch->setCompleter(m_completer);
+    quicksearch::skipHeadings(m_completer); // 0.106.2 (item 259): Down and Up go from hit to hit, past the headings
     auto *qsTimer = new QTimer(this);
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
@@ -1482,6 +1486,7 @@ void MainWindow::addBarPlaceMenu(QMenu *menu, GripBar *gb)
                 place->addSeparator();
             QAction *ac = place->addAction(e.text);
             ac->setObjectName(QLatin1String(e.name));
+            ac->setData(e.edge); // (0.106.2, item 261: the line while it is pointed at)
             ac->setCheckable(true);
             ac->setChecked(e.edge == now);
             // a pane that is switched off has no sides to stand at
@@ -1493,6 +1498,19 @@ void MainWindow::addBarPlaceMenu(QMenu *menu, GripBar *gb)
                     m_barDock->putAt(n, edge);
             });
         }
+        // 0.106.2 (item 261): while a pane's side is pointed at in the menu, the line shows around that pane, as while a toolbar
+        // is dragged there (260); the window's edges and the menu's end take it away
+        connect(place, &QMenu::hovered, this, [this](QAction *ac) {
+            if (!m_focusLine)
+                return;
+            const int edge = ac && ac->data().isValid() ? ac->data().toInt() : -1;
+            m_focusLine->showPlace(edge >= 0 && barplaces::isPaneEdge(edge) && ac->isEnabled() ? m_paneFrames[barplaces::paneOf(edge)]
+                                                                                                : nullptr);
+        });
+        connect(place, &QMenu::aboutToHide, this, [this] {
+            if (m_focusLine)
+                m_focusLine->showPlace(nullptr);
+        });
     }
 }
 

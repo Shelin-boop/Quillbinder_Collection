@@ -230,6 +230,8 @@ for line in "${TODO[@]}"; do
     [ "$QB_CS_PROFILE" = smoke ] && est=$(( quick / 2 + 30 ))
     limit=$(( est * 3 ))
     [ $limit -lt 300 ] && limit=300
+    # rc8: a call for one case that waits for another computer (S-F12) sets its own limit
+    [ -n "${QB_CS_LIMIT_SEC:-}" ] && limit=$QB_CS_LIMIT_SEC
     elapsed=$(( $(date +%s) - CALL_START ))
     # start a case only when its estimate (and the verify step) fits the budget; the first one always
     if [ $started -gt 0 ] && [ $(( elapsed + est * 3 / 2 + 120 )) -gt $BUDGET ]; then

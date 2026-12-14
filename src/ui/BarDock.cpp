@@ -44,7 +44,7 @@ protected:
 } // namespace
 
 BarDock::BarDock(QMainWindow *window, const QList<GripBar *> &bars, const QList<QStringList> &standardTopRows)
-    : QObject(window), m_window(window), m_bars(bars), m_standard(fromRows(standardTopRows)), m_places(m_standard)
+    : QObject(window), m_window(window), m_bars(bars), m_standard(fromRows(standardTopRows)), m_places(m_standard), m_shown(m_standard)
 {
     setObjectName(QStringLiteral("barDock"));
     m_marker = new Marker(window);
@@ -60,6 +60,7 @@ BarDock::BarDock(QMainWindow *window, const QList<GripBar *> &bars, const QList<
         connect(bar, &GripBar::gripMoved, this, [this, bar](const QPoint &pos) { movedTo(bar, pos); });
         connect(bar, &GripBar::gripReleased, this, [this, bar](const QPoint &pos) { released(bar, pos); });
         connect(bar, &GripBar::contentsChanged, this, [this] { scheduleRefit(); });
+        connect(bar->toggleViewAction(), &QAction::triggered, this, [this] { emit movedByWriter(); }); // (rc8, item 266)
         bar->installEventFilter(this);
     }
     window->installEventFilter(this);
@@ -193,10 +194,13 @@ void BarDock::arrange()
 {
     m_arranging = true;
     m_window->setUpdatesEnabled(false);
+    // 0.106.2 (item 268): the top and bottom rows as they fit the window now
+    m_wrapStarts.clear();
+    m_shown = wrappedNow(&m_wrapStarts);
     QList<SideBar::Column> columns[kEdges];
     bool firstOf[kEdges] = {true, true, true, true, true, true, true, true, true, true};
     for (int edge = 0; edge < kEdges; ++edge) {
-        const QList<Row> &rows = rowsAt(m_places, edge);
+        const QList<Row> &rows = rowsAt(m_shown, edge);
         if (SideBar *side = sideBar(edge)) {
             // 0.106.0 (item 254): a side bar of the program's own; each toolbar at its top
             for (const Row &row : rows) {
@@ -265,6 +269,15 @@ Places BarDock::placesOfWindow() const
     }
     for (int r = bottomUp.size() - 1; r >= 0; --r)
         p.bottom << bottomUp[r];
+    // (0.106.2, item 268: a row that only goes on below because the window is narrow is no row of its own: it joins the row above it.
+    // Told from the rows top down, as they show: at the bottom edge the window's layout lists them from the lowest one up, so the
+    // break it keeps stands on the row above a continuation, not on the continuation's first toolbar)
+    for (QList<Row> *rows : {&p.top, &p.bottom})
+        for (int r = rows->size() - 1; r > 0; --r)
+            if (!(*rows)[r].isEmpty() && m_wrapStarts.contains((*rows)[r].first().name)) {
+                (*rows)[r - 1] << (*rows)[r];
+                rows->removeAt(r);
+            }
     // 0.106.0 (item 254): the upright places that have a side bar of their own (the window's left and right edges, the panes'
     // sides): their columns as the side bars hold them, each toolbar with its top
     for (int e = 0; e < kEdges && e < int(m_sides.size()); ++e) {
@@ -288,6 +301,7 @@ QString BarDock::computerKey() { return QStringLiteral("window/barPlacesOf/") + 
 
 void BarDock::load()
 {
+    m_loaded = true;
     QSettings s;
     // 0.105.0 (item 249): this computer's own places first; else the last ones written (a profile from another computer)
     const QString own = computerKey();
@@ -321,7 +335,11 @@ void BarDock::load()
     emit placesChanged();
 }
 
-void BarDock::reset() { setPlaces(m_standard); }
+void BarDock::reset()
+{
+    setPlaces(m_standard);
+    emit movedByWriter();
+}
 
 void BarDock::setPlaces(const Places &p)
 {
@@ -360,6 +378,7 @@ void BarDock::putAt(const QString &name, int edge)
     refit();
     save();
     emit placesChanged();
+    emit movedByWriter();
 }
 
 void BarDock::save()
@@ -377,12 +396,28 @@ void BarDock::save()
 
 // Free space shows as the gap after the toolbar on the left: each visible toolbar gets the lead of the next visible
 // one of its row, as far as the row has room for it.
+barplaces::Places BarDock::wrappedNow(QSet<QString> *starts) const
+{
+    // (a toolbar row has a few pixels of the window's frame and of Qt's spacing around each toolbar: kept free)
+    const int width = m_window->width() - 8;
+    return wrapped(
+        m_places,
+        [this](const QString &name) {
+            const GripBar *bar = barNamed(name);
+            return bar && !bar->isHidden() ? bar->naturalWidth() + 4 : 0;
+        },
+        width, starts);
+}
+
 void BarDock::refit()
 {
     if (m_drag.started)
         return; // (a drag shows its own free space and settles it at its end)
+    // 0.106.2 (item 268): a row that no longer fits the window (or fits again) shows in other rows
+    if (m_loaded && !m_arranging && wrappedNow() != m_shown)
+        arrange();
     const int width = m_window->width(), least = smallestLead();
-    for (const QList<Row> *rows : {&m_places.top, &m_places.bottom}) // (a column has no free space: arrange() set it)
+    for (const QList<Row> *rows : {&m_shown.top, &m_shown.bottom}) // (a column has no free space: arrange() set it)
         for (const Row &row : *rows) {
             QList<GripBar *> bars;
             QList<Shown> shown;
@@ -412,7 +447,7 @@ QList<BarDock::Band> BarDock::bandsNow() const
 {
     QList<Band> bands;
     for (int edge = 0; edge < kEdges; ++edge) {
-        const QList<Row> &rows = rowsAt(m_places, edge);
+        const QList<Row> &rows = rowsAt(m_shown, edge);
         const bool upright = isUpright(edge);
         if (SideBar *side = sideBar(edge)) {
             // 0.106.0 (item 254): the columns of a side bar that shows (a hidden pane's are not there to drop on)
@@ -632,7 +667,7 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
     const QSet<QString> hidden = hiddenBars();
     auto worth = [&](Target t) {
         t.valid = true;
-        t.valid = moved(m_places, name, t, hidden) != m_places; // (a place that changes nothing is none)
+        t.valid = moved(m_shown, name, t, hidden) != m_shown; // (a place that changes nothing is none)
         return t;
     };
     // a row (the toolbar's own first: the mouse may leave its height a little)
@@ -712,18 +747,18 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
             return side;
     } else if (between && p.x() >= c.left() && p.x() < c.left() + kZone) {
         t.edge = Left;
-        t.row = int(m_places.left.size());
+        t.row = int(m_shown.left.size());
         *marker = QRect(qMax(0, c.left() - 1), c.top(), 3, c.height());
         return worth(t);
     }
     if (between && m_sides.isEmpty() && p.x() > c.right() - kZone && p.x() <= c.right()) {
         t.edge = Right;
-        t.row = int(m_places.right.size());
+        t.row = int(m_shown.right.size());
         *marker = QRect(qMin(width - 3, c.right() - 1), c.top(), 3, c.height());
         return worth(t);
     }
     if (p.y() >= c.top() && p.y() < c.top() + kZone) {
-        t.row = int(m_places.top.size());
+        t.row = int(m_shown.top.size());
         *marker = QRect(0, qMax(0, c.top() - 1), width, 3);
     } else if (p.y() > c.bottom() - kZone && p.y() <= c.bottom()) {
         t.bottom = true;
@@ -731,7 +766,7 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
         *marker = QRect(0, c.bottom() - 1, width, 3);
     } else if (p.y() > lowest) {
         t.bottom = true;
-        t.row = int(m_places.bottom.size());
+        t.row = int(m_shown.bottom.size());
         *marker = QRect(0, lowest - 1, width, 3);
     } else {
         return {};
@@ -754,11 +789,11 @@ Target BarDock::sideStripAt(const QPoint &p, QRect *marker) const
         t.valid = true;
         t.newRow = true;
         t.edge = edge;
-        t.row = int(rowsAt(m_places, edge).size()); // (the innermost)
+        t.row = int(rowsAt(m_shown, edge).size()); // (the innermost)
         t.top = qBound(0, p.y() - m_drag.grab - areaTop, kMaxLead);
         const int y = qBound(areaTop, areaTop + t.top, areaBottom);
         *marker = QRect(x, y, 3, qMax(3, qMin(length, areaBottom - y)));
-        t.valid = moved(m_places, name, t, hidden) != m_places;
+        t.valid = moved(m_shown, name, t, hidden) != m_shown;
         return t;
     };
     auto shownWidth = [this](int edge) {
@@ -805,21 +840,28 @@ void BarDock::released(GripBar *bar, const QPoint &pos)
     const Drag d = m_drag;
     endDrag();
     if (d.mode == Mode::Shift) {
-        // the free space of the row as it shows now is what the places keep
+        // the free space of the row as it shows now is what the places keep (0.106.2, item 268: the rows as they show, too: a
+        // row that goes on in another one because the window is narrow is kept as two rows once a toolbar was dragged)
+        Places now = m_shown;
         for (int i = 1; i < d.shown.size() && i < d.leads.size(); ++i) {
-            const Where w = find(m_places, d.shown[i].name);
+            const Where w = find(now, d.shown[i].name);
             if (w.found && w.index > 0 && !isUpright(w.edge))
-                rowsAt(m_places, w.edge)[w.row][w.index].lead = d.leads[i];
+                rowsAt(now, w.edge)[w.row][w.index].lead = d.leads[i];
         }
+        const bool rows = now.top.size() != m_places.top.size() || now.bottom.size() != m_places.bottom.size();
+        m_places = now;
+        if (rows)
+            arrange();
         refit();
         save();
         emit placesChanged();
     } else if (d.mode == Mode::Place && d.target.valid) {
-        m_places = moved(m_places, bar->objectName(), d.target, hiddenBars());
+        m_places = moved(m_shown, bar->objectName(), d.target, hiddenBars());
         arrange();
         refit();
         save();
         emit placesChanged();
+        emit movedByWriter();
     } else {
         refit();
     }

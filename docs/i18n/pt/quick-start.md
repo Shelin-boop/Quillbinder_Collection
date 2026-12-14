@@ -35,7 +35,7 @@ O {{APP}} é um programa de escrita para textos longos. Se você já trabalhou c
 | Salvamento automático, projetos recentes, informações do autor | **Arquivo > Opções > Geral** |
 | Backups | **Arquivo > Opções > Backup** (quando, quantos, onde); **Arquivo > Backup** faz um agora |
 | Ortografia e correções enquanto você digita | **Arquivo > Opções > Correções** |
-| Onde os links abrem, a tecla Enter, o modo de composição, a reprodução | **Arquivo > Opções > Comportamentos** |
+| Onde os links abrem, a tecla Enter, o modo foco, a reprodução | **Arquivo > Opções > Comportamentos** |
 | Configurações de importação e exportação | **Arquivo > Opções > Compartilhamento** |
 | Mapas mentais, objetos, complementos, relatórios de falhas | **Arquivo > Opções > Extras** |
 | Etiquetas, status, tipos de seção, metadados personalizados, pastas especiais | **Projeto > Configurações do projeto** |
@@ -51,7 +51,7 @@ O {{APP}} é um programa de escrita para textos longos. Se você já trabalhou c
 
 - **Fichário, editor, inspetor**: documentos e pastas de qualquer tamanho, sinopse e notas, etiquetas e status, palavras-chave, metadados personalizados, favoritos, instantâneos, comentários e notas de rodapé (ao lado do texto ou no texto).
 - **Três visualizações** de uma pasta: **Texto combinado** (**Ctrl+1**, todos os documentos dela como um texto contínuo que você pode editar), **Quadro de cortiça** (**Ctrl+2**, fichas, livre, fios de etiqueta) e **Estrutura de tópicos** (**Ctrl+3**).
-- **Dois editores** lado a lado ou um acima do outro, **suportes de cópia** dentro de um editor, janelas de **Referência rápida**, **modo de composição** (**F11**), visualização de página, a régua, estilos, modo de revisão, roteirização (roteiro de cinema, peça de teatro, quadrinhos), metas, estatísticas e histórico de escrita.
+- **Dois editores** lado a lado ou um acima do outro, **suportes de cópia** dentro de um editor, janelas de **Referência rápida**, **modo foco** (**F11**), visualização de página, a régua, estilos, modo de revisão, roteirização (roteiro de cinema, peça de teatro, quadrinhos), metas, estatísticas e histórico de escrita.
 - **Busca**: busca rápida, busca no projeto, **Substituir no projeto** e **Localizar por formatação**; as buscas salvas viram coleções.
 
 ### Seus projetos: dois formatos

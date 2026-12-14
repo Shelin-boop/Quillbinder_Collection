@@ -21,6 +21,7 @@
 #include <QLocale>
 #include <QMutex>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QThread>
 #include <QTimer>
 #include <QWaitCondition>
@@ -226,6 +227,15 @@ Config &Config::instance()
     static Config c;
     return c;
 }
+bool Settings::readsLike(const Settings &o) const
+{
+    return language == o.language && model == o.model && device == o.device && voice == o.voice && style == o.style && speed == o.speed
+           && emotion == o.emotion && expression == o.expression && qFuzzyCompare(1.0 + temperature, 1.0 + o.temperature) && seed == o.seed
+           && qFuzzyCompare(pitch, o.pitch) && sentencePauseMs == o.sentencePauseMs && paragraphPauseMs == o.paragraphPauseMs
+           && qFuzzyCompare(innerPauseFactor, o.innerPauseFactor) && qFuzzyCompare(1.0 + speedRate, 1.0 + o.speedRate)
+           && presetId == o.presetId && engine == o.engine;
+}
+
 void Config::set(const Settings &s)
 {
     m_s = s;
@@ -415,6 +425,73 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
 
 // ---- the small voices (0.102.0, item 199)
 
+double speechSeconds(const QVector<float> &pcm, int rate, double gainDb)
+{
+    if (rate <= 0)
+        return 0;
+    const int frame = qMax(1, rate / 100);
+    const double threshold = 0.01 / std::pow(10.0, gainDb / 20.0); // (-40 dBFS as the piece will be played)
+    int loud = 0;
+    for (qint64 start = 0; start + frame <= pcm.size(); start += frame) {
+        double sum = 0;
+        for (qint64 i = start; i < start + frame; ++i)
+            sum += double(pcm[i]) * pcm[i];
+        if (std::sqrt(sum / frame) > threshold)
+            ++loud;
+    }
+    return loud * double(frame) / rate;
+}
+
+double leastSpeech(const QString &text)
+{
+    const int words = int(text.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts).size());
+    return qMax(0.1, 0.05 * words);
+}
+
+bool synthesizeSentence(ai::Model &model, const QString &text, const QString &language, const ai::Voice &voice, const std::atomic_bool *cancel,
+                        QVector<float> *pcm, QString *error, ai::SynthOptions options, bool retry, int *takes)
+{
+    const double least = leastSpeech(text);
+    QVector<float> best;
+    double bestSpeech = -1;
+    int made = 0;
+    // takes 1 to 3: the voice as it is, each with another fixed seed. Take 4, for a voice that speaks after a reference clip with its
+    // text (Qwen3-TTS): the clip without its text, that is the voice's sound alone, with the first seed (rc8: Qwen3-TTS 1.7B gave
+    // nothing at all for "Yes." after some clips, with every seed, and reads it this way)
+    const ai::SynthOptions first = options;
+    ai::Voice bare = voice;
+    bare.clipText.clear();
+    const int clipTakes = retry ? 3 : 1, all = clipTakes + (retry && !voice.clipText.isEmpty() ? 1 : 0);
+    for (int take = 0; take < all; ++take) {
+        if (take > 0) {
+            if (cancel && cancel->load())
+                break;
+            if (options.seed >= 0)
+                options.seed += 7919 * take; // (another fixed seed: the same reading every time still reads the same)
+            if (take == clipTakes)
+                options = first;
+        }
+        QVector<float> one;
+        if (!model.synthesize(text, language, take < clipTakes ? voice : bare, nullptr, cancel, &one, error, options)) {
+            if (take == 0)
+                return false; // (a failure is told as before; a later take that fails keeps the first one)
+            break;
+        }
+        ++made;
+        const double speech = speechSeconds(one, model.sampleRate(), voice.gainDb);
+        if (speech > bestSpeech) {
+            bestSpeech = speech;
+            best = std::move(one);
+        }
+        if (bestSpeech >= least)
+            break;
+    }
+    if (takes)
+        *takes = made;
+    *pcm = std::move(best);
+    return true;
+}
+
 bool isSmallVoice(const ai::CatalogModel *m)
 {
     return m && (m->engine == QLatin1String("pocket-tts") || m->engine == QLatin1String("phonon"));
@@ -442,6 +519,14 @@ QString packVoiceName(const ai::CatalogModel *pack, const QString &voiceId)
 double voiceGain(const ai::CatalogModel *entry, const QString &voiceId)
 {
     return entry ? entry->gains.value(int(voiceIds().indexOf(voiceId)), 0.0) : 0.0;
+}
+
+double qwenVoiceGain(const ai::CatalogModel &m, const QString &language, const QString &voiceId, bool styleClip, const ai::Catalog &catalog)
+{
+    const QString own = language + QLatin1Char('-') + voiceId;
+    if (m.voiceGains.contains(own))
+        return m.voiceGains.value(own);
+    return voiceGain(styleClip ? stylePackModel(language, catalog) : voicePackModel(language, catalog), voiceId);
 }
 
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog)
@@ -1055,7 +1140,7 @@ static bool makeVoiceAt(const ai::CatalogModel &m, const QString &language, cons
             return false;
         }
         out->clipText = clipTextOf(file, language);
-        out->gainDb = voiceGain(file.startsWith(stylesDir(language) + QLatin1Char('/')) ? stylePackModel(language) : voicePackModel(language), voiceId);
+        out->gainDb = qwenVoiceGain(m, language, voiceId, file.startsWith(stylesDir(language) + QLatin1Char('/')));
     }
     return true;
 }
@@ -1429,10 +1514,11 @@ protected:
             QVector<float> pcm;
             QElapsedTimer t;
             t.start();
-            bool made = model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options);
+            // (0.106.2, item 221: a take without speech is made again; the speed test measures one take)
+            bool made = synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe);
             if (!made && !cancel.load() && !model->isLoaded()) {
                 // (STF4c) the registry's idle rule freed the model between two sentences: it is loaded again, once per sentence
-                made = model->load(files, device, &err) && model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options);
+                made = model->load(files, device, &err) && synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe);
                 rate = model->sampleRate();
             }
             if (!made) {

@@ -240,6 +240,14 @@
         <translation>Resmî bağlantı sunucusu (%1) bu cihazı geri çevirdi. Daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kullanın.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Adresi ve bu cihazın internet bağlantısını denetleyin, daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kurun.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kurun.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Yasal Bildirim</translation>
     </message>
@@ -250,10 +258,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Eşitleme sunucusu (%1) gizli anahtarı reddetti. Sunucu kodunu yeniden yapıştırın.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Adresi ve bu cihazın internet bağlantısını denetleyin.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -798,8 +802,8 @@ Bu listedeki adlar kadın ve erkek olarak ayrılmamıştır.</translation>
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Yazım Modu</translation>
+        <source>Focus Mode</source>
+        <translation>Odak Modu</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4132,8 +4136,8 @@ Kaynak: %1</translation>
         <translation>Denetçi</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Yazım Modu</translation>
+        <source>Focus Mode</source>
+        <translation>Odak Modu</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8053,8 +8057,8 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Yazım</translation>
+        <source>Focus Mode</source>
+        <translation>Odak Modu</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12057,10 +12061,6 @@ Kendiniz belirlediğiniz kısayollar olduğu gibi kalır.</translation>
         <translation>Koleksiyonları &amp;Göster</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Ya&amp;zım Modu</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>Sayfa &amp;Görünümü</translation>
     </message>
@@ -12191,6 +12191,10 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Odak &amp;Modu</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -18938,24 +18942,8 @@ Devam edilsin mi?</translation>
         <translation>Birincil Ekran</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Yazım modunu şurada aç:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Yazım modunda ana pencereyi gizle</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Escape tuşu yazım modunu kapatır</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 ve alttaki çubuktaki Çık düğmesi onu her zaman kapatır.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Yazım Modu</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19142,10 +19130,6 @@ Devam edilsin mi?</translation>
         <translation>Yeni projeler</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Her proje kendi görünümünü tutar: binder, düzenleyici, mantar pano, anahat, denetçi ve yazım modunun teması, renkleri ve yazı tipleri, metin sütunu genişliği ve metnin yanındaki kenarlık; üstteki &quot;Ayarların geçtiği yer&quot; ne derse desin. Menüler ve paneller (Genel) ve arayüz yazı tipi her projede aynıdır.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Tema:</translation>
     </message>
@@ -19216,10 +19200,6 @@ Devam edilsin mi?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Qt&apos;nin standardı 20 px; program 12 px kullanır</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Kâğıt genişliği, yakınlaştırma ve arka plan solması yazım modunun altındaki çubukta ayarlanır; arka plan resmi Proje &gt; Proje Ayarları altında.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19698,8 +19678,32 @@ Devam edilsin mi?</translation>
         <translation>Karalama Defteri (Pencere &gt; Karalama Defteri) programın bir parçasıdır; açıldıktan sonra (Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi) klasörü ve yeni notların türü burada ayarlanır.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Odak modunu şurada aç:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Odak modunda ana pencereyi gizle</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Escape tuşu odak modunu kapatır</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Odak Modu</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Her proje kendi görünümünü tutar: binder, düzenleyici, mantar pano, anahat, denetçi ve odak modunun teması, renkleri ve yazı tipleri, metin sütunu genişliği ve metnin yanındaki kenarlık; üstteki "Ayarların geçtiği yer" ne derse desin. Menüler ve paneller (Genel) ve arayüz yazı tipi her projede aynıdır.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normal (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Kâğıt genişliği, yakınlaştırma ve arka plan solması odak modunun altındaki çubukta ayarlanır; arka plan resmi Proje &gt; Proje Ayarları altında.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21606,8 +21610,8 @@ Bu bütün olarak geri alınamaz.%4</translation>
         <translation>Gözat…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Yazım modu arka plan resmi:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Odak modu arka plan resmi:</translation>
     </message>
     <message>
         <source>Background Image</source>
@@ -24869,12 +24873,12 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>KWallet veya Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız, bu yüzden parola saklanmadı. Depo parolayı yine de alırsa, parola yeniden silinir.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız, bu yüzden parola saklanmadı. Depo parolayı yine de alırsa, parola yeniden silinir. Sistemin anahtar deposunun yanıt vermediği yerlerde, Dosya &gt; Seçenekler &gt; Şifreleme bölümünden bir Quillbinder PIN&apos;i seçin.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız. Depo yanıt vermiyorsa, Dosya &gt; Seçenekler &gt; Şifreleme bölümünden bir Quillbinder PIN&apos;i seçin.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -26451,6 +26455,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Bu cihazın standart rengi</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Live Sync başlarken ayarlanır</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Co-Op&apos;taki Renginiz</translation>
     </message>
@@ -26549,6 +26557,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Projenin genel bağlantı sunucusu hakkında söyledikleri: ne yaptığı, ne sakladığı (hiçbir şey) ve başkalarının işlettiği sunuculardan kimin sorumlu olduğu.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Kendi eşitleme sunucunuzu nasıl kurarsınız</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27183,16 +27195,20 @@ Durum: %3</translation>
         <translation>Ana cihaz bu cihazı içeri almadı.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Kopya başlamadı. Yeniden katılmayı deneyin.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Ana cihaza artık ulaşılamıyor. Daha sonra yeniden katılmayı deneyin.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Proje kopyalanıyor...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Diğer cihaz şu anda bulunamıyor. Onda Bir Cihazı Eşleştir... penceresini açıp yeniden deneyin.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Kopyalama zamanında tamamlanmadı.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

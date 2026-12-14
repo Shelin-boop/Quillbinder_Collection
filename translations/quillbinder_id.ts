@@ -240,6 +240,14 @@
         <translation>Server penghubung resmi (%1) menolak perangkat ini. Coba lagi nanti, atau pakai server sinkronisasi milik Anda sendiri.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Server sinkronisasi (%1) tidak menjawab. Periksa alamatnya dan koneksi internet perangkat ini, coba lagi nanti, atau siapkan server sinkronisasi milik Anda sendiri.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Server sinkronisasi (%1) tidak menjawab. Coba lagi nanti, atau siapkan server sinkronisasi milik Anda sendiri.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Pemberitahuan Hukum</translation>
     </message>
@@ -250,10 +258,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Server sinkronisasi (%1) menolak rahasia itu. Tempel lagi kode server.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Server sinkronisasi (%1) tidak menjawab. Periksa alamatnya dan koneksi internet perangkat ini.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -798,8 +802,8 @@ Nama depan dalam daftar ini tidak dibedakan antara perempuan dan laki-laki.</tra
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Mode Menulis</translation>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4132,8 +4136,8 @@ Sumber: %1</translation>
         <translation>Inspektor</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Mode Menulis</translation>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8053,8 +8057,8 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Penulisan</translation>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12057,10 +12061,6 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
         <translation>Tampilkan K&amp;oleksi</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Mo&amp;de Menulis</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>Tampilan &amp;Halaman</translation>
     </message>
@@ -12191,6 +12191,10 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Mo&amp;de Fokus</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -18938,24 +18942,8 @@ Lanjutkan?</translation>
         <translation>Layar Utama</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Buka mode menulis di:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Sembunyikan jendela utama dalam mode menulis</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Tombol Escape menutup mode menulis</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 dan tombol Keluar di bilah bawah selalu menutupnya.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Mode Menulis</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19142,10 +19130,6 @@ Lanjutkan?</translation>
         <translation>Proyek baru</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Setiap proyek menyimpan penampilannya sendiri: tema, warna, dan font binder, editor, papan gabus, kerangka, inspektor, dan mode menulis, lebar kolom teks, dan bingkai di samping teks, apa pun yang tertulis di &quot;Pengaturan untuk&quot; di bagian atas. Menu dan panel (Umum) serta font antarmuka sama di setiap proyek.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Tema:</translation>
     </message>
@@ -19216,10 +19200,6 @@ Lanjutkan?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Standar Qt adalah 20 px; program memakai 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Lebar kertas, zoom, dan pemudaran latar belakang diatur di bilah bawah mode menulis; gambar latar belakang di Proyek &gt; Pengaturan Proyek.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19698,8 +19678,32 @@ Lanjutkan?</translation>
         <translation>Scratch Pad (Jendela &gt; Scratch Pad) adalah bagian dari program; setelah diaktifkan (Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya), folder dan jenis catatan baru diatur di sini.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Buka mode fokus di:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Sembunyikan jendela utama dalam mode fokus</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Tombol Escape menutup mode fokus</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Setiap proyek menyimpan penampilannya sendiri: tema, warna, dan font binder, editor, papan gabus, kerangka, inspektor, dan mode fokus, lebar kolom teks, dan bingkai di samping teks, apa pun yang tertulis di "Pengaturan untuk" di bagian atas. Menu dan panel (Umum) serta font antarmuka sama di setiap proyek.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normal (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Lebar kertas, zoom, dan pemudaran latar belakang diatur di bilah bawah mode fokus; gambar latar belakang di Proyek &gt; Pengaturan Proyek.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21606,8 +21610,8 @@ Tindakan ini tidak dapat dibatalkan secara keseluruhan.%4</translation>
         <translation>Telusuri…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Gambar latar belakang mode menulis:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Gambar latar belakang mode fokus:</translation>
     </message>
     <message>
         <source>Background Image</source>
@@ -24869,12 +24873,12 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>KWallet atau Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Anda berhenti menunggu penyimpanan kunci sistem, jadi frasa sandi tidak tersimpan. Jika penyimpanan itu tetap menyimpannya, frasa sandi akan dihapus lagi.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Anda berhenti menunggu penyimpanan kunci sistem, jadi passphrase tidak tersimpan. Jika penyimpanan itu tetap menyimpannya, passphrase akan dihapus lagi. Jika penyimpanan kunci sistem tidak menjawab, pilih PIN Quillbinder di Berkas &gt; Opsi &gt; Enkripsi.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Anda berhenti menunggu penyimpanan kunci sistem.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Anda berhenti menunggu penyimpanan kunci sistem. Jika tidak menjawab, pilih PIN Quillbinder di Berkas &gt; Opsi &gt; Enkripsi.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -26451,6 +26455,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Warna standar perangkat ini</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Diatur saat Live Sync dimulai</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Warna Anda di Co-Op</translation>
     </message>
@@ -26549,6 +26557,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Apa yang dinyatakan proyek tentang server penghubung publiknya: apa fungsinya, apa yang disimpannya (tidak ada), dan siapa yang bertanggung jawab atas server yang dijalankan pihak lain.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Cara menyiapkan server sinkronisasi milik Anda sendiri</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27183,16 +27195,20 @@ Keadaan: %3</translation>
         <translation>Host tidak mengizinkan perangkat ini masuk.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Salinan tidak dimulai. Coba bergabung lagi.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Host tidak dapat dijangkau lagi. Coba bergabung lagi nanti.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Menyalin proyek...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Perangkat lain tidak dapat ditemukan sekarang. Buka Pasangkan Perangkat... di perangkat itu lalu coba lagi.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Penyalinan tidak selesai tepat waktu.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

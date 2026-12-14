@@ -692,6 +692,25 @@ MainWindow::MainWindow()
             m_barDock->setSideBars(sides);
         }
         // 0.106.1 (item 260): the focus line shows only while a toolbar is dragged to a pane's side, around that pane
+        // rc8 (item 266): a toolbar the writer puts beside the binder or the inspector adds its width to that pane (the editor gives
+        // it), and one taken away gives it back: the pane's list keeps its width (before, the list became narrower by the toolbar's
+        // width, and a narrow binder showed a horizontal scroll bar). Loading the places and a profile's places change nothing.
+        // (placesChanged comes first, then movedByWriter: the look after the change goes by the flag set meanwhile)
+        connect(m_barDock, &BarDock::placesChanged, this, [this] { QTimer::singleShot(0, this, [this] { keepPaneBars(m_barsMovedByWriter); }); });
+        auto writerMoved = [this] {
+            m_barsMovedByWriter = true;
+            QTimer::singleShot(0, this, [this] { keepPaneBars(m_barsMovedByWriter); });
+        };
+        connect(m_barDock, &BarDock::movedByWriter, this, writerMoved);
+        // (View > Toolbars: a toolbar switched on or off by the writer)
+        for (auto it = a.cbegin(); it != a.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("showBar")) || it.key() == QLatin1String("showFormatBar") || it.key() == QLatin1String("showIconBar")
+                || it.key() == QLatin1String("showToolbar"))
+                connect(it.value(), &QAction::triggered, this, writerMoved);
+        // (a pane shown or hidden: its toolbars come or go with it; only their widths are noted)
+        for (const char *k : {"showBinder", "showInspector"})
+            if (QAction *ac = a.value(QLatin1String(k)))
+                connect(ac, &QAction::toggled, this, [this] { QTimer::singleShot(0, this, [this] { keepPaneBars(false); }); });
         connect(m_barDock, &BarDock::placeChanged, this, [this](int edge) {
             if (m_focusLine)
                 m_focusLine->showPlace(barplaces::isPaneEdge(edge) ? m_paneFrames[barplaces::paneOf(edge)] : nullptr);
@@ -1666,7 +1685,7 @@ void MainWindow::createActions()
     QAction *cols = act(QStringLiteral("showCollections"), tr("Sho&w Collections"), QStringLiteral("bookmarks"));
     cols->setCheckable(true);
     connect(cols, &QAction::toggled, m_binder, &BinderPanel::setCollectionsVisible);
-    connect(act(QStringLiteral("composition"), tr("Composition &Mode"), QStringLiteral("view-fullscreen"),
+    connect(act(QStringLiteral("composition"), tr("Focus &Mode"), QStringLiteral("view-fullscreen"),
                 QKeySequence(Qt::Key_F11)),
             &QAction::triggered, this, [this] { enterComposition(); });
     QAction *pv = act(QStringLiteral("pageView"), tr("&Page View"), QStringLiteral("view-pages-continuous"));
@@ -3522,7 +3541,8 @@ bool MainWindow::openProject(const QString &path)
     // 0.103.1 (item 222): a project that this device hosts opens as any project while Live Sync is switched off on this device (nobody
     // reaches it through this device meanwhile). What is changed now reaches the others when Live Sync hosts it again: the list of its
     // files is kept first (collab::HostSession::recordOfflineBase), and the host publishes what differs from it.
-    const bool hostedOffline = liveShared && liveHostedHere && !liveSyncService() && !livesync::switchOn();
+    // (rc8, item 274: a service that was switched off in this session is no service: liveSyncRunning)
+    const bool hostedOffline = liveShared && liveHostedHere && !liveSyncRunning() && !livesync::switchOn();
     if (hostedOffline)
         liveShared = false;
     if (!liveShared && !confirmLock(QFileInfo(file).absolutePath() + QLatin1String("/settings/lock")))
@@ -3569,7 +3589,7 @@ bool MainWindow::openProject(const QString &path)
         QString baseErr;
         if (!collab::HostSession::recordOfflineBase(folder, &baseErr)) // (a folder that takes no file: nothing can be saved there either)
             std::fprintf(stderr, "Live Sync: the list of a hosted project's files could not be kept: %s\n", qPrintable(baseErr));
-    } else if (liveShared && !liveSyncService() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
+    } else if (liveShared && !liveSyncRunning() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
         liveSyncOpenWithoutService(!awake, liveHostName);
     else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
         return false;

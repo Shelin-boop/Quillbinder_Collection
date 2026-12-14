@@ -35,7 +35,7 @@
 | L'enregistrement automatique, les projets récents, les informations sur l'auteur | **Fichier > Options > Général** |
 | Les sauvegardes | **Fichier > Options > Sauvegarde** (quand, combien, où) ; **Fichier > Sauvegarde > Sauvegarder maintenant** en fait une tout de suite |
 | L'orthographe et les corrections pendant la frappe | **Fichier > Options > Corrections** |
-| Où s'ouvrent les liens, la touche Entrée, le mode composition, la lecture | **Fichier > Options > Comportements** |
+| Où s'ouvrent les liens, la touche Entrée, le mode concentration, la lecture | **Fichier > Options > Comportements** |
 | Les réglages d'import et d'export | **Fichier > Options > Partage** |
 | Les cartes mentales, les objets, les modules, les rapports de plantage | **Fichier > Options > Extras** |
 | Les libellés, les statuts, les types de section, les métadonnées personnalisées, les dossiers spéciaux | **Projet > Paramètres du projet** |
@@ -51,7 +51,7 @@
 
 - **Classeur, éditeur, inspecteur** : des documents et des dossiers de toute taille, synopsis et notes, libellés et statuts, mots-clés, métadonnées personnalisées, signets, instantanés, commentaires et notes de bas de page (à côté du texte ou en ligne).
 - **Trois affichages** d'un dossier : **Texte combiné** (**Ctrl+1**, tous ses documents en un seul texte continu que vous pouvez modifier), **Tableau en liège** (**Ctrl+2**, fiches, disposition libre, fils de libellés) et **Plan** (**Ctrl+3**).
-- **Deux éditeurs** côte à côte ou l'un au-dessus de l'autre, des **supports de copie** à l'intérieur d'un éditeur, des fenêtres de **référence rapide**, le **mode composition** (**F11**), la vue page, la règle, les styles, le mode révision, l'écriture de scénarios (film, pièce de théâtre, bande dessinée), les objectifs, les statistiques et l'historique d'écriture.
+- **Deux éditeurs** côte à côte ou l'un au-dessus de l'autre, des **supports de copie** à l'intérieur d'un éditeur, des fenêtres de **référence rapide**, le **mode concentration** (**F11**), la vue page, la règle, les styles, le mode révision, l'écriture de scénarios (film, pièce de théâtre, bande dessinée), les objectifs, les statistiques et l'historique d'écriture.
 - **Recherche** : recherche rapide, recherche dans le projet, **Remplacer dans le projet** et **Rechercher par mise en forme** ; les recherches enregistrées deviennent des collections.
 
 ### Vos projets : deux formats

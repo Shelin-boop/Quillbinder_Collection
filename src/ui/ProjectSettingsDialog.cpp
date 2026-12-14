@@ -633,7 +633,7 @@ QWidget *ProjectSettingsDialog::foldersPage()
     auto *browse = new QPushButton(tr("Browse…"), w);
     bgRow->addWidget(m_compBackground, 1);
     bgRow->addWidget(browse);
-    f->addRow(tr("Composition mode background image:"), bgRow);
+    f->addRow(tr("Focus mode background image:"), bgRow);
     connect(browse, &QPushButton::clicked, this, [this] {
         const QString img = QFileDialog::getOpenFileName(this, tr("Background Image"), QString(),
                                                          tr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"));

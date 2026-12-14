@@ -521,7 +521,7 @@ static void toolbarChecks(MainWindow &w)
     check(showRow && !mainBar->isVisible() && !searchBar->isVisible() && !toolsBar->isVisible() && !themesBar->isVisible()
               && styleBar->isVisible() && characterBar->isVisible() && showThemes && !showThemes->isEnabled()
               && w.findChild<QAction *>(QStringLiteral("showBarStyle"))->isEnabled(),
-          QStringLiteral("Show Toolbar off: the four bars of the first row go (as layouts and Composition Mode expect); their "
+          QStringLiteral("Show Toolbar off: the four bars of the first row go (as layouts and Focus Mode expect); their "
                          "switches are off limits meanwhile"));
     if (showRow)
         showRow->trigger();

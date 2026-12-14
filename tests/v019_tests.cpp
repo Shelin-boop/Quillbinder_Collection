@@ -304,14 +304,31 @@ static int pageDownChild()
             QTest::keyClick(QApplication::focusWidget(), Qt::Key_PageUp);
             settle(40);
         }
+        // (0.106.2: to the start of the whole text: the first section, here the folder's own text, at its start; before, where
+        // the Page Ups ended depended on the view's layout: Scene A here, the folder on a test VM)
+        TextEditor *top = nullptr;
+        for (TextEditor *e : view->findChildren<TextEditor *>())
+            if (e->isVisible() && (!top || e->mapTo(view, QPoint(0, 0)).y() < top->mapTo(view, QPoint(0, 0)).y()))
+                top = e;
         TextEditor *f = focusedEditor();
-        check(f && f->item() == s1, QStringLiteral("... and Page Up back to the first one"),
-              f && f->item() ? f->item()->title : QStringLiteral("(no editor has the keyboard)"));
+        check(f && f == top && f->textCursor().position() == 0, QStringLiteral("... and Page Up back to the start of the first one"),
+              f && f->item() ? QStringLiteral("%1 at %2 (the first: %3)").arg(f->item()->title).arg(f->textCursor().position()).arg(top && top->item() ? top->item()->title : QString())
+                             : QStringLiteral("(no editor has the keyboard)"));
+        // and Page Down at the end of the whole text: the end of the last one
+        for (int i = 0; i < 30; ++i) {
+            if (!QApplication::focusWidget())
+                break;
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_PageDown);
+            settle(40);
+        }
+        TextEditor *g = focusedEditor();
+        check(g && g->item() == s3 && g->textCursor().atEnd(), QStringLiteral("... and Page Down to the end of the last one"),
+              g && g->item() ? g->item()->title : QStringLiteral("(no editor has the keyboard)"));
     } else {
         check(false, QStringLiteral("Combined text: Page Down goes from document to document"), QStringLiteral("(no editor for Scene A)"));
     }
 
-    // ---- copyholder, Quick Reference panel, composition mode
+    // ---- copyholder, Quick Reference panel, focus mode
     pane->setViewMode(ViewMode::Single);
     binder->select({s1}, true);
     settle(300);
@@ -375,13 +392,13 @@ static int pageDownChild()
             settle(150);
             QTest::keyClick(ce, Qt::Key_PageDown);
             settle(250);
-            check(ce->textCursor().position() > 0, QStringLiteral("Page Down in composition mode moves on"));
+            check(ce->textCursor().position() > 0, QStringLiteral("Page Down in focus mode moves on"));
             comp->grab().save(outDir + QLatin1String("/v019-05-page-down-composition.png"));
         }
         comp->close();
         settle(300);
     } else {
-        check(false, QStringLiteral("Page Down in composition mode moves on"), QStringLiteral("(composition mode did not open)"));
+        check(false, QStringLiteral("Page Down in focus mode moves on"), QStringLiteral("(focus mode did not open)"));
     }
     check(w.isVisible(), QStringLiteral("the window is still there after all of it"));
     std::printf("%s%d failure(s)\n", qPrintable(prefix), failures);

@@ -143,6 +143,12 @@ int main(int argc, char **argv)
         std::printf("\n%d failure(s)\nEND verify\n", f);
         return f;
     }
+    if (mode == QLatin1String("--remote-agent") && argc > 3) {
+        // rc8 (items 272 to 274): this computer's device for a case that runs on another computer (tools/run-two-computers.sh)
+        common(QString::fromLocal8Bit(argv[3]));
+        ctx().id = QStringLiteral("agent");
+        return remoteAgent(quint16(QString::fromLocal8Bit(argv[2]).toUInt()));
+    }
     if (caseId.isEmpty() || argc < 4) {
         std::printf("usage: %s --list | --fixtures <dir> | --menus <dir> | --case <id> <dir> | --verify <dir>\n", argv[0]);
         return 2;

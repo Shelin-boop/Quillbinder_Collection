@@ -2,6 +2,48 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0106b, v0106c; S-Q01, S-F11 to S-F15, X-17, X-18 (0.106.2 rc8, items 221, 232, 259 to 281)
+
+- `qb_v0106b_tests`: Down and Up in the quick search's list skip the headings (259), Place This Toolbar's line around the pane
+  pointed at (261), the Co-Op color button with and without the device's id (262), the name plate (263), the window as it was left
+  (265), the binder beside a toolbar: its list keeps its width (266, fails without the fix), no horizontal scroll bar at several
+  heights, numbers and dates of the system's format in child processes (267, `QB_V0106B_LOCALE`), extra toolbar rows at 1920, 1280
+  and 1024 px (268), a join's steps (270), the server check (280, `FakeLiveSyncControl`), every picture of the program drawn without
+  a warning (found by S-Q01: the snapshot camera). `ls4`: the host's colors (264); `ls5`: Live Sync switched off with the hosted
+  project open (274, found by S-F13, fails without the fix); `v0990n`: Read Aloud's Play and OK in Options (269, 271).
+- `qb_v0106c_tests` (221, 275), with real models only (`tools/real-model-checks.sh`): every voice of every model reads a set of
+  sentences in each of its languages, each with sound, at -21 LUFS within 2 LU. `v0105b` with `QB_HW_BRUSH` (276): BRUSH's writers
+  (`tools/brush-lines.py fetch <json> [writers]`, downloaded by the test, research use only, never in the repository): rc8 on four
+  writers, errors per character 0.151 -> 0.111, 0.202 -> 0.101, 0.262 -> 0.170, 0.358 -> 0.174, the trained rows used for all four.
+- The system test, real programs through the driver: **S-Q01** the Quillbinder PIN's whole path (278; `QB_TEST_ASK_PLACE` lets the
+  question come in a test build). **X-17** and **X-18** run only in KWin's virtual Wayland session (`tools/run-kwin-case.sh [ids]`,
+  `QB_KWIN_WIDTH`, `QB_KWIN_HEIGHT`, `QB_KWIN_SCALE`; `QB_KWIN=<copy>` where a sandbox refuses KWin's file capability): the pointer
+  and the keys go through KWin's fake input (`tests/crashsafe/wl_fake_input.cpp`, libwayland-client opened at run time;
+  `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`); X-17 the toolbar drag, the line, Place This Toolbar, full screen and the Menus button (277),
+  X-18 the window as left with Shelin's profile (265) and the binder beside a toolbar at two window sizes and after a restart (266; a
+  3840 x 2160 screen showed the cause). **S-F11** (Co-Op, 272) and **S-F13** (Live Sync switched on with the hosted project open, the
+  takeover and the reunion, 274) on two computers in one network: `tools/run-two-computers.sh agent` on one (port 47700),
+  `tools/run-two-computers.sh cases <address:47700> S-F11 S-F13` on the other (Live Sync's port 50573 and mDNS between them).
+  **S-F12** over the internet through the official server (272, 273): the host on a GitHub machine (a push to `wan-peer/<word>`,
+  `.github/workflows/wan-peer.yml`), the guest on a VM of the writer's network (`QB_CS_ROLE=guest QB_CS_NONCE=<word>`); the code and
+  the host's results on the pre-release `wan-peer`. **S-F14** Live Sync online at quillbinder.net while Read Aloud reads (232), with
+  the real parts. A test build has no libqbwan: `tools/get-wan-lib.sh` takes it out of a released AppImage (`QB_GET_VOICE=1`: also the
+  voice engine and Pocket TTS's English voice); `QB_WAN_LIB`, `QB_VOICE_ENGINE_LIB`, `QB_CS_POCKET_DIR`. `QB_CS_LIMIT_SEC` sets a case's
+  time limit in `tools/run-crashsafe.sh` (a case that waits for another computer).
+- The driver (`tests/crashsafe/driver.cpp`): where widgets stand in their window, the last mouse event, the main window's state
+  (`window`), the open menus with their entries (`popups`), a menu entry by its text (`menuEntry`), a view's scroll bars, rectangle
+  properties as `x,y,w,h`, the platform in `ping`.
+
+- **S-F15** (232 with a released AppImage, as a writer has it): `QB_CS_APPIMAGE`, `QB_CS_ENGINE_PKGS` (the release's
+  `voice-engine.qbpkg` and `ai-engine.qbpkg`, installed with the program's own `--install`) and `QB_CS_POCKET_DIR`; all three from
+  `QB_GET_VOICE=1 tools/get-wan-lib.sh <tag>`. The AppImage is started from its file through its runtime (FUSE where the machine allows
+  it, else `APPIMAGE_EXTRACT_AND_RUN`; `QB_CS_APPIMAGE_EXTRACT=1` forces that), First Start answered with OK (it moves the AppImage to
+  `~/Applications`), Live Sync turned on in Options (without a key store the program asks: the Quillbinder PIN). The driver is
+  preloaded into the release program (its Qt files are byte for byte the test machine's 6.12.1) and named by `QB_CS_DRIVER_NAME`,
+  because the program's process is not always the one the case started; it does not start in `--install...` runs.
+- **The artifact downloads of the test workflows** (`system-test.yml`, `windows-system-test.yml`, `android-system-test.yml`,
+  `windows.yml`): 15 minutes at most, then once more (an `id`, `continue-on-error`, and a second step `if: steps.<id>.outcome !=
+  'success'`). In rc8's proof one shard's download hung 87 minutes before any case; `stshard` checks every download has both.
 ## v0106a; U-32 to U-35 (0.106.0, items 253 to 258)
 
 - `qb_v0106a_tests`: a watcher's live count (253), the column arithmetic and the pane sides (254), the welcome page and its picture in

@@ -393,7 +393,7 @@ QString areaName(const QString &key)
     if (key == QLatin1String(kCorkboard))
         return QObject::tr("Corkboard");
     if (key == QLatin1String(kComposition))
-        return QObject::tr("Composition Mode");
+        return QObject::tr("Focus Mode");
     if (key == QLatin1String(kMindMap))
         return QObject::tr("Mind Maps (until a board is zoomed)");
     if (key == QLatin1String(kObjects))

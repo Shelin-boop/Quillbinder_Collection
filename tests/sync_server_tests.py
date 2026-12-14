@@ -195,6 +195,13 @@ try:
           and '<details lang="en">' in page and '<details lang="de">' in page
           and "The server stores none of this data" in en and "The server stores none of this data" in page
           and "Der Server speichert keine dieser Daten" in de and "Der Server speichert keine dieser Daten" in page)
+    # 0.106.2 (item 279): without the paragraph on the provider identification and the media treaty and without the last one, and with the
+    # sentence that the server is a purely voluntary service that may be shut off (both languages, the program's texts and the page)
+    check("... item 279: the notice says the server is a voluntary service that may be shut off; the DDG and MStV paragraph and the last one are gone",
+          "The connecting server is a purely voluntary service that may be shut off." in en
+          and "Der Verbindungsserver ist ein rein freiwilliger Dienst, der eingestellt werden kann." in de
+          and "purely voluntary service that may be shut off" in page and "rein freiwilliger Dienst" in page
+          and not any(x in t for t in (en, de, page) for x in ("DDG", "MStV", "Nothing in this notice excludes", "Dieser Hinweis schließt")))
     os.remove(os.path.join(names, arch))
     r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "download-page.py"), names, "v1.0.1", os.path.join(site, "out2")],
                        capture_output=True, text=True)

@@ -401,6 +401,24 @@ static void modelTests()
         nobody.preset = QStringLiteral("nobody");
         check(!model.synthesize(QStringLiteral("ein"), QStringLiteral("de"), nobody, nullptr, nullptr, &pcm, &err, o) && err.contains(QLatin1String("nobody")), QStringLiteral("an unknown voice is refused with its name"), err);
     }
+    {
+        // 0.106.2 (item 221): a take with no speech is made again with another seed; the take with speech is the one read
+        qputenv("QBVOICE_FAKE_SILENT", "2");
+        o.seed = 3;
+        int takes = 0;
+        QVector<float> said;
+        const QString six = QStringLiteral("ein zwei drei vier fünf sechs"); // (the stand-in: 0.1 s for each word)
+        const bool ok = readaloud::synthesizeSentence(model, six, QStringLiteral("de"), voice, nullptr, &said, &err, o, true, &takes);
+        const double speech = readaloud::speechSeconds(said, 24000, voice.gainDb);
+        check(ok && takes == 3 && speech >= 0.55 && lastCall().value(4) != QLatin1String("3"),
+              QStringLiteral("221: a sentence without speech is made again with another seed, and the take with speech is read"),
+              QStringLiteral("%1 takes, %2 s of speech, seed %3").arg(takes).arg(speech).arg(lastCall().value(4)));
+        qputenv("QBVOICE_FAKE_SILENT", "0");
+        takes = 0;
+        readaloud::synthesizeSentence(model, six, QStringLiteral("de"), voice, nullptr, &said, &err, o, true, &takes);
+        check(takes == 1, QStringLiteral("... and a sentence with speech is made once"), QString::number(takes));
+        o.seed = 7;
+    }
     const ai::ModelFiles phonon = ai::modelFiles(*ai::Catalog::builtIn().model(QStringLiteral("phonon-en")));
     check(model.load(phonon, QStringLiteral("auto"), &err) && model.files().kind == QBAI_TTS_PHONON, QStringLiteral("loading Phonon's files in its place unloads the first"), err);
     model.synthesize(QStringLiteral("word"), QStringLiteral("en"), voice, nullptr, nullptr, &pcm, &err, o);

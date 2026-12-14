@@ -193,21 +193,11 @@ QLocale localeFor(const QString &code)
 void applyNumbers(bool groupDigits)
 {
     grouped() = groupDigits;
-    // the locale as before 0.90.1 (German for the German program, else the system's: units, paper sizes, the decimal
-    // mark and dates follow it as they always did); only the grouping of digits is set here. The first release run of
-    // 0.90.1 had en_US for English, which turned "as in the system settings" into inches and US Letter on a German
-    // desktop (m6, v0212 on GitHub's machine)
-    QLocale loc = localeFor(activeCode());
-    // 0.104.0 (item 237): the English program on a system of another language (a German desktop: 44.825) writes its numbers the
-    // English way, as UR-18 settled (44,825; the decimal mark goes with it, 1.5, so that the two never look alike): British English
-    // where the system measures in metres, American English where it does not, so that units and the paper of new projects still
-    // follow the system. A system in English, or "C" (test machines), keeps its own as before.
-    if (indexOf(activeCode()) <= 0) {   // (English, as localeFor() reads it)
-        const QLocale sys = QLocale::system();
-        if (sys.language() != QLocale::English && sys.language() != QLocale::C)
-            loc = sys.measurementSystem() == QLocale::MetricSystem ? QLocale(QLocale::English, QLocale::UnitedKingdom)
-                                                                    : QLocale(QLocale::English, QLocale::UnitedStates);
-    }
+    // 0.106.2 (item 267): numbers and dates follow the system's format whatever the program's language (a German desktop with the
+    // English program: 44.825 and 14.12.2026; an English desktop with the German program: 44,825), and so do units and the paper of
+    // new projects. Before: the German program always wrote German numbers, another language its own (237, UR-18), and the English
+    // program on a system of another language wrote the English way. Only the grouping of digits is the program's own setting.
+    QLocale loc = QLocale::system();
     loc.setNumberOptions(groupDigits ? QLocale::DefaultNumberOptions : QLocale::OmitGroupSeparator);
     QLocale::setDefault(loc);
 }

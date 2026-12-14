@@ -1481,13 +1481,21 @@ QString wanRelaySentence(int code, const QString &server)
     case QBWAN_RELAY_DENIED:
         return QCoreApplication::translate("LiveSync", "The sync server (%1) refused the secret. Paste the server code again.").arg(name);
     case QBWAN_RELAY_UNREACHABLE:
+        // (0.106.2, item 280: with what to do besides checking the address)
         return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Check the address and this device's "
-                                                       "internet connection.").arg(name);
+                                                       "internet connection, try again later, or set up a sync server of your own.").arg(name);
     case QBWAN_RELAY_PROTOCOL:
         return QCoreApplication::translate("LiveSync", "The server at %1 is not a sync server this program knows.").arg(name);
     default:
         return QCoreApplication::translate("LiveSync", "The sync server (%1) is not reachable now.").arg(name);
     }
+}
+
+QString serverSilentText(const QString &server)
+{
+    const QString name = server.isEmpty() ? QCoreApplication::translate("LiveSync", "the sync server") : server;
+    return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Try again later, or set up a sync server of your "
+                                                   "own.").arg(name);
 }
 
 QString wanHelpText(const WanInfo &info, const QString &device)

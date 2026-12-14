@@ -104,6 +104,9 @@ struct Settings {
     void clamp();
     // "Female 2 · Calm · Medium"
     QString summary() const;
+    // 0.106.2 (item 271): whether a reading made with these settings would sound different with the other ones (the toolbar's switch
+    // and the first-Play mark do not count)
+    bool readsLike(const Settings &o) const;
 };
 
 class Config : public QObject
@@ -170,8 +173,24 @@ QString smallVoiceName(const ai::CatalogModel &m, const QString &voiceId);
 // them, or without an entry, the voice's own id), and how much louder the voice of an entry is played (its `gains`; 0 without)
 QString packVoiceName(const ai::CatalogModel *pack, const QString &voiceId);
 double voiceGain(const ai::CatalogModel *entry, const QString &voiceId);
+// 0.106.2 (item 275): how much louder a Qwen3-TTS voice is played: the model's own gain for the voice of the language when the catalog
+// gives one (its `voiceGains`), otherwise the style pack's (a clip of the style pack) or the voice pack's
+double qwenVoiceGain(const ai::CatalogModel &m, const QString &language, const QString &voiceId, bool styleClip,
+                     const ai::Catalog &catalog = ai::Catalog::builtIn());
 // the language has a small voice in the catalog
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// 0.106.2 (item 221): one sentence made by `model`, as Read Aloud makes it: when what comes back has (almost) no speech for the text
+// (less than leastSpeech(), measured as the voice's gain will play it), it is made again with another seed, at most twice, and the
+// take with the most speech is kept. A voice that speaks after a reference clip with its text (Qwen3-TTS) gets a fourth take then:
+// the clip without its text (the voice's sound alone). The real-voice check of rc8 (v0106c) found Qwen3-TTS 0.6B's Spanish "Sí." with
+// no speech at all, Pocket TTS's Dutch "Ja." with 0.13 s, and Qwen3-TTS 1.7B giving nothing at all for "Yes." after some clips, with
+// every seed. `retry` false: one take (the speed test). `takes` (when given) gets how many takes were made.
+bool synthesizeSentence(ai::Model &model, const QString &text, const QString &language, const ai::Voice &voice, const std::atomic_bool *cancel,
+                        QVector<float> *pcm, QString *error, ai::SynthOptions options, bool retry = true, int *takes = nullptr);
+// the least speech a sentence must give: 0.05 s for each word, at least 0.1 s (a model's "no sound" is 0 to a few hundredths)
+double leastSpeech(const QString &text);
+// the seconds of speech in a piece (10 ms frames whose loudness, after `gainDb`, is above -40 dBFS): what synthesizeSentence() measures
+double speechSeconds(const QVector<float> &pcm, int rate, double gainDb = 0);
 // this model can read now: it is installed, and so are the packages "voice-engine" and "ai-engine" (the sound output, speed and pitch);
 // `why` gets the reason in words
 bool smallVoiceUsable(const ai::CatalogModel *m, QString *why = nullptr);

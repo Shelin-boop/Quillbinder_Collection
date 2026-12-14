@@ -16,6 +16,7 @@
 #include "core/collab/net/Link.h"
 #include "core/collab/proto/Messages.h"
 
+#include <QColor>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -142,6 +143,9 @@ public:
     // from; how many got it. And the name a link's HELLO gave.
     int relay(const QJsonObject &message, const net::Link *except, const QString &cap);
     QString nameOf(const net::Link *link) const;
+    // 0.106.2 (item 264): the Co-Op color this host gives a device of the session (each device a free one; see coop::freeColor); kept
+    // while the device stays in the session, chosen anew when the device asks for another
+    QColor coopColorOf(const QString &deviceId, const QColor &asked);
     // A device's live stream of a document (T::LIVE): relayed to the joined peers that can take it ("live" in their HELLO), the
     // device's own link left out, with the device's id and the name its HELLO gave; only from the device that holds the document's
     // lock. How many got it; -1 when it was not relayed (a bad message, a device without the lock).
@@ -288,6 +292,10 @@ private:
     EditRequests m_requests;
     BlobStore m_incoming;
     QList<Peer *> m_peers;
+    struct CoOpColor {
+        QColor asked, given;
+    };
+    QHash<QString, CoOpColor> m_coopColors; // 0.106.2 (item 264): by device
     QHash<QString, Role> m_roles;
     std::function<Role(const QString &)> m_roleProvider;
     QJsonObject m_membership;

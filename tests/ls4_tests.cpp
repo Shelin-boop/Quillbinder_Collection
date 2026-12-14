@@ -20,6 +20,7 @@
 #include "core/collab/proto/Messages.h"
 #include "core/SafeSave.h"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -1734,6 +1735,37 @@ static void testCoOpRelay()
     const bool r1 = coop::read(atB.value(0), &m1) && reader.take(m1, raw, &edits) == coop::Reader::Result::Applied;
     const bool r2 = coop::read(atB.value(1), &m2) && reader.take(m2, raw, &edits) == coop::Reader::Result::Applied;
     check(r1 && r2 && raw == QLatin1String("Howdy world"), QStringLiteral("Ben's copy follows: \"Howdy world\""), raw);
+
+    // 0.106.2 (item 264): the host gives each device of the session a free color, the same on every screen
+    const QColor annas(got.color);
+    check(annas.isValid() && annas == coop::standardColor(a->device),
+          QStringLiteral("264: Anna asked for no color: the host gives her her standard color"), got.color);
+    check(lockOn(w, *b, QStringLiteral("doc:docB")), QStringLiteral("(Ben takes another document's lock)"));
+    coop::Writer wb;
+    wb.reset(QStringLiteral("Hi"));
+    wb.change(2, 0, QStringLiteral(" there"));
+    QJsonObject askAnnas = wb.take(QStringLiteral("docB"), 8);
+    askAnnas.insert(QStringLiteral("color"), annas.name()); // (Ben's own color in Options is the one Anna has)
+    b->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), askAnnas));
+    waitFor([&] { return !atA.isEmpty(); }, 3000);
+    coop::Message fromBen;
+    check(!atA.isEmpty() && coop::read(atA.last(), &fromBen) && QColor(fromBen.color).isValid() && !coop::alike(QColor(fromBen.color), annas),
+          QStringLiteral("264: Ben asks for the color Anna has: the host gives him another one"), fromBen.color);
+    const QString bensFirst = fromBen.color;
+    wb.change(0, 0, QStringLiteral("Oh, "));
+    QJsonObject askFree = wb.take(QStringLiteral("docB"), 4);
+    askFree.insert(QStringLiteral("color"), QStringLiteral("#20b2aa"));
+    b->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), askFree));
+    waitFor([&] { return atA.size() >= 2; }, 3000);
+    coop::Message again;
+    check(atA.size() >= 2 && coop::read(atA.last(), &again) && again.color == QLatin1String("#20b2aa"),
+          QStringLiteral("264: a free color of his own is kept"), again.color + QStringLiteral(" (before ") + bensFirst + QLatin1Char(')'));
+    wr.change(0, 0, QStringLiteral("So, "));
+    a->s->sendMessage(make(QLatin1String(T::LIVE), QString::fromLatin1(kUuid), wr.take(QStringLiteral("docA"), 4)));
+    waitFor([&] { return atB.size() >= 3; }, 3000);
+    coop::Message annaAgain;
+    check(atB.size() >= 3 && coop::read(atB.last(), &annaAgain) && QColor(annaAgain.color) == annas,
+          QStringLiteral("264: Anna keeps hers (the same on every screen, message after message)"), annaAgain.color);
 }
 
 int main(int argc, char **argv)

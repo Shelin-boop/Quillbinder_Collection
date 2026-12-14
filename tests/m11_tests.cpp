@@ -895,7 +895,7 @@ int main(int argc, char **argv)
         check(playback::hub().views().isEmpty(), QStringLiteral("closing the panel removes its player"));
     }
 
-    // ---------------------------------------------------------------- composition mode
+    // ---------------------------------------------------------------- focus mode
     {
         pane0->showItems({mp4});
         waitFor([&] { return v->isPlayable(); });
@@ -916,11 +916,11 @@ int main(int argc, char **argv)
             keys(comp, QKeySequence(Qt::CTRL | Qt::Key_Return));
             const bool plays = waitFor([&] { return v->isPlaying(); }, 3000);
             keys(comp, QKeySequence(Qt::CTRL | Qt::Key_Return));
-            check(plays && !v->isPlaying(), QStringLiteral("in composition mode Ctrl+Return plays and pauses the video in the main window"));
+            check(plays && !v->isPlaying(), QStringLiteral("in focus mode Ctrl+Return plays and pauses the video in the main window"));
             comp->close();
             settle(400);
         } else {
-            check(false, QStringLiteral("composition mode opens"));
+            check(false, QStringLiteral("focus mode opens"));
         }
     }
 

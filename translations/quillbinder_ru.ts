@@ -244,6 +244,14 @@
         <translation>Официальный сервер соединения (%1) отказал этому устройству. Попробуйте позже или используйте собственный сервер синхронизации.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Сервер синхронизации (%1) не отвечает. Проверьте адрес и подключение этого устройства к интернету, повторите попытку позже или настройте собственный сервер синхронизации.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Сервер синхронизации (%1) не отвечает. Повторите попытку позже или настройте собственный сервер синхронизации.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Правовая информация</translation>
     </message>
@@ -254,10 +262,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Сервер синхронизации (%1) отклонил секрет. Вставьте код сервера снова.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Сервер синхронизации (%1) не отвечает. Проверьте адрес и подключение этого устройства к интернету.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -806,7 +810,7 @@ The forenames of this list are not divided into female and male.</source>
         <translation>Биндер</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
+        <source>Focus Mode</source>
         <translation>Режим сосредоточения</translation>
     </message>
     <message>
@@ -4176,7 +4180,7 @@ Source: %1</source>
         <translation>Инспектор</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
+        <source>Focus Mode</source>
         <translation>Режим сосредоточения</translation>
     </message>
     <message>
@@ -8121,8 +8125,8 @@ They cannot be downloaded again if you made them yourself.</source>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Сосредоточение</translation>
+        <source>Focus Mode</source>
+        <translation>Режим сосредоточения</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12147,10 +12151,6 @@ Shortcuts you set yourself stay as they are.</source>
         <translation>Пока&amp;зать подборки</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Ре&amp;жим сосредоточения</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Постраничный вид</translation>
     </message>
@@ -12289,6 +12289,10 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Ре&amp;жим сосредоточения</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19142,24 +19146,8 @@ Go on?</source>
         <translation>Основной экран</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Открывать режим сосредоточения на:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Скрывать главное окно в режиме сосредоточения</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Клавиша Escape закрывает режим сосредоточения</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 и кнопка выхода в нижней строке всегда закрывают его.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Режим сосредоточения</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19346,10 +19334,6 @@ Go on?</source>
         <translation>Новые проекты</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>У каждого проекта свой внешний вид: тема, цвета и шрифты биндера, редактора, пробковой доски, структуры, инспектора и режима сосредоточения, ширина колонки текста и поле рядом с текстом, что бы ни говорило «Настройки для» вверху. Меню и панели (Общие) и шрифт интерфейса одинаковы во всех проектах.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Тема:</translation>
     </message>
@@ -19420,10 +19404,6 @@ Go on?</source>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Стандарт Qt — 20 пикс.; программа использует 12 пикс.</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Ширина бумаги, масштаб и затемнение фона задаются в нижней строке режима сосредоточения; фоновое изображение — в разделе Проект &gt; Настройки проекта.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19906,8 +19886,32 @@ Go on?</source>
         <translation>Блокнот (Окно &gt; Блокнот) — часть программы; после его включения (Справка &gt; Дополнения и обновления &gt; Менеджер дополнений) здесь задаются его папка и вид новых заметок.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Открывать режим сосредоточения на:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Скрывать главное окно в режиме сосредоточения</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Клавиша Escape закрывает режим сосредоточения</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Режим сосредоточения</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>У каждого проекта свой внешний вид: тема, цвета и шрифты биндера, редактора, пробковой доски, структуры, инспектора и режима сосредоточения, ширина колонки текста и поле рядом с текстом, что бы ни говорило «Настройки для» вверху. Меню и панели (Общие) и шрифт интерфейса одинаковы во всех проектах.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Обычный (22 пикс.)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Ширина бумаги, масштаб и затемнение фона задаются в нижней строке режима сосредоточения; фоновое изображение — в разделе Проект &gt; Настройки проекта.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21832,7 +21836,7 @@ This cannot be undone as a whole.%4</source>
         <translation>Обзор…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
+        <source>Focus mode background image:</source>
         <translation>Фоновое изображение режима сосредоточения:</translation>
     </message>
     <message>
@@ -25127,12 +25131,12 @@ Or download the current version from the project&apos;s page.</source>
         <translation>KWallet или Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Вы перестали ждать хранилище ключей системы, поэтому парольная фраза не сохранена. Если хранилище всё же примет её, она будет удалена снова.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Вы перестали ждать ответа хранилища ключей системы, поэтому парольная фраза не сохранена. Если хранилище всё же примет её, она будет удалена снова. Если хранилище ключей системы не отвечает, выберите PIN Quillbinder в разделе «Файл &gt; Параметры &gt; Шифрование».</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Вы перестали ждать хранилище ключей системы.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Вы перестали ждать ответа хранилища ключей системы. Если оно не отвечает, выберите PIN Quillbinder в разделе «Файл &gt; Параметры &gt; Шифрование».</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -26713,6 +26717,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Стандартный цвет этого устройства</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Задаётся при запуске Live Sync</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Ваш цвет в Co-Op</translation>
     </message>
@@ -26811,6 +26819,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Что проект сообщает о своём публичном сервере соединения: что он делает, что хранит (ничего) и кто отвечает за серверы, которыми управляют другие.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Как настроить собственный сервер синхронизации</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27449,16 +27461,20 @@ State: %3</source>
         <translation>Хост не пустил это устройство.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Копирование не началось. Попробуйте присоединиться снова.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Хост больше недоступен. Попробуйте присоединиться позже.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Копирование проекта...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Другое устройство сейчас не найдено. Откройте на нём «Сопрячь устройство...» и повторите попытку.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Копирование не завершилось вовремя.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>
