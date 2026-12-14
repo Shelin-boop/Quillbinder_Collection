@@ -240,6 +240,14 @@
         <translation>Resmî bağlantı sunucusu (%1) bu cihazı geri çevirdi. Daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kullanın.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Adresi ve bu cihazın internet bağlantısını denetleyin, daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kurun.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kurun.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Yasal Bildirim</translation>
     </message>
@@ -250,10 +258,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Eşitleme sunucusu (%1) gizli anahtarı reddetti. Sunucu kodunu yeniden yapıştırın.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Adresi ve bu cihazın internet bağlantısını denetleyin.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -26451,6 +26455,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Bu cihazın standart rengi</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Live Sync başlarken ayarlanır</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Co-Op&apos;taki Renginiz</translation>
     </message>
@@ -26549,6 +26557,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Projenin genel bağlantı sunucusu hakkında söyledikleri: ne yaptığı, ne sakladığı (hiçbir şey) ve başkalarının işlettiği sunuculardan kimin sorumlu olduğu.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Kendi eşitleme sunucunuzu nasıl kurarsınız</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27183,16 +27195,20 @@ Durum: %3</translation>
         <translation>Ana cihaz bu cihazı içeri almadı.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Kopya başlamadı. Yeniden katılmayı deneyin.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Ana cihaza artık ulaşılamıyor. Daha sonra yeniden katılmayı deneyin.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Proje kopyalanıyor...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Diğer cihaz şu anda bulunamıyor. Onda Bir Cihazı Eşleştir... penceresini açıp yeniden deneyin.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Kopyalama zamanında tamamlanmadı.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

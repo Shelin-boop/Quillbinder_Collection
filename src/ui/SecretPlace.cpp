@@ -154,8 +154,8 @@ bool ask(QWidget *parent)
 {
     if (KeyStore::placeChosen() || !Wallet::available())
         return true;
-    // (a suite is asked only when it says so)
-    if (!hooks().choose && (QB_TEST_ENV_SET("QB_NO_DIALOGS") || QB_TEST_ENV_SET("QB_TEST_KEYSTORE")))
+    // (a suite is asked only when it says so; rc8, item 278: the system test's real program, when it says so with QB_TEST_ASK_PLACE)
+    if (!hooks().choose && !QB_TEST_ENV_SET("QB_TEST_ASK_PLACE") && (QB_TEST_ENV_SET("QB_NO_DIALOGS") || QB_TEST_ENV_SET("QB_TEST_KEYSTORE")))
         return true;
     if (anythingKept())
         return true;

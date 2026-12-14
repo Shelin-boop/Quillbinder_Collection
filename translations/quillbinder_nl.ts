@@ -242,6 +242,14 @@
         <translation>De officiële verbindingsserver (%1) heeft dit apparaat geweigerd. Probeer het later opnieuw of gebruik een eigen syncserver.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>De syncserver (%1) antwoordt niet. Controleer het adres en de internetverbinding van dit apparaat, probeer het later opnieuw of zet een eigen syncserver op.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>De syncserver (%1) antwoordt niet. Probeer het later opnieuw of zet een eigen syncserver op.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Juridische mededeling</translation>
     </message>
@@ -252,10 +260,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>De syncserver (%1) heeft het geheim geweigerd. Plak de servercode opnieuw.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>De syncserver (%1) antwoordt niet. Controleer het adres en de internetverbinding van dit apparaat.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -26582,6 +26586,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Standaardkleur van dit apparaat</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Ingesteld wanneer Live Sync start</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Je kleur in Co-Op</translation>
     </message>
@@ -26680,6 +26688,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Wat het project zegt over zijn openbare verbindingsserver: wat die doet, wat hij opslaat (niets) en wie verantwoordelijk is voor servers die door anderen worden beheerd.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Een eigen syncserver opzetten</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27316,16 +27328,20 @@ Status: %3</translation>
         <translation>De host heeft dit apparaat niet binnengelaten.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>De kopie is niet gestart. Probeer opnieuw deel te nemen.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>De host kan niet meer worden bereikt. Probeer later opnieuw deel te nemen.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Het project wordt gekopieerd...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Het andere apparaat kan nu niet worden gevonden. Open Een apparaat koppelen... erop en probeer het opnieuw.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Het kopiëren is niet op tijd voltooid.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

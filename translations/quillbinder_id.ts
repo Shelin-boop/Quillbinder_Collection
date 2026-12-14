@@ -240,6 +240,14 @@
         <translation>Server penghubung resmi (%1) menolak perangkat ini. Coba lagi nanti, atau pakai server sinkronisasi milik Anda sendiri.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Server sinkronisasi (%1) tidak menjawab. Periksa alamatnya dan koneksi internet perangkat ini, coba lagi nanti, atau siapkan server sinkronisasi milik Anda sendiri.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Server sinkronisasi (%1) tidak menjawab. Coba lagi nanti, atau siapkan server sinkronisasi milik Anda sendiri.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Pemberitahuan Hukum</translation>
     </message>
@@ -250,10 +258,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Server sinkronisasi (%1) menolak rahasia itu. Tempel lagi kode server.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Server sinkronisasi (%1) tidak menjawab. Periksa alamatnya dan koneksi internet perangkat ini.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -26451,6 +26455,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Warna standar perangkat ini</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Diatur saat Live Sync dimulai</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Warna Anda di Co-Op</translation>
     </message>
@@ -26549,6 +26557,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Apa yang dinyatakan proyek tentang server penghubung publiknya: apa fungsinya, apa yang disimpannya (tidak ada), dan siapa yang bertanggung jawab atas server yang dijalankan pihak lain.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Cara menyiapkan server sinkronisasi milik Anda sendiri</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27183,16 +27195,20 @@ Keadaan: %3</translation>
         <translation>Host tidak mengizinkan perangkat ini masuk.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Salinan tidak dimulai. Coba bergabung lagi.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Host tidak dapat dijangkau lagi. Coba bergabung lagi nanti.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Menyalin proyek...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Perangkat lain tidak dapat ditemukan sekarang. Buka Pasangkan Perangkat... di perangkat itu lalu coba lagi.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Penyalinan tidak selesai tepat waktu.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

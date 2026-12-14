@@ -244,6 +244,14 @@
         <translation>Официальный сервер соединения (%1) отказал этому устройству. Попробуйте позже или используйте собственный сервер синхронизации.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Сервер синхронизации (%1) не отвечает. Проверьте адрес и подключение этого устройства к интернету, повторите попытку позже или настройте собственный сервер синхронизации.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Сервер синхронизации (%1) не отвечает. Повторите попытку позже или настройте собственный сервер синхронизации.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Правовая информация</translation>
     </message>
@@ -254,10 +262,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Сервер синхронизации (%1) отклонил секрет. Вставьте код сервера снова.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Сервер синхронизации (%1) не отвечает. Проверьте адрес и подключение этого устройства к интернету.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -26713,6 +26717,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Стандартный цвет этого устройства</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Задаётся при запуске Live Sync</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Ваш цвет в Co-Op</translation>
     </message>
@@ -26811,6 +26819,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Что проект сообщает о своём публичном сервере соединения: что он делает, что хранит (ничего) и кто отвечает за серверы, которыми управляют другие.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Как настроить собственный сервер синхронизации</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27449,16 +27461,20 @@ State: %3</source>
         <translation>Хост не пустил это устройство.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Копирование не началось. Попробуйте присоединиться снова.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Хост больше недоступен. Попробуйте присоединиться позже.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Копирование проекта...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Другое устройство сейчас не найдено. Откройте на нём «Сопрячь устройство...» и повторите попытку.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Копирование не завершилось вовремя.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

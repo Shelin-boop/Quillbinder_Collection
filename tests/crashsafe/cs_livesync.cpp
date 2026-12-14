@@ -30,6 +30,7 @@
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/Vault.h"
+#include "core/crypto/Wallet.h"
 #include "text/TextUtil.h"
 
 #include <QDir>
@@ -516,8 +517,9 @@ bool connectDriver(Dev &d, int ms)
     return false;
 }
 
-// the program of a device starts (with a project, or with the device's own); true once its main window shows the project
-bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString())
+// the program of a device starts (with a project, or with the device's own); true once its driver can be reached (rc8: S-Q01
+// answers the windows of the start itself)
+bool spawn(Fleet &f, Dev &d, const QString &open)
 {
     if (d.proc) {
         delete d.proc;
@@ -544,6 +546,14 @@ bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString
         check(false, QStringLiteral("%1: the program starts and its window can be reached").arg(d.name), readText(d.log).right(400));
         return false;
     }
+    return true;
+}
+
+// the program of a device starts (with a project, or with the device's own); true once its main window shows the project
+bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString())
+{
+    if (!spawn(f, d, open))
+        return false;
     const QString want = title.isEmpty() ? QFileInfo(open.isEmpty() ? d.own : open).completeBaseName() : title;
     const bool up = waitFor([&] {
         answerUnlock(d);
@@ -2007,6 +2017,444 @@ void caseSF10()
     quit(c);
     quit(b);
     quit(a);
+}
+
+// ================================================================ S-Q01 the Quillbinder PIN, the whole way (rc8, item 278)
+// A device that keeps nothing yet; Live Sync switched on in File > Options: the question where to keep passwords and keys, the
+// Quillbinder PIN chosen (a weak one refused), the next start (a wrong PIN refused, the right one asked once), an encrypted
+// project's passphrase kept under the PIN, Change PIN, the secrets moved to the system's key store and back. The real program
+// through its windows, as a writer does it; the system's key store is the test build's file store (QB_TEST_KEYSTORE).
+namespace {
+
+const QString kPinOne = QStringLiteral("mk7pq2xz");
+const QString kPinTwo = QStringLiteral("zq4wv8nt");
+const QString kPinWrong = QStringLiteral("wrong-123x");
+
+QStringList storeEntries(const Dev &d) { return QJsonDocument::fromJson(fileBytes(d.keys)).object().keys(); }
+
+QString walletFileOf(const Dev &d)
+{
+    QDirIterator it(d.home, {QStringLiteral("wallet.qbw")}, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+    return it.hasNext() ? it.next() : QString();
+}
+
+// what the wallet holds, opened in this process with a PIN; *opened false when the PIN does not open it (or there is none)
+QStringList walletEntriesOf(const Dev &d, const QString &pin, bool *opened)
+{
+    *opened = false;
+    const QString file = walletFileOf(d);
+    if (file.isEmpty())
+        return {};
+    qc::Wallet w(file);
+    *opened = w.unlock(pin) == qc::Wallet::Result::Ok;
+    const QStringList l = *opened ? w.entries() : QStringList();
+    w.lock();
+    return l;
+}
+
+// any of the given secrets in plain in a file of the device (its home, its key store's file)
+QStringList plainSecretsIn(const Dev &d, const QList<QByteArray> &secrets)
+{
+    QStringList found;
+    QDirIterator it(d.root, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString f = it.next();
+        if (QFileInfo(f).size() > 16 * 1024 * 1024 || f.endsWith(QLatin1String(".log")))
+            continue;
+        const QByteArray all = fileBytes(f);
+        for (const QByteArray &x : secrets)
+            if (all.contains(x))
+                found << QDir(d.root).relativeFilePath(f);
+    }
+    found.removeDuplicates();
+    return found;
+}
+
+struct PinWindow {
+    bool open = false, two = false, okOn = false;
+    QString title, line;
+};
+
+PinWindow pinWindowOf(Dev &d)
+{
+    PinWindow p;
+    for (const QJsonValue &v : op(d, "windows").value(QStringLiteral("windows")).toArray()) {
+        const QJsonObject w = v.toObject();
+        if (w.value(QStringLiteral("name")).toString() == QLatin1String("walletDialog")) {
+            p.open = true;
+            p.title = w.value(QStringLiteral("title")).toString();
+        }
+    }
+    if (!p.open)
+        return p;
+    for (const QJsonValue &v : op(d, "texts", {{"in", "walletDialog"}}).value(QStringLiteral("texts")).toArray()) {
+        const QJsonObject t = v.toObject();
+        const QString n = t.value(QStringLiteral("name")).toString();
+        if (n == QLatin1String("walletPass2"))
+            p.two = true;
+        else if (n == QLatin1String("walletOk"))
+            p.okOn = t.value(QStringLiteral("enabled")).toBool();
+        else if (n == QLatin1String("walletStrength"))
+            p.line = t.value(QStringLiteral("text")).toString();
+    }
+    return p;
+}
+
+void typeIntoPinWindow(Dev &d, const QString &pin, bool twice)
+{
+    op(d, "lineEdit", {{"name", "walletPass"}, {"text", pin}, {"in", "walletDialog"}});
+    if (twice)
+        op(d, "lineEdit", {{"name", "walletPass2"}, {"text", pin}, {"in", "walletDialog"}});
+    settle(250);
+}
+
+bool answerPin(Dev &d, const QString &pin, bool twice = false)
+{
+    typeIntoPinWindow(d, pin, twice);
+    return click(d, QStringLiteral("walletOk"), QStringLiteral("walletDialog"));
+}
+
+// the program starts with a project; every PIN window is answered with `pin` (the windows counted), a key's passphrase with
+// `passphrase` (counted); true once the main window shows the project
+bool upAnswering(Dev &d, const QString &title, const QString &pin, const QByteArray &passphrase, int *pins, int *passes)
+{
+    bool pinShown = false, passShown = false;
+    const bool up = waitFor([&] {
+        if (pinWindowOf(d).open) {
+            if (!pinShown) {
+                ++*pins;
+                pinShown = true;
+                grabOn(d, QStringLiteral("start-pin-%1").arg(*pins), QStringLiteral("walletDialog"));
+                answerPin(d, pin);
+            }
+        } else
+            pinShown = false;
+        if (hasWindow(d, QStringLiteral("unlockDialog"))) {
+            if (!passShown) {
+                ++*passes;
+                passShown = true;
+                op(d, "lineEdit", {{"name", "unlockPassphrase"}, {"text", QString::fromUtf8(passphrase)}, {"enter", true}, {"in", "unlockDialog"}});
+            }
+        } else
+            passShown = false;
+        const QJsonObject o = op(d, "ping");
+        return o.value(QStringLiteral("main")).toBool() && o.value(QStringLiteral("title")).toString().contains(title) && o.value(QStringLiteral("modal")).toString().isEmpty();
+    }, 90000);
+    if (!up)
+        grabOn(d, QStringLiteral("not-up"));
+    return up;
+}
+
+bool startAnswering(Fleet &f, Dev &d, const QString &file, const QString &title, const QString &pin, const QByteArray &passphrase, int *pins, int *passes)
+{
+    return spawn(f, d, file) && upAnswering(d, title, pin, passphrase, pins, passes);
+}
+
+// for `ms` after the start: another PIN window or passphrase window (counted)
+void watchWindows(Dev &d, int ms, int *pins, int *passes)
+{
+    bool pinShown = false, passShown = false;
+    waitFor([&] {
+        const bool p = pinWindowOf(d).open, k = hasWindow(d, QStringLiteral("unlockDialog"));
+        if (p && !pinShown)
+            ++*pins;
+        if (k && !passShown)
+            ++*passes;
+        pinShown = p;
+        passShown = k;
+        return false;
+    }, ms);
+}
+
+void openEncryptionPage(Dev &d)
+{
+    trigger(d, QStringLiteral("options"));
+    waitWindow(d, QStringLiteral("qb::OptionsDialog"));
+    op(d, "pick", {{"name", "optionPages"}, {"text", "Encryption"}});
+    settle(500);
+}
+
+// Live Sync works: its button says "Up to date" (the service runs in the program while it is open; it needs the device's key)
+bool liveSyncUp(Dev &d)
+{
+    QStringList seen;
+    const bool up = waitFor([&] {
+        const QString t = buttonText(d);
+        if (seen.isEmpty() || seen.last() != t)
+            seen << t;
+        return t == QLatin1String("Up to date");
+    }, 60000);
+    if (!up)
+        note(QStringLiteral("(the Live Sync button said: %1)").arg(seen.join(QLatin1String(" > "))));
+    return up;
+}
+
+// Live Sync > Share This Project; a question on the way is noted and answered with its first button that goes on
+bool shareHere(Dev &d, const QString &label)
+{
+    if (!trigger(d, QStringLiteral("lsShareProject")))
+        return false;
+    QStringList boxes;
+    waitFor([&] {
+        const QJsonObject b = op(d, "msgbox");
+        if (ok(b)) {
+            const QJsonArray buttons = b.value(QStringLiteral("buttons")).toArray();
+            QString go;
+            for (const QJsonValue &v : buttons)
+                if (go.isEmpty() && v.toString() != QLatin1String("Cancel") && v.toString() != QLatin1String("No"))
+                    go = v.toString();
+            boxes << b.value(QStringLiteral("text")).toString().left(200) + QStringLiteral(" [") + go + QLatin1Char(']');
+            grabOn(d, label + QStringLiteral("-box"));
+            op(d, "msgbox", {{"button", go}});
+        }
+        return buttonText(d) != QLatin1String("Not shared") && !buttonText(d).isEmpty();
+    }, 20000);
+    if (!boxes.isEmpty())
+        note(QStringLiteral("(sharing asked: %1)").arg(boxes.join(QLatin1String(" | "))));
+    grabOn(d, label);
+    return liveSyncUp(d);
+}
+
+bool checkedOf(Dev &d, const char *name) { return op(d, "find", {{"name", QLatin1String(name)}}).value(QStringLiteral("checked")).toBool(); }
+QString textOf(Dev &d, const char *name) { return op(d, "find", {{"name", QLatin1String(name)}}).value(QStringLiteral("text")).toString(); }
+
+bool okButtonOn(Dev &d, const QString &in)
+{
+    for (const QJsonValue &v : op(d, "texts", {{"in", in}}).value(QStringLiteral("texts")).toArray()) {
+        const QJsonObject t = v.toObject();
+        if (t.value(QStringLiteral("class")).toString() == QLatin1String("QPushButton") && t.value(QStringLiteral("text")).toString() == QLatin1String("OK"))
+            return t.value(QStringLiteral("enabled")).toBool();
+    }
+    return false;
+}
+
+} // namespace
+
+void caseSQ01()
+{
+    encryptionSetUp();
+    if (!qc::available() || !qc::Wallet::available()) {
+        std::printf("SKIP  [crypto] this build has no encryption or no wallet\n");
+        return;
+    }
+    // (the question where to keep passwords and keys is asked in this test's programs, as in the writer's)
+    qputenv("QB_TEST_ASK_PLACE", "1");
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Fleet::setLiveSync(a, false);
+    const QString own = QFileInfo(a.own).completeBaseName();
+    const QString lsKey = col::net::DeviceIdentity::keyEntry();
+
+    step(QStringLiteral("a device that keeps nothing yet"));
+    if (!start(f, a, QString()))
+        return;
+    check(storeEntries(a).isEmpty() && walletFileOf(a).isEmpty(), QStringLiteral("nothing is kept on the device yet"), storeEntries(a).join(QLatin1Char(',')));
+
+    step(QStringLiteral("the first need: File > Options > Live Sync, Turn on Live Sync"));
+    trigger(a, QStringLiteral("options"));
+    waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+    op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(500);
+    click(a, QStringLiteral("liveSyncOn"));
+    check(waitWindow(a, QStringLiteral("secretPlaceDialog"), 10000), QStringLiteral("the first key to keep: the program asks where to keep passwords and keys"));
+    grabOn(a, QStringLiteral("question"), QStringLiteral("secretPlaceDialog"));
+    check(checkedOf(a, "placeSystem"), QStringLiteral("... the system's key store is chosen until the writer chooses otherwise"));
+    click(a, QStringLiteral("placePin"), QStringLiteral("secretPlaceDialog"));
+    settle(300);
+    op(a, "click", {{"text", "OK"}, {"in", "secretPlaceDialog"}});
+    PinWindow p;
+    waitFor([&] { return (p = pinWindowOf(a)).open; }, 10000);
+    check(p.open && p.title == QLatin1String("Choose a Quillbinder PIN") && p.two, QStringLiteral("a Quillbinder PIN: its window asks for a new one, typed twice"), p.title);
+
+    step(QStringLiteral("weak PINs are refused"));
+    QStringList let;
+    for (const QString &weak : {QStringLiteral("1234"), QStringLiteral("abcdefgh"), QStringLiteral("12345678"), QStringLiteral("password")}) {
+        typeIntoPinWindow(a, weak, true);
+        p = pinWindowOf(a);
+        if (p.okOn || p.line.isEmpty())
+            let << weak + QStringLiteral(" (") + p.line + QLatin1Char(')');
+    }
+    check(let.isEmpty(), QStringLiteral("item 278: every weak PIN is refused with its reason, OK stays off"), let.join(QLatin1String(", ")));
+    grabOn(a, QStringLiteral("weak"), QStringLiteral("walletDialog"));
+    typeIntoPinWindow(a, kPinOne, false);
+    op(a, "lineEdit", {{"name", "walletPass2"}, {"text", kPinTwo}, {"in", "walletDialog"}});
+    settle(250);
+    check(!pinWindowOf(a).okOn, QStringLiteral("two different entries: OK stays off"));
+
+    step(QStringLiteral("a good PIN, typed twice"));
+    answerPin(a, kPinOne, true);
+    check(waitFor([&] { return !pinWindowOf(a).open; }, 20000), QStringLiteral("the PIN is taken"));
+    settle(1500);
+    check(checkedOf(a, "liveSyncOn"), QStringLiteral("Live Sync is on"));
+    grabOn(a, QStringLiteral("live-sync-on"), QStringLiteral("qb::OptionsDialog"));
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    bool opened = false;
+    QStringList held;
+    waitFor([&] {
+        held = walletEntriesOf(a, kPinOne, &opened);
+        return opened && held.contains(lsKey);
+    }, 40000);
+    check(opened && held.contains(lsKey) && !storeEntries(a).contains(lsKey), QStringLiteral("item 278: Live Sync's key is kept under the PIN, not in the system's key store"),
+          held.join(QLatin1Char(',')) + QStringLiteral(" / ") + storeEntries(a).join(QLatin1Char(',')));
+    step(QStringLiteral("the device's project is shared (Live Sync > Share This Project): the service uses the key"));
+    check(shareHere(a, QStringLiteral("share-own")), QStringLiteral("Live Sync works with its key under the PIN (the button says \"Up to date\")"), buttonText(a));
+    check(plainSecretsIn(a, {kPinOne.toUtf8()}).isEmpty(), QStringLiteral("the PIN stands in plain in no file"), plainSecretsIn(a, {kPinOne.toUtf8()}).join(QLatin1Char(',')));
+    check(quit(a), QStringLiteral("the program closes"));
+
+    step(QStringLiteral("the next start: the PIN, a wrong one first"));
+    if (!spawn(f, a, QString()))
+        return;
+    waitFor([&] { return (p = pinWindowOf(a)).open; }, 40000);
+    check(p.open && p.title == QLatin1String("Quillbinder PIN") && !p.two, QStringLiteral("the next start asks for the PIN (Live Sync needs its key)"), p.title);
+    answerPin(a, kPinWrong);
+    check(waitFor([&] { return (p = pinWindowOf(a)).open && p.line.contains(QLatin1String("That is not the PIN")); }, 20000),
+          QStringLiteral("item 278: a wrong PIN is refused; the window says so and asks again"), p.line);
+    grabOn(a, QStringLiteral("wrong"), QStringLiteral("walletDialog"));
+    answerPin(a, kPinOne);
+    int pins = 0, passes = 0;
+    const bool up = waitFor([&] {
+        const QJsonObject o = op(a, "ping");
+        return o.value(QStringLiteral("main")).toBool() && o.value(QStringLiteral("title")).toString().contains(own) && !pinWindowOf(a).open;
+    }, 40000);
+    check(up, QStringLiteral("the right PIN: the program opens"));
+    watchWindows(a, 8000, &pins, &passes);
+    check(pins == 0, QStringLiteral("the PIN is asked once in a session"), QString::number(pins));
+    check(liveSyncUp(a), QStringLiteral("Live Sync works (the shared project is hosted again)"), buttonText(a));
+    check(quit(a), QStringLiteral("the program closes"));
+
+    step(QStringLiteral("an encrypted project: its key's passphrase is kept under the PIN"));
+    const QString keyFolder = [] {
+        const QString base = ctx().fixtures.isEmpty() ? ctx().dir + QStringLiteral("/enc-fixture") : ctx().fixtures + QStringLiteral("/enc-keys");
+        const QStringList l = QDir(base + QStringLiteral("/keys")).entryList({QStringLiteral("Quillbinder Keys*")}, QDir::Dirs);
+        return l.isEmpty() ? QString() : base + QStringLiteral("/keys/") + l.first();
+    }();
+    QString mine, recovery;
+    {
+        qc::KeyRing ring;
+        const kf::Imported r = kf::importFolder(ring, keyFolder, kRunPass);
+        check(r.ok && ring.save(a.data + QStringLiteral("/Quillbinder/keyring")), QStringLiteral("the device has the run's keys"), r.error);
+        mine = r.mine;
+        recovery = r.recovery;
+    }
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Sealed Notes"));
+    QString err;
+    check(qc::encryptFolder(m.folder, qc::Recipients{mine, recovery}, {}, &err), QStringLiteral("the project is encrypted"), err);
+    const QString passEntry = qc::KeyStore::passphraseEntry(mine);
+    pins = passes = 0;
+    check(startAnswering(f, a, m.file, QStringLiteral("Sealed Notes"), kPinOne, kRunPass, &pins, &passes) && passes == 1 && pins <= 1,
+          QStringLiteral("the project opens after its key's passphrase is typed once (and the PIN at most once)"),
+          QStringLiteral("passphrase windows %1, PIN windows %2").arg(passes).arg(pins));
+    waitFor([&] {
+        held = walletEntriesOf(a, kPinOne, &opened);
+        return held.contains(passEntry);
+    }, 30000);
+    check(held.contains(passEntry) && held.contains(lsKey) && !storeEntries(a).contains(passEntry),
+          QStringLiteral("item 278: the passphrase is kept under the PIN, beside Live Sync's key"), held.join(QLatin1Char(',')));
+    check(shareHere(a, QStringLiteral("share-sealed")), QStringLiteral("the encrypted project is shared too"), buttonText(a));
+    check(quit(a), QStringLiteral("the program closes"));
+    pins = passes = 0;
+    check(startAnswering(f, a, m.file, QStringLiteral("Sealed Notes"), kPinOne, kRunPass, &pins, &passes), QStringLiteral("the next start opens the project"));
+    watchWindows(a, 6000, &pins, &passes);
+    check(pins == 1 && passes == 0, QStringLiteral("item 278: the next start asks for the PIN once and not for the passphrase"),
+          QStringLiteral("PIN windows %1, passphrase windows %2").arg(pins).arg(passes));
+    check(liveSyncUp(a), QStringLiteral("Live Sync works"), buttonText(a));
+
+    step(QStringLiteral("File > Options > Encryption: Change PIN"));
+    openEncryptionPage(a);
+    check(checkedOf(a, "secretPlacePin") && !checkedOf(a, "secretPlaceSystem"), QStringLiteral("the options show the PIN as the place"));
+    grabOn(a, QStringLiteral("options-pin"), QStringLiteral("qb::OptionsDialog"));
+    click(a, QStringLiteral("secretPlaceChangePin"));
+    check(waitWindow(a, QStringLiteral("changePinDialog"), 10000), QStringLiteral("Change PIN opens its window"));
+    op(a, "lineEdit", {{"name", "pinOld"}, {"text", kPinOne}, {"in", "changePinDialog"}});
+    op(a, "lineEdit", {{"name", "pinNew"}, {"text", QStringLiteral("abc")}, {"in", "changePinDialog"}});
+    op(a, "lineEdit", {{"name", "pinNew2"}, {"text", QStringLiteral("abc")}, {"in", "changePinDialog"}});
+    settle(300);
+    check(!okButtonOn(a, QStringLiteral("changePinDialog")) && !textOf(a, "pinLine").isEmpty(), QStringLiteral("a weak new PIN is refused with its reason"), textOf(a, "pinLine"));
+    op(a, "lineEdit", {{"name", "pinOld"}, {"text", kPinWrong}, {"in", "changePinDialog"}});
+    op(a, "lineEdit", {{"name", "pinNew"}, {"text", kPinTwo}, {"in", "changePinDialog"}});
+    op(a, "lineEdit", {{"name", "pinNew2"}, {"text", kPinTwo}, {"in", "changePinDialog"}});
+    settle(300);
+    op(a, "click", {{"text", "OK"}, {"in", "changePinDialog"}});
+    settle(3000);
+    const QString wrongLine = textOf(a, "pinLine");
+    // (in this session the wallet is open: the PIN until now is checked all the same)
+    check(hasWindow(a, QStringLiteral("changePinDialog")) && wrongLine.contains(QLatin1String("not the PIN")),
+          QStringLiteral("item 278: Change PIN with a wrong PIN until now is refused"), wrongLine);
+    grabOn(a, QStringLiteral("change-wrong"), QStringLiteral("changePinDialog"));
+    op(a, "lineEdit", {{"name", "pinOld"}, {"text", kPinOne}, {"in", "changePinDialog"}});
+    settle(300);
+    op(a, "click", {{"text", "OK"}, {"in", "changePinDialog"}});
+    check(waitFor([&] { return !hasWindow(a, QStringLiteral("changePinDialog")); }, 20000) && textOf(a, "secretPlaceNote").contains(QLatin1String("changed")),
+          QStringLiteral("the right PIN until now: the PIN is changed, and the options say so"), textOf(a, "secretPlaceNote"));
+    bool oldOpens = false;
+    walletEntriesOf(a, kPinOne, &oldOpens);
+    held = walletEntriesOf(a, kPinTwo, &opened);
+    check(opened && !oldOpens && held.contains(passEntry) && held.contains(lsKey), QStringLiteral("the new PIN opens the secrets, the old one does not"));
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    check(quit(a), QStringLiteral("the program closes"));
+    if (!spawn(f, a, m.file))
+        return;
+    waitFor([&] { return (p = pinWindowOf(a)).open; }, 40000);
+    answerPin(a, kPinOne);
+    check(waitFor([&] { return (p = pinWindowOf(a)).open && p.line.contains(QLatin1String("That is not the PIN")); }, 20000),
+          QStringLiteral("the next start: the old PIN is refused"), p.line);
+    answerPin(a, kPinTwo);
+    pins = passes = 0;
+    check(upAnswering(a, QStringLiteral("Sealed Notes"), kPinTwo, kRunPass, &pins, &passes) && passes == 0,
+          QStringLiteral("... the new one opens the program and the project"), QStringLiteral("passphrase windows %1").arg(passes));
+    check(liveSyncUp(a), QStringLiteral("Live Sync works with the new PIN"), buttonText(a));
+
+    step(QStringLiteral("File > Options > Encryption: the system's key store"));
+    openEncryptionPage(a);
+    click(a, QStringLiteral("secretPlaceSystem"));
+    // (the PIN is open in this session: no window; one that comes is answered)
+    waitFor([&] {
+        if (pinWindowOf(a).open)
+            answerPin(a, kPinTwo);
+        return checkedOf(a, "secretPlaceSystem") && !textOf(a, "secretPlaceNote").isEmpty();
+    }, 30000);
+    const QString movedNote = textOf(a, "secretPlaceNote");
+    check(checkedOf(a, "secretPlaceSystem") && movedNote.contains(QLatin1String("system's key store")), QStringLiteral("the system's key store is chosen; the options say the secrets are there now"),
+          movedNote);
+    grabOn(a, QStringLiteral("options-system"), QStringLiteral("qb::OptionsDialog"));
+    QStringList inStore = storeEntries(a);
+    check(inStore.contains(lsKey) && inStore.contains(passEntry), QStringLiteral("item 278: Live Sync's key and the passphrase are in the system's key store"), inStore.join(QLatin1Char(',')));
+    check(walletFileOf(a).isEmpty() || (walletEntriesOf(a, kPinTwo, &opened).isEmpty()), QStringLiteral("... and nothing is left under the PIN"), walletFileOf(a));
+    check(op(a, "find", {{"name", "secretPlaceChangePin"}}).value(QStringLiteral("enabled")).toBool() == false, QStringLiteral("Change PIN is off while no PIN is used"));
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    check(quit(a), QStringLiteral("the program closes"));
+    pins = passes = 0;
+    check(startAnswering(f, a, m.file, QStringLiteral("Sealed Notes"), kPinTwo, kRunPass, &pins, &passes), QStringLiteral("the next start opens the project"));
+    watchWindows(a, 6000, &pins, &passes);
+    check(pins == 0 && passes == 0, QStringLiteral("item 278: from the system's key store nothing is asked: no PIN, no passphrase"),
+          QStringLiteral("PIN windows %1, passphrase windows %2").arg(pins).arg(passes));
+    check(liveSyncUp(a), QStringLiteral("Live Sync works with its key from the system's key store"), buttonText(a));
+
+    step(QStringLiteral("and back to a PIN"));
+    openEncryptionPage(a);
+    click(a, QStringLiteral("secretPlacePin"));
+    waitFor([&] { return (p = pinWindowOf(a)).open; }, 15000);
+    check(p.open && p.title == QLatin1String("Choose a Quillbinder PIN") && p.two, QStringLiteral("a new PIN is chosen (the old one went with its file)"), p.title);
+    typeIntoPinWindow(a, QStringLiteral("qwertzui"), true);
+    check(!pinWindowOf(a).okOn, QStringLiteral("a weak PIN is refused here too"), pinWindowOf(a).line);
+    answerPin(a, kPinOne, true);
+    waitFor([&] { return !pinWindowOf(a).open && checkedOf(a, "secretPlacePin"); }, 30000);
+    held = walletEntriesOf(a, kPinOne, &opened);
+    inStore = storeEntries(a);
+    check(checkedOf(a, "secretPlacePin") && opened && held.contains(lsKey) && held.contains(passEntry) && !inStore.contains(lsKey) && !inStore.contains(passEntry),
+          QStringLiteral("item 278: everything is under the PIN again, and gone from the system's key store"),
+          held.join(QLatin1Char(',')) + QStringLiteral(" / ") + inStore.join(QLatin1Char(',')));
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    check(quit(a), QStringLiteral("the program closes"));
+    pins = passes = 0;
+    check(startAnswering(f, a, m.file, QStringLiteral("Sealed Notes"), kPinOne, kRunPass, &pins, &passes), QStringLiteral("the last start opens the project"));
+    watchWindows(a, 6000, &pins, &passes);
+    check(pins == 1 && passes == 0, QStringLiteral("... with the PIN once, without the passphrase"), QStringLiteral("PIN windows %1, passphrase windows %2").arg(pins).arg(passes));
+    check(liveSyncUp(a), QStringLiteral("Live Sync works"), buttonText(a));
+    const QStringList plain = plainSecretsIn(a, {kPinOne.toUtf8(), kPinTwo.toUtf8(), kRunPass});
+    check(plain.isEmpty(), QStringLiteral("item 278: no PIN and no passphrase stands in plain in any file of the device"), plain.join(QLatin1Char(',')));
+    grabOn(a, QStringLiteral("end"));
+    check(quit(a), QStringLiteral("the program closes"));
 }
 
 } // namespace cs

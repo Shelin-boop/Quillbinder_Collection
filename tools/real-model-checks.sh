@@ -41,6 +41,10 @@ fetch() {  # <url> <file> <sha256>
 SMALL="pocket-en pocket-de pocket-fr pocket-es pocket-it pocket-pt pocket-nl phonon-en"
 SPECS=("qwen3-tts-1.7b-q8 qwen" "whisper-large-v3-turbo-q8 whisper" "styles-en clips" "handwriting-ppocrv6-small hw")
 for m in $SMALL; do mkdir -p "$M/$m"; SPECS+=("$m $m"); done
+# 0.106.2 (items 221, 275): Qwen3-TTS 0.6B and the voice and style packs of every language, for v0106c (every voice of every model)
+mkdir -p "$M/qwen06" "$M/packs"
+SPECS+=("qwen3-tts-0.6b-q8 qwen06")
+for l in en de es fr pt it ru; do SPECS+=("voices-$l packs" "styles-$l packs"); done
 for spec in "${SPECS[@]}"; do
     # shellcheck disable=SC2086
     list $spec | while read -r url file sha; do fetch "$url" "$file" "$sha"; done || exit 2
@@ -91,5 +95,6 @@ run v0100s
 run v0100c QB_V0100C_REAL_DIR="$M/qwen" QB_V0100C_REAL_CLIP="$CLIP" QB_V0100C_REAL_CLIP_TEXT=""
 run v0990m QB_V0990M_REAL="$M/whisper/ggml-large-v3-turbo-q8_0.bin"
 run v0105b QB_HW_MODELS="$M/hw"   # 0.105.0 (item 251): the writer's own last layer, trained on drawn lines
+run v0106c QB_V0106C_REAL_DIR="$M" QB_V0106C_REAL_LIB="$VL"   # 0.106.2 (items 221, 275): every voice of every model, its sentences and its loudness
 echo "real-model checks: $failed suite(s) failed"
 [ $failed = 0 ]

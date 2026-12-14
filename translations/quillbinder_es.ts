@@ -242,6 +242,14 @@
         <translation>El servidor de conexión oficial (%1) rechazó este dispositivo. Inténtalo de nuevo más tarde o usa un servidor de sincronización propio.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>El servidor de sincronización (%1) no responde. Comprueba la dirección y la conexión a internet de este dispositivo, inténtalo de nuevo más tarde o configura un servidor de sincronización propio.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>El servidor de sincronización (%1) no responde. Inténtalo de nuevo más tarde o configura un servidor de sincronización propio.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Aviso legal</translation>
     </message>
@@ -252,10 +260,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>El servidor de sincronización (%1) rechazó el secreto. Pega de nuevo el código de servidor.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>El servidor de sincronización (%1) no responde. Comprueba la dirección y la conexión a internet de este dispositivo.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -26582,6 +26586,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>El color estándar de este dispositivo</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Se establece al iniciarse Live Sync</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Tu color en Co-Op</translation>
     </message>
@@ -26680,6 +26688,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Lo que dice el proyecto sobre su servidor de conexión público: qué hace, qué almacena (nada) y quién es responsable de los servidores gestionados por otros.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Cómo configurar un servidor de sincronización propio</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27316,16 +27328,20 @@ Estado: %3</translation>
         <translation>El anfitrión no dejó entrar a este dispositivo.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>La copia no se inició. Intenta unirte de nuevo.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Ya no se puede acceder al anfitrión. Intenta unirte de nuevo más tarde.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Copiando el proyecto...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>No se encuentra el otro dispositivo ahora. Abre Emparejar un dispositivo... en él e inténtalo de nuevo.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>La copia no terminó a tiempo.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>

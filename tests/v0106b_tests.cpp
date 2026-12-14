@@ -45,6 +45,7 @@
 #include <QCompleter>
 #include <QDate>
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
@@ -58,6 +59,7 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QSplitter>
+#include <QSvgRenderer>
 #include <QStandardItemModel>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -727,6 +729,30 @@ static void serverCheck()
     setLiveSyncControl(nullptr);
 }
 
+// rc8 (found by the system test S-Q01, whose program wrote "qt.svg: Invalid path data" eight times): every picture the program
+// carries is drawn without a warning (the snapshot camera had four lens circles written as paths without path data)
+static QStringList g_svgWarnings;
+static void svgMessages(QtMsgType, const QMessageLogContext &, const QString &m) { g_svgWarnings << m; }
+static void picturesClean()
+{
+    std::printf("== every picture is drawn without a warning\n");
+    QStringList bad;
+    int n = 0;
+    QDirIterator it(QStringLiteral(":/"), {QStringLiteral("*.svg"), QStringLiteral("*.svgz")}, QDir::Files, QDirIterator::Subdirectories);
+    const QtMessageHandler before = qInstallMessageHandler(svgMessages);
+    while (it.hasNext()) {
+        const QString f = it.next();
+        g_svgWarnings.clear();
+        QSvgRenderer r(f);
+        ++n;
+        if (!r.isValid() || !g_svgWarnings.isEmpty())
+            bad << f + QStringLiteral(" (") + g_svgWarnings.value(0) + QLatin1Char(')');
+    }
+    qInstallMessageHandler(before);
+    bad.removeDuplicates();
+    check(n > 500 && bad.isEmpty(), QStringLiteral("rc8: all %1 pictures of the program are drawn without a warning").arg(n), bad.mid(0, 6).join(QLatin1String(", ")));
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -766,6 +792,7 @@ int main(int argc, char **argv)
     as.backupOnOpen = false;
     as.save();
     theme::apply();
+    picturesClean();
     joinFollow();
     systemFormats(tmp.path());
     coopColorButton();

@@ -775,6 +775,11 @@ add_executable(qb_v0100i_tests v0100i_tests.cpp)
 target_link_libraries(qb_v0100i_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0100i_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0100i_tests qb-fake-qbai qb-fake-qbvoice)
+# 0.106.2 (items 221, 275): every voice of every model reads a set of sentences with sound, and its loudness after ITU-R BS.1770 is
+# -21 LUFS within 2 LU; a real-model check only (tools/real-model-checks.sh sets QB_V0106C_REAL_DIR and QB_V0106C_REAL_LIB)
+add_executable(qb_v0106c_tests v0106c_tests.cpp)
+target_link_libraries(qb_v0106c_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0106c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.100.0: the fallbacks of a reading (KOKORO-6 and 7, since 0.102.0 with the small voices): Automatic without the small voices' engine, a
 # failed load, the reasons that are told (xvfb-run -a ./qb_v0100s_tests /tmp/shots)
 add_executable(qb_v0100s_tests v0100s_tests.cpp)

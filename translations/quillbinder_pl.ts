@@ -244,6 +244,14 @@
         <translation>Oficjalny serwer połączeń (%1) odrzucił to urządzenie. Spróbuj ponownie później albo użyj własnego serwera synchronizacji.</translation>
     </message>
     <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <translation>Serwer synchronizacji (%1) nie odpowiada. Sprawdź adres i połączenie tego urządzenia z internetem, spróbuj ponownie później albo skonfiguruj własny serwer synchronizacji.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
+        <translation>Serwer synchronizacji (%1) nie odpowiada. Spróbuj ponownie później albo skonfiguruj własny serwer synchronizacji.</translation>
+    </message>
+    <message>
         <source>Legal Notice</source>
         <translation>Informacja prawna</translation>
     </message>
@@ -254,10 +262,6 @@
     <message>
         <source>The sync server (%1) refused the secret. Paste the server code again.</source>
         <translation>Serwer synchronizacji (%1) odrzucił sekret. Wklej kod serwera ponownie.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
-        <translation>Serwer synchronizacji (%1) nie odpowiada. Sprawdź adres i połączenie tego urządzenia z internetem.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -26713,6 +26717,10 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <translation>Standardowy kolor tego urządzenia</translation>
     </message>
     <message>
+        <source>Set when Live Sync starts</source>
+        <translation>Ustawiane przy uruchomieniu Live Sync</translation>
+    </message>
+    <message>
         <source>Your Color in Co-Op</source>
         <translation>Twój kolor w Co-Op</translation>
     </message>
@@ -26811,6 +26819,10 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
     <message>
         <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
         <translation>Co projekt mówi o swoim publicznym serwerze połączeń: co robi, co przechowuje (nic) i kto odpowiada za serwery prowadzone przez innych.</translation>
+    </message>
+    <message>
+        <source>How to set up a sync server of your own</source>
+        <translation>Jak skonfigurować własny serwer synchronizacji</translation>
     </message>
     <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
@@ -27449,16 +27461,20 @@ Stan: %3</translation>
         <translation>Host nie wpuścił tego urządzenia.</translation>
     </message>
     <message>
+        <source>The copy did not start. Try joining again.</source>
+        <translation>Kopiowanie nie zostało rozpoczęte. Spróbuj dołączyć ponownie.</translation>
+    </message>
+    <message>
+        <source>The host cannot be reached any more. Try joining again later.</source>
+        <translation>Hosta nie można już osiągnąć. Spróbuj dołączyć ponownie później.</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Kopiowanie projektu...</translation>
     </message>
     <message>
         <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
         <translation>Nie można teraz znaleźć drugiego urządzenia. Otwórz na nim Sparuj urządzenie... i spróbuj ponownie.</translation>
-    </message>
-    <message>
-        <source>The copy did not finish in time.</source>
-        <translation>Kopiowanie nie zakończyło się w wyznaczonym czasie.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>
