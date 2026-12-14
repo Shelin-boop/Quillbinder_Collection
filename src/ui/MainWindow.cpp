@@ -1,4 +1,5 @@
 #include "ui/LicensesDialog.h"
+#include "core/PathSafety.h"
 #include "core/collab/Gate.h"
 #include "core/collab/HostSession.h"
 #include "core/TargetMath.h"
@@ -4301,8 +4302,8 @@ void MainWindow::showStartDialog(bool recentFirst)
             const QString tmpFolder = p->folderPath();
             auto wc = scrivener::convertToScrivener(p.get(), scrivDir, &err);
             p.reset();
-            QDir(tmpFolder).removeRecursively();
-            QDir(madeIn).removeRecursively();
+            qb::pathsafety::removeTree(tmpFolder);
+            qb::pathsafety::removeTree(madeIn);
             if (!wc) {
                 QMessageBox::warning(this, tr("New Project"), err);
                 return;

@@ -165,6 +165,22 @@ static void writeAll(const QString &f, const QByteArray &data)
         file.write(data);
 }
 
+// a link to a folder, as any user can make one: a junction on Windows (QFile::link makes a shortcut file there), a symbolic link
+// elsewhere (Windows 0.106.0, item 319)
+static bool folderLink(const QString &target, const QString &link)
+{
+#ifdef Q_OS_WIN
+    QDir().mkpath(QFileInfo(link).absolutePath());
+    QProcess mk;
+    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
+                                     QDir::toNativeSeparators(target)});
+    mk.waitForFinished(30000);
+    return QFileInfo(link).isJunction();
+#else
+    return QFile::link(target, link);
+#endif
+}
+
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
 {
     BinderItem *it = p->model()->createItem(parent, -1, ItemType::Text, title);
@@ -296,10 +312,35 @@ int main(int argc, char **argv)
         QTemporaryDir other;
         writeAll(other.path() + QStringLiteral("/precious.txt"), "x");
         const QString link = root.path() + QStringLiteral("/linkdir");
-        QFile::link(other.path(), link);
-        check(pathsafety::removeTreeInside(link, root.path()) && !QFileInfo(link).isSymLink()
+        check(folderLink(other.path(), link), QStringLiteral("(a link to a folder elsewhere: a junction on Windows)"));
+        check(pathsafety::removeTreeInside(link, root.path()) && !pathsafety::isLink(QFileInfo(link)) && !QFileInfo::exists(link)
                   && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
-              QStringLiteral("S-1: removing a folder that is a symbolic link removes the link only"));
+              QStringLiteral("S-1: removing a folder that is a link (a junction on Windows) removes the link only"));
+        // Windows 0.106.0 (item 319, the system test's C-40): a link deeper in a folder that goes; Qt's removeRecursively goes into a
+        // junction and deleted the files it points to
+        const QString holder = root.path() + QStringLiteral("/holder");
+        writeAll(holder + QStringLiteral("/own.txt"), "own");
+        check(folderLink(other.path(), holder + QStringLiteral("/sub/linked")), QStringLiteral("(a link to that folder inside another folder)"));
+        check(pathsafety::removeTreeInside(holder, root.path()) && !QFileInfo::exists(holder)
+                  && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
+              QStringLiteral("319: a folder of the project with a link inside goes; the folder the link points to keeps its files"));
+        const QString deep = QDir(QDir::tempPath()).filePath(QStringLiteral("qb-a319-%1").arg(QCoreApplication::applicationPid()));
+        writeAll(deep + QStringLiteral("/a/b/own.txt"), "own");
+        folderLink(other.path(), deep + QStringLiteral("/a/linked"));
+        check(pathsafety::removeTree(deep) && !QFileInfo::exists(deep) && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
+              QStringLiteral("319: removing a folder never goes through a link in it"));
+        if (q) {
+            BinderItem *linked = textDoc(q.get(), q->draft(), QStringLiteral("Linked"), QStringLiteral("To the trash, with a link."));
+            q->save(&err);
+            const QString dir = q->contentDir(linked->id);
+            QDir().mkpath(dir);
+            check(folderLink(other.path(), dir + QStringLiteral("/linked")), QStringLiteral("(a link inside a document's folder)"));
+            q->model()->moveToTrash({linked});
+            q->model()->emptyTrash();
+            q->save(&err);
+            check(QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")) && !pathsafety::isLink(QFileInfo(dir + QStringLiteral("/linked"))),
+                  QStringLiteral("319: Empty Trash with a link in a document's folder removes the link, not the files it points to"));
+        }
         check(!pathsafety::removeTreeInside(other.path(), root.path()) && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
               QStringLiteral("S-1: a folder outside the project is never removed"));
         // the media file's ending comes from the project file too

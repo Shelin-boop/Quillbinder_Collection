@@ -581,12 +581,15 @@ void caseC23()
             auto p = Project::open(mnt + QStringLiteral("/fx1-qb/") + rel, &err);
             if (p) {
                 {
+                    // the disk filled to the last byte: in smaller and smaller pieces, since NTFS takes a write whole or not at
+                    // all (Windows 0.106.0: a 1 MiB piece that did not fit left up to 1 MiB free there, and the save fitted)
                     QFile fill(mnt + QStringLiteral("/fill.bin"));
-                    if (fill.open(QIODevice::WriteOnly)) {
-                        const QByteArray mb(1024 * 1024, 'f');
-                        while (fill.write(mb) == mb.size()) {
+                    if (fill.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) {
+                        for (const int piece : {1024 * 1024, 64 * 1024, 4096, 512, 1}) {
+                            const QByteArray b(piece, 'f');
+                            while (fill.write(b) == b.size()) {
+                            }
                         }
-                        fill.write(QByteArray(4096, 'f'));
                     }
                 }
                 for (BinderItem *it : textItems(p.get()).mid(0, 10)) {

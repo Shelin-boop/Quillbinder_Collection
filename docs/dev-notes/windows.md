@@ -52,6 +52,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`QB_TEST_PRELOAD`; `v0810`, `audit1`, `v0903`; Windows' text for a full disk, `tests/faultshim.h`; folder syncs do not exist on
   Windows, so `v0930`'s dirsync checks stay Linux's). poppler's tools come from the runner's MSYS2 (`win-tests.sh`). `v0100d` stays
   Linux's: it checks the wait on KWallet's session bus, and Windows' Credential Manager never waits on another program.
+- **Junctions** (item 319, found by the system test's C-40 on Windows): Qt does not count a junction as a symbolic link
+  (`QFileInfo::isJunction`), and `QDir::removeRecursively` goes into one and deletes what it points to. Every folder the program
+  deletes goes through `pathsafety::removeTree` (core/PathSafety), which removes a link or junction itself (`removeLink`:
+  RemoveDirectory for a link to a folder) and never goes through one; `pathsafety::isLink` replaces `isSymLink()` where the
+  program decides whether to go into a folder (the uninstall's plan, models, backups' zip). The uninstall's PowerShell helper
+  deletes a reparse point with `.Delete()`: Windows PowerShell's `Remove-Item -Recurse` goes into it. Checks: `audit1` S-1 and
+  319 (a junction made with `mklink /J`; `QFile::link` makes a shortcut file on Windows), `v0106w` 319 (the uninstall).
+- **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left
+  up to 1 MiB free and the save fitted; the case fills it in smaller and smaller pieces, unbuffered.
 - **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in
   `%ProgramFiles%\LibreOffice\program\soffice.exe`; the compile formats through LibreOffice (`CommandExporter`) and the import of
   old Word files (`FileImporter`, the Word 97 add-on's `officeProgram`) use it. The Word add-on tells Windows users libreoffice.org.

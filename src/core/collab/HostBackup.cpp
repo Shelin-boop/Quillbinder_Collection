@@ -230,7 +230,7 @@ FreezeResult HostBackup::freeze(HostSession *host, const QString &destinationPar
         r = FreezeResult();
         r.seq = seq;
         r.folder = destinationParent + QStringLiteral("/freeze-%1").arg(seq);
-        QDir(r.folder).removeRecursively();
+        qb::pathsafety::removeTree(r.folder);
         if (host->m_broken) {
             r.code = QStringLiteral("busy");
             r.why = QStringLiteral("an earlier save is not finished");
@@ -251,7 +251,7 @@ FreezeResult HostBackup::freeze(HostSession *host, const QString &destinationPar
             r.ok = true;
             return r;
         }
-        QDir(r.folder).removeRecursively();
+        qb::pathsafety::removeTree(r.folder);
         if (!ok) {
             r.code = w.noSpace ? QStringLiteral("no-space") : QStringLiteral("freeze-failed");
             r.why = w.why;

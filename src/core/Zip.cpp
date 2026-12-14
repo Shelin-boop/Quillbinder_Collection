@@ -323,7 +323,7 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
             for (const QFileInfo &fi : list) {
                 if (fi.isDir()) {
                     const QString canon = fi.canonicalFilePath();
-                    if (fi.isSymLink()) {
+                    if (pathsafety::isLink(fi)) { // (Windows 0.106.0, item 319: a junction too)
                         const bool loop = canon.isEmpty() || visited.contains(canon) || rootCanon == canon
                                           || rootCanon.startsWith(canon + QLatin1Char('/'));
                         if (loop) {
@@ -335,7 +335,7 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
                     pending << fi.filePath();
                 } else if (fi.isFile()) {
                     files << fi.filePath();
-                } else if (fi.isSymLink() && !fi.exists()) {
+                } else if (pathsafety::isLink(fi) && !fi.exists()) {
                     m_skipped << fi.filePath(); // a link to something that is not there (a drive not attached)
                 }
                 // sockets, pipes and devices are no project data (reading a pipe would wait for ever)

@@ -1,4 +1,5 @@
 #include "core/Uninstall.h"
+#include "core/PathSafety.h"
 
 #include "AppInfo.h"
 #include "core/Launcher.h"
@@ -41,7 +42,7 @@ void planFolder(const QString &folder, const QStringList &keep, Plan &out)
     const QFileInfoList entries = QDir(folder).entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDir::Name);
     for (const QFileInfo &fi : entries) {
         const QString p = clean(fi.absoluteFilePath());
-        if (fi.isDir() && !fi.isSymLink())
+        if (fi.isDir() && !pathsafety::isLink(fi)) // (Windows 0.106.0, item 319: a junction is removed itself, as a link)
             planFolder(p, keep, out);
         else if (keep.contains(p)) {
             if (!out.keep.contains(p))
@@ -82,14 +83,14 @@ QStringList projectFoldersIn(const QString &folder)
     QStringList out;
     const QFileInfoList top = QDir(folder).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot);
     for (const QFileInfo &a : top) {
-        if (a.isSymLink())
+        if (pathsafety::isLink(a))
             continue;
         if (isProjectFolder(a.absoluteFilePath())) {
             out << clean(a.absoluteFilePath());
             continue;
         }
         for (const QFileInfo &b : QDir(a.absoluteFilePath()).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot))
-            if (!b.isSymLink() && isProjectFolder(b.absoluteFilePath()))
+            if (!pathsafety::isLink(b) && isProjectFolder(b.absoluteFilePath()))
                 out << clean(b.absoluteFilePath());
     }
     return out;
@@ -219,9 +220,9 @@ bool run(const Plan &plan, QStringList *failed)
             continue;
         }
         const QFileInfo fi(p);
-        if (!fi.exists() && !fi.isSymLink())
+        if (!fi.exists() && !pathsafety::isLink(fi))
             continue;
-        const bool gone = fi.isDir() && !fi.isSymLink() ? QDir(p).removeRecursively() : QFile::remove(p);
+        const bool gone = pathsafety::isLink(fi) ? pathsafety::removeLink(p) : fi.isDir() ? pathsafety::removeTree(p) : QFile::remove(p);
         if (!gone) {
             if (failed)
                 *failed << p;
@@ -261,7 +262,7 @@ bool finishAfterExit(const Plan &plan, QString *why)
         bool guarded = plan.keep.contains(p);
         for (const QString &k : plan.keep)
             guarded |= inside(k, p);
-        if (!guarded && (QFileInfo::exists(p) || QFileInfo(p).isSymLink()))
+        if (!guarded && (QFileInfo::exists(p) || pathsafety::isLink(QFileInfo(p))))
             items << quoted(p);
     }
     QStringList drop;   // removed only when empty, the innermost first
@@ -280,8 +281,11 @@ bool finishAfterExit(const Plan &plan, QString *why)
         "  Start-Sleep -Milliseconds 500\n"
         "}\n"
         "Start-Sleep -Milliseconds 500\n"
+        // (item 319) a link (a junction) is removed itself: Windows PowerShell's Remove-Item -Recurse goes into it
         "foreach ($i in $items) { for ($n = 0; ($n -lt 5) -and (Test-Path -LiteralPath $i); $n++) { "
-        "Remove-Item -LiteralPath $i -Recurse -Force; if (Test-Path -LiteralPath $i) { Start-Sleep -Seconds 1 } } }\n"
+        "$x = Get-Item -LiteralPath $i -Force; "
+        "if ($x.Attributes -band [IO.FileAttributes]::ReparsePoint) { $x.Delete() } else { Remove-Item -LiteralPath $i -Recurse -Force }; "
+        "if (Test-Path -LiteralPath $i) { Start-Sleep -Seconds 1 } } }\n"
         "foreach ($d in $drop) { if ((Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)) { "
         "Remove-Item -LiteralPath $d -Force } }\n")
                                .arg(quoted(dir), items.join(QLatin1Char(',')), drop.join(QLatin1Char(',')));

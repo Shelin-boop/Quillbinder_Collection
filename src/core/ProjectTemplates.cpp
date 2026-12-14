@@ -1,4 +1,5 @@
 #include "core/ProjectTemplates.h"
+#include "core/PathSafety.h"
 #include "core/Paths.h"
 #include "core/Addons.h"
 #include "core/Backup.h"
@@ -326,7 +327,7 @@ std::unique_ptr<Project> createProject(const Info &info, const QString &parentDi
             };
             copyRec(src, folder);
             if (!failedAt.isEmpty()) {
-                QDir(folder).removeRecursively();
+                qb::pathsafety::removeTree(folder);
                 if (error)
                     *error = QObject::tr("The new project could not be made: %1 could not be written. Is the drive full or "
                                          "write-protected?").arg(QDir::toNativeSeparators(failedAt));

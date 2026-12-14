@@ -1,4 +1,5 @@
 #include "core/OutlineProject.h"
+#include "core/PathSafety.h"
 
 #include "compile/CompileFormat.h"
 #include "core/BinderModel.h"
@@ -700,7 +701,7 @@ Result build(const QJsonObject &o, const QString &baseDir, const QString &parent
     if (!r.errors.isEmpty()) {
         const QString folder = p->folderPath();
         p.reset();
-        QDir(folder).removeRecursively();
+        qb::pathsafety::removeTree(folder);
         return r;
     }
     if (!p->save(&err)) {

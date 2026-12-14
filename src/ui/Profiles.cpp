@@ -1,4 +1,5 @@
 #include "ui/Profiles.h"
+#include "core/PathSafety.h"
 #include "ui/ToolbarConfig.h"
 
 #include "core/SafeSave.h"
@@ -316,7 +317,7 @@ bool setLayouts(const Content &c)
     QDir dir(layouts::userDir());
     dir.mkpath(QStringLiteral("."));
     const QString stage = dir.filePath(QStringLiteral(".staging"));
-    QDir(stage).removeRecursively();
+    qb::pathsafety::removeTree(stage);
     QDir().mkpath(stage);
     bool ok = true;
     QStringList staged;
@@ -327,7 +328,7 @@ bool setLayouts(const Content &c)
         staged << it.key();
     }
     if (!ok) {
-        QDir(stage).removeRecursively();
+        qb::pathsafety::removeTree(stage);
         return false; // the layouts there were stay as they are
     }
     for (const QFileInfo &fi : dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files))
@@ -338,7 +339,7 @@ bool setLayouts(const Content &c)
         if (!QFile::rename(from, to) && !QFile::copy(from, to))
             ok = false;
     }
-    QDir(stage).removeRecursively();
+    qb::pathsafety::removeTree(stage);
     return ok;
 }
 

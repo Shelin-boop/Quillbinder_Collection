@@ -1,5 +1,6 @@
 // The layer under every read and write of an encrypted project (0.99.0, item 113, part 2): see Vault.h.
 #include "core/crypto/Vault.h"
+#include "core/PathSafety.h"
 
 #include "core/Platform.h"
 #include "core/SafeSave.h"
@@ -107,7 +108,7 @@ QString privateDir()
         bool ok = false;
         const qint64 pid = o.mid(prefix.size()).toLongLong(&ok);
         if (ok && pid != QCoreApplication::applicationPid() && !platform::processAlive(pid))
-            QDir(QDir(base).filePath(o)).removeRecursively();
+            qb::pathsafety::removeTree(QDir(base).filePath(o));
     }
     const QString made = QDir(base).filePath(prefix + QString::number(QCoreApplication::applicationPid()));
     if (!QDir().mkpath(made))
@@ -142,7 +143,7 @@ void dropCopiesOf(const QString &folder)
     for (auto it = g_copies.begin(); it != g_copies.end();) {
         if (it->folder == folder) {
             if (it.key().startsWith(QLatin1String("tree:")))
-                QDir(QFileInfo(it->copy).absolutePath()).removeRecursively();
+                qb::pathsafety::removeTree(QFileInfo(it->copy).absolutePath());
             else
                 QFile::remove(it->copy);
             QDir().rmdir(QFileInfo(it->copy).absolutePath());
@@ -621,7 +622,7 @@ QString plainTree(const QString &path, QString *error)
     const QString from = QFileInfo(path).absolutePath();
     const QString to = dir + QStringLiteral("/tree-")
                        + QString::fromLatin1(QCryptographicHash::hash(clean(from).toUtf8(), QCryptographicHash::Sha1).toHex().left(16));
-    QDir(to).removeRecursively();
+    qb::pathsafety::removeTree(to);
     QDirIterator it(from, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
     bool ok = true;
     while (it.hasNext()) {
@@ -651,7 +652,7 @@ void removePlainCopies()
     const QString dir = (base.isEmpty() || !QFileInfo(base).isDir() ? QDir::tempPath() : base) + QStringLiteral("/quillbinder-plain-")
                         + QString::number(QCoreApplication::applicationPid());
     if (QFileInfo(dir).isDir())
-        QDir(dir).removeRecursively();
+        qb::pathsafety::removeTree(dir);
 }
 
 Scope::Scope(const QString &projectFolder) : m_folder(projectFolder)

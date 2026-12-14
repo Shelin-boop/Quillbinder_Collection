@@ -1,4 +1,5 @@
 #include "core/collab/Service.h"
+#include "core/PathSafety.h"
 #include "core/collab/CoOp.h"
 #include "core/collab/HostBackup.h"
 
@@ -491,7 +492,7 @@ static void removeSharingFiles(const QString &folder)
                           "/livesync-local/loopback.json", "/livesync-local/hashes.json", "/livesync-replica.json"})
         QFile::remove(folder + QLatin1String(n));
     for (const char *n : {"/livesync/log", "/livesync/incoming"})
-        QDir(folder + QLatin1String(n)).removeRecursively();
+        qb::pathsafety::removeTree(folder + QLatin1String(n));
 }
 
 // before a folder is shared anew: what an earlier sharing left there goes; changes that were never confirmed are kept as recovery
@@ -525,7 +526,7 @@ static QString hostOfFolder(const QString &folder)
 
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs)
 {
-    QDir(folder + QStringLiteral("/livesync/log")).removeRecursively();
+    qb::pathsafety::removeTree(folder + QStringLiteral("/livesync/log"));
     QFile::remove(folder + QStringLiteral("/livesync/hashes.json"));
     QDir().mkpath(folder + QStringLiteral("/livesync/log"));
     QJsonObject r;

@@ -1,4 +1,5 @@
 #include "core/ReadAloud.h"
+#include "core/PathSafety.h"
 #include "core/Power.h"
 
 #include "core/ReadAloudPresets.h"
@@ -703,12 +704,14 @@ QList<RemovedFile> removedModelFiles()
     const QString root = ai::modelsRoot();
     const QFileInfoList dirs = QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
     for (const QFileInfo &d : dirs) {
-        if (!isRetiredModel(d.fileName()) || ai::Catalog::builtIn().model(d.fileName()) || d.isSymLink())
+        if (!isRetiredModel(d.fileName()) || ai::Catalog::builtIn().model(d.fileName()) || pathsafety::isLink(d))
             continue;
+        // (Windows 0.106.0, item 319) only files that really lie in the folder: none through a link (a junction) inside it
+        const QString base = QFileInfo(d.absoluteFilePath()).canonicalFilePath() + QLatin1Char('/');
         QDirIterator it(d.absoluteFilePath(), QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             it.next();
-            if (it.fileInfo().isSymLink())
+            if (pathsafety::isLink(it.fileInfo()) || !it.fileInfo().canonicalFilePath().startsWith(base))
                 continue;
             out.append({it.filePath(), it.fileInfo().size(), d.fileName()});
         }
@@ -853,19 +856,19 @@ static bool installPackInto(const QString &zipFile, const QString &target, const
     if (names.isEmpty())
         return fail(empty);
     const QString tmp = target + QStringLiteral(".new");
-    QDir(tmp).removeRecursively();
+    qb::pathsafety::removeTree(tmp);
     if (!QDir().mkpath(tmp))
         return fail(tr("%1 could not be made.").arg(QDir::toNativeSeparators(tmp)));
     for (const QString &n : names) {
         QString why;
         if (!zip.extractFile(n, tmp + QLatin1Char('/') + n, &why)) {
-            QDir(tmp).removeRecursively();
+            qb::pathsafety::removeTree(tmp);
             return fail(why.isEmpty() ? tr("%1 could not be written.").arg(n) : why);
         }
     }
-    QDir(target).removeRecursively();
+    qb::pathsafety::removeTree(target);
     if (!QDir().rename(tmp, target)) {
-        QDir(tmp).removeRecursively();
+        qb::pathsafety::removeTree(tmp);
         return fail(tr("%1 could not be written.").arg(QDir::toNativeSeparators(target)));
     }
     return true;
@@ -925,19 +928,19 @@ bool installVoicePack(const QString &zipFile, const QString &language, QString *
         return fail(tr("The voice pack is empty."));
     const QString target = voicesDir(language);
     const QString tmp = target + QStringLiteral(".new");
-    QDir(tmp).removeRecursively();
+    qb::pathsafety::removeTree(tmp);
     if (!QDir().mkpath(tmp))
         return fail(tr("%1 could not be made.").arg(QDir::toNativeSeparators(tmp)));
     for (const QString &n : names) {
         QString why;
         if (!zip.extractFile(n, tmp + QLatin1Char('/') + n, &why)) {
-            QDir(tmp).removeRecursively();
+            qb::pathsafety::removeTree(tmp);
             return fail(why.isEmpty() ? tr("%1 could not be written.").arg(n) : why);
         }
     }
-    QDir(target).removeRecursively();
+    qb::pathsafety::removeTree(target);
     if (!QDir().rename(tmp, target)) {
-        QDir(tmp).removeRecursively();
+        qb::pathsafety::removeTree(tmp);
         return fail(tr("%1 could not be written.").arg(QDir::toNativeSeparators(target)));
     }
     return true;
@@ -983,11 +986,11 @@ bool removeVoicePacksIfNoQwen(const ai::Catalog &catalog)
                                         QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
     {
         if (QFileInfo::exists(voicesDir(l))) {
-            QDir(voicesDir(l)).removeRecursively();
+            qb::pathsafety::removeTree(voicesDir(l));
             any = true;
         }
         if (QFileInfo::exists(stylesDir(l))) {
-            QDir(stylesDir(l)).removeRecursively();
+            qb::pathsafety::removeTree(stylesDir(l));
             any = true;
         }
     }

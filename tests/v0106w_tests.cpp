@@ -9,8 +9,12 @@
 //     the filter on a text field types { [ and keeps a window's Ctrl+Alt+7 command from running; 315: a dead key types nothing by itself
 //   - 312 (Windows): the link folder of the writing tools: a junction is refused, a folder open to everyone is closed to the
 //     user and SYSTEM, the user's own closed folder is kept
+//   - 319: the uninstall takes a link in the data folder (a junction on Windows) as a link: the files it points to stay
+#include "AppInfo.h"
 #include "compile/CompileFormat.h"
+#include "core/PathSafety.h"
 #include "core/Project.h"
+#include "core/Uninstall.h"
 #include "core/ProjectTypes.h"
 #include "text/DisplayFormat.h"
 #include "ui/AppSettings.h"
@@ -320,6 +324,72 @@ static void linkFolder(const QString &tmp)
 #endif
 }
 
+// a link to a folder: a junction on Windows, a symbolic link elsewhere
+static bool folderLink(const QString &target, const QString &link)
+{
+#ifdef Q_OS_WIN
+    QProcess mk;
+    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
+                                     QDir::toNativeSeparators(target)});
+    mk.waitForFinished(30000);
+    return QFileInfo(link).isJunction();
+#else
+    return QFile::link(target, link);
+#endif
+}
+
+static void uninstallLinks(const QString &tmp)
+{
+    // the data folder (Windows: QB_DATA_DIR; Linux: $XDG_DATA_HOME/Quillbinder) holds a kept place, a file of its own and a link
+    // to a folder elsewhere
+    const QString outside = tmp + QStringLiteral("/u319-outside");
+    QDir().mkpath(outside);
+    QFile f(outside + QStringLiteral("/precious.txt"));
+    if (f.open(QIODevice::WriteOnly))
+        f.write("must stay");
+    f.close();
+#ifdef Q_OS_WIN
+    const QString data = tmp + QStringLiteral("/u319-data");
+    const QByteArray oldData = qgetenv("QB_DATA_DIR");
+    qputenv("QB_DATA_DIR", QDir::toNativeSeparators(data).toUtf8());
+    QDir().mkpath(tmp + QStringLiteral("/u319-no-program"));
+    qputenv("QB_TEST_UNINSTALL_PROGRAM_DIR", QDir::toNativeSeparators(tmp + QStringLiteral("/u319-no-program")).toUtf8());
+#else
+    const QString data = tmp + QStringLiteral("/u319-xdg/" QB_APP_NAME);
+    const QByteArray oldData = qgetenv("XDG_DATA_HOME");
+    qputenv("XDG_DATA_HOME", (tmp + QStringLiteral("/u319-xdg")).toUtf8());
+#endif
+    QDir().mkpath(data + QStringLiteral("/Backups"));
+    QFile own(data + QStringLiteral("/own.txt"));
+    if (own.open(QIODevice::WriteOnly))
+        own.write("goes");
+    own.close();
+    const QString link = QDir::cleanPath(data + QStringLiteral("/linked"));
+    check(folderLink(outside, link), QStringLiteral("(a link to a folder elsewhere in the data folder: a junction on Windows)"));
+    const uninstall::Plan all = uninstall::plan({});
+    uninstall::Plan pl;   // (only the data folder's part: the suite's own settings and the system's lists stay)
+    pl.keep = all.keep;
+    bool through = false;
+    for (const QString &r : all.remove) {
+        if (r.startsWith(QDir::cleanPath(data) + QLatin1Char('/')))
+            pl.remove << r;
+        through = through || r.startsWith(link + QLatin1Char('/'));
+    }
+    check(pl.remove.contains(link) && !through, QStringLiteral("319: the uninstall lists a link in the data folder as a link, nothing through it"),
+          pl.remove.join(QLatin1String(", ")));
+    QStringList failed;
+    uninstall::run(pl, &failed);
+    check(!pathsafety::isLink(QFileInfo(link)) && !QFileInfo::exists(data + QStringLiteral("/own.txt"))
+              && QFileInfo::exists(outside + QStringLiteral("/precious.txt")),
+          QStringLiteral("319: the uninstall removes the link and the data folder's files, never the files the link points to"),
+          failed.join(QLatin1String(", ")));
+#ifdef Q_OS_WIN
+    qputenv("QB_DATA_DIR", oldData);
+#else
+    qputenv("XDG_DATA_HOME", oldData);
+#endif
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_WIN
@@ -354,6 +424,7 @@ int main(int argc, char **argv)
     builtInNames(tmp.path());
     ctrlAltKeys();
     linkFolder(tmp.path());
+    uninstallLinks(tmp.path());
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }

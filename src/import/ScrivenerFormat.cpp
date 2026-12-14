@@ -2966,7 +2966,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             const QString dir = data + uuid;
             if (QDir(dir).exists()) {
                 needDisk();
-                QDir(dir).removeRecursively();
+                qb::pathsafety::removeTree(dir);
                 ++rep.removed;
                 textChanged = true;
             }
@@ -2976,7 +2976,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             for (auto it = state.theirs.begin(); it != state.theirs.end();)
                 it = it.key().startsWith(uuid + QLatin1Char('/')) ? state.theirs.erase(it) : std::next(it);
             needDisk();
-            QDir(scrivDir + QLatin1String("/Snapshots/") + uuid + QLatin1String(".snapshots")).removeRecursively();
+            qb::pathsafety::removeTree(scrivDir + QLatin1String("/Snapshots/") + uuid + QLatin1String(".snapshots"));
         }
         for (auto it = state.ours.begin(); it != state.ours.end();)
             it = p->item(it.key().section(QLatin1Char('/'), 0, 0)) ? std::next(it) : state.ours.erase(it);
@@ -3040,7 +3040,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             }
             if (left == 0) {
                 needDisk();
-                QDir(sdir).removeRecursively();
+                qb::pathsafety::removeTree(sdir);
                 continue;
             }
             QFile f(sdir + QLatin1String("index.xml"));
@@ -3853,7 +3853,7 @@ OpenResult open(const QString &path, QString *error)
         if (projectIn(wcDir).isEmpty())
             QDir().rename(fi.absoluteFilePath(), orig);
         else
-            QDir(fi.absoluteFilePath()).removeRecursively();
+            qb::pathsafety::removeTree(fi.absoluteFilePath());
     }
     const QString wcProject = projectIn(wcDir);
     SyncState st;
@@ -3873,7 +3873,7 @@ OpenResult open(const QString &path, QString *error)
     // read the .scriv (again)
     res.reread = true;
     const QString tmp = wcDir + QLatin1String("/.reading");
-    QDir(tmp).removeRecursively();
+    qb::pathsafety::removeTree(tmp);
     QDir().mkpath(tmp);
     std::unique_ptr<Project> oldP;
     if (haveOld) {
@@ -3886,7 +3886,7 @@ OpenResult open(const QString &path, QString *error)
     auto np = ScrivenerImporter::importProject(scrivDir, tmp, baseName(scrivDir),
                                                oldP ? oldP->storage : StorageFormat::Rtf, &rep, error);
     if (!np) {
-        QDir(tmp).removeRecursively();
+        qb::pathsafety::removeTree(tmp);
         return res;
     }
     res.warnings = rep.warnings;
@@ -3898,7 +3898,7 @@ OpenResult open(const QString &path, QString *error)
         // decision of 2026-11-19), with the reason
         np.reset();
         oldP.reset();
-        QDir(tmp).removeRecursively();
+        qb::pathsafety::removeTree(tmp);
         if (error)
             *error = QObject::tr("The Scrivener project was changed elsewhere and had to be read again, but a file that only "
                                  "this computer's working copy holds could not be copied over:\n%1\n\nNothing was changed: "
@@ -3911,7 +3911,7 @@ OpenResult open(const QString &path, QString *error)
         res.warnings << QObject::tr("%n document(s) that had not reached the Scrivener project yet (the last save did not end) "
                                     "were kept and are saved into it now.", nullptr, keptNew);
     if (!np->save(error)) {
-        QDir(tmp).removeRecursively();
+        qb::pathsafety::removeTree(tmp);
         return res;
     }
     const QString newFolder = np->folderPath();
@@ -3922,11 +3922,11 @@ OpenResult open(const QString &path, QString *error)
     // nothing; the next opening finds the old one again)
     const QString aside = wcProject.isEmpty() ? QString() : wcProject + QLatin1String(".old");
     if (!aside.isEmpty()) {
-        QDir(aside).removeRecursively();
+        qb::pathsafety::removeTree(aside);
         QDir().rename(wcProject, aside);
     }
     const QString target = wcDir + QLatin1Char('/') + QFileInfo(newFolder).fileName();
-    QDir(target).removeRecursively();
+    qb::pathsafety::removeTree(target);
     if (!QDir().rename(newFolder, target)) {
         if (!aside.isEmpty())
             QDir().rename(aside, wcProject);
@@ -3935,8 +3935,8 @@ OpenResult open(const QString &path, QString *error)
         return res;
     }
     if (!aside.isEmpty())
-        QDir(aside).removeRecursively();
-    QDir(tmp).removeRecursively();
+        qb::pathsafety::removeTree(aside);
+    qb::pathsafety::removeTree(tmp);
     res.project = Project::open(target, error);
     if (!res.project)
         return res;
@@ -4110,14 +4110,14 @@ std::unique_ptr<Project> convertToScrivener(Project *p, const QString &scrivDirI
     const QString identifier = QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper();
     const QString wcDir = workingCopiesDir() + QLatin1Char('/') + keyFor(identifier, scrivDir);
     const QString target = wcDir + QLatin1Char('/') + QFileInfo(p->folderPath()).fileName();
-    QDir(target).removeRecursively();
+    qb::pathsafety::removeTree(target);
     if (!copyDir(p->folderPath(), target, {QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json")})) {
         if (error)
             *error = QObject::tr("Cannot copy the project to %1").arg(target);
         return nullptr;
     }
     if (overlay && !overlay(target, error)) {
-        QDir(wcDir).removeRecursively();
+        qb::pathsafety::removeTree(wcDir);
         return nullptr;
     }
     auto wc = Project::open(target, error);
@@ -4206,7 +4206,7 @@ std::unique_ptr<Project> saveAsQuillbinder(Project *p, const QString &parentDir,
     if (!copyMarkerFirst(p->folderPath(), target)) {
         if (error)
             *error = QObject::tr("Cannot copy the project to %1").arg(QDir::toNativeSeparators(target));
-        QDir(target).removeRecursively();
+        qb::pathsafety::removeTree(target);
         return nullptr;
     }
     vault::Scope keepEncrypted(target); // 0.99.0 (H1): the copy of an encrypted project stays encrypted
@@ -4214,18 +4214,18 @@ std::unique_ptr<Project> saveAsQuillbinder(Project *p, const QString &parentDir,
                                            QStringLiteral("settings/journal.json"), oldIndex})) {
         if (error)
             *error = QObject::tr("Cannot copy the project to %1").arg(QDir::toNativeSeparators(target));
-        QDir(target).removeRecursively();
+        qb::pathsafety::removeTree(target);
         return nullptr;
     }
     const QString indexName = safe + QLatin1String(QB_PROJECT_FILE_SUFFIX);
     if (!overlay || !overlay(target, indexName, error)) {
-        QDir(target).removeRecursively();
+        qb::pathsafety::removeTree(target);
         return nullptr;
     }
     backup::giveNewId(target);   // a project of its own, with its own backups
     auto np = Project::open(target, error);
     if (!np) {
-        QDir(target).removeRecursively();
+        qb::pathsafety::removeTree(target);
         return nullptr;
     }
     np->scrivenerPath.clear();

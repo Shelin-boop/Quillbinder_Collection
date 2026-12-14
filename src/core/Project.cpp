@@ -1130,7 +1130,7 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
         rep.tally.add(copyName, ok, why);
     }
     if (rep.tally.written == 0) {
-        QDir(dir).removeRecursively();
+        qb::pathsafety::removeTree(dir);
         rep.reason = rep.tally.missing.isEmpty() ? tr("nothing to write") : rep.tally.missing.first();
         rep.dir.clear();
         return rep;
