@@ -2791,7 +2791,7 @@ int remoteAgent(quint16 port)
     // (a trial of both sides on one computer: this side's Live Sync on another port than the controller's)
     if (!qEnvironmentVariableIsEmpty("QB_CS_AGENT_LSPORT"))
         qputenv("QB_LS_PORT", qgetenv("QB_CS_AGENT_LSPORT"));
-    Fleet f;
+    auto fleet = std::make_unique<Fleet>();
     Dev *dev = nullptr;
     Made made;
     QTcpSocket *s = nullptr;
@@ -2825,7 +2825,14 @@ int remoteAgent(quint16 port)
         const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
         const QString what = q.value(QStringLiteral("op")).toString();
         QJsonObject a{{"ok", true}};
-        if (what == QLatin1String("add")) {
+        Fleet &f = *fleet;
+        if (what == QLatin1String("reset")) {
+            // (the end of one case: its device closes, the next case gets a device of its own)
+            if (dev)
+                quit(*dev);
+            dev = nullptr;
+            fleet = std::make_unique<Fleet>();
+        } else if (what == QLatin1String("add")) {
             dev = &f.add(q.value(QStringLiteral("name")).toString());
             dev->switches = q.value(QStringLiteral("switches")).toBool();
             Fleet::setLiveSync(*dev, q.value(QStringLiteral("liveSync")).toBool(true));
@@ -2933,7 +2940,7 @@ struct Partner {
     ~Partner()
     {
         if (sock.state() == QAbstractSocket::ConnectedState) {
-            agentCall(dev, {{"op", "end"}}, 60000);
+            agentCall(dev, {{"op", "reset"}}, 90000); // (the agent waits for the next case; it ends by its time limit)
             sock.disconnectFromHost();
         }
     }
