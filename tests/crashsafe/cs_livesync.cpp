@@ -3689,6 +3689,19 @@ QString readWhileOnline(Dev &d, int seconds, int *checks, int *reading)
     op(d, "focusEditor");
     op(d, "key", {{"keys", "Ctrl+Home"}});
     trigger(d, QStringLiteral("readAloudPlay"));
+    // (the first Play loads the engines in a work thread and goes on by itself; a window that opens instead says why)
+    const bool began = waitFor([&] {
+        if (hasWindow(d, QStringLiteral("qb::OptionsDialog")))
+            return true;
+        return op(d, "action", {{"name", "readAloudStop"}}).value(QStringLiteral("enabled")).toBool();
+    }, 90000);
+    if (hasWindow(d, QStringLiteral("qb::OptionsDialog"))) {
+        grabOn(d, QStringLiteral("play-opened-options"), QStringLiteral("qb::OptionsDialog"));
+        op(d, "close", {{"in", "qb::OptionsDialog"}});
+        return QStringLiteral("Play opened File > Options instead of reading (the engine or the voice is not there)");
+    }
+    if (!began)
+        note(QStringLiteral("(the reading did not begin within 90 s; the Read Aloud button: %1)").arg(propOf(d, QStringLiteral("readAloudPlay"), "toolTip")));
     QString wrong;
     QElapsedTimer t;
     t.start();
@@ -3720,6 +3733,10 @@ void caseSF14()
         std::printf("SKIP  [internet, voice] needs QB_WAN_LIB, QB_VOICE_ENGINE_LIB and QB_CS_POCKET_DIR (the real parts)\n");
         return;
     }
+    // the AI engine of the build (Read Aloud loads it first, also for the small voices)
+    const QString qbai = ctx().buildDir + QStringLiteral("/qbai/libqbai.so.1");
+    if (qEnvironmentVariableIsEmpty("QB_AI_ENGINE_LIB") && QFileInfo::exists(qbai))
+        qputenv("QB_AI_ENGINE_LIB", qbai.toUtf8());
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
     a.switches = false;
