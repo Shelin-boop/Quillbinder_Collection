@@ -212,5 +212,18 @@ check("the Windows sender has the log of the Linux one", all(t in read("tests/cr
 cm = read("tests/CMakeLists.txt")
 check("the harness is built on Windows only when asked (QB_SYSTEM_TEST_WINDOWS)", "QB_SYSTEM_TEST_WINDOWS" in cm and "crashsafe/cs_plat.cpp" in cm)
 
+# rc8: GitHub's artifact download once hung 87 minutes in a system test shard: every download in the test workflows has a time
+# limit and a second try that runs only when the first did not succeed
+bad = {}
+for wf in ("system-test.yml", "windows-system-test.yml", "android-system-test.yml", "windows.yml"):
+    text = read(".github/workflows/" + wf)
+    steps = re.split(r"\n(?=\s*- (?:id|uses|if|name):)", text)
+    downloads = [st for st in steps if "actions/download-artifact@" in st]
+    firsts = [st for st in downloads if "continue-on-error: true" in st]
+    seconds = [st for st in downloads if "if: steps." in st and ".outcome != 'success'" in st]
+    if not downloads or len(firsts) != len(seconds) or len(firsts) * 2 != len(downloads) or not all("timeout-minutes: 15" in st for st in downloads):
+        bad[wf] = (len(downloads), len(firsts), len(seconds))
+check("every artifact download of the test workflows: at most 15 minutes, then once more", not bad, bad)
+
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

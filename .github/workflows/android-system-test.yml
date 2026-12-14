@@ -238,7 +238,17 @@ jobs:
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: qb-system-test-apk
+          path: apk
+      - if: steps.dl1.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
         with:
           name: qb-system-test-apk
           path: apk
@@ -345,7 +355,17 @@ jobs:
           cmake --build build --target qb_lsx_tests -j"$(nproc)" > /tmp/build.log 2>&1 || { grep -m 40 'error' /tmp/build.log; tail -20 /tmp/build.log; exit 1; }
           ccache -s | grep -E -i 'hits|misses' | head -3 || true
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: qb-system-test-apk
+          path: apk
+      - if: steps.dl2.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
         with:
           name: qb-system-test-apk
           path: apk

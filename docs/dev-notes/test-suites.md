@@ -41,6 +41,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `~/Applications`), Live Sync turned on in Options (without a key store the program asks: the Quillbinder PIN). The driver is
   preloaded into the release program (its Qt files are byte for byte the test machine's 6.12.1) and named by `QB_CS_DRIVER_NAME`,
   because the program's process is not always the one the case started; it does not start in `--install...` runs.
+- **The artifact downloads of the test workflows** (`system-test.yml`, `windows-system-test.yml`, `android-system-test.yml`,
+  `windows.yml`): 15 minutes at most, then once more (an `id`, `continue-on-error`, and a second step `if: steps.<id>.outcome !=
+  'success'`). In rc8's proof one shard's download hung 87 minutes before any case; `stshard` checks every download has both.
 ## v0106a; U-32 to U-35 (0.106.0, items 253 to 258)
 
 - `qb_v0106a_tests`: a watcher's live count (253), the column arithmetic and the pane sides (254), the welcome page and its picture in

@@ -124,7 +124,17 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: test-fonts
+          path: test-fonts
+      - if: steps.dl1.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
         with:
           name: test-fonts
           path: test-fonts
@@ -306,7 +316,17 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: win-ci-results
+          path: results
+      - if: steps.dl2.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
         with:
           name: win-ci-results
           path: results
