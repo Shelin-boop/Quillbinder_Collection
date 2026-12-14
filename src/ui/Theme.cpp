@@ -350,6 +350,27 @@ static const char *kBuiltIn[][2] = {
         "compositionBackground": "#000000", "compositionPaper": "#000000", "compositionText": "#ffffff" } })json"},
 };
 
+// Windows 0.106.0 (item 311): the built-in themes' names in the program's language (context "qb::theme::Builtin"); a theme
+// is kept by its id, so nothing stored changes. "Shelin's Dark Theme" is a name and stays as it is.
+static const char *const kBuiltInNames[] = {
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Default (Follow the Desktop)"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Light"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Dark Mode"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Sepia"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Slate"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Midnight"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "Ocean"),
+    QT_TRANSLATE_NOOP("qb::theme::Builtin", "High Contrast"),
+};
+
+static QString shownBuiltInName(const QString &english)
+{
+    for (const char *n : kBuiltInNames)
+        if (english == QLatin1String(n))
+            return QCoreApplication::translate("qb::theme::Builtin", n);
+    return english;
+}
+
 static bool readThemeFile(const QString &file, Theme *out)
 {
     QFile f(file);
@@ -395,7 +416,7 @@ QList<Entry> available()
         if (removed.contains(QLatin1String(b[0])))
             continue;
         const QJsonObject o = QJsonDocument::fromJson(QByteArray(b[1])).object();
-        l << Entry{QLatin1String(b[0]), o.value(QStringLiteral("name")).toString(), Kind::BuiltIn, QString()};
+        l << Entry{QLatin1String(b[0]), shownBuiltInName(o.value(QStringLiteral("name")).toString()), Kind::BuiltIn, QString()};
     }
     for (const addons::Installed &in : addons::installedAddons()) {
         if (!in.enabled)
@@ -435,6 +456,7 @@ bool load(const QString &id, Theme *out)
             continue;
         const bool ok = Theme::fromJson(QJsonDocument::fromJson(QByteArray(b[1])).object(), out);
         out->id = id;
+        out->name = shownBuiltInName(out->name);   // (item 311)
         return ok;
     }
     QString file;
@@ -890,9 +912,9 @@ void apply()
             && i.role != Role::InspectorFields) // the inspector's own, not the window palette's (0.60.3)
             generalChanged = true;
 #ifdef Q_OS_WIN
-    // W4b: Windows 11's own controls (the style "windows11") take their colors from the color scheme, not from the
-    // palette alone: a dark theme on a light Windows gave light fields with light text. Qt is told the theme's scheme
-    // (before the palette is set, so the theme's colors stay on top); a theme that follows the desktop follows Windows.
+    // W4b: Qt is told the theme's color scheme (before the palette is set, so the theme's colors stay on top); a theme
+    // that follows the desktop follows Windows. (Windows 0.106.0, item 299: the style is Fusion now, as on Linux; the
+    // scheme still sets the windows' own title bars and the parts Windows draws itself light or dark with the theme.)
     if (QStyleHints *hints = QGuiApplication::styleHints())
         hints->setColorScheme(t.followDesktop ? Qt::ColorScheme::Unknown
                                               : (darkColor(s_colors[Role::Window]) ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light));

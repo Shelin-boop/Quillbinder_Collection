@@ -1168,7 +1168,7 @@ A barra de controle é escura em todos os temas, de modo que seus botões, a lis
 A janela de compilação tem **Compilar para** no alto, os formatos à esquerda, os layouts de seção no meio e o conteúdo, os metadados, as opções e as substituições à direita (quatro abas com ícones; deixe o mouse sobre uma aba para ver seu nome). A coluna Formatos tem pelo menos a largura de seu nome mais longo; arraste as linhas entre as três colunas para alargar uma, e a janela guarda as larguras para a próxima vez.
 
 1. **Compilar para**: o formato de saída. Embutidos, sem precisar de outro programa: **Documento do Word (.docx)**, **PDF (.pdf)**, **E-book (.epub)** e, para roteiros, **Fountain** e **Final Draft**. PDF e OpenDocument pelo LibreOffice, EPUB pelo Pandoc e Markdown também aparecem se o plugin e o programa correspondentes estiverem instalados (veja abaixo). Ao lado: quantos documentos e cerca de quantas palavras serão compilados.
-2. **Formatos** (à esquerda), em **Meus formatos** e **Formatos embutidos**: o formato de compilação decide a aparência do manuscrito: fontes, espaçamento entre linhas, tamanho da página, margens, cabeçalhos e rodapés, a aparência de capítulos e cenas, como saem estilos, notas e citações. Os formatos embutidos (*Manuscript (Times)*, *Manuscript (Courier)*, *Modern*, *Paperback (6 x 9 in)*, *E-book*, *Default (Editor Formatting)* e *Outline (Synopses)*) não podem ser alterados. Os botões abaixo da lista: **+** (duplicar o formato selecionado para criar sua própria versão e editá-la), o lápis (editar seu próprio formato), **-** (excluí-lo), **Importar...** e **Exportar...** (um arquivo *.qbformat* para usar em outro computador ou para presentear; um formato importado cujo nome já existe recebe um número).
+2. **Formatos** (à esquerda), em **Meus formatos** e **Formatos embutidos**: o formato de compilação decide a aparência do manuscrito: fontes, espaçamento entre linhas, tamanho da página, margens, cabeçalhos e rodapés, a aparência de capítulos e cenas, como saem estilos, notas e citações. Os formatos embutidos (*Manuscrito (Times)*, *Manuscrito (Courier)*, *Moderno*, *Brochura (6 x 9 pol.)*, *E-book*, *Padrão (formatação do editor)* e *Estrutura de tópicos (sinopses)*) não podem ser alterados. Os botões abaixo da lista: **+** (duplicar o formato selecionado para criar sua própria versão e editá-la), o lápis (editar seu próprio formato), **-** (excluí-lo), **Importar...** e **Exportar...** (um arquivo *.qbformat* para usar em outro computador ou para presentear; um formato importado cujo nome já existe recebe um número).
 3. **Layouts de seção** (no meio): **Fonte** define uma fonte para o manuscrito inteiro, ou deixa isso por conta dos layouts ("Determinada pelo layout de seção"). A tabela lista cada tipo de seção do seu projeto com o layout que ele recebe neste formato; escolha outro na lista. Abaixo da tabela, uma pequena imagem mostra como começa uma seção com o layout selecionado. **Atribuir layouts de seção...** abre uma janela maior, com os tipos de seção à esquerda e imagens de todos os layouts do formato à direita. Os formatos embutidos conhecem os nomes usuais dos tipos de seção: no *Manuscript (Courier)*, por exemplo, *Parte* recebe **Título da parte**, *Capítulo* recebe **Título do capítulo** e *Cena* ou *Seção* recebe **Texto da seção**.
 4. **Conteúdo** (primeira aba): o que é compilado, com o tipo de seção de cada documento e seu layout. Escolha uma pasta para compilar só parte do Rascunho (por exemplo um capítulo), acrescente elementos pré-textuais (folha de rosto) e pós-textuais (agradecimentos). **O nome do autor** (0.94.0): a folha de rosto dos modelos de projeto diz "por" e o nome do autor. A primeira compilação que escreve uma folha de rosto pergunta esse nome (nome e sobrenome; ele é guardado com as Informações do autor em **Arquivo > Opções > Geral**, de modo que é perguntado uma só vez); se você o deixar vazio, a linha "por" é omitida da folha de rosto, em todos os formatos. O campo Autor da aba Metadados da janela de compilação, se tiver um nome, é usado no arquivo compilado. Desmarque um documento para deixá-lo de fora; isso desativa sua opção **Incluir na compilação**. **Adicionar fichas de objetos** coloca uma ficha para cada objeto da aba Objetos (seção 7) depois dos elementos pós-textuais: um título por categoria (Personagens, Locais ...), depois cada objeto com seus campos; o botão ao lado escolhe as categorias. Inicialmente está desativado.
 5. **Metadados** (segunda aba): título, subtítulo, autor, idioma (por exemplo *pt-BR*), assunto, palavras-chave, editora, data, descrição, a capa de um e-book (uma imagem do Fichário) e o identificador do livro. Campos vazios recebem o título do projeto, seu nome e a data de hoje. Os detalhes vão para as propriedades do documento do PDF, o e-book e o arquivo do Word; espaços reservados como `<$projecttitle>` funcionam aqui também.
@@ -1523,14 +1523,14 @@ Um tema define as cores e, se ele quiser, as fontes de cada área da janela. Esc
 | Tema | Aparência |
 |-------|------|
 | Shelin's Dark Theme | janela e Fichário escuros, um papel quente com texto preto, Cinzel nos títulos do Texto combinado (desde 0.95; fica no alto da lista e pode ser excluído em Gerenciar temas; depois disso não volta com as atualizações) |
-| Default (Follow the Desktop) | as cores da sua área de trabalho (o esquema de cores do KDE) |
-| Light | janela cinza-clara, papel branco |
-| Dark Mode | cinza-escuro, com fichas escuras |
-| Sepia | creme quente e marrom |
-| Slate | janela cinza, papel branco sobre uma mesa cinza |
-| Midnight | azul-escuro com um destaque âmbar |
-| Ocean | azul-esverdeado claro |
-| High Contrast | branco e amarelo sobre preto |
+| Padrão (como a área de trabalho) | as cores da sua área de trabalho (o esquema de cores do KDE) |
+| Claro | janela cinza-clara, papel branco |
+| Modo escuro | cinza-escuro, com fichas escuras |
+| Sépia | creme quente e marrom |
+| Ardósia | janela cinza, papel branco sobre uma mesa cinza |
+| Meia-noite | azul-escuro com um destaque âmbar |
+| Oceano | azul-esverdeado claro |
+| Alto contraste | branco e amarelo sobre preto |
 
 Complementos podem trazer mais temas (o complemento "Extra themes" tem Northern Night, Forest, Graphite, Warm Paper e Rose Dawn).
 

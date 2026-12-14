@@ -19,6 +19,11 @@ SUM="$OUT/summary.txt"
 say() { echo "$*" | tee -a "$SUM"; }
 t0=$(date +%s)
 mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
+# (Windows 0.106.0, item 300) the program's text font into <dir>: the four Noto Serif files, each checked by its SHA-256
+qb_fonts() {
+  ( cd packaging/windows/fonts && sha256sum -c --quiet fonts.sha256 ) || return 1
+  mkdir -p "$1" && cp packaging/windows/fonts/NotoSerif-*.ttf packaging/windows/fonts/OFL.txt "$1/"
+}
 
 # 0.91.1 (2026-11-14, the first public Windows files): QB_WIN_STAGE=release builds what a public release needs and
 # stops before the checks and tests, which need the test switches: the program without test switches (so it
@@ -201,6 +206,8 @@ if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
     # test program in build\tests\: each looks in its own folder), as the release has them beside quillbinder.exe
     bash packaging/windows/win-dictionaries.sh build/tests > "$OUT/dictionaries.log" 2>&1 && cp -r build/tests/dictionaries build/ \
       && say "system test dictionaries: $(ls build/tests/dictionaries | grep -c '\.dic$')" || say "system test dictionaries: failed"
+    # (Windows 0.106.0, item 300) the program's text font beside the program the system test starts, as the release has it
+    qb_fonts build/fonts && say "system test fonts: $(ls build/fonts | grep -c '\.ttf$')" || say "system test fonts: failed"
     # (Windows 0.100.0) the add-ons in build\addons-dist under Linux's names (<id>.qbpkg), as tools/run-crashsafe.sh makes
     # them: Speech Transcription for the cases that need it ([S]), the rest for the add-on cases; the engine packages stay
     # out (the cases take the engines from the packs beside the build)
@@ -256,6 +263,10 @@ if [ -f build/qbwan/lib/qbwan.dll ]; then
   cp build/qbwan/lib/qbwan.dll "$DIST/"
   mkdir -p "$DIST/licenses" && cp build/qbwan/licenses/THIRD-PARTY-qbwan.txt "$DIST/licenses/"
 fi
+# Windows 0.106.0 (item 300): the program's text font, Noto Serif (packaging/windows/fonts, checked by its SHA-256), in
+# fonts\ beside the program; ui/FontInstall.cpp loads it for the program alone
+qb_fonts "$DIST/fonts" && say "fonts: $(ls "$DIST/fonts" | grep -c '\.ttf$') ($(ls "$DIST/fonts" | tr '\n' ' '))" \
+  || { say "fonts: FAILED (checksums)"; MISSING_PACKS="$MISSING_PACKS fonts"; }
 # W3: the exporter plugins that the AppImage carries in usr/lib/quillbinder/plugins (Markdown)
 mkdir -p "$DIST/plugins" && cp build/plugins/*.dll "$DIST/plugins/" 2>/dev/null
 # W3: what a Widgets program does not need (the C++ runtime DLLs are beside the program already;
@@ -363,6 +374,11 @@ if [ -f "$DIST/qbwan.dll" ]; then
 else
   MISSING_PACKS="$MISSING_PACKS qbwan-in-update"
 fi
+# (Windows 0.106.0, item 300) the text font too: an installed update runs from data\core\<version>, and the font is looked for
+# beside the running program
+for f in "$DIST"/fonts/*; do
+  [ -f "$f" ] && CORE_FILES+=(--file "$(cygpath -w "$PWD/$f")=fonts/$(basename "$f")")
+done
 "$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
   --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
   --plugins "$(cygpath -w "$PWD/$DIST/plugins")" "${BUILTIN_ARGS[@]}" "${CORE_FILES[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1

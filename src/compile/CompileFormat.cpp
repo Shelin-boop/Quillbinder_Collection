@@ -4,6 +4,7 @@
 #include "core/Paths.h"
 #include "text/TextUtil.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -147,6 +148,27 @@ static QMap<QString, QString> fictionAssignments()
             {QStringLiteral("heading"), QStringLiteral("Heading")},
             {QStringLiteral("subsection"), QStringLiteral("Subsection with Title")},
             {QStringLiteral("title page"), QStringLiteral("Title Page")}};
+}
+
+// Windows 0.106.0 (item 311): the built-in formats' names for the translations (lupdate reads these marks)
+static const char *const kBuiltinNames[] = {
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "Manuscript (Times)"),
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "Manuscript (Courier)"),
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "Modern"),
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "Paperback (6 x 9 in)"),
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "E-book"),
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "Default (Editor Formatting)"),
+    QT_TRANSLATE_NOOP("qb::compile::Builtin", "Outline (Synopses)"),
+};
+
+QString shownName(const Format &f)
+{
+    if (!f.builtin)
+        return f.name;
+    for (const char *n : kBuiltinNames)
+        if (f.name == QLatin1String(n))
+            return QCoreApplication::translate("qb::compile::Builtin", n);
+    return f.name;
 }
 
 QList<Format> builtinFormats()

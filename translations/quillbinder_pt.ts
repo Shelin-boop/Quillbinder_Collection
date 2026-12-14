@@ -24933,6 +24933,37 @@ Ou baixar a versão atual na página do projeto.</translation>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Manuscrito (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Manuscrito (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Moderno</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Brochura (6 x 9 pol.)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-book</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Padrão (formatação do editor)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Estrutura de tópicos (sinopses)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28518,6 +28549,41 @@ Estado: %3</translation>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Abra um projeto para ver as notas dele</translation>
+    </message>
+</context>
+<context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Padrão (como a área de trabalho)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Claro</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Modo escuro</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sépia</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Ardósia</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Meia-noite</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Oceano</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Alto contraste</translation>
     </message>
 </context>
 <context>

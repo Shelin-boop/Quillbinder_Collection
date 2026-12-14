@@ -16,7 +16,7 @@ O {{APP}} é um programa de escrita para textos longos. Se você já trabalhou c
 
 | O que você quer | Onde |
 |-----------------|------|
-| **Modo escuro** ou outro tema de cores | **Visualizar > Temas**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light ou Default (segue a sua área de trabalho). A mudança vale na hora. |
+| **Modo escuro** ou outro tema de cores | **Visualizar > Temas**: Modo escuro, Meia-noite, Sépia, Ardósia, Oceano, Alto contraste, Claro ou Padrão (segue a sua área de trabalho). A mudança vale na hora. |
 | Cores e fontes de cada parte da janela | **Arquivo > Opções > Aparência** (ou **Visualizar > Temas > Cores e fontes…**), ou um clique com o botão direito na parte (**Aparência**). Cada projeto guarda a sua própria aparência; a lista no alto escolhe este projeto ou os novos projetos. |
 | Seu próprio tema | **Visualizar > Temas > Salvar aparência atual como tema…**; **Gerenciar temas…** exporta e importa arquivos *.qbtheme*. |
 | Fonte da interface, tamanho dos ícones da barra de ferramentas, o caminho completo na barra de título | **Arquivo > Opções > Aparência > Interface geral** |

@@ -2,6 +2,7 @@
 #include "core/TestSwitches.h"
 #include "core/Zip.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
@@ -184,7 +185,10 @@ QStringList reload()
 {
     QStringList fresh;
 #ifdef Q_OS_WIN
-    const QStringList dirs = {userFontDir()};
+    // Windows 0.106.0 (item 300): the program's own text font first, Noto Serif in fonts\ beside the program (the program
+    // folder, or data\core\<version> for an installed program update, whose package carries them too), for this
+    // program only; then the writer's fonts in data\fonts
+    const QStringList dirs = {QCoreApplication::applicationDirPath() + QStringLiteral("/fonts"), userFontDir()};
 #else
     const QStringList dirs = {userFontDir(), QDir::homePath() + QStringLiteral("/.fonts")};
 #endif

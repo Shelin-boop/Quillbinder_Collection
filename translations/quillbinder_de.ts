@@ -24933,6 +24933,37 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Manuskript (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Manuskript (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Modern</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Taschenbuch (6 x 9 Zoll)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-Book</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Standard (Formatierung im Editor)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Gliederung (Synopsen)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28518,6 +28549,41 @@ Zustand: %3</translation>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Öffnen Sie ein Projekt, um seine Notizen zu sehen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Standard (wie der Desktop)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Hell</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Dunkelmodus</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepia</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Schiefer</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Mitternacht</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Ozean</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Hoher Kontrast</translation>
     </message>
 </context>
 <context>

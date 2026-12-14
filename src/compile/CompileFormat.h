@@ -114,6 +114,9 @@ struct Format {
 };
 
 QList<Format> builtinFormats();
+// Windows 0.106.0 (item 311): the name a writer sees: a built-in format's name in the program's language (context
+// "qb::compile::Builtin"); projects and settings keep the stored English name (Format::name), which stays the key
+QString shownName(const Format &f);
 QList<Format> userFormats();
 QList<Format> addonFormats();
 QList<Format> allFormats();

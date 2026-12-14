@@ -24804,6 +24804,37 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Naskah (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Naskah (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Modern</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Sampul Lunak (6 x 9 inci)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-book</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Bawaan (Format Editor)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Kerangka (Sinopsis)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28384,6 +28415,41 @@ Keadaan: %3</translation>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Buka proyek untuk melihat catatannya</translation>
+    </message>
+</context>
+<context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Bawaan (Mengikuti Desktop)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Terang</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Mode Gelap</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepia</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Batu Tulis</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Tengah Malam</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Samudra</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Kontras Tinggi</translation>
     </message>
 </context>
 <context>

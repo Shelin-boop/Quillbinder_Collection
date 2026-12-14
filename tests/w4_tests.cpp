@@ -370,17 +370,13 @@ static void windowChecks(const QString &W)
     };
     auto *state = w.editorPane(0)->footerStatus()->backupLabel();
 #ifdef Q_OS_WIN
-    // what the program looks like with Windows 11's own controls (main.cpp sets the style "windows11"), light and dark
-    if (QStyleFactory::keys().contains(QStringLiteral("windows11"), Qt::CaseInsensitive)) {
-        QApplication::setStyle(QStyleFactory::create(QStringLiteral("windows11")));
-        settle(300);
-        shot(&w, QStringLiteral("w4-windows11-light"));
-        toTheme(QStringLiteral("dark"));
-        shot(&w, QStringLiteral("w4-windows11-dark"));
-        toTheme(QString());
-        QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
-        settle(200);
-    }
+    // (Windows 0.106.0, item 299) what the program looks like with its style on Windows, Fusion as on Linux, light and dark
+    // (the real program's style and its colors in Dark Mode: the system test's case W-D01)
+    shot(&w, QStringLiteral("w4-fusion-light"));
+    toTheme(QStringLiteral("dark"));
+    shot(&w, QStringLiteral("w4-fusion-dark"));
+    toTheme(QString());
+    settle(200);
 #endif
     check(state && state->isVisibleTo(&w) && state->text().contains(QLatin1String("No backups")),
           QStringLiteral("the status bar says that no backups are made while no folder is chosen"));

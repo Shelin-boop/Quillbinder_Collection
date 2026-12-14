@@ -24933,6 +24933,37 @@ Of download de huidige versie van de pagina van het project.</translation>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Manuscript (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Manuscript (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Modern</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Paperback (6 x 9 inch)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-book</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Standaard (opmaak van de editor)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Overzicht (samenvattingen)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28518,6 +28549,41 @@ Status: %3</translation>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Open een project om de notities te zien</translation>
+    </message>
+</context>
+<context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Standaard (bureaublad volgen)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Licht</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Donkere modus</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepia</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Leisteen</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Middernacht</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Oceaan</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Hoog contrast</translation>
     </message>
 </context>
 <context>

@@ -16,7 +16,7 @@
 
 | Ce que vous voulez | Où |
 |--------------------|----|
-| Le **mode sombre** ou un autre thème de couleurs | **Affichage > Thèmes** : Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light, ou Par défaut (suit votre bureau). Le changement est immédiat. |
+| Le **mode sombre** ou un autre thème de couleurs | **Affichage > Thèmes** : Mode sombre, Minuit, Sépia, Ardoise, Océan, Contraste élevé, Clair, ou Par défaut (suit votre bureau). Le changement est immédiat. |
 | Les couleurs et les polices de chaque partie de la fenêtre | **Fichier > Options > Apparence** (ou **Affichage > Thèmes > Couleurs et polices…**), ou un clic droit sur la partie (**Apparence**). Chaque projet garde son propre aspect ; la liste en haut choisit ce projet ou les nouveaux projets. |
 | Votre propre thème | **Affichage > Thèmes > Enregistrer l'apparence comme thème…** ; **Gérer les thèmes…** exporte et importe des fichiers *.qbtheme*. |
 | La police de l'interface, la taille des icônes des barres d'outils, le chemin complet dans la barre de titre | **Fichier > Options > Apparence > Interface générale** |

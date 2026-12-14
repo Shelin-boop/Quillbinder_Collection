@@ -39,6 +39,9 @@ for sub in ("licenses", "welcome", "legal"):
         for f in sorted(files):
             if sub == "legal" and f == "README.md":
                 continue
+            # (Windows 0.106.0) the welcome project's notes on its pictures are for the repository only, as legal's README
+            if sub == "welcome" and f.startswith("README"):
+                continue
             rel = os.path.relpath(os.path.join(dirpath, f), RES)
             entries.append((rel, rel))
 

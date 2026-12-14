@@ -24804,6 +24804,37 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Taslak (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Taslak (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Modern</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Ciltsiz Kitap (6 x 9 inç)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-kitap</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Varsayılan (Düzenleyici Biçimlendirmesi)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Anahat (Özetler)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28384,6 +28415,41 @@ Durum: %3</translation>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Notlarını görmek için bir proje açın</translation>
+    </message>
+</context>
+<context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Varsayılan (Masaüstünü İzle)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Açık</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Koyu Mod</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepya</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Arduvaz</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Gece Yarısı</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Okyanus</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Yüksek Karşıtlık</translation>
     </message>
 </context>
 <context>

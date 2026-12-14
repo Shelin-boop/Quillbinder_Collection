@@ -289,8 +289,8 @@ CompileDialog::CompileDialog(Project *p, QWidget *parent) : QDialog(parent), m_p
     connect(assignBtn, &QPushButton::clicked, this, &CompileDialog::assignLayouts);
     connect(dup, &QPushButton::clicked, this, [this] {
         Format f = currentFormat();
+        f.name = compile::shownName(f) + tr(" (copy)");   // (item 311) the copy of a built-in format takes its shown name
         f.builtin = false;
-        f.name = f.name + tr(" (copy)");
         FormatEditorDialog dlg(f, m_project, this);
         if (dlg.exec() == QDialog::Accepted) {
             QString err;
@@ -683,7 +683,7 @@ void CompileDialog::loadFormats(const QString &select)
                 any = true;
             }
             auto *li = new QListWidgetItem(icons::action(builtin ? QStringLiteral("document-properties") : QStringLiteral("document-edit")),
-                                           m_formatList[i].name);
+                                           compile::shownName(m_formatList[i]));   // (item 311) a built-in's name translated
             li->setData(Qt::UserRole, i);
             m_formats->addItem(li);
             if (firstRow < 0)

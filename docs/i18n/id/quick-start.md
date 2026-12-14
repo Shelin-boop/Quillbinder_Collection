@@ -16,7 +16,7 @@
 
 | Yang Anda inginkan | Di mana |
 |---------------|-------|
-| **Mode gelap** atau tema warna lain | **Tampilan > Tema**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light, atau Default (mengikuti desktop Anda). Perubahan berlaku seketika. |
+| **Mode gelap** atau tema warna lain | **Tampilan > Tema**: Mode Gelap, Tengah Malam, Sepia, Batu Tulis, Samudra, Kontras Tinggi, Terang, atau Bawaan (mengikuti desktop Anda). Perubahan berlaku seketika. |
 | Warna dan font setiap bagian jendela | **Berkas > Opsi > Penampilan** (atau **Tampilan > Tema > Warna dan Font…**), atau klik kanan pada bagian itu (**Penampilan**). Setiap proyek menyimpan tampilannya sendiri; daftar di bagian atas memilih proyek ini atau proyek baru. |
 | Tema Anda sendiri | **Tampilan > Tema > Simpan Tampilan Saat Ini sebagai Tema…**; **Kelola Tema…** mengekspor dan mengimpor berkas *.qbtheme*. |
 | Font antarmuka, ukuran ikon bilah alat, path lengkap di bilah judul | **Berkas > Opsi > Penampilan > Antarmuka Umum** |

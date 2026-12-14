@@ -322,6 +322,12 @@ def main():
          f"{SOURCES}, file libreoffice-dictionaries-25.8.7.3-de.tar (the dictionaries in the form LibreOffice and Ubuntu "
          f"distribute and maintain them; {lo}, folder de)", "libreoffice-dictionaries-25.8.7.3-de.tar")
 
+    # ---- Windows 0.106.0 (item 300): Noto Serif, the program's text font on Windows (packaging/windows/fonts, in the repository)
+    comp("Noto Serif", "2020-12-25 (Ubuntu 24.04's fonts-noto-core 20201225-2)", "OFL-1.1",
+         "fonts/NotoSerif-Regular.ttf, -Bold.ttf, -Italic.ttf, -BoldItalic.ttf",
+         add_text("font-noto-serif.txt", read(os.path.join(ROOT, "packaging", "windows", "fonts", "OFL.txt"))),
+         "the font files themselves (fonts are their own source); https://github.com/notofonts")
+
     # ---- full texts the licenses above refer to
     common = []
     for name, path in (("LGPL-3.0", ("qtbase", "LGPL-3.0-only.txt")), ("GPL-3.0", ("qtbase", "GPL-3.0-only.txt")),

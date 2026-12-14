@@ -89,7 +89,9 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 # Windows 0.104.0: the suites of Linux 0.102.0 to 0.104.0 tried here once ("explore": reported, not counted): v0102a (45 checks)
 # and v0103a (57) passed their first run and are counted; v0104a is counted with its Windows forms (no AppImage, the settings
 # file in data\settings, no cache outside the program folder, the program folder in Uninstall's plan)
-EXPLORE=""
+# Windows 0.106.0 (item 301): every suite Linux runs and Windows did not count, tried here first ("explore") to see what each
+# needs in its Windows form; each moves up to SUITES with that form
+EXPLORE="qb_v0105a_tests qb_v0105b_tests qb_v0106a_tests qb_v0106b_tests qb_v0106c_tests qb_m6_tests qb_m11_tests qb_m12_tests qb_m13_tests qb_m14_tests qb_v019_tests qb_v020_tests qb_v021_tests qb_v0211_tests qb_v040_tests qb_v0401_tests qb_v050_tests qb_v061_tests qb_v062_tests qb_v0641_tests qb_v0810_tests qb_audit1_tests"
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run
 if [ -n "${QB_WIN_SUITES:-}" ]; then

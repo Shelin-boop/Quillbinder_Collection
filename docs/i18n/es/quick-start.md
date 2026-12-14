@@ -16,7 +16,7 @@
 
 | Qué quieres | Dónde |
 |-------------|-------|
-| **Modo oscuro** u otro tema de color | **Ver > Temas**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light o Default (sigue a tu escritorio). El cambio se aplica al instante. |
+| **Modo oscuro** u otro tema de color | **Ver > Temas**: Modo oscuro, Medianoche, Sepia, Pizarra, Océano, Alto contraste, Claro o Predeterminado (sigue a tu escritorio). El cambio se aplica al instante. |
 | Colores y fuentes de cada parte de la ventana | **Archivo > Opciones > Apariencia** (o **Ver > Temas > Colores y fuentes…**), o clic derecho sobre la parte (**Apariencia**). Cada proyecto conserva su propio aspecto; la lista de arriba elige este proyecto o los proyectos nuevos. |
 | Tu propio tema | **Ver > Temas > Guardar el aspecto actual como tema…**; **Gestionar temas…** exporta e importa archivos *.qbtheme*. |
 | Fuente de la interfaz, tamaño de los iconos de las barras de herramientas, la ruta completa en la barra de título | **Archivo > Opciones > Apariencia > Interfaz general** |

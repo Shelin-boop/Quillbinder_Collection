@@ -25062,6 +25062,37 @@ Or download the current version from the project&apos;s page.</source>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Рукопись (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Рукопись (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Современный</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Мягкая обложка (6 x 9 дюймов)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>Электронная книга</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>По умолчанию (форматирование редактора)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Структура (аннотации)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28652,6 +28683,41 @@ State: %3</source>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Откройте проект, чтобы увидеть его записки</translation>
+    </message>
+</context>
+<context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>По умолчанию (как на рабочем столе)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Светлая</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Тёмный режим</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Сепия</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Сланец</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Полночь</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Океан</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Высокая контрастность</translation>
     </message>
 </context>
 <context>

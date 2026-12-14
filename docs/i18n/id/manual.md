@@ -1168,7 +1168,7 @@ Bilah kontrol berwarna gelap di setiap tema, sehingga tombol, daftar zoom, dan t
 Jendela kompilasi memiliki **Kompilasi Untuk** di bagian atas, format di sebelah kiri, tata letak bagian di tengah, serta konten, metadata, opsi, dan penggantian di sebelah kanan (empat tab dengan ikon; arahkan tetikus ke sebuah tab untuk melihat namanya). Kolom Format selebar nama terpanjangnya, paling tidak; seret garis di antara ketiga kolom untuk melebarkan salah satunya, dan jendela mengingat lebarnya untuk lain kali.
 
 1. **Kompilasi Untuk**: format keluaran. Bawaan, tanpa memerlukan program lain: **Dokumen Word (.docx)**, **PDF (.pdf)**, **E-book (.epub)**, dan untuk skenario **Fountain** dan **Final Draft**. PDF dan OpenDocument melalui LibreOffice, EPUB melalui Pandoc, dan Markdown juga muncul bila plugin dan program yang sesuai terpasang (lihat di bawah). Di sampingnya: berapa banyak dokumen dan kira-kira berapa banyak kata yang akan dikompilasi.
-2. **Format** (kiri), di bawah **Format Saya** dan **Format Bawaan**: format kompilasi menentukan tampilan naskah: font, jarak baris, ukuran halaman, margin, header dan footer, tampilan bab dan adegan, serta bagaimana gaya, catatan, dan kutipan dihasilkan. Format bawaan (*Manuscript (Times)*, *Manuscript (Courier)*, *Modern*, *Paperback (6 x 9 in)*, *E-book*, *Default (Editor Formatting)*, dan *Outline (Synopses)*) tidak dapat diubah. Tombol di bawah daftar: **+** (menggandakan format yang dipilih untuk membuat versi Anda sendiri dan mengeditnya), pensil (mengedit format Anda sendiri), **-** (menghapusnya), **Impor...** dan **Ekspor...** (berkas *.qbformat* untuk dipakai di komputer lain atau diberikan kepada orang lain; format yang diimpor dengan nama yang sudah dipakai diberi nomor).
+2. **Format** (kiri), di bawah **Format Saya** dan **Format Bawaan**: format kompilasi menentukan tampilan naskah: font, jarak baris, ukuran halaman, margin, header dan footer, tampilan bab dan adegan, serta bagaimana gaya, catatan, dan kutipan dihasilkan. Format bawaan (*Naskah (Times)*, *Naskah (Courier)*, *Modern*, *Sampul Lunak (6 x 9 inci)*, *E-book*, *Bawaan (Format Editor)*, dan *Kerangka (Sinopsis)*) tidak dapat diubah. Tombol di bawah daftar: **+** (menggandakan format yang dipilih untuk membuat versi Anda sendiri dan mengeditnya), pensil (mengedit format Anda sendiri), **-** (menghapusnya), **Impor...** dan **Ekspor...** (berkas *.qbformat* untuk dipakai di komputer lain atau diberikan kepada orang lain; format yang diimpor dengan nama yang sudah dipakai diberi nomor).
 3. **Tata Letak Bagian** (tengah): **Font** menetapkan satu font untuk seluruh naskah, atau menyerahkannya kepada tata letak ("Ditentukan oleh Tata Letak Bagian"). Tabel mencantumkan setiap tipe seksi di proyek Anda beserta tata letak yang didapatnya dalam format ini; pilih yang lain di daftar. Di bawah tabel, gambar kecil menunjukkan bagaimana sebuah bagian dengan tata letak terpilih dimulai. **Tetapkan Tata Letak Bagian...** membuka jendela yang lebih besar dengan tipe seksi di sebelah kiri dan gambar semua tata letak format di sebelah kanan. Format bawaan mengenal nama umum tipe seksi: di *Manuscript (Courier)*, misalnya, *Part* mendapat **Part Title**, *Chapter* mendapat **Chapter Heading**, dan *Scene* atau *Section* mendapat **Section Text**.
 4. **Konten** (tab pertama): apa yang dikompilasi, beserta tipe seksi dan tata letak setiap dokumen. Pilih folder untuk mengompilasi hanya sebagian Draf (misalnya satu bab), tambahkan bagian depan (halaman judul) dan bagian belakang (ucapan terima kasih). **Nama penulis** (0.94.0): halaman judul pada templat proyek berbunyi "oleh" dan nama penulis. Kompilasi pertama yang menulis halaman judul menanyakan nama tersebut (nama depan dan belakang; disimpan bersama Informasi Penulis di **Berkas > Opsi > Umum**, sehingga hanya ditanyakan sekali); jika Anda mengosongkannya, baris "oleh" dihilangkan dari halaman judul, di setiap format. Kolom Penulis pada tab Metadata jendela kompilasi, bila berisi nama, dipakai untuk berkas hasil kompilasi sebagai gantinya. Hapus centang pada dokumen untuk mengecualikannya; ini mematikan pengaturan **Sertakan dalam Kompilasi**-nya. **Tambahkan lembar objek** menaruh lembar untuk setiap objek pada tab Objek (bagian 7) setelah bagian belakang: judul per kategori (Tokoh, Lokasi ...), lalu setiap objek beserta kolomnya; tombol di sampingnya memilih kategorinya. Pada awalnya dalam keadaan mati.
 5. **Metadata** (tab kedua): judul, subjudul, penulis, bahasa (misalnya *en-US*), subjek, kata kunci, penerbit, tanggal, deskripsi, sampul e-book (gambar dari binder), dan pengenal buku. Kolom kosong memakai judul proyek, nama Anda, dan tanggal hari ini. Rinciannya masuk ke properti dokumen PDF, e-book, dan berkas Word; placeholder seperti `<$projecttitle>` juga berfungsi di sini.
@@ -1522,14 +1522,14 @@ Tema menetapkan warna, dan font bila diinginkan, setiap area jendela. Pilih satu
 | Tema | Tampilan |
 |-------|------|
 | Shelin's Dark Theme | jendela dan binder gelap, kertas hangat dengan teks hitam, Cinzel untuk judul teks gabungan (sejak 0.95; berada di urutan teratas daftar dan dapat dihapus di Kelola Tema; setelah itu tidak muncul lagi setelah pembaruan) |
-| Default (Follow the Desktop) | warna desktop Anda (skema warna KDE) |
-| Light | jendela abu-abu terang, kertas putih |
-| Dark Mode | abu-abu gelap, dengan kartu indeks gelap |
+| Bawaan (Mengikuti Desktop) | warna desktop Anda (skema warna KDE) |
+| Terang | jendela abu-abu terang, kertas putih |
+| Mode Gelap | abu-abu gelap, dengan kartu indeks gelap |
 | Sepia | krem hangat dan cokelat |
-| Slate | jendela abu-abu, kertas putih di atas meja abu-abu |
-| Midnight | biru gelap dengan aksen kuning amber |
-| Ocean | biru-hijau terang |
-| High Contrast | putih dan kuning di atas hitam |
+| Batu Tulis | jendela abu-abu, kertas putih di atas meja abu-abu |
+| Tengah Malam | biru gelap dengan aksen kuning amber |
+| Samudra | biru-hijau terang |
+| Kontras Tinggi | putih dan kuning di atas hitam |
 
 Pengaya dapat membawa lebih banyak tema (pengaya "Extra themes" memiliki Northern Night, Forest, Graphite, Warm Paper, dan Rose Dawn).
 

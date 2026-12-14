@@ -16,7 +16,7 @@
 
 | Ne istiyorsunuz | Nerede |
 |-----------------|--------|
-| **Koyu mod** veya başka bir renk teması | **Görünüm > Temalar**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light veya Default (masaüstünüzü izler). Değişiklik hemen etkili olur. |
+| **Koyu mod** veya başka bir renk teması | **Görünüm > Temalar**: Koyu Mod, Gece Yarısı, Sepya, Arduvaz, Okyanus, Yüksek Karşıtlık, Açık veya Varsayılan (masaüstünüzü izler). Değişiklik hemen etkili olur. |
 | Pencerenin her bölümünün renkleri ve yazı tipleri | **Dosya > Seçenekler > Dış Görünüm** (veya **Görünüm > Temalar > Renkler ve Yazı Tipleri…**) ya da bölüme sağ tıklayın (**Dış Görünüm**). Her proje kendi görünümünü saklar; en üstteki liste bu projeyi veya yeni projeleri seçer. |
 | Kendi temanız | **Görünüm > Temalar > Geçerli Görünümü Tema Olarak Kaydet…**; **Temaları Yönet…** *.qbtheme* dosyalarını dışa ve içe aktarır. |
 | Arayüz yazı tipi, araç çubuğu simge boyutu, başlık çubuğundaki tam yol | **Dosya > Seçenekler > Dış Görünüm > Genel Arayüz** |

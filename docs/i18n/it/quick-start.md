@@ -16,7 +16,7 @@
 
 | Cosa vuoi | Dove |
 |---------------|-------|
-| La **modalità scura** o un altro tema di colori | **Vista > Temi**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light oppure Default (segue il tuo desktop). La modifica ha effetto subito. |
+| La **modalità scura** o un altro tema di colori | **Vista > Temi**: Modalità scura, Mezzanotte, Seppia, Ardesia, Oceano, Contrasto elevato, Chiaro oppure Predefinito (segue il tuo desktop). La modifica ha effetto subito. |
 | Colori e caratteri di ogni parte della finestra | **File > Opzioni > Aspetto** (oppure **Vista > Temi > Colori e caratteri…**), oppure un clic destro sulla parte (**Aspetto**). Ogni progetto conserva il proprio aspetto; l'elenco in alto sceglie questo progetto o i nuovi progetti. |
 | Un tema tuo | **Vista > Temi > Salva l'aspetto corrente come tema…**; **Gestisci temi…** esporta e importa file *.qbtheme*. |
 | Carattere dell'interfaccia, dimensione delle icone della barra degli strumenti, il percorso completo nella barra del titolo | **File > Opzioni > Aspetto > Interfaccia generale** |

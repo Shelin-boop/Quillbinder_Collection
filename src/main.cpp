@@ -15,6 +15,7 @@
 #include "text/FontFaces.h"
 #include "ui/AppSettings.h"
 #include "ui/FontInstall.h"
+#include "ui/WinKeys.h"
 #include "ui/Language.h"
 #include "ui/CrashDialogs.h"
 #include "ui/LiveSyncStatusWindow.h"
@@ -306,17 +307,14 @@ int main(int argc, char **argv)
 
     // Fusion is the Qt style that follows the KDE colour scheme best and
     // looks identical everywhere (the AppImage cannot load system styles).
-    // Windows (W4b, the writer's requirement 5a): Windows 11's own controls (Qt's style "windows11"), Fusion where
-    // Qt does not offer it.
-    QStyle *style = nullptr;
-#ifdef Q_OS_WIN
-    if (QStyleFactory::keys().contains(QStringLiteral("windows11"), Qt::CaseInsensitive))
-        style = QStyleFactory::create(QStringLiteral("windows11"));
-#endif
-    if (!style)
-        style = QStyleFactory::create(QStringLiteral("Fusion"));
+    // Windows 0.106.0 (item 299): Fusion on Windows too, so that themes and Dark Mode reach every part as on Linux (with
+    // Windows 11's own controls, Qt's style "windows11" of W4b, the menu bar and the toolbars stayed light in Dark Mode).
+    QStyle *style = QStyleFactory::create(QStringLiteral("Fusion"));
     if (style)
         QApplication::setStyle(style);
+#ifdef Q_OS_WIN
+    qb::winkeys::install(&app); // Windows 0.106.0 (item 310): a character the layout types with Ctrl+Alt wins over a shortcut
+#endif
 #ifdef Q_OS_ANDROID
     qb::mobile::installCare(); // Back, Close rows, windows that fit, menus that scroll, Ctrl with the mouse (android/MobileCare.cpp)
 #endif
