@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: Windows
+job: W 0.106.0 experimental (the Windows phase)
+branch: win/0.106.0
+chat: 2026-12-14 21:14
+started: 2026-12-14 21:16
 paused:
-note: the Linux run 0.106.2 rc8 ended 2026-12-14 20:55 (released)
+note: the work session of the Windows phase
