@@ -455,15 +455,24 @@ bool synthesizeSentence(ai::Model &model, const QString &text, const QString &la
     QVector<float> best;
     double bestSpeech = -1;
     int made = 0;
-    for (int take = 0; take < (retry ? 3 : 1); ++take) {
+    // takes 1 to 3: the voice as it is, each with another fixed seed. Take 4, for a voice that speaks after a reference clip with its
+    // text (Qwen3-TTS): the clip without its text, that is the voice's sound alone, with the first seed (rc8: Qwen3-TTS 1.7B gave
+    // nothing at all for "Yes." after some clips, with every seed, and reads it this way)
+    const ai::SynthOptions first = options;
+    ai::Voice bare = voice;
+    bare.clipText.clear();
+    const int clipTakes = retry ? 3 : 1, all = clipTakes + (retry && !voice.clipText.isEmpty() ? 1 : 0);
+    for (int take = 0; take < all; ++take) {
         if (take > 0) {
             if (cancel && cancel->load())
                 break;
             if (options.seed >= 0)
                 options.seed += 7919 * take; // (another fixed seed: the same reading every time still reads the same)
+            if (take == clipTakes)
+                options = first;
         }
         QVector<float> one;
-        if (!model.synthesize(text, language, voice, nullptr, cancel, &one, error, options)) {
+        if (!model.synthesize(text, language, take < clipTakes ? voice : bare, nullptr, cancel, &one, error, options)) {
             if (take == 0)
                 return false; // (a failure is told as before; a later take that fails keeps the first one)
             break;

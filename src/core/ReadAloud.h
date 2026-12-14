@@ -181,9 +181,10 @@ double qwenVoiceGain(const ai::CatalogModel &m, const QString &language, const Q
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
 // 0.106.2 (item 221): one sentence made by `model`, as Read Aloud makes it: when what comes back has (almost) no speech for the text
 // (less than leastSpeech(), measured as the voice's gain will play it), it is made again with another seed, at most twice, and the
-// take with the most speech is kept. The real-voice check of rc8 (v0106c) found Qwen3-TTS
-// 0.6B's Spanish "Sí." with no speech at all and Pocket TTS's Dutch "Ja." with 0.13 s. `retry` false: one take (the speed test).
-// `takes` (when given) gets how many takes were made.
+// take with the most speech is kept. A voice that speaks after a reference clip with its text (Qwen3-TTS) gets a fourth take then:
+// the clip without its text (the voice's sound alone). The real-voice check of rc8 (v0106c) found Qwen3-TTS 0.6B's Spanish "Sí." with
+// no speech at all, Pocket TTS's Dutch "Ja." with 0.13 s, and Qwen3-TTS 1.7B giving nothing at all for "Yes." after some clips, with
+// every seed. `retry` false: one take (the speed test). `takes` (when given) gets how many takes were made.
 bool synthesizeSentence(ai::Model &model, const QString &text, const QString &language, const ai::Voice &voice, const std::atomic_bool *cancel,
                         QVector<float> *pcm, QString *error, ai::SynthOptions options, bool retry = true, int *takes = nullptr);
 // the least speech a sentence must give: 0.05 s for each word, at least 0.1 s (a model's "no sound" is 0 to a few hundredths)
