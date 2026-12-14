@@ -122,6 +122,10 @@ Catalog Catalog::fromJson(const QByteArray &json, QString *error)
         m.voices = strings(o.value(QStringLiteral("voices")));
         for (const QJsonValue &g : o.value(QStringLiteral("gains")).toArray())
             m.gains << qBound(-30.0, g.toDouble(), 30.0);
+        const QJsonObject own = o.value(QStringLiteral("voiceGains")).toObject();
+        for (auto it = own.begin(); it != own.end(); ++it)
+            if (it.value().isDouble())
+                m.voiceGains.insert(it.key(), qBound(-30.0, it.value().toDouble(), 30.0));
         m.license = o.value(QStringLiteral("license")).toString();
         m.licenseUrl = o.value(QStringLiteral("licenseUrl")).toString();
         m.credit = o.value(QStringLiteral("credit")).toString();

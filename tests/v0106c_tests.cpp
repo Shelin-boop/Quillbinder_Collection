@@ -8,7 +8,9 @@
 //   - 275: every voice's loudness, measured as Read Aloud plays it (the voice's gain of the catalog applied as the program applies it):
 //     the integrated loudness of its sentences after ITU-R BS.1770 (K-weighting, gating) is -21 LUFS within 2 LU (item 204 set the gains
 //     by measuring one sentence per voice); one line per voice with its loudness
-// QB_V0106C_ONLY=<model ids, comma-separated>: only these models; QB_V0106C_SENTENCES=<n>: the first n sentences per language.
+// QB_V0106C_ONLY=<model ids, comma-separated>: only these models; QB_V0106C_SENTENCES=<n>: the first n sentences per language;
+// QB_V0106C_VOICES=<lang:voice, comma-separated>: only these voices of Qwen3-TTS (en:female1); QB_V0106C_DIAG=1: for a sentence
+// without speech, INFO lines with each take's length and peak and what another way of making it gives.
 #include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
@@ -25,6 +27,7 @@
 #include <QGuiApplication>
 #include <QProcess>
 #include <QTemporaryDir>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -195,11 +198,59 @@ struct VoiceResult {
     QStringList silentOnes;
 };
 
+static double peakDb(const QVector<float> &pcm)
+{
+    float peak = 0;
+    for (float v : pcm)
+        peak = std::max(peak, std::fabs(v));
+    return peak > 0 ? 20.0 * std::log10(double(peak)) : -200.0;
+}
+
+// (QB_V0106C_DIAG) a sentence without speech: each take as it came, the voice's sound alone (no clip text), and the sentence read
+// together with its neighbour against the neighbour alone
+static void diagnose(ai::Model &model, const QString &lang, const ai::Voice &voice, const QStringList &all, int index)
+{
+    const QString text = all[index];
+    QString err;
+    ai::SynthOptions o;
+    o.seed = 3;
+    for (int take = 0; take < 3; ++take) {
+        if (take > 0)
+            o.seed += 7919 * take;
+        QVector<float> pcm;
+        const bool ok = model.synthesize(text, lang, voice, nullptr, nullptr, &pcm, &err, o);
+        readaloud::audio::gain(pcm, voice.gainDb);
+        info(QStringLiteral("DIAG    take %1 (seed %2): %3 s long, %4 s of speech, peak %5 dBFS%6").arg(take + 1).arg(o.seed)
+                 .arg(pcm.size() / 24000.0, 0, 'f', 2).arg(speechSeconds(pcm, 24000.0), 0, 'f', 2).arg(peakDb(pcm), 0, 'f', 1)
+                 .arg(ok ? QString() : QStringLiteral(" (") + err + QLatin1Char(')')));
+    }
+    ai::Voice bare = voice;
+    bare.clipText.clear();
+    o.seed = 3;
+    QVector<float> pcm;
+    model.synthesize(text, lang, bare, nullptr, nullptr, &pcm, &err, o);
+    readaloud::audio::gain(pcm, voice.gainDb);
+    info(QStringLiteral("DIAG    without the clip's text: %1 s long, %2 s of speech").arg(pcm.size() / 24000.0, 0, 'f', 2).arg(speechSeconds(pcm, 24000.0), 0, 'f', 2));
+    const int other = index + 1 < all.size() ? index + 1 : index - 1;
+    if (other < 0)
+        return;
+    const QString joined = other > index ? text + QLatin1Char(' ') + all[other] : all[other] + QLatin1Char(' ') + text;
+    QVector<float> both, alone;
+    model.synthesize(joined, lang, voice, nullptr, nullptr, &both, &err, o);
+    model.synthesize(all[other], lang, voice, nullptr, nullptr, &alone, &err, o);
+    readaloud::audio::gain(both, voice.gainDb);
+    readaloud::audio::gain(alone, voice.gainDb);
+    info(QStringLiteral("DIAG    with its neighbour: %1 s of speech; the neighbour alone: %2 s").arg(speechSeconds(both, 24000.0), 0, 'f', 2).arg(speechSeconds(alone, 24000.0), 0, 'f', 2));
+}
+
 static VoiceResult readSentences(ai::Model &model, const QString &lang, const ai::Voice &voice, QString *err)
 {
     VoiceResult r;
     QVector<float> all;
-    for (const QString &text : sentencesOf(lang)) {
+    const QStringList texts = sentencesOf(lang);
+    const bool diag = qEnvironmentVariableIntValue("QB_V0106C_DIAG") == 1;
+    for (int index = 0; index < texts.size(); ++index) {
+        const QString &text = texts[index];
         QVector<float> pcm;
         ai::SynthOptions o;
         o.seed = 3;
@@ -214,7 +265,12 @@ static VoiceResult readSentences(ai::Model &model, const QString &lang, const ai
         const double least = readaloud::leastSpeech(text);
         if (!ok || speech < least) {
             ++r.silent;
-            r.silentOnes << QStringLiteral("\"%1\" (%2 s of speech%3)").arg(text.left(40)).arg(speech, 0, 'f', 2).arg(ok ? QString() : QStringLiteral(", ") + *err);
+            r.silentOnes << QStringLiteral("\"%1\" (%2 s of speech in %3 s%4)").arg(text.left(40)).arg(speech, 0, 'f', 2).arg(pcm.size() / 24000.0, 0, 'f', 2)
+                                .arg(ok ? QString() : QStringLiteral(", ") + *err);
+            if (diag) {
+                info(QStringLiteral("DIAG  \"%1\"").arg(text.left(60)));
+                diagnose(model, lang, voice, texts, index);
+            }
         }
         all += pcm;
         all += QVector<float>(int(0.3 * 24000), 0.0f); // (a pause between the sentences, as the reading has)
@@ -261,6 +317,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList only = qEnvironmentVariable("QB_V0106C_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
+    const QStringList voices = qEnvironmentVariable("QB_V0106C_VOICES").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const ai::Catalog &cat = ai::Catalog::builtIn();
     check(cat.models.size() > 10, QStringLiteral("(the program's catalog is read: %1 models)").arg(cat.models.size()));
     modelmem::ModelMemory mm;
@@ -352,6 +409,8 @@ int main(int argc, char **argv)
                     continue;
                 }
                 for (const QString &v : voiceIds()) {
+                    if (!voices.isEmpty() && !voices.contains(lang + QLatin1Char(':') + v))
+                        continue;
                     ai::Voice voice;
                     if (!makeVoice(*m, lang, v, QStringLiteral("neutral"), &voice, &err)) {
                         check(false, QStringLiteral("(%1 %2 %3: the voice is made)").arg(m->id, lang, v), err);

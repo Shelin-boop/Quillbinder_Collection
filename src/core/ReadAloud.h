@@ -173,6 +173,10 @@ QString smallVoiceName(const ai::CatalogModel &m, const QString &voiceId);
 // them, or without an entry, the voice's own id), and how much louder the voice of an entry is played (its `gains`; 0 without)
 QString packVoiceName(const ai::CatalogModel *pack, const QString &voiceId);
 double voiceGain(const ai::CatalogModel *entry, const QString &voiceId);
+// 0.106.2 (item 275): how much louder a Qwen3-TTS voice is played: the model's own gain for the voice of the language when the catalog
+// gives one (its `voiceGains`), otherwise the style pack's (a clip of the style pack) or the voice pack's
+double qwenVoiceGain(const ai::CatalogModel &m, const QString &language, const QString &voiceId, bool styleClip,
+                     const ai::Catalog &catalog = ai::Catalog::builtIn());
 // the language has a small voice in the catalog
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
 // 0.106.2 (item 221): one sentence made by `model`, as Read Aloud makes it: when what comes back has (almost) no speech for the text

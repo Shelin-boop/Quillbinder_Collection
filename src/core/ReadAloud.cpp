@@ -512,6 +512,14 @@ double voiceGain(const ai::CatalogModel *entry, const QString &voiceId)
     return entry ? entry->gains.value(int(voiceIds().indexOf(voiceId)), 0.0) : 0.0;
 }
 
+double qwenVoiceGain(const ai::CatalogModel &m, const QString &language, const QString &voiceId, bool styleClip, const ai::Catalog &catalog)
+{
+    const QString own = language + QLatin1Char('-') + voiceId;
+    if (m.voiceGains.contains(own))
+        return m.voiceGains.value(own);
+    return voiceGain(styleClip ? stylePackModel(language, catalog) : voicePackModel(language, catalog), voiceId);
+}
+
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog)
 {
     for (const ai::CatalogModel &m : catalog.models)
@@ -1123,7 +1131,7 @@ static bool makeVoiceAt(const ai::CatalogModel &m, const QString &language, cons
             return false;
         }
         out->clipText = clipTextOf(file, language);
-        out->gainDb = voiceGain(file.startsWith(stylesDir(language) + QLatin1Char('/')) ? stylePackModel(language) : voicePackModel(language), voiceId);
+        out->gainDb = qwenVoiceGain(m, language, voiceId, file.startsWith(stylesDir(language) + QLatin1Char('/')));
     }
     return true;
 }

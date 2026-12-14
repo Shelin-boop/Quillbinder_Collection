@@ -17,6 +17,9 @@
 //                                               of a voice pack or a style pack (0.103.0): the names its clips have for female 1 to 3, male 1 to 3
 //                                               (in every model 1 is the deepest voice and 3 the highest, item 205)
 //      "gains": [0, 2.5],                       0.103.0, optional: per voice, how much louder it is played (dB), so that all are equally loud
+//      "voiceGains": {"es-male2": 11.0},        0.106.2 (item 275), optional, Qwen3-TTS: this model's own gain for a voice of a language
+//                                               ("<language>-<voice>"), over the voice pack's and style pack's: the two models do not speak
+//                                               every voice equally loud
 //      "license": "CC-BY-4.0", "licenseUrl": "...", "credit": "...", "source": "<the original, with its commit>",
 //      "nonCommercial": false,                  true: shown with the license before the download
 //      "sizeMB": 236,                           the download
@@ -35,6 +38,7 @@
 #include "core/AiEngine.h"
 
 #include <QByteArray>
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -55,6 +59,7 @@ struct CatalogModel {
     QString id, title, summary, engine;
     QStringList kinds, languages, voices;
     QList<double> gains;          // 0.103.0 (item 204): per entry of `voices`, how much louder it is played (dB)
+    QHash<QString, double> voiceGains; // 0.106.2 (item 275): a Qwen3-TTS model's own gain for "<language>-<voice>", over the packs'
     QString license, licenseUrl, credit, source, release;
     bool nonCommercial = false;
     int sizeMB = 0, memoryMB = 0;

@@ -307,6 +307,28 @@ static void readingAndSpeedTest(Session &session, const Settings &cpu)
               && packVoiceName(nullptr, QStringLiteral("male3")) == QLatin1String("male3") && qFuzzyCompare(voiceGain(&pack, QStringLiteral("female1")), 1.5)
               && qFuzzyCompare(voiceGain(&pack, QStringLiteral("male3")), 3.0) && voiceGain(nullptr, QStringLiteral("male3")) == 0.0,
           QStringLiteral("Female 1 is the first of a pack's list, with its own loudness; without a list the voice keeps its name"));
+    // 0.106.2 (item 275): a Qwen3-TTS model's own gain for a voice of a language wins over the packs'; the others keep the packs'
+    const ai::Catalog own = ai::Catalog::fromJson(R"({"format": 1, "release": "models-1", "models": [
+        {"id": "voices-xx", "kinds": ["voicepack"], "languages": ["xx"], "voices": ["female1","female2","female3","male1","male2","male3"], "gains": [1, 2, 3, 4, 5, 6]},
+        {"id": "styles-xx", "kinds": ["stylepack"], "languages": ["xx"], "voices": ["female1","female2","female3","male1","male2","male3"], "gains": [1, 2, 3, 4, 5, 7]},
+        {"id": "qwen-a", "kinds": ["tts"], "engine": "qwen3-tts", "languages": ["xx"], "voiceGains": {"xx-male2": 11.0, "xx-female1": -2.5, "yy-male2": 9}},
+        {"id": "qwen-b", "kinds": ["tts"], "engine": "qwen3-tts", "languages": ["xx"]}]})");
+    const ai::CatalogModel *qa = own.model(QStringLiteral("qwen-a")), *qb = own.model(QStringLiteral("qwen-b"));
+    check(qa && qb && qFuzzyCompare(qwenVoiceGain(*qa, QStringLiteral("xx"), QStringLiteral("male2"), false, own), 11.0)
+              && qFuzzyCompare(qwenVoiceGain(*qa, QStringLiteral("xx"), QStringLiteral("male2"), true, own), 11.0)
+              && qFuzzyCompare(qwenVoiceGain(*qa, QStringLiteral("xx"), QStringLiteral("female1"), false, own), -2.5)
+              && qFuzzyCompare(qwenVoiceGain(*qa, QStringLiteral("xx"), QStringLiteral("male3"), false, own), 6.0)
+              && qFuzzyCompare(qwenVoiceGain(*qa, QStringLiteral("xx"), QStringLiteral("male3"), true, own), 7.0)
+              && qFuzzyCompare(qwenVoiceGain(*qb, QStringLiteral("xx"), QStringLiteral("male2"), false, own), 5.0),
+          QStringLiteral("a Qwen3-TTS model's own loudness for a voice wins over the voice pack's and the style pack's (item 275)"));
+    QStringList badOwn;
+    for (const ai::CatalogModel &m : real.models)
+        for (auto it = m.voiceGains.cbegin(); it != m.voiceGains.cend(); ++it) {
+            const QString lang = it.key().section(QLatin1Char('-'), 0, 0), voice = it.key().section(QLatin1Char('-'), 1);
+            if (m.engine != QLatin1String("qwen3-tts") || !m.languages.contains(lang) || !voiceIds().contains(voice) || it.value() < -12 || it.value() > 18)
+                badOwn << m.id + QLatin1Char(':') + it.key();
+        }
+    check(badOwn.isEmpty(), QStringLiteral("every model's own loudness is for a voice and a language of a Qwen3-TTS model, within -12 to 18 dB"), badOwn.join(QLatin1Char(' ')));
     QVector<float> pcm(2400);
     for (int i = 0; i < pcm.size(); ++i)
         pcm[i] = 0.1f * float(std::sin(i * 0.2));
