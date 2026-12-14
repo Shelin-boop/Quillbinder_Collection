@@ -196,7 +196,8 @@ if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
   # (Windows 0.100.0) with the four suites of the real-model checks (tools/real-model-checks.sh, the system test's job
   # "real-models"), which the stage "systemtest" builds for nothing else
   tgts="qb_crashsafe_tests"
-  [ "$STAGE" = systemtest ] && tgts="$tgts qb_v0100i_tests qb_v0100s_tests qb_v0100c_tests qb_v0990m_tests"
+  # (Windows 0.106.0) and v0105b (251, 276 with real writers' lines) and v0106c (221, 275: every voice), which the script runs too
+  [ "$STAGE" = systemtest ] && tgts="$tgts qb_v0100i_tests qb_v0100s_tests qb_v0100c_tests qb_v0990m_tests qb_v0105b_tests qb_v0106c_tests"
   cmake --build build --target $tgts -- -k 0 > "$OUT/systemtest-build.log" 2>&1
   strc=$?
   grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|FAILED:' "$OUT/systemtest-build.log" | sort -u > "$OUT/systemtest-errors.txt"
