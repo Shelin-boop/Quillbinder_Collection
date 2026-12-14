@@ -43,6 +43,8 @@
 
 #ifndef Q_OS_WIN
 #include <dlfcn.h>
+#else
+#include <windows.h>
 #endif
 #include <random>
 
@@ -52,17 +54,32 @@ using namespace qb;
 using namespace qb::compile;
 
 // ---------------------------------------------------------------- the fault library
+#ifdef Q_OS_WIN
+// (Windows 0.106.0, item 303) the fault hooks: qbfault.dll, which the test build loads when QB_TEST_PRELOAD names it (core/TestPreload.h)
+QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/qbfault.dll"); }
+
+static void (*faultReload())()
+{
+    HMODULE h = GetModuleHandleW(L"qbfault.dll");
+    return h ? reinterpret_cast<void (*)()>(reinterpret_cast<void *>(GetProcAddress(h, "qbfault_reload"))) : nullptr;
+}
+
+bool faultsLoaded() { return faultReload() != nullptr; }
+#else
 QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/libqbfault.so"); }
 
-#ifdef Q_OS_WIN
-bool faultsLoaded() { return false; }   // no LD_PRELOAD on Windows: the cases that need it are left out there (cs_plat.cpp)
-#else
 bool faultsLoaded() { return dlsym(RTLD_DEFAULT, "qbfault_reload") != nullptr; }
 #endif
 
-QMap<QString, QString> faultEnv(const QString &dir)
+QMap<QString, QString> faultEnv(const QString &given)
 {
-    return {{QStringLiteral("LD_PRELOAD"), faultLibrary()},
+    QString dir = given;
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0) the folder of a variant named with ":" is named with "-" (subCase, cs_sys_common.cpp)
+    const int slash = dir.lastIndexOf(QLatin1Char('/'));
+    dir = dir.left(slash + 1) + dir.mid(slash + 1).replace(QLatin1Char(':'), QLatin1Char('-'));
+#endif
+    return {{QString::fromLatin1(plat::isWindows ? "QB_TEST_PRELOAD" : "LD_PRELOAD"), plat::isWindows ? QDir::toNativeSeparators(faultLibrary()) : faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
 }
@@ -75,6 +92,10 @@ void setFaults(const QStringList &rules)
     writeText(ctl, (rules.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
 #ifndef Q_OS_WIN
     if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
+        reload();
+    else
+#else
+    if (auto reload = faultReload())
         reload();
     else
 #endif
@@ -98,11 +119,7 @@ bool runUnderFaults()
 {
     if (faultsLoaded())
         return false;
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) the faults are injected by a library loaded with LD_PRELOAD: Linux's; the case's other parts run
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));
-    return true;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built: %1)").arg(faultLibrary()));
         return true;
@@ -595,10 +612,7 @@ void caseC36()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
-#ifdef Q_OS_WIN
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
-    return;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
@@ -1074,10 +1088,7 @@ void caseX13()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
-#ifdef Q_OS_WIN
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
-    return;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;

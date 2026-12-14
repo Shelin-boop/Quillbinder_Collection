@@ -2,6 +2,48 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Windows 0.106.0: the same look, functions and tests as Linux rc8
+
+- **Style** (item 299): Fusion on every system (`src/main.cpp`); `windows11` kept light fields and its own metrics, so the
+  themes, the pane bars and the screenshots differed from Linux. The color scheme hint stays in `theme::apply` (Windows' own
+  title bar follows the theme). System test W-D01 reads the style, the bars' lightness in the dark theme and the editor's font
+  through the driver's op `look`.
+- **Text font** (item 300): Noto Serif (Ubuntu 24.04's `fonts-noto-core` 20201225-2, SIL OFL 1.1) in
+  `packaging/windows/fonts` with `fonts.sha256`; `win-ci.sh` (`qb_fonts`) checks and copies it into `<program>/fonts`, and the
+  program update carries it (`--file ...=fonts/<name>`). `FontInstall::reload` loads `<program>/fonts` before the user's own
+  fonts, so `resolvedFontFamily` finds Noto Serif first, as on Linux. Projects with the automatic font change their line
+  breaks and page count once (Windows took DejaVu Serif or Times New Roman before).
+- **Ctrl+Alt and characters** (item 310): `ui/WinKeys` (an application event filter, Windows only): while the left Ctrl and
+  Alt are held without AltGr, `ToUnicodeEx` with the layout of the window's thread tells whether the key types a character
+  with Ctrl+Alt; then the key types it (`GroupSwitchModifier`, as AltGr does since 0.90.4) and no shortcut acts. German
+  Ctrl+Alt+7, 8, 9, 0 type { [ ] }; keys without a character keep their commands. S-W17's Windows form checks every key of the
+  German and US layouts through `SendInput` with scan codes.
+- **Built-in names** (item 311): `compile::shownName` and `theme::shownBuiltInName` translate the shown name; the stored name
+  (projects, settings) stays the English key. Contexts `qb::compile::Builtin` and `qb::theme::Builtin`, added to the `.ts`
+  files by hand (lupdate 6.4 adds a stray context).
+- **The system test on Windows** (items 301 to 306): no case is left out any more but the A- cases (`cs_plat.cpp`,
+  `notOnThisPlatform`). What stands in for Linux's tools:
+  - the driver of real programs and the file-fault library: `QB_TEST_PRELOAD` (test builds only, `core/TestPreload`) loads
+    `tests/qbdriver.dll` and `tests/qbfault.dll` first thing in `main()` and calls their `qb_preload_init`; `qbfault`
+    (`faultinject_win.cpp`) patches the import tables of every module but Windows' own (CreateFile, WriteFile,
+    FlushFileBuffers, MoveFileEx, ReplaceFile, SetFileInformationByHandle and the rest), with Linux's rules and log;
+  - permissions and links: icacls (`plat::setWritable`, `giveToOtherOwner`, `openToEveryone`, `closedToOwner`) and
+    junctions (`mklink /J`); the small full disk: a diskpart virtual disk (`plat::mountSmallDisk`);
+  - processes and sockets: Toolhelp and the process's PEB (command line, environment), `GetExtendedTcpTable`/`UdpTable`;
+  - keys and the mouse: `SendInput` (`plat::mouseScript` reads xdotool's words; `wl_fake_input.cpp`);
+  - Windows' own Open, Save, folder and print windows: UI Automation (`plat::uiaStart` / `uiaFinish`, steps `edit:`,
+    `invoke:`, `select:`, `window:`); W-O01 to W-O03, S-C05 and U-05 print through "Microsoft Print to PDF";
+  - PDF text: Qt PDF (`pdfToText`), as on Android;
+  - S-F11 and S-F13 on one machine: the agent (`--remote-agent 47700`, its Live Sync on port 50574) and the cases reach each
+    other at the machine's own address (`QB_CS_PARTNER`, `QB_CS_SELF`); S-F14 takes `qbwan.dll`, `qbvoice.dll` and `qbai.dll`
+    of the build and Pocket TTS's English voice (`windows-system-test.yml`).
+- **ToolHost's link folder** (item 312, found writing X-04's Windows form): on Windows `linkDirSafe` checked nothing
+  (the POSIX owner and mode checks); it now needs a real folder (no junction), the user as owner and no allow entry for
+  anybody else (the access list is set to the user and SYSTEM otherwise); its fallback is `<data>/link`.
+- **247 on Windows**: `windows-system-test.yml` ends red when a case failed, never ended or a machine left no summary, and
+  its notes on `win-st` say `profile`, `all`, `failed`; `release-windows.yml` publishes only when `win-st`'s last run is
+  done, full, all cases, `failed=0`, on the same source tree (`untested` for emergencies).
+
 ## Windows 0.104.0: pulled to Linux 0.104.0 rc4
 
 - **libqbvoice** (Read Aloud's small voices): `tools/build-qbvoice.sh windows` builds `qbvoice.dll` (x86-64-v2) and
@@ -410,7 +452,8 @@ OpenWithProgids; tests `QB_TEST_SHELL_DIR`, `QB_TEST_SHELL_CLASSES`). `ui/Portab
 `shownPath` puts zero-width spaces after separators so long paths wrap), `FirstStartDialog` in portable mode (the guide,
 scrolls; `again` from Help > This Computer, action `thisComputer`), Options > General > This Computer. No standard
 backup folder in portable mode: `MainWindow::backupFolderReady(AskFolder)` (question `backupFolderQuestion`, tests
-`QB_TEST_ASK_BACKUP_FOLDER`, `QB_TEST_BACKUP_FOLDER`), status-bar link `backupState`. Style `windows11` on Windows.
+`QB_TEST_ASK_BACKUP_FOLDER`, `QB_TEST_BACKUP_FOLDER`), status-bar link `backupState`. Style `windows11` on Windows (Fusion
+since Windows 0.106.0, as on Linux; see that section).
 `resources/app/quillbinder.ico` + `.rc` (the exe's icon). Runner: the self-test's `data` is removed before the zips;
 `win-check.sh` and `win-check-layout.sh` run on copies (`check-program`, `check-main`), with checks `portable-settings`,
 `portable-nothing-outside` (AppData, registry, shortcuts), `portable-readonly-folder` (icacls deny). Suite `qb_w4_tests`.
@@ -590,9 +633,8 @@ differences (`processAlive`, plugin patterns, program file name, package platfor
 - Sources only the Windows build needs go to `third-party-sources` under the names of
   `resources/licenses-windows/index.json`: `hunspell-<v>.tar.gz`, `libreoffice-dictionaries-<v>-de.tar`, and
   `ffmpeg-<v>.tar.xz` (the version of the add-on's `ffmpeg-build.txt`).
-- Left for a Linux job (shared files a Windows job must not change): the manual still calls the Windows version
-  "in preparation, not published yet" (`docs/manual.md`). And `tools/publish-release.sh` uploads only `*.src.tar` to
-  `third-party-sources`, so Qt's source archive `qt-everywhere-src-6.12.0.tar.xz`, which the Linux releases 0.80.0 to
-  0.91.1 name there, was never uploaded (found by the first public Windows run, 2026-11-14). The Windows workflow's
-  job `sources` fetches the archive from the Qt Project when it is missing and `publish` adds it; the Linux script
-  still needs its fix, or a later Qt version will be missing again.
+- Found by the first public Windows run (2026-11-14) and fixed in 0.91.2 (corrected in Windows 0.106.0, item 308): the manual
+  called the Windows version "in preparation, not published yet" (it says "experimental, published since 0.91.1" since), and
+  `tools/publish-release.sh` uploaded only `*.src.tar` to `third-party-sources`, so Qt's source archive
+  (`qt-everywhere-src-<version>.tar.xz`) was missing there (the script takes the `.tar.xz` since). The Windows workflow's job
+  `sources` still fetches the archive from the Qt Project when it is missing, and `publish` adds it.

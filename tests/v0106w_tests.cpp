@@ -1,0 +1,301 @@
+// The fixes of Windows 0.106.0 (xvfb-run -a ./qb_v0106w_tests /tmp/shots; exit code = number of failed checks). The parts that
+// rest on Windows itself say SKIP on the other systems; their real-program forms are the system test's W-D01 and S-W17:
+//   - 311: the built-in themes and compile formats show their names in the program's language (German here); the stored names
+//     stay the English keys: the theme list, a theme loaded, the formats, the compile window's list, and the name a project
+//     keeps after the compile window's Save
+//   - 300 (Windows): the text font beside the program (<program>/fonts, Noto Serif) is loaded with the writer's fonts and is the
+//     automatic font
+//   - 310 (Windows): which keys type a character with Ctrl+Alt: German 7, 8, 9, 0 give { [ ] }, the letters give none; US none
+//   - 312 (Windows): the link folder of the writing tools: a junction is refused, a folder open to everyone is closed to the
+//     user and SYSTEM, the user's own closed folder is kept
+#include "compile/CompileFormat.h"
+#include "core/Project.h"
+#include "core/ProjectTypes.h"
+#include "text/DisplayFormat.h"
+#include "ui/AppSettings.h"
+#include "ui/CompileDialog.h"
+#include "ui/FontInstall.h"
+#include "ui/Theme.h"
+#include "ui/ToolHost.h"
+#include "ui/WinKeys.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QListWidget>
+#include <QProcess>
+#include <QPushButton>
+#include <QStyleFactory>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QTranslator>
+
+#include <cstdio>
+#include <memory>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+using namespace qb;
+
+static int failures = 0;
+static void check(bool ok, const QString &what, const QString &detail = QString())
+{
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
+    if (!ok) {
+        ++failures;
+        if (!detail.isEmpty())
+            std::printf("      %s\n", qPrintable(detail.left(1500)));
+    }
+    std::fflush(stdout);
+}
+static void skip(const QString &what) { std::printf("SKIP  %s\n", qPrintable(what)); }
+static void settle(int ms = 150) { QTest::qWait(ms); }
+
+// ---------------------------------------------------------------- 311
+static void builtInNames(const QString &tmp)
+{
+    QTranslator de;
+    const bool loaded = de.load(QStringLiteral(QB_TEST_SOURCE_DIR "/translations/quillbinder_de.qm"));
+    check(loaded, QStringLiteral("(the German translation is loaded)"));
+    QCoreApplication::installTranslator(&de);
+
+    // the themes
+    const QMap<QString, QString> themes = {{QStringLiteral("Light"), QStringLiteral("Hell")},
+                                           {QStringLiteral("Dark Mode"), QStringLiteral("Dunkelmodus")},
+                                           {QStringLiteral("Slate"), QStringLiteral("Schiefer")},
+                                           {QStringLiteral("Midnight"), QStringLiteral("Mitternacht")},
+                                           {QStringLiteral("Ocean"), QStringLiteral("Ozean")},
+                                           {QStringLiteral("High Contrast"), QStringLiteral("Hoher Kontrast")},
+                                           {QStringLiteral("Default (Follow the Desktop)"), QStringLiteral("Standard (wie der Desktop)")}};
+    QStringList shown, ids, english;
+    QString lightId;
+    for (const theme::Entry &e : theme::available()) {
+        if (e.kind != theme::Kind::BuiltIn)
+            continue;
+        shown << e.name;
+        ids << e.id;
+        if (e.name == QLatin1String("Hell"))
+            lightId = e.id;
+    }
+    for (auto it = themes.begin(); it != themes.end(); ++it) {
+        check(shown.contains(it.value()), QStringLiteral("311: the built-in theme \"%1\" shows as \"%2\" in German").arg(it.key(), it.value()),
+              shown.join(QLatin1String(", ")));
+        if (shown.contains(it.key()))
+            english << it.key();
+    }
+    check(english.isEmpty(), QStringLiteral("311: no built-in theme shows its English name in German"), english.join(QLatin1String(", ")));
+    check(shown.contains(QStringLiteral("Shelin's Dark Theme")), QStringLiteral("311: Shelin's Dark Theme keeps its name"),
+          shown.join(QLatin1String(", ")));
+    check(lightId == QLatin1String("light"), QStringLiteral("311: the theme's id stays the English key (light)"), lightId);
+    theme::Theme t;
+    check(theme::load(QStringLiteral("light"), &t) && t.name == QLatin1String("Hell"), QStringLiteral("311: a built-in theme loaded shows its German name"),
+          t.name);
+
+    // the compile formats
+    const QMap<QString, QString> formats = {{QStringLiteral("Manuscript (Times)"), QStringLiteral("Manuskript (Times)")},
+                                            {QStringLiteral("Manuscript (Courier)"), QStringLiteral("Manuskript (Courier)")},
+                                            {QStringLiteral("Paperback (6 x 9 in)"), QStringLiteral("Taschenbuch (6 x 9 Zoll)")},
+                                            {QStringLiteral("E-book"), QStringLiteral("E-Book")},
+                                            {QStringLiteral("Default (Editor Formatting)"), QStringLiteral("Standard (Formatierung im Editor)")},
+                                            {QStringLiteral("Outline (Synopses)"), QStringLiteral("Gliederung (Synopsen)")}};
+    const QList<compile::Format> built = compile::builtinFormats();
+    QStringList storedNames;
+    for (const compile::Format &f : built)
+        storedNames << f.name;
+    for (auto it = formats.begin(); it != formats.end(); ++it) {
+        check(storedNames.contains(it.key()), QStringLiteral("311: the built-in format keeps its stored name \"%1\"").arg(it.key()),
+              storedNames.join(QLatin1String(", ")));
+        QString got;
+        for (const compile::Format &f : built)
+            if (f.name == it.key())
+                got = compile::shownName(f);
+        check(got == it.value(), QStringLiteral("311: \"%1\" shows as \"%2\" in German").arg(it.key(), it.value()), got);
+    }
+    compile::Format own;
+    own.name = QStringLiteral("Manuscript (Times)");
+    own.builtin = false;
+    check(compile::shownName(own) == own.name, QStringLiteral("311: a format of the writer's own keeps its name, even a built-in's"),
+          compile::shownName(own));
+
+    // the compile window: the list shows the German names; Save keeps the English one in the project
+    QString err;
+    std::unique_ptr<Project> p = Project::create(tmp + QStringLiteral("/names"), QStringLiteral("Names"), &err);
+    if (!p) {
+        check(false, QStringLiteral("(the project is made)"), err);
+        QCoreApplication::removeTranslator(&de);
+        return;
+    }
+    {
+        CompileDialog dlg(p.get());
+        dlg.show();
+        settle(300);
+        auto *list = dlg.findChild<QListWidget *>(QStringLiteral("compileFormats"));
+        QStringList rows;
+        int times = -1;
+        for (int r = 0; list && r < list->count(); ++r) {
+            rows << list->item(r)->text();
+            if (list->item(r)->text() == QLatin1String("Manuskript (Times)"))
+                times = r;
+        }
+        check(times >= 0, QStringLiteral("311: the compile window lists \"Manuskript (Times)\""), rows.join(QLatin1String(" | ")));
+        check(!rows.contains(QStringLiteral("Manuscript (Times)")), QStringLiteral("311: the compile window shows no English built-in name"),
+              rows.join(QLatin1String(" | ")));
+        if (list && times >= 0)
+            list->setCurrentRow(times);
+        settle();
+        if (auto *save = dlg.findChild<QPushButton *>(QStringLiteral("compileSave")))
+            save->click();
+        settle();
+    }
+    check(p->compile.formatName == QLatin1String("Manuscript (Times)"),
+          QStringLiteral("311: the project keeps the English name of the format chosen in German (Save)"), p->compile.formatName);
+    QCoreApplication::removeTranslator(&de);
+}
+
+// ---------------------------------------------------------------- 300
+static void textFont()
+{
+#ifdef Q_OS_WIN
+    const QString dir = QCoreApplication::applicationDirPath() + QStringLiteral("/fonts");
+    const bool hadDir = QDir(dir).exists();
+    const bool before = QFontDatabase::families().contains(QStringLiteral("Noto Serif"), Qt::CaseInsensitive);
+    QDir().mkpath(dir);
+    QStringList copied;
+    for (const char *n : {"NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf", "NotoSerif-Italic.ttf", "NotoSerif-BoldItalic.ttf"}) {
+        const QString to = dir + QLatin1Char('/') + QLatin1String(n);
+        if (QFile::exists(to) || QFile::copy(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/fonts/") + QLatin1String(n), to))
+            copied << to;
+    }
+    check(copied.size() == 4, QStringLiteral("(the four Noto Serif files are beside the suite, in fonts)"), copied.join(QLatin1String(", ")));
+    if (before)
+        std::printf("      (Noto Serif was known before: this machine has it)\n");
+    fontinstall::reload();
+    check(QFontDatabase::families().contains(QStringLiteral("Noto Serif"), Qt::CaseInsensitive),
+          QStringLiteral("300: the text font beside the program (fonts\\Noto Serif) is loaded"));
+    Formatting f;
+    check(display::resolvedFontFamily(f) == QLatin1String("Noto Serif"), QStringLiteral("300: the automatic font is Noto Serif on Windows, as on Linux"),
+          display::resolvedFontFamily(f));
+    if (!hadDir)
+        QDir(dir).removeRecursively();
+#else
+    skip(QStringLiteral("300: the text font beside the program is Windows' own (Linux: the AppImage's fonts)"));
+#endif
+}
+
+// ---------------------------------------------------------------- 310
+static void ctrlAltKeys()
+{
+#ifdef Q_OS_WIN
+    HKL de = LoadKeyboardLayoutW(L"00000407", KLF_NOTELLSHELL);
+    HKL us = LoadKeyboardLayoutW(L"00000409", KLF_NOTELLSHELL);
+    check(de && us, QStringLiteral("(the German and US layouts are there)"));
+    auto typed = [](HKL l, UINT vk) {
+        return winkeys::typedWithCtrlAlt(vk, MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC, l), false, quintptr(l));
+    };
+    const QString de7 = typed(de, '7'), de8 = typed(de, '8'), de9 = typed(de, '9'), de0 = typed(de, '0');
+    check(de7 == QLatin1String("{") && de8 == QLatin1String("[") && de9 == QLatin1String("]") && de0 == QLatin1String("}"),
+          QStringLiteral("310: German Ctrl+Alt+7, 8, 9, 0 type { [ ] }"), de7 + de8 + de9 + de0);
+    QString letters;
+    for (UINT vk : {UINT('B'), UINT('I'), UINT('K'), UINT('P'), UINT('C'), UINT('V'), UINT('R'), UINT('F'), UINT('Y'), UINT('N')})
+        letters += typed(de, vk);
+    check(letters.isEmpty(), QStringLiteral("310: German Ctrl+Alt+B, I, K, P, C, V, R, F, Y, N type nothing (the commands stay)"), letters);
+    QString usAll;
+    for (UINT vk : {UINT('7'), UINT('8'), UINT('9'), UINT('0'), UINT('B'), UINT('I')})
+        usAll += typed(us, vk);
+    check(usAll.isEmpty(), QStringLiteral("310: US Ctrl+Alt+digits and letters type nothing (every command stays)"), usAll);
+    // the German Q is AltGr+Q (@): Ctrl+Alt+Q types it too
+    check(typed(de, 'Q') == QLatin1String("@"), QStringLiteral("310: German Ctrl+Alt+Q types @"), typed(de, 'Q'));
+#else
+    check(winkeys::typedWithCtrlAlt('7', 8, false).isEmpty(), QStringLiteral("310: no key filter outside Windows (nothing typed)"));
+    skip(QStringLiteral("310: Windows' layouts with Ctrl+Alt (Windows only)"));
+#endif
+}
+
+// ---------------------------------------------------------------- 312
+#ifdef Q_OS_WIN
+static QString acl(const QString &dir)
+{
+    QProcess p;
+    p.start(QStringLiteral("icacls"), {QDir::toNativeSeparators(dir)});
+    p.waitForFinished(30000);
+    return QString::fromLocal8Bit(p.readAllStandardOutput());
+}
+static bool icacls(const QStringList &args)
+{
+    QProcess p;
+    p.start(QStringLiteral("icacls"), args);
+    return p.waitForFinished(30000) && p.exitCode() == 0;
+}
+#endif
+
+static void linkFolder(const QString &tmp)
+{
+#ifdef Q_OS_WIN
+    // a folder of the user's own: kept, and closed to others (everyone, users) when it was open
+    const QString open = tmp + QStringLiteral("/link-open");
+    QDir().mkpath(open);
+    check(icacls({QDir::toNativeSeparators(open), QStringLiteral("/grant"), QStringLiteral("*S-1-1-0:(OI)(CI)F")}),
+          QStringLiteral("(the folder is opened to everyone)"));
+    check(acl(open).contains(QLatin1String("Everyone")) || acl(open).contains(QLatin1String("S-1-1-0")),
+          QStringLiteral("(everyone may enter the folder)"), acl(open));
+    check(toolhost::Host::linkDirSafe(open), QStringLiteral("312: the user's own folder is kept as the link folder"));
+    const QString after = acl(open);
+    check(!after.contains(QLatin1String("Everyone")) && !after.contains(QLatin1String("S-1-1-0")) && !after.contains(QLatin1String("BUILTIN\\Users")),
+          QStringLiteral("312: a link folder open to everyone is closed to the user and SYSTEM first"), after);
+    // a junction to another folder: refused
+    const QString target = tmp + QStringLiteral("/link-target"), junction = tmp + QStringLiteral("/link-junction");
+    QDir().mkpath(target);
+    QProcess mk;
+    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(junction),
+                                     QDir::toNativeSeparators(target)});
+    mk.waitForFinished(30000);
+    const DWORD attr = GetFileAttributesW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(junction).utf16()));
+    check(attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_REPARSE_POINT), QStringLiteral("(the junction is made)"));
+    check(!toolhost::Host::linkDirSafe(junction), QStringLiteral("312: a junction is refused as the link folder"));
+    check(!toolhost::Host::linkDirSafe(tmp + QStringLiteral("/no-such-folder")), QStringLiteral("312: a folder that is not there is refused"));
+    // the folder the program takes is one it may use
+    const QString dir = toolhost::Host::linkDir();
+    check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("312: the program's link folder passes its own check"), dir);
+#else
+    Q_UNUSED(tmp)
+    skip(QStringLiteral("312: the link folder's Windows check (Linux: owner and mode, since 0.64.1)"));
+#endif
+}
+
+int main(int argc, char **argv)
+{
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    QTemporaryDir tmp;
+    const QString home = tmp.path() + QLatin1String("/h");
+    QDir().mkpath(home);
+    qputenv("HOME", home.toUtf8());
+    qputenv("XDG_CONFIG_HOME", (home + QLatin1String("/.config")).toUtf8());
+    qputenv("XDG_DATA_HOME", (home + QLatin1String("/.local/share")).toUtf8());
+    qputenv("XDG_CACHE_HOME", (home + QLatin1String("/.cache")).toUtf8());
+    qputenv("QB_NO_DIALOGS", "1");
+    qputenv("QB_NO_UPDATE_CHECK", "1");
+    qputenv("QB_NO_WELCOME", "1");
+    QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106wTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106wTest"));
+    QApplication app(argc, argv);
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    AppSettings &as = AppSettings::instance();
+    as.load();
+    as.welcomeShown = true;
+    as.theme = QStringLiteral("light");
+    as.spellCheck = false;
+    as.backupOnClose = false;
+    as.backupOnOpen = false;
+    as.save();
+    theme::apply();
+    textFont();   // (first: the automatic font is worked out once per process)
+    builtInNames(tmp.path());
+    ctrlAltKeys();
+    linkFolder(tmp.path());
+    std::printf("\n%d failure(s)\n", failures);
+    return failures;
+}

@@ -1477,6 +1477,28 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
+## Windows 0.106.0 experimental
+
+The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.106.0). Everything in 0.105.0 rc5, 0.106.0 rc6,
+0.106.1 rc7 and 0.106.2 rc8 above is in it. What is Windows' own:
+
+- **The same look as on Linux**: the program draws its windows in the same style on every system (Fusion), so the themes, the
+  bars and the dark mode look as they do on Linux; Windows' own title bar still follows the theme.
+- **The same text font as on Linux**: the program brings Noto Serif (SIL Open Font License) in its folder *fonts* and uses it
+  where a project says "automatic". Projects with the automatic font show it after the update: their line breaks and page
+  count change once.
+- **Characters typed with Ctrl+Alt**: on Windows the left Ctrl and Alt together also act as AltGr. Where the keyboard layout
+  types a character with Ctrl+Alt and a key (German: Ctrl+Alt+7, 8, 9, 0 for { [ ] }), the key now types it; before, the
+  program's styles and headings took those keys. The commands stay in their menus and on the toolbars.
+- **The built-in themes and compile formats in your language**: their names show in the program's language (ten languages);
+  projects and settings still find them by their stored name. Names that are names (Shelin's Dark Theme) stay.
+- **The folder where the program and its writing tools find each other** is checked on Windows as on Linux: it must be the
+  user's own folder (no link to another place) that nobody else can open; otherwise the program closes it to others first.
+- **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
+  through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
+  internet), and a Windows release is published only after the full system test passed on the same source. The build guide
+  (`docs/building.md`) describes the build on Windows.
+
 ## Windows 0.104.0 experimental
 
 The functions of 0.102.0 to 0.104.0 for Windows (Windows goes from 0.101.0 to 0.104.0). Everything in 0.102.0 rc2, 0.103.0 rc2,

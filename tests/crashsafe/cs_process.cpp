@@ -889,9 +889,14 @@ void caseX04()
     }
     check(first->state() == QProcess::Running, QStringLiteral("the first program still runs"));
     endProgram(first);
-#ifndef Q_OS_WIN   // the link folder in XDG_RUNTIME_DIR, owners and modes: Linux only (X-04 is left out on Windows)
     // 0.64.1: the folder for the links between running programs (toolhost::Host::linkDir) made before the start
     // by someone else, as a link, or open to everyone. The runner gives each case a runtime folder of its own.
+    // (Windows 0.106.0, item 304: the folder is "quillbinder" in the user's temporary folder there; another account's folder, a junction,
+    // and one open to Everyone; the program's own place instead is "link" in its data folder)
+#ifdef Q_OS_WIN
+    const QString linkDir = QDir::tempPath() + QStringLiteral("/quillbinder");
+    const QString cacheLink = QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR")) + QStringLiteral("/link");
+#else
     const QString runtime = QString::fromLocal8Bit(qgetenv("XDG_RUNTIME_DIR"));
     if (runtime.isEmpty()) {
         note(QStringLiteral("(no XDG_RUNTIME_DIR: the link folder steps are left out)"));
@@ -899,29 +904,42 @@ void caseX04()
     }
     const QString linkDir = runtime + QStringLiteral("/quillbinder");
     const QString cacheLink = QDir::homePath() + QStringLiteral("/.cache/quillbinder/link");
+#endif
     const QString elsewhere = ctx().work + QStringLiteral("/elsewhere");
+    QString ownerWhy;
     struct Variant {
         QString what;
-        std::function<void()> make;
+        std::function<bool()> make;
         bool fallBack;   // the program must use its cache folder instead
     };
     const QList<Variant> variants = {
-        {QStringLiteral("made by another user"), [&] { QDir().mkpath(linkDir); ::chown(QFile::encodeName(linkDir).constData(), 65534, 65534); ::chmod(QFile::encodeName(linkDir).constData(), 0700); }, true},
-        {QStringLiteral("a link to another folder"), [&] { QDir().mkpath(elsewhere); QFile::link(elsewhere, linkDir); }, true},
-        {QStringLiteral("open to everyone"), [&] { QDir().mkpath(linkDir); ::chmod(QFile::encodeName(linkDir).constData(), 0777); }, false},
+        {QStringLiteral("made by another user"), [&] { QDir().mkpath(linkDir); return plat::giveToOtherOwner(linkDir, &ownerWhy); }, true},
+        {QStringLiteral("a link to another folder"), [&] { QDir().mkpath(elsewhere); return plat::makeDirLink(elsewhere, linkDir); }, true},
+        {QStringLiteral("open to everyone"), [&] { QDir().mkpath(linkDir); plat::openToEveryone(linkDir); return true; }, false},
+    };
+    auto clearLinkDir = [&] {
+        if (plat::isWindows) {
+            // (a folder of another account: taken back first, so that it can be removed)
+            runTool(QStringLiteral("takeown"), {QStringLiteral("/F"), QDir::toNativeSeparators(linkDir), QStringLiteral("/R"), QStringLiteral("/D"), QStringLiteral("Y")});
+            runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(linkDir), QStringLiteral("/reset"), QStringLiteral("/T"), QStringLiteral("/C"), QStringLiteral("/Q")});
+            if (plat::isDirLink(linkDir))
+                QDir().rmdir(linkDir);   // (a junction: the link goes, not what it leads to)
+        } else {
+            QFile::remove(linkDir);
+        }
+        QDir(linkDir).removeRecursively();
     };
     for (const Variant &v : variants) {
         step(QStringLiteral("the link folder %1").arg(v.what));
-        // 0.100.0 (X-04): a folder owned by another user can only be made by root (GitHub's runs are root)
-        if (v.what == QLatin1String("made by another user") && ::geteuid() != 0) {
-            note(QStringLiteral("X-04 the link folder %1: skipped: needs root").arg(v.what));
-            continue;
-        }
-        QFile::remove(linkDir);
-        QDir(linkDir).removeRecursively();
+        clearLinkDir();
         QDir(cacheLink).removeRecursively();
         QDir(elsewhere).removeRecursively();
-        v.make();
+        if (!v.make()) {
+            // 0.100.0 (X-04): a folder owned by another user can only be made by root (GitHub's runs are root); Windows: an administrator
+            note(QStringLiteral("X-04 the link folder %1: skipped: %2").arg(v.what, ownerWhy.isEmpty() ? QStringLiteral("it could not be made") : ownerWhy));
+            check(!plat::isWindows, QStringLiteral("(Windows: the link folder %1 can be made)").arg(v.what), ownerWhy);
+            continue;
+        }
         QProcess *proc = startProgram({path});
         const bool up = waitUp(proc);
         settle(1500);
@@ -929,25 +947,22 @@ void caseX04()
         const bool inCache = QFileInfo::exists(cacheLink + QLatin1Char('/') + sock);
         const bool inLinkDir = QFileInfo::exists(linkDir + QLatin1Char('/') + sock);
         const bool inElsewhere = !QDir(elsewhere).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System).isEmpty();
-        struct stat st {};
-        const bool statted = ::lstat(QFile::encodeName(linkDir).constData(), &st) == 0;
+        QString mode;
+        const bool closed = plat::closedToOwner(linkDir, &mode);
         fact(QStringLiteral("X-04 the link folder %1").arg(v.what), QStringLiteral("socket in the cache folder: %1, in the runtime folder: %2; mode %3")
-                                                                    .arg(inCache).arg(inLinkDir).arg(statted ? QString::number(st.st_mode & 0777, 8) : QStringLiteral("-")));
+                                                                    .arg(inCache).arg(inLinkDir).arg(mode.isEmpty() ? QStringLiteral("-") : mode));
         check(up, QStringLiteral("the link folder %1: the program starts").arg(v.what));
         if (v.fallBack) {
             check(!inLinkDir && !inElsewhere, QStringLiteral("the link folder %1: nothing is put into it (0.64.1)").arg(v.what));
             if (!inCache)
                 note(QStringLiteral("the link folder %1: no socket in %2 either (the program may open the link only when a tool asks)").arg(v.what, cacheLink));
         } else {
-            check(statted && (st.st_mode & 077) == 0, QStringLiteral("the link folder %1: closed to its owner (0.64.1)").arg(v.what),
-                  statted ? QString::number(st.st_mode & 0777, 8) : QString());
+            check(closed, QStringLiteral("the link folder %1: closed to its owner (0.64.1)").arg(v.what), mode);
         }
         endProgram(proc);
         settle(800);
     }
-    QFile::remove(linkDir);
-    QDir(linkDir).removeRecursively();
-#endif
+    clearLinkDir();
 }
 
 // ================================================================ X-05 damaged settings and surroundings
@@ -1493,9 +1508,9 @@ void twoComputers(const TwoSetup &st)
     if (!st.laptopFaults.isEmpty()) {
         const QString fdir = ctx().dir + QStringLiteral("/laptop-faults");
         QDir().mkpath(fdir);
-        lap.env.insert(QStringLiteral("LD_PRELOAD"), faultLibrary());
-        lap.env.insert(QStringLiteral("QB_FAULT_CTL"), fdir + QStringLiteral("/faults.ctl"));
-        lap.env.insert(QStringLiteral("QB_FAULT_LOG"), fdir + QStringLiteral("/faults.log"));
+        const QMap<QString, QString> fe = faultEnv(fdir);   // (Windows 0.106.0: QB_TEST_PRELOAD there)
+        for (auto it = fe.begin(); it != fe.end(); ++it)
+            lap.env.insert(it.key(), it.value());
         writeText(fdir + QStringLiteral("/faults.ctl"), (st.laptopFaults.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
     }
     SyncSim sync(desk.root, desk.name, lap.root, lap.name);

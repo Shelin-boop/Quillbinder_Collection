@@ -266,17 +266,19 @@ void caseSA04()
         return;
     TextEditor *e = showDoc(w, textItems(p).value(2));
     AppSettings &as = AppSettings::instance();
-    const QString script = ctx().work + QStringLiteral("/cite.sh");
-    writeText(script, "#!/bin/sh\nprintf '(Smith 2020)'\n");
+    // (Windows 0.106.0, item 304: batch files as the helper programs there, as shell scripts on Linux)
+    const QString ext = QLatin1String(plat::isWindows ? ".cmd" : ".sh");
+    const QString script = ctx().work + QStringLiteral("/cite") + ext;
+    writeText(script, plat::isWindows ? QByteArray("@echo off\r\n<nul set /p \"=(Smith 2020)\"\r\n") : QByteArray("#!/bin/sh\nprintf '(Smith 2020)'\n"));
     QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    const QString failing = ctx().work + QStringLiteral("/fail.sh");
-    writeText(failing, "#!/bin/sh\necho broken >&2\nexit 3\n");
+    const QString failing = ctx().work + QStringLiteral("/fail") + ext;
+    writeText(failing, plat::isWindows ? QByteArray("@echo off\r\necho broken 1>&2\r\nexit /b 3\r\n") : QByteArray("#!/bin/sh\necho broken >&2\nexit 3\n"));
     QFile::setPermissions(failing, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     struct Try {
         QString what, app;
     };
     for (const Try &t : {Try{QStringLiteral("no program set"), QString()}, Try{QStringLiteral("the test script"), script},
-                         Try{QStringLiteral("a missing program"), ctx().work + QStringLiteral("/missing.sh")}, Try{QStringLiteral("a program that fails"), failing}}) {
+                         Try{QStringLiteral("a missing program"), ctx().work + QStringLiteral("/missing") + ext}, Try{QStringLiteral("a program that fails"), failing}}) {
         as.citationsApp = t.app;
         as.save();
         if (e)

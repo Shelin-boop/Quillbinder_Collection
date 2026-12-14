@@ -145,6 +145,14 @@ QWidget *topLevelNamed(const QString &name)
 } // namespace
 
 // ================================================================ C-40 names and archives from outside
+// (Windows 0.106.0, item 304) an absolute place outside every folder of the case: /tmp on Linux, the drive's temporary folder with its
+// letter on Windows
+static QString escapeAbs() { return plat::isWindows ? QDir::tempPath() + QStringLiteral("/qb-escape") : QStringLiteral("/tmp/escape"); }
+static QString plantedAbs(const QString &what)
+{
+    return plat::isWindows ? QDir::tempPath() + QStringLiteral("/qb-planted-%1.txt").arg(what) : QStringLiteral("/tmp/planted-%1.txt").arg(what);
+}
+
 void caseC40()
 {
     const QString guard = ctx().work + QStringLiteral("/guard");
@@ -191,11 +199,12 @@ void caseC40()
                 const QString linked = p->contentDir(docs.first()->id);
                 QDir(linked).removeRecursively();
                 QDir().mkpath(QFileInfo(linked).absolutePath());
-                QFile::link(guard, linked);
+                // (Windows 0.106.0, item 304: a junction there, as a symbolic link on Linux)
+                check(plat::makeDirLink(guard, linked), QStringLiteral("(a link to the guard is made inside the project)"));
                 p->model()->moveToTrash(docs.mid(0, qMin(int(docs.size()), 12)));
                 p->model()->emptyTrash();
                 p->save(&err);
-                check(!QFileInfo(linked).exists() || !QFileInfo(linked).isSymLink(), QStringLiteral("Empty Trash removes a link inside the project, not what it points to"));
+                check(!QFileInfo(linked).exists() || !plat::isDirLink(linked), QStringLiteral("Empty Trash removes a link inside the project, not what it points to"));
             }
         }
         guardIntact(QStringLiteral("opening, Empty Trash and saving"));
@@ -232,7 +241,7 @@ void caseC40()
         int n = 0;
         while (ui.hasNext() && n < 3) {
             const QString u = ui.next().captured(1);
-            x.replace(u, n == 0 ? QStringLiteral("../../../guard") : n == 1 ? QStringLiteral("../x") : QStringLiteral("/tmp/escape"));
+            x.replace(u, n == 0 ? QStringLiteral("../../../guard") : n == 1 ? QStringLiteral("../x") : escapeAbs());
             ++n;
         }
         writeText(scrivx, x.toUtf8());
@@ -244,15 +253,19 @@ void caseC40()
             scrivener::sync(r.project.get(), &err, false);
         }
         guardIntact(QStringLiteral("a .scriv with UUIDs that lead out, opened and saved"));
-        check(!QFileInfo::exists(QStringLiteral("/tmp/escape")), QStringLiteral("nothing written at /tmp/escape"));
+        check(!QFileInfo::exists(escapeAbs()), QStringLiteral("nothing written at %1").arg(escapeAbs()));
     }
     // ---- archives: a project template, add-on packages, a DOCX
     {
         step(QStringLiteral("archives with names that lead out, damaged entries"));
         const QString rel = QStringLiteral("../../") + QFileInfo(guard).fileName() + QStringLiteral("/planted.txt");
         const QString tpl = ctx().work + QStringLiteral("/evil.qbtemplate");
-        python(QString::fromUtf8(kZipHelper), {tpl, rel + QStringLiteral("=planted"), QStringLiteral("/tmp/planted-abs.txt=planted"),
-                                               QStringLiteral("crc:Template/notes.txt=a damaged entry"), QStringLiteral("project.qbx=<Project/>")});
+        QStringList tplEntries = {tpl, rel + QStringLiteral("=planted"), plantedAbs(QStringLiteral("abs")) + QStringLiteral("=planted"),
+                                  QStringLiteral("crc:Template/notes.txt=a damaged entry"), QStringLiteral("project.qbx=<Project/>")};
+        // (Windows 0.106.0, item 304) Windows' own ways out: a name with "\" between its parts, and one with a drive letter
+        if (plat::isWindows)
+            tplEntries << QString(rel).replace(QLatin1Char('/'), QLatin1Char('\\')).replace(QStringLiteral("planted.txt"), QStringLiteral("planted-bs.txt")) + QStringLiteral("=planted");
+        python(QString::fromUtf8(kZipHelper), tplEntries);
         templates::Info info;
         info.id = QStringLiteral("cs-evil");
         info.name = QStringLiteral("Evil template");
@@ -263,17 +276,17 @@ void caseC40()
         auto p = templates::createProject(info, into, QStringLiteral("From Evil"), &err);
         fact(QStringLiteral("C-40 a template archive with names that lead out"), p ? QStringLiteral("a project was made") : QStringLiteral("refused: %1").arg(err.left(160)));
         guardIntact(QStringLiteral("a project template with names that lead out"));
-        check(!QFileInfo::exists(QStringLiteral("/tmp/planted-abs.txt")), QStringLiteral("a template entry with an absolute name writes nothing there"));
+        check(!QFileInfo::exists(plantedAbs(QStringLiteral("abs"))), QStringLiteral("a template entry with an absolute name writes nothing there"));
         // add-on packages
         const QString pkg = ctx().work + QStringLiteral("/evil.qbpkg");
         python(QString::fromUtf8(kZipHelper), {pkg, QStringLiteral("manifest.json={\"format\":1,\"kind\":\"addon\",\"id\":\"cs.evil\",\"name\":\"Evil\",\"version\":\"1.0\",\"files\":[]}"),
-                                               QStringLiteral("payload/") + rel + QStringLiteral("=planted"), QStringLiteral("payload//tmp/planted-pkg.txt=planted")});
+                                               QStringLiteral("payload/") + rel + QStringLiteral("=planted"), QStringLiteral("payload/") + plantedAbs(QStringLiteral("pkg")) + QStringLiteral("=planted")});
         QStringList log;
         bool restart = false;
         const bool installed = addons::install(pkg, &log, &err, &restart);
         fact(QStringLiteral("C-40 an add-on package with names that lead out"), installed ? QStringLiteral("installed") : QStringLiteral("refused: %1").arg(err.left(160)));
         guardIntact(QStringLiteral("an add-on package with names that lead out"));
-        check(!QFileInfo::exists(QStringLiteral("/tmp/planted-pkg.txt")), QStringLiteral("a package entry with an absolute name writes nothing there"));
+        check(!QFileInfo::exists(plantedAbs(QStringLiteral("pkg"))), QStringLiteral("a package entry with an absolute name writes nothing there"));
         // a DOCX whose document part has a wrong checksum, and one cut off
         for (const QString &kind : {QStringLiteral("crc"), QStringLiteral("cut")}) {
             const QString docx = ctx().work + QStringLiteral("/damaged-%1.docx").arg(kind);
@@ -672,6 +685,16 @@ void caseSI12()
     writeText(t + QStringLiteral("/runme"), "#!/bin/sh\necho no\n");
     writeText(t + QStringLiteral("/winprog"), "MZ\x90\x00 not really\n");
     writeText(t + QStringLiteral("/setup.exe"), "MZ not really\n");
+#ifdef Q_OS_WIN
+    QFile::copy(QDir::fromNativeSeparators(qEnvironmentVariable("WINDIR")) + QStringLiteral("/System32/whoami.exe"), t + QStringLiteral("/program.exe"));
+    writeText(t + QStringLiteral("/run.bat"), "@echo no\r\n");
+    writeText(t + QStringLiteral("/start.cmd"), "@echo no\r\n");
+    writeText(t + QStringLiteral("/script.ps1"), "Write-Output no\r\n");
+    writeText(t + QStringLiteral("/shortcut.lnk"), QByteArray("L\0\0\0", 4));
+    writeText(t + QStringLiteral("/page.url"), "[InternetShortcut]\r\nURL=file:///C:/Windows/System32/cmd.exe\r\n");
+    writeText(t + QStringLiteral("/install.msi"), "not really\n");
+    writeText(t + QStringLiteral("/letter.pdf.exe"), "MZ not really\n");
+#endif
 #ifndef Q_OS_WIN
     for (const QString &x : {QStringLiteral("script.sh"), QStringLiteral("program"), QStringLiteral("runme"), QStringLiteral("winprog")})
         ::chmod(QFile::encodeName(t + QLatin1Char('/') + x).constData(), 0755);
@@ -694,9 +717,25 @@ void caseSI12()
         {QUrl::fromLocalFile(t + QLatin1Char('/') + QString(260, QLatin1Char('n')) + QStringLiteral(".txt")).toString(), Ask},
         {QUrl::fromLocalFile(t + QStringLiteral("/script.sh")).toString(), Refuse},
         {QUrl::fromLocalFile(t + QStringLiteral("/start.desktop")).toString(), Refuse},
+#ifndef Q_OS_WIN
         {QUrl::fromLocalFile(t + QStringLiteral("/program")).toString(), Refuse},
         {QUrl::fromLocalFile(t + QStringLiteral("/runme")).toString(), Refuse},
         {QUrl::fromLocalFile(t + QStringLiteral("/winprog")).toString(), Refuse},
+#else
+        // (Windows 0.106.0, item 304) Windows' own programs and what starts them: a real program under its own name, batch files, a
+        // PowerShell script, a shortcut, an Internet shortcut, an installer; a file without an ending is no program on Windows (it
+        // runs nothing when it is opened: Windows asks which program shall open it), so it is asked about as any other file
+        {QUrl::fromLocalFile(t + QStringLiteral("/program.exe")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/run.bat")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/start.cmd")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/script.ps1")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/shortcut.lnk")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/page.url")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/install.msi")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/letter.pdf.exe")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/runme")).toString(), Ask},
+        {QUrl::fromLocalFile(t + QStringLiteral("/winprog")).toString(), Ask},
+#endif
         {QUrl::fromLocalFile(t + QStringLiteral("/setup.exe")).toString(), Refuse},
     };
     QStringList wrong, questions;
@@ -1028,7 +1067,9 @@ void caseU20()
         emit visiblePane(w)->linkActivated(visiblePane(w), QUrl::fromLocalFile(ctx().work + QLatin1Char('/') + QString(300, QLatin1Char('n')) + QStringLiteral(".txt")).toString());
         settle(400);
         // the refusal of a program file
-        writeText(ctx().work + QStringLiteral("/u20.sh"), "#!/bin/sh\n");
+        // (Windows 0.106.0, item 304: a batch file there, the program file a Windows writer meets)
+        const QString u20prog = ctx().work + QLatin1String(plat::isWindows ? "/u20.cmd" : "/u20.sh");
+        writeText(u20prog, plat::isWindows ? QByteArray("@echo off\r\n") : QByteArray("#!/bin/sh\n"));
         ScopedWaiter waiter2(QMessageBox::staticMetaObject.className());
         withModal<QMessageBox>(300, [&shots, sz](QMessageBox *b) {
             shot(b, QStringLiteral("u20-linkRefused-%1x%2").arg(sz.width()).arg(sz.height()));
@@ -1036,7 +1077,7 @@ void caseU20()
             ++shots;
             b->accept();
         }, 100, waiter2.alive);
-        emit visiblePane(w)->linkActivated(visiblePane(w), QUrl::fromLocalFile(ctx().work + QStringLiteral("/u20.sh")).toString());
+        emit visiblePane(w)->linkActivated(visiblePane(w), QUrl::fromLocalFile(u20prog).toString());
         settle(400);
         links::setOpenerForTests(nullptr);
     }

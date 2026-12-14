@@ -16,6 +16,7 @@
 #include "ui/AppSettings.h"
 #include "ui/FontInstall.h"
 #include "ui/WinKeys.h"
+#include "core/TestPreload.h"
 #include "ui/Language.h"
 #include "ui/CrashDialogs.h"
 #include "ui/LiveSyncStatusWindow.h"
@@ -69,6 +70,10 @@ static bool isKde()
 
 int main(int argc, char **argv)
 {
+    // Windows 0.106.0 (items 302, 303): a test build loads the system test's driver and fault hooks that QB_TEST_PRELOAD names,
+    // before anything else (and before the search for libraries is narrowed below: they find Qt where the test program does);
+    // nothing in a release build or on Linux and Android
+    qb::testpreload::load();
 #if defined(Q_OS_WIN)
     // Windows 0.100.0 (audit WINwinpack-9): a library that is loaded by name (ggml's compute modules load vulkan-1.dll) is
     // looked for in the program's folder and System32 only, never in the current folder (a project folder) or the PATH;

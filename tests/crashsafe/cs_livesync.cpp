@@ -18,7 +18,9 @@
 //   S-F06  Live Sync off: a shared project opens read-only, nothing listens (ss, or /proc/net where ss is missing), no service
 //   S-F07  an encrypted project shared and hosted again after a restart (AU-13): its files stay encrypted on disk
 //   S-F08  a recovery draft compared, kept as a copy and taken over through the window
-// Linux only (the driver needs LD_PRELOAD; plat::notOnThisPlatform names the family on Windows).
+// Windows 0.106.0 (item 302): on Windows too. The driver is qbdriver.dll there, which a test build of the program loads when
+// QB_TEST_PRELOAD names it (core/TestPreload.h); a device's folders are its data folder (QB_DATA_DIR: settings in its folder
+// "settings", Live Sync in "livesync"); processes and sockets are read through plat::processes and plat::inetSocketsOf.
 #include "cs.h"
 #include "wl_fake_input.h"
 
@@ -85,6 +87,19 @@ struct Dev {
     // rc8 (S-F15): the driver's socket when the program is not the process the case started (a released AppImage)
     QString drvName;
 };
+
+// (Windows 0.106.0) the device's settings file: <settings folder>/Quillbinder/Quillbinder.conf on Linux, .ini on Windows (the
+// program's IniFormat in data\settings)
+QString confFile(const Dev &d)
+{
+    return d.config + QStringLiteral("/Quillbinder/Quillbinder") + QLatin1String(plat::isWindows ? ".ini" : ".conf");
+}
+
+// (Windows 0.106.0) which processes belong to a device: Linux HOME=<home>, Windows QB_DATA_DIR=<data folder>, as env() sets them
+QString homeEntry(const Dev &d)
+{
+    return plat::homeVariable() + QLatin1Char('=') + (plat::isWindows ? QDir::toNativeSeparators(d.data + QStringLiteral("/Quillbinder")) : d.home);
+}
 
 // a question to the agent of another computer: one JSON line each way
 QJsonObject agentCall(Dev &d, const QJsonObject &q, int ms = 30000)
@@ -281,7 +296,8 @@ public:
         d->root = ctx().work + QLatin1Char('/') + ctx().id.toLower() + QLatin1Char('-') + name.toLower();
         d->home = d->root + QStringLiteral("/home");
         d->data = d->home + QStringLiteral("/.local/share");
-        d->config = d->home + QStringLiteral("/.config");
+        // (Windows 0.106.0) the settings folder: XDG_CONFIG_HOME on Linux; on Windows "settings" in the data folder (QB_DATA_DIR)
+        d->config = plat::isWindows ? d->data + QStringLiteral("/Quillbinder/settings") : d->home + QStringLiteral("/.config");
         d->lsdir = d->data + QStringLiteral("/Quillbinder/livesync");
         d->keys = d->root + QStringLiteral("/keys.json");
         d->log = ctx().dir + QLatin1Char('/') + name.toLower() + QStringLiteral(".log");
@@ -300,7 +316,7 @@ public:
     // Live Sync on or off in a device's settings (as File > Options > Live Sync leaves them)
     static void setLiveSync(Dev &d, bool on)
     {
-        QSettings s(d.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        QSettings s(confFile(d), QSettings::IniFormat);
         s.setValue(QStringLiteral("livesync/enabled"), on);
         s.setValue(QStringLiteral("livesync/deviceName"), d.name);
         s.sync();
@@ -312,6 +328,8 @@ public:
         e.insert(QStringLiteral("HOME"), d.home);
         e.insert(QStringLiteral("XDG_DATA_HOME"), d.data);
         e.insert(QStringLiteral("XDG_CONFIG_HOME"), d.config);
+        if (plat::isWindows)   // (Windows 0.106.0) the program keeps its settings, Live Sync and keys in its data folder there
+            e.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(d.data + QStringLiteral("/Quillbinder")));
         e.insert(QStringLiteral("QB_TEST_KEYSTORE"), QStringLiteral("file:") + d.keys);
         e.insert(QStringLiteral("QB_DEVICE_NAME"), d.name);
         e.insert(QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("1"));
@@ -331,7 +349,9 @@ public:
             e.insert(QStringLiteral("QB_SKIP_FIRST_START"), QStringLiteral("1"));
             e.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
             e.insert(QStringLiteral("QB_CS_DRIVER"), QStringLiteral("1"));
-            e.insert(QStringLiteral("LD_PRELOAD"), ctx().buildDir + QStringLiteral("/tests/libqbdriver.so"));
+            const QMap<QString, QString> pre = plat::preloadEnv(plat::preloadLibrary(ctx().buildDir, QStringLiteral("qbdriver")));
+            for (auto i = pre.begin(); i != pre.end(); ++i)
+                e.insert(i.key(), i.value());
         }
         return e;
     }
@@ -566,6 +586,10 @@ bool spawn(Fleet &f, Dev &d, const QString &open)
     if (!d.switches)
         for (const char *k : {"QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK", "QB_LS_SWITCH_ON"})
             pe.remove(QLatin1String(k));
+    // (Windows 0.106.0, item 302) both sides on one computer (Windows' run of S-F11 and S-F13): the agent's device on its own
+    // port, which remoteAgent() was given, also when it runs as installed
+    if (!qEnvironmentVariableIsEmpty("QB_CS_AGENT_LSPORT"))
+        pe.insert(QStringLiteral("QB_LS_PORT"), qEnvironmentVariable("QB_CS_AGENT_LSPORT"));
     p->setProcessEnvironment(pe);
     plat::prepareChild(p);
     p->setProcessChannelMode(QProcess::MergedChannels);
@@ -759,63 +783,17 @@ QString realKeys(Dev &d, int seconds, quint32 seed)
 
 // ---------------------------------------------------------------- the sockets and processes of a device (S-F06)
 
-// the internet sockets a process listens on or has bound (TCP listening, UDP): "tcp 50573", "udp 5353"
-QStringList inetSocketsOf(qint64 pid, QString *how)
-{
-    QStringList out;
-    int rc = 0;
-    const QString ss = runTool(QStringLiteral("ss"), {QStringLiteral("-H"), QStringLiteral("-l"), QStringLiteral("-n"), QStringLiteral("-t"), QStringLiteral("-u"), QStringLiteral("-p")}, &rc, 15000);
-    if (rc == 0) {
-        *how = QStringLiteral("ss");
-        for (const QString &line : ss.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
-            if (line.contains(QStringLiteral("pid=%1,").arg(pid))) {
-                const QStringList f = line.simplified().split(QLatin1Char(' '));
-                out << f.value(0) + QLatin1Char(' ') + f.value(4).section(QLatin1Char(':'), -1);
-            }
-        return out;
-    }
-    // no ss on this machine: what ss reads, read directly (the socket inodes of the process and the kernel's tables)
-    *how = QStringLiteral("/proc/net (ss is not installed)");
-    QSet<QString> inodes;
-    for (const QFileInfo &fi : QDir(QStringLiteral("/proc/%1/fd").arg(pid)).entryInfoList(QDir::System | QDir::Files | QDir::NoDotAndDotDot)) {
-        const QString t = fi.readSymLink();
-        if (t.startsWith(QLatin1String("socket:[")))
-            inodes.insert(t.mid(8).chopped(1));
-    }
-    for (const char *table : {"tcp", "tcp6", "udp", "udp6"}) {
-        QFile f(QStringLiteral("/proc/net/") + QLatin1String(table));
-        if (!f.open(QIODevice::ReadOnly))
-            continue;
-        const QStringList lines = QString::fromLatin1(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        for (int i = 1; i < lines.size(); ++i) {
-            const QStringList c = lines.at(i).simplified().split(QLatin1Char(' '));
-            if (c.size() < 10 || !inodes.contains(c.at(9)))
-                continue;
-            const bool tcp = QLatin1String(table).startsWith(QLatin1String("tcp"));
-            if (tcp && c.at(3) != QLatin1String("0A"))
-                continue; // a TCP socket that does not listen
-            out << QStringLiteral("%1 %2").arg(tcp ? QStringLiteral("tcp") : QStringLiteral("udp")).arg(c.at(1).section(QLatin1Char(':'), 1).toInt(nullptr, 16));
-        }
-    }
-    return out;
-}
+// (Windows 0.106.0) the sockets of a process: plat::inetSocketsOf (moved to cs_plat.cpp, Linux unchanged)
+using plat::inetSocketsOf;
 
 // a Live Sync service process of this device (by its command line and its home)
 QList<qint64> serviceProcessesOf(const Dev &d)
 {
+    // (Windows 0.106.0: through plat::processes, which reads /proc on Linux as before)
     QList<qint64> l;
-    for (const QString &n : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        bool isPid = false;
-        const qint64 pid = n.toLongLong(&isPid);
-        if (!isPid)
-            continue;
-        QFile cmd(QStringLiteral("/proc/%1/cmdline").arg(n));
-        if (!cmd.open(QIODevice::ReadOnly) || !cmd.readAll().contains("--live-sync-service"))
-            continue;
-        QFile env(QStringLiteral("/proc/%1/environ").arg(n));
-        if (env.open(QIODevice::ReadOnly) && env.readAll().contains(QByteArray("HOME=") + d.home.toUtf8() + '\0'))
-            l << pid;
-    }
+    for (const plat::ProcessInfo &p : plat::processes())
+        if (p.commandLine.contains(QLatin1String("--live-sync-service")) && p.environment.contains(homeEntry(d), Qt::CaseInsensitive))
+            l << p.pid;
     return l;
 }
 
@@ -1569,7 +1547,7 @@ void caseSF06()
               QStringLiteral("%1: Turn on Live Sync is unticked").arg(d->name));
         op(*d, "close", {{"in", "qb::OptionsDialog"}});
         quit(*d);
-        QSettings s(d->config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        QSettings s(confFile(*d), QSettings::IniFormat);
         check(!s.value(QStringLiteral("livesync/enabled"), true).toBool(), QStringLiteral("%1: the choice is kept in the settings").arg(d->name));
         d->switches = false; // (from now on the program runs as it is installed: its own port, discovery as it would be)
     }
@@ -1889,7 +1867,7 @@ void caseSF09()
     f.pairAll();
     {
         // Desk's own color (File > Options > Live Sync); Laptop keeps the standard one of its device
-        QSettings s(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        QSettings s(confFile(a), QSettings::IniFormat);
         s.setValue(QStringLiteral("livesync/coopColor"), QStringLiteral("#3cb44b"));
         s.sync();
     }
@@ -2541,7 +2519,8 @@ bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 
 void caseX17()
 {
-    if (qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
+    // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
+    if (!plat::isWindows && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
         std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
         return;
     }
@@ -2554,15 +2533,18 @@ void caseX17()
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
-    // the program as a Wayland client of KWin (this harness itself draws nothing)
-    qputenv("QT_QPA_PLATFORM", "wayland");
+    // the program as a Wayland client of KWin (this harness itself draws nothing); on Windows on the desktop as it is
+    if (!plat::isWindows)
+        qputenv("QT_QPA_PLATFORM", "wayland");
     const bool up = start(f, a, QString());
-    qputenv("QT_QPA_PLATFORM", "offscreen");
+    if (!plat::isWindows)
+        qputenv("QT_QPA_PLATFORM", "offscreen");
     if (!up)
         return;
     const QString platform = op(a, "ping").value(QStringLiteral("platform")).toString();
     fact(QStringLiteral("X-17 platform"), platform);
-    check(platform == QLatin1String("wayland"), QStringLiteral("the program runs as a Wayland client of KWin"), platform);
+    check(platform == QLatin1String(plat::isWindows ? "windows" : "wayland"),
+          QString::fromLatin1(plat::isWindows ? "the program runs on Windows' own desktop" : "the program runs as a Wayland client of KWin"), platform);
 
     step(QStringLiteral("the window maximized; where the pointer arrives"));
     op(a, "window", {{"state", "maximized"}});
@@ -2847,7 +2829,7 @@ int remoteAgent(quint16 port)
             a["instance"] = dev->instance;
             a["spki"] = QString::fromLatin1(dev->spki.toBase64());
         } else if (what == QLatin1String("setting")) {
-            QSettings st(dev->config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+            QSettings st(confFile(*dev), QSettings::IniFormat);
             st.setValue(q.value(QStringLiteral("key")).toString(), q.value(QStringLiteral("value")).toVariant());
             st.sync();
         } else if (what == QLatin1String("project")) {
@@ -2986,7 +2968,7 @@ void caseSF11()
     if (!f.identities() || !p.identity())
         return;
     {
-        QSettings st(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        QSettings st(confFile(a), QSettings::IniFormat);
         st.setValue(QStringLiteral("livesync/coopColor"), QStringLiteral("#3cb44b"));
         st.sync();
     }
@@ -3510,7 +3492,8 @@ void caseSF12()
 // restart and with the window made smaller and maximized again.
 void caseX18()
 {
-    if (qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
+    // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
+    if (!plat::isWindows && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
         std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
         return;
     }
@@ -3524,9 +3507,11 @@ void caseX18()
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
     auto startHere = [&] {
-        qputenv("QT_QPA_PLATFORM", "wayland");
+        if (!plat::isWindows)   // (Windows 0.106.0: the desktop as it is)
+            qputenv("QT_QPA_PLATFORM", "wayland");
         const bool up = start(f, a, QString());
-        qputenv("QT_QPA_PLATFORM", "offscreen");
+        if (!plat::isWindows)
+            qputenv("QT_QPA_PLATFORM", "offscreen");
         return up;
     };
     auto widths = [&] {
@@ -3751,7 +3736,7 @@ void caseSF14()
         return;
     }
     // the AI engine of the build (Read Aloud loads it first, also for the small voices)
-    const QString qbai = ctx().buildDir + QStringLiteral("/qbai/libqbai.so.1");
+    const QString qbai = ctx().buildDir + QLatin1String(plat::isWindows ? "/qbai/qbai.dll" : "/qbai/libqbai.so.1");   // (Windows 0.106.0)
     if (qEnvironmentVariableIsEmpty("QB_AI_ENGINE_LIB") && QFileInfo::exists(qbai))
         qputenv("QB_AI_ENGINE_LIB", qbai.toUtf8());
     Fleet f;
@@ -3759,7 +3744,7 @@ void caseSF14()
     a.switches = false;
     {
         // Read Aloud: Pocket TTS, English, as Options > Read Aloud leaves it; the voice installed as the program installs it
-        QSettings st(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        QSettings st(confFile(a), QSettings::IniFormat);
         st.setValue(QStringLiteral("readaloud/engine"), QStringLiteral("pocket"));
         st.setValue(QStringLiteral("readaloud/language"), QStringLiteral("en"));
         st.setValue(QStringLiteral("readaloud/voice"), QStringLiteral("female1"));
@@ -3957,18 +3942,13 @@ bool liveSyncOnByHand(Dev &d, QString *how)
 // service that hosts on included, so the process the case started is no sign of the program
 QList<qint64> programProcessesOf(const Dev &d)
 {
+    // (Windows 0.106.0: through plat::processes; there the program is quillbinder.exe of the released folder)
     QList<qint64> l;
-    for (const QString &n : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        bool isPid = false;
-        const qint64 pid = n.toLongLong(&isPid);
-        if (!isPid || !QFileInfo(QStringLiteral("/proc/%1/exe").arg(n)).symLinkTarget().endsWith(QLatin1String("/usr/bin/quillbinder")))
+    for (const plat::ProcessInfo &p : plat::processes()) {
+        if (!(plat::isWindows ? p.exe.endsWith(QLatin1String("/quillbinder.exe"), Qt::CaseInsensitive) : p.exe.endsWith(QLatin1String("/usr/bin/quillbinder"))))
             continue;
-        QFile cmd(QStringLiteral("/proc/%1/cmdline").arg(n));
-        if (!cmd.open(QIODevice::ReadOnly) || cmd.readAll().contains("--live-sync-service"))
-            continue;
-        QFile env(QStringLiteral("/proc/%1/environ").arg(n));
-        if (env.open(QIODevice::ReadOnly) && env.readAll().contains(QByteArray("HOME=") + d.home.toUtf8() + '\0'))
-            l << pid;
+        if (!p.commandLine.contains(QLatin1String("--live-sync-service")) && p.environment.contains(homeEntry(d), Qt::CaseInsensitive))
+            l << p.pid;
     }
     return l;
 }
@@ -4097,7 +4077,7 @@ void caseSF15()
         check(ok, QStringLiteral("%1 is installed with the program's --install").arg(QFileInfo(pkg).fileName()), out);
     }
     {
-        QSettings st(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        QSettings st(confFile(a), QSettings::IniFormat);
         st.setValue(QStringLiteral("readaloud/engine"), QStringLiteral("pocket"));
         st.setValue(QStringLiteral("readaloud/language"), QStringLiteral("en"));
         st.setValue(QStringLiteral("readaloud/voice"), QStringLiteral("female1"));
@@ -4185,6 +4165,120 @@ void caseSF15()
         plat::killHard(pid);
     for (const QString &dir : newExtracted(began))
         QDir(dir).removeRecursively();
+}
+
+// ================================================================ W-D01 Windows: Fusion, Dark Mode reaches every part, Noto Serif (Windows 0.106.0, items 299, 300)
+// The real program on the Windows machine's own desktop with the theme Dark Mode: the style is Fusion (as on Linux), the menu bar and the
+// toolbars are drawn dark (the mean color of a picture of each; with Windows 11's own controls they stayed light), and a new project's
+// text font is Noto Serif, which the program brings along on Windows (fonts\ beside it), not Times New Roman.
+namespace {
+double lightness(const QString &color) { return QColor(color).lightnessF(); }
+} // namespace
+
+void caseWD01()
+{
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Fleet::setLiveSync(a, false);
+    {
+        QSettings st(confFile(a), QSettings::IniFormat);
+        st.setValue(QStringLiteral("appearance/theme"), QStringLiteral("dark"));
+        st.sync();
+    }
+    if (!start(f, a, QString()))
+        return;
+    settle(1500);
+    const QJsonObject look = op(a, "look");
+    fact(QStringLiteral("W-D01 look"), QString::fromUtf8(QJsonDocument(look).toJson(QJsonDocument::Compact)));
+    grabOn(a, QStringLiteral("dark-mode"));
+    check(look.value(QStringLiteral("style")).toString().compare(QLatin1String("fusion"), Qt::CaseInsensitive) == 0,
+          QStringLiteral("item 299: the program's style on Windows is Fusion, as on Linux"), look.value(QStringLiteral("style")).toString());
+    const QString menu = look.value(QStringLiteral("menuBar")).toString(), bar = look.value(QStringLiteral("toolBar")).toString();
+    check(!menu.isEmpty() && lightness(menu) < 0.35, QStringLiteral("item 299: in Dark Mode the menu bar is drawn dark"), menu);
+    check(!bar.isEmpty() && lightness(bar) < 0.35, QStringLiteral("item 299: in Dark Mode the toolbars are drawn dark"),
+          bar + QStringLiteral(" (") + look.value(QStringLiteral("toolBarName")).toString() + QLatin1Char(')'));
+    check(look.value(QStringLiteral("editorFont")).toString() == QLatin1String("Noto Serif")
+              && look.value(QStringLiteral("editorFontShown")).toString() == QLatin1String("Noto Serif"),
+          QStringLiteral("item 300: a new project's text is in Noto Serif, which the program brings along"),
+          look.value(QStringLiteral("editorFont")).toString() + QStringLiteral(" / ") + look.value(QStringLiteral("editorFontShown")).toString());
+    quit(a);
+}
+
+// ================================================================ W-U01 Windows: Help > Uninstall's end (Windows 0.106.0, item 306)
+// A program folder of its own (the build's program copied into it, its data folder inside it as a writer's portable program has it, and a
+// project folder inside it, which must stay): Help > Uninstall..., Uninstall; the program ends, and a moment after its end the program
+// file, the data folder and the program's other files are gone, while the project folder and its text stay.
+void caseWU01()
+{
+    if (!plat::isWindows) {
+        std::printf("SKIP  a case of Windows' own\n");
+        return;
+    }
+    const QString folder = ctx().work + QStringLiteral("/Quillbinder Program");
+    QDir(folder).removeRecursively();
+    QDir().mkpath(folder + QStringLiteral("/data"));
+    check(QFile::copy(plat::programPath(ctx().buildDir), folder + QStringLiteral("/quillbinder.exe")), QStringLiteral("(the program is copied into a folder of its own)"));
+    const QString fontsFrom = QFileInfo(plat::programPath(ctx().buildDir)).absolutePath() + QStringLiteral("/fonts");
+    if (QFileInfo::exists(fontsFrom))
+        copyTree(fontsFrom, folder + QStringLiteral("/fonts"));
+    const Made m = makeProject(folder + QStringLiteral("/My Novel"), QStringLiteral("My Novel"));
+    const QString keepText = m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md");
+    writeText(keepText, "Words that must stay.\n");
+    Dev d;
+    d.name = QStringLiteral("Desk");
+    d.log = ctx().dir + QStringLiteral("/uninstall.log");
+    auto *p = new QProcess;
+    QProcessEnvironment pe = QProcessEnvironment::systemEnvironment();
+    pe.remove(QStringLiteral("QB_DATA_DIR"));   // (the program's own data folder, inside its folder, as a writer's program has it)
+    pe.remove(QStringLiteral("QB_CS_PROGRAM"));
+    pe.insert(QStringLiteral("QB_CS_DRIVER"), QStringLiteral("1"));
+    pe.insert(QStringLiteral("QB_SKIP_FIRST_START"), QStringLiteral("1"));
+    pe.insert(QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("1"));
+    pe.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
+    const QMap<QString, QString> pre = plat::preloadEnv(plat::preloadLibrary(ctx().buildDir, QStringLiteral("qbdriver")));
+    for (auto i = pre.begin(); i != pre.end(); ++i)
+        pe.insert(i.key(), i.value());
+    p->setProcessEnvironment(pe);
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    p->setStandardOutputFile(d.log);
+    p->setWorkingDirectory(ctx().work);
+    p->start(folder + QStringLiteral("/quillbinder.exe"), {m.file});
+    p->waitForStarted(10000);
+    d.proc = p;
+    d.pid = p->processId();
+    if (!connectDriver(d, 60000)) {
+        check(false, QStringLiteral("the program in its own folder starts"), readText(d.log).right(400));
+        return;
+    }
+    check(waitFor([&] { return op(d, "ping").value(QStringLiteral("main")).toBool(); }, 60000), QStringLiteral("its window is up"));
+    settle(1500);
+    step(QStringLiteral("Help > Uninstall..., Uninstall"));
+    check(trigger(d, QStringLiteral("uninstall")) && waitWindow(d, QStringLiteral("uninstallDialog")), QStringLiteral("Help > Uninstall... opens its window"));
+    grabOn(d, QStringLiteral("uninstall"), QStringLiteral("uninstallDialog"));
+    if (ok(op(d, "find", {{"name", "uninstallNoCopy"}, {"in", "uninstallDialog"}})))
+        click(d, QStringLiteral("uninstallNoCopy"), QStringLiteral("uninstallDialog"));
+    settle(300);
+    check(click(d, QStringLiteral("uninstallRun"), QStringLiteral("uninstallDialog")), QStringLiteral("Uninstall can be pressed"));
+    const bool ended = waitFor([&] {
+        const QJsonObject b = op(d, "msgbox");
+        if (ok(b))
+            note(QStringLiteral("the program shows: %1").arg(b.value(QStringLiteral("text")).toString().left(200)));
+        return d.proc->state() == QProcess::NotRunning;
+    }, 60000);
+    check(ended, QStringLiteral("the program ends after Uninstall"));
+    if (!ended) {
+        plat::killHard(d.proc->processId());
+        d.proc->waitForFinished(10000);
+    }
+    step(QStringLiteral("a moment after its end: the program's files gone, the project stays"));
+    const bool gone = waitFor([&] { return !QFileInfo::exists(folder + QStringLiteral("/quillbinder.exe")) && !QFileInfo::exists(folder + QStringLiteral("/data")); }, 60000);
+    QStringList left;
+    for (const QFileInfo &fi : QDir(folder).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System))
+        left << fi.fileName();
+    fact(QStringLiteral("W-U01 left in the program folder"), left.join(QLatin1String(", ")));
+    check(gone, QStringLiteral("item 306: the program file and the data folder are gone after the program has quit"), left.join(QLatin1String(", ")));
+    check(!QFileInfo::exists(folder + QStringLiteral("/fonts")), QStringLiteral("item 306: the program's fonts folder is gone too"));
+    check(readText(keepText) == QLatin1String("Words that must stay.\n"), QStringLiteral("item 306: the project folder inside it stays, with its text"));
 }
 
 } // namespace cs

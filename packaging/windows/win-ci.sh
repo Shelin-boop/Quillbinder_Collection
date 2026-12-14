@@ -208,6 +208,15 @@ if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
       && say "system test dictionaries: $(ls build/tests/dictionaries | grep -c '\.dic$')" || say "system test dictionaries: failed"
     # (Windows 0.106.0, item 300) the program's text font beside the program the system test starts, as the release has it
     qb_fonts build/fonts && say "system test fonts: $(ls build/fonts | grep -c '\.ttf$')" || say "system test fonts: failed"
+    # (Windows 0.106.0, item 304) S-A08: the Translation Helper's own plug-in and the stand-in of its engine (tests/crashsafe/tp-standin)
+    # in build\tp-st, as tools/run-crashsafe.sh builds them on Linux
+    if [ $strc -eq 0 ]; then
+      { cmake -S tests/crashsafe/tp-standin -B build/tp-st -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe \
+          -DCMAKE_PREFIX_PATH="$QT" && cmake --build build/tp-st --target qb-translation-proofreading qb-tp-standin; } > "$OUT/tp-st.log" 2>&1
+      tprc=$?
+      say "system test: the Translation Helper's stand-in: rc=$tprc $(ls build/tp-st/engine build/tp-st/addon/plugins 2>/dev/null | grep -c '\.dll$') dll(s)"
+      [ $tprc -eq 0 ] || grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|FAILED:' "$OUT/tp-st.log" | head -10 >> "$OUT/systemtest-errors.txt"
+    fi
     # (Windows 0.100.0) the add-ons in build\addons-dist under Linux's names (<id>.qbpkg), as tools/run-crashsafe.sh makes
     # them: Speech Transcription for the cases that need it ([S]), the rest for the add-on cases; the engine packages stay
     # out (the cases take the engines from the packs beside the build)

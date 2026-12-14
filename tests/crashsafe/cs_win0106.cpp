@@ -1,0 +1,181 @@
+// The system test's own cases of Windows 0.106.0 (item 305): Windows' own windows as a writer meets them. The system test swaps in Qt's
+// own file windows on Windows for its other cases (tests/crashsafe_tests.cpp, AA_DontUseNativeDialogs); these cases switch Windows' own
+// back on, as the program has them, and answer them through UI Automation (plat::uiaStart: the file name typed into the window's field,
+// its button pressed), as a writer types and clicks:
+//   W-O01  File > Open Project: Windows' Open window, a project's file name typed, Open: the project opens
+//   W-O02  File > Save As: Windows' Save window, a new name typed, Save: the copy is written and opened
+//   W-O03  File > Options > Backups, Choose...: Windows' folder window, a folder typed, Select Folder: the backup folder is that folder
+// File > Print through Windows' own print window and the PDF printer: S-C05 on Windows. All three say SKIP on Linux.
+#include "cs.h"
+
+#include "ui/MainWindow.h"
+#include "ui/OptionsDialog.h"
+
+#include <QApplication>
+#include <QDialog>
+#include <QDir>
+#include <QFileInfo>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
+
+namespace cs {
+
+using namespace qb;
+
+namespace {
+
+// Windows' own windows for this case (the program's way), Qt's own again at the end (the other cases' way)
+struct NativeWindows {
+    NativeWindows() { QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, false); }
+    ~NativeWindows() { QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, plat::isWindows); }
+};
+
+QString native(const QString &path) { return QDir::toNativeSeparators(path); }
+
+// the field of a file window's name: "File name:" (1148) in its combo box, also as the window's own host of it
+const char *kNameField = "1148|FileNameControlHost";
+
+bool driveWhile(const QString &title, const QStringList &steps, const std::function<void()> &open, QStringList *seen, QString *why)
+{
+    plat::UiaRun *run = plat::uiaStart(title, steps, 20000);
+    open();
+    settle(800);
+    return plat::uiaFinish(run, seen, why);
+}
+
+} // namespace
+
+// ================================================================ W-O01 Windows' own Open window
+void caseWO01()
+{
+    if (!plat::isWindows) {
+        std::printf("SKIP  a case of Windows' own\n");
+        return;
+    }
+    NativeWindows nw;
+    qunsetenv("QB_NO_DIALOGS");   // (the program's windows are the point)
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w->project())
+        return;
+    const QString other = fixtureCopy(QStringLiteral("fx1-scriv"));
+    QString scrivx;
+    for (const QFileInfo &fi : QDir(other).entryInfoList({QStringLiteral("*.scrivx")}, QDir::Files))
+        scrivx = fi.absoluteFilePath();
+    const QList<QWidget *> before = QApplication::topLevelWidgets();
+    QStringList seen;
+    QString why;
+    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(scrivx)), QStringLiteral("invoke:1")},
+                                   [&] { chooseByMenu(w, QStringLiteral("openProject")); }, &seen, &why);
+    fact(QStringLiteral("W-O01 the Open window"), seen.join(QLatin1String(" | ")));
+    check(driven, QStringLiteral("item 305: File > Open Project shows Windows' own Open window, which takes a file name and Open"), why);
+    bool opened = false;
+    waitFor([&] {
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (auto *m = qobject_cast<MainWindow *>(t); m && m != w && m->project() && !before.contains(m))
+                opened = true;
+        return opened || (w->project() && w->project()->folderPath().startsWith(other));
+    }, 30000);
+    check(opened || (w->project() && w->project()->folderPath().startsWith(other)), QStringLiteral("item 305: ... and the chosen project opens"));
+    qputenv("QB_NO_DIALOGS", "1");
+    for (QWidget *t : QApplication::topLevelWidgets())
+        if (auto *m = qobject_cast<MainWindow *>(t); m && m != w && !before.contains(m)) {
+            finishProject(m);
+            dropWindow(m);
+        }
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ W-O02 Windows' own Save window
+void caseWO02()
+{
+    if (!plat::isWindows) {
+        std::printf("SKIP  a case of Windows' own\n");
+        return;
+    }
+    NativeWindows nw;
+    qunsetenv("QB_NO_DIALOGS");
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w->project())
+        return;
+    const QString target = ctx().work + QStringLiteral("/saved-as/My Copy");
+    QDir().mkpath(QFileInfo(target).absolutePath());
+    QStringList seen;
+    QString why;
+    // (a question of the program after the window, such as "open the copy?", is answered with its default)
+    answerBoxLater(4000, QMessageBox::Yes);
+    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(target)), QStringLiteral("invoke:1")},
+                                   [&] { chooseByMenu(w, QStringLiteral("saveAs")); }, &seen, &why);
+    fact(QStringLiteral("W-O02 the Save window"), seen.join(QLatin1String(" | ")));
+    check(driven, QStringLiteral("item 305: File > Save As shows Windows' own Save window, which takes a name and Save"), why);
+    QStringList written;
+    waitFor([&] {
+        written.clear();
+        for (const QFileInfo &fi : QDir(QFileInfo(target).absolutePath()).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot))
+            written << fi.fileName();
+        return !written.isEmpty();
+    }, 30000);
+    fact(QStringLiteral("W-O02 written"), written.join(QLatin1String(", ")));
+    check(!written.isEmpty() && written.join(QLatin1Char(' ')).contains(QLatin1String("My Copy")), QStringLiteral("item 305: ... and the copy is written under the typed name"),
+          written.join(QLatin1String(", ")));
+    qputenv("QB_NO_DIALOGS", "1");
+    closeDialogsLater(50);
+    settle(300);
+    for (QWidget *t : QApplication::topLevelWidgets())
+        if (auto *m = qobject_cast<MainWindow *>(t); m && m != w) {
+            finishProject(m);
+            dropWindow(m);
+        }
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ W-O03 Windows' own folder window
+void caseWO03()
+{
+    if (!plat::isWindows) {
+        std::printf("SKIP  a case of Windows' own\n");
+        return;
+    }
+    NativeWindows nw;
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w->project())
+        return;
+    const QString folder = ctx().work + QStringLiteral("/My Backups");
+    QDir().mkpath(folder);
+    QString chosen;
+    QStringList seen;
+    QString why;
+    bool driven = false, found = false;
+    withModal<OptionsDialog>(400, [&](OptionsDialog *d) {
+        if (auto *pages = d->findChild<QListWidget *>(QStringLiteral("optionPages")))
+            for (int i = 0; i < pages->count(); ++i)
+                if (pages->item(i)->text() == QLatin1String("Backup"))
+                    pages->setCurrentRow(i);
+        settle(400);
+        for (QPushButton *b : d->findChildren<QPushButton *>())
+            if (b->isVisible() && b->text().remove(QLatin1Char('&')) == QLatin1String("Choose...")) {
+                found = true;
+                driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:1152|%1|Folder:=%2").arg(QLatin1String(kNameField), native(folder)), QStringLiteral("invoke:1")},
+                                    [&] { b->click(); }, &seen, &why);
+                break;
+            }
+        for (QLineEdit *le : d->findChildren<QLineEdit *>())
+            if (le->isVisible() && QDir::fromNativeSeparators(le->text()).endsWith(QLatin1String("My Backups")))
+                chosen = le->text();
+        d->reject();
+    });
+    chooseByMenu(w, QStringLiteral("options"));
+    settle(1500);
+    fact(QStringLiteral("W-O03 the folder window"), seen.join(QLatin1String(" | ")));
+    check(found, QStringLiteral("(File > Options shows the backup folder's Choose... button)"));
+    check(driven, QStringLiteral("item 305: Choose... shows Windows' own folder window, which takes a folder and Select Folder"), why);
+    check(!chosen.isEmpty() && QDir(chosen) == QDir(folder), QStringLiteral("item 305: ... and the backup folder field shows the chosen folder"), chosen);
+    finishProject(w);
+    dropWindow(w);
+}
+
+} // namespace cs

@@ -517,10 +517,11 @@ void caseC23()
             QTextCursor c(p->docs()->text(it->id));
             c.movePosition(QTextCursor::End);
             c.insertText(QStringLiteral(" Read-only change."));
-            runTool(QStringLiteral("chmod"), {QStringLiteral("-R"), QStringLiteral("a-w"), p->folderPath()});
+            // (Windows 0.106.0, item 304: an access list entry that denies writing, as chmod a-w on Linux)
+            check(plat::setWritable(p->folderPath(), false), QStringLiteral("(the project folder is made read-only)"));
             const bool saved = p->save(&err);
             check(!saved && !err.isEmpty(), QStringLiteral("a read-only project folder: the save says so"), err);
-            runTool(QStringLiteral("chmod"), {QStringLiteral("-R"), QStringLiteral("u+w"), p->folderPath()});
+            plat::setWritable(p->folderPath(), true);
             check(p->save(&err), QStringLiteral("writable again: the save works"), err);
         }
     }
@@ -568,11 +569,12 @@ void caseC23()
     {
         const QString mnt = ctx().work + QStringLiteral("/small-disk");
         QDir().mkpath(mnt);
-        int rc = -1;
-        runTool(QStringLiteral("mount"), {QStringLiteral("-t"), QStringLiteral("tmpfs"), QStringLiteral("-o"), QStringLiteral("size=20m"), QStringLiteral("tmpfs"), mnt}, &rc, 10000);
-        if (rc != 0) {
-            note(QStringLiteral("[A] no tmpfs could be mounted: the full disk is left out"));
+        // (Windows 0.106.0, item 304: a virtual disk of 20 MB at the folder, as tmpfs on Linux)
+        QString why;
+        if (!plat::mountSmallDisk(mnt, 20, &why)) {
+            note(QStringLiteral("[A] no small disk could be mounted: the full disk is left out (%1)").arg(why));
             fact(QStringLiteral("C-23 full disk"), QStringLiteral("skipped (mount refused)"));
+            check(!plat::isWindows, QStringLiteral("(Windows: the small disk is made: diskpart)"), why);
         } else {
             copyTree(ctx().fixtures + QStringLiteral("/fx1-qb"), mnt + QStringLiteral("/fx1-qb"));
             const QString rel = readText(ctx().fixtures + QStringLiteral("/fx1-qb.open")).trimmed();
@@ -602,7 +604,7 @@ void caseC23()
                 check(p->save(&err), QStringLiteral("after room is made: the save works"), err);
                 p.reset();
             }
-            runTool(QStringLiteral("umount"), {mnt}, &rc, 10000);
+            plat::unmountSmallDisk(mnt);
         }
     }
     // ---- paths near 4,096 bytes

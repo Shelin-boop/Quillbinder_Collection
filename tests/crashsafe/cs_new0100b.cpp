@@ -145,7 +145,11 @@ bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &p
         writeText(stage + QStringLiteral("/payload/") + i.key(), i.value());
     QDir().mkpath(QFileInfo(out).absolutePath());
     int rc = -1;
-    const QString log = runTool(QStringLiteral("python3"), {QStringLiteral("-I"), ctx().sourceDir + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, out}, &rc);
+    // (Windows 0.106.0, item 304: a Windows package there, as packaging/windows/win-addons.sh makes it, with the runner's Python)
+    QStringList args = {QStringLiteral("-I"), ctx().sourceDir + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon")};
+    if (plat::isWindows)
+        args << QStringLiteral("--platform") << QStringLiteral("windows-x64");
+    const QString log = runTool(plat::pythonProgram(), args + QStringList{stage, out}, &rc);
     QDir(stage).removeRecursively();
     if (rc != 0)
         note(QStringLiteral("make-package.py: ") + log.left(400));
@@ -171,17 +175,9 @@ QTreeWidgetItem *itemNamed(QTreeWidget *t, const QString &name)
     return nullptr;
 }
 
-// xdotool with the event loop running (the program under test is this process)
-bool xdo(const QStringList &args)
-{
-    QProcess x;
-    x.start(QStringLiteral("xdotool"), args);
-    if (!x.waitForStarted(5000))
-        return false;
-    waitFor([&x] { return x.state() == QProcess::NotRunning; }, 15000);
-    settle(250);
-    return x.exitStatus() == QProcess::NormalExit && x.exitCode() == 0;
-}
+// xdotool with the event loop running (the program under test is this process); (Windows 0.106.0, item 304) SendInput there,
+// through plat::mouseScript, which takes xdotool's words
+bool xdo(const QStringList &args) { return plat::mouseScript(args); }
 
 QStringList commandsOf(MainWindow *w, const QString &prefix)
 {
@@ -793,19 +789,27 @@ void caseSA09()
         // the part's package, as the AppImage carries it (the build's Scratch Pad), and one home for the three starts
         const QString parts = ctx().dir + QStringLiteral("/builtin-addons");
         QJsonObject manifest = QJsonDocument::fromJson(readText(ctx().sourceDir + QStringLiteral("/addons/tool-scratch-pad/manifest.json")).toUtf8()).object();
-        QFile lib(ctx().buildDir + QStringLiteral("/tool-plugins/libqb-scratch-pad.so"));
+        // (Windows 0.106.0, item 304: qb-scratch-pad.dll there, as packaging/windows/win-addons.sh packs it)
+        const QString libName = QLatin1String(plat::isWindows ? "qb-scratch-pad.dll" : "libqb-scratch-pad.so");
+        QFile lib(ctx().buildDir + QStringLiteral("/tool-plugins/") + libName);
         if (!lib.open(QIODevice::ReadOnly)) {
             note(QStringLiteral("SKIP  S-A09: the build has no Scratch Pad plug-in (target qb-scratch-pad)"));
+            check(!plat::isWindows, QStringLiteral("(Windows: the build has the Scratch Pad plug-in)"), lib.fileName());
             return;
         }
-        const bool made = makePackage(manifest, {{QStringLiteral("plugins/libqb-scratch-pad.so"), lib.readAll()}}, parts + QStringLiteral("/tool-scratch-pad.qbpkg"));
+        const bool made = makePackage(manifest, {{QStringLiteral("plugins/") + libName, lib.readAll()}}, parts + QStringLiteral("/tool-scratch-pad.qbpkg"));
         check(made, QStringLiteral("(the part's package is made)"));
         if (!made)
             return;
         const QString home = ctx().dir + QStringLiteral("/home-shared");
         QDir().mkpath(home);
-        const QMap<QString, QString> env{{QStringLiteral("HOME"), home}, {QStringLiteral("QB_BUILTIN_ADDONS"), parts},
-                                         {QStringLiteral("QB_PLUGIN_PATH"), ctx().buildDir + QStringLiteral("/plugins")}};
+        QMap<QString, QString> env{{QStringLiteral("HOME"), home}, {QStringLiteral("QB_BUILTIN_ADDONS"), parts},
+                                   {QStringLiteral("QB_PLUGIN_PATH"), ctx().buildDir + QStringLiteral("/plugins")}};
+        // (Windows 0.106.0) one data folder for the three starts there (subCase gives each a fresh one otherwise)
+        if (plat::isWindows) {
+            QDir().mkpath(home + QStringLiteral("/data"));
+            env.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(home + QStringLiteral("/data")));
+        }
         for (const QString &start : {QStringLiteral("first"), QStringLiteral("off"), QStringLiteral("on")}) {
             QString fails;
             const int n = subCase(start, env, &fails);

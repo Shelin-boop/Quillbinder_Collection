@@ -32,6 +32,10 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMainWindow>
+#include <QMenuBar>
+#include <QToolBar>
+#include <QFontInfo>
+#include <QImage>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -663,6 +667,40 @@ private:
                 return {{"ok", true}, {"value", QStringLiteral("%1,%2,%3,%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())}};
             }
             return {{"ok", v.isValid()}, {"value", v.toString()}};
+        }
+        // (Windows 0.106.0, items 299, 300: W-D01) what the window looks like: the style, the menu bar's and the first visible
+        // toolbar's colors as drawn (the mean of a picture of each), the palette's window color, and the text font of the editor
+        if (op == QLatin1String("look")) {
+            auto mean = [](QWidget *w) {
+                const QImage img = w->grab().toImage().convertToFormat(QImage::Format_RGB32);
+                qint64 r = 0, g = 0, b = 0, n = 0;
+                for (int y = 0; y < img.height(); y += 2)
+                    for (int x = 0; x < img.width(); x += 2) {
+                        const QRgb p = img.pixel(x, y);
+                        r += qRed(p);
+                        g += qGreen(p);
+                        b += qBlue(p);
+                        ++n;
+                    }
+                return n ? QColor(int(r / n), int(g / n), int(b / n)).name() : QString();
+            };
+            QJsonObject o{{"ok", true}, {"style", QApplication::style() ? QApplication::style()->name() : QString()},
+                          {"window", QApplication::palette().color(QPalette::Window).name()}};
+            if (QMainWindow *mw = mainWindow()) {
+                if (mw->menuBar() && mw->menuBar()->isVisible())
+                    o["menuBar"] = mean(mw->menuBar());
+                for (QToolBar *tb : mw->findChildren<QToolBar *>())
+                    if (tb->isVisible() && tb->width() > 40) {
+                        o["toolBar"] = mean(tb);
+                        o["toolBarName"] = tb->objectName();
+                        break;
+                    }
+            }
+            if (QTextEdit *e = mainEditor()) {
+                o["editorFont"] = e->document()->defaultFont().family();
+                o["editorFontShown"] = QFontInfo(e->currentFont()).family();
+            }
+            return o;
         }
         if (op == QLatin1String("grab")) {
             QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);

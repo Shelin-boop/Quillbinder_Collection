@@ -18,6 +18,7 @@
 #include "text/DisplayFormat.h"
 #include "text/TextProps.h"
 #include "text/TextUtil.h"
+#include "ui/WinKeys.h"
 #include "ui/AppSettings.h"
 #include "ui/EditorPane.h"
 #include "ui/MainWindow.h"
@@ -1038,6 +1039,14 @@ void setUpProgram()
     as.capitalizeI = false;
     as.save();
     theme::apply();
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0, item 310) as src/main.cpp: a character the layout types with Ctrl+Alt wins over a shortcut
+    static bool winKeys = false;
+    if (!winKeys) {
+        winKeys = true;
+        qb::winkeys::install(qApp);
+    }
+#endif
 #ifdef Q_OS_ANDROID
     // (Android 0.100.0) the tablet's own start, as src/main.cpp makes it: Back and the windows that fit, the finger's
     // scrolling, then the shared folders' settings and the dictionaries out of the APK (A-F01 found the folders missing:

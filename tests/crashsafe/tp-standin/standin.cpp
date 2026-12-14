@@ -7,6 +7,13 @@
 
 #include <cstring>
 
+// (Windows 0.106.0, item 304) the three functions exported as MSVC does it, as the compilers of Linux and Android do with visibility
+#ifdef _WIN32
+#define QB_STANDIN_EXPORT extern "C" __declspec(dllexport)
+#else
+#define QB_STANDIN_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
+
 namespace {
 
 LockingEngine *g_engine = nullptr;
@@ -40,7 +47,7 @@ QString answer(const QString &model, const QString &system, const QString &text)
 
 } // namespace
 
-extern "C" __attribute__((visibility("default"))) tp::EngineInterface *qb_tp_engine_create()
+QB_STANDIN_EXPORT tp::EngineInterface *qb_tp_engine_create()
 {
     auto *e = new LockingEngine;
     e->answerFor = answer;
@@ -51,7 +58,7 @@ extern "C" __attribute__((visibility("default"))) tp::EngineInterface *qb_tp_eng
 }
 
 // the case: how long a load and a batch take (milliseconds)
-extern "C" __attribute__((visibility("default"))) void qb_tp_standin_set(int loadMs, int batchMs)
+QB_STANDIN_EXPORT void qb_tp_standin_set(int loadMs, int batchMs)
 {
     g_loadMs = loadMs;
     g_batchMs = batchMs;
@@ -62,7 +69,7 @@ extern "C" __attribute__((visibility("default"))) void qb_tp_standin_set(int loa
 }
 
 // the case: the loads and runs so far, whether a load waits now, and the last run's system message and first text
-extern "C" __attribute__((visibility("default"))) int qb_tp_standin_state(int *loads, int *runs, int *loading, char *system, int systemSize, char *text, int textSize)
+QB_STANDIN_EXPORT int qb_tp_standin_state(int *loads, int *runs, int *loading, char *system, int systemSize, char *text, int textSize)
 {
     if (!g_engine)
         return 0;
