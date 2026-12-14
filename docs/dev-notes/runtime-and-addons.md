@@ -27,6 +27,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   differ more (Spanish Male 2: 0.6B -24.2 LUFS, 1.7B -19.1 with the same gain), or the gain would pass 12 dB (Portuguese Male 3),
   the model's entry has `voiceGains` (`"<language>-<voice>": dB`, `readaloud::qwenVoiceGain`). Measured 2026-12-14 on qb-vm8
   (processor); `v0100s` checks that every own gain names a language and a voice of a Qwen3-TTS model and stays within -12 to 18 dB.
+  `tools/models/make-catalog.py models-json` keeps `voiceGains` with the program's own words and gains when it writes the file
+  anew (`models5` and `models6` compare its result with the committed file: run them after any change to `models.json`).
 
 ## 0.103.0: Qwen3-TTS on the processor (items 204 to 207, 215); AI Engine 1.2
 
