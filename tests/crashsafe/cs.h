@@ -341,6 +341,9 @@ void caseSF10();
 void caseSQ01();
 // rc8 (cs_livesync.cpp, item 277): the toolbars and full screen in KWin's Wayland session, pointer and keys through KWin
 void caseX17();
+// rc8 (cs_livesync.cpp, items 272 to 274): two computers; the agent of the other one
+void caseSF11();
+int remoteAgent(quint16 port);
 void caseU27();
 void caseU28();
 void caseU29();

@@ -47,7 +47,9 @@
 #include <QSettings>
 #include <QSslCertificate>
 #include <QSslKey>
+#include <QNetworkInterface>
 #include <QTcpServer>
+#include <QTcpSocket>
 #include <QTextDocument>
 
 #include <algorithm>
@@ -77,7 +79,22 @@ struct Dev {
     qint64 pid = 0;
     QByteArray passphrase;        // typed when the program asks for a key's passphrase (S-F07)
     bool switches = true;         // the suites' Live Sync switches (S-F06 starts without them)
+    // rc8 (items 272 to 274): a device on another computer, reached through the system test's agent there (remoteAgent())
+    QTcpSocket *agent = nullptr;
 };
+
+// a question to the agent of another computer: one JSON line each way
+QJsonObject agentCall(Dev &d, const QJsonObject &q, int ms = 30000)
+{
+    if (!d.agent || d.agent->state() != QAbstractSocket::ConnectedState)
+        return {{"ok", false}, {"error", "no agent"}};
+    d.agent->readAll(); // (an answer that came too late for its question)
+    d.agent->write(QJsonDocument(q).toJson(QJsonDocument::Compact) + '\n');
+    d.agent->flush();
+    if (!waitFor([&] { return d.agent->canReadLine() || d.agent->state() != QAbstractSocket::ConnectedState; }, ms) || !d.agent->canReadLine())
+        return {{"ok", false}, {"error", "no answer from the agent"}};
+    return QJsonDocument::fromJson(d.agent->readLine()).object();
+}
 
 struct Made {
     QString folder, file, ch1, ch2, ch3;
@@ -220,6 +237,12 @@ QStringList snapshotTitlesOf(const QString &folder, const QString &docId)
 col::RegistryEntry entryOf(const Dev &d, const QString &uuid)
 {
     col::RegistryEntry e;
+    if (d.agent) { // (another computer: its agent reads the entry there)
+        const QJsonObject o = agentCall(const_cast<Dev &>(d), {{"op", "entry"}, {"uuid", uuid}});
+        e.folder = o.value(QStringLiteral("folder")).toString();
+        e.access = o.value(QStringLiteral("access")).toObject();
+        return e;
+    }
     col::Registry r(d.lsdir);
     r.find(uuid, &e);
     return e;
@@ -377,6 +400,8 @@ public:
 
 QJsonObject call(Dev &d, const QJsonObject &q, int ms = 15000)
 {
+    if (d.agent)
+        return agentCall(d, {{"op", "drv"}, {"q", q}, {"ms", ms}}, ms + 5000);
     if (!d.sock || d.sock->state() != QLocalSocket::ConnectedState)
         return {{"ok", false}, {"error", "no driver"}};
     d.sock->readAll(); // (an answer that came too late for its question)
@@ -579,6 +604,8 @@ bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString
 // the writer closes the program (File > Exit); a question about the hosting is answered with Close
 bool quit(Dev &d)
 {
+    if (d.agent)
+        return ok(agentCall(d, {{"op", "quit"}}, 70000));
     if (!d.proc || d.proc->state() == QProcess::NotRunning)
         return true;
     trigger(d, QStringLiteral("quit"));
@@ -609,6 +636,10 @@ bool quit(Dev &d)
 
 void killDev(Dev &d)
 {
+    if (d.agent) {
+        agentCall(d, {{"op", "kill"}});
+        return;
+    }
     if (!d.proc || d.proc->state() == QProcess::NotRunning)
         return;
     plat::killHard(d.proc->processId());
@@ -2738,6 +2769,312 @@ void caseX17()
     grabOn(a, QStringLiteral("after"));
     in.close();
     check(quit(a), QStringLiteral("the program closes"));
+}
+
+// ================================================================ two computers (rc8, items 272 to 274)
+// A device on another computer: there `qb_crashsafe_tests --remote-agent <port> <dir>` (tools/run-two-computers.sh) starts its
+// program and drives it; a case here talks to it through that agent (the driver's questions, and the few things done with the
+// device's folders there). The two computers reach each other in their network; Live Sync runs as installed (its own port, its
+// own discovery), so they find each other as two writers' computers do.
+
+int remoteAgent(quint16 port)
+{
+    QTcpServer server;
+    if (!server.listen(QHostAddress::Any, port)) {
+        std::printf("the agent cannot listen on port %d: %s\n", port, qPrintable(server.errorString()));
+        return 1;
+    }
+    std::printf("agent listening on port %d\n", port);
+    // (a trial of both sides on one computer: this side's Live Sync on another port than the controller's)
+    if (!qEnvironmentVariableIsEmpty("QB_CS_AGENT_LSPORT"))
+        qputenv("QB_LS_PORT", qgetenv("QB_CS_AGENT_LSPORT"));
+    Fleet f;
+    Dev *dev = nullptr;
+    Made made;
+    QTcpSocket *s = nullptr;
+    bool end = false;
+    QElapsedTimer idle;
+    idle.start();
+    while (!end) {
+        if (!s) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            if (server.waitForNewConnection(200)) {
+                s = server.nextPendingConnection();
+                std::printf("controller connected from %s\n", qPrintable(s->peerAddress().toString()));
+                idle.restart();
+            } else if (idle.elapsed() > 3 * 3600 * 1000)
+                break; // (nobody came)
+            continue;
+        }
+        if (s->state() != QAbstractSocket::ConnectedState)
+            break;
+        if (!s->canReadLine()) {
+            s->waitForReadyRead(50);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            continue;
+        }
+        const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
+        const QString what = q.value(QStringLiteral("op")).toString();
+        QJsonObject a{{"ok", true}};
+        if (what == QLatin1String("add")) {
+            dev = &f.add(q.value(QStringLiteral("name")).toString());
+            dev->switches = q.value(QStringLiteral("switches")).toBool();
+            Fleet::setLiveSync(*dev, q.value(QStringLiteral("liveSync")).toBool(true));
+        } else if (!dev) {
+            a = {{"ok", false}, {"error", "no device yet"}};
+        } else if (what == QLatin1String("identity")) {
+            a["ok"] = f.identities();
+            a["id"] = dev->id;
+            a["instance"] = dev->instance;
+            a["spki"] = QString::fromLatin1(dev->spki.toBase64());
+        } else if (what == QLatin1String("setting")) {
+            QSettings st(dev->config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+            st.setValue(q.value(QStringLiteral("key")).toString(), q.value(QStringLiteral("value")).toVariant());
+            st.sync();
+        } else if (what == QLatin1String("project")) {
+            made = makeProject(dev->root + QStringLiteral("/projects"), q.value(QStringLiteral("title")).toString());
+            a["folder"] = made.folder;
+            a["file"] = made.file;
+            a["ch1"] = made.ch1;
+            a["ch2"] = made.ch2;
+            a["ch3"] = made.ch3;
+        } else if (what == QLatin1String("start")) {
+            const QString open = q.value(QStringLiteral("open")).toString();
+            a["ok"] = start(f, *dev, open == QLatin1String("own") ? QString() : open, q.value(QStringLiteral("title")).toString());
+        } else if (what == QLatin1String("drv")) {
+            a = call(*dev, q.value(QStringLiteral("q")).toObject(), q.value(QStringLiteral("ms")).toInt(15000));
+        } else if (what == QLatin1String("entry")) {
+            const col::RegistryEntry e = entryOf(*dev, q.value(QStringLiteral("uuid")).toString());
+            a["folder"] = e.folder;
+            a["access"] = e.access;
+        } else if (what == QLatin1String("doc")) {
+            a["text"] = rawDoc(q.value(QStringLiteral("folder")).toString(), q.value(QStringLiteral("docId")).toString());
+        } else if (what == QLatin1String("paired")) {
+            col::net::PeerStore ps(dev->lsdir);
+            a["ok"] = ps.contains(QByteArray::fromBase64(q.value(QStringLiteral("pin")).toString().toLatin1()));
+        } else if (what == QLatin1String("quit")) {
+            a["ok"] = quit(*dev);
+        } else if (what == QLatin1String("kill")) {
+            killDev(*dev);
+        } else if (what == QLatin1String("end")) {
+            end = true;
+        } else {
+            a = {{"ok", false}, {"error", QStringLiteral("unknown op ") + what}};
+        }
+        s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
+        s->flush();
+        s->waitForBytesWritten(5000);
+    }
+    if (dev)
+        quit(*dev);
+    std::printf("agent ends\n");
+    return 0;
+}
+
+namespace {
+
+// the controller's side: the agent of the other computer, and its device
+struct Partner {
+    QTcpSocket sock;
+    Dev dev;
+    QString host; // its address in the network
+    bool connect(const QString &name, bool liveSync = true)
+    {
+        const QString where = qEnvironmentVariable("QB_CS_PARTNER");
+        const int colon = where.lastIndexOf(QLatin1Char(':'));
+        host = where.left(colon);
+        const quint16 port = quint16(where.mid(colon + 1).toUInt());
+        const bool reached = waitFor([&] {
+            if (sock.state() == QAbstractSocket::ConnectedState)
+                return true;
+            sock.abort();
+            sock.connectToHost(host, port);
+            sock.waitForConnected(2000);
+            return sock.state() == QAbstractSocket::ConnectedState;
+        }, 120000);
+        check(reached, QStringLiteral("the other computer's agent answers (%1)").arg(where), sock.errorString());
+        if (!reached)
+            return false;
+        dev.name = name;
+        dev.agent = &sock;
+        return ok(agentCall(dev, {{"op", "add"}, {"name", name}, {"switches", false}, {"liveSync", liveSync}}));
+    }
+    bool identity()
+    {
+        const QJsonObject o = agentCall(dev, {{"op", "identity"}}, 60000);
+        dev.id = o.value(QStringLiteral("id")).toString();
+        dev.instance = o.value(QStringLiteral("instance")).toString();
+        dev.spki = QByteArray::fromBase64(o.value(QStringLiteral("spki")).toString().toLatin1());
+        return ok(o) && !dev.id.isEmpty();
+    }
+    ~Partner()
+    {
+        if (sock.state() == QAbstractSocket::ConnectedState) {
+            agentCall(dev, {{"op", "end"}}, 60000);
+            sock.disconnectFromHost();
+        }
+    }
+};
+
+// this computer's address in the network the other computer is in
+QString ownAddress(const QString &partner)
+{
+    if (!qEnvironmentVariableIsEmpty("QB_CS_SELF"))
+        return qEnvironmentVariable("QB_CS_SELF");
+    const QHostAddress p(partner);
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+        for (const QNetworkAddressEntry &e : i.addressEntries())
+            if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback() && p.isInSubnet(e.ip(), e.prefixLength()))
+                return e.ip().toString();
+    return QString();
+}
+
+} // namespace
+
+// ================================================================ S-F11 Co-Op on two computers in one network (rc8, item 272)
+// Desk here, Laptop on the other computer: paired through both windows by address, the project shared and joined, then Co-Op as
+// in S-F09: the live text, the token while one writes and after 5 s, the colors, the word count, nothing lost; Live Sync as
+// installed on both (its own port, its discovery).
+void caseSF11()
+{
+    if (qEnvironmentVariableIsEmpty("QB_CS_PARTNER")) {
+        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)\n");
+        return;
+    }
+    Partner p;
+    if (!p.connect(QStringLiteral("Laptop")))
+        return;
+    Dev &b = p.dev;
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    a.switches = false;
+    const QString self = ownAddress(p.host);
+    check(!self.isEmpty(), QStringLiteral("this computer has an address in the other one's network"), self);
+    if (!f.identities() || !p.identity())
+        return;
+    {
+        QSettings st(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        st.setValue(QStringLiteral("livesync/coopColor"), QStringLiteral("#3cb44b"));
+        st.sync();
+    }
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Coop Novel"));
+    if (!start(f, a, m.file) || !ok(agentCall(b, {{"op", "start"}, {"open", "own"}}, 120000))) {
+        check(false, QStringLiteral("both programs start"));
+        return;
+    }
+
+    step(QStringLiteral("pairing through both windows, Laptop by Desk's address"));
+    trigger(a, QStringLiteral("options"));
+    waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+    op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(400);
+    check(click(a, QStringLiteral("liveSyncPair")) && waitWindow(a, QStringLiteral("pairingDialog")), QStringLiteral("Desk: Pair a Device... opens"));
+    trigger(b, QStringLiteral("lsJoinProject"));
+    check(waitWindow(b, QStringLiteral("joinDialog")), QStringLiteral("Laptop: Join a Project... opens"));
+    check(click(b, QStringLiteral("joinPairFirst"), QStringLiteral("joinDialog")) && waitWindow(b, QStringLiteral("pairingDialog")),
+          QStringLiteral("Laptop: Pair a Device... from there"));
+    click(b, QStringLiteral("pairByAddress"), QStringLiteral("pairingDialog"));
+    check(waitFor([&] { return ok(op(b, "input", {{"text", self}})); }, 10000), QStringLiteral("Laptop: Connect by Address... takes Desk's address (%1)").arg(self));
+    QString codeA, codeB;
+    const bool codes = waitFor([&] {
+        codeA = op(a, "find", {{"name", "pairCode"}}).value(QStringLiteral("text")).toString();
+        codeB = op(b, "find", {{"name", "pairCode"}}).value(QStringLiteral("text")).toString();
+        return codeA.size() >= 6 && codeB.size() >= 6;
+    }, 30000);
+    check(codes && codeA == codeB, QStringLiteral("both windows show the same six digits"), codeA + QStringLiteral(" / ") + codeB);
+    click(a, QStringLiteral("pairMatch"), QStringLiteral("pairingDialog"));
+    settle(1500);
+    click(b, QStringLiteral("pairMatch"), QStringLiteral("pairingDialog"));
+    auto paired = [&](Dev &d) { return op(d, "find", {{"name", "pairState"}, {"in", "pairingDialog"}}).value(QStringLiteral("text")).toString().startsWith(QLatin1String("Paired")); };
+    check(waitFor([&] { return paired(a) && paired(b); }, 30000), QStringLiteral("Codes Match on both: both say \"Paired\""));
+    grabOn(a, QStringLiteral("paired-desk"), QStringLiteral("pairingDialog"));
+    grabOn(b, QStringLiteral("paired-laptop"), QStringLiteral("pairingDialog"));
+    op(a, "close", {{"in", "pairingDialog"}});
+    op(b, "close", {{"in", "pairingDialog"}});
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    op(b, "close", {{"in", "joinDialog"}});
+    settle(1000);
+
+    const QString uuid = shareAndJoin(a, {&b}, QStringLiteral("Coop Novel"));
+    if (uuid.isEmpty())
+        return;
+    const QString rb = replicaOf(b, uuid);
+    showOn(a, QStringLiteral("Chapter One"));
+    showOn(b, QStringLiteral("Chapter One"));
+
+    step(QStringLiteral("Desk types in chapter one; Laptop on the other computer watches"));
+    op(a, "focusEditor");
+    const QString words = QStringLiteral(" Lanterns travel quietly between harbours while gulls circle, and the keeper writes everything down.");
+    typeOn(a, words, 110);
+    QList<qint64> delays;
+    for (const char *w : {"Lanterns", "quietly", "harbours", "circle", "keeper"})
+        delays << arrivalOf(a, b, QLatin1String(w), 20000);
+    QStringList shown;
+    qint64 worst = 0;
+    bool all = true;
+    for (qint64 d : delays) {
+        shown << QString::number(d);
+        all = all && d >= 0;
+        worst = qMax(worst, d);
+    }
+    fact(QStringLiteral("S-F11 arrival (ms)"), shown.join(QStringLiteral(", ")));
+    check(all && worst <= 1500, QStringLiteral("item 272: each word Desk types shows on the other computer live (within 1.5 s)"), shown.join(QStringLiteral(", ")));
+    int liveWords = -1, shownWords = -2;
+    waitFor([&] {
+        const QJsonObject o = editorOf(b);
+        liveWords = text::count(o.value(QStringLiteral("text")).toString()).words;
+        shownWords = o.value(QStringLiteral("count")).toString().remove(QRegularExpression(QStringLiteral("[^0-9]"))).toInt();
+        return liveWords > 5 && shownWords == liveWords;
+    }, 2500);
+    check(liveWords > 5 && shownWords == liveWords, QStringLiteral("item 272: Laptop's word count follows the live text"), QStringLiteral("%1 shown, %2 in the text").arg(shownWords).arg(liveWords));
+    const QJsonObject during = editorOf(b);
+    check(during.value(QStringLiteral("coopName")).toString() == QLatin1String("Desk") && during.value(QStringLiteral("coopColor")).toString() == QLatin1String("#3cb44b")
+              && during.value(QStringLiteral("coopTints")).toInt() > 0,
+          QStringLiteral("item 272: Laptop shows Desk's cursor, name and chosen color, and Desk's new text tinted"),
+          QString::fromUtf8(QJsonDocument(during).toJson(QJsonDocument::Compact)));
+    grabOn(b, QStringLiteral("laptop-watching"));
+
+    step(QStringLiteral("Laptop tries to type while Desk holds the token"));
+    op(b, "focusEditor");
+    typeOn(b, QStringLiteral("NOPE"), 60);
+    waitTyped(b, 10000);
+    settle(2500);
+    check(!editorText(b).contains(QLatin1String("NOPE")) && !editorText(a).contains(QLatin1String("NOPE")), QStringLiteral("item 272: a watcher's keys are not taken while the other writes"));
+    waitTyped(a, 60000);
+    QElapsedTimer quiet;
+    quiet.start();
+    const QString deskText = editorText(a);
+
+    step(QStringLiteral("7 s after Desk's last key Laptop types: the token goes over"));
+    waitFor([] { return false; }, qMax<qint64>(0, 7000 - quiet.elapsed()));
+    check(norm(editorText(b)) == norm(deskText), QStringLiteral("Laptop has Desk's whole text when Desk stops"));
+    op(b, "focusEditor");
+    const QString mine = QStringLiteral(" Laptop takes the pen now.");
+    typeOn(b, mine, 110);
+    const qint64 back = arrivalOf(b, a, QStringLiteral("pen"), 20000);
+    waitTyped(b, 30000);
+    fact(QStringLiteral("S-F11 arrival on Desk after the handover (ms)"), QString::number(back));
+    check(back >= 0 && back <= 1500, QStringLiteral("item 272: after the handover Laptop's words show on Desk live"), QString::number(back));
+    const QJsonObject onDesk = editorOf(a);
+    const QString laptopColor = onDesk.value(QStringLiteral("coopColor")).toString();
+    check(onDesk.value(QStringLiteral("coopName")).toString() == QLatin1String("Laptop") && !laptopColor.isEmpty()
+              && QColor(laptopColor).isValid() && laptopColor != QLatin1String("#3cb44b"),
+          QStringLiteral("item 272: Desk shows Laptop's cursor with its name, in a color other than Desk's"), laptopColor);
+    grabOn(a, QStringLiteral("desk-watching"));
+
+    step(QStringLiteral("nothing lost; both folders hold the same text"));
+    settle(6500);
+    const QString want = editorText(b);
+    check(norm(want).contains(norm(words)) && norm(want).endsWith(norm(mine)), QStringLiteral("nothing typed is lost at the handover"), norm(want).right(100));
+    QString got;
+    const bool same = waitFor([&] {
+        got = agentCall(b, {{"op", "doc"}, {"folder", rb}, {"docId", m.ch1}}).value(QStringLiteral("text")).toString();
+        return rawDoc(m.folder, m.ch1) == norm(want) && got == norm(want);
+    }, 40000);
+    check(same, QStringLiteral("item 272: Desk's folder and the copy on the other computer hold the same text"), got.right(80));
+    check(norm(editorText(a)) == norm(want), QStringLiteral("Desk's editor shows the same text"));
+    quit(b);
+    quit(a);
 }
 
 } // namespace cs
