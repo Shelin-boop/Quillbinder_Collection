@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.106.2 rc8: the quick search's keys, extra toolbar rows, a toolbar beside a pane (items 259, 261, 266, 268)
+
+- `quicksearch::skipHeadings` (`QuickSearchKeys.*`): an event filter on the completer's list, installed after the completer's own, so
+  that Down and Up pass over the rows without `Qt::ItemIsSelectable` (the headings); Up from the first hit gives the field back.
+- Place This Toolbar's pane entries: `QMenu::hovered` shows the line around the pane (`FocusLine::showPlace`), `aboutToHide` ends it.
+- `BarDock` keeps `m_places` (what the writer chose) and `m_shown` (`barplaces::wrapped`: a row too long for the window goes on in
+  a row of its own below); `arrange` and the drag work on `m_shown`; a Shift drag keeps the rows as they show.
+- A toolbar the writer puts beside the binder or the inspector widens that pane by its width (`BarDock::movedByWriter`, emitted by a
+  drop, `putAt`, `reset` and the View > Toolbars switches; `MainWindow::keepPaneBars` adds the side bars' change to `m_wideSizes` and
+  takes it from the editor, which keeps 300 px). `placesChanged` alone (loading, a profile) only notes the widths, so a restart never
+  widens a pane again (265). When the window becomes narrower, Qt's splitter shrinks the frames, toolbars included.
+- `FocusLine` has `lineRect` as a property (the system test's driver reads it).
+
 ## 0.106.1: the focus line only while a toolbar is dragged (item 260)
 
 - `FocusLine` still finds the part with the keyboard (`part()`, `partWidget()`), but draws nothing for it: the line disturbed the
