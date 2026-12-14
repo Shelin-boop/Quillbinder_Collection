@@ -17,6 +17,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   fourth take that way, with the first seed. Reading the short sentence together with its neighbour was measured too and is
   worse: "Ja." added 0.03 s of speech to its neighbour (it was swallowed). The fake engine's `QBAI_FAKE_EMPTY_WITH_CLIP_TEXT`
   gives nothing for a voice with a clip text (`v0100c`).
+- **The clips are not the cause**: the neutral clips (e3x3) of the Portuguese and English style packs were written down with
+  whisper.cpp v1.9.6 and large-v3-turbo (2026-12-14, on a test VM): each says the pack's text word for word (only commas
+  differ). Their lengths (10 to 16 s), the silence before and after (0.02 to 0.75 s) and their peaks show nothing that sets the
+  failing ones apart. Why Qwen3-TTS stops at once after them is in the model or qwentts.cpp; the program reads such a sentence
+  with the clip alone.
 - **Loudness per model (item 275)**: `v0106c` measures every voice over its six sentences (BS.1770). The packs' `gains` (shared
   by 0.6B and 1.7B) were set to the mean of what both models need where they need about the same (within 1.2 dB); where they
   differ more (Spanish Male 2: 0.6B -24.2 LUFS, 1.7B -19.1 with the same gain), or the gain would pass 12 dB (Portuguese Male 3),
