@@ -6226,6 +6226,10 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Con LibreOffice instalado (sudo apt install libreoffice-writer) se puede leer, o guárdalo como .docx en un procesador de textos.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Con LibreOffice instalado (libreoffice.org) se puede leer, o guárdalo como .docx en un procesador de textos.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Documentos de Word 97–2003</translation>
     </message>

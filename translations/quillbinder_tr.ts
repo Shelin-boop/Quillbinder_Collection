@@ -6201,6 +6201,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>LibreOffice kuruluyken (sudo apt install libreoffice-writer) okunabilir veya bir kelime işlemcide .docx olarak kaydedin.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>LibreOffice kuruluyken (libreoffice.org) okunabilir veya bir kelime işlemcide .docx olarak kaydedin.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Word 97–2003 belgeleri</translation>
     </message>

@@ -6251,6 +6251,10 @@ Wczytać je również? Zrób to tylko wtedy, gdy plik pochodzi od ciebie lub z z
         <translation>Przy zainstalowanym LibreOffice (sudo apt install libreoffice-writer) można go odczytać; można też zapisać go jako .docx w edytorze tekstu.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Przy zainstalowanym LibreOffice (libreoffice.org) można go odczytać; można też zapisać go jako .docx w edytorze tekstu.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Dokumenty Word 97–2003</translation>
     </message>

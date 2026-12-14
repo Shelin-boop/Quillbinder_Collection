@@ -6226,6 +6226,10 @@ Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-
         <translation>Avec LibreOffice installé (sudo apt install libreoffice-writer), il peut être lu&#xa0;; sinon, enregistrez-le au format .docx dans un traitement de texte.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Avec LibreOffice installé (libreoffice.org), il peut être lu&#xa0;; sinon, enregistrez-le au format .docx dans un traitement de texte.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Documents Word 97–2003</translation>
     </message>

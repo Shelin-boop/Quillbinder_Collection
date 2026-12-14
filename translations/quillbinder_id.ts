@@ -6201,6 +6201,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Jika LibreOffice terpasang (sudo apt install libreoffice-writer), berkas ini dapat dibaca, atau simpan sebagai .docx di pengolah kata.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Jika LibreOffice terpasang (libreoffice.org), berkas ini dapat dibaca, atau simpan sebagai .docx di pengolah kata.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Dokumen Word 97–2003</translation>
     </message>

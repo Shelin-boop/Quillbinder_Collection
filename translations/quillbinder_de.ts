@@ -6226,6 +6226,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Mit installiertem LibreOffice (sudo apt install libreoffice-writer) kann sie gelesen werden, oder speichern Sie sie in einer Textverarbeitung als .docx.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Mit installiertem LibreOffice (libreoffice.org) kann sie gelesen werden, oder speichern Sie sie in einer Textverarbeitung als .docx.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Word-97–2003-Dokumente</translation>
     </message>

@@ -6226,6 +6226,10 @@ Aceitar isso também? Aceite apenas se você mesmo criou o arquivo ou confia na 
         <translation>Com o LibreOffice instalado (sudo apt install libreoffice-writer) ele pode ser lido, ou salve-o como .docx em um processador de texto.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Com o LibreOffice instalado (libreoffice.org) ele pode ser lido, ou salve-o como .docx em um processador de texto.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Documentos do Word 97–2003</translation>
     </message>

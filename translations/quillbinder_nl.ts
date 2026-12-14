@@ -6226,6 +6226,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Met LibreOffice geïnstalleerd (sudo apt install libreoffice-writer) kan het worden gelezen, of sla het op als .docx in een tekstverwerker.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Met LibreOffice geïnstalleerd (libreoffice.org) kan het worden gelezen, of sla het op als .docx in een tekstverwerker.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Word 97–2003-documenten</translation>
     </message>
