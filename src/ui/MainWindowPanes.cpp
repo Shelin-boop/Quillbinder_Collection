@@ -250,9 +250,11 @@ void MainWindow::followWindowShape()
     m_upright = up;
     // 0.106.2 (item 268): the toolbar rows as they fit the new width first (a narrower window can need a row more), so that the
     // panes get the sizes they were left with in the room they really have; else the editor gives the new row's height
+    // (only when that changes the rows: Android's v0930d saw the upright sizes 13 px off when the layout was made anew without a change)
     if (m_barDock) {
+        const barplaces::Places before = m_barDock->shownPlaces();
         m_barDock->refit();
-        if (layout())
+        if (m_barDock->shownPlaces() != before && layout())
             layout()->activate();
     }
     arrangePanes();
