@@ -20,6 +20,7 @@
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Frames.h"
 #include "core/collab/net/MemLink.h"
+#include "core/crypto/KeyStore.h"
 #include "tools/QbWan.h"
 #include "ui/AppSettings.h"
 #include "ui/BarDock.h"
@@ -33,6 +34,7 @@
 #include "ui/LiveSyncPage.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/MainWindow.h"
+#include "ui/OptionsDialog.h"
 #include "ui/Profiles.h"
 #include "ui/QuickSearchKeys.h"
 #include "ui/SideBar.h"
@@ -52,6 +54,8 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenuBar>
+#include <QListWidget>
 #include <QMenu>
 #include <QProcess>
 #include <QPushButton>
@@ -772,6 +776,28 @@ static void picturesClean()
     check(n > 500 && bad.isEmpty(), QStringLiteral("rc8: all %1 pictures of the program are drawn without a warning").arg(n), bad.mid(0, 6).join(QLatin1String(", ")));
 }
 
+// the walk of rc8: "Stop waiting" for a key store that never answers left only "you stopped waiting"; now the sentence says where a
+// Quillbinder PIN is chosen, by the names the window really has
+static void keyStoreStopped(MainWindow &w)
+{
+    std::printf("== Stop waiting for the key store: where the Quillbinder PIN is chosen\n");
+    QString file, options;
+    if (!w.menuBar()->actions().isEmpty())
+        file = w.menuBar()->actions().first()->text().remove(QLatin1Char('&')); // (the File menu is the first)
+    if (QAction *o = w.findChild<QAction *>(QStringLiteral("options")))
+        options = o->text().remove(QLatin1Char('&')).remove(QStringLiteral("…")).remove(QStringLiteral("..."));
+    OptionsDialog od(&w, 0);
+    bool encryption = false;
+    if (auto *row = od.findChild<QListWidget *>(QStringLiteral("optionPages")))
+        for (int i = 0; i < row->count(); ++i)
+            encryption = encryption || row->item(i)->text() == QLatin1String("Encryption");
+    const QString where = QStringLiteral("Quillbinder PIN in %1 > %2 > Encryption").arg(file, options);
+    const QString wrote = crypto::KeyStore::stoppedWaitingText(true), read = crypto::KeyStore::stoppedWaitingText(false);
+    check(!file.isEmpty() && !options.isEmpty() && encryption && wrote.contains(where) && read.contains(where),
+          QStringLiteral("after Stop waiting the sentence says where to choose a Quillbinder PIN (\"%1\"), with the window's own names").arg(where),
+          wrote + QStringLiteral(" | ") + read);
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -828,6 +854,7 @@ int main(int argc, char **argv)
         if (p)
             w.adoptProject(std::move(p));
         settle(600);
+        keyStoreStopped(w);
         quickSearchKeys(w);
         placeMenuLine(w);
         binderScrollBar(w);

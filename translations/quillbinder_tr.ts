@@ -24873,12 +24873,12 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>KWallet veya Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız, bu yüzden parola saklanmadı. Depo parolayı yine de alırsa, parola yeniden silinir.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız, bu yüzden parola saklanmadı. Depo parolayı yine de alırsa, parola yeniden silinir. Sistemin anahtar deposunun yanıt vermediği yerlerde, Dosya &gt; Seçenekler &gt; Şifreleme bölümünden bir Quillbinder PIN&apos;i seçin.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız. Depo yanıt vermiyorsa, Dosya &gt; Seçenekler &gt; Şifreleme bölümünden bir Quillbinder PIN&apos;i seçin.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>

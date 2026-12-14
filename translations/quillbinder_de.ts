@@ -24982,6 +24982,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Quillbinder-Wallet</translation>
     </message>
     <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sie haben nicht länger auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt. Wenn der Schlüsselspeicher des Systems nicht antwortet, wählen Sie unter Datei &gt; Einstellungen &gt; Verschlüsselung eine Quillbinder-PIN.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Sie haben nicht länger auf den Schlüsselspeicher des Systems gewartet. Wenn er nicht antwortet, wählen Sie unter Datei &gt; Einstellungen &gt; Verschlüsselung eine Quillbinder-PIN.</translation>
+    </message>
+    <message>
         <source>no key store</source>
         <translation>kein Schlüsselspeicher</translation>
     </message>
@@ -25008,14 +25016,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>KWallet or the Secret Service</source>
         <translation>KWallet oder der Secret Service</translation>
-    </message>
-    <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Sie haben nicht mehr auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
-    </message>
-    <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Sie haben nicht mehr auf den Schlüsselspeicher des Systems gewartet.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>

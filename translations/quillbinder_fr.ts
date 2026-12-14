@@ -25002,12 +25002,12 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
         <translation>KWallet ou le Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Vous avez cessé d&apos;attendre le trousseau de clés du système ; la phrase secrète n&apos;a donc pas été conservée. Si le trousseau l&apos;enregistre malgré tout, elle sera de nouveau supprimée.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Vous avez cessé d&apos;attendre le trousseau de clés du système ; la phrase secrète n&apos;a donc pas été conservée. Si le trousseau l&apos;enregistre malgré tout, elle sera de nouveau supprimée. Si le trousseau de clés du système ne répond pas, choisissez un PIN Quillbinder dans Fichier &gt; Options &gt; Chiffrement.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Vous avez cessé d&apos;attendre le trousseau de clés du système.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Vous avez cessé d&apos;attendre le trousseau de clés du système. S&apos;il ne répond pas, choisissez un PIN Quillbinder dans Fichier &gt; Options &gt; Chiffrement.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>

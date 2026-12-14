@@ -25002,12 +25002,12 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>KWallet of de Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Je bent gestopt met wachten op de sleutelopslag van het systeem, dus de wachtzin is niet bewaard. Als de opslag hem alsnog accepteert, wordt hij weer verwijderd.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Je hebt niet langer gewacht op de sleutelopslag van het systeem, dus de passphrase is niet bewaard. Als de opslag hem alsnog accepteert, wordt hij weer verwijderd. Kies een Quillbinder-PIN in Bestand &gt; Opties &gt; Versleuteling als de sleutelopslag van het systeem niet antwoordt.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Je bent gestopt met wachten op de sleutelopslag van het systeem.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Je hebt niet langer gewacht op de sleutelopslag van het systeem. Kies een Quillbinder-PIN in Bestand &gt; Opties &gt; Versleuteling als die niet antwoordt.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>

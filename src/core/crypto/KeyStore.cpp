@@ -603,9 +603,8 @@ private:
                 return;
             abandoned->store(true);
             done(Status::Failed, QByteArray(),
-                 isWrite ? say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it "
-                               "after all, it is removed again."))
-                         : say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store.")));
+                 isWrite ? KeyStore::stoppedWaitingText(true)
+                         : KeyStore::stoppedWaitingText(false));
         };
         Request req = r;
         QThread *t = QThread::create([req, pending, abandoned, context, done, entry, isWrite]() mutable {
@@ -658,9 +657,8 @@ private:
         if (a.stopped) {
             if (error)
                 *error = r.kind == Request::Write
-                    ? say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it after "
-                          "all, it is removed again."))
-                    : say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store."));
+                    ? KeyStore::stoppedWaitingText(true)
+                    : KeyStore::stoppedWaitingText(false);
             return Status::Failed;
         }
         if (a.timedOut) {
@@ -752,6 +750,17 @@ std::shared_ptr<KeyStore::Pending> KeyStore::removeAsync(const QString &entry, Q
     const Status st = remove(entry, &error);
     postDone(context, pending, std::move(done), st, QByteArray(), error);
     return pending;
+}
+
+// 0.106.2: what "Stop waiting" leaves for the writer: that nothing was kept, and where a device whose key store does not answer keeps
+// its secrets instead (the walk of rc8: a desktop with a key store that never answered left only "you stopped waiting")
+QString KeyStore::stoppedWaitingText(bool write)
+{
+    return write ? say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes "
+                                                       "it after all, it is removed again. Where the system's key store does not answer, choose a "
+                                                       "Quillbinder PIN in File > Options > Encryption."))
+                 : say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store. Where it does not answer, choose a Quillbinder "
+                                                       "PIN in File > Options > Encryption."));
 }
 
 QString KeyStore::service() { return QStringLiteral(QB_APP_NAME); }

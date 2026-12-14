@@ -25002,12 +25002,12 @@ Ou baixar a versão atual na página do projeto.</translation>
         <translation>KWallet ou o Secret Service</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
-        <translation>Você parou de esperar pelo repositório de chaves do sistema, então a frase secreta não foi guardada. Se o repositório a aceitar mesmo assim, ela será removida novamente.</translation>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Você parou de esperar pelo repositório de chaves do sistema, então a frase secreta não foi guardada. Se o repositório a aceitar mesmo assim, ela será removida novamente. Onde o repositório de chaves do sistema não responde, escolha um PIN do Quillbinder em Arquivo &gt; Opções &gt; Criptografia.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store.</source>
-        <translation>Você parou de esperar pelo repositório de chaves do sistema.</translation>
+        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <translation>Você parou de esperar pelo repositório de chaves do sistema. Onde ele não responde, escolha um PIN do Quillbinder em Arquivo &gt; Opções &gt; Criptografia.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>

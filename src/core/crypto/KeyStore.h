@@ -87,6 +87,8 @@ public:
     // before a failure is taken out again) and false with *error. Nothing is removed from `from`; *moved gets the names that were copied.
     static bool moveSecrets(KeyStore &from, KeyStore &to, const QStringList &entries, QStringList *moved, QString *error = nullptr);
 
+    // 0.106.2: the sentence after "Stop waiting" (a write: the passphrase was not kept), with where to choose the Quillbinder PIN
+    static QString stoppedWaitingText(bool write);
     // the service name entries are kept under ("Quillbinder")
     static QString service();
     // the entry of a key's passphrase: "OpenPGP passphrase <fingerprint>"
