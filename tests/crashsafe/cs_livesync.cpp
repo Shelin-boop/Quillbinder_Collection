@@ -3280,8 +3280,18 @@ bool internetOn(Dev &d, QString *state)
     if (!op(d, "find", {{"name", "liveSyncWanOfficial"}}).value(QStringLiteral("checked")).toBool())
         click(d, QStringLiteral("liveSyncWanOfficial"));
     settle(400);
-    if (!op(d, "find", {{"name", "liveSyncWanOn"}}).value(QStringLiteral("checked")).toBool())
+    if (!op(d, "find", {{"name", "liveSyncWanOn"}}).value(QStringLiteral("checked")).toBool()) {
         click(d, QStringLiteral("liveSyncWanOn"));
+        // (rc8, S-F15) the first time, a program without the test switches asks whether invitation links open its Join window:
+        // as a writer answers it
+        if (waitFor([&] { return ok(op(d, "msgbox")); }, 5000)) {
+            const QJsonObject b = op(d, "msgbox");
+            note(QStringLiteral("(sync over the internet asked: %1)").arg(b.value(QStringLiteral("title")).toString()));
+            grabOn(d, QStringLiteral("internet-asked"));
+            op(d, "msgbox", {{"button", b.value(QStringLiteral("buttons")).toArray().contains(QStringLiteral("Open Them Here")) ? QStringLiteral("Open Them Here")
+                                                                                                                              : QStringLiteral("OK")}});
+        }
+    }
     const bool up = waitFor([&] { return propOf(d, QStringLiteral("liveSyncWanState"), "qbServerCheck") == QLatin1String("ok"); }, 120000);
     *state = op(d, "find", {{"name", "liveSyncWanState"}}).value(QStringLiteral("text")).toString();
     grabOn(d, QStringLiteral("internet-on"), QStringLiteral("qb::OptionsDialog"));
