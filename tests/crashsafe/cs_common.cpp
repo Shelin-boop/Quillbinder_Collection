@@ -302,13 +302,31 @@ QString firstDifference(const QString &a, const QString &b, int context)
         .arg(a.mid(from, 2 * context), b.mid(from, 2 * context));
 }
 
+// (rc8) a copy without waiting for the disk: Qt's QFile::copy writes through QSaveFile, whose commit waits for the disk (fdatasync).
+// On a VM whose host disk was busy with five other VMs that took longer than the watchdog's 10 s, and the harness's own copy of a
+// fixture became a freeze report of the case (S-Z05). A fixture needs no durability; the program's own saves are not touched.
+static bool plainCopy(const QString &from, const QString &to)
+{
+    QFile in(from), out(to);
+    if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return false;
+    while (!in.atEnd()) {
+        const QByteArray b = in.read(1 << 20);
+        if (b.isEmpty() || out.write(b) != b.size())
+            return false;
+    }
+    out.close();
+    out.setPermissions(in.permissions());
+    return out.error() == QFileDevice::NoError;
+}
+
 bool copyTree(const QString &from, const QString &to)
 {
     QFileInfo fi(from);
     if (fi.isFile()) {
         QDir().mkpath(QFileInfo(to).absolutePath());
         QFile::remove(to);
-        return QFile::copy(from, to);
+        return plainCopy(from, to);
     }
     if (!fi.isDir())
         return false;
@@ -322,7 +340,8 @@ bool copyTree(const QString &from, const QString &to)
             QDir().mkpath(dst);
         else {
             QDir().mkpath(QFileInfo(dst).absolutePath());
-            ok = QFile::copy(src, dst) && ok;
+            QFile::remove(dst);
+            ok = plainCopy(src, dst) && ok;
         }
     }
     return ok;
