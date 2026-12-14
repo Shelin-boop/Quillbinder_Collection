@@ -334,6 +334,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("X-14"), QStringLiteral("Killed during a model load"), 60, 60, QString(), caseX14, false},
         {QStringLiteral("X-15"), QStringLiteral("Killed while a handwriting insert is saved"), 120, 120, QString(), caseX15, false},
         {QStringLiteral("X-16"), QStringLiteral("Killed during a cancelled compile"), 90, 90, QString(), caseX16, false},
+        {QStringLiteral("X-17"), QStringLiteral("Wayland and KDE: the toolbars and full screen, pointer and keys through KWin"), 120, 120, QString(), caseX17, false},
         // ---- read the results of the other cases of the run: last
         {QStringLiteral("U-06"), QStringLiteral("Messages"), 60, 60, QString(), caseU06, false},
         {QStringLiteral("U-17"), QStringLiteral("Undo and Redo follow the writer"), 90, 90, QString(), caseU17, false},

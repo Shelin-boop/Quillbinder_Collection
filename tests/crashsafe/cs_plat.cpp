@@ -495,7 +495,7 @@ QString notOnThisPlatform(const QString &caseId)
         {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
     };
     // 0.99.0: Live Sync between real programs clicks in them through the driver, a library loaded by LD_PRELOAD
-    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01"))   // (rc8: the PIN's case, S-Q01, too)
+    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01") || caseId == QLatin1String("X-17"))   // (rc8: S-Q01 and X-17 too)
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     if (caseId.startsWith(QLatin1String("A-")))
         return QStringLiteral("a case of Android's own");
@@ -552,7 +552,7 @@ QString notOnThisPlatform(const QString &caseId)
         return list.value(caseId.chopped(1));
     if (caseId.startsWith(QLatin1String("X-")))
         return QStringLiteral("the real program as a second process (a tablet app cannot start one)");
-    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01"))   // (rc8: the PIN's case, S-Q01, too)
+    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01") || caseId == QLatin1String("X-17"))   // (rc8: S-Q01 and X-17 too)
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     if (caseId.startsWith(QLatin1String("W-")))
         return QStringLiteral("a case of Windows' own");

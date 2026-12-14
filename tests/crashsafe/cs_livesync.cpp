@@ -20,6 +20,7 @@
 //   S-F08  a recovery draft compared, kept as a copy and taken over through the window
 // Linux only (the driver needs LD_PRELOAD; plat::notOnThisPlatform names the family on Windows).
 #include "cs.h"
+#include "wl_fake_input.h"
 
 #include "core/Snapshots.h"
 #include "core/collab/LocalLink.h"
@@ -2454,6 +2455,288 @@ void caseSQ01()
     const QStringList plain = plainSecretsIn(a, {kPinOne.toUtf8(), kPinTwo.toUtf8(), kRunPass});
     check(plain.isEmpty(), QStringLiteral("item 278: no PIN and no passphrase stands in plain in any file of the device"), plain.join(QLatin1Char(',')));
     grabOn(a, QStringLiteral("end"));
+    check(quit(a), QStringLiteral("the program closes"));
+}
+
+// ================================================================ X-17 Wayland and KDE: the toolbars and full screen (rc8, item 277)
+// The real program as a Wayland client of KWin (its virtual session, tools/run-kwin-case.sh), the pointer and the keys from outside
+// through KWin's fake input, as a writer's mouse and keyboard reach it: Status dragged by its grip to the editor's right side and
+// Labels into the binder's strip (the line around the pane while they are dragged), Reset Toolbar Places, Ctrl+Shift+F11 to full
+// screen, the Menus button clicked, Escape back.
+namespace {
+
+struct Geo {
+    QRect r;
+    bool visible = false;
+};
+
+Geo geoOf(Dev &d, const QString &name)
+{
+    const QJsonObject o = op(d, "find", {{"name", name}});
+    Geo g;
+    if (ok(o)) {
+        g.r = QRect(o.value(QStringLiteral("x")).toInt(), o.value(QStringLiteral("y")).toInt(), o.value(QStringLiteral("w")).toInt(), o.value(QStringLiteral("h")).toInt());
+        g.visible = o.value(QStringLiteral("visible")).toBool();
+    }
+    return g;
+}
+
+QString rectText(const QRect &r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); }
+
+// where a point of the program's main window is in KWin's space: the pointer is put somewhere and the program says where it arrived
+bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
+{
+    const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
+    in.moveTo(640, 420);
+    settle(200);
+    in.moveTo(641, 421);
+    QJsonObject lm;
+    const bool arrived = waitFor([&] {
+        lm = op(d, "lastMouse");
+        return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
+    }, 3000);
+    if (arrived)
+        *offset = QPointF(641, 421) - QPointF(lm.value(QStringLiteral("x")).toDouble(), lm.value(QStringLiteral("y")).toDouble());
+    return arrived;
+}
+
+} // namespace
+
+void caseX17()
+{
+    if (qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
+        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
+        return;
+    }
+    FakeInput in;
+    QString why;
+    if (!in.open(&why)) {
+        check(false, QStringLiteral("KWin's fake input can be used"), why);
+        return;
+    }
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Fleet::setLiveSync(a, false);
+    // the program as a Wayland client of KWin (this harness itself draws nothing)
+    qputenv("QT_QPA_PLATFORM", "wayland");
+    const bool up = start(f, a, QString());
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    if (!up)
+        return;
+    const QString platform = op(a, "ping").value(QStringLiteral("platform")).toString();
+    fact(QStringLiteral("X-17 platform"), platform);
+    check(platform == QLatin1String("wayland"), QStringLiteral("the program runs as a Wayland client of KWin"), platform);
+
+    step(QStringLiteral("the window maximized; where the pointer arrives"));
+    op(a, "window", {{"state", "maximized"}});
+    waitFor([&] { return op(a, "window").value(QStringLiteral("max")).toBool(); }, 8000);
+    settle(1000);
+    QPointF offset;
+    check(calibrate(in, a, &offset), QStringLiteral("the pointer moved through KWin reaches the program's window"));
+    auto screen = [&](const QPoint &p) { return QPointF(p) + offset; };
+    in.moveTo(screen(QPoint(400, 300)).x(), screen(QPoint(400, 300)).y());
+    settle(300);
+    const QJsonObject lm = op(a, "lastMouse");
+    const QPointF got(lm.value(QStringLiteral("x")).toDouble(), lm.value(QStringLiteral("y")).toDouble());
+    check(qAbs(got.x() - 400) <= 1.5 && qAbs(got.y() - 300) <= 1.5, QStringLiteral("... at the point aimed at"), QStringLiteral("%1,%2").arg(got.x()).arg(got.y()));
+
+    step(QStringLiteral("Status and Labels shown, their places as at first"));
+    trigger(a, QStringLiteral("resetToolbarPlaces"));
+    for (const char *k : {"showBarStatus", "showBarLabels"})
+        if (!op(a, "action", {{"name", QLatin1String(k)}}).value(QStringLiteral("checked")).toBool())
+            trigger(a, QLatin1String(k));
+    settle(800);
+    Geo status = geoOf(a, QStringLiteral("statusesBar")), labels = geoOf(a, QStringLiteral("labelsBar"));
+    const Geo ef = geoOf(a, QStringLiteral("editorFrame")), bf = geoOf(a, QStringLiteral("binderFrame"));
+    check(status.visible && labels.visible && ef.visible && bf.visible, QStringLiteral("the Status and Labels toolbars, the editor and the binder are shown"));
+    if (!status.visible || !labels.visible)
+        return;
+
+    // a toolbar by its grip with the pointer through KWin: the button down, small steps, the line looked at before the button goes up
+    auto drag = [&](const Geo &bar, const QPoint &to, const QString &label) {
+        const QPoint grip = bar.r.width() >= bar.r.height() ? QPoint(bar.r.x() + 5, bar.r.center().y()) : QPoint(bar.r.center().x(), bar.r.y() + 5);
+        in.moveTo(screen(grip).x(), screen(grip).y());
+        settle(200);
+        in.button(0x110, true);
+        settle(200);
+        for (int i = 1; i <= 16; ++i) {
+            const QPointF p = screen(grip + (to - grip) * i / 16);
+            in.moveTo(p.x(), p.y());
+            settle(50);
+        }
+        settle(400);
+        // (the line's layer covers the window; the frame it draws is its lineRect)
+        Geo line;
+        const QStringList r = propOf(a, QStringLiteral("focusLine"), "lineRect").split(QLatin1Char(','));
+        if (r.size() == 4) {
+            line.r = QRect(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt());
+            line.visible = !line.r.isEmpty();
+        }
+        grabOn(a, label);
+        in.button(0x110, false);
+        settle(900);
+        return line;
+    };
+    auto around = [](const Geo &line, const Geo &pane) {
+        return line.visible && qAbs(line.r.left() - pane.r.left()) <= 10 && qAbs(line.r.right() - pane.r.right()) <= 10 && qAbs(line.r.top() - pane.r.top()) <= 10
+               && qAbs(line.r.bottom() - pane.r.bottom()) <= 10;
+    };
+
+    step(QStringLiteral("Status by its grip to the editor's right side"));
+    Geo line = drag(status, QPoint(ef.r.right() - 14, ef.r.top() + 160), QStringLiteral("drag-status"));
+    check(around(line, ef), QStringLiteral("item 277: while it is dragged the line runs around the editor"), rectText(line.r) + QStringLiteral(" / editor ") + rectText(ef.r));
+    status = geoOf(a, QStringLiteral("statusesBar"));
+    check(status.visible && status.r.height() > status.r.width() && status.r.left() >= ef.r.right() - 90 && status.r.right() <= ef.r.right() + 6,
+          QStringLiteral("item 277: Status stands upright at the editor's right side"), rectText(status.r));
+    check(propOf(a, QStringLiteral("focusLine"), "lineRect") == QLatin1String("0,0,0,0"), QStringLiteral("after the drop the line is gone"),
+          propOf(a, QStringLiteral("focusLine"), "lineRect"));
+
+    step(QStringLiteral("Labels by its grip into the strip inside the binder's left edge"));
+    const Geo bfNow = geoOf(a, QStringLiteral("binderFrame"));
+    line = drag(labels, QPoint(bfNow.r.left() + 18, bfNow.r.top() + 300), QStringLiteral("drag-labels"));
+    check(around(line, bfNow), QStringLiteral("item 277: while it is dragged the line runs around the binder"), rectText(line.r) + QStringLiteral(" / binder ") + rectText(bfNow.r));
+    labels = geoOf(a, QStringLiteral("labelsBar"));
+    check(labels.visible && labels.r.height() > labels.r.width() && labels.r.left() <= bfNow.r.left() + 40,
+          QStringLiteral("item 277: Labels stands upright at the binder's left side"), rectText(labels.r));
+    grabOn(a, QStringLiteral("dropped"));
+
+    step(QStringLiteral("View > Toolbars > Reset Toolbar Places"));
+    trigger(a, QStringLiteral("resetToolbarPlaces"));
+    settle(800);
+    status = geoOf(a, QStringLiteral("statusesBar"));
+    const Geo statusAtTop = status;
+    check(status.visible && status.r.width() > status.r.height() && status.r.bottom() <= geoOf(a, QStringLiteral("editorFrame")).r.top() + 2,
+          QStringLiteral("Status is back at the top, lying"), rectText(status.r));
+
+    step(QStringLiteral("Status's right-click menu > Place This Toolbar: the line while a pane's side is pointed at (261)"));
+    {
+        const QPoint grip(statusAtTop.r.x() + 5, statusAtTop.r.center().y());
+        const QPointF g = screen(grip);
+        in.moveTo(g.x(), g.y());
+        settle(200);
+        in.button(0x111, true);
+        settle(60);
+        in.button(0x111, false);
+        QJsonArray menus;
+        waitFor([&] { return !(menus = op(a, "popups").value(QStringLiteral("popups")).toArray()).isEmpty(); }, 4000);
+        check(!menus.isEmpty(), QStringLiteral("a right-click on the grip through KWin opens the toolbar's menu"));
+        // where the menu stands in KWin's space: the pointer moved a little inside it says so
+        QPointF menuAt;
+        bool placed = false;
+        if (!menus.isEmpty()) {
+            const int before = op(a, "lastMouse").value(QStringLiteral("count")).toInt();
+            in.moveTo(g.x() + 12, g.y() + 8);
+            QJsonObject lm2;
+            placed = waitFor([&] {
+                lm2 = op(a, "lastMouse");
+                const QString win = lm2.value(QStringLiteral("win")).toString(), menuName = menus.first().toObject().value(QStringLiteral("name")).toString();
+                return lm2.value(QStringLiteral("count")).toInt() > before && (menuName.isEmpty() ? win.contains(QLatin1String("QMenu")) : win == menuName);
+            }, 3000);
+            if (placed)
+                menuAt = QPointF(g.x() + 12, g.y() + 8) - QPointF(lm2.value(QStringLiteral("x")).toDouble(), lm2.value(QStringLiteral("y")).toDouble());
+        }
+        // the entry Place This Toolbar, pointed at: its submenu opens beside it
+        auto entryOf = [](const QJsonObject &menu, const QString &start) {
+            for (const QJsonValue &v : menu.value(QStringLiteral("entries")).toArray())
+                if (v.toObject().value(QStringLiteral("text")).toString().startsWith(start))
+                    return v.toObject();
+            return QJsonObject();
+        };
+        QJsonObject first = menus.isEmpty() ? QJsonObject() : menus.first().toObject();
+        const QJsonObject place = entryOf(first, QStringLiteral("Place This Toolbar"));
+        if (!placed || place.isEmpty())
+            note(QStringLiteral("(the menu: placed %1, its entries %2; the last mouse event %3)")
+                     .arg(placed)
+                     .arg(QString::fromUtf8(QJsonDocument(first.value(QStringLiteral("entries")).toArray()).toJson(QJsonDocument::Compact)).left(400),
+                          QString::fromUtf8(QJsonDocument(op(a, "lastMouse")).toJson(QJsonDocument::Compact))));
+        bool lineShown = false;
+        QString lineAt, target;
+        if (placed && !place.isEmpty()) {
+            in.moveTo(menuAt.x() + place.value(QStringLiteral("x")).toInt() + 30, menuAt.y() + place.value(QStringLiteral("y")).toInt() + place.value(QStringLiteral("h")).toInt() / 2);
+            QJsonObject sub;
+            waitFor([&] {
+                for (const QJsonValue &v : op(a, "popups").value(QStringLiteral("popups")).toArray())
+                    if (!entryOf(v.toObject(), QStringLiteral("At the Binder")).isEmpty())
+                        sub = v.toObject();
+                return !sub.isEmpty();
+            }, 4000);
+            check(!sub.isEmpty(), QStringLiteral("... Place This Toolbar opens its list of places"));
+            const QJsonObject binderEntry = entryOf(sub, QStringLiteral("At the Binder's Right Side"));
+            if (!sub.isEmpty() && !binderEntry.isEmpty()) {
+                // the submenu by Qt's count beside the first menu; in KWin's space from where the first menu is
+                const QPointF subAt = menuAt + QPointF(sub.value(QStringLiteral("x")).toInt() - first.value(QStringLiteral("x")).toInt(),
+                                                       sub.value(QStringLiteral("y")).toInt() - first.value(QStringLiteral("y")).toInt());
+                const QPointF from(subAt.x() + 10, menuAt.y() + place.value(QStringLiteral("y")).toInt() + place.value(QStringLiteral("h")).toInt() / 2);
+                in.moveTo(from.x(), from.y()); // (straight across into the submenu first, so that it stays open)
+                settle(250);
+                const QPointF to(subAt.x() + binderEntry.value(QStringLiteral("x")).toInt() + 30, subAt.y() + binderEntry.value(QStringLiteral("y")).toInt() + binderEntry.value(QStringLiteral("h")).toInt() / 2);
+                for (int i = 1; i <= 6; ++i) {
+                    in.moveTo(from.x() + (to.x() - from.x()) * i / 6, from.y() + (to.y() - from.y()) * i / 6);
+                    settle(60);
+                }
+                lineShown = waitFor([&] {
+                    lineAt = propOf(a, QStringLiteral("focusLine"), "lineRect");
+                    return lineAt != QLatin1String("0,0,0,0") && !lineAt.isEmpty();
+                }, 3000);
+                grabOn(a, QStringLiteral("place-menu"));
+            }
+        }
+        const Geo binderNow = geoOf(a, QStringLiteral("binderFrame"));
+        Geo line;
+        const QStringList r = lineAt.split(QLatin1Char(','));
+        if (r.size() == 4) {
+            line.r = QRect(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt());
+            line.visible = !line.r.isEmpty();
+        }
+        check(lineShown && around(line, binderNow), QStringLiteral("item 277 (261): pointing at \"At the Binder's Right Side\" through KWin shows the line around the binder"),
+              lineAt + QStringLiteral(" / binder ") + rectText(binderNow.r));
+        in.tap(1);
+        settle(200);
+        in.tap(1);
+        check(waitFor([&] { return op(a, "popups").value(QStringLiteral("popups")).toArray().isEmpty() && propOf(a, QStringLiteral("focusLine"), "lineRect") == QLatin1String("0,0,0,0"); }, 3000),
+              QStringLiteral("... the menu closed with Escape: the line is gone"), propOf(a, QStringLiteral("focusLine"), "lineRect"));
+    }
+
+    step(QStringLiteral("Ctrl+Shift+F11 from the keyboard: full screen"));
+    op(a, "focusEditor");
+    settle(300);
+    in.tap(87, {29, 42});
+    const bool full = waitFor([&] { return op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000);
+    check(full, QStringLiteral("item 277: Ctrl+Shift+F11 through KWin: full screen"));
+    settle(1000);
+    const QJsonObject mi = op(a, "window");
+    const Geo menus = geoOf(a, QStringLiteral("fullScreenMenuButton"));
+    check(mi.value(QStringLiteral("h")).toInt() >= 1070 && mi.value(QStringLiteral("w")).toInt() >= 1910, QStringLiteral("... the window covers the whole screen"),
+          QStringLiteral("%1x%2").arg(mi.value(QStringLiteral("w")).toInt()).arg(mi.value(QStringLiteral("h")).toInt()));
+    check(menus.visible && menus.r.left() < 10 && menus.r.bottom() > mi.value(QStringLiteral("h")).toInt() - 80, QStringLiteral("... no menu bar; the Menus button at the bottom left"),
+          rectText(menus.r));
+    grabOn(a, QStringLiteral("full-screen"));
+
+    step(QStringLiteral("the Menus button clicked with the pointer"));
+    if (full && calibrate(in, a, &offset)) {
+        const QPointF m = screen(menus.r.center());
+        in.moveTo(m.x(), m.y());
+        settle(200);
+        in.button(0x110, true);
+        settle(80);
+        in.button(0x110, false);
+        QString popup;
+        waitFor([&] { return (popup = op(a, "windows").value(QStringLiteral("popup")).toString()).contains(QLatin1String("QMenu")); }, 4000);
+        check(popup.contains(QLatin1String("QMenu")), QStringLiteral("item 277: a click on Menus opens the list of menus"), popup);
+        grabOn(a, QStringLiteral("menus"), QStringLiteral("QMenu"));
+        in.tap(1);
+        check(waitFor([&] { return op(a, "windows").value(QStringLiteral("popup")).toString().isEmpty(); }, 3000), QStringLiteral("... Escape closes it"));
+    } else
+        check(false, QStringLiteral("the pointer reaches the window in full screen"));
+
+    step(QStringLiteral("Escape in the text leaves full screen"));
+    op(a, "focusEditor");
+    settle(300);
+    in.tap(1);
+    check(waitFor([&] { return !op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000), QStringLiteral("item 277: Escape through KWin leaves full screen"));
+    settle(800);
+    grabOn(a, QStringLiteral("after"));
+    in.close();
     check(quit(a), QStringLiteral("the program closes"));
 }
 

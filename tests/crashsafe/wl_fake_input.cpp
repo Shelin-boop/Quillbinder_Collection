@@ -1,0 +1,231 @@
+// rc8 (item 277): see wl_fake_input.h. The protocol's requests are written here by hand (their order and argument types as KDE's
+// fake-input protocol defines them, versions 1 to 4); no generated code, no headers of libwayland.
+#include "wl_fake_input.h"
+
+#include <QThread>
+
+#include <cstdint>
+#include <cstring>
+#include <initializer_list>
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#include <dlfcn.h>
+#define QB_WL_FAKE_INPUT 1
+#endif
+
+namespace cs {
+
+#ifdef QB_WL_FAKE_INPUT
+namespace {
+
+// the ABI of libwayland-client (stable since 1.0): an interface and its messages
+struct WlMessage {
+    const char *name;
+    const char *signature;
+    const void **types;
+};
+struct WlInterface {
+    const char *name;
+    int version;
+    int methodCount;
+    const WlMessage *methods;
+    int eventCount;
+    const WlMessage *events;
+};
+
+const void *g_noTypes[4] = {nullptr, nullptr, nullptr, nullptr};
+// org_kde_kwin_fake_input's requests, in their protocol order (opcode = index)
+const WlMessage kFakeInputRequests[] = {
+    {"authenticate", "ss", g_noTypes},
+    {"pointer_motion", "ff", g_noTypes},
+    {"button", "uu", g_noTypes},
+    {"axis", "uf", g_noTypes},
+    {"touch_down", "2uff", g_noTypes},
+    {"touch_motion", "2uff", g_noTypes},
+    {"touch_up", "2u", g_noTypes},
+    {"touch_cancel", "2", g_noTypes},
+    {"touch_frame", "2", g_noTypes},
+    {"pointer_motion_absolute", "3ff", g_noTypes},
+    {"keyboard_key", "4uu", g_noTypes},
+};
+const WlInterface kFakeInput = {"org_kde_kwin_fake_input", 4, int(sizeof kFakeInputRequests / sizeof kFakeInputRequests[0]), kFakeInputRequests, 0, nullptr};
+enum : uint32_t { Authenticate = 0, Button = 2, MotionAbsolute = 9, KeyboardKey = 10 };
+
+using Connect = void *(*)(const char *);
+using Disconnect = void (*)(void *);
+using Roundtrip = int (*)(void *);
+using Flush = int (*)(void *);
+using MarshalFlags = void *(*)(void *, uint32_t, const WlInterface *, uint32_t, uint32_t, ...);
+using AddListener = int (*)(void *, void (**)(void), void *);
+using GetVersion = uint32_t (*)(void *);
+using Destroy = void (*)(void *);
+
+struct Fns {
+    Connect connect = nullptr;
+    Disconnect disconnect = nullptr;
+    Roundtrip roundtrip = nullptr;
+    Flush flush = nullptr;
+    MarshalFlags marshal = nullptr;
+    AddListener addListener = nullptr;
+    GetVersion version = nullptr;
+    Destroy destroy = nullptr;
+    const WlInterface *registryInterface = nullptr;
+};
+Fns g_fn;
+
+struct Found {
+    uint32_t name = 0, version = 0;
+};
+
+void onGlobal(void *data, void *, uint32_t name, const char *interface, uint32_t version)
+{
+    if (std::strcmp(interface, kFakeInput.name) == 0) {
+        auto *f = static_cast<Found *>(data);
+        f->name = name;
+        f->version = version;
+    }
+}
+void onGlobalRemove(void *, void *, uint32_t) {}
+struct RegistryListener {
+    void (*global)(void *, void *, uint32_t, const char *, uint32_t);
+    void (*globalRemove)(void *, void *, uint32_t);
+};
+const RegistryListener kRegistryListener = {onGlobal, onGlobalRemove};
+Found g_found;
+
+int32_t fixed(double v) { return int32_t(v * 256.0); }
+
+} // namespace
+
+bool FakeInput::open(QString *why)
+{
+    if (m_input)
+        return true;
+    if (qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")) {
+        *why = QStringLiteral("no Wayland session (WAYLAND_DISPLAY is not set)");
+        return false;
+    }
+    m_lib = dlopen("libwayland-client.so.0", RTLD_NOW | RTLD_LOCAL);
+    if (!m_lib) {
+        *why = QStringLiteral("libwayland-client.so.0 cannot be opened");
+        return false;
+    }
+    g_fn.connect = reinterpret_cast<Connect>(dlsym(m_lib, "wl_display_connect"));
+    g_fn.disconnect = reinterpret_cast<Disconnect>(dlsym(m_lib, "wl_display_disconnect"));
+    g_fn.roundtrip = reinterpret_cast<Roundtrip>(dlsym(m_lib, "wl_display_roundtrip"));
+    g_fn.flush = reinterpret_cast<Flush>(dlsym(m_lib, "wl_display_flush"));
+    g_fn.marshal = reinterpret_cast<MarshalFlags>(dlsym(m_lib, "wl_proxy_marshal_flags"));
+    g_fn.addListener = reinterpret_cast<AddListener>(dlsym(m_lib, "wl_proxy_add_listener"));
+    g_fn.version = reinterpret_cast<GetVersion>(dlsym(m_lib, "wl_proxy_get_version"));
+    g_fn.destroy = reinterpret_cast<Destroy>(dlsym(m_lib, "wl_proxy_destroy"));
+    g_fn.registryInterface = static_cast<const WlInterface *>(dlsym(m_lib, "wl_registry_interface"));
+    if (!g_fn.connect || !g_fn.roundtrip || !g_fn.marshal || !g_fn.addListener || !g_fn.version || !g_fn.registryInterface) {
+        *why = QStringLiteral("libwayland-client lacks wl_proxy_marshal_flags (older than 1.20)");
+        return false;
+    }
+    m_display = g_fn.connect(nullptr);
+    if (!m_display) {
+        *why = QStringLiteral("the Wayland display %1 does not answer").arg(qEnvironmentVariable("WAYLAND_DISPLAY"));
+        return false;
+    }
+    // wl_display.get_registry (opcode 1)
+    m_registry = g_fn.marshal(m_display, 1, g_fn.registryInterface, g_fn.version(m_display), 0, nullptr);
+    g_found = Found();
+    g_fn.addListener(m_registry, reinterpret_cast<void (**)(void)>(const_cast<RegistryListener *>(&kRegistryListener)), &g_found);
+    g_fn.roundtrip(m_display);
+    if (!g_found.name) {
+        *why = QStringLiteral("the compositor offers no fake input (KWin without KWIN_WAYLAND_NO_PERMISSION_CHECKS=1?)");
+        return false;
+    }
+    m_version = qMin<uint32_t>(g_found.version, 4);
+    if (m_version < 4) {
+        *why = QStringLiteral("the compositor's fake input is version %1 (4 is needed for keys)").arg(m_version);
+        return false;
+    }
+    // wl_registry.bind (opcode 0): name, interface name, version, new id
+    m_input = g_fn.marshal(m_registry, 0, &kFakeInput, m_version, 0, g_found.name, kFakeInput.name, m_version, nullptr);
+    g_fn.marshal(m_input, Authenticate, nullptr, m_version, 0, "Quillbinder system test", "the toolbar and full screen test (item 277)");
+    g_fn.roundtrip(m_display);
+    return true;
+}
+
+void FakeInput::flush()
+{
+    if (m_display)
+        g_fn.roundtrip(m_display);
+}
+
+void FakeInput::moveTo(double x, double y)
+{
+    if (!m_input)
+        return;
+    g_fn.marshal(m_input, MotionAbsolute, nullptr, m_version, 0, fixed(x), fixed(y));
+    flush();
+}
+
+void FakeInput::button(unsigned code, bool down)
+{
+    if (!m_input)
+        return;
+    g_fn.marshal(m_input, Button, nullptr, m_version, 0, uint32_t(code), uint32_t(down ? 1 : 0));
+    flush();
+}
+
+void FakeInput::key(unsigned code, bool down)
+{
+    if (!m_input)
+        return;
+    g_fn.marshal(m_input, KeyboardKey, nullptr, m_version, 0, uint32_t(code), uint32_t(down ? 1 : 0));
+    flush();
+}
+
+void FakeInput::tap(unsigned code, std::initializer_list<unsigned> held)
+{
+    for (unsigned h : held) {
+        key(h, true);
+        QThread::msleep(30);
+    }
+    key(code, true);
+    QThread::msleep(40);
+    key(code, false);
+    for (auto it = held.end(); it != held.begin();) {
+        --it;
+        QThread::msleep(30);
+        key(*it, false);
+    }
+}
+
+void FakeInput::close()
+{
+    if (m_display) {
+        if (m_input && g_fn.destroy)
+            g_fn.destroy(m_input);
+        if (m_registry && g_fn.destroy)
+            g_fn.destroy(m_registry);
+        g_fn.disconnect(m_display);
+    }
+    m_input = m_registry = m_display = nullptr;
+    if (m_lib)
+        dlclose(m_lib);
+    m_lib = nullptr;
+}
+
+#else
+
+bool FakeInput::open(QString *why)
+{
+    *why = QStringLiteral("fake input exists only on Linux");
+    return false;
+}
+void FakeInput::flush() {}
+void FakeInput::moveTo(double, double) {}
+void FakeInput::button(unsigned, bool) {}
+void FakeInput::key(unsigned, bool) {}
+void FakeInput::tap(unsigned, std::initializer_list<unsigned>) {}
+void FakeInput::close() {}
+
+#endif
+
+FakeInput::~FakeInput() { close(); }
+
+} // namespace cs

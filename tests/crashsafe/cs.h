@@ -339,6 +339,8 @@ void caseSF09(); // 0.105.0 (item 250, Co-Op)
 void caseSF10();
 // rc8 (cs_livesync.cpp, item 278): the Quillbinder PIN, the whole way, in the real program
 void caseSQ01();
+// rc8 (cs_livesync.cpp, item 277): the toolbars and full screen in KWin's Wayland session, pointer and keys through KWin
+void caseX17();
 void caseU27();
 void caseU28();
 void caseU29();

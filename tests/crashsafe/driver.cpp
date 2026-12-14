@@ -32,6 +32,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPointer>
 #include <QTest>
 #include <QTextEdit>
@@ -211,8 +212,48 @@ QJsonObject widgetInfo(QWidget *w)
         o["text"] = c->currentText();
     if (!w->toolTip().isEmpty())
         o["tip"] = w->toolTip();
+    // rc8 (item 277): where it stands in its window, and the window, for a pointer from outside (KWin's virtual session)
+    const QPoint at = w->mapTo(w->window(), QPoint());
+    o["x"] = at.x();
+    o["y"] = at.y();
+    o["w"] = w->width();
+    o["h"] = w->height();
+    o["visible"] = w->isVisible();
+    o["win"] = w->window()->objectName().isEmpty() ? cls(w->window()) : w->window()->objectName();
     return o;
 }
+
+// rc8 (item 277): the last mouse event a window of the program had, in that window's coordinates (a pointer moved from outside
+// through the compositor: where it arrived)
+struct LastMouse {
+    QPointF at;
+    QString win, type;
+    int count = 0;
+};
+LastMouse &lastMouse()
+{
+    static LastMouse m;
+    return m;
+}
+class MouseWatch : public QObject
+{
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        const QEvent::Type t = e->type();
+        if ((t == QEvent::MouseMove || t == QEvent::MouseButtonPress || t == QEvent::MouseButtonRelease) && o->isWidgetType()) {
+            auto *w = static_cast<QWidget *>(o);
+            auto *me = static_cast<QMouseEvent *>(e);
+            LastMouse &m = lastMouse();
+            m.at = me->scenePosition();
+            m.win = w->window()->objectName().isEmpty() ? cls(w->window()) : w->window()->objectName();
+            m.type = t == QEvent::MouseMove ? QStringLiteral("move") : t == QEvent::MouseButtonPress ? QStringLiteral("press") : QStringLiteral("release");
+            ++m.count;
+        }
+        return false;
+    }
+};
 
 class Driver : public QObject
 {
@@ -242,6 +283,7 @@ public:
         });
         m_typer.setInterval(100);
         connect(&m_typer, &QTimer::timeout, this, [this] { typeOne(); });
+        qApp->installEventFilter(new MouseWatch(this));
     }
 
 private:
@@ -253,15 +295,59 @@ private:
         if (op == QLatin1String("ping")) {
             QMainWindow *mw = mainWindow();
             QWidget *modal = QApplication::activeModalWidget();
-            return {{"ok", true}, {"main", mw != nullptr}, {"title", mw ? mw->windowTitle() : QString()},
+            return {{"ok", true}, {"main", mw != nullptr}, {"title", mw ? mw->windowTitle() : QString()}, {"platform", QGuiApplication::platformName()},
                     {"modal", modal ? modal->objectName() + QLatin1Char('|') + modal->windowTitle() : QString()}};
         }
         if (op == QLatin1String("windows")) {
             QJsonArray l;
             for (QWidget *t : tops())
                 l << QJsonObject{{"name", t->objectName()}, {"class", cls(t)}, {"title", t->windowTitle()}, {"modal", t->isModal()},
-                                 {"active", t->isActiveWindow()}};
-            return {{"ok", true}, {"windows", l}};
+                                 {"active", t->isActiveWindow()}, {"full", t->isFullScreen()}, {"max", t->isMaximized()}, {"w", t->width()},
+                                 {"h", t->height()}};
+            QWidget *popup = QApplication::activePopupWidget();
+            return {{"ok", true}, {"windows", l}, {"popup", popup ? cls(popup) + QLatin1Char('|') + popup->objectName() : QString()}};
+        }
+        if (op == QLatin1String("popups")) {
+            // rc8 (item 277): the open menus (the newest last): where each stands by Qt's count, and its entries
+            QJsonArray l;
+            for (QWidget *t : tops())
+                if (auto *m = qobject_cast<QMenu *>(t)) {
+                    QJsonArray entries;
+                    for (QAction *a : m->actions()) {
+                        if (a->isSeparator())
+                            continue;
+                        const QRect r = m->actionGeometry(a);
+                        entries << QJsonObject{{"text", plain(a->text())}, {"x", r.x()}, {"y", r.y()}, {"w", r.width()}, {"h", r.height()},
+                                               {"enabled", a->isEnabled()}, {"sub", a->menu() != nullptr}};
+                    }
+                    l << QJsonObject{{"name", m->objectName()}, {"title", plain(m->title())}, {"x", m->x()}, {"y", m->y()}, {"w", m->width()}, {"h", m->height()},
+                                     {"active", m == QApplication::activePopupWidget()}, {"entries", entries}};
+                }
+            return {{"ok", !l.isEmpty()}, {"popups", l}};
+        }
+        if (op == QLatin1String("lastMouse")) {
+            const LastMouse &m = lastMouse();
+            return {{"ok", m.count > 0}, {"x", m.at.x()}, {"y", m.at.y()}, {"win", m.win}, {"type", m.type}, {"count", m.count}};
+        }
+        if (op == QLatin1String("window")) {
+            // rc8 (item 277): the main window maximized, normal or in full screen, as the window manager's buttons do
+            QMainWindow *mw = mainWindow();
+            if (!mw)
+                return {{"ok", false}};
+            const QString state = q.value("state").toString();
+            QPointer<QMainWindow> p(mw);
+            if (!state.isEmpty())
+                *later = [p, state] {
+                    if (!p)
+                        return;
+                    if (state == QLatin1String("maximized"))
+                        p->showMaximized();
+                    else if (state == QLatin1String("normal"))
+                        p->showNormal();
+                    p->activateWindow();
+                };
+            return {{"ok", true}, {"full", mw->isFullScreen()}, {"max", mw->isMaximized()}, {"w", mw->width()}, {"h", mw->height()},
+                    {"active", mw->isActiveWindow()}};
         }
         if (op == QLatin1String("texts")) {
             QJsonArray l;
@@ -534,6 +620,10 @@ private:
             if (!o)
                 return {{"ok", false}};
             const QVariant v = o->property(q.value("prop").toString().toLatin1().constData());
+            if (v.typeId() == QMetaType::QRect) { // rc8: "x,y,w,h"
+                const QRect r = v.toRect();
+                return {{"ok", true}, {"value", QStringLiteral("%1,%2,%3,%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())}};
+            }
             return {{"ok", v.isValid()}, {"value", v.toString()}};
         }
         if (op == QLatin1String("grab")) {
