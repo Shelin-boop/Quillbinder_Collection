@@ -21,7 +21,8 @@ t0=$(date +%s)
 mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
 # (Windows 0.106.0, item 300) the program's text font into <dir>: the four Noto Serif files, each checked by its SHA-256
 qb_fonts() {
-  ( cd packaging/windows/fonts && sha256sum -c --quiet fonts.sha256 ) || return 1
+  # (the Windows checkout has CR LF line ends: the list without its CRs)
+  ( cd packaging/windows/fonts && tr -d '\r' < fonts.sha256 | sha256sum -c --quiet - ) || return 1
   mkdir -p "$1" && cp packaging/windows/fonts/NotoSerif-*.ttf packaging/windows/fonts/OFL.txt "$1/"
 }
 

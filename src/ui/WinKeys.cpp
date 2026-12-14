@@ -16,8 +16,11 @@ namespace {
 
 // (item 310) the character of Ctrl+Alt(+Shift)+key in the layout, asked of Windows itself (ToUnicodeEx with the key state of
 // the two keys, bit 2 of the flags: the keyboard's state, dead keys included, stays as it is); a dead key counts as typing
-QString ask(quint32 vk, quint32 scan, bool shift, HKL layout)
+// (*dead says so: Windows puts its accent on the next key, so the key press itself goes on unchanged)
+QString ask(quint32 vk, quint32 scan, bool shift, HKL layout, bool *dead = nullptr)
 {
+    if (dead)
+        *dead = false;
     if (vk == 0 || vk >= 256)
         return QString();
     BYTE state[256] = {};
@@ -31,6 +34,8 @@ QString ask(quint32 vk, quint32 scan, bool shift, HKL layout)
     const int n = ToUnicodeEx(vk, scan, state, buf, 8, 0x4, layout ? layout : GetKeyboardLayout(0));
     if (n == 0)
         return QString();
+    if (dead)
+        *dead = n < 0;
     const QString s = QString::fromWCharArray(buf, n < 0 ? 1 : qMin(n, 8));
     if (s.isEmpty() || s.at(0).unicode() < 0x20 || s.at(0).unicode() == 0x7f)
         return QString();
@@ -52,7 +57,8 @@ protected:
         // the left Ctrl and Alt together; AltGr itself is Qt::GroupSwitchModifier since 0.90.4 (platform::qpaWithAltGr)
         if (!(m & Qt::ControlModifier) || !(m & Qt::AltModifier) || (m & (Qt::MetaModifier | Qt::GroupSwitchModifier)))
             return false;
-        const QString ch = ask(k->nativeVirtualKey(), k->nativeScanCode(), m & Qt::ShiftModifier, nullptr);
+        bool dead = false;
+        const QString ch = ask(k->nativeVirtualKey(), k->nativeScanCode(), m & Qt::ShiftModifier, nullptr, &dead);
         if (ch.isEmpty())
             return false;
         if (e->type() == QEvent::ShortcutOverride) {
@@ -60,6 +66,9 @@ protected:
             k->accept();
             return true;
         }
+        // a dead key (French Ctrl+Alt+2 for ~): no character yet, Windows gives the accented one with the next key
+        if (dead)
+            return false;
         // the key press goes on as AltGr's does: the character as text, the modifier of the AltGr key (the text controls take
         // it as typing), so the program's own editors type it as they type AltGr's characters
         QKeyEvent typed(QEvent::KeyPress, ch.at(0).toUpper().unicode(), Qt::GroupSwitchModifier | (m & Qt::ShiftModifier),

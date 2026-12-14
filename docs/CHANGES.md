@@ -1489,7 +1489,8 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   count change once.
 - **Characters typed with Ctrl+Alt**: on Windows the left Ctrl and Alt together also act as AltGr. Where the keyboard layout
   types a character with Ctrl+Alt and a key (German: Ctrl+Alt+7, 8, 9, 0 for { [ ] }), the key now types it; before, the
-  program's styles and headings took those keys. The commands stay in their menus and on the toolbars.
+  program's styles and headings took those keys. The commands stay in their menus and on the toolbars. A key that puts an accent
+  on the next letter (French Ctrl+Alt+2 for ~) does so as with AltGr.
 - **The built-in themes and compile formats in your language**: their names show in the program's language (ten languages);
   projects and settings still find them by their stored name. Names that are names (Shelin's Dark Theme) stay.
 - **The folder where the program and its writing tools find each other** is checked on Windows as on Linux: it must be the

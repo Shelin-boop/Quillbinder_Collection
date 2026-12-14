@@ -16,8 +16,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Ctrl+Alt and characters** (item 310): `ui/WinKeys` (an application event filter, Windows only): while the left Ctrl and
   Alt are held without AltGr, `ToUnicodeEx` with the layout of the window's thread tells whether the key types a character
   with Ctrl+Alt; then the key types it (`GroupSwitchModifier`, as AltGr does since 0.90.4) and no shortcut acts. German
-  Ctrl+Alt+7, 8, 9, 0 type { [ ] }; keys without a character keep their commands. S-W17's Windows form checks every key of the
-  German and US layouts through `SendInput` with scan codes.
+  Ctrl+Alt+7, 8, 9, 0 type { [ ] }; keys without a character keep their commands. A dead key (French Ctrl+Alt+2, the ~) takes no
+  shortcut either but goes on unchanged, so Windows puts its accent on the next key (item 315, found by the audit: the first form
+  typed the bare ~). S-W17's Windows form checks every key of the German and US layouts through `SendInput` with scan codes;
+  `v0106w` the filter on a text field (German and French layouts on the suite's thread).
+- **The font list's line ends**: `win-ci.sh` reads `fonts.sha256` without its CRs (the Windows checkout has CR LF; no `.gitattributes`).
 - **Built-in names** (item 311): `compile::shownName` and `theme::shownBuiltInName` translate the shown name; the stored name
   (projects, settings) stays the English key. Contexts `qb::compile::Builtin` and `qb::theme::Builtin`, added to the `.ts`
   files by hand (lupdate 6.4 adds a stray context).

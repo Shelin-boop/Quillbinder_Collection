@@ -5,7 +5,8 @@
 //     keeps after the compile window's Save
 //   - 300 (Windows): the text font beside the program (<program>/fonts, Noto Serif) is loaded with the writer's fonts and is the
 //     automatic font
-//   - 310 (Windows): which keys type a character with Ctrl+Alt: German 7, 8, 9, 0 give { [ ] }, the letters give none; US none
+//   - 310 (Windows): which keys type a character with Ctrl+Alt: German 7, 8, 9, 0 give { [ ] }, the letters give none; US none;
+//     the filter on a text field types { [ and keeps a window's Ctrl+Alt+7 command from running; 315: a dead key types nothing by itself
 //   - 312 (Windows): the link folder of the writing tools: a junction is refused, a folder open to everyone is closed to the
 //     user and SYSTEM, the user's own closed folder is kept
 #include "compile/CompileFormat.h"
@@ -19,11 +20,15 @@
 #include "ui/ToolHost.h"
 #include "ui/WinKeys.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QProcess>
 #include <QPushButton>
@@ -209,6 +214,55 @@ static void ctrlAltKeys()
     check(usAll.isEmpty(), QStringLiteral("310: US Ctrl+Alt+digits and letters type nothing (every command stays)"), usAll);
     // the German Q is AltGr+Q (@): Ctrl+Alt+Q types it too
     check(typed(de, 'Q') == QLatin1String("@"), QStringLiteral("310: German Ctrl+Alt+Q types @"), typed(de, 'Q'));
+
+    // the filter itself on a text field, with the German layout on this thread: the key events as Windows' Qt gives them (Ctrl+Alt,
+    // the key's virtual-key and scan codes); a shortcut of the window on Ctrl+Alt+7 must not fire
+    HKL fr = LoadKeyboardLayoutW(L"0000040C", KLF_NOTELLSHELL);
+    HKL before = GetKeyboardLayout(0);
+    ActivateKeyboardLayout(de, 0);
+    QWidget win;
+    auto *field = new QLineEdit(&win);
+    bool fired = false;
+    auto *act = new QAction(&win);
+    act->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_7));
+    QObject::connect(act, &QAction::triggered, [&] { fired = true; });
+    win.addAction(act);
+    win.show();
+    field->setFocus();
+    settle(200);
+    auto press = [&](int key, UINT vk) {
+        const quint32 scan = MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC, GetKeyboardLayout(0));
+        QKeyEvent over(QEvent::ShortcutOverride, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
+        over.ignore();
+        const bool taken = QApplication::sendEvent(field, &over) && over.isAccepted();
+        QKeyEvent down(QEvent::KeyPress, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
+        QApplication::sendEvent(field, &down);
+        QKeyEvent up(QEvent::KeyRelease, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
+        QApplication::sendEvent(field, &up);
+        return taken;
+    };
+    winkeys::install(qApp);
+    const bool over7 = press(Qt::Key_7, '7');
+    press(Qt::Key_8, '8');
+    check(over7, QStringLiteral("310: Ctrl+Alt+7 on the German layout: the key is the text field's (ShortcutOverride taken), no shortcut"));
+    check(field->text() == QLatin1String("{["), QStringLiteral("310: Ctrl+Alt+7 and 8 type { and [ into a text field"), field->text());
+    settle();
+    check(!fired, QStringLiteral("310: the window's command on Ctrl+Alt+7 does not run"));
+    field->clear();
+    const bool overB = press(Qt::Key_B, 'B');
+    check(!overB || field->text().isEmpty(), QStringLiteral("310: Ctrl+Alt+B (no character) types nothing"), field->text());
+    // a dead key (French Ctrl+Alt+2 is the dead ~): nothing typed yet, Windows puts the accent on the next key (item 315, found by the
+    // audit: the filter typed the bare ~)
+    if (fr) {
+        ActivateKeyboardLayout(fr, 0);
+        field->clear();
+        check(typed(fr, '2') == QLatin1String("~"), QStringLiteral("(French Ctrl+Alt+2 is the dead ~)"), typed(fr, '2'));
+        press(Qt::Key_2, '2');
+        check(field->text().isEmpty(), QStringLiteral("315: a dead key with Ctrl+Alt types nothing by itself (French ~)"), field->text());
+    } else {
+        skip(QStringLiteral("315: no French layout on this machine"));
+    }
+    ActivateKeyboardLayout(before, 0);
 #else
     check(winkeys::typedWithCtrlAlt('7', 8, false).isEmpty(), QStringLiteral("310: no key filter outside Windows (nothing typed)"));
     skip(QStringLiteral("310: Windows' layouts with Ctrl+Alt (Windows only)"));
