@@ -1,8 +1,8 @@
-state: running
-system: Linux
-job: L8 the Linux run 0.106.2 rc8
-branch: linux/0.106.2
-chat: 2026-12-14 03:09
-started: 2026-12-14 03:10
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: rows 259, 261 to 281, 221, 232
+note: the Linux run 0.106.2 rc8 ended 2026-12-14 20:55 (released)
