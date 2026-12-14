@@ -389,7 +389,7 @@ void caseU05()
         // (Windows 0.106.0, item 305) File > Print opens Windows' own print window (Qt's print dialog on Windows is always the
         // system's): its size read and Cancel pressed through UI Automation (until 0.104.0 left out: the case could not close it)
         if (e.name == QLatin1String("print")) {
-            plat::UiaRun *run = plat::uiaStart(QStringLiteral(".*"), {QStringLiteral("invoke:2")}, 20000);
+            plat::UiaRun *run = plat::uiaStart(QStringLiteral("^Print"), {QStringLiteral("invoke:2")}, 20000);
             chooseByMenu(w, e.name);
             settle(500);
             QStringList seen;

@@ -583,8 +583,9 @@ void caseSC05()
     // printer's own Save window, the file's name typed, Save (until 0.104.0 not driven on Windows)
     {
         const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
-        plat::UiaRun *run = plat::uiaStart(QStringLiteral(".*"), {QStringLiteral("select:Microsoft Print to PDF"), QStringLiteral("invoke:1"),
-                                                                   QStringLiteral("window:.*"), QStringLiteral("edit:1148|FileNameControlHost=") + QDir::toNativeSeparators(pdf),
+        // (the print window is titled "Print" on an English Windows; Microsoft Print to PDF's own window "Save Print Output As")
+        plat::UiaRun *run = plat::uiaStart(QStringLiteral("^Print"), {QStringLiteral("select:Microsoft Print to PDF"), QStringLiteral("invoke:1"),
+                                                                   QStringLiteral("window:^Save Print Output"), QStringLiteral("edit:1148|FileNameControlHost=") + QDir::toNativeSeparators(pdf),
                                                                    QStringLiteral("invoke:1")},
                                            30000);
         chooseByMenu(w, QStringLiteral("print"));

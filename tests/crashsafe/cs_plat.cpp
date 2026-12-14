@@ -1104,6 +1104,7 @@ void release(T *&p)
 struct Found {
     QRegularExpression re;
     QList<HWND> hits;
+    HWND not_ = nullptr;   // (a window that is going: the one before a "window:" step)
 };
 
 BOOL CALLBACK ownDialog(HWND h, LPARAM lp)
@@ -1119,17 +1120,17 @@ BOOL CALLBACK ownDialog(HWND h, LPARAM lp)
         return TRUE;
     wchar_t title[512] = {};
     GetWindowTextW(h, title, 512);
-    if (f->re.match(QString::fromWCharArray(title)).hasMatch())
+    if (h != f->not_ && f->re.match(QString::fromWCharArray(title)).hasMatch())
         f->hits << h;
     return TRUE;
 }
 
-HWND waitDialog(const QString &titleRegex, int ms)
+HWND waitDialog(const QString &titleRegex, int ms, HWND notThis = nullptr)
 {
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < ms) {
-        Found f{QRegularExpression(titleRegex), {}};
+        Found f{QRegularExpression(titleRegex), {}, notThis};
         EnumWindows(ownDialog, reinterpret_cast<LPARAM>(&f));
         if (!f.hits.isEmpty())
             return f.hits.first();
@@ -1263,7 +1264,7 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
         const QString kind = step.left(colon), arg = step.mid(colon + 1);
         if (kind == QLatin1String("window")) {
             QThread::msleep(500);
-            h = waitDialog(arg, ms);
+            h = waitDialog(arg, ms, h);   // (another window than the one the last step closed)
             if (!h) {
                 stop(QStringLiteral("no next window titled /%1/").arg(arg));
                 all = false;

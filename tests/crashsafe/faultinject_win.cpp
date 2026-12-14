@@ -705,20 +705,27 @@ const Hook hooks[] = {
     {"LoadLibraryExA", reinterpret_cast<void *>(&myLoadLibraryExA)},
 };
 
-// Windows' own libraries call each other through their imports: they keep theirs (the stand-ins call the real functions)
+// Windows' own libraries call each other through their imports: they keep theirs (the stand-ins call the real functions). Their
+// handles are taken once, at the start (qb_preload_init, before any other thread): asking a module's name while patching takes the
+// loader's lock, and a thread in a library's DllMain that closes a handle (the hook) while another patches would wait for each other
+HMODULE skip[4] = {};
+void findSkipped()
+{
+    skip[0] = GetModuleHandleW(L"kernel32.dll");
+    skip[1] = GetModuleHandleW(L"kernelbase.dll");
+    skip[2] = GetModuleHandleW(L"ntdll.dll");
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&findSkipped), &skip[3]);
+}
 bool systemModule(HMODULE m)
 {
-    wchar_t path[MAX_PATH];
-    if (!GetModuleFileNameW(m, path, MAX_PATH))
-        return true;
-    const wchar_t *base = wcsrchr(path, L'\\');
-    base = base ? base + 1 : path;
-    static const wchar_t *const own[] = {L"kernel32.dll", L"kernelbase.dll", L"ntdll.dll", L"qbfault.dll"};
-    for (const wchar_t *o : own)
-        if (_wcsicmp(base, o) == 0)
+    for (HMODULE s : skip)
+        if (s && s == m)
             return true;
     return false;
 }
+// the patching has a lock of its own: the rules' lock is taken by every hook (CloseHandle above all), also inside the loader's lock
+std::mutex patchLock;
 
 void patchModule(HMODULE mod)
 {
@@ -759,7 +766,7 @@ void patchModule(HMODULE mod)
 
 void patchAll()
 {
-    std::lock_guard<std::recursive_mutex> g(lock);
+    std::lock_guard<std::mutex> g(patchLock);
     HMODULE mods[1024];
     DWORD need = 0;
     if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &need))
@@ -780,6 +787,7 @@ __declspec(dllexport) void qb_preload_init()
     if (installed)
         return;
     installed = true;
+    findSkipped();
     resolve();
     {
         std::lock_guard<std::recursive_mutex> g(lock);
