@@ -3825,14 +3825,31 @@ namespace {
 
 const QString kAppPin = QStringLiteral("rv6tm3kq");
 
-bool fuseUsable()
+// the AppImage can be mounted here: its runtime's --appimage-mount prints the mount point and holds it until it is ended (a machine
+// can have /dev/fuse and still refuse the mount, as a service without the right to mount does)
+bool fuseUsable(const QString &appImage)
 {
     if (qEnvironmentVariableIsSet("QB_CS_APPIMAGE_EXTRACT"))
         return false;
-    const QFileInfo dev(QStringLiteral("/dev/fuse"));
-    if (!dev.exists() || !dev.isReadable() || !dev.isWritable())
+    QProcess p;
+    QProcessEnvironment pe = QProcessEnvironment::systemEnvironment();
+    pe.remove(QStringLiteral("LD_PRELOAD"));
+    p.setProcessEnvironment(pe);
+    p.start(appImage, {QStringLiteral("--appimage-mount")});
+    if (!p.waitForStarted(10000))
         return false;
-    return !QStandardPaths::findExecutable(QStringLiteral("fusermount3")).isEmpty() || !QStandardPaths::findExecutable(QStringLiteral("fusermount")).isEmpty();
+    QByteArray out;
+    waitFor([&] {
+        out += p.readAllStandardOutput();
+        return out.startsWith('/') || p.state() == QProcess::NotRunning;
+    }, 15000);
+    const bool mounted = out.startsWith('/') && p.state() == QProcess::Running;
+    p.terminate();
+    if (!p.waitForFinished(10000)) {
+        p.kill();
+        p.waitForFinished(5000);
+    }
+    return mounted;
 }
 
 QProcessEnvironment appEnv(Fleet &f, Dev &d, bool fuse)
@@ -3952,8 +3969,9 @@ void caseSF15()
     QDir().mkpath(QFileInfo(downloaded).absolutePath());
     check(QFile::copy(app, downloaded) && QFile::setPermissions(downloaded, QFile(downloaded).permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser),
           QStringLiteral("the AppImage is downloaded"));
-    const bool fuse = fuseUsable();
-    fact(QStringLiteral("S-F15 AppImage"), QStringLiteral("%1, %2").arg(QFileInfo(app).fileName(), fuse ? QStringLiteral("mounted (FUSE)") : QStringLiteral("unpacked (no FUSE)")));
+    const bool fuse = fuseUsable(downloaded);
+    fact(QStringLiteral("S-F15 AppImage"),
+         QStringLiteral("%1, %2").arg(QFileInfo(app).fileName(), fuse ? QStringLiteral("mounted (FUSE)") : QStringLiteral("unpacked (no FUSE mount here)")));
 
     step(QStringLiteral("the first start of the downloaded AppImage: First Start, OK"));
     if (!spawnApp(f, a, downloaded, {}, fuse))
