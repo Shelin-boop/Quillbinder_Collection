@@ -3249,4 +3249,234 @@ void caseSF13()
     quit(a);
 }
 
+// ================================================================ S-F12 over the internet through the official server (rc8, items 272, 273)
+// Two computers that cannot reach each other directly in a network: a GitHub machine (QB_CS_ROLE=host, .github/workflows/wan-peer.yml)
+// and a VM of the writer's network (QB_CS_ROLE=guest), both through the official connecting server. The host switches sync over the
+// internet on, shares a project and invites; its code reaches the guest on the pre-release "wan-peer" (the code is good for 10 minutes
+// and for one device; the host lets in only the device named for this run, QB_CS_NONCE). The guest asks to join with the code, the
+// host allows, the copy comes over; then Co-Op in chapter one, each side's steps following the other's words in the text. A run
+// without a direct connection between the two is reported as such (Live Sync sends no project data through the server).
+namespace {
+
+const char *kInviteUrl = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/wan-peer/invite-%1.txt";
+
+// sync over the internet on, through the official server: File > Options > Live Sync, as a writer does it
+bool internetOn(Dev &d, QString *state)
+{
+    trigger(d, QStringLiteral("options"));
+    waitWindow(d, QStringLiteral("qb::OptionsDialog"));
+    op(d, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(600);
+    if (!op(d, "find", {{"name", "liveSyncWanOfficial"}}).value(QStringLiteral("checked")).toBool())
+        click(d, QStringLiteral("liveSyncWanOfficial"));
+    settle(400);
+    if (!op(d, "find", {{"name", "liveSyncWanOn"}}).value(QStringLiteral("checked")).toBool())
+        click(d, QStringLiteral("liveSyncWanOn"));
+    const bool up = waitFor([&] { return propOf(d, QStringLiteral("liveSyncWanState"), "qbServerCheck") == QLatin1String("ok"); }, 60000);
+    *state = op(d, "find", {{"name", "liveSyncWanState"}}).value(QStringLiteral("text")).toString();
+    grabOn(d, QStringLiteral("internet-on"), QStringLiteral("qb::OptionsDialog"));
+    op(d, "close", {{"in", "qb::OptionsDialog"}});
+    settle(600);
+    return up;
+}
+
+// the editor's text stays the same for `ms` (the other side has stopped typing)
+bool quietFor(Dev &d, int ms, int limit)
+{
+    QString last = editorText(d);
+    QElapsedTimer still;
+    still.start();
+    return waitFor([&] {
+        const QString now = editorText(d);
+        if (now != last) {
+            last = now;
+            still.restart();
+        }
+        return still.elapsed() >= ms;
+    }, limit);
+}
+
+} // namespace
+
+void caseSF12()
+{
+    const QString role = qEnvironmentVariable("QB_CS_ROLE"), nonce = qEnvironmentVariable("QB_CS_NONCE");
+    if ((role != QLatin1String("host") && role != QLatin1String("guest")) || nonce.isEmpty()) {
+        std::printf("SKIP  [internet] one side of a test over the internet (QB_CS_ROLE, QB_CS_NONCE; .github/workflows/wan-peer.yml)\n");
+        return;
+    }
+    const bool host = role == QLatin1String("host");
+    const QString me = host ? QStringLiteral("Runner %1").arg(nonce) : QStringLiteral("VM %1").arg(nonce);
+    const QString other = host ? QStringLiteral("VM %1").arg(nonce) : QStringLiteral("Runner %1").arg(nonce);
+    fact(QStringLiteral("S-F12 role"), role);
+    Fleet f;
+    Dev &a = f.add(me);
+    a.switches = false;
+    if (!f.identities())
+        return;
+    const QString title = QStringLiteral("Internet Novel");
+    const QString ready = QStringLiteral(" Guest is ready."), hostLine = QStringLiteral(" Host writes over the internet."),
+                  answer = QStringLiteral(" Guest answers."), done = QStringLiteral(" Host is done.");
+
+    if (host) {
+        const Made m = makeProject(a.root + QStringLiteral("/projects"), title);
+        if (!start(f, a, m.file))
+            return;
+        step(QStringLiteral("sync over the internet on, through the official server"));
+        QString state;
+        check(internetOn(a, &state), QStringLiteral("item 273: the official connecting server answers; sync over the internet is on"), state);
+        fact(QStringLiteral("S-F12 internet state (host)"), state);
+        const QString uuid = [&] {
+            check(trigger(a, QStringLiteral("lsShareProject")), QStringLiteral("Share This Project... is offered"));
+            QString u;
+            waitFor([&] { return !(u = uuidHostedBy(a, title)).isEmpty(); }, 30000);
+            return u;
+        }();
+        check(!uuid.isEmpty() && waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 30000), QStringLiteral("the project is shared"));
+        op(a, "close", {{"in", "hostedDialog"}});
+
+        step(QStringLiteral("Invite over the Internet...; the code goes to the other side"));
+        check(trigger(a, QStringLiteral("lsInvite")) && waitWindow(a, QStringLiteral("inviteDialog")), QStringLiteral("item 273: Invite over the Internet... opens"));
+        QString code;
+        waitFor([&] { return !(code = op(a, "find", {{"name", "inviteCode"}}).value(QStringLiteral("text")).toString()).isEmpty(); }, 30000);
+        check(!code.isEmpty(), QStringLiteral("item 273: the invitation shows a join code"), op(a, "find", {{"name", "inviteTime"}}).value(QStringLiteral("text")).toString());
+        if (code.isEmpty())
+            return;
+        grabOn(a, QStringLiteral("invite"), QStringLiteral("inviteDialog"));
+        writeText(ctx().dir + QStringLiteral("/invite.txt"), code.toUtf8());
+        QElapsedTimer made;
+        made.start();
+        // the other side asks; a code that ran out is made anew (the workflow publishes the newest)
+        QString asked;
+        const bool came = waitFor([&] {
+            asked = op(a, "find", {{"name", "inviteAskText"}}).value(QStringLiteral("text")).toString();
+            if (!asked.isEmpty())
+                return true;
+            if (made.elapsed() > 9 * 60 * 1000 && click(a, QStringLiteral("inviteNew"), QStringLiteral("inviteDialog"))) {
+                settle(3000);
+                code = op(a, "find", {{"name", "inviteCode"}}).value(QStringLiteral("text")).toString();
+                writeText(ctx().dir + QStringLiteral("/invite.txt"), code.toUtf8());
+                made.restart();
+            }
+            return false;
+        }, 50 * 60 * 1000);
+        check(came, QStringLiteral("item 273: the other device asks to join with the code"), asked);
+        if (!came)
+            return;
+        grabOn(a, QStringLiteral("asked"), QStringLiteral("inviteDialog"));
+        if (!asked.contains(other)) {
+            click(a, QStringLiteral("inviteRefuse"), QStringLiteral("inviteDialog"));
+            check(false, QStringLiteral("the device that asks is the one of this run (else it is refused)"), asked);
+            return;
+        }
+        check(click(a, QStringLiteral("inviteAllow"), QStringLiteral("inviteDialog")), QStringLiteral("item 273: Allow lets it in"));
+        QString result;
+        waitFor([&] { return !(result = op(a, "find", {{"name", "inviteResult"}}).value(QStringLiteral("text")).toString()).isEmpty(); }, 120000);
+        fact(QStringLiteral("S-F12 invitation result"), result);
+        grabOn(a, QStringLiteral("allowed"), QStringLiteral("inviteDialog"));
+        op(a, "close", {{"in", "inviteDialog"}});
+
+        step(QStringLiteral("Co-Op over the internet: the host follows the guest's words"));
+        showOn(a, QStringLiteral("Chapter One"));
+        const bool guestReady = waitFor([&] { return editorText(a).contains(ready.trimmed()); }, 20 * 60 * 1000);
+        check(guestReady, QStringLiteral("item 272: the guest's words arrive over the internet"), editorText(a).right(80));
+        if (!guestReady) {
+            fact(QStringLiteral("S-F12 button (host)"), buttonText(a) + QStringLiteral(" | ") + buttonTip(a));
+            quit(a);
+            return;
+        }
+        note(QStringLiteral("(the host's editor when the guest's words came: %1)").arg(QString::fromUtf8(QJsonDocument(op(a, "editor")).toJson(QJsonDocument::Compact))));
+        quietFor(a, 7000, 60000);
+        op(a, "focusEditor");
+        typeOn(a, hostLine, 110);
+        waitTyped(a, 30000);
+        const bool answered = waitFor([&] { return editorText(a).contains(answer.trimmed()); }, 5 * 60 * 1000);
+        check(answered, QStringLiteral("item 272: after the handover the guest's answer arrives"), editorText(a).right(80));
+        const QJsonObject during = op(a, "editor");
+        check(during.value(QStringLiteral("coopName")).toString() == other && !during.value(QStringLiteral("coopColor")).toString().isEmpty(),
+              QStringLiteral("item 272: the host shows the guest's cursor with its name and color"), QString::fromUtf8(QJsonDocument(during).toJson(QJsonDocument::Compact)));
+        grabOn(a, QStringLiteral("host-watching"));
+        quietFor(a, 7000, 60000);
+        op(a, "focusEditor");
+        typeOn(a, done, 110);
+        waitTyped(a, 30000);
+        waitFor([] { return false; }, 20000);
+        const QString t = rawDoc(m.folder, m.ch1);
+        check(t.contains(norm(ready)) && t.contains(norm(hostLine)) && t.contains(norm(answer)) && t.contains(norm(done)),
+              QStringLiteral("item 272: the host's folder holds every line of both"), t.right(120));
+        quit(a);
+        return;
+    }
+
+    // ---- the guest: a VM of the writer's network
+    if (!start(f, a, QString()))
+        return;
+    step(QStringLiteral("the code from the other side (the pre-release wan-peer)"));
+    QString code;
+    const QString url = QString::fromLatin1(kInviteUrl).arg(nonce);
+    const bool got = waitFor([&] {
+        QProcess curl;
+        curl.start(QStringLiteral("curl"), {QStringLiteral("-sfL"), QStringLiteral("--max-time"), QStringLiteral("20"), url});
+        curl.waitForFinished(30000);
+        code = QString::fromUtf8(curl.readAllStandardOutput()).trimmed();
+        if (code.isEmpty())
+            waitFor([] { return false; }, 15000);
+        return !code.isEmpty();
+    }, 60 * 60 * 1000);
+    check(got, QStringLiteral("the host's invitation code arrives"), url);
+    if (!got)
+        return;
+    step(QStringLiteral("Join a Project... > Join with a Code"));
+    trigger(a, QStringLiteral("lsJoinProject"));
+    check(waitWindow(a, QStringLiteral("joinDialog")), QStringLiteral("Join a Project... opens"));
+    op(a, "lineEdit", {{"name", "joinCodeField"}, {"text", code}, {"in", "joinDialog"}});
+    settle(500);
+    check(click(a, QStringLiteral("joinCodeButton"), QStringLiteral("joinDialog")), QStringLiteral("item 273: Join with Code can be pressed"));
+    QString note;
+    const bool joined = waitFor([&] {
+        note = op(a, "find", {{"name", "joinCodeNote"}}).value(QStringLiteral("text")).toString();
+        return op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date");
+    }, 20 * 60 * 1000);
+    grabOn(a, QStringLiteral("joined"));
+    fact(QStringLiteral("S-F12 join note (guest)"), note);
+    check(joined, QStringLiteral("item 273: the host lets it in and the copy comes over the internet: the project is open, \"Up to date\""),
+          note + QStringLiteral(" | ") + buttonText(a) + QStringLiteral(" | ") + buttonTip(a));
+    if (!joined) {
+        quit(a);
+        return;
+    }
+    op(a, "close", {{"in", "joinDialog"}});
+    QString uuid;
+    {
+        col::Registry r(a.lsdir);
+        for (const col::RegistryEntry &e : r.entries())
+            if (!e.host)
+                uuid = e.uuid;
+    }
+    step(QStringLiteral("Co-Op over the internet: the guest writes first"));
+    showOn(a, QStringLiteral("Chapter One"));
+    op(a, "focusEditor");
+    typeOn(a, ready, 110);
+    waitTyped(a, 30000);
+    const bool hostWrote = waitFor([&] { return editorText(a).contains(hostLine.trimmed()); }, 5 * 60 * 1000);
+    check(hostWrote, QStringLiteral("item 272: the host's words arrive live on the guest"), editorText(a).right(80));
+    const QJsonObject during = op(a, "editor");
+    check(during.value(QStringLiteral("coopName")).toString() == other && !during.value(QStringLiteral("coopColor")).toString().isEmpty(),
+          QStringLiteral("item 272: the guest shows the host's cursor with its name and color"), QString::fromUtf8(QJsonDocument(during).toJson(QJsonDocument::Compact)));
+    grabOn(a, QStringLiteral("guest-watching"));
+    quietFor(a, 7000, 60000);
+    op(a, "focusEditor");
+    typeOn(a, answer, 110);
+    waitTyped(a, 30000);
+    check(editorText(a).contains(answer.trimmed()), QStringLiteral("item 272: after 5 s the guest takes the token by typing"));
+    const bool finished = waitFor([&] { return editorText(a).contains(done.trimmed()); }, 5 * 60 * 1000);
+    check(finished, QStringLiteral("the host's last line arrives"));
+    waitFor([] { return false; }, 15000);
+    const QString t = editorText(a);
+    check(norm(t).contains(norm(ready)) && norm(t).contains(norm(hostLine)) && norm(t).contains(norm(answer)) && norm(t).contains(norm(done)),
+          QStringLiteral("item 272: the guest's editor holds every line of both"), norm(t).right(120));
+    fact(QStringLiteral("S-F12 copy (guest)"), uuid.isEmpty() ? QString() : replicaOf(a, uuid));
+    quit(a);
+}
+
 } // namespace cs
