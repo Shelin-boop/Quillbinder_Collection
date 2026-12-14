@@ -410,6 +410,10 @@ static void keepChecks(const QString &W)
         w.resize(1300, 820);
         w.show();
         settle(400);
+        // (rc8: the project open again, as at a writer's restart: on Android the window without a project had one toolbar row less,
+        // so the panes had 31 px more room than when their sizes were left, and the editor got its share of it)
+        w.openProject(pf);
+        settle(500);
         check(!w.isUpright() && orderOf(w) == QLatin1String("EIB") && action(w, "layoutOrderEIB")->isChecked(),
               QStringLiteral("after a restart the wide order is the one left"), orderOf(w));
         check(near(rects(w).binder.width(), wideBinder, 8), QStringLiteral("after a restart the wide widths are the ones left"),

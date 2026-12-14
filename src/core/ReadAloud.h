@@ -175,6 +175,17 @@ QString packVoiceName(const ai::CatalogModel *pack, const QString &voiceId);
 double voiceGain(const ai::CatalogModel *entry, const QString &voiceId);
 // the language has a small voice in the catalog
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// 0.106.2 (item 221): one sentence made by `model`, as Read Aloud makes it: when what comes back has (almost) no speech for the text
+// (less than leastSpeech(), measured as the voice's gain will play it), it is made again with another seed, at most twice, and the
+// take with the most speech is kept. The real-voice check of rc8 (v0106c) found Qwen3-TTS
+// 0.6B's Spanish "Sí." with no speech at all and Pocket TTS's Dutch "Ja." with 0.13 s. `retry` false: one take (the speed test).
+// `takes` (when given) gets how many takes were made.
+bool synthesizeSentence(ai::Model &model, const QString &text, const QString &language, const ai::Voice &voice, const std::atomic_bool *cancel,
+                        QVector<float> *pcm, QString *error, ai::SynthOptions options, bool retry = true, int *takes = nullptr);
+// the least speech a sentence must give: 0.05 s for each word, at least 0.1 s (a model's "no sound" is 0 to a few hundredths)
+double leastSpeech(const QString &text);
+// the seconds of speech in a piece (10 ms frames whose loudness, after `gainDb`, is above -40 dBFS): what synthesizeSentence() measures
+double speechSeconds(const QVector<float> &pcm, int rate, double gainDb = 0);
 // this model can read now: it is installed, and so are the packages "voice-engine" and "ai-engine" (the sound output, speed and pitch);
 // `why` gets the reason in words
 bool smallVoiceUsable(const ai::CatalogModel *m, QString *why = nullptr);

@@ -21,6 +21,7 @@
 #include <QLocale>
 #include <QMutex>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QThread>
 #include <QTimer>
 #include <QWaitCondition>
@@ -423,6 +424,64 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
 }
 
 // ---- the small voices (0.102.0, item 199)
+
+double speechSeconds(const QVector<float> &pcm, int rate, double gainDb)
+{
+    if (rate <= 0)
+        return 0;
+    const int frame = qMax(1, rate / 100);
+    const double threshold = 0.01 / std::pow(10.0, gainDb / 20.0); // (-40 dBFS as the piece will be played)
+    int loud = 0;
+    for (qint64 start = 0; start + frame <= pcm.size(); start += frame) {
+        double sum = 0;
+        for (qint64 i = start; i < start + frame; ++i)
+            sum += double(pcm[i]) * pcm[i];
+        if (std::sqrt(sum / frame) > threshold)
+            ++loud;
+    }
+    return loud * double(frame) / rate;
+}
+
+double leastSpeech(const QString &text)
+{
+    const int words = int(text.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts).size());
+    return qMax(0.1, 0.05 * words);
+}
+
+bool synthesizeSentence(ai::Model &model, const QString &text, const QString &language, const ai::Voice &voice, const std::atomic_bool *cancel,
+                        QVector<float> *pcm, QString *error, ai::SynthOptions options, bool retry, int *takes)
+{
+    const double least = leastSpeech(text);
+    QVector<float> best;
+    double bestSpeech = -1;
+    int made = 0;
+    for (int take = 0; take < (retry ? 3 : 1); ++take) {
+        if (take > 0) {
+            if (cancel && cancel->load())
+                break;
+            if (options.seed >= 0)
+                options.seed += 7919 * take; // (another fixed seed: the same reading every time still reads the same)
+        }
+        QVector<float> one;
+        if (!model.synthesize(text, language, voice, nullptr, cancel, &one, error, options)) {
+            if (take == 0)
+                return false; // (a failure is told as before; a later take that fails keeps the first one)
+            break;
+        }
+        ++made;
+        const double speech = speechSeconds(one, model.sampleRate(), voice.gainDb);
+        if (speech > bestSpeech) {
+            bestSpeech = speech;
+            best = std::move(one);
+        }
+        if (bestSpeech >= least)
+            break;
+    }
+    if (takes)
+        *takes = made;
+    *pcm = std::move(best);
+    return true;
+}
 
 bool isSmallVoice(const ai::CatalogModel *m)
 {
@@ -1438,10 +1497,11 @@ protected:
             QVector<float> pcm;
             QElapsedTimer t;
             t.start();
-            bool made = model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options);
+            // (0.106.2, item 221: a take without speech is made again; the speed test measures one take)
+            bool made = synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe);
             if (!made && !cancel.load() && !model->isLoaded()) {
                 // (STF4c) the registry's idle rule freed the model between two sentences: it is loaded again, once per sentence
-                made = model->load(files, device, &err) && model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options);
+                made = model->load(files, device, &err) && synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe);
                 rate = model->sampleRate();
             }
             if (!made) {

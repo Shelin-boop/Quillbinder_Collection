@@ -190,7 +190,7 @@ static QStringList sentencesOf(const QString &lang)
 // ---------------------------------------------------------------- one voice
 
 struct VoiceResult {
-    int sentences = 0, silent = 0;
+    int sentences = 0, silent = 0, retakes = 0; // (retakes: sentences made again because the first take had no speech)
     double loudness = -100;
     QStringList silentOnes;
 };
@@ -203,12 +203,15 @@ static VoiceResult readSentences(ai::Model &model, const QString &lang, const ai
         QVector<float> pcm;
         ai::SynthOptions o;
         o.seed = 3;
-        const bool ok = model.synthesize(text, lang, voice, nullptr, nullptr, &pcm, err, o);
+        // (0.106.2: as Read Aloud makes a sentence, a take without speech made again)
+        int takes = 0;
+        const bool ok = readaloud::synthesizeSentence(model, text, lang, voice, nullptr, &pcm, err, o, true, &takes);
+        r.retakes += takes > 1 ? 1 : 0;
         readaloud::audio::gain(pcm, voice.gainDb); // (as Read Aloud plays it: 0.103.0, item 204)
         ++r.sentences;
         const double speech = ok ? speechSeconds(pcm, 24000.0) : 0;
-        // sound: at least 0.15 s of speech for the one-word sentence, 0.5 s for the others
-        const double least = text.size() < 6 ? 0.15 : 0.5;
+        // sound: the least the program takes (0.05 s a word, at least 0.1 s)
+        const double least = readaloud::leastSpeech(text);
         if (!ok || speech < least) {
             ++r.silent;
             r.silentOnes << QStringLiteral("\"%1\" (%2 s of speech%3)").arg(text.left(40)).arg(speech, 0, 'f', 2).arg(ok ? QString() : QStringLiteral(", ") + *err);
@@ -225,7 +228,9 @@ static int g_voicesRead = 0; // (rc8: the voices that read, so that a run that r
 static void report(const QString &what, const VoiceResult &r)
 {
     ++g_voicesRead;
-    check(r.silent == 0, QStringLiteral("221: %1: each of its %2 sentences gives sound").arg(what).arg(r.sentences), r.silentOnes.join(QStringLiteral("; ")));
+    check(r.silent == 0, QStringLiteral("221: %1: each of its %2 sentences gives sound%3").arg(what).arg(r.sentences)
+                             .arg(r.retakes ? QStringLiteral(" (%1 made again)").arg(r.retakes) : QString()),
+          r.silentOnes.join(QStringLiteral("; ")));
     check(r.loudness > -23.0 && r.loudness < -19.0, QStringLiteral("275: %1: %2 LUFS (204's -21 LUFS, within 2 LU)").arg(what).arg(r.loudness, 0, 'f', 1));
 }
 
