@@ -445,7 +445,10 @@ void TextEditor::paintCoOp(QPaintEvent *)
         if (plate.top() < 0)
             plate.moveTop(r.bottom() + 1);
         p.setPen(Qt::NoPen);
-        p.setBrush(col);
+        // 0.106.2 (item 263): see-through, so that the letters of the line above it can still be read
+        QColor fill = col;
+        fill.setAlpha(kPlateAlpha);
+        p.setBrush(fill);
         p.drawRoundedRect(plate, 3, 3);
         // the name in black or white, whichever reads better on the color
         p.setPen(col.lightnessF() > 0.55 ? QColor(20, 20, 20) : QColor(250, 250, 250));

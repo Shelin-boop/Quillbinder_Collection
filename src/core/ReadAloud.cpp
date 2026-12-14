@@ -226,6 +226,15 @@ Config &Config::instance()
     static Config c;
     return c;
 }
+bool Settings::readsLike(const Settings &o) const
+{
+    return language == o.language && model == o.model && device == o.device && voice == o.voice && style == o.style && speed == o.speed
+           && emotion == o.emotion && expression == o.expression && qFuzzyCompare(1.0 + temperature, 1.0 + o.temperature) && seed == o.seed
+           && qFuzzyCompare(pitch, o.pitch) && sentencePauseMs == o.sentencePauseMs && paragraphPauseMs == o.paragraphPauseMs
+           && qFuzzyCompare(innerPauseFactor, o.innerPauseFactor) && qFuzzyCompare(1.0 + speedRate, 1.0 + o.speedRate)
+           && presetId == o.presetId && engine == o.engine;
+}
+
 void Config::set(const Settings &s)
 {
     m_s = s;

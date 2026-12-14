@@ -26,6 +26,7 @@ constexpr int kSendEveryMs = 80;     // the writer sends at most this often
 constexpr int kFullEveryMs = 2000;   // and a full copy of the text this often while it types
 constexpr int kTintMs = 5000;        // new text stays in the writer's color this long
 constexpr int kLiveForMs = 8000;     // a watcher counts a document as written live this long after the last message
+constexpr int kPlateMs = 2000;       // 0.106.2 (item 263): the writer's name plate shows this long after the writer's last move
 constexpr int kMaxPiece = 4096;      // the longest text one edit carries (a longer one: the watchers wait for the next full copy)
 constexpr int kMaxEdits = 200;       // edits in one message
 constexpr int kMaxChunks = 256;      // pieces of a full copy (kMaxPiece each: about 1 M characters)
@@ -110,6 +111,13 @@ private:
 QColor standardColor(const QString &deviceId);
 // The color of this device as the setting has it (livesync/coopColor), else the standard one
 QColor ownColor(const QString &settingValue, const QString &deviceId);
+// 0.106.2 (item 264): the twelve standard colors, and whether two colors are too much alike to tell two writers apart
+QList<QColor> standardColors();
+bool alike(const QColor &a, const QColor &b);
+// 0.106.2 (item 264): the color the host gives a device in a shared session, so that no two of its devices have one alike: the color
+// the device asked for (its own from Options) when no other device of the session has one alike, else its standard color when that is
+// free, else the first free one of the twelve (when all twelve are taken: its standard color)
+QColor freeColor(const QString &deviceId, const QColor &asked, const QList<QColor> &taken);
 
 } // namespace coop
 } // namespace collab

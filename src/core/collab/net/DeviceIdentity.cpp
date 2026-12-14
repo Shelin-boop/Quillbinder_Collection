@@ -93,6 +93,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &, cr
 }
 std::unique_ptr<DeviceIdentity> DeviceIdentity::forThisDevice(QString *e, crypto::KeyStore::Status *) { return none(e); }
 std::unique_ptr<DeviceIdentity> DeviceIdentity::createEphemeral(const QString &, QString *e) { return none(e); }
+QString DeviceIdentity::knownDeviceId(const QString &) { return QString(); }
 QByteArray DeviceIdentity::sign(const QByteArray &) const { return QByteArray(); }
 bool DeviceIdentity::verify(const QByteArray &, const QByteArray &, const QByteArray &) { return false; }
 
@@ -265,6 +266,24 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
         return id;
     } catch (const std::exception &e) {
         return fail(QString::fromUtf8(e.what()), crypto::KeyStore::Status::Failed);
+    }
+}
+
+// 0.106.2 (item 262): the id of this device as its file has it, without the key store (the certificate holds the public key)
+QString DeviceIdentity::knownDeviceId(const QString &dir)
+{
+    QFile f(QDir(dir.isEmpty() ? standardDir() : dir).filePath(QStringLiteral("device.json")));
+    if (!f.open(QIODevice::ReadOnly))
+        return QString();
+    const QJsonObject info = QJsonDocument::fromJson(f.readAll()).object();
+    const QByteArray der = QByteArray::fromBase64(info.value(QStringLiteral("cert")).toString().toLatin1());
+    if (der.isEmpty())
+        return QString();
+    try {
+        Botan::X509_Certificate c(fromQ(der));
+        return deviceIdOfPin(pinOfPublicKey(toQ(c.subject_public_key_info())));
+    } catch (const std::exception &) {
+        return QString();
     }
 }
 

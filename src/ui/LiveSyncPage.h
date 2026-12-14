@@ -4,7 +4,10 @@
 // is carried out at once (switching on starts the service), so Pair a Device works without closing the window.
 #include <QWidget>
 
+#include <functional>
+
 class QCheckBox;
+class QTimer;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -21,6 +24,10 @@ class LiveSyncPage : public QWidget
 public:
     explicit LiveSyncPage(QWidget *parent = nullptr);
     void refresh();
+    // 0.106.2 (item 280): the check of a sync server just chosen while sync over the internet is on: "" (none), "checking", "ok",
+    // "no answer" (then the line says to try again later or to set up a server of one's own, with the way to the guide)
+    QString serverCheck() const { return m_check; }
+    static QString serverGuideUrl(); // the download page's part on the sync server (its guide is linked there)
 
 private:
     QWidget *folded(const QString &title, const char *name, QWidget *body);
@@ -49,6 +56,12 @@ private:
     QLabel *m_wanState = nullptr;
     QPushButton *m_wanHelp = nullptr;
     bool m_loading = false;
+    std::function<void()> m_showCoopColor; // 0.106.2 (item 262): the Co-Op color button as the device stands now
+    // 0.106.2 (item 280)
+    void serverChosen();
+    QLabel *m_wanGuide = nullptr;
+    QTimer *m_checkTimer = nullptr;
+    QString m_check;
 };
 
 } // namespace livesync

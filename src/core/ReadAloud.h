@@ -104,6 +104,9 @@ struct Settings {
     void clamp();
     // "Female 2 · Calm · Medium"
     QString summary() const;
+    // 0.106.2 (item 271): whether a reading made with these settings would sound different with the other ones (the toolbar's switch
+    // and the first-Play mark do not count)
+    bool readsLike(const Settings &o) const;
 };
 
 class Config : public QObject

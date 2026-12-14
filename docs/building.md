@@ -17,7 +17,7 @@ used, is in the release
 [Third-party source code](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources)
 (`tools/collect-sources.py` makes those files).
 
-## Build (Ubuntu 24.04)
+## Build (Ubuntu 24.04; 26.04 below)
 
 Since 0.80.0 Quillbinder is built with The Qt Company's own build of Qt (6.12.1 since 0.93.0; Ubuntu 24.04's Qt 6.4.2 is too old);
 `tools/get-qt.sh` installs it into `/opt/qt/6.12.1/gcc_64` with aqtinstall (`-DQB_QT_DIR=<folder>` names another
@@ -31,6 +31,26 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ./build/quillbinder
 ```
+
+### Ubuntu 26.04 and Kubuntu 26.04 (since 0.106.2)
+
+The same steps work on Ubuntu 26.04 (and its flavors such as Kubuntu), with its own compiler (GCC 15) and CMake 4. The libraries of
+Translation Helper, Speech Transcription and the encryption come as ready-made packs only for Ubuntu 24.04: on 26.04 the `tools/get-*.sh`
+scripts build them from their sources the first time (that takes long: an hour or more on four processor cores), and the speech library
+of Read Aloud's small voices (espeak-ng) needs the build tools `autoconf`, `automake` and `libtool` for that:
+
+```
+sudo apt install build-essential cmake ninja-build python3-pip libhunspell-dev zlib1g-dev libgl-dev libegl-dev \
+     libxkbcommon-dev libfontconfig1-dev libxcb-cursor0 autoconf automake libtool pkg-config
+sudo tools/get-qt.sh
+for s in get-crypto get-ai-engine get-onnxruntime get-ffmpeg get-whisper get-translator-deps get-espeak; do tools/$s.sh; done
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+```
+
+CMake 4 no longer builds projects that ask for a CMake older than 3.5; the translator's libraries (CTranslate2 brings such a part) are
+therefore configured with `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`. The AppImage and the program update are still made on Ubuntu 24.04, so
+that they run on older systems too.
 
 A build like this behaves like a release (since 0.70.0 the test switches are off unless asked for). To run the
 test suites, configure with `-DQB_TEST_SWITCHES=ON`:

@@ -19,6 +19,7 @@
 #include "ui/BinderPanel.h"
 #include "ui/MainWindow.h"
 #include "ui/MessageLine.h"
+#include "ui/OptionsDialog.h"
 #include <QSplitter>
 #include "ui/AiEngineBar.h"
 #include "ui/ReadAloudController.h"
@@ -42,6 +43,8 @@
 #include <QMenu>
 #include <QSettings>
 #include <QSignalSpy>
+#include <QTextCharFormat>
+#include <QTextCursor>
 #include <QStandardItemModel>
 #include <QDialog>
 #include <QStyleFactory>
@@ -636,6 +639,14 @@ int main(int argc, char **argv)
         // to load here): the window's thread does not wait, the button says "Checking ...", and the reading starts by itself
         engine.unloadForTests();
         qputenv("QB_AI_ENGINE_LOAD_MS", "1500");
+        // 0.106.2 (item 269): Play reads at once when an engine and a model are installed, also the first Play of all (the settings
+        // were never opened by it)
+        {
+            Settings first = Config::instance().get();
+            first.settingsOpened = false;
+            Config::instance().set(first);
+        }
+        QSignalSpy askedSettings(ctl, &Controller::settingsRequested);
         QElapsedTimer pt;
         pt.start();
         ctl->playAction()->trigger();
@@ -656,6 +667,8 @@ int main(int argc, char **argv)
         check(waitFor([&] { return ctl->session().state() != Session::Idle || !fin.isEmpty(); }, 10000) && !ctl->isChecking()
                   && ctl->playAction()->isEnabled(),
               QStringLiteral("Play with nothing marked starts reading (when the engine is there)"));
+        check(askedSettings.isEmpty(), QStringLiteral("269: the first Play of all reads at once when an engine and a model are installed (no settings)"),
+              QString::number(askedSettings.size()));
         qunsetenv("QB_AI_ENGINE_LOAD_MS");
         check(waitFor([&] { return !fin.isEmpty(); }), QStringLiteral("(the reading ends)"));
         check(seen.sentences.size() == 2 && seen.sentences[0].first == body.indexOf(QLatin1String("Beta")) && seen.sentences[1].first == body.indexOf(QLatin1String("Gamma"))
@@ -755,6 +768,41 @@ int main(int argc, char **argv)
         setScale(0);
         ed->textCursor().insertText(QStringLiteral("x"));
         check(ctl->session().state() == Session::Idle, QStringLiteral("a change in the text stops the reading (the places would be wrong)"));
+        // 0.106.2 (item 271): OK in File > Options ends a reading only when a Read Aloud setting changed; a change of the text's format
+        // alone (an option applied to the editor) does not end it
+        setScale(40);
+        ctl->playAction()->trigger();
+        check(waitFor([&] { return ctl->session().state() == Session::Playing; }), QStringLiteral("(reading, while the options are applied)"));
+        setScale(0);
+        {
+            const Settings was = Config::instance().get();
+            OptionsDialog d(&w, 0);
+            d.apply();
+            d.reject();
+            check(Config::instance().get().readsLike(was) && Config::instance().get().presetId == was.presetId
+                      && Config::instance().get().language == was.language,
+                  QStringLiteral("271: OK with nothing changed on the page writes nothing (before: the language, the preset's mark and the speed)"));
+        }
+        settle(100);
+        check(ctl->session().state() != Session::Idle, QStringLiteral("271: OK in File > Options with no Read Aloud setting changed: the reading goes on"));
+        {
+            QTextCursor fc(ed->document());
+            fc.select(QTextCursor::Document);
+            QTextCharFormat bold;
+            bold.setFontWeight(QFont::Bold);
+            fc.mergeCharFormat(bold);
+        }
+        settle(50);
+        check(ctl->session().state() != Session::Idle, QStringLiteral("271: a change of the text's format only: the reading goes on"));
+        {
+            Settings ch = Config::instance().get();
+            ch.sentencePauseMs += 100;
+            Config::instance().set(ch);
+            settle(50);
+            check(ctl->session().state() == Session::Idle, QStringLiteral("271: a Read Aloud setting changed (as OK in Options writes it): the reading ends"));
+            ch.sentencePauseMs -= 100;
+            Config::instance().set(ch);
+        }
         setScale(40);
     }
     check(listing() == before, QStringLiteral("nothing is written to disk while reading (no sound file, no cache)"));

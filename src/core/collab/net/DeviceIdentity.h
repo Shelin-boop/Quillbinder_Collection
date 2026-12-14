@@ -38,6 +38,9 @@ public:
     // this program's: <data folder>/livesync and crypto::KeyStore::system()
     static std::unique_ptr<DeviceIdentity> forThisDevice(QString *error = nullptr, crypto::KeyStore::Status *keyStatus = nullptr);
     static QString standardDir();
+    // 0.106.2 (item 262): this device's id as its file in <dir> (standardDir() when empty) has it, read without the key store;
+    // "" while Live Sync has not made the device's key yet (or the file cannot be read)
+    static QString knownDeviceId(const QString &dir = QString());
     // a fresh identity that is kept nowhere (the tests, and what a man in the middle would use)
     static std::unique_ptr<DeviceIdentity> createEphemeral(const QString &name = QString(), QString *error = nullptr);
 

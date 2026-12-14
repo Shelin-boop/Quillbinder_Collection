@@ -862,12 +862,10 @@ static void usabilityChecks(MainWindow &w)
         const bool systemMetric = QLocale::system().measurementSystem() == QLocale::MetricSystem;
         const QString savedUnit = as.rulerUnit;
         as.rulerUnit = QString(); // as in the system settings
-        // (0.104.0, item 237: the English program on a system of another language writes its numbers the English way, the decimal
-        // mark too; a system in English or "C" keeps its own)
-        const QLocale::Language sysLang = QLocale::system().language();
-        const bool ownMark = sysLang == QLocale::English || sysLang == QLocale::C;
+        // (0.106.2, item 267: numbers, the decimal mark and dates follow the system's format whatever the program's language; 237's
+        // English rule of 0.104.0 is gone; the suite v0106b checks a German and an American system in child processes)
         check(units::metric() == systemMetric && (PageSetup::forLocale().paper == QLatin1String("US Letter")) == !systemMetric
-                  && (ownMark ? QLocale().decimalPoint() == QLocale::system().decimalPoint() : QLocale().decimalPoint() == QLatin1String(".")),
+                  && QLocale().decimalPoint() == QLocale::system().decimalPoint(),
               QStringLiteral("UR-18: units and the paper of new projects still follow the system; the decimal mark goes with the digits"),
               QStringLiteral("system metric %1, units metric %2, paper %3").arg(systemMetric).arg(units::metric()).arg(PageSetup::forLocale().paper));
         as.rulerUnit = savedUnit;

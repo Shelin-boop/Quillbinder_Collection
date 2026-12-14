@@ -81,6 +81,7 @@ private:
         QColor color;
         int cursor = -1;
         qint64 lastAt = 0;
+        qint64 movedAt = 0; // 0.106.2 (item 263): the writer's last typing or cursor move (the name plate goes 2 s after it)
         QList<Tint> tints;
         bool marked = false;
     };

@@ -238,6 +238,8 @@ InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCo
 // ---- 1.0 (card N3): Live Sync over the internet
 // the state at the sync server in one sentence (`code`: 0 = online, else a QBWAN_RELAY_* code of tools/QbWan.h)
 QString wanRelaySentence(int code, const QString &server);
+// 0.106.2 (item 280): a sync server just chosen does not answer: try again later, or set up a server of one's own
+QString serverSilentText(const QString &server);
 // the help window's text when no direct connection could be made: what this device knows (only what iroh reports: the
 // server's state, its own addresses, whether one is a public IPv4 or IPv6 address) and the steps for the rest. HTML.
 QString wanHelpText(const WanInfo &info, const QString &device);

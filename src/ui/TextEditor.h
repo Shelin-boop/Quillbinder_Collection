@@ -90,6 +90,7 @@ public:
         QList<CoOpTint> tints;
         bool isEmpty() const { return cursor < 0 && tints.isEmpty(); }
     };
+    static constexpr int kPlateAlpha = 150; // 0.106.2 (item 263): how much of the writer's color the name plate has (of 255)
     void setCoOpMark(const CoOpMark &mark);
     const CoOpMark &coOpMark() const { return m_coop; }
     static void setCoOpMarks(const Project *project, const QString &docId, const CoOpMark &mark);

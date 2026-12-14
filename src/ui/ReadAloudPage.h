@@ -91,6 +91,7 @@ private:
             *m_paragraphPause = nullptr, *m_inner = nullptr, *m_lively = nullptr;
     QList<QLabel *> m_readouts;
     Settings m_keep;
+    Settings m_atLoad; // 0.106.2 (item 271): the page's values as they were shown at its start (or the last OK): OK writes only the changes
     QString m_presetId;
     bool m_filling = false;
     bool m_engineWait = false;   // (STF4b) the AI engine is loaded in a work thread; the page fills again then

@@ -8,10 +8,15 @@
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncWallet.h"
 #include "ui/SecretPlace.h"
+#include "ui/LinkOpen.h"
+#include "core/collab/CoOp.h"
+#include "core/collab/net/DeviceIdentity.h"
+#include "tools/QbWan.h"
 
 #include <QCheckBox>
 #include <QFormLayout>
 #include <QSettings>
+#include <QTimer>
 #include <QIcon>
 #include <QPixmap>
 #include <QColorDialog>
@@ -80,15 +85,33 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
         standard->setObjectName(QStringLiteral("liveSyncCoopColorStandard"));
         color->setToolTip(tr("When you write in a shared document, the others see your cursor and your new text in this color, "
                               "with this device's name beside it."));
+        // 0.106.2 (item 262): without a color of its own the button shows the device's standard color, which comes from the device's
+        // id; before Live Sync has made the id (at its first start) there is none yet, and the button says so (before: always grey)
         auto show = [color, standard] {
             const QString own = QSettings().value(QStringLiteral("livesync/coopColor")).toString();
-            const QColor c = QColor(own).isValid() ? QColor(own) : QColor(Qt::gray);
-            QPixmap swatch(28, 14);
-            swatch.fill(c);
-            color->setIcon(QIcon(swatch));
-            color->setText(QColor(own).isValid() ? c.name() : tr("This device's standard color"));
+            QColor c;
+            QString text;
+            if (QColor(own).isValid()) {
+                c = QColor(own);
+                text = c.name();
+            } else if (const QString id = collab::net::DeviceIdentity::knownDeviceId(); !id.isEmpty()) {
+                c = collab::coop::standardColor(id);
+                text = tr("This device's standard color");
+            } else {
+                text = tr("Set when Live Sync starts");
+            }
+            if (c.isValid()) {
+                QPixmap swatch(28, 14);
+                swatch.fill(c);
+                color->setIcon(QIcon(swatch));
+            } else {
+                color->setIcon(QIcon());
+            }
+            color->setText(text);
+            color->setProperty("qbSwatch", c.isValid() ? c.name() : QString()); // (what the checks read)
             standard->setEnabled(QColor(own).isValid());
         };
+        m_showCoopColor = show;
         show();
         connect(color, &QPushButton::clicked, this, [this, show] {
             if (QB_TEST_ENV_SET("QB_NO_DIALOGS"))
@@ -209,6 +232,27 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_wanState->setWordWrap(true);
     m_wanState->setTextInteractionFlags(Qt::TextSelectableByMouse);
     wv->addWidget(m_wanState);
+    // 0.106.2 (item 280): when a chosen server does not answer, the way to a server of one's own (opened only by a click)
+    m_wanGuide = new QLabel(QStringLiteral("<a href=\"%1\">%2</a>").arg(serverGuideUrl(), tr("How to set up a sync server of your own").toHtmlEscaped()), wan);
+    m_wanGuide->setObjectName(QStringLiteral("liveSyncWanGuide"));
+    m_wanGuide->setTextFormat(Qt::RichText);
+    m_wanGuide->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    m_wanGuide->setToolTip(serverGuideUrl());
+    m_wanGuide->hide();
+    connect(m_wanGuide, &QLabel::linkActivated, this, [this](const QString &href) { links::open(this, href); });
+    wv->addWidget(m_wanGuide);
+    m_checkTimer = new QTimer(this);
+    m_checkTimer->setSingleShot(true);
+    {
+        bool ok = false;
+        const int ms = QB_TEST_ENV_INT("QB_LS_SERVER_CHECK_MS", &ok);
+        m_checkTimer->setInterval(ok && ms > 0 ? ms : 20000); // (a server that has not answered in 20 s: no answer)
+    }
+    connect(m_checkTimer, &QTimer::timeout, this, [this] {
+        if (m_check == QLatin1String("checking") && liveSyncControl().wanInfo().relay != QBWAN_OK)
+            m_check = QStringLiteral("no answer");
+        refreshWan();
+    });
     auto *how = new QLabel(tr("Online alone connects nobody: invite the other device from the Live Sync button under the binder."), wan);
     how->setToolTip(tr("Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, "
                        "choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other "
@@ -320,7 +364,10 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
                                     ? joinlink::Answer::Yes
                                     : joinlink::Answer::No);
         liveSyncControl().setWanEnabled(on);
-        refreshWan();
+        if (on)
+            serverChosen(); // (0.106.2, item 280: switched on, the server set is checked at once)
+        else
+            refreshWan();
     });
     connect(m_wanKeep, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_loading)
@@ -331,14 +378,14 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
             return;
         setPrefWanOfficial(official);
         liveSyncControl().wanSettingsChanged();
-        refreshWan();
+        serverChosen();
     });
     connect(m_wanServer, &QLineEdit::editingFinished, this, [this] {
         if (m_loading || m_wanServer->text().trimmed() == prefWanServer())
             return;
         setPrefWanServer(m_wanServer->text());
         liveSyncControl().wanSettingsChanged();
-        refreshWan();
+        serverChosen();
     });
     connect(m_wanCode, &QPushButton::clicked, this, [this] {
         const QString code = inputText(this, tr("Paste Server Code"), tr("The server code (it starts with \"qbserver1~\"):"));
@@ -350,7 +397,7 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
             return;
         }
         liveSyncControl().wanSettingsChanged();
-        refreshWan();
+        serverChosen();
     });
     connect(m_wanHelp, &QPushButton::clicked, this, [this] { showWanHelp(window()); });
     connect(&c, &LiveSyncControl::wanChanged, this, &LiveSyncPage::refreshWan);
@@ -412,6 +459,8 @@ void LiveSyncPage::refresh()
     if (!c.roundTripText().isEmpty())
         d << tr("Round trips: %1").arg(c.roundTripText());
     m_details->setText(on && !d.isEmpty() ? d.join(QLatin1Char('\n')) : tr("Nothing to show."));
+    if (m_showCoopColor)
+        m_showCoopColor(); // (0.106.2, item 262: Live Sync may have made the device's id by now)
     m_loading = false;
     refreshDevices();
     refreshWan();
@@ -450,11 +499,46 @@ void LiveSyncPage::refreshWan()
         state = tr("No sync server is set: paste its server code.");
     else
         state = wanRelaySentence(w.relay, w.server);
+    // 0.106.2 (item 280): a server chosen just now is checked: when it does not answer, the line says so with what to do, and the way
+    // to a server of one's own shows below it
+    if (m_check == QLatin1String("checking") && sync && c.wanEnabled()) {
+        if (w.relay == QBWAN_OK && w.error.isEmpty()) {
+            m_check = QStringLiteral("ok");
+            m_checkTimer->stop();
+        } else if (w.relay == QBWAN_RELAY_UNREACHABLE || w.relay == QBWAN_RELAY_PROTOCOL) {
+            m_check = QStringLiteral("no answer");
+            m_checkTimer->stop();
+        }
+    } else if (!sync || !c.wanEnabled()) {
+        m_check.clear();
+        m_checkTimer->stop();
+    }
+    if (m_check == QLatin1String("no answer") && w.relay != QBWAN_OK)
+        state = serverSilentText(w.server.isEmpty() ? prefWanServer() : w.server);
+    else if (m_check == QLatin1String("no answer"))
+        m_check = QStringLiteral("ok"); // (it answers after all)
     if (c.wanEnabled() && !w.noDirect.isEmpty())
         state += QLatin1Char(' ') + tr("No direct connection to \"%1\" the last time.").arg(w.noDirect);
     m_wanState->setText(state);
+    m_wanState->setProperty("qbServerCheck", m_check);
+    m_wanGuide->setVisible(m_check == QLatin1String("no answer"));
     m_loading = loading;
 }
+
+void LiveSyncPage::serverChosen()
+{
+    LiveSyncControl &c = liveSyncControl();
+    if (c.enabled() && c.wanEnabled() && programWanServer().isSet()) {
+        m_check = QStringLiteral("checking");
+        m_checkTimer->start();
+    } else {
+        m_check.clear(); // (sync over the internet is off: the program stays offline, nothing is checked)
+        m_checkTimer->stop();
+    }
+    refreshWan();
+}
+
+QString LiveSyncPage::serverGuideUrl() { return QStringLiteral("https://shelin-boop.github.io/Quillbinder_Collection/#sync-server"); }
 
 void LiveSyncPage::refreshDevices()
 {

@@ -273,12 +273,49 @@ Reader::Result Reader::take(const Message &m, QString &raw, QList<Edit> *edits)
 
 // ---------------------------------------------------------------- colors
 
-QColor standardColor(const QString &deviceId)
+// twelve colors that are told apart easily on a light and a dark page
+static const char *const kColors[] = {"#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4",
+                                      "#f032e6", "#9a6324", "#469990", "#800000", "#808000", "#000075"};
+
+QColor standardColor(const QString &deviceId) { return QColor(QLatin1String(kColors[sumOf(deviceId) % 12])); }
+
+QList<QColor> standardColors()
 {
-    // twelve colors that are told apart easily on a light and a dark page
-    static const char *const colors[] = {"#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4",
-                                          "#f032e6", "#9a6324", "#469990", "#800000", "#808000", "#000075"};
-    return QColor(QLatin1String(colors[sumOf(deviceId) % 12]));
+    QList<QColor> l;
+    for (const char *c : kColors)
+        l << QColor(QLatin1String(c));
+    return l;
+}
+
+bool alike(const QColor &a, const QColor &b)
+{
+    if (!a.isValid() || !b.isValid())
+        return false;
+    // (the distance in RGB, the red and blue parts weighted as the eye weighs them; below 60 of about 765 two writers' marks look
+    // the same)
+    const int dr = a.red() - b.red(), dg = a.green() - b.green(), db = a.blue() - b.blue();
+    const int rm = (a.red() + b.red()) / 2;
+    const double d2 = (2.0 + rm / 256.0) * dr * dr + 4.0 * dg * dg + (2.0 + (255 - rm) / 256.0) * db * db;
+    return d2 < 60.0 * 60.0;
+}
+
+QColor freeColor(const QString &deviceId, const QColor &asked, const QList<QColor> &taken)
+{
+    auto isFree = [&taken](const QColor &c) {
+        for (const QColor &t : taken)
+            if (alike(c, t))
+                return false;
+        return true;
+    };
+    if (asked.isValid() && isFree(asked))
+        return asked;
+    const QColor own = standardColor(deviceId);
+    if (isFree(own))
+        return own;
+    for (const QColor &c : standardColors())
+        if (isFree(c))
+            return c;
+    return own;
 }
 
 QColor ownColor(const QString &settingValue, const QString &deviceId)

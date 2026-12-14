@@ -1,5 +1,7 @@
 #include "ui/ReadAloudController.h"
 
+#include <QPointer>
+
 #include "core/AiEngine.h"
 #include "core/ReadAloudPresets.h"
 #include "ui/GripBar.h"
@@ -42,7 +44,13 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
     // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck).
     // 0.103.1 (item 225): a status that lasts from Play to the end of the reading (statusText)
     connect(m_session, &Session::waiting, this, [this](bool) { emitStatus(); });
-    connect(&Config::instance(), &Config::changed, this, [this] { refresh(); });
+    connect(&Config::instance(), &Config::changed, this, [this] {
+        // 0.106.2 (item 271): OK in File > Options ends a running reading only when a Read Aloud setting changed (it would sound
+        // different now); any other option leaves it reading
+        if (m_started && m_session->state() != Session::Idle && !Config::instance().get().readsLike(m_readingWith))
+            stopReading();
+        refresh();
+    });
 }
 
 // 0.103.1 (item 225): "Preparing Voice" until the first sound and whenever the voice waits for the next sentence, "Playing Voice"
@@ -154,13 +162,8 @@ void Controller::playPause()
     case Session::Idle:
         break;
     }
-    Settings s = Config::instance().get();
-    if (!s.settingsOpened) {   // the first click opens the settings
-        s.settingsOpened = true;
-        Config::instance().set(s);
-        emit settingsRequested();
-        return;
-    }
+    // 0.106.2 (item 269): Play reads at once when an engine and a model are installed, also the first Play of all (before, the first
+    // click only opened the settings); the settings open while there is nothing to read with (below)
     // 0.100.0 (STF4b): the first Play loads the AI engine and reads its devices in a work thread ("Checking ..." on the button);
     // the window's thread does not wait, and Play goes on when that is done
     ai::Engine &e = ai::Engine::instance();
@@ -177,7 +180,12 @@ void Controller::playPause()
         e.prepare();
         return;
     }
-    if (!ready()) {            // and every click while no engine (or no model) is installed
+    if (!ready()) {            // every click while no engine (or no model) is installed opens the settings
+        Settings s = Config::instance().get();
+        if (!s.settingsOpened) {
+            s.settingsOpened = true;
+            Config::instance().set(s);
+        }
         emit settingsRequested();
         return;
     }
@@ -201,10 +209,17 @@ void Controller::start()
     clearMark();
     m_target = ed;
     disconnect(m_docConn);
-    m_docConn = connect(ed->document(), &QTextDocument::contentsChanged, this, [this] { m_session->stop(); });
+    // a change of the text ends the reading; 0.106.2 (item 271): a change of format only (an option applied to the editor) does not
+    m_textAtStart = all;
+    m_docConn = connect(ed->document(), &QTextDocument::contentsChange, this, [this, doc = QPointer<QTextDocument>(ed->document())](int, int removed, int added) {
+        if (removed == added && doc && doc->toPlainText() == m_textAtStart)
+            return;
+        m_session->stop();
+    });
     // 0.100.0: the open project's pronunciation list is applied to what the engine gets
     m_session->setPronunciations(m_window && m_window->project() ? m_window->project()->pronunciations : pronunciation::List());
     const Settings cfg = Config::instance().get();
+    m_readingWith = cfg;
     if (!m_session->start(all.mid(from, to - from), from, cfg, &err)) {
         emit message(err);
         return;

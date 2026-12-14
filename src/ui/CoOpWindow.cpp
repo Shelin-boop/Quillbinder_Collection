@@ -233,8 +233,13 @@ void CoOpWindow::take(const QJsonObject &live)
                 w.tints.removeFirst();
         }
     }
-    if (r == coop::Reader::Result::Applied || r == coop::Reader::Result::Same)
-        w.cursor = qBound(-1, m.cursor, int(raw.size()));
+    if (r == coop::Reader::Result::Applied || r == coop::Reader::Result::Same) {
+        const int cursor = qBound(-1, m.cursor, int(raw.size()));
+        // 0.106.2 (item 263): a move of the writer (new text or another cursor place; a full copy of the same text is none)
+        if ((r == coop::Reader::Result::Applied && !edits.isEmpty()) || cursor != w.cursor)
+            w.movedAt = now();
+        w.cursor = cursor;
+    }
     updateMarks(m.doc, w, now());
     if (followSetting() && w.reader.inStep() && w.cursor >= 0)
         TextEditor::revealIn(m_project, m.doc, w.cursor);
@@ -246,7 +251,10 @@ void CoOpWindow::updateMarks(const QString &docId, WatchedDoc &w, qint64 t)
     mark.color = w.color;
     if (t - w.lastAt < coop::kLiveForMs && w.reader.inStep()) {
         mark.cursor = w.cursor;
-        mark.name = w.name;
+        // 0.106.2 (item 263): the name plate covers part of the line above: it goes 2 s after the writer's last move, and comes back
+        // with the next
+        if (t - w.movedAt < coop::kPlateMs)
+            mark.name = w.name;
     }
     for (int i = int(w.tints.size()) - 1; i >= 0; --i)
         if (t - w.tints[i].born >= coop::kTintMs || w.tints[i].length <= 0)
