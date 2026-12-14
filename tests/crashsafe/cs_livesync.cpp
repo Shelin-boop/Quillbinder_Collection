@@ -3279,7 +3279,7 @@ bool internetOn(Dev &d, QString *state)
     settle(400);
     if (!op(d, "find", {{"name", "liveSyncWanOn"}}).value(QStringLiteral("checked")).toBool())
         click(d, QStringLiteral("liveSyncWanOn"));
-    const bool up = waitFor([&] { return propOf(d, QStringLiteral("liveSyncWanState"), "qbServerCheck") == QLatin1String("ok"); }, 60000);
+    const bool up = waitFor([&] { return propOf(d, QStringLiteral("liveSyncWanState"), "qbServerCheck") == QLatin1String("ok"); }, 120000);
     *state = op(d, "find", {{"name", "liveSyncWanState"}}).value(QStringLiteral("text")).toString();
     grabOn(d, QStringLiteral("internet-on"), QStringLiteral("qb::OptionsDialog"));
     op(d, "close", {{"in", "qb::OptionsDialog"}});

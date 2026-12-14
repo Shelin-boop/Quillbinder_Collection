@@ -2,7 +2,8 @@
 # "wan-peer/<word>" starts it; <word> names the run (QB_CS_NONCE): the host lets in only the device "VM <word>". The other side
 # runs on a VM of the writer's network (QB_CS_ROLE=guest QB_CS_NONCE=<word> tools/run-crashsafe.sh S-F12). Both go through the
 # official connecting server. The host's join code (good for 10 minutes and for one device) is put on the pre-release
-# "wan-peer" as invite-<word>.txt, where the guest fetches it; the pre-release is taken away at the end. Uses no secret.
+# "wan-peer" as invite-<word>.txt, where the guest fetches it; at the end the code is taken away and the host's results are put
+# there (wan-peer-host-<word>.tar.gz). The test build's libqbwan comes from a released AppImage (tools/get-wan-lib.sh). Uses no secret.
 # Only when the writer asks for a test over the internet.
 name: Live Sync over the internet (host side)
 
@@ -74,6 +75,9 @@ jobs:
           cmake --build build -j"$(nproc)" --target quillbinder qb_crashsafe_tests qbdriver > /tmp/build.log 2>&1 \
             || { grep -m 40 'error' /tmp/build.log; tail -20 /tmp/build.log; exit 1; }
 
+      - name: The internet library (libqbwan) from rc7's AppImage (the test build has none; engines/qbwan is the same)
+        run: tools/get-wan-lib.sh v0.106.1-rc7 build/qbwan-released
+
       - name: The host's side; its join code on the pre-release wan-peer
         run: |
           nonce=${GITHUB_REF_NAME#wan-peer/}
@@ -82,7 +86,7 @@ jobs:
           gh release create wan-peer --prerelease --target "$GITHUB_SHA" --title "Live Sync over the internet: one test run's join code, not for downloading" \
             --notes "nonce=$nonce status=running run=$GITHUB_RUN_ID"
           mkdir -p results
-          QB_CS_ROLE=host QB_CS_NONCE=$nonce QB_CS_OUT=$PWD/results QB_CS_LIMIT_SEC=6600 QB_CS_BUDGET_MIN=125 \
+          QB_WAN_LIB=$PWD/build/qbwan-released/libqbwan.so QB_CS_ROLE=host QB_CS_NONCE=$nonce QB_CS_OUT=$PWD/results QB_CS_LIMIT_SEC=6600 QB_CS_BUDGET_MIN=125 \
             tools/run-crashsafe.sh S-F12 > results/run.txt 2>&1 &
           pid=$!
           last=""
@@ -97,16 +101,16 @@ jobs:
           done
           wait $pid
           cat results/run.txt
+          grep -h -E '^FAIL|^PASS|^  --|^      ' results/S-F12/case.log | cut -c1-300 || true
+          cat results/S-F12/facts.json || true
 
-      - name: The pre-release goes; the results stay with the run
+      - name: The code goes from the pre-release; the results go onto it (a session reads releases, not artifacts)
         if: always()
         run: |
-          gh release delete wan-peer --cleanup-tag -y || true
+          nonce=${GITHUB_REF_NAME#wan-peer/}
+          nonce=$(printf '%s' "$nonce" | tr -cd 'A-Za-z0-9-')
+          gh release delete-asset wan-peer "invite-$nonce.txt" -y || true
           rm -f results/S-F12/invite.txt
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: wan-peer-host
-          path: results
-          retention-days: 7
+          tar -czf "/tmp/wan-peer-host-$nonce.tar.gz" --exclude='work' results || true
+          gh release upload wan-peer "/tmp/wan-peer-host-$nonce.tar.gz" --clobber || true
+          gh release edit wan-peer --notes "nonce=$nonce status=done run=$GITHUB_RUN_ID" || true
