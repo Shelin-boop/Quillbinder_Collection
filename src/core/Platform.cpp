@@ -10,6 +10,7 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#include <io.h>
 #elif defined(Q_OS_UNIX) && !defined(Q_OS_LINUX)
 #include <signal.h>
 #endif
@@ -61,6 +62,21 @@ QString programFileName()
     return QStringLiteral(QB_APP_ID);
 #endif
 }
+
+#ifdef Q_OS_WIN
+bool commitFile(int fd)
+{
+    if (fd < 0)
+        return true;
+    const HANDLE h = reinterpret_cast<HANDLE>(::_get_osfhandle(fd));
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    if (::FlushFileBuffers(h))
+        return true;
+    const DWORD e = ::GetLastError();
+    return e == ERROR_INVALID_FUNCTION || e == ERROR_NOT_SUPPORTED || e == ERROR_INVALID_PARAMETER || e == ERROR_CALL_NOT_IMPLEMENTED;
+}
+#endif
 
 QString findProgram(const QString &name)
 {

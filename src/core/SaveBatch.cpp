@@ -1,4 +1,5 @@
 #include "SaveBatch.h"
+#include "core/Platform.h"
 
 #include "collab/Gate.h"
 
@@ -183,7 +184,7 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
         }
     }
 #elif defined(Q_OS_WIN)
-    if (ok && ::_commit(f.handle()) != 0)
+    if (ok && !platform::commitFile(f.handle()))
         ok = false;
 #endif
     const QString why = f.errorString();
@@ -216,7 +217,7 @@ bool writeJournalPlain(const QString &path, const QByteArray &data, QString *err
         ok = false;
     }
 #elif defined(Q_OS_WIN)
-    if (ok && ::_commit(f.handle()) != 0)
+    if (ok && !platform::commitFile(f.handle()))
         ok = false;
 #endif
     if (!ok) {

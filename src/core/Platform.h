@@ -29,6 +29,14 @@ QString packagePlatform();
 // setup does not put it on the PATH. "" when it is not installed.
 QString findProgram(const QString &name);
 
+#ifdef Q_OS_WIN
+// Windows 0.106.0 (C-34): brings an open file's data (a C runtime descriptor) to the disk (FlushFileBuffers). True when it
+// reached the disk, and when the file system cannot sync (ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER,
+// ERROR_CALL_NOT_IMPLEMENTED: as EINVAL, ENOTSUP and ENOSYS from fsync on Linux), which is no error; false for a real error
+// (an I/O error, a full disk). _commit counted every answer as an error.
+bool commitFile(int fd);
+#endif
+
 // 0.90.4 (Windows requirement W-03): Windows reports the AltGr key as Ctrl+Alt, so on a German keyboard AltGr+7
 // ("{") ran the command on Ctrl+Alt+7 instead of typing. Qt's Windows platform tells the two apart when it is
 // started with the switch "altgr" (then AltGr is Qt::GroupSwitchModifier). Given the present value of

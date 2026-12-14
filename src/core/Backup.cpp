@@ -1,4 +1,5 @@
 #include "core/Backup.h"
+#include "core/Platform.h"
 #include "AppInfo.h"
 #include "core/PathSafety.h"
 #include "core/Paths.h"
@@ -178,7 +179,7 @@ bool syncFile(QFile &f)
 #ifdef Q_OS_UNIX
     return ::fsync(f.handle()) == 0 || errno == EINVAL || errno == ENOTSUP || errno == EOPNOTSUPP || errno == ENOSYS;
 #elif defined(Q_OS_WIN)
-    return ::_commit(f.handle()) == 0;
+    return platform::commitFile(f.handle());
 #else
     Q_UNUSED(f);
     return true;

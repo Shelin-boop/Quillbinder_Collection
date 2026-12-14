@@ -282,7 +282,7 @@ jobs:
           # the pack, and Pocket TTS's English voice (the files resources/ai/models.json names, checked by their SHA-256)
           case " $(echo $ids) " in *" S-F14 "*)
             export QB_WAN_LIB="$(cygpath -w "$PWD/build/qbwan/lib/qbwan.dll")"
-            v=$(ls build/qbvoice/*.dll 2>/dev/null | grep -v avx2 | head -1)
+            v=$(ls build/qbvoice/lib/*.dll 2>/dev/null | grep -v avx2 | head -1)   # (tools/build-qbvoice.sh: <out>/lib)
             [ -n "$v" ] && export QB_VOICE_ENGINE_LIB="$(cygpath -w "$PWD/$v")"
             [ -f build/qbai/qbai.dll ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$PWD/build/qbai/qbai.dll")"
             mkdir -p pocket-en

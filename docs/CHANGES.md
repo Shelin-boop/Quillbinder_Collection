@@ -1501,6 +1501,9 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   or the data folder was followed when the program deleted a folder: Empty Trash, removing an add-on or model, and the uninstall
   deleted the files the junction pointed to, outside the project. Now the junction itself is removed and the folder it points
   to is left as it is, as with symbolic links on Linux.
+- **A drive that cannot sync no longer makes saving fail.** Some network and virtual drives answer that they cannot bring a file
+  to the disk at once; Quillbinder took that as a failed save on Windows. Now, as on Linux, only a real error (a full disk, an
+  I/O error) fails the save.
 - **LibreOffice is found where Windows installs it** (Program Files): Compile through LibreOffice (PDF, OpenDocument) and old Word 6.0
   and 95 files now work with an installed LibreOffice; before, it was looked for only on the PATH, where its setup does not put it.
   Without LibreOffice the message points to libreoffice.org instead of a Linux command.

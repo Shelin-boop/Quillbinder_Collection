@@ -1181,7 +1181,8 @@ IUIAutomationElement *findElement(IUIAutomation *a, IUIAutomationElement *root, 
     return nullptr;
 }
 
-bool setValue(IUIAutomation *a, IUIAutomationElement *e, const QString &text)
+// the value of a field: of its edit when it is a combo box (empty when it has none)
+IUIAutomationValuePattern *valuePattern(IUIAutomation *a, IUIAutomationElement *e)
 {
     IUIAutomationValuePattern *vp = nullptr;
     e->GetCurrentPatternAs(UIA_ValuePatternId, __uuidof(IUIAutomationValuePattern), reinterpret_cast<void **>(&vp));
@@ -1202,13 +1203,30 @@ bool setValue(IUIAutomation *a, IUIAutomationElement *e, const QString &text)
             release(edit);
         }
     }
+    return vp;
+}
+
+// (Windows 0.106.0, W-O01, W-O02) Windows' Open and Save windows fill their name field once they are shown, which can come
+// after a value set at once: the value is set, then read back after a moment, and it counts only when it stayed
+bool setValue(IUIAutomation *a, IUIAutomationElement *e, const QString &text)
+{
+    IUIAutomationValuePattern *vp = valuePattern(a, e);
     if (!vp)
         return false;
     BSTR b = SysAllocString(reinterpret_cast<const OLECHAR *>(text.utf16()));
     const HRESULT hr = vp->SetValue(b);
     SysFreeString(b);
+    bool stayed = false;
+    if (SUCCEEDED(hr)) {
+        QThread::msleep(600);
+        BSTR now = nullptr;
+        if (SUCCEEDED(vp->get_CurrentValue(&now)) && now) {
+            stayed = QString::fromWCharArray(now) == text;
+            SysFreeString(now);
+        }
+    }
     release(vp);
-    return SUCCEEDED(hr);
+    return stayed;
 }
 
 bool invoke(IUIAutomationElement *e)
@@ -1259,6 +1277,7 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
         return;
     }
     say(QStringLiteral("window: ") + titleOfWindow(h));
+    QThread::msleep(1000);   // (a file window fills its fields and folder view after it shows)
     bool all = true;
     for (const QString &step : steps) {
         const int colon = step.indexOf(QLatin1Char(':'));
@@ -1272,6 +1291,7 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
                 break;
             }
             say(QStringLiteral("window: ") + titleOfWindow(h));
+            QThread::msleep(1000);
             continue;
         }
         bool done = false;
@@ -1302,7 +1322,7 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
             if (!done)
                 QThread::msleep(250);
         }
-        say(QStringLiteral("%1: %2").arg(step.left(80), done ? QStringLiteral("done") : QStringLiteral("NOT done")));
+        say(QStringLiteral("%1: %2").arg(step.left(300), done ? QStringLiteral("done") : QStringLiteral("NOT done")));
         if (!done) {
             stop(QStringLiteral("the step \"%1\" could not be done").arg(step.left(80)));
             all = false;
@@ -1319,6 +1339,10 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
             break;
         }
         QThread::msleep(300);
+    }
+    if (all) {   // (whether the last window took its last step: a window still open after its Open or Save did not)
+        QThread::msleep(1500);
+        say(IsWindow(h) && IsWindowVisible(h) ? QStringLiteral("after: \"%1\" is still open").arg(titleOfWindow(h)) : QStringLiteral("after: closed"));
     }
     {
         std::lock_guard<std::mutex> g(run->m);

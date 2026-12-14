@@ -16,6 +16,7 @@
 // encrypted). The add-ons' plugins use this file header-only and link no part of the program: their build sets
 // QB_SAFESAVE_HEADER_ONLY (plugins/tools, plugins/importers), and they write only into folders of their own.
 #ifndef QB_SAFESAVE_HEADER_ONLY
+#include "core/Platform.h"
 #include "core/collab/Gate.h"
 #include "core/crypto/Vault.h"
 #define QB_SAFESAVE_VAULT 1
@@ -105,7 +106,11 @@ inline bool commit(QSaveFile &f)
         }
     }
 #elif defined(Q_OS_WIN)
-    if (fd >= 0 && ::_commit(fd) != 0) {
+#ifdef QB_SAFESAVE_VAULT
+    if (fd >= 0 && !platform::commitFile(fd)) {   // (Windows 0.106.0: a file system that cannot sync is no error, as above)
+#else
+    if (fd >= 0 && ::_commit(fd) != 0) {   // (the add-ons, header-only: they link no part of the program)
+#endif
         f.cancelWriting();
         return false;
     }

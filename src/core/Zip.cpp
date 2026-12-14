@@ -1,4 +1,5 @@
 #include "core/Zip.h"
+#include "core/Platform.h"
 #include <QtGlobal>
 #include <cerrno>
 #include <cstring>
@@ -476,7 +477,7 @@ bool ZipWriter::close()
         m_error = QString::fromLocal8Bit(std::strerror(errno));
     }
 #elif defined(Q_OS_WIN)
-    if (ok && ::_commit(m_file.handle()) != 0)
+    if (ok && !platform::commitFile(m_file.handle()))
         ok = false;
 #endif
     m_file.close();

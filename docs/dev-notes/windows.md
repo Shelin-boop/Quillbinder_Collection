@@ -59,6 +59,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   program decides whether to go into a folder (the uninstall's plan, models, backups' zip). The uninstall's PowerShell helper
   deletes a reparse point with `.Delete()`: Windows PowerShell's `Remove-Item -Recurse` goes into it. Checks: `audit1` S-1 and
   319 (a junction made with `mklink /J`; `QFile::link` makes a shortcut file on Windows), `v0106w` 319 (the uninstall).
+- **Syncing a file** (C-34 on Windows): `_commit` counted every answer of FlushFileBuffers as an error; `platform::commitFile`
+  (core/Platform) takes ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER and ERROR_CALL_NOT_IMPLEMENTED as
+  "this file system cannot sync", as EINVAL, ENOTSUP and ENOSYS from fsync on Linux (safesave::commit, SaveBatch, Backup, Zip).
+  The add-ons' header-only SafeSave keeps `_commit`. The fault library maps those Linux names to these errors.
+- **Windows' file windows in the system test** (W-O01, W-O02): the Open and Save windows fill their name field after they show;
+  the UI Automation steps wait a second after a window appears and count a value only when it reads back after 0.6 s.
 - **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left
   up to 1 MiB free and the save fitted; the case fills it in smaller and smaller pieces, unbuffered.
 - **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in
