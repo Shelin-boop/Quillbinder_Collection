@@ -3292,7 +3292,11 @@ bool internetOn(Dev &d, QString *state)
                                                                                                                               : QStringLiteral("OK")}});
         }
     }
-    const bool up = waitFor([&] { return propOf(d, QStringLiteral("liveSyncWanState"), "qbServerCheck") == QLatin1String("ok"); }, 120000);
+    // (the server check of item 280 came with rc8; a released program before it only says so in the line: S-F15 with rc7)
+    const bool up = waitFor([&] {
+        return propOf(d, QStringLiteral("liveSyncWanState"), "qbServerCheck") == QLatin1String("ok")
+               || op(d, "find", {{"name", "liveSyncWanState"}}).value(QStringLiteral("text")).toString().startsWith(QLatin1String("Online at the sync server"));
+    }, 120000);
     *state = op(d, "find", {{"name", "liveSyncWanState"}}).value(QStringLiteral("text")).toString();
     grabOn(d, QStringLiteral("internet-on"), QStringLiteral("qb::OptionsDialog"));
     op(d, "close", {{"in", "qb::OptionsDialog"}});
@@ -3948,6 +3952,45 @@ bool liveSyncOnByHand(Dev &d, QString *how)
     return on;
 }
 
+// File > Quit as a writer does it: a question box answered with Close or OK, a PIN window with the PIN (counted in *pins)
+bool quitApp(Dev &d, int *pins)
+{
+    if (!d.proc || d.proc->state() == QProcess::NotRunning)
+        return true;
+    trigger(d, QStringLiteral("quit"));
+    bool pinShown = false;
+    const bool ended = waitFor([&] {
+        if (d.proc->state() == QProcess::NotRunning)
+            return true;
+        const QJsonObject b = op(d, "msgbox");
+        if (ok(b)) {
+            note(QStringLiteral("%1 shows at the close: %2").arg(d.name, b.value(QStringLiteral("text")).toString().left(160)));
+            const QJsonArray buttons = b.value(QStringLiteral("buttons")).toArray();
+            op(d, "msgbox", {{"button", buttons.contains(QStringLiteral("Close")) ? QStringLiteral("Close") : QStringLiteral("OK")}});
+        }
+        if (pinWindowOf(d).open) {
+            if (!pinShown) {
+                ++*pins;
+                pinShown = true;
+                note(QStringLiteral("%1 asks for the PIN at the close: %2").arg(d.name, pinWindowOf(d).title));
+                grabOn(d, QStringLiteral("close-pin"), QStringLiteral("walletDialog"));
+                answerPin(d, kAppPin);
+            }
+        } else
+            pinShown = false;
+        settle(300);
+        return d.proc->state() == QProcess::NotRunning;
+    }, 60000);
+    if (!ended) {
+        QStringList shown;
+        for (const QJsonValue &v : op(d, "windows").value(QStringLiteral("windows")).toArray())
+            shown << v.toObject().value(QStringLiteral("name")).toString() + QLatin1Char('/') + v.toObject().value(QStringLiteral("title")).toString();
+        note(QStringLiteral("(%1 did not end; its windows: %2)").arg(d.name, shown.join(QLatin1String(", "))));
+        grabOn(d, QStringLiteral("not-closed"));
+    }
+    return ended;
+}
+
 QStringList newExtracted(const QDateTime &since)
 {
     QStringList l;
@@ -3995,7 +4038,8 @@ void caseSF15()
     const QString moved = a.home + QStringLiteral("/Applications/") + QFileInfo(app).fileName();
     const QString appNow = QFileInfo::exists(moved) ? moved : downloaded;
     fact(QStringLiteral("S-F15 the AppImage after the first start"), QDir(a.home).relativeFilePath(appNow));
-    check(quit(a), QStringLiteral("the program closes"));
+    int pins = 0, passes = 0;
+    check(quitApp(a, &pins), QStringLiteral("the program closes"));
 
     step(QStringLiteral("Read Aloud's parts: the release's engine packages (--install), Pocket TTS's English voice"));
     for (const QString &pkg : pkgs) {
@@ -4017,7 +4061,6 @@ void caseSF15()
     writeText(m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md"), wordsText(ctx().seed, 2500).toUtf8());
 
     step(QStringLiteral("the second start with a project; Live Sync on, sync over the internet on, the project shared"));
-    int pins = 0, passes = 0;
     if (!spawnApp(f, a, appNow, {m.file}, fuse))
         return;
     const bool up = upAnswering(a, QStringLiteral("Reading Novel"), kAppPin, QByteArray(), &pins, &passes);
@@ -4065,8 +4108,15 @@ void caseSF15()
         click(a, QStringLiteral("liveSyncWanKeep"));
     settle(500);
     op(a, "close", {{"in", "qb::OptionsDialog"}});
-    check(quit(a), QStringLiteral("the program closes (the hosting goes on in the service process)"));
+    const bool closed = quitApp(a, &pins);
+    check(closed, QStringLiteral("the program closes (the hosting goes on in the service process)"));
     check(waitFor([&] { return !serviceProcessesOf(a).isEmpty(); }, 20000), QStringLiteral("the service process hosts on"));
+    if (!closed) {
+        // (a program that is still there would take the next start's project itself)
+        for (qint64 pid : serviceProcessesOf(a))
+            plat::killHard(pid);
+        return;
+    }
     if (spawnApp(f, a, appNow, {m.file}, fuse) && upAnswering(a, QStringLiteral("Reading Novel"), kAppPin, QByteArray(), &pins, &passes)) {
         check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
         wrong = readWhileOnline(a, 90, &checks, &reading);
@@ -4080,8 +4130,8 @@ void caseSF15()
         op(a, "close", {{"in", "qb::OptionsDialog"}});
     } else
         check(false, QStringLiteral("the AppImage's program starts again with the project"));
-    fact(QStringLiteral("S-F15 PIN windows at the starts"), QString::number(pins));
-    quit(a);
+    fact(QStringLiteral("S-F15 PIN windows at the starts and closes"), QString::number(pins));
+    quitApp(a, &pins);
     for (qint64 pid : serviceProcessesOf(a))
         plat::killHard(pid);
     for (const QString &dir : newExtracted(began))
