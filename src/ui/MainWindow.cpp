@@ -707,6 +707,10 @@ MainWindow::MainWindow()
             if (it.key().startsWith(QLatin1String("showBar")) || it.key() == QLatin1String("showFormatBar") || it.key() == QLatin1String("showIconBar")
                 || it.key() == QLatin1String("showToolbar"))
                 connect(it.value(), &QAction::triggered, this, writerMoved);
+        // (a pane shown or hidden: its toolbars come or go with it; only their widths are noted)
+        for (const char *k : {"showBinder", "showInspector"})
+            if (QAction *ac = a.value(QLatin1String(k)))
+                connect(ac, &QAction::toggled, this, [this] { QTimer::singleShot(0, this, [this] { keepPaneBars(false); }); });
         connect(m_barDock, &BarDock::placeChanged, this, [this](int edge) {
             if (m_focusLine)
                 m_focusLine->showPlace(barplaces::isPaneEdge(edge) ? m_paneFrames[barplaces::paneOf(edge)] : nullptr);
