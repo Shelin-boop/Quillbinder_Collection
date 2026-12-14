@@ -567,7 +567,13 @@ int main(int argc, char **argv)
     theme::apply();
     // the add-ons of the build (packaging/linux/build-addons.sh <build> <build>/addons-dist), so that their menu entries are audited too
     {
+#ifdef Q_OS_WIN
+        // (Windows 0.106.0, item 301, as m10) the add-ons of the Windows build (packaging/windows/win-addons.sh; the runner names
+        // their folder)
+        const QDir dist(qEnvironmentVariable("QB_TEST_ADDONS_DIR"));
+#else
         const QDir dist(QStringLiteral(QB_TEST_BUILD_DIR "/addons-dist"));
+#endif
         QStringList installed, problems;
         for (const QString &f : dist.entryList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name)) {
             QStringList log;

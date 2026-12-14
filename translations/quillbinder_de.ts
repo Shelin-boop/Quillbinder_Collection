@@ -15330,7 +15330,7 @@ Reparieren Sie sie zuerst (Zurücksetzen auf einen Schnappschuss im Inspektor, o
         <translation>Nicht geändert, weil ihre Datei nicht gelesen werden kann (eine solche Datei wird nie überschrieben): %1</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Dieser &amp;Computer…</translation>
     </message>
     <message>

@@ -12723,7 +12723,7 @@ Jest pokazywany jako pusty i nie można go edytować, aby plik nie został nadpi
         <translation>Dodać %1 do menu aplikacji, aby uruchamiać go jak każdy inny program i otwierać projekty dwukrotnym kliknięciem?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Ten &amp;komputer…</translation>
     </message>
     <message>

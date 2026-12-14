@@ -2319,7 +2319,7 @@ void MainWindow::createActions()
     integrate->setEnabled(false);
 #endif
     // W4b: the portable program's guide again (where it keeps its files, backups, notes, Start menu, file types)
-    QAction *thisComputer = act(QStringLiteral("thisComputer"), tr("This &Computer…"), QStringLiteral("computer"));
+    QAction *thisComputer = act(QStringLiteral("thisComputer"), tr("&This Computer…"), QStringLiteral("computer"));
     thisComputer->setToolTip(tr("Where the program keeps its files, the backup folder, the place of notes and transcriptions, "
                                 "the Start menu entry and the project file types"));
     connect(thisComputer, &QAction::triggered, this, [this] {

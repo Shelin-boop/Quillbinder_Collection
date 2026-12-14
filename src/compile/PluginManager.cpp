@@ -52,7 +52,7 @@ CommandExporter::CommandExporter(const QJsonObject &def, const QString &sourceFi
     for (const QString &p : programs) {
         if (p.isEmpty())
             continue;
-        const QString found = QStandardPaths::findExecutable(p);
+        const QString found = platform::findProgram(p);   // (Windows 0.106.0, item 317: LibreOffice in its own folder too)
         if (!found.isEmpty()) {
             m_program = found;
             break;

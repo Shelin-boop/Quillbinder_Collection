@@ -12672,7 +12672,7 @@ Se muestra vacío y no se puede editar, para que el archivo no se sobrescriba. C
         <translation>¿Añadir %1 al menú de aplicaciones, para poder iniciarlo como cualquier otro programa y abrir proyectos con doble clic?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Este &amp;equipo…</translation>
     </message>
     <message>

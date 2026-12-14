@@ -52,6 +52,17 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`QB_TEST_PRELOAD`; `v0810`, `audit1`, `v0903`; Windows' text for a full disk, `tests/faultshim.h`; folder syncs do not exist on
   Windows, so `v0930`'s dirsync checks stay Linux's). poppler's tools come from the runner's MSYS2 (`win-tests.sh`). `v0100d` stays
   Linux's: it checks the wait on KWallet's session bus, and Windows' Credential Manager never waits on another program.
+- **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in
+  `%ProgramFiles%\LibreOffice\program\soffice.exe`; the compile formats through LibreOffice (`CommandExporter`) and the import of
+  old Word files (`FileImporter`, the Word 97 add-on's `officeProgram`) use it. The Word add-on tells Windows users libreoffice.org.
+- **More suites in Windows forms** (301): `m6` (a metric system locale, the runner is en_US), `m11` (Windows' media add-ons; the
+  loaded modules for `/proc/self/maps`; no PipeWire, no GStreamer), `m12` (the Windows packages; a `.cmd` stand-in for LibreOffice;
+  Schannel comes with the program), `m13` (the Windows add-ons for the menu audit), `v040` (Windows' license list, the Recycle Bin),
+  `v050` (Windows' license list, Windows' media packages, release-windows.yml; the AppImage's sources and AppStream stay Linux's),
+  `v061` (the Windows package; whisper.cpp's test models fetched by `win-tests.sh`), `v0211` (a font other than the one shown),
+  `v0401` (Sitka's designs, Windows' own families), `v062` (no standard backup folder; MSYS2's unzip), `v0904` (Ctrl+Alt+7 types).
+  MSVC ends a program that asks for a line buffer of size 0 (`setvbuf(..., _IOLBF, 0)`): the suites use `_IONBF` on Windows.
+  Windows' headers define `near` and `far` (as `small`, `min`, `max`): `m11` undefines them after `windows.h`.
 - **247 on Windows**: `windows-system-test.yml` ends red when a case failed, never ended or a machine left no summary, and
   its notes on `win-st` say `profile`, `all`, `failed`; `release-windows.yml` publishes only when `win-st`'s last run is
   done, full, all cases, `failed=0`, on the same source tree (`untested` for emergencies).

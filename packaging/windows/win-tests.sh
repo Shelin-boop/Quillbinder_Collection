@@ -192,6 +192,16 @@ if ! command -v unzip > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/unzip.exe ]; th
     export PATH="$PATH:$OUT/msys-tools"
 fi
 echo "unzip for the suites: $(command -v unzip || echo none)"
+# (Windows 0.106.0, item 301) whisper.cpp's empty test models for v061's model header checks: from whisper.cpp's sources of the
+# version the builds use (win-whisper.sh's tag), as tools/get-whisper.sh keeps them on Linux
+WTAG=$(sed -n 's/^COMMIT=//p' "$ROOT/packaging/windows/win-whisper.sh" | head -1)
+mkdir -p "$OUT/whisper-test-models"
+for m in tiny small medium; do
+    [ -s "$OUT/whisper-test-models/for-tests-ggml-$m.bin" ] || curl -fsSL --retry 3 -o "$OUT/whisper-test-models/for-tests-ggml-$m.bin" \
+        "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$WTAG/models/for-tests-ggml-$m.bin" || rm -f "$OUT/whisper-test-models/for-tests-ggml-$m.bin"
+done
+[ -s "$OUT/whisper-test-models/for-tests-ggml-tiny.bin" ] && export QB_WHISPER_TEST_MODELS="$(cygpath -w "$OUT/whisper-test-models")"
+echo "whisper.cpp's test models: $(ls "$OUT/whisper-test-models" | wc -l) ($WTAG)"
 echo "PDF tools for the suites: $(command -v pdftotext || echo none) $(pdftotext -v 2>&1 | head -n 1 | tr -d '\r')"
 # W4b: as the Linux runner does, no first start questions (the portable program's backup folder question is one)
 export QB_SKIP_FIRST_START=1
@@ -249,7 +259,8 @@ for s in $SUITES $EXPLORE; do
     fi
     start=$(date +%s)
     limit=900
-    [ $explore -eq 1 ] && limit=300 # W4a: an explore suite that hangs (v0700 in run 5) costs 5 minutes, not 15
+    # W4a: an explore suite that hangs (v0700 in run 5) cost 5 minutes, not 15; Windows 0.106.0 (item 301): the explore suites get
+    # the counted ones' 15 minutes (m12, m13, m14 and v0641 ran into the 5 minutes in the phase's first run)
     ( cd "$BUILD/tests" && timeout $limit "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 )
     rc=$?
     t=$(( $(date +%s) - start ))

@@ -12672,7 +12672,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
         <translation>Ajouter %1 au menu des applications, afin de pouvoir le démarrer comme n&apos;importe quel autre programme et d&apos;ouvrir des projets par un double-clic&#xa0;?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Cet &amp;ordinateur…</translation>
     </message>
     <message>

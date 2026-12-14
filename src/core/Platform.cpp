@@ -5,6 +5,8 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
+#include <QStandardPaths>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -58,6 +60,23 @@ QString programFileName()
 #else
     return QStringLiteral(QB_APP_ID);
 #endif
+}
+
+QString findProgram(const QString &name)
+{
+    const QString found = QStandardPaths::findExecutable(name);
+    if (!found.isEmpty())
+        return found;
+#ifdef Q_OS_WIN
+    if (name == QLatin1String("soffice") || name == QLatin1String("libreoffice") || name == QLatin1String("lowriter"))
+        for (const char *var : {"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"}) {
+            const QString base = qEnvironmentVariable(var);
+            const QString exe = QDir::fromNativeSeparators(base) + QStringLiteral("/LibreOffice/program/soffice.exe");
+            if (!base.isEmpty() && QFileInfo(exe).isExecutable())
+                return exe;
+        }
+#endif
+    return QString();
 }
 
 QString packagePlatform()

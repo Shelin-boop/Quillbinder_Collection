@@ -12621,7 +12621,7 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
         <translation>%1 uygulama menüsüne eklensin mi? Böylece onu diğer programlar gibi başlatabilir ve projeleri çift tıklayarak açabilirsiniz.</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Bu &amp;Bilgisayar…</translation>
     </message>
     <message>

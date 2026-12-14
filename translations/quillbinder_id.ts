@@ -12621,7 +12621,7 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         <translation>Tambahkan %1 ke menu aplikasi, sehingga Anda dapat memulainya seperti program lain dan membuka proyek dengan mengklik gandanya?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>&amp;Komputer Ini…</translation>
     </message>
     <message>

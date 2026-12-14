@@ -12672,7 +12672,7 @@ Ele é mostrado vazio e não pode ser editado, para que o arquivo não seja sobr
         <translation>Adicionar o %1 ao menu de aplicativos, para que você possa iniciá-lo como qualquer outro programa e abrir projetos com um clique duplo neles?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Este &amp;computador…</translation>
     </message>
     <message>

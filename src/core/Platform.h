@@ -24,6 +24,11 @@ QString programFileName();
 // Add-ons without libraries have no platform and fit every system.
 QString packagePlatform();
 
+// Windows 0.106.0 (item 317): the path of an installed program by its name, as QStandardPaths::findExecutable finds it on the PATH;
+// on Windows also LibreOffice in its own folder ("soffice", "libreoffice": %ProgramFiles%\LibreOffice\program\soffice.exe), whose
+// setup does not put it on the PATH. "" when it is not installed.
+QString findProgram(const QString &name);
+
 // 0.90.4 (Windows requirement W-03): Windows reports the AltGr key as Ctrl+Alt, so on a German keyboard AltGr+7
 // ("{") ran the command on Ctrl+Alt+7 instead of typing. Qt's Windows platform tells the two apart when it is
 // started with the switch "altgr" (then AltGr is Qt::GroupSwitchModifier). Given the present value of

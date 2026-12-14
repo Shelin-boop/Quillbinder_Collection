@@ -12723,7 +12723,7 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
         <translation>Добавить %1 в меню приложений, чтобы запускать программу, как любую другую, и открывать проекты двойным щелчком?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Этот &amp;компьютер…</translation>
     </message>
     <message>

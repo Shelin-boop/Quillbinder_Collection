@@ -12672,7 +12672,7 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
         <translation>%1 aan het toepassingsmenu toevoegen, zodat je het kunt starten zoals elk ander programma en projecten kunt openen door erop te dubbelklikken?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>&amp;Deze computer…</translation>
     </message>
     <message>

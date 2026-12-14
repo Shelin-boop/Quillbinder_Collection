@@ -1497,6 +1497,10 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   user's own folder (no link to another place) that nobody else can open; otherwise the program closes it to others first.
 - **Logging off or shutting down** with the program open leaves no stale entry for the writing tools behind any more (the work was
   saved before, as it is).
+- **LibreOffice is found where Windows installs it** (Program Files): Compile through LibreOffice (PDF, OpenDocument) and old Word 6.0
+  and 95 files now work with an installed LibreOffice; before, it was looked for only on the PATH, where its setup does not put it.
+  Without LibreOffice the message points to libreoffice.org instead of a Linux command.
+- **Help > Troubleshooting and Development > This Computer** has its own Alt letter (T); it shared C with Crash Reports.
 - **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
   through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
   internet), and a Windows release is published only after the full system test passed on the same source. The build guide
