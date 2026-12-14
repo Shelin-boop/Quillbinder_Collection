@@ -276,6 +276,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F09"), QStringLiteral("Co-Op: live writing, the token after 5 s, the colors"), 120, 120, QString(), caseSF09, false},
         {QStringLiteral("S-F10"), QStringLiteral("Co-Op with three programs: the host relays, the handover"), 130, 130, QString(), caseSF10, false},
         {QStringLiteral("S-F11"), QStringLiteral("Co-Op on two computers in one network"), 150, 150, QString(), caseSF11, false},
+        {QStringLiteral("S-F13"), QStringLiteral("Two computers: Live Sync switched on with the hosted project open, takeover and reunion"), 420, 420, QString(), caseSF13, false},
         // ---- the Quillbinder PIN (rc8, item 278): the real program through its windows
         {QStringLiteral("S-Q01"), QStringLiteral("The Quillbinder PIN, the whole way"), 300, 300, QString(), caseSQ01, false},
         // ---- endurance

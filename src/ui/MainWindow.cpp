@@ -3522,7 +3522,8 @@ bool MainWindow::openProject(const QString &path)
     // 0.103.1 (item 222): a project that this device hosts opens as any project while Live Sync is switched off on this device (nobody
     // reaches it through this device meanwhile). What is changed now reaches the others when Live Sync hosts it again: the list of its
     // files is kept first (collab::HostSession::recordOfflineBase), and the host publishes what differs from it.
-    const bool hostedOffline = liveShared && liveHostedHere && !liveSyncService() && !livesync::switchOn();
+    // (rc8, item 274: a service that was switched off in this session is no service: liveSyncRunning)
+    const bool hostedOffline = liveShared && liveHostedHere && !liveSyncRunning() && !livesync::switchOn();
     if (hostedOffline)
         liveShared = false;
     if (!liveShared && !confirmLock(QFileInfo(file).absolutePath() + QLatin1String("/settings/lock")))
@@ -3569,7 +3570,7 @@ bool MainWindow::openProject(const QString &path)
         QString baseErr;
         if (!collab::HostSession::recordOfflineBase(folder, &baseErr)) // (a folder that takes no file: nothing can be saved there either)
             std::fprintf(stderr, "Live Sync: the list of a hosted project's files could not be kept: %s\n", qPrintable(baseErr));
-    } else if (liveShared && !liveSyncService() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
+    } else if (liveShared && !liveSyncRunning() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
         liveSyncOpenWithoutService(!awake, liveHostName);
     else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
         return false;

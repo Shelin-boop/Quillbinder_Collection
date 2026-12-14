@@ -1674,6 +1674,34 @@ static void testScreens(const QString &tmp)
           QStringLiteral("drafts=%1 pending=%2").arg(A->svc->clientSession(uuid)->outbox().drafts().size()).arg(A->svc->clientSession(uuid)->outbox().pending().size()));
     wb.grab().save(QDir::tempPath() + "/ls5-screen-b.png");
 
+    // rc8 (item 274, found by the system test S-F13): Live Sync switched off while the window holds the shared project: the window
+    // closes it while the service still runs (what was typed is handed over) and opens it again as any project of this device
+    useA();
+    if (TextEditor *e3 = editorOf(wa, m.ch3)) {
+        e3->setFocus();
+        e3->moveCursor(QTextCursor::End);
+        QTest::keyClicks(e3, " Typed just before Live Sync was switched off.");
+        waitFor([] { return false; }, 400);
+    }
+    qunsetenv("QB_LS_SWITCH_ON"); // (the suite's switch stands in for "Live Sync is on": here it is switched off, as a writer does it)
+    ca.setEnabled(false);
+    check(waitFor([&] { return wa.project() && !wa.project()->isFollower(); }, 8000),
+          QStringLiteral("(274) Live Sync switched off: the window opens the project it hosts again, as any project"),
+          QStringLiteral("project=%1 follower=%2 enabled=%3 note=%4").arg(wa.project() != nullptr).arg(wa.project() && wa.project()->isFollower())
+              .arg(livesync::liveSyncControl().enabled()).arg(wa.statusNote()));
+    check(readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Typed just before Live Sync was switched off."),
+          QStringLiteral("(274) ... and what was typed just before reached its folder"));
+    if (TextEditor *e3 = wa.project() ? editorOf(wa, m.ch3) : nullptr) {
+        e3->setFocus();
+        e3->moveCursor(QTextCursor::End);
+        QTest::keyClicks(e3, " Written while it is off.");
+        QString err;
+        wa.project()->save(&err);
+    }
+    check(readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Written while it is off."),
+          QStringLiteral("(274) ... where what is written now is saved"));
+    qputenv("QB_LS_SWITCH_ON", "1");
+
     useA();
     wa.closeProject();
     useB();

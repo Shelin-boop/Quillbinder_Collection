@@ -24,6 +24,8 @@ Manual in the program) describes every function.
 - The connecting server's Legal Notice says that the server is a purely voluntary service that may be shut off.
 - Building from source works on Ubuntu 26.04 (and Kubuntu 26.04) too.
 - The snapshot camera icon no longer makes the program write a warning each time it is drawn.
+- **Switching Live Sync off while a shared project is open** saves, closes and opens the project again at once. Before, the
+  window stayed with the stopped Live Sync, and what was typed then was not saved in the project.
 
 ## 0.106.1 rc7
 

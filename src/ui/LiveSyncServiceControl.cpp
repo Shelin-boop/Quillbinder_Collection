@@ -460,6 +460,7 @@ void ServiceControl::setEnabled(bool on)
         if (!startService())
             setPrefEnabled(false);
     } else if (!on && m_svc->isRunning()) {
+        emit aboutToStop(); // (rc8, item 274: the windows hand over what was typed in their shared projects first)
         if (ui::inProcessLiveSyncService() == m_svc)
             ui::setInProcessLiveSyncService(nullptr);
         m_svc->stop();

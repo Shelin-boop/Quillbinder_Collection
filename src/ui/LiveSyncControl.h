@@ -223,6 +223,10 @@ signals:
     // 0.103.1 (item 222): Live Sync is switched on and starts in this program now; a window that holds a project this device
     // hosts, opened while Live Sync was off, closes it first (a direct connection), so that the service finds every change on the disk
     void aboutToStart();
+    // rc8 (item 274, found by S-F13): Live Sync is switched off and stops in this program now; a window that holds a project of the
+    // service (a follower) closes it first (a direct connection), so that what was typed there is handed to the service while it
+    // still runs, and opens it again afterwards: a project this device hosts as any project, a copy read-only
+    void aboutToStop();
     void discoveredChanged();
     void pairingWindowChanged();
     void pairingCode(const QString &otherName, const QString &code);   // show the code, ask "Codes Match / They Differ"

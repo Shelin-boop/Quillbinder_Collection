@@ -75,6 +75,13 @@ collab::Service *MainWindow::liveSyncService() const
     return ui::inProcessLiveSyncService();
 }
 
+// rc8 (item 274): the window's service runs (one switched off in this session is still there, stopped)
+bool MainWindow::liveSyncRunning() const
+{
+    collab::Service *s = liveSyncService();
+    return s && s->isRunning();
+}
+
 bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
 {
     if (hostedHere)
@@ -123,7 +130,7 @@ void MainWindow::liveSyncOpenWithoutService(bool notStarted, const QString &host
 // on (the writer did not give the key store's password or the PIN), and no other program of this device runs the service.
 bool MainWindow::liveSyncWakeFor(const QString &projectFile)
 {
-    if (!liveSyncShared(projectFile) || liveSyncService())
+    if (!liveSyncShared(projectFile) || liveSyncRunning())
         return true;
     ui::programLiveSyncControl(); // (a project that opens before the window's own parts were made)
     livesync::LiveSyncControl &c = livesync::liveSyncControl();
@@ -676,6 +683,19 @@ void MainWindow::liveSyncInstallUi()
     // again as a follower once it runs: the service and the window must never both write to its folder
     connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStart, this, [this] {
         if (!m_project || !m_hostedOffline || m_liveSync || m_project->isFollower() || m_liveSyncReopening)
+            return;
+        const QString file = Project::resolveProjectFile(m_project->folderPath());
+        m_liveSyncReopening = true;
+        if (closeProject())
+            m_reopenAfterStart = file;
+        m_liveSyncReopening = false;
+    }, Qt::DirectConnection);
+    // rc8 (item 274, found by the system test S-F13): Live Sync switched off while this window holds a project of the service (a
+    // follower): before, the window kept the follower of a service that had stopped, so what was typed then reached no folder.
+    // Now it closes the project while the service still runs (what was typed is handed over) and opens it again once the service
+    // has stopped: a project this device hosts as any project (item 222), a copy read-only with its note.
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStop, this, [this] {
+        if (!m_project || !m_liveSync || !m_project->isFollower() || m_liveSyncReopening)
             return;
         const QString file = Project::resolveProjectFile(m_project->folderPath());
         m_liveSyncReopening = true;

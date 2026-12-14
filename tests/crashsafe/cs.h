@@ -343,6 +343,7 @@ void caseSQ01();
 void caseX17();
 // rc8 (cs_livesync.cpp, items 272 to 274): two computers; the agent of the other one
 void caseSF11();
+void caseSF13();
 int remoteAgent(quint16 port);
 void caseU27();
 void caseU28();

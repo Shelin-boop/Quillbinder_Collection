@@ -241,6 +241,9 @@ col::RegistryEntry entryOf(const Dev &d, const QString &uuid)
         const QJsonObject o = agentCall(const_cast<Dev &>(d), {{"op", "entry"}, {"uuid", uuid}});
         e.folder = o.value(QStringLiteral("folder")).toString();
         e.access = o.value(QStringLiteral("access")).toObject();
+        e.host = o.value(QStringLiteral("host")).toBool();
+        e.epoch = o.value(QStringLiteral("epoch")).toInteger();
+        e.hostDeviceId = o.value(QStringLiteral("hostDeviceId")).toString();
         return e;
     }
     col::Registry r(d.lsdir);
@@ -2806,8 +2809,14 @@ int remoteAgent(quint16 port)
                 break; // (nobody came)
             continue;
         }
-        if (s->state() != QAbstractSocket::ConnectedState)
-            break;
+        if (s->state() != QAbstractSocket::ConnectedState) {
+            // (a connection that ended without "end": a look whether the port is open, or a controller that went away; the agent
+            // waits for the next one, its device as it is)
+            s->deleteLater();
+            s = nullptr;
+            idle.restart();
+            continue;
+        }
         if (!s->canReadLine()) {
             s->waitForReadyRead(50);
             QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
@@ -2847,8 +2856,22 @@ int remoteAgent(quint16 port)
             const col::RegistryEntry e = entryOf(*dev, q.value(QStringLiteral("uuid")).toString());
             a["folder"] = e.folder;
             a["access"] = e.access;
+            a["host"] = e.host;
+            a["epoch"] = e.epoch;
+            a["hostDeviceId"] = e.hostDeviceId;
         } else if (what == QLatin1String("doc")) {
             a["text"] = rawDoc(q.value(QStringLiteral("folder")).toString(), q.value(QStringLiteral("docId")).toString());
+        } else if (what == QLatin1String("pair")) {
+            col::net::PeerStore ps(dev->lsdir);
+            col::net::PeerRecord r;
+            r.pin = QByteArray::fromBase64(q.value(QStringLiteral("pin")).toString().toLatin1());
+            r.publicKey = QByteArray::fromBase64(q.value(QStringLiteral("spki")).toString().toLatin1());
+            r.name = q.value(QStringLiteral("name")).toString();
+            r.instanceId = q.value(QStringLiteral("instance")).toString();
+            r.pairedAt = QDateTime::currentSecsSinceEpoch();
+            r.myKey = QByteArray::fromBase64(q.value(QStringLiteral("myKey")).toString().toLatin1());
+            r.discoveryKey = QByteArray::fromBase64(q.value(QStringLiteral("discoveryKey")).toString().toLatin1());
+            ps.add(r);
         } else if (what == QLatin1String("paired")) {
             col::net::PeerStore ps(dev->lsdir);
             a["ok"] = ps.contains(QByteArray::fromBase64(q.value(QStringLiteral("pin")).toString().toLatin1()));
@@ -3073,6 +3096,155 @@ void caseSF11()
     }, 40000);
     check(same, QStringLiteral("item 272: Desk's folder and the copy on the other computer hold the same text"), got.right(80));
     check(norm(editorText(a)) == norm(want), QStringLiteral("Desk's editor shows the same text"));
+    quit(b);
+    quit(a);
+}
+
+// ================================================================ S-F13 two computers: Live Sync switched on with the hosted project
+// open, the takeover and the reunion (rc8, item 274)
+// Desk hosts, Laptop (the other computer) joined. Desk switches Live Sync off, writes in the project it hosts, and switches Live
+// Sync on again in File > Options while the project is open: the window closes and opens it again, and Laptop gets what was written.
+// Then Desk's computer goes off (its program killed): Laptop takes the hosting over and writes on; Desk starts again, meets the
+// newer hosting and follows it; after a minute in step Desk hosts again; nothing is lost.
+void caseSF13()
+{
+    if (qEnvironmentVariableIsEmpty("QB_CS_PARTNER")) {
+        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)\n");
+        return;
+    }
+    Partner p;
+    if (!p.connect(QStringLiteral("Laptop")))
+        return;
+    Dev &b = p.dev;
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    a.switches = false;
+    const QString self = ownAddress(p.host);
+    if (!f.identities() || !p.identity())
+        return;
+    // paired before (as Pair a Device leaves both): each keeps the other
+    {
+        const auto key = [](const char *tag) { return QCryptographicHash::hash(QByteArray("cs-key-") + tag, QCryptographicHash::Sha256).left(16); };
+        col::net::PeerStore ps(a.lsdir);
+        col::net::PeerRecord r;
+        r.pin = col::net::DeviceIdentity::pinOfPublicKey(b.spki);
+        r.publicKey = b.spki;
+        r.name = b.name;
+        r.instanceId = b.instance;
+        r.pairedAt = QDateTime::currentSecsSinceEpoch();
+        r.myKey = key("a>b");
+        r.discoveryKey = key("b>a");
+        ps.add(r);
+        check(ok(agentCall(b, {{"op", "pair"}, {"pin", QString::fromLatin1(col::net::DeviceIdentity::pinOfPublicKey(a.spki).toBase64())},
+                               {"spki", QString::fromLatin1(a.spki.toBase64())}, {"name", a.name}, {"instance", a.instance},
+                               {"myKey", QString::fromLatin1(key("b>a").toBase64())}, {"discoveryKey", QString::fromLatin1(key("a>b").toBase64())}})),
+              QStringLiteral("both computers keep the other as paired"));
+    }
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Harbour Novel"));
+    if (!start(f, a, m.file) || !ok(agentCall(b, {{"op", "start"}, {"open", "own"}}, 120000))) {
+        check(false, QStringLiteral("both programs start"));
+        return;
+    }
+    const QString uuid = shareAndJoin(a, {&b}, QStringLiteral("Harbour Novel"));
+    if (uuid.isEmpty())
+        return;
+    const QString rb = replicaOf(b, uuid);
+    auto docOnB = [&](const QString &id) { return agentCall(b, {{"op", "doc"}, {"folder", rb}, {"docId", id}}).value(QStringLiteral("text")).toString(); };
+
+    step(QStringLiteral("Desk: File > Options > Live Sync, off; it writes in the project it hosts"));
+    auto liveSyncSwitch = [&](bool on) {
+        trigger(a, QStringLiteral("options"));
+        waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+        op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+        settle(500);
+        if (op(a, "find", {{"name", "liveSyncOn"}}).value(QStringLiteral("checked")).toBool() != on)
+            click(a, QStringLiteral("liveSyncOn"));
+        settle(1200);
+        const bool now = op(a, "find", {{"name", "liveSyncOn"}}).value(QStringLiteral("checked")).toBool();
+        op(a, "close", {{"in", "qb::OptionsDialog"}});
+        settle(800);
+        return now == on;
+    };
+    check(liveSyncSwitch(false), QStringLiteral("Live Sync is switched off on Desk"));
+    check(waitFor([&] { return op(a, "ping").value(QStringLiteral("title")).toString().contains(QLatin1String("Harbour Novel")); }, 15000),
+          QStringLiteral("the hosted project stays open"));
+    showOn(a, QStringLiteral("Chapter One"));
+    op(a, "focusEditor");
+    const QString offline = QStringLiteral(" Written on Desk while Live Sync was off.");
+    typeOn(a, offline, 90);
+    waitTyped(a, 30000);
+    op(a, "key", {{"keys", "Ctrl+S"}});
+    settle(1500);
+    check(rawDoc(m.folder, m.ch1).contains(norm(offline)), QStringLiteral("the text is saved in Desk's folder"));
+    check(!docOnB(m.ch1).contains(norm(offline)), QStringLiteral("... Laptop does not have it yet"));
+
+    step(QStringLiteral("Desk switches Live Sync on while the project is open"));
+    op(a, "focusEditor");
+    const QString justBefore = QStringLiteral(" Typed just before.");
+    typeOn(a, justBefore, 90);
+    waitTyped(a, 20000);
+    check(liveSyncSwitch(true), QStringLiteral("Live Sync is switched on on Desk"));
+    const bool reopened = waitFor([&] {
+        const QJsonObject o = op(a, "ping");
+        return o.value(QStringLiteral("title")).toString().contains(QLatin1String("Harbour Novel")) && buttonText(a) == QLatin1String("Up to date");
+    }, 60000);
+    check(reopened, QStringLiteral("item 274: the project is open again, Live Sync \"Up to date\""), buttonText(a));
+    const bool arrived = waitFor([&] {
+        const QString t = docOnB(m.ch1);
+        return t.contains(norm(offline)) && t.contains(norm(justBefore));
+    }, 60000);
+    check(arrived, QStringLiteral("item 274: Laptop gets what Desk wrote while Live Sync was off and just before it was switched on"), docOnB(m.ch1).right(90));
+    showOn(b, QStringLiteral("Chapter One"));
+    check(waitFor([&] { return norm(editorText(b)).contains(norm(offline)); }, 20000), QStringLiteral("... and shows it in its editor"));
+    grabOn(a, QStringLiteral("switched-on-desk"));
+
+    step(QStringLiteral("Desk's computer goes off: Laptop takes the hosting over"));
+    showOn(b, QStringLiteral("Chapter Two"));
+    waitFor([] { return false; }, 12000); // (the signed addresses pass round)
+    killDev(a);
+    QElapsedTimer since;
+    since.start();
+    const bool bHosts = waitFor([&] {
+        const col::RegistryEntry e = entryOf(b, uuid);
+        return e.host && e.epoch >= 2;
+    }, 150000);
+    check(bHosts, QStringLiteral("item 274: Laptop hosts in a new epoch"), QStringLiteral("after %1 s").arg(since.elapsed() / 1000));
+    check(waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 30000), QStringLiteral("... its button says \"Up to date\""), buttonText(b) + QStringLiteral(" | ") + buttonTip(b));
+    op(b, "focusEditor");
+    const QString onLaptop = QStringLiteral(" Laptop writes on while Desk is away.");
+    typeOn(b, onLaptop, 90);
+    waitTyped(b, 30000);
+    grabOn(b, QStringLiteral("takeover-laptop"));
+
+    step(QStringLiteral("Desk starts again: the reunion"));
+    if (!start(f, a, m.file))
+        return;
+    const bool follows = waitFor([&] {
+        const col::RegistryEntry e = entryOf(a, uuid);
+        return !e.host && e.hostDeviceId == b.id;
+    }, 150000);
+    check(follows, QStringLiteral("item 274: Desk meets the newer hosting and follows Laptop"),
+          QStringLiteral("host=%1 epoch=%2").arg(entryOf(a, uuid).host).arg(entryOf(a, uuid).epoch));
+    const bool same = waitFor([&] { return rawDoc(m.folder, m.ch2).contains(norm(onLaptop)) && rawDoc(m.folder, m.ch1) == docOnB(m.ch1); }, 60000);
+    check(same, QStringLiteral("item 274: Desk's folder gets Laptop's text; both hold the same chapters"), rawDoc(m.folder, m.ch2).right(80));
+    grabOn(a, QStringLiteral("reunion-desk"));
+
+    step(QStringLiteral("the handback after a minute in step"));
+    const bool back = waitFor([&] {
+        const col::RegistryEntry e = entryOf(a, uuid);
+        return e.host && e.epoch >= 3;
+    }, 200000);
+    check(back, QStringLiteral("item 274: Desk hosts again"), QStringLiteral("host=%1 epoch=%2").arg(entryOf(a, uuid).host).arg(entryOf(a, uuid).epoch));
+    check(waitFor([&] { return entryOf(b, uuid).hostDeviceId == a.id && buttonText(b) == QLatin1String("Up to date"); }, 60000), QStringLiteral("Laptop follows Desk again"),
+          buttonText(b));
+    showOn(b, QStringLiteral("Chapter Three"));
+    op(b, "focusEditor");
+    const QString last = QStringLiteral(" The last line, after the handback.");
+    typeOn(b, last, 90);
+    waitTyped(b, 30000);
+    const QString shownB = editorText(b);
+    check(waitFor([&] { return rawDoc(m.folder, m.ch3) == norm(shownB) && docOnB(m.ch3) == norm(shownB); }, 40000),
+          QStringLiteral("item 274: editing goes on after the handback; nothing was lost"), rawDoc(m.folder, m.ch3).right(80));
     quit(b);
     quit(a);
 }
