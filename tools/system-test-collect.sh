@@ -27,6 +27,8 @@ for d in "$RES"/*/; do
     [ -d "$d/reports" ] && find "$d/reports" -type f | sed "s|^$RES/||"
     if ! head -1 "$d/result.line" | grep -q ' fail=0 '; then
         find "$d" -maxdepth 1 -name '*.png' | sed "s|^$RES/||"
+        # (Windows 0.106.0) and the logs of the programs the case started (the devices of the Live Sync cases: "<name>.log")
+        find "$d" -maxdepth 1 -name '*.log' ! -name case.log ! -name verify.log -size -4096k | sed "s|^$RES/||"
     fi
 done > "$LIST"
 for f in fixtures.log addons.log; do [ -f "$RES/$f" ] && echo "$f" >> "$LIST"; done

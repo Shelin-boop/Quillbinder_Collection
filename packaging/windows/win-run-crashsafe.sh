@@ -18,6 +18,8 @@ BIN="$B/tests/qb_crashsafe_tests.exe"
 [ -f "$BIN" ] || { echo "no $BIN (build with -DQB_SYSTEM_TEST_WINDOWS=ON)"; exit 2; }
 export QB_CS_PROFILE=${QB_CS_PROFILE:-quick}
 export QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1
+# (Windows 0.106.0) a program without a console sends Qt's messages to the debugger: into the logs instead, as on Linux
+export QT_FORCE_STDERR_LOGGING=1
 export QB_CS_PROGRAM="$(cygpath -w "$B/quillbinder.exe")"
 export QB_CS_FIXTURES="$(cygpath -w "$OUT/fixtures")"
 # (Windows 0.100.0) the screen as the suites have it: 1920 x 1080 instead of the runner's 1024 x 768, so that the cases'

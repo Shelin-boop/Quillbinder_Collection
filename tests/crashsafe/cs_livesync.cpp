@@ -328,8 +328,11 @@ public:
         e.insert(QStringLiteral("HOME"), d.home);
         e.insert(QStringLiteral("XDG_DATA_HOME"), d.data);
         e.insert(QStringLiteral("XDG_CONFIG_HOME"), d.config);
-        if (plat::isWindows)   // (Windows 0.106.0) the program keeps its settings, Live Sync and keys in its data folder there
+        if (plat::isWindows) { // (Windows 0.106.0) the program keeps its settings, Live Sync and keys in its data folder there
             e.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(d.data + QStringLiteral("/Quillbinder")));
+            // (a program without a console sends Qt's messages to the debugger there: into the device's log, as on Linux)
+            e.insert(QStringLiteral("QT_FORCE_STDERR_LOGGING"), QStringLiteral("1"));
+        }
         e.insert(QStringLiteral("QB_TEST_KEYSTORE"), QStringLiteral("file:") + d.keys);
         e.insert(QStringLiteral("QB_DEVICE_NAME"), d.name);
         e.insert(QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("1"));
