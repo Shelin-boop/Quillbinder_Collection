@@ -1495,6 +1495,8 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   projects and settings still find them by their stored name. Names that are names (Shelin's Dark Theme) stay.
 - **The folder where the program and its writing tools find each other** is checked on Windows as on Linux: it must be the
   user's own folder (no link to another place) that nobody else can open; otherwise the program closes it to others first.
+- **Logging off or shutting down** with the program open leaves no stale entry for the writing tools behind any more (the work was
+  saved before, as it is).
 - **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
   through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
   internet), and a Windows release is published only after the full system test passed on the same source. The build guide

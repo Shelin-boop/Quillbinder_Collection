@@ -28,6 +28,7 @@
 #include <QPixmap>
 #include <QScreen>
 #include <winsock2.h>
+#include <ws2tcpip.h>   // (ws2ipdef.h: MSVC's IPv6 tables of iphlpapi.h need it first)
 #include <windows.h>
 #include <iphlpapi.h>
 #include <tlhelp32.h>

@@ -43,6 +43,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **ToolHost's link folder** (item 312, found writing X-04's Windows form): on Windows `linkDirSafe` checked nothing
   (the POSIX owner and mode checks); it now needs a real folder (no junction), the user as owner and no allow entry for
   anybody else (the access list is set to the user and SYSTEM otherwise); its fallback is `<data>/link`.
+- **The end of a session** (item 316, found by `v019`'s Windows form): `WM_ENDSESSION` saves and ends the process at once
+  (`CrashGuardWin.cpp`), so the link's marker file (`%TEMP%\quillbinder\<pid>.sock`, the pipe leaves no file) is removed in
+  `MainWindow::saveForTermination` and the tool-only start's termination handler.
+- **Suites in Windows forms** (item 301): `v019` (the program's `QB_TEST_CRASH=access|abort`, `QProcess::kill`, `WM_ENDSESSION`
+  sent to the program's windows; data, reports and sessions in `QB_DATA_DIR`), `v020` (a file closed by `icacls /deny
+  *S-1-1-0:(R)`; the mind map's time limit in a thread), `audit1` (the link folder), the fault shim `tests/faultshim_win.cpp`
+  (`QB_TEST_PRELOAD`; `v0810`, `audit1`, `v0903`; Windows' text for a full disk, `tests/faultshim.h`; folder syncs do not exist on
+  Windows, so `v0930`'s dirsync checks stay Linux's). poppler's tools come from the runner's MSYS2 (`win-tests.sh`). `v0100d` stays
+  Linux's: it checks the wait on KWallet's session bus, and Windows' Credential Manager never waits on another program.
 - **247 on Windows**: `windows-system-test.yml` ends red when a case failed, never ended or a machine left no summary, and
   its notes on `win-st` say `profile`, `all`, `failed`; `release-windows.yml` publishes only when `win-st`'s last run is
   done, full, all cases, `failed=0`, on the same source tree (`untested` for emergencies).
