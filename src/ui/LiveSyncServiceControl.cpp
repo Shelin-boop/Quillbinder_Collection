@@ -626,9 +626,10 @@ void ServiceControl::followJoin(const QString &uuid, const QString &folder)
         old->deleteLater();
     auto *timer = new QTimer(this);
     m_joins.insert(uuid, timer);
-    auto *since = new QElapsedTimer;
+    // (held by the connection: a follow that is replaced by a newer one for the same project leaves nothing behind)
+    auto since = std::make_shared<QElapsedTimer>();
     since->start();
-    auto *offlineSince = new qint64(-1);
+    auto offlineSince = std::make_shared<qint64>(-1);
     connect(timer, &QTimer::timeout, this, [this, uuid, folder, timer, since, offlineSince] {
         collab::ClientSession *c = m_svc->clientSession(uuid);
         const collab::ProjectStatus st = m_svc->statusModel()->project(uuid);
@@ -659,8 +660,6 @@ void ServiceControl::followJoin(const QString &uuid, const QString &folder)
             return;
         }
         m_joins.remove(uuid);
-        delete since;
-        delete offlineSince;
         timer->deleteLater();
     });
     timer->start(500);
