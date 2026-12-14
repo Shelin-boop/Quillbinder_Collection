@@ -35,7 +35,7 @@
 | Otomatik kaydetme, son kullanılan projeler, yazar bilgileri | **Dosya > Seçenekler > Genel** |
 | Yedekler | **Dosya > Seçenekler > Yedekleme** (ne zaman, kaç tane, nereye); **Dosya > Yedekle** hemen bir yedek alır |
 | Yazarken yazım denetimi ve düzeltmeler | **Dosya > Seçenekler > Düzeltmeler** |
-| Bağlantıların nerede açılacağı, Enter tuşu, yazım modu, oynatma | **Dosya > Seçenekler > Davranışlar** |
+| Bağlantıların nerede açılacağı, Enter tuşu, odak modu, oynatma | **Dosya > Seçenekler > Davranışlar** |
 | İçe ve dışa aktarma ayarları | **Dosya > Seçenekler > Paylaşım** |
 | Zihin haritaları, nesneler, eklentiler, çökme raporları | **Dosya > Seçenekler > Ek Özellikler** |
 | Etiketler, durum, kesim türleri, özel üst veri, özel klasörler | **Proje > Proje Ayarları** |
@@ -51,7 +51,7 @@
 
 - **Binder, düzenleyici, denetçi**: her boyutta belgeler ve klasörler, özet ve notlar, etiketler ve durum, anahtar sözcükler, özel üst veri, yer imleri, anlık görüntüler, yorumlar ve dipnotlar (metnin yanında veya satır içinde).
 - Bir klasörün **üç görünümü**: **Birleşik Metin** (**Ctrl+1**, tüm belgeleri düzenleyebileceğiniz tek bir sürekli metin olarak), **Mantar Pano** (**Ctrl+2**, dizin kartları, serbest biçim, etiket iplikleri) ve **Anahat** (**Ctrl+3**).
-- Yan yana veya alt alta **iki düzenleyici**, bir düzenleyicinin içinde **referans bölmeleri**, **Hızlı Başvuru** pencereleri, **yazım modu** (**F11**), sayfa görünümü, cetvel, stiller, revizyon modu, senaryo yazımı (film senaryosu, sahne oyunu, çizgi roman), hedefler, istatistikler ve yazma geçmişi.
+- Yan yana veya alt alta **iki düzenleyici**, bir düzenleyicinin içinde **referans bölmeleri**, **Hızlı Başvuru** pencereleri, **odak modu** (**F11**), sayfa görünümü, cetvel, stiller, revizyon modu, senaryo yazımı (film senaryosu, sahne oyunu, çizgi roman), hedefler, istatistikler ve yazma geçmişi.
 - **Arama**: hızlı arama, proje araması, **Projede Değiştir** ve **Biçimlendirmeye Göre Bul**; kayıtlı aramalar koleksiyon olur.
 
 ### Projeleriniz: iki biçim

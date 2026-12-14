@@ -3952,15 +3952,36 @@ bool liveSyncOnByHand(Dev &d, QString *how)
     return on;
 }
 
+// the device's program processes (not its Live Sync service): an unpacked AppImage's runtime waits for everything started under it, a
+// service that hosts on included, so the process the case started is no sign of the program
+QList<qint64> programProcessesOf(const Dev &d)
+{
+    QList<qint64> l;
+    for (const QString &n : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        bool isPid = false;
+        const qint64 pid = n.toLongLong(&isPid);
+        if (!isPid || !QFileInfo(QStringLiteral("/proc/%1/exe").arg(n)).symLinkTarget().endsWith(QLatin1String("/usr/bin/quillbinder")))
+            continue;
+        QFile cmd(QStringLiteral("/proc/%1/cmdline").arg(n));
+        if (!cmd.open(QIODevice::ReadOnly) || cmd.readAll().contains("--live-sync-service"))
+            continue;
+        QFile env(QStringLiteral("/proc/%1/environ").arg(n));
+        if (env.open(QIODevice::ReadOnly) && env.readAll().contains(QByteArray("HOME=") + d.home.toUtf8() + '\0'))
+            l << pid;
+    }
+    return l;
+}
+
 // File > Quit as a writer does it: a question box answered with Close or OK, a PIN window with the PIN (counted in *pins)
 bool quitApp(Dev &d, int *pins)
 {
     if (!d.proc || d.proc->state() == QProcess::NotRunning)
         return true;
+    auto gone = [&] { return d.proc->state() == QProcess::NotRunning || programProcessesOf(d).isEmpty(); };
     trigger(d, QStringLiteral("quit"));
     bool pinShown = false;
     const bool ended = waitFor([&] {
-        if (d.proc->state() == QProcess::NotRunning)
+        if (gone())
             return true;
         const QJsonObject b = op(d, "msgbox");
         if (ok(b)) {
@@ -3979,7 +4000,7 @@ bool quitApp(Dev &d, int *pins)
         } else
             pinShown = false;
         settle(300);
-        return d.proc->state() == QProcess::NotRunning;
+        return gone();
     }, 60000);
     if (!ended) {
         QStringList shown;

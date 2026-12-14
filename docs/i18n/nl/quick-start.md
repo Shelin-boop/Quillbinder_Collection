@@ -35,7 +35,7 @@
 | Automatisch opslaan, recente projecten, auteursgegevens | **Bestand > Opties > Algemeen** |
 | Back-ups | **Bestand > Opties > Back-up** (wanneer, hoeveel, waar); **Bestand > Back-up** maakt er nu een |
 | Spelling en correcties tijdens het typen | **Bestand > Opties > Correcties** |
-| Waar koppelingen openen, de Entertoets, schrijfmodus, afspelen | **Bestand > Opties > Gedrag** |
+| Waar koppelingen openen, de Entertoets, focusmodus, afspelen | **Bestand > Opties > Gedrag** |
 | Instellingen voor importeren en exporteren | **Bestand > Opties > Delen** |
 | Mindmaps, objecten, add-ons, crashrapporten | **Bestand > Opties > Extra's** |
 | Labels, status, sectietypen, aangepaste metagegevens, speciale mappen | **Project > Projectinstellingen** |
@@ -51,7 +51,7 @@
 
 - **Binder, editor, Inspector**: documenten en mappen van elke omvang, samenvatting en notities, labels en status, trefwoorden, aangepaste metagegevens, bladwijzers, momentopnamen, opmerkingen en voetnoten (naast de tekst of inline).
 - **Drie weergaven** van een map: **Gecombineerde tekst** (**Ctrl+1**, al zijn documenten als één doorlopende tekst die je kunt bewerken), **Prikbord** (**Ctrl+2**, indexkaarten, vrij, labeldraden) en **Overzicht** (**Ctrl+3**).
-- **Twee editors** naast of boven elkaar, **kopijhouders** binnen een editor, vensters **Snelle naslag**, **schrijfmodus** (**F11**), paginaweergave, de liniaal, stijlen, revisiemodus, scriptschrijven (filmscript, toneelstuk, strip), doelen, statistieken en schrijfgeschiedenis.
+- **Twee editors** naast of boven elkaar, **kopijhouders** binnen een editor, vensters **Snelle naslag**, **focusmodus** (**F11**), paginaweergave, de liniaal, stijlen, revisiemodus, scriptschrijven (filmscript, toneelstuk, strip), doelen, statistieken en schrijfgeschiedenis.
 - **Zoeken**: snel zoeken, projectzoekopdracht, **Project vervangen** en **Zoeken op opmaak**; opgeslagen zoekopdrachten worden verzamelingen.
 
 ### Je projecten: twee indelingen

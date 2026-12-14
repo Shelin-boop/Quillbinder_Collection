@@ -810,7 +810,7 @@ The forenames of this list are not divided into female and male.</source>
         <translation>Биндер</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
+        <source>Focus Mode</source>
         <translation>Режим сосредоточения</translation>
     </message>
     <message>
@@ -4180,7 +4180,7 @@ Source: %1</source>
         <translation>Инспектор</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
+        <source>Focus Mode</source>
         <translation>Режим сосредоточения</translation>
     </message>
     <message>
@@ -8125,8 +8125,8 @@ They cannot be downloaded again if you made them yourself.</source>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Сосредоточение</translation>
+        <source>Focus Mode</source>
+        <translation>Режим сосредоточения</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12151,10 +12151,6 @@ Shortcuts you set yourself stay as they are.</source>
         <translation>Пока&amp;зать подборки</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Ре&amp;жим сосредоточения</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Постраничный вид</translation>
     </message>
@@ -12293,6 +12289,10 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Ре&amp;жим сосредоточения</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19146,24 +19146,8 @@ Go on?</source>
         <translation>Основной экран</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Открывать режим сосредоточения на:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Скрывать главное окно в режиме сосредоточения</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Клавиша Escape закрывает режим сосредоточения</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 и кнопка выхода в нижней строке всегда закрывают его.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Режим сосредоточения</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19350,10 +19334,6 @@ Go on?</source>
         <translation>Новые проекты</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>У каждого проекта свой внешний вид: тема, цвета и шрифты биндера, редактора, пробковой доски, структуры, инспектора и режима сосредоточения, ширина колонки текста и поле рядом с текстом, что бы ни говорило «Настройки для» вверху. Меню и панели (Общие) и шрифт интерфейса одинаковы во всех проектах.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Тема:</translation>
     </message>
@@ -19424,10 +19404,6 @@ Go on?</source>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Стандарт Qt — 20 пикс.; программа использует 12 пикс.</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Ширина бумаги, масштаб и затемнение фона задаются в нижней строке режима сосредоточения; фоновое изображение — в разделе Проект &gt; Настройки проекта.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19910,8 +19886,32 @@ Go on?</source>
         <translation>Блокнот (Окно &gt; Блокнот) — часть программы; после его включения (Справка &gt; Дополнения и обновления &gt; Менеджер дополнений) здесь задаются его папка и вид новых заметок.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Открывать режим сосредоточения на:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Скрывать главное окно в режиме сосредоточения</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Клавиша Escape закрывает режим сосредоточения</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Режим сосредоточения</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>У каждого проекта свой внешний вид: тема, цвета и шрифты биндера, редактора, пробковой доски, структуры, инспектора и режима сосредоточения, ширина колонки текста и поле рядом с текстом, что бы ни говорило «Настройки для» вверху. Меню и панели (Общие) и шрифт интерфейса одинаковы во всех проектах.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Обычный (22 пикс.)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Ширина бумаги, масштаб и затемнение фона задаются в нижней строке режима сосредоточения; фоновое изображение — в разделе Проект &gt; Настройки проекта.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21836,7 +21836,7 @@ This cannot be undone as a whole.%4</source>
         <translation>Обзор…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
+        <source>Focus mode background image:</source>
         <translation>Фоновое изображение режима сосредоточения:</translation>
     </message>
     <message>

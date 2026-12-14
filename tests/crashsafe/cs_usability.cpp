@@ -176,7 +176,7 @@ void caseU01()
         {QStringLiteral("compile to Word and PDF"), QStringLiteral("compile"), 0}, {QStringLiteral("back up"), QStringLiteral("backupNow"), 0},
         {QStringLiteral("open a recent project"), QString(), 0}, {QStringLiteral("see the word count and target"), QStringLiteral("targets"), 0},
         {QStringLiteral("look at a character sheet while writing"), QStringLiteral("quickRef"), 0}, {QStringLiteral("undo"), QStringLiteral("undo"), 0},
-        {QStringLiteral("composition mode"), QStringLiteral("composition"), 0},
+        {QStringLiteral("focus mode"), QStringLiteral("composition"), 0},
     };
     QStringList rows = {QStringLiteral("workflow\tshortest path\tsteps\tKLM seconds\tshortcut\ttoolbar\tmenu path")};
     int over6 = 0;

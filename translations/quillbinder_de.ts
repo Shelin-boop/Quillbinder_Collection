@@ -806,8 +806,8 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schreibmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -3537,8 +3537,8 @@ Quelle: %1</translation>
         <translation>Inspektor</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schreibmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
     </message>
     <message>
         <source>The theme could not be written to %1: %2</source>
@@ -8091,8 +8091,8 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Schreibmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12142,10 +12142,6 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>&amp;Sammlungen anzeigen</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Sc&amp;hreibmodus</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Seitenansicht</translation>
     </message>
@@ -13004,6 +13000,10 @@ Der Inhalt wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei
     <message>
         <source>notes</source>
         <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Fo&amp;kusmodus</translation>
     </message>
     <message>
         <source>U&amp;ninstall…</source>
@@ -19000,24 +19000,8 @@ Fortfahren?</translation>
         <translation>Primärer Bildschirm</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Schreibmodus öffnen auf:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Hauptfenster im Schreibmodus ausblenden</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Die Esc-Taste beendet den Schreibmodus</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 und die Schaltfläche „Beenden“ in der Leiste unten beenden ihn immer.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Schreibmodus</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19204,10 +19188,6 @@ Fortfahren?</translation>
         <translation>Neue Projekte</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Schreibmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Design:</translation>
     </message>
@@ -19274,10 +19254,6 @@ Fortfahren?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Der Standard von Qt ist 20 px; das Programm verwendet 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Schreibmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19514,6 +19490,30 @@ Fortfahren?</translation>
     <message>
         <source>Dictionary:</source>
         <translation>Wörterbuch:</translation>
+    </message>
+    <message>
+        <source>Open focus mode on:</source>
+        <translation>Fokusmodus öffnen auf:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Hauptfenster im Fokusmodus ausblenden</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Die Esc-Taste beendet den Fokusmodus</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Fokusmodus</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Fokusmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -21723,8 +21723,8 @@ Das lässt sich als Ganzes nicht rückgängig machen.%4</translation>
         <translation>Durchsuchen…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Hintergrundbild des Schreibmodus:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Hintergrundbild des Fokusmodus:</translation>
     </message>
     <message>
         <source>Background Image</source>

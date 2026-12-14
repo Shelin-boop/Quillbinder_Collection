@@ -806,8 +806,8 @@ De voornamen van deze lijst zijn niet verdeeld in vrouwelijk en mannelijk.</tran
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schrijfmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4158,8 +4158,8 @@ Bron: %1</translation>
         <translation>Inspector</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Schrijfmodus</translation>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8091,8 +8091,8 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Schrijven</translation>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12106,10 +12106,6 @@ Sneltoetsen die je zelf hebt ingesteld, blijven zoals ze zijn.</translation>
         <translation>&amp;Verzamelingen tonen</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>S&amp;chrijfmodus</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Paginaweergave</translation>
     </message>
@@ -12244,6 +12240,10 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Fo&amp;cusmodus</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19044,24 +19044,8 @@ Doorgaan?</translation>
         <translation>Hoofdscherm</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Schrijfmodus openen op:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Het hoofdvenster verbergen in schrijfmodus</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>De toets Escape sluit de schrijfmodus</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 en de knop Afsluiten in de balk onderaan sluiten hem altijd.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Schrijfmodus</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19248,10 +19232,6 @@ Doorgaan?</translation>
         <translation>Nieuwe projecten</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Elk project bewaart zijn eigen uiterlijk: het thema, de kleuren en lettertypen van de Binder, editor, prikbord, overzicht, Inspector en schrijfmodus, de breedte van de tekstkolom en de rand naast de tekst, wat &quot;Instellingen voor&quot; bovenaan ook zegt. Menu&apos;s en panelen (Algemeen) en het interfacelettertype zijn in elk project hetzelfde.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Thema:</translation>
     </message>
@@ -19322,10 +19302,6 @@ Doorgaan?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>De standaard van Qt is 20 px; het programma gebruikt 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Papierbreedte, zoom en achtergrondvervaging stel je in met de balk onderaan de schrijfmodus; een achtergrondafbeelding onder Project &gt; Projectinstellingen.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19806,8 +19782,32 @@ Doorgaan?</translation>
         <translation>Het Kladblok (Venster &gt; Kladblok) is een onderdeel van het programma; zodra het aanstaat (Help &gt; Add-ons en updates &gt; Add-onbeheer), stel je hier de map en het soort nieuwe notities in.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Focusmodus openen op:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Het hoofdvenster verbergen in focusmodus</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>De toets Escape sluit de focusmodus</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Focusmodus</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Elk project bewaart zijn eigen uiterlijk: het thema, de kleuren en lettertypen van de Binder, editor, prikbord, overzicht, Inspector en focusmodus, de breedte van de tekstkolom en de rand naast de tekst, wat "Instellingen voor" bovenaan ook zegt. Menu's en panelen (Algemeen) en het interfacelettertype zijn in elk project hetzelfde.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normaal (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Papierbreedte, zoom en achtergrondvervaging stel je in met de balk onderaan de focusmodus; een achtergrondafbeelding onder Project &gt; Projectinstellingen.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21723,8 +21723,8 @@ Dit kan niet als geheel ongedaan worden gemaakt.%4</translation>
         <translation>Bladeren…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Achtergrondafbeelding van de schrijfmodus:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Achtergrondafbeelding van de focusmodus:</translation>
     </message>
     <message>
         <source>Background Image</source>

@@ -39,7 +39,7 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     : QWidget(nullptr, Qt::Window), m_project(p)
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowTitle(tr("Composition"));
+    setWindowTitle(tr("Focus Mode"));
     const AppSettings &s = AppSettings::instance();
     if (!p->compositionBackground.isEmpty())
         m_background = QPixmap(p->compositionBackground);

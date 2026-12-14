@@ -328,7 +328,7 @@ static int pageDownChild()
         check(false, QStringLiteral("Combined text: Page Down goes from document to document"), QStringLiteral("(no editor for Scene A)"));
     }
 
-    // ---- copyholder, Quick Reference panel, composition mode
+    // ---- copyholder, Quick Reference panel, focus mode
     pane->setViewMode(ViewMode::Single);
     binder->select({s1}, true);
     settle(300);
@@ -392,13 +392,13 @@ static int pageDownChild()
             settle(150);
             QTest::keyClick(ce, Qt::Key_PageDown);
             settle(250);
-            check(ce->textCursor().position() > 0, QStringLiteral("Page Down in composition mode moves on"));
+            check(ce->textCursor().position() > 0, QStringLiteral("Page Down in focus mode moves on"));
             comp->grab().save(outDir + QLatin1String("/v019-05-page-down-composition.png"));
         }
         comp->close();
         settle(300);
     } else {
-        check(false, QStringLiteral("Page Down in composition mode moves on"), QStringLiteral("(composition mode did not open)"));
+        check(false, QStringLiteral("Page Down in focus mode moves on"), QStringLiteral("(focus mode did not open)"));
     }
     check(w.isVisible(), QStringLiteral("the window is still there after all of it"));
     std::printf("%s%d failure(s)\n", qPrintable(prefix), failures);

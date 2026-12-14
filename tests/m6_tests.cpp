@@ -695,7 +695,7 @@ int main(int argc, char **argv)
             ed = pane0->currentEditor();
         }
 
-        // ---- composition mode has its own paper
+        // ---- focus mode has its own paper
         {
             ed->setFocus();
             byKey(&w, QStringLiteral("composition"))->trigger();
@@ -711,7 +711,7 @@ int main(int argc, char **argv)
             settle(500);
             ed = pane0->currentEditor();
             check(plain && docs->pageView() && ed && ed->isPaged() && pagelayout::matches(ed->document(), docs->pageMetrics()),
-                  QStringLiteral("composition mode shows its own paper without sheets; the pages are back afterwards"),
+                  QStringLiteral("focus mode shows its own paper without sheets; the pages are back afterwards"),
                   QStringLiteral("%1 %2").arg(plain).arg(ed && ed->isPaged()));
         }
 

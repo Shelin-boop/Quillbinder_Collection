@@ -33,7 +33,7 @@
 **Write**
 - **Combined text**: read and edit many scenes as one
 - **Comments, footnotes, and sticky notes**, tables and pictures, styles and page view
-- **Two editors** side by side, **composition mode** without distractions, word targets
+- **Two editors** side by side, **focus mode** without distractions, word targets
 - **Scripts** for film, stage, and comics
 
 **Finish**

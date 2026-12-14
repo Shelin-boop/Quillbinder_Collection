@@ -126,7 +126,7 @@ QString optionsPage(Part part)
     case Part::Corkboard: return QStringLiteral("Corkboard");
     case Part::Outliner: return QStringLiteral("Outliner");
     case Part::Inspector: return QStringLiteral("Inspector & Notes");
-    case Part::Composition: return QStringLiteral("Composition Mode");
+    case Part::Composition: return QStringLiteral("Focus Mode"); // (rc8: called composition mode before)
     }
     return QString();
 }

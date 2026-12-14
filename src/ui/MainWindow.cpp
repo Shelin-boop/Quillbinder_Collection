@@ -1685,7 +1685,7 @@ void MainWindow::createActions()
     QAction *cols = act(QStringLiteral("showCollections"), tr("Sho&w Collections"), QStringLiteral("bookmarks"));
     cols->setCheckable(true);
     connect(cols, &QAction::toggled, m_binder, &BinderPanel::setCollectionsVisible);
-    connect(act(QStringLiteral("composition"), tr("Composition &Mode"), QStringLiteral("view-fullscreen"),
+    connect(act(QStringLiteral("composition"), tr("Focus &Mode"), QStringLiteral("view-fullscreen"),
                 QKeySequence(Qt::Key_F11)),
             &QAction::triggered, this, [this] { enterComposition(); });
     QAction *pv = act(QStringLiteral("pageView"), tr("&Page View"), QStringLiteral("view-pages-continuous"));

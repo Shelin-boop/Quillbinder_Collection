@@ -491,7 +491,7 @@ static void fullScreen(MainWindow &w)
     QAction *fs = act(w, QStringLiteral("fullScreen"));
     check(fs && fs->shortcut() == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F11), QStringLiteral("View > Full Screen keeps Ctrl+Shift+F11"));
     QAction *comp = act(w, QStringLiteral("composition"));
-    check(comp && comp->shortcut() == QKeySequence(Qt::Key_F11), QStringLiteral("F11 stays Composition Mode"));
+    check(comp && comp->shortcut() == QKeySequence(Qt::Key_F11), QStringLiteral("F11 stays Focus Mode"));
     // every command of the menus with a shortcut is an action of the window: it works with the menu bar hidden
     QList<QAction *> all;
     for (QAction *top : w.menuBar()->actions())

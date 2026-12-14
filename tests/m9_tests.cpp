@@ -692,7 +692,7 @@ int main(int argc, char **argv)
             qr->close();
         settle(200);
 
-        // composition mode
+        // focus mode
         w.activateWindow();
         settle(150);
         byKey(&w, QStringLiteral("composition"))->trigger();
@@ -718,7 +718,7 @@ int main(int argc, char **argv)
             cw->close();
         settle(400);
         check(cok && elements(proj->docs()->text(scene2Id)).endsWith(QLatin1String("|Dialogue:Marta.|Action:He waits.")),
-              QStringLiteral("a script in composition mode is written with the same keys"), elements(proj->docs()->text(scene2Id)));
+              QStringLiteral("a script in focus mode is written with the same keys"), elements(proj->docs()->text(scene2Id)));
         w.activateWindow();
         settle(200);
         pane0->setViewMode(ViewMode::Single);

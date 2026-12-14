@@ -748,7 +748,7 @@ static void menuChecks(MainWindow &w)
             closePopups();
         }
     }
-    // composition mode: its own colors, in the text and beside it
+    // focus mode: its own colors, in the text and beside it
     {
         auto *binder = w.findChild<BinderPanel *>();
         binder->select({doc}, true);
@@ -780,7 +780,7 @@ static void menuChecks(MainWindow &w)
                 closePopups();
             }
         }
-        check(text && beside, QStringLiteral("composition mode: the right-click menus offer its own colors (text and background)"),
+        check(text && beside, QStringLiteral("focus mode: the right-click menus offer its own colors (text and background)"),
               QStringLiteral("window %1, in the text %2, beside %3").arg(comp != nullptr).arg(text).arg(beside));
         if (comp) {
             QTest::keyClick(comp, Qt::Key_F11);

@@ -1,5 +1,5 @@
 // Scripted run for version 0.94.0 (shared code, fourth part of the run's to-do list):
-//  - item 65: composition mode's bar is readable in every built-in theme (text at least 4.5:1, WCAG 2.2);
+//  - item 65: focus mode's bar is readable in every built-in theme (text at least 4.5:1, WCAG 2.2);
 //  - item 81: the corkboard's card text and the ruler's numbers are at least 4.5:1 in every built-in theme;
 //  - item 80: ONE theme button with a menu (Light, Dark, My Look 1, My Look 2, all themes) on the Themes toolbar, which
 //    is off at first, also after an update;
@@ -167,7 +167,7 @@ static void contrasts(MainWindow &w, Project *p, BinderItem *doc)
     for (const theme::Entry &e : themes) {
         themeui::choose(&w, e.id, false);
         settle(150);
-        // composition mode, opened in this theme
+        // focus mode, opened in this theme
         w.findChild<QAction *>(QStringLiteral("composition"))->trigger();
         settle(400);
         CompositionWindow *comp = nullptr;
@@ -464,9 +464,9 @@ static void manual(MainWindow &w, Project *p, BinderItem *doc)
     // a click on a heading jumps to it
     QTreeWidgetItem *target = nullptr;
     for (QTreeWidgetItemIterator it(contents); *it; ++it)
-        if ((*it)->text(0).startsWith(QLatin1String("12. Composition mode")))
+        if ((*it)->text(0).startsWith(QLatin1String("12. Focus mode")))
             target = *it;
-    check(target != nullptr, QStringLiteral("(\"12. Composition mode\" is in the list)"));
+    check(target != nullptr, QStringLiteral("(\"12. Focus mode\" is in the list)"));
     if (target) {
         QTreeWidgetItem *parent = target->parent();
         while (parent) {
@@ -475,7 +475,7 @@ static void manual(MainWindow &w, Project *p, BinderItem *doc)
         }
         emit contents->itemClicked(target, 0);
         settle(300);
-        check(mw->topHeading().startsWith(QLatin1String("12. Composition mode")), QStringLiteral("a click in the contents list jumps to the heading"), mw->topHeading());
+        check(mw->topHeading().startsWith(QLatin1String("12. Focus mode")), QStringLiteral("a click in the contents list jumps to the heading"), mw->topHeading());
     }
     // the search: Ctrl+F, Return, Shift+Return, the count
     search->clear();
@@ -561,7 +561,7 @@ static void manual(MainWindow &w, Project *p, BinderItem *doc)
                              QStringLiteral("The icon bar"), QStringLiteral("Layouts"), QStringLiteral("Styles"), QStringLiteral("Fonts"), QStringLiteral("Paragraph formatting"),
                              QStringLiteral("Default formatting"), QStringLiteral("Tables"), QStringLiteral("Pictures beside the text, captions, and descriptions"),
                              QStringLiteral("Printing"), QStringLiteral("Importing files"), QStringLiteral("Exporting documents"), QStringLiteral("Corrections while typing"),
-                             QStringLiteral("Scriptwriting"), QStringLiteral("Icons"), QStringLiteral("The menus"), QStringLiteral("Composition mode"),
+                             QStringLiteral("Scriptwriting"), QStringLiteral("Icons"), QStringLiteral("The menus"), QStringLiteral("Focus mode"),
                              QStringLiteral("Editing a compile format")})
         if (!mw->showSection(s)) {
             ++missing;

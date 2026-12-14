@@ -35,7 +35,7 @@
 | Autosave, recent projects, author information | **File > Options > General** |
 | Backups | **File > Options > Backup** (when, how many, where); **File > Back Up** makes one now |
 | Spelling and corrections while typing | **File > Options > Corrections** |
-| Where links open, the Return key, composition mode, playback | **File > Options > Behaviors** |
+| Where links open, the Return key, focus mode, playback | **File > Options > Behaviors** |
 | Import and export settings | **File > Options > Sharing** |
 | Mind maps, objects, add-ons, crash reports | **File > Options > Extras** |
 | Labels, status, section types, custom metadata, special folders | **Project > Project Settings** |
@@ -51,7 +51,7 @@
 
 - **Binder, editor, inspector**: documents and folders of any size, synopsis and notes, labels and status, keywords, custom metadata, bookmarks, snapshots, comments and footnotes (beside the text or inline).
 - **Three views** of a folder: **Combined Text** (**Ctrl+1**, all its documents as one continuous text you can edit), **Corkboard** (**Ctrl+2**, index cards, freeform, label threads), and **Outliner** (**Ctrl+3**).
-- **Two editors** side by side or one above the other, **copyholders** inside an editor, **Quick Reference** windows, **composition mode** (**F11**), page view, the ruler, styles, revision mode, scriptwriting (screenplay, stage play, comic), targets, statistics, and writing history.
+- **Two editors** side by side or one above the other, **copyholders** inside an editor, **Quick Reference** windows, **focus mode** (**F11**), page view, the ruler, styles, revision mode, scriptwriting (screenplay, stage play, comic), targets, statistics, and writing history.
 - **Search**: quick search, project search, **Project Replace**, and **Find by Formatting**; saved searches become collections.
 
 ### Your projects: two formats

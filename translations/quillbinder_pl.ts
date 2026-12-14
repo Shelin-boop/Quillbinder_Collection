@@ -810,8 +810,8 @@ Imiona z tej listy nie są podzielone na żeńskie i męskie.</translation>
         <translation>Segregator</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Tryb pisania</translation>
+        <source>Focus Mode</source>
+        <translation>Tryb skupienia</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4180,8 +4180,8 @@ Source: %1</source>
         <translation>Inspektor</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Tryb pisania</translation>
+        <source>Focus Mode</source>
+        <translation>Tryb skupienia</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8125,8 +8125,8 @@ Nie można ich pobrać ponownie, jeśli zostały utworzone przez ciebie.</transl
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Pisanie</translation>
+        <source>Focus Mode</source>
+        <translation>Tryb skupienia</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12151,10 +12151,6 @@ Skróty ustawione przez ciebie pozostają bez zmian.</translation>
         <translation>P&amp;okaż kolekcje</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Try&amp;b pisania</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Widok strony</translation>
     </message>
@@ -12293,6 +12289,10 @@ Jest pokazywany jako pusty i nie można go edytować, aby plik nie został nadpi
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Try&amp;b skupienia</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19146,24 +19146,8 @@ Kontynuować?</translation>
         <translation>Ekran główny</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Otwieraj tryb pisania na:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Ukryj okno główne w trybie pisania</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Klawisz Escape zamyka tryb pisania</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 i przycisk Wyjdź na dolnym pasku zawsze go zamykają.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Tryb pisania</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19350,10 +19334,6 @@ Kontynuować?</translation>
         <translation>Nowe projekty</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Każdy projekt przechowuje własny wygląd: motyw, kolory i czcionki segregatora, edytora, tablicy korkowej, konspektu, inspektora i trybu pisania, szerokość kolumny tekstu i obramowanie obok tekstu, niezależnie od tego, co mówi u góry „Ustawienia dla”. Menu i panele (Ogólne) oraz czcionka interfejsu są takie same w każdym projekcie.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Motyw:</translation>
     </message>
@@ -19424,10 +19404,6 @@ Kontynuować?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Standard Qt to 20 px; program używa 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Szerokość papieru, powiększenie i wygaszenie tła ustawia się na dolnym pasku trybu pisania; obraz tła w Projekt &gt; Ustawienia projektu.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19910,8 +19886,32 @@ Kontynuować?</translation>
         <translation>Brudnopis (Okno &gt; Brudnopis) jest częścią programu; gdy zostanie włączony (Pomoc &gt; Dodatki i aktualizacje &gt; Menedżer dodatków), tutaj ustawia się jego folder i rodzaj nowych notatek.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Otwieraj tryb skupienia na:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Ukryj okno główne w trybie skupienia</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Klawisz Escape zamyka tryb skupienia</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Tryb skupienia</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Każdy projekt przechowuje własny wygląd: motyw, kolory i czcionki segregatora, edytora, tablicy korkowej, konspektu, inspektora i trybu skupienia, szerokość kolumny tekstu i obramowanie obok tekstu, niezależnie od tego, co mówi u góry „Ustawienia dla”. Menu i panele (Ogólne) oraz czcionka interfejsu są takie same w każdym projekcie.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normalny (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Szerokość papieru, powiększenie i wygaszenie tła ustawia się na dolnym pasku trybu skupienia; obraz tła w Projekt &gt; Ustawienia projektu.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21836,8 +21836,8 @@ Tej operacji nie można cofnąć w całości.%4</translation>
         <translation>Przeglądaj…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Obraz tła trybu pisania:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Obraz tła trybu skupienia:</translation>
     </message>
     <message>
         <source>Background Image</source>

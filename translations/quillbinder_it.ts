@@ -806,8 +806,8 @@ I nomi di questo elenco non sono suddivisi in femminili e maschili.</translation
         <translation>Raccoglitore</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Modalità composizione</translation>
+        <source>Focus Mode</source>
+        <translation>Modalità concentrazione</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4158,8 +4158,8 @@ Sorgente: %1</translation>
         <translation>Ispettore</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Modalità composizione</translation>
+        <source>Focus Mode</source>
+        <translation>Modalità concentrazione</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8091,8 +8091,8 @@ Non possono essere scaricati di nuovo se li hai creati tu.</translation>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Composizione</translation>
+        <source>Focus Mode</source>
+        <translation>Modalità concentrazione</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12106,10 +12106,6 @@ Le scorciatoie impostate da te restano come sono.</translation>
         <translation>Mostra racco&amp;lte</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>&amp;Modalità composizione</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>&amp;Vista pagina</translation>
     </message>
@@ -12244,6 +12240,10 @@ Viene mostrato vuoto e non può essere modificato, così il file non viene sovra
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>&amp;Modalità concentrazione</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -19044,24 +19044,8 @@ Continuare?</translation>
         <translation>Schermo principale</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Apri la modalità composizione su:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Nascondi la finestra principale in modalità composizione</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Il tasto Esc chiude la modalità composizione</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 e il pulsante Esci nella barra in basso la chiudono sempre.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Modalità composizione</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19248,10 +19232,6 @@ Continuare?</translation>
         <translation>Nuovi progetti</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Ogni progetto conserva il proprio aspetto: il tema, i colori e i caratteri del raccoglitore, dell&apos;editor, della bacheca, della struttura, dell&apos;ispettore e della modalità composizione, la larghezza della colonna di testo e il bordo accanto al testo, qualunque cosa dica “Impostazioni per” in alto. Menu e pannelli (Generale) e il carattere dell&apos;interfaccia sono uguali in ogni progetto.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Tema:</translation>
     </message>
@@ -19322,10 +19302,6 @@ Continuare?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Lo standard di Qt è 20 px; il programma usa 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Larghezza della carta, zoom e dissolvenza dello sfondo si impostano nella barra in basso della modalità composizione; un&apos;immagine di sfondo in Progetto &gt; Impostazioni del progetto.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19806,8 +19782,32 @@ Continuare?</translation>
         <translation>Il Blocco appunti (Finestra &gt; Blocco appunti) è un componente del programma; una volta attivato (Aiuto &gt; Componenti aggiuntivi e aggiornamenti &gt; Gestione componenti aggiuntivi), qui si impostano la sua cartella e il tipo delle nuove note.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Apri la modalità concentrazione su:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Nascondi la finestra principale in modalità concentrazione</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Il tasto Esc chiude la modalità concentrazione</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Modalità concentrazione</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Ogni progetto conserva il proprio aspetto: il tema, i colori e i caratteri del raccoglitore, dell'editor, della bacheca, della struttura, dell'ispettore e della modalità concentrazione, la larghezza della colonna di testo e il bordo accanto al testo, qualunque cosa dica “Impostazioni per” in alto. Menu e pannelli (Generale) e il carattere dell'interfaccia sono uguali in ogni progetto.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normale (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Larghezza della carta, zoom e dissolvenza dello sfondo si impostano nella barra in basso della modalità concentrazione; un'immagine di sfondo in Progetto &gt; Impostazioni del progetto.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21723,8 +21723,8 @@ Questa operazione non può essere annullata nel suo insieme.%4</translation>
         <translation>Sfoglia…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Immagine di sfondo della modalità composizione:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Immagine di sfondo della modalità concentrazione:</translation>
     </message>
     <message>
         <source>Background Image</source>

@@ -235,7 +235,7 @@ QList<LookPage> lookPages()
                 "toolTipBase", "toolTipText", "mid", "dark", "light", "disabledText"}),
              l({"interface"})},
             {QT_TRANSLATE_NOOP("OptionsDialog", "Binder"), l({"binderBackground", "binderText"}), l({"binder"})},
-            {QT_TRANSLATE_NOOP("OptionsDialog", "Composition Mode"), l({"compositionBackground", "compositionPaper", "compositionText"}), {}},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Focus Mode"), l({"compositionBackground", "compositionPaper", "compositionText"}), {}},
             {QT_TRANSLATE_NOOP("OptionsDialog", "Corkboard"), l({"corkboardBackground", "statusStamp"}), {}},
             {QT_TRANSLATE_NOOP("OptionsDialog", "Index Cards"), l({"cardPaper", "cardTitle", "cardText", "cardTitleLine", "cardLines"}),
              l({"cardTitle", "cardText"})},
@@ -1395,17 +1395,17 @@ QWidget *OptionsDialog::behaviorsSection()
     if (m_compScreen->findData(s.compositionScreen) < 0)
         m_compScreen->addItem(s.compositionScreen, s.compositionScreen); // a screen not connected now
     m_compScreen->setCurrentIndex(qMax(0, m_compScreen->findData(s.compositionScreen)));
-    f->addRow(tr("Open composition mode on:"), m_compScreen);
-    m_compHideMain = new QCheckBox(tr("Hide the main window in composition mode"), comp);
+    f->addRow(tr("Open focus mode on:"), m_compScreen);
+    m_compHideMain = new QCheckBox(tr("Hide the main window in focus mode"), comp);
     m_compHideMain->setObjectName(QStringLiteral("optCompHideMain"));
     m_compHideMain->setChecked(s.compositionHideMain);
     f->addRow(m_compHideMain);
-    m_compEsc = new QCheckBox(tr("The Escape key closes composition mode"), comp);
+    m_compEsc = new QCheckBox(tr("The Escape key closes focus mode"), comp);
     m_compEsc->setObjectName(QStringLiteral("optCompEsc"));
     m_compEsc->setChecked(s.compositionEscCloses);
     f->addRow(m_compEsc);
     f->addRow(hint(tr("F11 and the Exit button in the bar at the bottom always close it."), comp));
-    pages.append({tr("Composition Mode"), comp});
+    pages.append({tr("Focus Mode"), comp});
 
     // Document Links
     QWidget *links = page(&f);
@@ -1599,7 +1599,7 @@ QWidget *OptionsDialog::appearanceSection()
                 if (QWidget *x = scopeRow->itemAt(i)->widget())
                     x->hide();
         auto *scopeHint = hint(tr("Every project keeps its own look: the theme, colors and fonts of the binder, editor, "
-                                  "corkboard, outliner, inspector and composition mode, the text column width and the border "
+                                  "corkboard, outliner, inspector and focus mode, the text column width and the border "
                                   "beside the text, whatever \"Settings for\" says at the top. Menus and panels (General) "
                                   "and the interface font are the same in every project."),
                                w);
@@ -1775,7 +1775,7 @@ QWidget *OptionsDialog::appearancePage(int which)
         break;
     case LComposition:
         options->addWidget(hint(tr("Paper width, zoom and background fade are set in the bar at the bottom of "
-                                   "composition mode; a background picture under Project > Project Settings."),
+                                   "focus mode; a background picture under Project > Project Settings."),
                                 page));
         break;
     case LCorkboard:

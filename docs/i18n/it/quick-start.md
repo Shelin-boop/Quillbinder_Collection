@@ -35,7 +35,7 @@
 | Salvataggio automatico, progetti recenti, informazioni sull'autore | **File > Opzioni > Generale** |
 | Backup | **File > Opzioni > Backup** (quando, quanti, dove); **File > Backup** ne esegue uno subito |
 | Ortografia e correzioni durante la digitazione | **File > Opzioni > Correzioni** |
-| Dove si aprono i collegamenti, il tasto Invio, la modalità composizione, la riproduzione | **File > Opzioni > Comportamento** |
+| Dove si aprono i collegamenti, il tasto Invio, la modalità concentrazione, la riproduzione | **File > Opzioni > Comportamento** |
 | Impostazioni di importazione e di esportazione | **File > Opzioni > Condivisione** |
 | Mappe mentali, oggetti, componenti aggiuntivi, rapporti di arresto anomalo | **File > Opzioni > Extra** |
 | Etichette, stato, tipi di sezione, metadati personalizzati, cartelle speciali | **Progetto > Impostazioni del progetto** |
@@ -51,7 +51,7 @@
 
 - **Raccoglitore, editor, ispettore**: documenti e cartelle di qualsiasi dimensione, sinossi e note, etichette e stato, parole chiave, metadati personalizzati, segnalibri, istantanee, commenti e note a piè di pagina (accanto al testo o in linea).
 - **Tre viste** di una cartella: **Testo combinato** (**Ctrl+1**, tutti i suoi documenti come un unico testo continuo che puoi modificare), **Bacheca** (**Ctrl+2**, schede, libera, fili delle etichette) e **Struttura** (**Ctrl+3**).
-- **Due editor** affiancati o uno sopra l'altro, **copyholder** all'interno di un editor, finestre di **riferimento rapido**, **modalità composizione** (**F11**), vista pagina, il righello, gli stili, la modalità revisione, la scrittura di script (sceneggiatura, opera teatrale, fumetto), gli obiettivi, le statistiche e la cronologia di scrittura.
+- **Due editor** affiancati o uno sopra l'altro, **copyholder** all'interno di un editor, finestre di **riferimento rapido**, **modalità concentrazione** (**F11**), vista pagina, il righello, gli stili, la modalità revisione, la scrittura di script (sceneggiatura, opera teatrale, fumetto), gli obiettivi, le statistiche e la cronologia di scrittura.
 - **Ricerca**: ricerca rapida, ricerca nel progetto, **Sostituisci nel progetto** e **Trova per formattazione**; le ricerche salvate diventano raccolte.
 
 ### I tuoi progetti: due formati

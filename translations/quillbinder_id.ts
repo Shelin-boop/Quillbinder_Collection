@@ -802,8 +802,8 @@ Nama depan dalam daftar ini tidak dibedakan antara perempuan dan laki-laki.</tra
         <translation>Binder</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Mode Menulis</translation>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
     </message>
     <message>
         <source>Corkboard</source>
@@ -4136,8 +4136,8 @@ Sumber: %1</translation>
         <translation>Inspektor</translation>
     </message>
     <message>
-        <source>Composition Mode</source>
-        <translation>Mode Menulis</translation>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -8057,8 +8057,8 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
 <context>
     <name>qb::CompositionWindow</name>
     <message>
-        <source>Composition</source>
-        <translation>Penulisan</translation>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -12061,10 +12061,6 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
         <translation>Tampilkan K&amp;oleksi</translation>
     </message>
     <message>
-        <source>Composition &amp;Mode</source>
-        <translation>Mo&amp;de Menulis</translation>
-    </message>
-    <message>
         <source>&amp;Page View</source>
         <translation>Tampilan &amp;Halaman</translation>
     </message>
@@ -12195,6 +12191,10 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
 
 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Focus &amp;Mode</source>
+        <translation>Mo&amp;de Fokus</translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -18942,24 +18942,8 @@ Lanjutkan?</translation>
         <translation>Layar Utama</translation>
     </message>
     <message>
-        <source>Open composition mode on:</source>
-        <translation>Buka mode menulis di:</translation>
-    </message>
-    <message>
-        <source>Hide the main window in composition mode</source>
-        <translation>Sembunyikan jendela utama dalam mode menulis</translation>
-    </message>
-    <message>
-        <source>The Escape key closes composition mode</source>
-        <translation>Tombol Escape menutup mode menulis</translation>
-    </message>
-    <message>
         <source>F11 and the Exit button in the bar at the bottom always close it.</source>
         <translation>F11 dan tombol Keluar di bilah bawah selalu menutupnya.</translation>
-    </message>
-    <message>
-        <source>Composition Mode</source>
-        <translation>Mode Menulis</translation>
     </message>
     <message>
         <source>Document links create back-link bookmarks</source>
@@ -19146,10 +19130,6 @@ Lanjutkan?</translation>
         <translation>Proyek baru</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Setiap proyek menyimpan penampilannya sendiri: tema, warna, dan font binder, editor, papan gabus, kerangka, inspektor, dan mode menulis, lebar kolom teks, dan bingkai di samping teks, apa pun yang tertulis di &quot;Pengaturan untuk&quot; di bagian atas. Menu dan panel (Umum) serta font antarmuka sama di setiap proyek.</translation>
-    </message>
-    <message>
         <source>Theme:</source>
         <translation>Tema:</translation>
     </message>
@@ -19220,10 +19200,6 @@ Lanjutkan?</translation>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
         <translation>Standar Qt adalah 20 px; program memakai 12 px</translation>
-    </message>
-    <message>
-        <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Lebar kertas, zoom, dan pemudaran latar belakang diatur di bilah bawah mode menulis; gambar latar belakang di Proyek &gt; Pengaturan Proyek.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -19702,8 +19678,32 @@ Lanjutkan?</translation>
         <translation>Scratch Pad (Jendela &gt; Scratch Pad) adalah bagian dari program; setelah diaktifkan (Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya), folder dan jenis catatan baru diatur di sini.</translation>
     </message>
     <message>
+        <source>Open focus mode on:</source>
+        <translation>Buka mode fokus di:</translation>
+    </message>
+    <message>
+        <source>Hide the main window in focus mode</source>
+        <translation>Sembunyikan jendela utama dalam mode fokus</translation>
+    </message>
+    <message>
+        <source>The Escape key closes focus mode</source>
+        <translation>Tombol Escape menutup mode fokus</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Mode Fokus</translation>
+    </message>
+    <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Setiap proyek menyimpan penampilannya sendiri: tema, warna, dan font binder, editor, papan gabus, kerangka, inspektor, dan mode fokus, lebar kolom teks, dan bingkai di samping teks, apa pun yang tertulis di "Pengaturan untuk" di bagian atas. Menu dan panel (Umum) serta font antarmuka sama di setiap proyek.</translation>
+    </message>
+    <message>
         <source>Normal (22 px)</source>
         <translation>Normal (22 px)</translation>
+    </message>
+    <message>
+        <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
+        <translation>Lebar kertas, zoom, dan pemudaran latar belakang diatur di bilah bawah mode fokus; gambar latar belakang di Proyek &gt; Pengaturan Proyek.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -21610,8 +21610,8 @@ Tindakan ini tidak dapat dibatalkan secara keseluruhan.%4</translation>
         <translation>Telusuri…</translation>
     </message>
     <message>
-        <source>Composition mode background image:</source>
-        <translation>Gambar latar belakang mode menulis:</translation>
+        <source>Focus mode background image:</source>
+        <translation>Gambar latar belakang mode fokus:</translation>
     </message>
     <message>
         <source>Background Image</source>

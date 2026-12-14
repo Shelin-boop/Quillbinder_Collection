@@ -119,7 +119,7 @@ QString areaName(Area a)
     case Area::Corkboard: return QObject::tr("Corkboard");
     case Area::Outliner: return QObject::tr("Outliner");
     case Area::Inspector: return QObject::tr("Inspector");
-    case Area::Composition: return QObject::tr("Composition Mode");
+    case Area::Composition: return QObject::tr("Focus Mode");
     case Area::Count: break;
     }
     return QString();

@@ -100,7 +100,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-W10"), QStringLiteral("Revision mode"), 60, 60, QString(), caseSW10, true},
         {QStringLiteral("S-W11"), QStringLiteral("A very long document"), 300, 300, QString(), caseSW11, true},
         {QStringLiteral("S-W12"), QStringLiteral("Titles from the first line"), 60, 60, QString(), caseSW12, true},
-        {QStringLiteral("S-W13"), QStringLiteral("Composition mode and full screen"), 90, 90, QString(), caseSW13, true},
+        {QStringLiteral("S-W13"), QStringLiteral("Focus mode and full screen"), 90, 90, QString(), caseSW13, true},
         {QStringLiteral("S-W14"), QStringLiteral("Undo marathon"), 180, 300, QString(), caseSW14, true},
         {QStringLiteral("S-W15"), QStringLiteral("Split and merge: where the content goes"), 180, 180, QString(), caseSW15, true},
         {QStringLiteral("S-W16"), QStringLiteral("Clipboard with pictures and tables"), 180, 180, QString(), caseSW16, true},
