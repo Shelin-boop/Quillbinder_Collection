@@ -692,6 +692,21 @@ MainWindow::MainWindow()
             m_barDock->setSideBars(sides);
         }
         // 0.106.1 (item 260): the focus line shows only while a toolbar is dragged to a pane's side, around that pane
+        // rc8 (item 266): a toolbar the writer puts beside the binder or the inspector adds its width to that pane (the editor gives
+        // it), and one taken away gives it back: the pane's list keeps its width (before, the list became narrower by the toolbar's
+        // width, and a narrow binder showed a horizontal scroll bar). Loading the places and a profile's places change nothing.
+        // (placesChanged comes first, then movedByWriter: the look after the change goes by the flag set meanwhile)
+        connect(m_barDock, &BarDock::placesChanged, this, [this] { QTimer::singleShot(0, this, [this] { keepPaneBars(m_barsMovedByWriter); }); });
+        auto writerMoved = [this] {
+            m_barsMovedByWriter = true;
+            QTimer::singleShot(0, this, [this] { keepPaneBars(m_barsMovedByWriter); });
+        };
+        connect(m_barDock, &BarDock::movedByWriter, this, writerMoved);
+        // (View > Toolbars: a toolbar switched on or off by the writer)
+        for (auto it = a.cbegin(); it != a.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("showBar")) || it.key() == QLatin1String("showFormatBar") || it.key() == QLatin1String("showIconBar")
+                || it.key() == QLatin1String("showToolbar"))
+                connect(it.value(), &QAction::triggered, this, writerMoved);
         connect(m_barDock, &BarDock::placeChanged, this, [this](int edge) {
             if (m_focusLine)
                 m_focusLine->showPlace(barplaces::isPaneEdge(edge) ? m_paneFrames[barplaces::paneOf(edge)] : nullptr);

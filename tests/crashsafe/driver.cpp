@@ -34,6 +34,8 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPointer>
+#include <QScrollBar>
+#include <QAbstractScrollArea>
 #include <QTest>
 #include <QTextEdit>
 #include <QTimer>
@@ -324,6 +326,35 @@ private:
                                      {"active", m == QApplication::activePopupWidget()}, {"entries", entries}};
                 }
             return {{"ok", !l.isEmpty()}, {"popups", l}};
+        }
+        if (op == QLatin1String("menuEntry")) {
+            // rc8 (items 265, 266): an entry of a menu that has no command name of its own (View > Profiles > a profile), by its text
+            const QString text = q.value("text").toString();
+            for (QWidget *t : QApplication::allWidgets())
+                if (auto *m = qobject_cast<QMenu *>(t); m && nameMatches(m->objectName(), name)) {
+                    emit m->aboutToShow(); // (filled when it opens)
+                    for (QAction *a : m->actions())
+                        if (!a->isSeparator() && plain(a->text()) == text) {
+                            QPointer<QAction> p(a);
+                            *later = [p] {
+                                if (p)
+                                    p->trigger();
+                            };
+                            return {{"ok", a->isEnabled()}, {"checked", a->isChecked()}};
+                        }
+                    return {{"ok", false}, {"error", "no such entry"}};
+                }
+            return {{"ok", false}, {"error", "no such menu"}};
+        }
+        if (op == QLatin1String("scrollbars")) {
+            // rc8 (item 266): the scroll bars of a list or view (by its class, e.g. qb::BinderTree, or its name): shown, and their range
+            for (QWidget *t : QApplication::allWidgets())
+                if (auto *sa = qobject_cast<QAbstractScrollArea *>(t); sa && sa->isVisible() && (cls(sa) == name || sa->objectName() == name)) {
+                    QScrollBar *h = sa->horizontalScrollBar(), *v = sa->verticalScrollBar();
+                    return {{"ok", true}, {"h", h->isVisible()}, {"hmax", h->maximum()}, {"v", v->isVisible()}, {"vmax", v->maximum()},
+                            {"w", sa->viewport()->width()}, {"ww", sa->width()}};
+                }
+            return {{"ok", false}};
         }
         if (op == QLatin1String("lastMouse")) {
             const LastMouse &m = lastMouse();

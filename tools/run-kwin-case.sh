@@ -7,6 +7,7 @@
 #
 # Needs kwin_wayland (KWin 5.27 on Ubuntu 24.04, KWin 6 on 26.04), dbus-run-session and libwayland-client; a build with the
 # test switches (QB_TEST_SWITCHES=ON). KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 lets the harness use KWin's fake input.
+# QB_KWIN_WIDTH, QB_KWIN_HEIGHT, QB_KWIN_SCALE: the virtual screen (default 1920 x 1080 at scale 1; a 4K screen at 2: 3840 2160 2)
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -39,7 +40,8 @@ SESSION
     chmod +x "$h/session.sh"
     HOME=$h XDG_RUNTIME_DIR=$h QB_CS_KWIN=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QB_SKIP_FIRST_START=1 \
         QB_CS_PROFILE=${QB_CS_PROFILE:-quick} QB_CS_FIXTURES=${QB_CS_FIXTURES:-$OUT/fixtures} \
-        timeout -k 30 "${QB_CS_KWIN_LIMIT:-600}" dbus-run-session -- "$KWIN" --virtual --width 1920 --height 1080 --no-lockscreen \
+        timeout -k 30 "${QB_CS_KWIN_LIMIT:-600}" dbus-run-session -- "$KWIN" --virtual --width "${QB_KWIN_WIDTH:-1920}" --height "${QB_KWIN_HEIGHT:-1080}" \
+        --scale "${QB_KWIN_SCALE:-1}" --no-lockscreen \
         --exit-with-session "$h/session.sh" > "$d/kwin.log" 2>&1
     rc=$?
     HOME=$h XDG_RUNTIME_DIR=$h QT_QPA_PLATFORM=offscreen timeout 600 "$BIN" --verify "$d" > "$d/verify.log" 2>&1

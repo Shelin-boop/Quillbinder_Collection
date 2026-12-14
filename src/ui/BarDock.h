@@ -89,6 +89,9 @@ public:
     void cancelDrag();
 
 signals:
+    // rc8 (item 266): the writer moved a toolbar (dropped it, Place This Toolbar, Reset Toolbar Places, or switched one on or off in
+    // View > Toolbars); not when the places are loaded or a profile sets them
+    void movedByWriter();
     void placesChanged();
     // 0.106.1 (item 260): while a toolbar is dragged, the edge it would go to now (a barplaces::Edge); -1: none, or the drag ended
     void placeChanged(int edge);

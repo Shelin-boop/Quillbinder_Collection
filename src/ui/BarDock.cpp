@@ -60,6 +60,7 @@ BarDock::BarDock(QMainWindow *window, const QList<GripBar *> &bars, const QList<
         connect(bar, &GripBar::gripMoved, this, [this, bar](const QPoint &pos) { movedTo(bar, pos); });
         connect(bar, &GripBar::gripReleased, this, [this, bar](const QPoint &pos) { released(bar, pos); });
         connect(bar, &GripBar::contentsChanged, this, [this] { scheduleRefit(); });
+        connect(bar->toggleViewAction(), &QAction::triggered, this, [this] { emit movedByWriter(); }); // (rc8, item 266)
         bar->installEventFilter(this);
     }
     window->installEventFilter(this);
@@ -326,7 +327,11 @@ void BarDock::load()
     emit placesChanged();
 }
 
-void BarDock::reset() { setPlaces(m_standard); }
+void BarDock::reset()
+{
+    setPlaces(m_standard);
+    emit movedByWriter();
+}
 
 void BarDock::setPlaces(const Places &p)
 {
@@ -365,6 +370,7 @@ void BarDock::putAt(const QString &name, int edge)
     refit();
     save();
     emit placesChanged();
+    emit movedByWriter();
 }
 
 void BarDock::save()
@@ -847,6 +853,7 @@ void BarDock::released(GripBar *bar, const QPoint &pos)
         refit();
         save();
         emit placesChanged();
+        emit movedByWriter();
     } else {
         refit();
     }

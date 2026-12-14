@@ -484,6 +484,26 @@ static void binderScrollBar(MainWindow &w)
     if (!dock || !tree)
         return;
     const barplaces::Places keep = dock->places();
+    // rc8 (the cause, found by the system test X-18 on a large screen): a toolbar put beside the binder took its width from the
+    // binder's list, so a narrow binder showed a horizontal scroll bar (and after a restart at another width none). Now the binder
+    // gets wider by the toolbar's width (the editor gives it), and a toolbar taken away gives it back.
+    {
+        dock->reset();
+        settle(400);
+        PaneFrame *bf = w.findChild<PaneFrame *>(QStringLiteral("binderFrame"));
+        const int list = tree->viewport()->width(), frame = bf ? bf->width() : 0;
+        dock->putAt(QStringLiteral("labelsBar"), barplaces::BinderRight);
+        settle(500);
+        const int listWith = tree->viewport()->width(), frameWith = bf ? bf->width() : 0;
+        check(qAbs(listWith - list) <= 2 && frameWith > frame + 20,
+              QStringLiteral("rc8: a toolbar put beside the binder: the binder's list keeps its width, the binder gets wider"),
+              QStringLiteral("list %1 -> %2 px, binder %3 -> %4 px").arg(list).arg(listWith).arg(frame).arg(frameWith));
+        dock->reset();
+        settle(500);
+        check(qAbs(tree->viewport()->width() - list) <= 2 && bf && qAbs(bf->width() - frame) <= 2,
+              QStringLiteral("rc8: ... and taken away again, the binder is as wide as before"),
+              QStringLiteral("list %1 px, binder %2 px").arg(tree->viewport()->width()).arg(bf ? bf->width() : 0));
+    }
     for (int edge : {barplaces::BinderRight, barplaces::BinderLeft}) {
         dock->putAt(QStringLiteral("statusesBar"), edge);
         settle(400);
@@ -512,9 +532,8 @@ static void binderScrollBar(MainWindow &w)
     dock->setPlaces(keep);
     settle(300);
     check(!tree->horizontalScrollBar()->isVisible(), QStringLiteral("... and after the toolbar went back"));
-    // the cause (found in this run): the list's vertical scroll bar comes or goes without the list being resized (the pane got shorter
-    // or taller: a toolbar row more or less, a side bar's toolbar, a smaller window), so the column kept the width of the list
-    // before, 14 px wider than the list now: a horizontal scroll bar until the next resize (a restart)
+    // (a cause looked at and not found: the list's vertical scroll bar coming or going without the list being resized, a toolbar row
+    // more or less, a smaller window; the column follows the list each time)
     if (Project *p = w.project()) {
         for (int i = 0; i < 40; ++i)
             p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Scene %1").arg(i + 1));

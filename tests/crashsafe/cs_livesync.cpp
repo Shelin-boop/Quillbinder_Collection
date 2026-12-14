@@ -3486,4 +3486,181 @@ void caseSF12()
     quit(a);
 }
 
+// ================================================================ X-18 Wayland and KDE: the window as it was left (265), the binder beside a
+// toolbar (266) (rc8)
+// In KWin's session, maximized: View > Profiles > Shelin's, the inspector's edge moved with the pointer, closed and started again: the
+// panes are as wide as they were left. Labels at the binder's right side: the binder shows no horizontal scroll bar, also after a
+// restart and with the window made smaller and maximized again.
+void caseX18()
+{
+    if (qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
+        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
+        return;
+    }
+    FakeInput in;
+    QString why;
+    if (!in.open(&why)) {
+        check(false, QStringLiteral("KWin's fake input can be used"), why);
+        return;
+    }
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Fleet::setLiveSync(a, false);
+    auto startHere = [&] {
+        qputenv("QT_QPA_PLATFORM", "wayland");
+        const bool up = start(f, a, QString());
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+        return up;
+    };
+    auto widths = [&] {
+        return QList<int>{geoOf(a, QStringLiteral("binderFrame")).r.width(), geoOf(a, QStringLiteral("editorFrame")).r.width(),
+                          geoOf(a, QStringLiteral("inspectorFrame")).r.width()};
+    };
+    auto text = [](const QList<int> &l) {
+        QStringList t;
+        for (int x : l)
+            t << QString::number(x);
+        return t.join(QLatin1Char('/'));
+    };
+    auto same = [](const QList<int> &x, const QList<int> &y) {
+        if (x.size() != y.size())
+            return false;
+        for (int i = 0; i < x.size(); ++i)
+            if (qAbs(x[i] - y[i]) > 3)
+                return false;
+        return true;
+    };
+    auto answerBoxes = [&](int ms) {
+        QStringList seen;
+        waitFor([&] {
+            const QJsonObject b = op(a, "msgbox");
+            if (ok(b)) {
+                QString go;
+                for (const QJsonValue &v : b.value(QStringLiteral("buttons")).toArray())
+                    if (go.isEmpty() && v.toString() != QLatin1String("Cancel") && v.toString() != QLatin1String("No"))
+                        go = v.toString();
+                seen << b.value(QStringLiteral("text")).toString().left(160) + QStringLiteral(" [") + go + QLatin1Char(']');
+                op(a, "msgbox", {{"button", go}});
+            }
+            return false;
+        }, ms);
+        if (!seen.isEmpty())
+            note(QStringLiteral("(questions answered: %1)").arg(seen.join(QLatin1String(" | "))));
+    };
+    if (!startHere())
+        return;
+    op(a, "window", {{"state", "maximized"}});
+    waitFor([&] { return op(a, "window").value(QStringLiteral("max")).toBool(); }, 8000);
+    settle(1200);
+
+    step(QStringLiteral("View > Profiles > Shelin's"));
+    check(ok(op(a, "menuEntry", {{"name", "profileMenu"}, {"text", "Shelin's"}})), QStringLiteral("View > Profiles offers Shelin's"));
+    answerBoxes(4000);
+    settle(1500);
+    QPointF offset;
+    check(calibrate(in, a, &offset), QStringLiteral("the pointer reaches the window"));
+    auto screen = [&](const QPoint &p) { return QPointF(p) + offset; };
+    const QList<int> withProfile = widths();
+    grabOn(a, QStringLiteral("profile"));
+
+    step(QStringLiteral("the inspector's edge 90 px to the left, with the pointer"));
+    {
+        const Geo ef = geoOf(a, QStringLiteral("editorFrame")), inf = geoOf(a, QStringLiteral("inspectorFrame"));
+        const QPoint handle((ef.r.right() + inf.r.left()) / 2 + 1, inf.r.center().y());
+        in.moveTo(screen(handle).x(), screen(handle).y());
+        settle(200);
+        in.button(0x110, true);
+        for (int i = 1; i <= 10; ++i) {
+            in.moveTo(screen(handle).x() - 9 * i, screen(handle).y());
+            settle(40);
+        }
+        in.button(0x110, false);
+        settle(800);
+    }
+    const QList<int> left = widths();
+    check(left.value(2) >= withProfile.value(2) + 60, QStringLiteral("the inspector is wider by the move"), text(withProfile) + QStringLiteral(" -> ") + text(left));
+
+    step(QStringLiteral("closed and started again (265)"));
+    check(quit(a), QStringLiteral("the program closes"));
+    if (!startHere())
+        return;
+    waitFor([&] { return op(a, "window").value(QStringLiteral("max")).toBool(); }, 8000);
+    settle(2500);
+    const QList<int> again = widths();
+    check(op(a, "window").value(QStringLiteral("max")).toBool(), QStringLiteral("the window opens maximized, as it was left"));
+    check(same(left, again), QStringLiteral("item 265: the panes are as wide as they were left (binder/editor/inspector)"), text(left) + QStringLiteral(" -> ") + text(again));
+    grabOn(a, QStringLiteral("again"));
+
+    step(QStringLiteral("Labels at the binder's right side (266)"));
+    if (!calibrate(in, a, &offset))
+        return;
+    if (!op(a, "action", {{"name", "showBarLabels"}}).value(QStringLiteral("checked")).toBool())
+        trigger(a, QStringLiteral("showBarLabels"));
+    settle(600);
+    {
+        op(a, "window", {{"state", "normal"}});
+        settle(1500);
+        const QJsonObject sb = op(a, "scrollbars", {{"name", "qb::BinderTree"}});
+        note(QStringLiteral("(before Labels is placed, the window not maximized: window %1 wide, binder frame %2, its list %3, scroll bar %4)")
+                 .arg(op(a, "window").value(QStringLiteral("w")).toInt()).arg(geoOf(a, QStringLiteral("binderFrame")).r.width())
+                 .arg(sb.value(QStringLiteral("ww")).toInt()).arg(sb.value(QStringLiteral("h")).toBool()));
+        op(a, "window", {{"state", "maximized"}});
+        settle(1500);
+        calibrate(in, a, &offset);
+    }
+    const Geo labels = geoOf(a, QStringLiteral("labelsBar")), bf = geoOf(a, QStringLiteral("binderFrame"));
+    const QJsonObject before = op(a, "scrollbars", {{"name", "qb::BinderTree"}});
+    {
+        const QPoint grip = labels.r.width() >= labels.r.height() ? QPoint(labels.r.x() + 5, labels.r.center().y()) : QPoint(labels.r.center().x(), labels.r.y() + 5);
+        const QPoint to(bf.r.right() - 16, bf.r.top() + 260);
+        in.moveTo(screen(grip).x(), screen(grip).y());
+        settle(200);
+        in.button(0x110, true);
+        for (int i = 1; i <= 16; ++i) {
+            const QPointF p = screen(grip + (to - grip) * i / 16);
+            in.moveTo(p.x(), p.y());
+            settle(50);
+        }
+        settle(300);
+        in.button(0x110, false);
+        settle(1200);
+    }
+    const Geo placed = geoOf(a, QStringLiteral("labelsBar"));
+    check(placed.visible && placed.r.height() > placed.r.width(), QStringLiteral("Labels stands upright beside the binder"), rectText(placed.r));
+    auto bars = [&](const QString &when) {
+        const QJsonObject sb = op(a, "scrollbars", {{"name", "qb::BinderTree"}});
+        note(QStringLiteral("(%1: window %2 wide, binder frame %3, its list %4, its titles %5 px wider, Labels %6)")
+                 .arg(when).arg(op(a, "window").value(QStringLiteral("w")).toInt()).arg(geoOf(a, QStringLiteral("binderFrame")).r.width())
+                 .arg(sb.value(QStringLiteral("ww")).toInt()).arg(sb.value(QStringLiteral("hmax")).toInt()).arg(rectText(geoOf(a, QStringLiteral("labelsBar")).r)));
+        return sb;
+    };
+    const QJsonObject right = bars(QStringLiteral("right after"));
+    check(qAbs(right.value(QStringLiteral("ww")).toInt() - before.value(QStringLiteral("ww")).toInt()) <= 2 && !right.value(QStringLiteral("h")).toBool(),
+          QStringLiteral("item 266: the toolbar beside the binder takes no width from its list (the binder gets wider); no horizontal scroll bar"),
+          QStringLiteral("list %1 -> %2 px").arg(before.value(QStringLiteral("ww")).toInt()).arg(right.value(QStringLiteral("ww")).toInt()));
+    grabOn(a, QStringLiteral("labels-at-binder"));
+    op(a, "window", {{"state", "normal"}});
+    settle(1500);
+    const QJsonObject small1 = bars(QStringLiteral("the window not maximized"));
+    op(a, "window", {{"state", "maximized"}});
+    settle(1500);
+    check(!bars(QStringLiteral("maximized again")).value(QStringLiteral("h")).toBool(), QStringLiteral("item 266: maximized again: no horizontal scroll bar"));
+    check(quit(a), QStringLiteral("the program closes"));
+    if (!startHere())
+        return;
+    settle(2500);
+    check(!bars(QStringLiteral("after a restart")).value(QStringLiteral("h")).toBool(), QStringLiteral("item 266: after a restart: no horizontal scroll bar"));
+    grabOn(a, QStringLiteral("labels-after-restart"));
+    op(a, "window", {{"state", "normal"}});
+    settle(1500);
+    const QJsonObject small2 = bars(QStringLiteral("after a restart, the window not maximized"));
+    check(small2.value(QStringLiteral("h")).toBool() == small1.value(QStringLiteral("h")).toBool()
+              && qAbs(small2.value(QStringLiteral("ww")).toInt() - small1.value(QStringLiteral("ww")).toInt()) <= 2,
+          QStringLiteral("item 266: the smaller window shows the binder the same before and after a restart (a scroll bar only for titles wider than the list)"),
+          QStringLiteral("%1 px %2 / %3 px %4").arg(small1.value(QStringLiteral("ww")).toInt()).arg(small1.value(QStringLiteral("h")).toBool())
+              .arg(small2.value(QStringLiteral("ww")).toInt()).arg(small2.value(QStringLiteral("h")).toBool()));
+    in.close();
+    check(quit(a), QStringLiteral("the program closes"));
+}
+
 } // namespace cs

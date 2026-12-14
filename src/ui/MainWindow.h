@@ -646,6 +646,11 @@ private:
     QSplitter *m_sideSplit = nullptr;               // upright: the binder and the inspector beside each other
     QWidget *m_editorArea = nullptr;
     PaneFrame *m_paneFrames[3] = {nullptr, nullptr, nullptr}; // 0.106.0 (item 254)
+    // rc8 (item 266): the width of the toolbars beside each pane when it was last looked at; a toolbar the writer puts beside the
+    // binder or the inspector widens that pane by its width (keepPaneBars(true)); otherwise only the widths are noted
+    int m_paneBarsWidth[3] = {-1, -1, -1};
+    bool m_barsMovedByWriter = false;
+    void keepPaneBars(bool writerMoved);
     SideBar *m_edgeBars[2] = {nullptr, nullptr};               // the window's left and right edges
     QWidget *m_middle = nullptr;                               // the central widget: the edge bars and the panes
     bool m_upright = false;                         // the arrangement shown now
