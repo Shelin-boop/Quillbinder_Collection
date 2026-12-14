@@ -4402,6 +4402,11 @@ void MainWindow::saveForTermination()
     }
     toolhost::host().shutdownTools(); // the writing tools save their work (scratch pad notes)
     QLocalServer::removeServer(toolhost::host().linkPath());
+#ifdef Q_OS_WIN
+    // Windows 0.106.0 (item 316, found by v019's Windows form): the link is a named pipe there and its marker file is what the
+    // writing tools find; the end of a Windows session ends the process at once, so the marker goes here (it stayed behind)
+    QFile::remove(toolhost::host().linkPath());
+#endif
 }
 
 void MainWindow::writeEmergencyNotice(const QString &what, const EmergencyReport &rep)

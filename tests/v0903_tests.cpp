@@ -25,6 +25,7 @@
 #include "ui/AppSettings.h"
 #include "ui/MainWindow.h"
 
+#include "faultshim.h"
 #include <QApplication>
 #include <QDateTime>
 #include <QDir>
@@ -758,7 +759,7 @@ static void fullDriveChecks(const QString &H)
         QProcess pr;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
-        env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+        env.insert(shimVariable(), shimLibrary());
         env.insert(QStringLiteral("QB_SHIM_DIR"), shimDir);
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         if (copy)
@@ -873,6 +874,7 @@ static void windowChecks(const QString &H)
 
 int main(int argc, char **argv)
 {
+    qb::testpreload::load();   // (Windows 0.106.0) the fault shim of a child run (tests/faultshim.h); nothing elsewhere
     if (argc > 3 && qstrcmp(argv[1], "--child") == 0) {
         QApplication app(argc, argv);
         return childRun(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));

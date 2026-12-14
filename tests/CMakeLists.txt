@@ -285,10 +285,9 @@ target_compile_definitions(qb_v0902_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 add_executable(qb_v0903_tests v0903_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0903_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0903_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-if(NOT WIN32) # the fault library is an LD_PRELOAD library: the full-drive checks run on Linux only (0.90.4)
-  target_compile_definitions(qb_v0903_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
-  add_dependencies(qb_v0903_tests qbfaultshim)
-endif()
+# (Windows 0.106.0, item 301: the full-drive checks on Windows too, through tests/faultshim_win.cpp; until then Linux only)
+target_compile_definitions(qb_v0903_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
+add_dependencies(qb_v0903_tests qbfaultshim)
 # 0.90.4: the Windows requirements drawn from Linux 0.90.3 (the switch that tells AltGr from Ctrl+Alt, the portable
 # program's folder for one run and the web page copy in it, saved pages in older character sets, the download page and
 # the release text with the setup programs); on Linux with QB_TEST_PORTABLE (xvfb-run -a ./qb_v0904_tests /tmp/shots)
@@ -418,9 +417,15 @@ target_link_libraries(qb_audit1_tests PRIVATE qbui Qt6::Test)
 target_include_directories(qb_audit1_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
 target_compile_definitions(qb_audit1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
                            QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
-# write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs)
-add_library(qbfaultshim SHARED faultshim.cpp)
-target_link_libraries(qbfaultshim PRIVATE dl)
+# write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs); (Windows 0.106.0, item 301) on Windows
+# a library that QB_TEST_PRELOAD loads (tests/faultshim_win.cpp, the import tables patched; tests/faultshim.h)
+if(WIN32)
+  add_library(qbfaultshim MODULE faultshim_win.cpp)
+  set_target_properties(qbfaultshim PROPERTIES PREFIX "" AUTOMOC OFF)
+else()
+  add_library(qbfaultshim SHARED faultshim.cpp)
+  target_link_libraries(qbfaultshim PRIVATE dl)
+endif()
 add_dependencies(qb_audit1_tests qbfaultshim)
 # Windows port, step W2: what it changed in the code Linux runs too (packages' platform, the process
 # check, pruning reports with memory dumps). No window (xvfb-run -a ./qb_w2_tests /tmp/shots).

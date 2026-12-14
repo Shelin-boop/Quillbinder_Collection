@@ -33,6 +33,7 @@
 
 #include "AppInfo.h"
 
+#include "faultshim.h"
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -356,7 +357,7 @@ static void backupChecks(const QString &W)
         QDir().mkpath(target + QStringLiteral("/proj/b"));
         QProcess pr;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+        env.insert(shimVariable(), shimLibrary());
         env.insert(QStringLiteral("QB_SHIM_DIR"), target + QStringLiteral("/proj/b"));
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
@@ -369,7 +370,7 @@ static void backupChecks(const QString &W)
             (fi.size() == 1500 ? whole : shortOrEmpty)++;
         const int inB = int(QDir(target + QStringLiteral("/proj/b")).entryList(QDir::Files | QDir::Hidden).size());
         check(out.contains(QLatin1String("result=0")) && out.contains(QLatin1String("failed=200")) && whole == 200 && shortOrEmpty == 0 && inB == 0
-                  && out.contains(QLatin1String("proj/b/0.txt: No space left on device")),
+                  && out.contains(QStringLiteral("proj/b/0.txt: ") + diskFullText()),
               QStringLiteral("F-02: unpacking onto a full disk reports failure and names each file with the reason; no file is "
                              "left cut short or empty (before: success, 3,232 of 4,000 files cut short or empty)"),
               QStringLiteral("%1 whole, %2 short in a; %3 files in b; %4").arg(whole).arg(shortOrEmpty).arg(inB).arg(out.left(300)));
@@ -382,7 +383,7 @@ static void backupChecks(const QString &W)
         pr2.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-restore"), zip, parent});
         pr2.waitForFinished(120000);
         const QString out2 = QString::fromUtf8(pr2.readAllStandardOutput());
-        check(out2.contains(QLatin1String("Not restored (400)")) && out2.contains(QLatin1String("proj/a/0.txt: No space left on device"))
+        check(out2.contains(QLatin1String("Not restored (400)")) && out2.contains(QStringLiteral("proj/a/0.txt: ") + diskFullText())
                   && out2.contains(QLatin1String("and 380 more")),
               QStringLiteral("F-02, F-03: Restore From Backup names the files that could not be restored, with the reason"),
               out2.left(600));
@@ -823,7 +824,7 @@ static void windowChecks(const QString &W)
         }
         QProcess pr;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+        env.insert(shimVariable(), shimLibrary());
         env.insert(QStringLiteral("QB_SHIM_DIR"), QFileInfo(projectFile).absolutePath());
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
@@ -940,6 +941,7 @@ static int childOpen(int argc, char **argv)
 
 int main(int argc, char **argv)
 {
+    qb::testpreload::load();   // (Windows 0.106.0) the fault shim of a child run (tests/faultshim.h); nothing elsewhere
     if (argc > 3 && (qstrcmp(argv[1], "--child-extract") == 0 || qstrcmp(argv[1], "--child-restore") == 0))
         return childRun(argc, argv);
     if (argc > 2 && qstrcmp(argv[1], "--child-open") == 0)

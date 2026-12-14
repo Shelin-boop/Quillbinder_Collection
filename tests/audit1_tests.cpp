@@ -46,6 +46,7 @@
 
 #include "AppInfo.h"
 
+#include "faultshim.h"
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDialog>
@@ -69,8 +70,10 @@
 #include <QtEndian>
 
 #include <cstdio>
+#ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 using namespace qb;
 
@@ -214,6 +217,7 @@ static int childRun(const QString &folder, const QString &what)
 
 int main(int argc, char **argv)
 {
+    qb::testpreload::load();   // (Windows 0.106.0) the fault shim of a child run (tests/faultshim.h); nothing elsewhere
     if (argc > 3 && qstrcmp(argv[1], "--child") == 0) {
         QApplication app(argc, argv);
         return childRun(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
@@ -699,6 +703,21 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ X-9: the socket folder in /tmp
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0, item 312) Windows' form: the link folder is checked by its owner and its access list (a folder open to
+    // everyone and a junction: qb_v0106w_tests); here a file, a folder that is not there and a folder of another owner
+    {
+        QTemporaryDir tmp;
+        const QString file = tmp.path() + QStringLiteral("/file");
+        writeAll(file, "x");
+        check(!toolhost::Host::linkDirSafe(file) && !toolhost::Host::linkDirSafe(tmp.path() + QStringLiteral("/none")),
+              QStringLiteral("X-9: a file or nothing is not used as the link folder"));
+        const QString windir = QDir::fromNativeSeparators(qEnvironmentVariable("WINDIR", QStringLiteral("C:\\Windows")));
+        check(!toolhost::Host::linkDirSafe(windir), QStringLiteral("X-9: a folder of another owner is not used (Windows' own folder)"), windir);
+        const QString dir = toolhost::Host::linkDir();
+        check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
+    }
+#else
     {
         QTemporaryDir tmp;
         const QString open = tmp.path() + QStringLiteral("/open");
@@ -720,6 +739,7 @@ int main(int argc, char **argv)
         const QString dir = toolhost::Host::linkDir();
         check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
     }
+#endif
 
     // ================================================================ D-3: the name of this computer
     {
@@ -905,7 +925,7 @@ int main(int argc, char **argv)
             QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
             env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
             if (!mode.isEmpty()) {
-                env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+                env.insert(shimVariable(), shimLibrary());
                 // (0.90.3: a backup is packed in the program's work folder, so that is the drive that is full here; a full
                 // drive under the backup folder is in qb_v0903_tests)
                 env.insert(QStringLiteral("QB_SHIM_DIR"), mode == QLatin1String("backup") ? backup::workDirectory() : dir);

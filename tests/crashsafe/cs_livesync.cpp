@@ -4221,6 +4221,10 @@ void caseWU01()
     const QString fontsFrom = QFileInfo(plat::programPath(ctx().buildDir)).absolutePath() + QStringLiteral("/fonts");
     if (QFileInfo::exists(fontsFrom))
         copyTree(fontsFrom, folder + QStringLiteral("/fonts"));
+    // (the libraries beside the program in the build folder go with it: a writer's folder has them too; Qt's come from the PATH)
+    const QDir buildDir(QFileInfo(plat::programPath(ctx().buildDir)).absolutePath());
+    for (const QString &dll : buildDir.entryList({QStringLiteral("*.dll")}, QDir::Files))
+        QFile::copy(buildDir.filePath(dll), folder + QLatin1Char('/') + dll);
     const Made m = makeProject(folder + QStringLiteral("/My Novel"), QStringLiteral("My Novel"));
     const QString keepText = m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md");
     writeText(keepText, "Words that must stay.\n");

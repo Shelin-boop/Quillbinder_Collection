@@ -36,6 +36,7 @@
 #include <QAction>
 #include "text/PageLayout.h"
 #include <QApplication>
+#include <QFile>
 #include <QFontDatabase>
 #include <QTextDocument>
 #include <QThread>
@@ -486,6 +487,9 @@ int main(int argc, char **argv)
         qb::crash::onTermination([] {
             qb::toolhost::host().shutdownTools();
             QLocalServer::removeServer(qb::toolhost::host().linkPath());
+#ifdef Q_OS_WIN
+            QFile::remove(qb::toolhost::host().linkPath()); // (Windows 0.106.0, item 316) the link's marker file
+#endif
         });
         host.runCommand(toolKey);
         if (host.openToolWindows() == 0) {
