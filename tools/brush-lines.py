@@ -10,7 +10,14 @@ dtype and number types and builds plain lists from them: no code from a file is 
     tools/brush-lines.py describe <file.npy>                   the structure of one file (what each part holds)
     tools/brush-lines.py fetch <out.json> [writers] [lines]     downloads the lines of some writers, writes them as JSON
                                                                 (default: every writer of the mirror, every line)
+
+What a line holds (as the authors' loader reads it): part 0 the line's points (x, y, and 1 where a new stroke begins), part 3 a 1
+at the last point of each character, part 4 each point's character as a number; the numbers index the authors' list of
+characters, read from their public configuration file at each run (only that one literal is taken from it, by Python's
+literal reader; nothing of it is run). The JSON has per writer a list of {"text": ..., "strokes": [[[x, y], ...], ...]}.
 """
+import ast
+import re
 import io
 import json
 import os
@@ -142,6 +149,31 @@ def describe(v, depth=0, limit=3):
         print("%s%r" % (pad, v))
 
 
+CONFIG = MIRROR + "/resolve/main/config/GlobalVariables.py"
+
+
+def characters():
+    text = get(CONFIG).decode("utf-8")
+    for line in text.splitlines():
+        m = re.match(r"\s*CHARACTERS\s*=\s*(.+?)\s*$", line)
+        if m:
+            value = ast.literal_eval(m.group(1))
+            if isinstance(value, str) and len(value) > 20:
+                return value
+    raise ValueError("no list of characters in " + CONFIG)
+
+
+def line_of(top, chars):
+    points, ends, codes = top[0], top[3], top[4]
+    text = "".join(chars[codes[i]] for i in range(len(points)) if ends[i] == 1 and 0 <= codes[i] < len(chars))
+    strokes = []
+    for x, y, start in points:
+        if start == 1 or not strokes:
+            strokes.append([])
+        strokes[-1].append([round(x, 2), round(y, 2)])
+    return {"text": text.strip(), "strokes": [s for s in strokes if s]}
+
+
 def get(url, tries=4):
     for i in range(tries):
         try:
@@ -168,6 +200,7 @@ def main(argv):
         writers = sorted(x["path"].rsplit("/", 1)[1] for x in json.loads(get(LISTING)) if x["type"] == "directory")
         if want_writers:
             writers = writers[:want_writers]
+        chars = characters()
         result = {"source": "BRUSH (Kotani, Tellex, Tompkin; ECCV 2020; research use only) through " + MIRROR, "writers": {}}
         for w in writers:
             files = [x["path"] for x in json.loads(get(LISTING + "/" + w)) if x["type"] == "file" and x["path"].endswith(".npy")]
@@ -176,7 +209,9 @@ def main(argv):
                 files = files[:want_lines]
             lines = []
             for p in files:
-                lines.append(load(get(MIRROR + "/resolve/main/" + p)))
+                line = line_of(load(get(MIRROR + "/resolve/main/" + p)), chars)
+                if line["text"] and line["strokes"]:
+                    lines.append(line)
             result["writers"][w] = lines
             print("writer %s: %d lines" % (w, len(lines)), flush=True)
         tmp = out + ".part"

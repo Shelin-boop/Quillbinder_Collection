@@ -18,9 +18,13 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QPainter>
 #include <QRandomGenerator>
@@ -333,6 +337,7 @@ static void training()
 }
 
 // ------------------------------------------------------------------ the real model
+static void brushWriters(OnnxRecognizer &rec, const QString &json);
 static void realModel(const QString &models, const QString &family)
 {
     std::printf("== 251 with the real model\n");
@@ -383,6 +388,90 @@ static void realModel(const QString &models, const QString &family)
     check(again.ok, QStringLiteral("the line reads again after the training"), again.error + QStringLiteral(" | ") + again.text());
     LearningStore::removeAll();
     check(!rec.hasPersonalLayer() && !QFileInfo::exists(PersonalLayer::file()), QStringLiteral("Delete the Kept Lines: the rows go too"));
+    if (!qEnvironmentVariableIsEmpty("QB_HW_BRUSH"))
+        brushWriters(rec, qEnvironmentVariable("QB_HW_BRUSH"));
+    else
+        std::printf("SKIPPED  276: no writers' lines (QB_HW_BRUSH: tools/brush-lines.py fetch)\n");
+}
+
+// rc8 (item 276): the learning on real writers' lines: BRUSH (Brown University Stylus Handwriting; for research only), downloaded by the
+// test (tools/brush-lines.py fetch, QB_HW_BRUSH names its JSON; never in the repository or a package). Each writer's lines, drawn from
+// their pen strokes, are kept as corrected lines; the training reads nine of ten and keeps the tenth back. Measured per writer: the
+// errors per character on the held-back lines with the model's rows and with the trained ones; the trained rows must be used exactly
+// when they read better.
+static QImage drawStrokes(const QJsonArray &strokes)
+{
+    QRectF box;
+    for (const QJsonValue &s : strokes)
+        for (const QJsonValue &p : s.toArray()) {
+            const QJsonArray xy = p.toArray();
+            const QPointF pt(xy.at(0).toDouble(), xy.at(1).toDouble());
+            box = box.isNull() ? QRectF(pt, QSizeF(0.01, 0.01)) : box.united(QRectF(pt, QSizeF(0.01, 0.01)));
+        }
+    const double scale = box.height() > 0 ? 44.0 / box.height() : 1.0;
+    QImage img(int(box.width() * scale) + 40, 44 + 32, QImage::Format_RGB32);
+    img.fill(Qt::white);
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(Qt::black, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    for (const QJsonValue &s : strokes) {
+        QPolygonF line;
+        for (const QJsonValue &pt : s.toArray()) {
+            const QJsonArray xy = pt.toArray();
+            line << QPointF(20 + (xy.at(0).toDouble() - box.left()) * scale, 16 + (xy.at(1).toDouble() - box.top()) * scale);
+        }
+        if (line.size() == 1)
+            p.drawPoint(line.first());
+        else
+            p.drawPolyline(line);
+    }
+    return img;
+}
+
+static void brushWriters(OnnxRecognizer &rec, const QString &json)
+{
+    std::printf("== 276 the learning on real writers' lines (BRUSH)\n");
+    QFile f(json);
+    const QJsonObject all = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    const QJsonObject writers = all.value(QStringLiteral("writers")).toObject();
+    check(!writers.isEmpty(), QStringLiteral("276: the writers' lines are there"), json);
+    const int most = qEnvironmentVariableIsSet("QB_HW_BRUSH_WRITERS") ? qEnvironmentVariableIntValue("QB_HW_BRUSH_WRITERS") : 4;
+    QStringList rows;
+    int trained = 0, used = 0, ruleKept = 0;
+    double gainSum = 0;
+    bool first = true;
+    for (const QString &w : writers.keys().mid(0, most)) {
+        const QJsonArray lines = writers.value(w).toArray();
+        LearningStore::removeAll();
+        for (const QJsonValue &v : lines) {
+            const QJsonObject l = v.toObject();
+            const QImage img = drawStrokes(l.value(QStringLiteral("strokes")).toArray());
+            if (first) {
+                img.save(QStringLiteral("/tmp/brush-first-line.png"));
+                first = false;
+            }
+            LearningStore::add(img, l.value(QStringLiteral("text")).toString());
+        }
+        QElapsedTimer t;
+        t.start();
+        const TrainReport rep = rec.trainNow();
+        const bool ran = rep.trainLines > 0 && rep.heldLines > 0 && std::isfinite(rep.errorsBefore) && std::isfinite(rep.errorsAfter);
+        trained += ran;
+        used += rep.used;
+        ruleKept += rep.used == (ran && rep.errorsAfter < rep.errorsBefore) && rec.hasPersonalLayer() == rep.used;
+        if (ran)
+            gainSum += rep.errorsBefore - rep.errorsAfter;
+        rows << QStringLiteral("writer %1: %2 lines (%3 train, %4 held back), errors per character %5 -> %6, %7, %8 s%9")
+                    .arg(w).arg(lines.size()).arg(rep.trainLines).arg(rep.heldLines).arg(rep.errorsBefore, 0, 'f', 3).arg(rep.errorsAfter, 0, 'f', 3)
+                    .arg(rep.used ? QStringLiteral("used") : QStringLiteral("not used")).arg(t.elapsed() / 1000)
+                    .arg(rep.why.isEmpty() ? QString() : QStringLiteral(" (") + rep.why + QLatin1Char(')'));
+        std::printf("      %s\n", qPrintable(rows.last()));
+    }
+    const int n = qMin(most, int(writers.size()));
+    check(n > 0 && trained == n, QStringLiteral("276: the training runs to its end for each of %1 writers").arg(n), rows.join(QLatin1String(" | ")));
+    check(n > 0 && ruleKept == n, QStringLiteral("276: the trained rows are used exactly when they read the held-back lines better"), rows.join(QLatin1String(" | ")));
+    std::printf("      (276: the trained rows are used for %d of %d writers; the mean gain is %.3f errors per character)\n", used, n, n ? gainSum / n : 0.0);
+    LearningStore::removeAll();
 }
 
 int main(int argc, char **argv)
