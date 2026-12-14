@@ -627,6 +627,16 @@ bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString
         const QJsonObject box = op(d, "msgbox");
         if (ok(box))
             shown << QStringLiteral("the box says: ") + box.value(QStringLiteral("text")).toString().left(300);
+        // (Windows 0.106.0) whether the program still runs and answers, else how it ended, and the end of its log
+        const QJsonObject last = op(d, "ping");
+        if (!d.agent && d.proc && d.proc->state() == QProcess::NotRunning)
+            shown << QStringLiteral("the program ended (exit code 0x%1)").arg(quint32(d.proc->exitCode()), 8, 16, QLatin1Char('0'));
+        else if (!ok(last) && !last.contains(QStringLiteral("title")))
+            shown << QStringLiteral("the driver: %1").arg(last.value(QStringLiteral("error")).toString());
+        else
+            shown << QStringLiteral("it shows: %1").arg(last.value(QStringLiteral("title")).toString());
+        if (!d.agent)
+            shown << QStringLiteral("log: ") + readText(d.log).right(600);
         check(false, QStringLiteral("%1: the program shows \"%2\"").arg(d.name, want), shown.join(QLatin1String(" | ")));
         grabOn(d, d.name.toLower() + QStringLiteral("-not-up"));
     }
