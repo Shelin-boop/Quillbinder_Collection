@@ -30,7 +30,7 @@
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
-#ifdef Q_OS_ANDROID
+#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 #include <QtCore/private/qlocale_p.h>
 #endif
 #include <QCheckBox>
