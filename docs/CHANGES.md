@@ -32,7 +32,12 @@ Manual in the program) describes every function.
 - **Co-Op over the internet keeps every letter**: who starts typing just as the other writer's turn ends no longer loses the
   first letters; the keys wait for the turn (before, they were dropped after 1.5 s).
 - **Read Aloud never skips a sentence in silence**: when a voice gives no sound for a sentence (it happened with very short
-  ones, such as "Sí."), the sentence is made again.
+  ones, such as "Sí."), the sentence is made again. When a Qwen3-TTS voice gives no sound at all after its reference clip
+  (Qwen3-TTS 1.7B did so for "Yes." with some voices, and for most sentences of Portuguese Female 1), the sentence is read with
+  the voice's sound alone.
+- **All voices equally loud**, measured with six sentences per voice in every language: the Portuguese small voices, two
+  French ones, one English one and many Qwen3-TTS voices were changed by 1 to 3 dB. Qwen3-TTS 0.6B and 1.7B have their own
+  loudness for a voice where the two models speak it differently loud (Spanish Male 2 differed by 5 dB).
 - **Page Up at the top of Combined Text** goes to the start of the first document, and Page Down at its end to the end of the
   last one, as in one document (before, the cursor stayed in its line).
 - **A window made narrow enough for the upright layout** keeps the panes' sizes you left there, also when the toolbars need one

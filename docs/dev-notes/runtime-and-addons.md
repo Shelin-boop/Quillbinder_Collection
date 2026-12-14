@@ -2,7 +2,7 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## 0.106.2 rc8: a sentence without speech is made again (item 221)
+## 0.106.2 rc8: a sentence without speech is made again (item 221); every voice's loudness (item 275)
 
 - `readaloud::synthesizeSentence` (ReadAloud.*) is how Read Aloud makes one sentence: when the take has less speech than
   `leastSpeech(text)` (0.05 s a word, at least 0.1 s; `speechSeconds`: 10 ms frames above -40 dBFS as the voice's gain will play
@@ -10,6 +10,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   and the take with the most speech is kept. The speed test makes one take. The real-voice check `v0106c` calls the same function.
 - Found by `v0106c` with the real models: Qwen3-TTS 0.6B Spanish "Sí." without any speech, Portuguese Female 1 with several
   sentences without speech; Pocket TTS Dutch "Ja." with 0.13 s.
+- **Take 4, the clip alone**: with Qwen3-TTS 1.7B, "Yes." / "Ja." / "Sí." after the clips of five voices, and five of six
+  sentences after Portuguese Female 1's clip, came back with no samples at all, with every seed (`QB_V0106C_DIAG=1` prints each
+  take's length and peak). The same sentence with the clip but without its text (`ai::Voice::clipText` empty: qwentts.cpp then
+  takes only the speaker embedding of the clip, no reference codes) gave speech every time. So a voice with a clip text gets a
+  fourth take that way, with the first seed. Reading the short sentence together with its neighbour was measured too and is
+  worse: "Ja." added 0.03 s of speech to its neighbour (it was swallowed). The fake engine's `QBAI_FAKE_EMPTY_WITH_CLIP_TEXT`
+  gives nothing for a voice with a clip text (`v0100c`).
+- **Loudness per model (item 275)**: `v0106c` measures every voice over its six sentences (BS.1770). The packs' `gains` (shared
+  by 0.6B and 1.7B) were set to the mean of what both models need where they need about the same (within 1.2 dB); where they
+  differ more (Spanish Male 2: 0.6B -24.2 LUFS, 1.7B -19.1 with the same gain), or the gain would pass 12 dB (Portuguese Male 3),
+  the model's entry has `voiceGains` (`"<language>-<voice>": dB`, `readaloud::qwenVoiceGain`). Measured 2026-12-14 on qb-vm8
+  (processor); `v0100s` checks that every own gain names a language and a voice of a Qwen3-TTS model and stays within -12 to 18 dB.
 
 ## 0.103.0: Qwen3-TTS on the processor (items 204 to 207, 215); AI Engine 1.2
 
