@@ -422,6 +422,19 @@ print("ok")
              "<?xml version=\"1.0\"?><ScrivenerProject><Binder><BinderItem UUID=\"00000000-0000-0000-0000-000000000001\" Type=\"Text\"><Title>"
                  + QByteArray(sized(50, 5) * 1024 * 1024, 'x') + "</Title></BinderItem></Binder></ScrivenerProject>"},
         };
+        // (Windows 0.106.0's third proof: the time counted the whole opening of the fixture, which a busy Windows machine takes
+        // about 2 s for by itself, so a styles.xml nested 1,001 deep "took" 2082 ms; the time of an untouched copy is taken first,
+        // and the bad file may add at most 2 s to it)
+        qint64 baseMs = 0;
+        {
+            const QString scriv = fixtureCopy(QStringLiteral("fx1-scriv"));
+            QElapsedTimer t;
+            t.start();
+            QString e;
+            auto r = scrivener::open(scriv, &e);
+            baseMs = t.elapsed();
+            fact(QStringLiteral("C-41 the untouched copy"), QStringLiteral("%1, %2 ms").arg(r.project ? QStringLiteral("opened") : QStringLiteral("refused")).arg(baseMs));
+        }
         for (const Bad &b : bads) {
             const QString scriv = fixtureCopy(QStringLiteral("fx1-scriv"));
             QString target = scriv + QLatin1Char('/') + b.file;
@@ -438,7 +451,8 @@ print("ok")
             const qint64 ms = t.elapsed();
             const qint64 grew = (rssKb() - rss0) / 1024;
             fact(QStringLiteral("C-41 %1").arg(b.what), QStringLiteral("%1, %2 ms, memory +%3 MB").arg(r.project ? QStringLiteral("opened") : QStringLiteral("refused: %1").arg(e.left(120))).arg(ms).arg(grew));
-            check(ms < 2000 || b.what.contains(QLatin1String("50 MB")), QStringLiteral("%1: returns within 2 s").arg(b.what), QStringLiteral("%1 ms").arg(ms));
+            check(ms - baseMs < 2000 || b.what.contains(QLatin1String("50 MB")), QStringLiteral("%1: returns within 2 s more than an untouched copy").arg(b.what),
+                  QStringLiteral("%1 ms (the untouched copy %2 ms)").arg(ms).arg(baseMs));
             check(grew < 400, QStringLiteral("%1: the memory grows less than 400 MB (proposed limit)").arg(b.what), QStringLiteral("%1 MB").arg(grew));
         }
     }
