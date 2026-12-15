@@ -1,0 +1,51 @@
+# The test apps' Android package (Android 0.106.0, items 340 to 344): the program's package (QB_ANDROID_PACKAGE_DIR) with what only
+# a test app has, never the program's APK:
+#  - the four child activities (tests/android/java/ChildActivity*.java) in the processes ":child1" to ":child4", which Qt starts with
+#    "--qb-child <n>" (tests/android/childrun.h);
+#  - the app's own activity keeps running while a child's window is in front (android.app.background_running);
+#  - the launcher libqbchild.so (tests/android/childlauncher.cpp), a program in the app's library folder.
+# qb_test_package(<target> <folder>): makes <folder> and gives it to <target>, with the launcher among its libraries.
+set(QB_TEST_ANDROID_DIR "${CMAKE_CURRENT_LIST_DIR}")
+if(NOT TARGET qbchild)
+  add_executable(qbchild "${QB_TEST_ANDROID_DIR}/childlauncher.cpp")
+  # (a program with the name of a library: Android installs only lib*.so files into the folder an app may start files from)
+  set_target_properties(qbchild PROPERTIES OUTPUT_NAME "libqbchild.so" SUFFIX "" AUTOMOC OFF
+                        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qbchild")
+  target_link_options(qbchild PRIVATE -static-libstdc++)
+endif()
+
+function(qb_test_package target folder)
+  file(REMOVE_RECURSE "${folder}")
+  file(COPY "${QB_ANDROID_PACKAGE_DIR}/" DESTINATION "${folder}")
+  file(GLOB java "${QB_TEST_ANDROID_DIR}/java/*.java")
+  file(COPY ${java} DESTINATION "${folder}/src/io/github/shelin_boop/quillbinder")
+  file(READ "${folder}/AndroidManifest.xml" manifest)
+  # the app's own activity: on while a child's window is in front (its first meta-data block is its arguments')
+  string(FIND "${manifest}" "android.app.arguments" at)
+  if(at LESS 0)
+    message(FATAL_ERROR "qb_test_package: the manifest has no android.app.arguments")
+  endif()
+  string(REGEX REPLACE "(android:name=\"android.app.arguments\"[^/]*/>)"
+         "\\1\n            <meta-data android:name=\"android.app.background_running\" android:value=\"true\" />" manifest "${manifest}")
+  set(children "")
+  foreach(n 1 2 3 4)
+    string(APPEND children "
+        <!-- the test app's second process ${n} (tests/android/TestPackage.cmake) -->
+        <activity
+            android:name=\"io.github.shelin_boop.quillbinder.ChildActivity${n}\"
+            android:process=\":child${n}\"
+            android:configChanges=\"orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density\"
+            android:launchMode=\"standard\"
+            android:excludeFromRecents=\"true\"
+            android:exported=\"false\">
+            <meta-data android:name=\"android.app.lib_name\" android:value=\"-- %%INSERT_APP_LIB_NAME%% --\" />
+            <meta-data android:name=\"android.app.arguments\" android:value=\"--qb-child ${n}\" />
+            <meta-data android:name=\"android.app.background_running\" android:value=\"true\" />
+        </activity>")
+  endforeach()
+  string(REPLACE "</application>" "${children}\n    </application>" manifest "${manifest}")
+  file(WRITE "${folder}/AndroidManifest.xml" "${manifest}")
+  set_property(TARGET ${target} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${folder}")
+  set_property(TARGET ${target} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "$<TARGET_FILE:qbchild>")
+  add_dependencies(${target} qbchild)
+endfunction()

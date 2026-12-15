@@ -2,6 +2,8 @@
 #include "AppInfo.h"
 #ifdef Q_OS_WIN
 #include "core/Launcher.h"
+#endif
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 #include "core/TestSwitches.h"
 #endif
 
@@ -30,6 +32,11 @@ inline QString dataDir()
         return launcher::appDir() + QLatin1String("/data");
 #endif
 #ifdef Q_OS_ANDROID
+    // (Android 0.106.0, items 341 to 344) a test build: QB_DATA_DIR, as on Windows; the system test's second processes have a data
+    // folder each (a fresh home, a device of the Live Sync cases: tests/android/st_android.cpp). Nothing in a release build.
+    const QString forced = QB_TEST_ENV("QB_DATA_DIR");
+    if (!forced.isEmpty())
+        return QDir::cleanPath(QDir(forced).absolutePath());
     // (Android 0.100.0, audit ANDROIDCODE-1, -2, -4) Android 9 and 10: Qt's "generic data" is the top of the shared storage,
     // which other apps with the storage permission can read and which this app can write only once the writer allowed
     // the access; the program's data (keys, the wallet, crash reports, the standard backups, the parts' markers) go to the

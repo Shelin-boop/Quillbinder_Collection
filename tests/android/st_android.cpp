@@ -1,8 +1,11 @@
 #include "st_android.h"
 
+#include "childrun.h"
+
 #include <QByteArray>
 #include <QDir>
 #include <QFileInfo>
+#include <QSettings>
 #include <cstdio>
 #include <unistd.h>
 #include <cstring>
@@ -16,12 +19,32 @@ namespace {
 const char kArgsFile[] = "/sdcard/Download/qbst/next-args.txt";
 }
 
+namespace {
+int g_slot = 0;
+bool g_program = false;
+}
+
+int childSlot() { return g_slot; }
+bool programMode() { return g_program; }
+
 void arguments(int &argc, char **&argv)
 {
     // the arguments the script left for this start (they stay alive as long as the program runs)
     static std::vector<std::string> lines;
     static std::vector<char *> pointers;
-    std::ifstream file(kArgsFile);
+    // (Android 0.106.0) a second process: its slot's arguments, its output to the slot's file (tests/android/childrun.h)
+    g_slot = qbchild::slotOf(argc, argv);
+    const QByteArray ownHome = qgetenv("HOME");   // (Qt's: the app's own files)
+    if (g_slot > 0) {
+        if (!qbchild::takeArguments(g_slot, lines))
+            ::_exit(0);   // a start Android repeated after the run was over: nothing to do
+        if (!lines.empty() && lines.front() == "--qb-program") {
+            g_program = true;
+            lines.erase(lines.begin());
+        }
+        argc = 1;   // (not "--qb-child <n>")
+    }
+    std::ifstream file(g_slot > 0 ? "" : kArgsFile);
     if (file) {
         std::string line;
         while (std::getline(file, line)) {
@@ -52,7 +75,28 @@ void arguments(int &argc, char **&argv)
     pointers.push_back(nullptr);
     argv = pointers.data();
 
-    const QByteArray log = qgetenv("QB_CS_LOG");
+    // (Android 0.106.0) a second process with a home of its own (a sub-run's fresh home, a device of the Live Sync cases): its
+    // settings and its data there, as HOME, XDG_CONFIG_HOME and XDG_DATA_HOME place them on Linux (Android's own folders do
+    // not follow HOME; the program reads QB_DATA_DIR in a test build, core/Paths.h)
+    if (g_slot > 0) {
+        const QByteArray home = qgetenv("HOME");
+        const bool ownOne = !home.isEmpty() && home != ownHome;
+        QByteArray config = qgetenv("XDG_CONFIG_HOME"), data = qgetenv("XDG_DATA_HOME");
+        if (config.isEmpty() && ownOne)
+            config = home + "/.config";
+        if (data.isEmpty() && ownOne)
+            data = home + "/.local/share";
+        if (!config.isEmpty()) {
+            QDir().mkpath(QString::fromLocal8Bit(config));
+            QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, QString::fromLocal8Bit(config));
+            QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QString::fromLocal8Bit(config));
+        }
+        if (!data.isEmpty() && qgetenv("QB_DATA_DIR").isEmpty())
+            qputenv("QB_DATA_DIR", data + "/Quillbinder");
+        // the window is the child activity's: Qt for Android has no other platform (a case's "offscreen" is Linux's)
+        qunsetenv("QT_QPA_PLATFORM");
+    }
+    const QByteArray log = g_slot > 0 ? QByteArray() : qgetenv("QB_CS_LOG");
     if (!log.isEmpty()) {
         QDir().mkpath(QFileInfo(QString::fromLocal8Bit(log)).absolutePath());
         // (line by line, so that a case that ends without a word still leaves what it printed)

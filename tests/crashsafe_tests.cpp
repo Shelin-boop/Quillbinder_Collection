@@ -36,6 +36,7 @@
 // (one harness since Android 0.100.0) the test program is an app there, started once per case by
 // packaging/android/android-system-test.sh (tests/android)
 #include "st_android.h"
+#include "childrun.h"
 #include "ui/ToolHost.h"
 #endif
 
@@ -61,9 +62,29 @@ static void common(const QString &dir)
 
 #ifdef Q_OS_ANDROID
 extern "C" int qbfault_install(void);   // (tests/crashsafe/faultinject_android.cpp)
+int qb_program_main(int argc, char **argv);   // the program's own main() (src/main.cpp, renamed in this app: tests/android/CMakeLists.txt)
 #endif
 
+static int csMain(int argc, char **argv);
+
+// (Android 0.106.0, items 340 to 344) the app's own first process answers the launchers of its second processes; a second process
+// ends through its slot, with its exit code (tests/android/childrun.h)
 int main(int argc, char **argv)
+{
+#ifdef Q_OS_ANDROID
+    const int slot = qbchild::slotOf(argc, argv);
+    if (slot == 0)
+        qbchild::startServer();
+    const int rc = csMain(argc, argv);
+    if (slot > 0)
+        qbchild::end(slot, rc);
+    return rc;
+#else
+    return csMain(argc, argv);
+#endif
+}
+
+static int csMain(int argc, char **argv)
 {
     // Windows 0.106.0 (item 303): the fault hooks of a sub-run (QB_TEST_PRELOAD, as LD_PRELOAD on Linux), first thing
     qb::testpreload::load();
@@ -79,6 +100,9 @@ int main(int argc, char **argv)
     // tables of the app's libraries now, before anything is written (tests/crashsafe/faultinject_android.cpp)
     if (qEnvironmentVariable("QB_TEST_PRELOAD").contains(QLatin1String("qbfault")))
         std::printf("fault hooks: %d call table entries\n", qbfault_install());
+    // (Android 0.106.0) the launcher asked for the program itself (a test's QProcess of "quillbinder": plat::programPath)
+    if (cs_android::programMode())
+        return qb_program_main(argc, argv);
 #endif
     const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     if (mode == QLatin1String("--list")) {

@@ -80,7 +80,7 @@ QProcess *startProgram(const QStringList &args)
 
 bool waitUp(QProcess *proc, int ms = 60000)
 {
-    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(proc->processId());
+    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
     const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, ms);
     settle(2500);
     return up && proc->state() == QProcess::Running;
@@ -89,7 +89,7 @@ bool waitUp(QProcess *proc, int ms = 60000)
 // the program's main window: focused, the pointer on it, a click into the middle (the editor)
 bool focusProgram(QProcess *proc)
 {
-    return plat::focusMainWindow(proc->processId());
+    return plat::focusMainWindow(plat::pidOf(proc));
 }
 
 struct Sent {
@@ -386,12 +386,12 @@ void caseX02()
         }
         // what the program shows at its start (a question or notice takes the keys meant for the scene)
         {
-            const QStringList names = plat::windowNames(proc->processId());
+            const QStringList names = plat::windowNames(plat::pidOf(proc));
             fact(QStringLiteral("X-02 round %1: windows at the start").arg(n), names.join(QLatin1String(" | ")));
             // 0.64.1 (harness): a question at the first opening of a .scriv took the keys meant for the scene;
             // its default answer is taken (Return) before the typing starts, at most three times
             for (int tries = 0; tries < 3; ++tries) {
-                const QStringList now = plat::windowNames(proc->processId());
+                const QStringList now = plat::windowNames(plat::pidOf(proc));
                 if (now.size() <= 1)
                     break;
                 note(QStringLiteral("round %1: a window besides the main one (%2): Return").arg(n).arg(now.join(QLatin1String(" | "))));
@@ -407,7 +407,7 @@ void caseX02()
             QElapsedTimer all;
             all.start();
             while (quiet.elapsed() < 2000 && all.elapsed() < 12000) {
-                const QStringList now = plat::windowNames(proc->processId());
+                const QStringList now = plat::windowNames(plat::pidOf(proc));
                 if (now.size() > 1) {
                     note(QStringLiteral("round %1: a window came after the start (%2): Return").arg(n).arg(now.join(QLatin1String(" | "))));
                     plat::pressKey(QStringLiteral("Return"));
@@ -422,7 +422,7 @@ void caseX02()
         // 0.100.0 (STF2): the typing starts once the main window has had the focus for 1.5 s without a break (focused again
         // at most three times)
         {
-            mainWindow = mainWindowOf(proc->processId());
+            mainWindow = mainWindowOf(plat::pidOf(proc));
             QElapsedTimer all, steady;
             all.start();
             int refocused = 0;
@@ -479,7 +479,7 @@ void caseX02()
                 "i=0; while [ $i -lt 30 ]; do printf '%s focus=%s windows=' \"$(date +%s.%N)\" \"$(xdotool getwindowfocus getwindowname 2>/dev/null)\"; "
                 "for w in $(xdotool search --onlyvisible --pid %1 2>/dev/null); do printf '[%s] ' \"$(xdotool getwindowname $w)\"; done; echo; "
                 "[ $i -eq 10 ] && import -window root %2-1s.png; i=$((i+1)); sleep 0.1; done; import -window root %2-3s.png")
-                .arg(proc->processId()).arg(base)});
+                .arg(plat::pidOf(proc)).arg(base)});
             QObject::connect(rec, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), rec, &QObject::deleteLater);
         }
 #endif
@@ -493,7 +493,7 @@ void caseX02()
             settle(150 + int(r() % 300));
         } else
             settle(killAfterMs);
-        const qint64 pid = proc->processId();
+        const qint64 pid = plat::pidOf(proc);
         plat::screenshot(ctx().dir + QStringLiteral("/x02-round%1-kill.png").arg(n));
         killedAt = nowNs();
         plat::killHard(pid);
@@ -537,7 +537,7 @@ void caseX02()
         const bool up = waitUp(again);
         settle(1500);
         const bool markerGone = !QFile::exists(marker);
-        plat::terminate(again->processId());
+        plat::terminate(plat::pidOf(again));
         waitEnd(again, 30000);
         delete again;
         const QHash<QString, QString> after = texts(path, &err);
@@ -684,7 +684,7 @@ void caseX03()
         loop.exec();
         delete snd;
         settle(1000);   // every key handled
-        plat::terminate(proc->processId());
+        plat::terminate(plat::pidOf(proc));
         const bool ended = waitEnd(proc, 30000);
         const bool normal = ended && proc->exitStatus() == QProcess::NormalExit;
         delete proc;
@@ -724,7 +724,7 @@ QProcess *startWith(const QStringList &args, const QMap<QString, QString> &env, 
 
 QStringList windowNames(QProcess *proc)
 {
-    return plat::windowNames(proc->processId());
+    return plat::windowNames(plat::pidOf(proc));
 }
 
 void endProgram(QProcess *proc, bool term = true)
@@ -733,7 +733,7 @@ void endProgram(QProcess *proc, bool term = true)
         return;
     if (proc->state() != QProcess::NotRunning) {
         if (term)
-            plat::terminate(proc->processId());
+            plat::terminate(plat::pidOf(proc));
         if (!waitEnd(proc, 30000)) {
             proc->kill();
             proc->waitForFinished(5000);
@@ -804,7 +804,7 @@ bool answerLockQuestion(QProcess *proc, bool openAnyway)
     }, 8000);
     if (!came)
         return false;
-    const QString wid = plat::findWindow(proc->processId(), QStringLiteral("^Open Project(( \u2014| -) .*)?$"));
+    const QString wid = plat::findWindow(plat::pidOf(proc), QStringLiteral("^Open Project(( \u2014| -) .*)?$"));
     if (!wid.isEmpty())
         plat::focusWindow(wid);
     settle(300);
@@ -946,7 +946,7 @@ void caseX04()
         QProcess *proc = startProgram({path});
         const bool up = waitUp(proc);
         settle(1500);
-        const QString sock = QStringLiteral("%1.sock").arg(proc->processId());
+        const QString sock = QStringLiteral("%1.sock").arg(plat::pidOf(proc));
         const bool inCache = QFileInfo::exists(cacheLink + QLatin1Char('/') + sock);
         const bool inLinkDir = QFileInfo::exists(linkDir + QLatin1Char('/') + sock);
         const bool inElsewhere = !QDir(elsewhere).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System).isEmpty();
@@ -1014,7 +1014,7 @@ void caseX06()
     QProcess *proc = startWith({path}, plat::crashEnv());
     waitUp(proc);
     settle(1500);
-    plat::crashProcess(proc->processId());
+    plat::crashProcess(plat::pidOf(proc));
     waitFor([proc] { return proc->state() == QProcess::NotRunning; }, 30000);
     endProgram(proc, false);
     settle(500);
@@ -1072,7 +1072,7 @@ void caseX07()
             // (Windows 0.100.0) keys go to the foreground window there: the first-start window is brought to the front
             for (const QString &n : names)
                 if (n.contains(QLatin1String("Welcome")) || n.contains(QLatin1String("First")) || n.contains(QLatin1String("Backup"))) {
-                    plat::focusWindowTitled(proc->processId(), n);
+                    plat::focusWindowTitled(plat::pidOf(proc), n);
                     break;
                 }
 #endif
@@ -1083,7 +1083,7 @@ void caseX07()
             for (const QString &n : windowNames(proc))
                 if (n.contains(QLatin1String("First Start")) || n.contains(QLatin1String("Welcome"))) {
                     note(QStringLiteral("(Windows: the first-start window did not take the key from the foreground: Return posted to it)"));
-                    plat::returnToWindowTitled(proc->processId(), n);
+                    plat::returnToWindowTitled(plat::pidOf(proc), n);
                     settle(2000);
                     break;
                 }
@@ -1094,7 +1094,7 @@ void caseX07()
 #ifdef Q_OS_WIN
         for (const QString &n : windowNames(proc))
             if (!n.contains(QLatin1String("Quillbinder")) || n.contains(QLatin1String("?"))) {
-                plat::focusWindowTitled(proc->processId(), n);
+                plat::focusWindowTitled(plat::pidOf(proc), n);
                 break;
             }
 #endif
@@ -1144,7 +1144,7 @@ void caseX08()
     // (X-02's bound), so all of it may go with the kill; it is recorded, not judged (the check failed on it before)
     const QString laptopTyped = plainOf(typeInto(b, ctx().dir + QStringLiteral("/x08-laptop"), QStringLiteral("fast"), 20, ctx().seed + 1).text);
     fact(QStringLiteral("X-08 the desktop's windows after the laptop took over"), windowNames(a).join(QLatin1String(" | ")));
-    const qint64 killed = b->processId();
+    const qint64 killed = plat::pidOf(b);
     plat::killHard(killed);
     b->waitForFinished(5000);
     delete b;
@@ -1380,7 +1380,7 @@ bool waitUpOn(QProcess *proc, const Computer &c)
         return waitUp(proc);
     const QByteArray keep = plat::dataHome();
     plat::setDataHome(c.dataHome.toUtf8());
-    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(proc->processId());
+    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
     plat::setDataHome(keep);
     const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, 60000);
     settle(2500);

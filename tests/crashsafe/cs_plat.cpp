@@ -21,6 +21,7 @@
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
+#include "childrun.h"
 #endif
 
 #ifdef Q_OS_WIN
@@ -59,6 +60,11 @@ QString programPath(const QString &buildDir)
             return p;
     }
     return buildDir + QStringLiteral("/quillbinder.exe");
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, items 341 to 344) the launcher of the app's second processes: the program in a process of its own
+    // (tests/android/childrun.h)
+    Q_UNUSED(buildDir);
+    return qbchild::launcherPath();
 #else
     return buildDir + QStringLiteral("/quillbinder");
 #endif
@@ -187,8 +193,21 @@ void sendMouse(DWORD flags)
 } // namespace
 #endif
 
+// (Android 0.106.0) a process the case started is the launcher of a second process: the second process is meant (childrun.h)
+static qint64 realPid(qint64 pid)
+{
+#ifdef Q_OS_ANDROID
+    return qbchild::childOf(pid);
+#else
+    return pid;
+#endif
+}
+
+qint64 pidOf(const QProcess *p) { return p ? realPid(p->processId()) : 0; }
+
 void killHard(qint64 pid)
 {
+    pid = realPid(pid);
 #ifdef Q_OS_WIN
     HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, DWORD(pid));
     if (h) {
@@ -202,6 +221,7 @@ void killHard(qint64 pid)
 
 void terminate(qint64 pid)
 {
+    pid = realPid(pid);
 #ifdef Q_OS_WIN
     for (HWND h : windowsOf(pid))
         PostMessageW(h, WM_CLOSE, 0, 0);
@@ -212,6 +232,7 @@ void terminate(qint64 pid)
 
 void crashProcess(qint64 pid)
 {
+    pid = realPid(pid);
 #ifdef Q_OS_WIN
     Q_UNUSED(pid);   // the program crashes itself: QB_TEST_CRASH (crashEnv)
 #else
@@ -230,6 +251,7 @@ QMap<QString, QString> crashEnv()
 
 bool alive(qint64 pid)
 {
+    pid = realPid(pid);
 #ifdef Q_OS_WIN
     if (pid <= 0)
         return false;
@@ -522,20 +544,14 @@ QString notOnThisPlatform(const QString &caseId)
         return QStringLiteral("a case of Android's own");
     return QString();
 #elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 342) the cases with injected faults run here since 0.106.0: the fault rules are part of the app
+    // (faultinject_android.cpp) and a sub-run is a second process of the app (tests/android/childrun.h)
     // (Android 0.100.0, one harness) what rests on the real program as a second process (a tablet app cannot start one:
     // A-K01 and A-H01 end the app from outside instead), LD_PRELOAD, root, mounts, POSIX permissions and links, shell
     // scripts, the X server's keys and mouse, or a Linux build of a stand-in
     static const QMap<QString, QString> list = {
         {QStringLiteral("C-23"), QStringLiteral("mounts and permissions of folders")},
-        {QStringLiteral("C-34"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-35"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-36"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-38"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-39"), QStringLiteral("fault injection by LD_PRELOAD")},
         {QStringLiteral("C-40"), QStringLiteral("symbolic links and permissions")},
-        {QStringLiteral("C-43"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("S-D06"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("S-N01"), QStringLiteral("fault injection by LD_PRELOAD")},
         {QStringLiteral("S-I12"), QStringLiteral("POSIX permissions and shell scripts")},
         {QStringLiteral("S-A04"), QStringLiteral("shell scripts as helper programs")},
         {QStringLiteral("S-A05"), QStringLiteral("shell scripts as helper programs")},
@@ -844,7 +860,17 @@ QStringList inetSocketsOf(qint64 pid, QString *how)
 
 QString preloadLibrary(const QString &buildDir, const QString &name) { return buildDir + QStringLiteral("/tests/lib%1.so").arg(name); }
 
+#ifdef Q_OS_ANDROID
+// (Android 0.106.0) the driver and the fault hooks are part of the test app itself (driver.cpp starts with QB_CS_DRIVER; the faults
+// with QB_TEST_PRELOAD=qbfault, cs_faults.cpp): nothing to load
+QMap<QString, QString> preloadEnv(const QString &library)
+{
+    Q_UNUSED(library);
+    return {};
+}
+#else
 QMap<QString, QString> preloadEnv(const QString &library) { return {{QStringLiteral("LD_PRELOAD"), library}}; }
+#endif
 
 QString homeVariable() { return QStringLiteral("HOME"); }
 

@@ -212,27 +212,14 @@ QString variant()
 
 int subCase(const QString &variantName, const QMap<QString, QString> &env, QString *summary)
 {
-#ifdef Q_OS_ANDROID
-    // (from the Android copy; one harness since Android 0.100.0) an app on a tablet cannot start a second copy of itself.
-    // The sub-run is asked of the script that starts the cases (packaging/android/android-system-test.sh): one line in
-    // subcases.txt of the case's folder ("<variant>" and NAME=VALUE pairs, tab-separated); the script starts the case
-    // again with that variant in a fresh home (pm clear) and counts its result as a case of its own, "<case>@<variant>".
-    // The case here goes on as if the sub-run had passed.
-    QStringList fields = {variantName};
-    for (auto i = env.begin(); i != env.end(); ++i)
-        fields << (i.key() + QLatin1Char('=') + (i.value().isNull() ? QString() : i.value()));
-    QFile f(ctx().dir + QStringLiteral("/subcases.txt"));
-    if (f.open(QIODevice::Append | QIODevice::Text))
-        f.write((fields.join(QLatin1Char('\t')) + QLatin1Char('\n')).toUtf8());
-    step(QStringLiteral("variant %1: asked of the script, as the case %2@%1").arg(variantName, ctx().id));
-    if (summary)
-        summary->clear();
-    return 0;
-#endif
+    // (Android 0.106.0, items 341 to 344) on a tablet too: the sub-run is a second process of the app, started through its launcher
+    // (tests/android/childrun.h) in a fresh home (the child takes its settings and data from HOME, st_android.cpp), and the case
+    // waits for it as on Linux. Before, the script ran it after the case as a case of its own, "<case>@<variant>", and the case
+    // went on as if it had passed.
     QString dir = ctx().dir + QStringLiteral("/variant-") + variantName;
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // (Windows 0.106.0, item 303) a variant's name may hold ":" ("kill:text:0"), which no Windows folder name can: "-" there, as
-    // faultEnv names the same folder
+    // faultEnv names the same folder (Android 0.106.0: the tablet's shared storage, where the case's folder is, refuses it too)
     dir = ctx().dir + QStringLiteral("/variant-") + QString(variantName).replace(QLatin1Char(':'), QLatin1Char('-'));
 #endif
     QDir(dir).removeRecursively();
@@ -260,7 +247,11 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
     pr.setProcessEnvironment(pe);
     pr.setProcessChannelMode(QProcess::MergedChannels);
     pr.setStandardOutputFile(dir + QStringLiteral("/case.log"));
+#ifdef Q_OS_ANDROID
+    pr.start(plat::programPath(QString()), {QStringLiteral("--qb-harness"), QStringLiteral("--case"), ctx().id, dir});
+#else
     pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--case"), ctx().id, dir});
+#endif
     step(QStringLiteral("variant %1 in a fresh home").arg(variantName));
     if (!pr.waitForStarted(10000))
         return -1;

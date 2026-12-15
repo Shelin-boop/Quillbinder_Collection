@@ -1,0 +1,172 @@
+// The launcher of the test apps' second processes on Android (tests/android/childrun.h; test builds only). It is the program
+// file a test's QProcess starts in place of a program (the app's library folder holds it as libqbchild.so, where Android lets an
+// app start a file):
+//   libqbchild.so <the program's arguments ...>      the program (Quillbinder) with these arguments
+//   libqbchild.so --qb-harness <arguments ...>       a run of the test app itself (a sub-run of a case)
+// It takes a free slot (child-<n>.lock), writes the arguments and its whole environment into the slot's args.txt, asks the
+// test's process to start the slot's activity (start-<n>), passes on what the child prints, sends it a request to end
+// (SIGTERM, SIGINT, SIGHUP) on, and ends when the child has ended: with its exit code, or by SIGKILL when the child left none
+// (it was killed or crashed). Written for this test only; C++ without Qt.
+#include <cerrno>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <fcntl.h>
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+
+extern char **environ;
+
+namespace {
+
+volatile sig_atomic_t g_child = 0;
+
+void forward(int sig)
+{
+    if (g_child > 0)
+        ::kill(g_child, sig);
+}
+
+std::string readFile(const std::string &path)
+{
+    std::string s;
+    if (FILE *f = std::fopen(path.c_str(), "r")) {
+        char buf[256];
+        size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, f)) > 0)
+            s.append(buf, n);
+        std::fclose(f);
+    }
+    return s;
+}
+
+bool writeFile(const std::string &path, const std::string &text)
+{
+    const std::string tmp = path + ".tmp";
+    FILE *f = std::fopen(tmp.c_str(), "w");
+    if (!f)
+        return false;
+    std::fwrite(text.data(), 1, text.size(), f);
+    std::fclose(f);
+    return ::rename(tmp.c_str(), path.c_str()) == 0;
+}
+
+bool alive(long pid) { return pid > 0 && ::kill(pid, 0) == 0; }
+
+void sleepMs(int ms)
+{
+    timespec t{ms / 1000, (ms % 1000) * 1000000L};
+    ::nanosleep(&t, nullptr);
+}
+
+// what the child printed since `at`: on to this launcher's own output
+long relay(const std::string &file, long at)
+{
+    FILE *f = std::fopen(file.c_str(), "r");
+    if (!f)
+        return at;
+    std::fseek(f, at, SEEK_SET);
+    char buf[8192];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) {
+        ssize_t off = 0;
+        while (off < ssize_t(n)) {
+            const ssize_t w = ::write(1, buf + off, n - off);
+            if (w <= 0)
+                break;
+            off += w;
+        }
+        at += long(n);
+    }
+    std::fclose(f);
+    return at;
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+    const char *ctlEnv = std::getenv("QB_CHILD_CTL");
+    if (!ctlEnv || !*ctlEnv) {
+        std::fprintf(stderr, "libqbchild.so: QB_CHILD_CTL is not set (not started by the test app)\n");
+        return 127;
+    }
+    const std::string ctl = ctlEnv;
+    // a free slot: its lock made by this launcher, or a lock whose launcher has ended
+    int slot = 0;
+    for (int tries = 0; tries < 600 && !slot; ++tries) {
+        for (int n = 1; n <= 4 && !slot; ++n) {
+            const std::string lock = ctl + "/child-" + std::to_string(n) + ".lock";
+            const int fd = ::open(lock.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+            if (fd >= 0) {
+                const std::string me = std::to_string(::getpid()) + "\n";
+                (void)!::write(fd, me.data(), me.size());
+                ::close(fd);
+                slot = n;
+            } else if (!alive(std::atol(readFile(lock).c_str()))) {
+                ::unlink(lock.c_str());
+            }
+        }
+        if (!slot)
+            sleepMs(100);
+    }
+    if (!slot) {
+        std::fprintf(stderr, "libqbchild.so: all four slots stayed busy for 60 s\n");
+        return 127;
+    }
+    const std::string dir = ctl + "/child-" + std::to_string(slot), lock = dir + ".lock";
+    ::mkdir(dir.c_str(), 0700);
+    for (const char *f : {"/pid", "/rc", "/out.log", "/args.used", "/failed", "/args.txt"})
+        ::unlink((dir + f).c_str());
+    // the arguments: the environment first ("--env" NAME=VALUE, as the app's arguments file has it), then the program's own
+    std::string args;
+    for (char **e = environ; *e; ++e)
+        if (!std::strchr(*e, '\n') && std::strncmp(*e, "QB_CS_LOG=", 10) != 0)
+            args += std::string("--env\n") + *e + "\n";
+    int first = 1;
+    if (argc > 1 && std::strcmp(argv[1], "--qb-harness") == 0)
+        first = 2;
+    else
+        args += "--qb-program\n";
+    for (int i = first; i < argc; ++i)
+        args += std::string(argv[i]) + "\n";
+    writeFile(dir + "/launcher", std::to_string(::getpid()) + "\n");
+    writeFile(dir + "/args.txt", args);
+    writeFile(ctl + "/start-" + std::to_string(slot), "start\n");
+    long child = 0;
+    for (int waited = 0; waited < 60000 && child <= 0; waited += 50) {
+        sleepMs(50);
+        child = std::atol(readFile(dir + "/pid").c_str());
+        if (child <= 0 && !readFile(dir + "/failed").empty())
+            break;
+    }
+    if (child <= 0) {
+        std::fprintf(stderr, "libqbchild.so: slot %d did not start within 60 s %s\n", slot, readFile(dir + "/failed").c_str());
+        ::unlink(lock.c_str());
+        return 127;
+    }
+    g_child = child;
+    struct sigaction sa;
+    std::memset(&sa, 0, sizeof sa);
+    sa.sa_handler = forward;
+    for (int sig : {SIGTERM, SIGINT, SIGHUP, SIGQUIT})
+        ::sigaction(sig, &sa, nullptr);
+    long at = 0;
+    while (alive(child)) {
+        at = relay(dir + "/out.log", at);
+        sleepMs(20);
+    }
+    sleepMs(50);
+    relay(dir + "/out.log", at);
+    const std::string rc = readFile(dir + "/rc");
+    ::unlink(lock.c_str());
+    if (rc.empty()) {
+        // killed or crashed: a launcher that ends the same way, as QProcess would see the child itself
+        std::signal(SIGKILL, SIG_DFL);
+        ::kill(::getpid(), SIGKILL);
+    }
+    return std::atoi(rc.c_str());
+}

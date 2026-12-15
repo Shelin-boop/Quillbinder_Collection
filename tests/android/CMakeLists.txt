@@ -24,7 +24,10 @@ set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cp
   # Android, which links with names it does not hold, so the build did not show it) and Windows' own of 0.106.0 (cs_win0106.cpp)
   ${CS}/cs_new0106.cpp ${CS}/cs_win0106.cpp
   # (Android 0.106.0, item 342) the fault rules, in the app: put into the libraries' call tables by a sub-run with faults
-  ${CS}/faultinject_android.cpp plthook.cpp plthook.h)
+  ${CS}/faultinject_android.cpp plthook.cpp plthook.h
+  # (items 341 to 344) the second processes (childrun.h), the driver of real programs and the program's own main(), which a second
+  # process runs as "the program" (renamed qb_program_main here)
+  childrun.cpp childrun.h ${CS}/driver.cpp ${CMAKE_SOURCE_DIR}/src/main.cpp)
 qt_add_executable(${QB_ST_APP}
   ${QB_ST_SOURCES} ${CS}/cs.h ${CS}/cs_plat.h
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp
@@ -38,6 +41,8 @@ qt_add_executable(${QB_ST_APP}
   ${QB_RESOURCES_QRC} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(${QB_ST_APP} PRIVATE ${CS} ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${QB_ST_APP} PRIVATE qbui Qt6::Test Qt6::Network Qt6::GuiPrivate)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/src/main.cpp PROPERTIES COMPILE_DEFINITIONS "main=qb_program_main")
+set_source_files_properties(${CS}/driver.cpp PROPERTIES SKIP_AUTOMOC ON)
 # (item 342) faultinject.cpp: without _FORTIFY_SOURCE (its inline forms of open clash with the wrappers' declarations)
 set_source_files_properties(${CS}/faultinject_android.cpp PROPERTIES COMPILE_OPTIONS "-U_FORTIFY_SOURCE;-fno-exceptions"
   SKIP_PRECOMPILE_HEADERS ON SKIP_AUTOMOC ON)
@@ -65,3 +70,6 @@ if(QB_APK_PLUGINS)
   add_dependencies(${QB_ST_APP} ${QB_APK_PLUGINS})
   set_property(TARGET ${QB_ST_APP} PROPERTY QT_ANDROID_EXTRA_PLUGINS "${CMAKE_BINARY_DIR}/apk-plugins")
 endif()
+# (Android 0.106.0, items 341 to 344) the test app's own package: the second processes and their launcher (TestPackage.cmake)
+include(TestPackage.cmake)
+qb_test_package(${QB_ST_APP} "${CMAKE_BINARY_DIR}/android-package-st")

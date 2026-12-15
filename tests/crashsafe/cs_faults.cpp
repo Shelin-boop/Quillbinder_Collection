@@ -83,7 +83,7 @@ bool faultsLoaded() { return dlsym(RTLD_DEFAULT, "qbfault_reload") != nullptr; }
 QMap<QString, QString> faultEnv(const QString &given)
 {
     QString dir = given;
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // (Windows 0.106.0) the folder of a variant named with ":" is named with "-" (subCase, cs_sys_common.cpp)
     const int slash = dir.lastIndexOf(QLatin1Char('/'));
     dir = dir.left(slash + 1) + dir.mid(slash + 1).replace(QLatin1Char(':'), QLatin1Char('-'));

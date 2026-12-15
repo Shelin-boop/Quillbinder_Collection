@@ -12,6 +12,12 @@ namespace cs_android {
 //  - what the program prints (standard output and error output) goes into the file named by QB_CS_LOG.
 void arguments(int &argc, char **&argv);
 
+// Android 0.106.0 (items 340 to 344): in one of the app's second processes (tests/android/childrun.h) the arguments come from its
+// slot's file instead, and its output goes to the slot's file, which the launcher passes on. childSlot(): its slot (0: the app's
+// own first process); programMode(): the launcher asked for the program (Quillbinder), not a run of the system test.
+int childSlot();
+bool programMode();
+
 // The folder of the tablet that stands in for the build folder or the repository (QB_CS_BUILD, QB_CS_SOURCE);
 // `standard` when the script named none.
 QString folder(const char *variable, const QString &standard);

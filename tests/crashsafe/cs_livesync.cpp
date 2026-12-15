@@ -600,7 +600,7 @@ bool spawn(Fleet &f, Dev &d, const QString &open)
     p->start(plat::programPath(ctx().buildDir), {open.isEmpty() ? d.own : open});
     p->waitForStarted(10000);
     d.proc = p;
-    d.pid = p->processId();
+    d.pid = plat::pidOf(p);   // (Android 0.106.0: the second process behind the launcher)
     if (!connectDriver(d, 60000)) {
         check(false, QStringLiteral("%1: the program starts and its window can be reached").arg(d.name), readText(d.log).right(400));
         return false;
@@ -3913,7 +3913,7 @@ bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args
     p->start(appImage, args);
     p->waitForStarted(10000);
     d.proc = p;
-    d.pid = p->processId();
+    d.pid = plat::pidOf(p);   // (Android 0.106.0: the second process behind the launcher)
     if (!connectDriver(d, 180000)) {
         check(false, QStringLiteral("%1: the AppImage's program starts and its window can be reached").arg(d.name), readText(d.log).right(600));
         return false;
@@ -4273,7 +4273,7 @@ void caseWU01()
     p->start(folder + QStringLiteral("/quillbinder.exe"), {m.file});
     p->waitForStarted(10000);
     d.proc = p;
-    d.pid = p->processId();
+    d.pid = plat::pidOf(p);   // (Android 0.106.0: the second process behind the launcher)
     if (!connectDriver(d, 60000)) {
         check(false, QStringLiteral("the program in its own folder starts"), readText(d.log).right(400));
         return;

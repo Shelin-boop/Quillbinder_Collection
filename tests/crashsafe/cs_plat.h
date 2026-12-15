@@ -42,6 +42,10 @@ QStringList pythonIsolation();
 // a program started by a case: no core files (Linux); nothing on Windows
 void prepareChild(QProcess *p);
 
+// (Android 0.106.0) the process number of what a QProcess of the case started: on Android the launcher's second process
+// (tests/android/childrun.h), elsewhere the process itself. killHard, terminate, crashProcess and alive take either.
+qint64 pidOf(const QProcess *p);
+
 // ending a program: the hard end (SIGKILL; TerminateProcess), the ordinary request to end (SIGTERM; WM_CLOSE to its
 // windows), a real crash (SIGSEGV on Linux; on Windows the program's own QB_TEST_CRASH, see crashEnv)
 void killHard(qint64 pid);
