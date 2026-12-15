@@ -174,6 +174,35 @@ C
   exit 0
 fi
 
+if [ "$MODE" = kbd2 ]; then
+  # (probe 5) the AT keyboard's layout when Android's language is German, and keys written into its device node
+  boot tkbd 'system-images;android-36;default;x86_64' 5580 3072 || exit 0
+  "$ADB" -s emulator-5580 root > /dev/null 2>&1; sleep 4; "$ADB" -s emulator-5580 wait-for-device
+  say "before: $(on 5580 dumpsys input | grep -iE 'KeyboardLayoutInfo|KeyCharacterMapFile' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
+  on 5580 getevent -pl /dev/input/event1 > "$OUT/probe-kbd2-event1.txt" 2>&1
+  say "event1: $(head -3 "$OUT/probe-kbd2-event1.txt" | tr '\n' ' ')"
+  on 5580 setprop persist.sys.locale de-DE
+  on 5580 settings put system system_locales de-DE
+  on 5580 stop; sleep 3; on 5580 start
+  ok=0; for _ in $(seq 1 60); do [ "$(on 5580 getprop sys.boot_completed)" = 1 ] && { ok=1; break; }; sleep 3; done
+  sleep 15
+  say "after German (restarted: $ok): locale $(on 5580 getprop persist.sys.locale); $(on 5580 dumpsys input | grep -iE 'KeyboardLayoutInfo|KeyCharacterMapFile|layout' | sort | uniq -c | tr -s ' ' | tr '\n' ';' | cut -c1-900)"
+  say "IME: $(on 5580 settings get secure default_input_method); subtypes: $(on 5580 ime list -a 2>/dev/null | grep -iE 'mId|Subtype|locale|languageTag' | head -12 | tr -s ' ' | tr '\n' ';' | cut -c1-600)"
+  # a key written into the AT keyboard's node: does Android read it, and as what?
+  on 5580 input keyevent 82 > /dev/null
+  ( timeout 10 "$ADB" -s emulator-5580 shell getevent -l /dev/input/event1 > "$OUT/probe-kbd2-getevent.txt" 2>&1 & )
+  sleep 2
+  on 5580 'sendevent /dev/input/event1 1 21 1; sendevent /dev/input/event1 0 0 0; sendevent /dev/input/event1 1 21 0; sendevent /dev/input/event1 0 0 0'
+  sleep 8
+  say "getevent after sendevent: $(grep -E 'KEY_' "$OUT/probe-kbd2-getevent.txt" | head -4 | tr -s ' ' | tr '\n' ';')"
+  on 5580 logcat -d | grep -iE 'KeyboardLayout|keyboard layout|InputReader|KeyCharacterMap' | tail -20 > "$OUT/probe-kbd2-logcat.txt"
+  say "logcat: $(tail -8 "$OUT/probe-kbd2-logcat.txt" | cut -c1-160 | tr '\n' ';')"
+  say "InputDevices: $(on 5580 pm path com.android.inputdevices)"
+  "$ADB" -s emulator-5580 pull "$(on 5580 pm path com.android.inputdevices | head -1 | cut -d: -f2)" /tmp/InputDevices.apk > /dev/null 2>&1
+  say "layout files in it: $(unzip -l /tmp/InputDevices.apk 2>/dev/null | grep -iE 'german|res/raw' | head -6 | tr -s ' ' | tr '\n' ';' | cut -c1-500)"
+  "$ADB" -s emulator-5580 emu kill > /dev/null 2>&1
+  exit 0
+fi
 if [ "$MODE" = kbd ]; then
   # (probe 4) what Android 16's emulated tablet offers for a physical keyboard's layout and for windows of any size
   boot tkbd 'system-images;android-36;default;x86_64' 5580 3072 || exit 0

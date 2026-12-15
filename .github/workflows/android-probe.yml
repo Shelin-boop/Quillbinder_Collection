@@ -39,8 +39,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: A physical keyboard's layout and free windows (probe 4)
-        run: bash packaging/android/android-probe.sh kbd results
+      - name: The AT keyboard in German, keys into its node (probe 5)
+        run: bash packaging/android/android-probe.sh kbd2 results
       - name: Results
         if: always()
         env:
