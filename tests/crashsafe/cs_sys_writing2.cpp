@@ -990,11 +990,18 @@ void caseSW17()
         waitFor([] { return !plat::droid::senderRunning(); }, 200000);
         settle(800);
         QSet<int> skipped;
-        for (const QString &line : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        int sentKeys = 0;
+        const QStringList logLines = readText(base + QStringLiteral(".log")).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        for (const QString &line : logLines) {
             const QStringList f = line.split(QLatin1Char(' '));
             if (f.size() == 3 && f[0] == QLatin1String("x"))
                 skipped.insert(f[1].toInt());
+            if (f.size() == 3 && (f[0] == QLatin1String("k") || f[0] == QLatin1String("b")))
+                ++sentKeys;
         }
+        note(QStringLiteral("the sender's log: %1 keys sent, %2 without a key, last line \"%3\"; the window active: %4, the editor focused: %5")
+                 .arg(sentKeys).arg(skipped.size()).arg(logLines.value(logLines.size() - 1))
+                 .arg(w->isActiveWindow() ? QStringLiteral("yes") : QStringLiteral("no"), e->hasFocus() ? QStringLiteral("yes") : QStringLiteral("no")));
         QString expected;
         for (int i = 0; i < text.size(); ++i)
             if (!skipped.contains(i))

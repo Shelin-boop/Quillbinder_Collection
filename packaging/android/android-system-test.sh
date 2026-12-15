@@ -257,6 +257,10 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r') (API $("$ADB" shell getprop ro.build.version.sdk | tr -d '\r')), screen $("$ADB" shell wm size | tr -d '\r' | tr '\n' ' ')"
 "$ADB" install -r /tmp/qb-system-test.apk > "$OUT/st-install.txt" 2>&1
 say "install: rc=$?, $(tail -1 "$OUT/st-install.txt" | tr -d '\r')"
+# (Android 0.106.0) the launcher of the second processes must be a file of the app's library folder (Android runs no program from
+# elsewhere): its native libraries extracted at the install
+LIBDIR=$("$ADB" shell "dirname \$(pm path $PKG | head -1 | cut -d: -f2)" | tr -d '\r')/lib/x86_64
+say "the app's library folder: $("$ADB" shell "ls $LIBDIR 2>/dev/null | wc -l" | tr -d '\r') files; the launcher: $("$ADB" shell "ls -l $LIBDIR/libqbchild.so 2>&1" | tr -d '\r' | cut -c1-120)"
 
 alive() { "$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
 
@@ -561,6 +565,14 @@ run_case() {
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
   [ -s "$OUT/st-logs/$name/program-log.txt" ] || rm -f "$OUT/st-logs/$name/program-log.txt"
+  # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
+  # them, and each slot's files (arguments, exit code, output); with the case's own program.log
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-4]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \
+    | tail -80 | cut -c1-400 > "$OUT/st-logs/$name/children-log.txt"
+  "$ADB" shell "cd /data/user/0/$PKG/files/qbchild 2>/dev/null && for d in child-*; do [ -d \$d ] || continue; echo \"== \$d: \$(ls \$d | tr '\\n' ' ')\"; for f in args.used rc pid failed; do [ -f \$d/\$f ] && echo \"-- \$f: \$(head -c 600 \$d/\$f | tr '\\n' ' ')\"; done; for f in out.log err.log; do [ -f \$d/\$f ] && { echo \"-- \$f\"; tail -n 40 \$d/\$f; }; done; done" \
+    >> "$OUT/st-logs/$name/children-log.txt" 2>/dev/null
+  "$ADB" pull "$DEV/results/$name/program.log" "$OUT/st-logs/$name/program.log" > /dev/null 2>&1
+  [ -s "$OUT/st-logs/$name/children-log.txt" ] || rm -f "$OUT/st-logs/$name/children-log.txt"
   ran=$((ran + 1))
   local log="$OUT/st-logs/$name/case.log" vlog="$OUT/st-logs/$name/verify.log" pass fail vfail end vend
   pass=$(grep -c '^PASS' "$log" 2>/dev/null); fail=$(grep -c '^FAIL' "$log" 2>/dev/null)

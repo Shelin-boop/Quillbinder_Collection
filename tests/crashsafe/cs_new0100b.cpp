@@ -917,7 +917,8 @@ void caseSA10()
                 const QByteArray req = c->readAll();
                 ++requests;
                 lastPath = QString::fromLatin1(req.split(' ').value(1));
-                if (lastPath.endsWith(QLatin1String("/dictionary-fr.qbpkg")))
+                // (Android 0.106.0: the tablet asks for its own name of the same file, core/AiCatalog.cpp)
+                if (lastPath.endsWith(QLatin1String("/dictionary-fr.qbpkg")) || lastPath.endsWith(QLatin1String("/dictionary-fr-android.qbpkg")))
                     c->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(pkg.size()) + "\r\nConnection: close\r\n\r\n" + pkg);
                 else
                     c->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");

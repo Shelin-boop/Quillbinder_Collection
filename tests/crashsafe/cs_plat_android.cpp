@@ -155,6 +155,8 @@ bool mouse(const QStringList &steps)
     const jboolean ok = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "mouse", "([Ljava/lang/String;)Z",
                                                                javaStrings(steps).object<jobjectArray>());
     settle(250);
+    if (!ok)   // (the reason is in Android's log, "test pointer: ...", which the script keeps in children-log.txt)
+        note(QStringLiteral("the pointer's steps were not all taken by Android: %1").arg(steps.join(QLatin1String(" | ")).left(300)));
     return ok;
 }
 

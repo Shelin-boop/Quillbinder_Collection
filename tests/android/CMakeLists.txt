@@ -91,6 +91,12 @@ set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "$<TARGET
 if(EXISTS "${QB_QBWAN_DIR}/lib/libqbwan.so")
   set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${QB_QBWAN_DIR}/lib/libqbwan.so")
 endif()
+# (Android 0.106.0) OpenSSL's two libraries, as the program's APK carries them (root CMakeLists.txt): Qt's TLS for the cases' https,
+# Live Sync's certificates and the second processes (the probe of 2026-12-15: "secure connections (https) DO NOT WORK" in this app)
+if(QB_ANDROID_OPENSSL AND EXISTS "${QB_ANDROID_OPENSSL}/lib/libssl_3.so" AND EXISTS "${QB_ANDROID_OPENSSL}/lib/libcrypto_3.so")
+  set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS
+    "${QB_ANDROID_OPENSSL}/lib/libcrypto_3.so" "${QB_ANDROID_OPENSSL}/lib/libssl_3.so")
+endif()
 set(QB_QBVOICE_DIR "" CACHE PATH "libqbvoice's folder for the system test app (tools/build-qbvoice.sh android)")
 if(QB_QBVOICE_DIR AND EXISTS "${QB_QBVOICE_DIR}/lib/libqbvoice.so")
   set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${QB_QBVOICE_DIR}/lib/libqbvoice.so")

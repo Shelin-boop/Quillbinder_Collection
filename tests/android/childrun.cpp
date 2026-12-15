@@ -46,6 +46,7 @@ void writeFile(const std::string &path, const std::string &text)
 std::string slotDir(int slot) { return controlDir() + "/child-" + std::to_string(slot); }
 
 QString g_launcher;
+int g_slot = 0;   // this process's slot, once it took its arguments (0: the app's own first process)
 
 } // namespace
 
@@ -71,6 +72,7 @@ int slotOf(int argc, char **argv)
 
 bool takeArguments(int slot, std::vector<std::string> &lines)
 {
+    g_slot = slot;
     const std::string dir = slotDir(slot);
     if (::rename((dir + "/args.txt").c_str(), (dir + "/args.used").c_str()) != 0)
         return false;
@@ -120,6 +122,8 @@ void adoptHome(const QByteArray &ownHome, bool program)
     if (program && qgetenv("QB_CS_DRIVER").isEmpty())
         qputenv("QB_CS_DRIVER", "1");
 }
+
+int ownSlot() { return g_slot; }
 
 void end(int slot, int rc)
 {
@@ -179,3 +183,11 @@ qint64 childOf(qint64 pid)
 }
 
 } // namespace qbchild
+
+// (Android 0.106.0) the program itself (src/main.cpp) ends its process with _exit on Android; in a second process of a test app its
+// exit code goes to the slot first, as qbchild::end does (src/main.cpp calls this when it is there)
+extern "C" void qb_android_ending(int rc)
+{
+    if (qbchild::ownSlot() > 0)
+        qbchild::end(qbchild::ownSlot(), rc);
+}

@@ -3,7 +3,8 @@
 #  - the four child activities (tests/android/java/ChildActivity*.java) in the processes ":child1" to ":child4", which Qt starts with
 #    "--qb-child <n>" (tests/android/childrun.h);
 #  - the app's own activity keeps running while a child's window is in front (android.app.background_running);
-#  - the launcher libqbchild.so (tests/android/childlauncher.cpp), a program in the app's library folder.
+#  - the launcher libqbchild.so (tests/android/childlauncher.cpp), a program in the app's library folder, and the libraries extracted
+#    into that folder at the install (android:extractNativeLibs).
 # qb_test_package(<target> <folder>): makes <folder> and gives it to <target>, with the launcher among its libraries.
 set(QB_TEST_ANDROID_DIR "${CMAKE_CURRENT_LIST_DIR}")
 if(NOT TARGET qbchild)
@@ -51,6 +52,10 @@ function(qb_test_package target folder)
   string(REPLACE "</application>" "${children}\n    </application>" manifest "${manifest}")
   # (ChildActivity.toFront: a second process's window in front, for Android's keys and pointer)
   string(REPLACE "<application" "<uses-permission android:name=\"android.permission.REORDER_TASKS\" />\n    <application" manifest "${manifest}")
+  # the libraries as files in the app's library folder, where Android lets the app start the launcher and where the fake engines are
+  # opened by path: Android keeps them inside the APK otherwise (the probe of 2026-12-15: no second process started, "The AI engine
+  # is not installed"); the Android Gradle plugin takes the manifest's word with a warning (AGP 8.1 and later)
+  string(REPLACE "<application" "<application\n        android:extractNativeLibs=\"true\"" manifest "${manifest}")
   file(WRITE "${folder}/AndroidManifest.xml" "${manifest}")
   set_property(TARGET ${target} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${folder}")
   set_property(TARGET ${target} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "$<TARGET_FILE:qbchild>")

@@ -75,6 +75,9 @@ QProcess *startProgram(const QStringList &args)
     proc->setStandardOutputFile(ctx().dir + QStringLiteral("/program.log"), QIODevice::Append);
     proc->start(plat::programPath(ctx().buildDir), args);
     proc->waitForStarted(10000);
+    // (Android 0.106.0) why a start did not happen, in the case's log (on the tablet the launcher of tests/android/childrun.h)
+    if (proc->state() != QProcess::Running)
+        note(QStringLiteral("the program did not start: %1 (%2)").arg(proc->errorString(), plat::programPath(ctx().buildDir)));
     return proc;
 }
 
@@ -734,6 +737,9 @@ QProcess *startWith(const QStringList &args, const QMap<QString, QString> &env, 
     proc->setStandardOutputFile(log.isEmpty() ? ctx().dir + QStringLiteral("/program.log") : log, QIODevice::Append);
     proc->start(plat::programPath(ctx().buildDir), args);
     proc->waitForStarted(10000);
+    // (Android 0.106.0) why a start did not happen, in the case's log (on the tablet the launcher of tests/android/childrun.h)
+    if (proc->state() != QProcess::Running)
+        note(QStringLiteral("the program did not start: %1 (%2)").arg(proc->errorString(), plat::programPath(ctx().buildDir)));
     return proc;
 }
 

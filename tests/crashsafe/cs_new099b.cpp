@@ -157,8 +157,8 @@ void caseU23()
     if (!tool)
         return;
     speechtest::installCatalogModel();   // 0.100.0: the one model of the program's catalog (the fake engine reads it)
-    const QString wav = ctx().buildDir + QStringLiteral("/tool-plugins/speech/samples/jfk.wav");
-    check(QFile::exists(wav), QStringLiteral("(the test recording is there)"), wav);
+    const QString wav = jfkSample();
+    check(QFile::exists(wav), QStringLiteral("(the test recording is there)"), ctx().buildDir + QStringLiteral("/tool-plugins/speech/samples/jfk.wav"));
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1500, 900);
     if (!w || !w->project())
         return;

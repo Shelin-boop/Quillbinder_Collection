@@ -385,6 +385,7 @@ struct ZipPart {
 bool writeStoredZip(const QString &out, const QList<ZipPart> &parts);
 bool zipWithEntries(const QString &out, const QStringList &entries); // "name=text", "crc:name=...", "cut:name=..."
 bool makeAddonPackage(const QString &folder, const QString &out);     // as tools/make-package.py addon
+QString jfkSample();   // whisper.cpp's sample recording: beside the build or in the installed part (cs_sync.cpp)
 bool makeCorePackage(const QByteArray &binary, const QString &binaryName, const QString &version, const QString &runtime,
                      const QString &out);                              // as tools/make-package.py core
 bool makeBundle(const QString &id, const QString &name, const QString &version, const QStringList &packages,

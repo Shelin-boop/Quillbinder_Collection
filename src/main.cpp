@@ -58,6 +58,11 @@
 #include <QTimer>
 
 #include <cstdio>
+#ifdef Q_OS_ANDROID
+#include <unistd.h>
+// (Android 0.106.0) defined only in the test apps (tests/android/childrun.cpp)
+extern "C" __attribute__((weak)) void qb_android_ending(int rc);
+#endif
 
 static bool isKde()
 {
@@ -727,5 +732,14 @@ int main(int argc, char **argv)
     const int rc = app.exec();
     qb::settingslayer::sync(); // the last changes to the program's or the project's own file (0.62)
     qb::crash::endSession(); // a normal end
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0) the app ends here, without the libraries' own ends: on Android 16 they ran while Android's drawing thread
+    // still waited, which aborted the app after File > Quit, and the next start reported a crash (the system test's probe of
+    // 2026-12-15). Everything is saved by now (the window's close, the settings above).
+    if (qb_android_ending)
+        qb_android_ending(rc); // (a test app's second process: its exit code to the test first, tests/android/childrun.cpp)
+    std::fflush(nullptr);
+    ::_exit(rc);
+#endif
     return rc;
 }

@@ -129,7 +129,13 @@ bool clickNamed(QWidget *panel, const char *name)
 void caseSA08()
 {
     // (Windows 0.106.0, item 304: qb-tp-engine.dll there, built by packaging/windows/win-run-crashsafe.sh as tools/run-crashsafe.sh does)
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 343) the copy in the app's own folder that the program loads (crashsafe_tests.cpp: QB_TP_DIR), not the
+    // shared storage's, where no library can be loaded
+    const QString engineLib = qEnvironmentVariable("QB_TP_DIR") + QStringLiteral("/libqb-tp-engine.so");
+#else
     const QString engineLib = ctx().buildDir + QLatin1String(plat::isWindows ? "/tp-st/engine/qb-tp-engine.dll" : "/tp-st/engine/libqb-tp-engine.so");
+#endif
     QObject *tool = nullptr;
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("translation-proofreading"))

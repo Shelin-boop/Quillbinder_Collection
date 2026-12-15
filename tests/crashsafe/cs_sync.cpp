@@ -653,16 +653,17 @@ void caseSR05()
 }
 
 // ================================================================ S-R02 recording with real recognition
-namespace {
+// the sample recording of whisper.cpp: beside the build's tool plug-ins, or in the installed part (on the tablet the part built into
+// the app, whose package keeps it under speech/samples: Android 0.106.0, U-23)
 QString jfkSample()
 {
     for (const QString &c : {ctx().buildDir + QStringLiteral("/tool-plugins/speech/samples/jfk.wav"), addons::addonsRoot() + QStringLiteral("/speech-transcription/samples/jfk.wav"),
+                             addons::addonsRoot() + QStringLiteral("/speech-transcription/speech/samples/jfk.wav"),
                              ctx().buildDir + QStringLiteral("/whisper-src/whisper.cpp/samples/jfk.wav")})
         if (QFileInfo::exists(c))
             return c;
     return QString();
 }
-} // namespace
 
 void caseSR02()
 {

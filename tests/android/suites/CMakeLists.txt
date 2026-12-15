@@ -122,6 +122,10 @@ endforeach()
 if(EXISTS "${QB_QBWAN_DIR}/lib/libqbwan.so")
   list(APPEND QB_SUITE_FILES "${QB_QBWAN_DIR}/lib/libqbwan.so")
 endif()
+# (Android 0.106.0) OpenSSL's two libraries, as the program's APK carries them: Qt's TLS for the suites' https and certificates
+if(QB_ANDROID_OPENSSL AND EXISTS "${QB_ANDROID_OPENSSL}/lib/libssl_3.so" AND EXISTS "${QB_ANDROID_OPENSSL}/lib/libcrypto_3.so")
+  list(APPEND QB_SUITE_FILES "${QB_ANDROID_OPENSSL}/lib/libcrypto_3.so" "${QB_ANDROID_OPENSSL}/lib/libssl_3.so")
+endif()
 add_dependencies(qb_suites ${QB_SUITES_ALL})
 set_target_properties(qb_suites PROPERTIES
   QT_ANDROID_PACKAGE_SOURCE_DIR "${QB_ANDROID_PACKAGE_DIR}"

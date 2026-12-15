@@ -30,7 +30,9 @@ bool takeArguments(int slot, std::vector<std::string> &lines);
 // a program gets the driver of real programs (QB_CS_DRIVER, when the app carries tests/crashsafe/driver.cpp).
 void adoptHome(const QByteArray &ownHome, bool program);
 // (a child) its exit code into "rc", then the process ends
-[[noreturn]] void end(int slot, int rc);
+[[noreturn]] // this process's slot once it took its arguments (0: the app's own first process)
+int ownSlot();
+void end(int slot, int rc);
 // (the test's own process) answers the launchers' start requests, in a thread of its own (the test's thread may wait in a
 // QProcess meanwhile); sets QB_CHILD_CTL and QB_CHILD_LAUNCHER for the programs it starts
 void startServer();

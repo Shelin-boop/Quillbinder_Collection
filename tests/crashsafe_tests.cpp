@@ -32,6 +32,9 @@
 #include <QStandardPaths>
 
 #include <cstdio>
+#ifdef Q_OS_ANDROID
+#include <unistd.h>
+#endif
 
 #ifdef Q_OS_ANDROID
 // (one harness since Android 0.100.0) the test program is an app there, started once per case by
@@ -89,7 +92,11 @@ int main(int argc, char **argv)
     const int rc = csMain(argc, argv);
     if (slot > 0)
         qbchild::end(slot, rc);
-    return rc;
+    // (Android 0.106.0) the process ends here, without the libraries' own ends: on Android 16 those ran while Android's drawing
+    // thread still waited and aborted the app (a crash report after "END <case>": the probe of 2026-12-15, C-01 and 9 more);
+    // the case's files are written by now (the suites' app ends the same way, tests/android/suites/launcher.cpp)
+    std::fflush(nullptr);
+    ::_exit(rc);
 #else
     return csMain(argc, argv);
 #endif
