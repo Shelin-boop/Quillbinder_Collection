@@ -7,10 +7,12 @@
 //                                    are the program's own, the launcher runs the program in the second process)
 //   pidOf(process)                   the program's process number (Android: the second process, not its launcher)
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QProcess>
 #include <QString>
 #include <QStringList>
+#include <QThread>
 
 namespace qbtest {
 
@@ -47,16 +49,25 @@ inline QString program(const QString &file)
 inline qint64 pidOf(const QProcess &p)
 {
 #ifdef Q_OS_ANDROID
+    // (Android 0.106.0) the launcher writes its slot and the child its number a moment after the start: while the launcher runs and its
+    // child's number is not there yet, that is waited for (up to 20 s), so that a number taken right after the start is the child's
     const QString ctl = qEnvironmentVariable("QB_CHILD_CTL");
-    for (int n = 1; n <= 4 && !ctl.isEmpty(); ++n) {
-        const QString dir = ctl + QStringLiteral("/child-%1").arg(n);
-        QFile l(dir + QStringLiteral("/launcher")), c(dir + QStringLiteral("/pid"));
-        if (l.open(QIODevice::ReadOnly) && QString::fromLatin1(l.readAll()).trimmed().toLongLong() == p.processId() && c.open(QIODevice::ReadOnly)) {
-            const qint64 child = QString::fromLatin1(c.readAll()).trimmed().toLongLong();
-            if (child > 0)
-                return child;
+    QElapsedTimer t;
+    t.start();
+    do {
+        for (int n = 1; n <= 4 && !ctl.isEmpty(); ++n) {
+            const QString dir = ctl + QStringLiteral("/child-%1").arg(n);
+            QFile l(dir + QStringLiteral("/launcher")), c(dir + QStringLiteral("/pid"));
+            if (l.open(QIODevice::ReadOnly) && QString::fromLatin1(l.readAll()).trimmed().toLongLong() == p.processId() && c.open(QIODevice::ReadOnly)) {
+                const qint64 child = QString::fromLatin1(c.readAll()).trimmed().toLongLong();
+                if (child > 0)
+                    return child;
+            }
         }
-    }
+        if (ctl.isEmpty() || p.state() != QProcess::Running)
+            break;
+        QThread::msleep(50);
+    } while (t.elapsed() < 20000);
 #endif
     return p.processId();
 }

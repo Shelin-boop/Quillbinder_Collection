@@ -49,6 +49,11 @@ CommandExporter::CommandExporter(const QJsonObject &def, const QString &sourceFi
     else
         programs << def.value(QStringLiteral("program")).toString();
     m_requires = programs.join(QStringLiteral(" / "));
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, found by v0650's Android form) an app starts no other program on Android: a format through another program is
+    // never offered there (before, one whose program file was found was offered and then could not be started)
+    programs.clear();
+#endif
     for (const QString &p : programs) {
         if (p.isEmpty())
             continue;
@@ -76,7 +81,11 @@ bool CommandExporter::exportManuscript(const Manuscript &m, const QString &path,
 {
     if (m_program.isEmpty()) {
         if (error)
+#ifdef Q_OS_ANDROID
+            *error = QObject::tr("This format needs the program \"%1\", which does not run on a tablet.").arg(m_requires);
+#else
             *error = QObject::tr("This format needs the program \"%1\", which is not installed.").arg(m_requires);
+#endif
         return false;
     }
     // 0.99.0 (encryption review M2): with an encrypted project open, the manuscript is written where the vault keeps its

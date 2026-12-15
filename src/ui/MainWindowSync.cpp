@@ -21,6 +21,8 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QApplication>
+#include <QPointer>
 #include <QTimer>
 
 namespace qb {
@@ -395,6 +397,7 @@ void MainWindow::showWithoutTakingKeys(QMessageBox *box, QAbstractButton *safe)
     // the notice's button. The notice lies inside the main window instead, over the lower right corner of its window parts;
     // the keys stay where the writer types, and a tap on its buttons works as before
     Q_UNUSED(safe)
+    QPointer<QWidget> had = QApplication::focusWidget();
     box->setOption(QMessageBox::Option::DontUseNativeDialog);
     box->setWindowFlags(Qt::Widget);
     box->setAutoFillBackground(true);
@@ -404,6 +407,14 @@ void MainWindow::showWithoutTakingKeys(QMessageBox *box, QAbstractButton *safe)
     box->move(qMax(area.left(), area.right() - box->width() - 16), qMax(area.top(), area.bottom() - box->height() - 16));
     box->show();
     box->raise();
+    // (Android 0.106.0, found by v0700 on the tablet: the shown notice had the keyboard all the same) the keys go back to where the
+    // writer typed, now and once the notice has taken its place
+    const auto giveBack = [box, had] {
+        if (had && had != box && !box->isAncestorOf(had) && QApplication::focusWidget() != had)
+            had->setFocus(Qt::OtherFocusReason);
+    };
+    giveBack();
+    QTimer::singleShot(0, box, giveBack);
 #else
     box->show();
     if (safe)

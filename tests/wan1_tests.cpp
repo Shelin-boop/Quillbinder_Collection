@@ -289,7 +289,8 @@ int main(int argc, char **argv)
         QTest::qWait(800);
         // (Android too: the app's loader does not map the APK's extra libraries at its start; run of 60331a1)
         check(!wan::Engine::instance().isLoaded() && !libraryMapped() && !libraryThreads(),
-              QStringLiteral("WAN off: a started main window has loaded nothing of libqbwan (no module, no thread in the process)"));
+              QStringLiteral("WAN off: a started main window has loaded nothing of libqbwan (no module, no thread in the process)"),
+              QStringLiteral("engine loaded %1, mapped %2, threads %3").arg(wan::Engine::instance().isLoaded()).arg(libraryMapped()).arg(libraryThreads()));
         // the source: only WanEngine.cpp opens the library
         QStringList openers;
         QDirIterator it(QStringLiteral(QB_TEST_SOURCE_DIR "/src"), {QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files,

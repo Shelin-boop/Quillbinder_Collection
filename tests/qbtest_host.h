@@ -71,10 +71,11 @@ inline QString hostRun(const QString &program, const QStringList &args, int *rc 
 }
 
 // a QProcess-like call: python3 through the bridge on the tablet, the process itself elsewhere (the suites call it for python3 only)
+// the test machine's tools a suite may run there: Python (the repository's tools) and openssl (the keys the release workflow makes with it)
 inline bool isPython(const QString &program)
 {
     const QString base = program.section(QLatin1Char('/'), -1);
-    return base == QLatin1String("python3") || base == QLatin1String("python");
+    return base == QLatin1String("python3") || base == QLatin1String("python") || base == QLatin1String("openssl");
 }
 
 } // namespace qbtest

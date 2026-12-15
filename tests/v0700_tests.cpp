@@ -43,6 +43,7 @@
 #include "ui/Theme.h"
 
 #include "AppInfo.h"
+#include "qbtest_child.h"
 #include "qbtest_host.h"
 
 #include <QAbstractButton>
@@ -524,7 +525,8 @@ static void failedSaves(const QString &W)
         // the writer's next key goes into the text, not to the notice
         if (notice) {
             QWidget *fw = QApplication::focusWidget();
-            check(fw != notice && !notice->isAncestorOf(fw), QStringLiteral("the keyboard stays where the writer types"));
+            check(fw != notice && !notice->isAncestorOf(fw), QStringLiteral("the keyboard stays where the writer types"),
+                  fw ? QStringLiteral("%1 %2").arg(QString::fromLatin1(fw->metaObject()->className()), fw->objectName()) : QStringLiteral("none"));
         }
         block.undo();
     }
@@ -1172,10 +1174,10 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
     {
         const QString key = W + QStringLiteral("/key.pem");
         run(QStringLiteral("openssl"), {QStringLiteral("genpkey"), QStringLiteral("-algorithm"), QStringLiteral("ed25519"), QStringLiteral("-out"), key});
-        QProcess pk;
-        pk.start(QStringLiteral("openssl"), {QStringLiteral("pkey"), QStringLiteral("-in"), key, QStringLiteral("-pubout"), QStringLiteral("-outform"), QStringLiteral("DER")});
-        pk.waitForFinished();
-        const QByteArray pub = pk.readAllStandardOutput().right(32);
+        // (Android 0.106.0, item 340: into a file, which the tablet's bridge brings back; its output is text)
+        run(QStringLiteral("openssl"), {QStringLiteral("pkey"), QStringLiteral("-in"), key, QStringLiteral("-pubout"), QStringLiteral("-outform"),
+                                        QStringLiteral("DER"), QStringLiteral("-out"), key + QStringLiteral(".pub.der")});
+        const QByteArray pub = readAll(key + QStringLiteral(".pub.der")).right(32);
         qputenv("QB_TEST_SIGNING_KEY", pub.toHex());
         const QString addon = W + QStringLiteral("/addon");
         writeAll(addon + QStringLiteral("/manifest.json"), R"({"id": "test-sign", "name": "Test", "version": "1.0", "description": "x"})");
@@ -1224,7 +1226,8 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
     }
     // the self-test with the font check (audit A S-08)
     {
-        const QString prog = buildDir + QStringLiteral("/quillbinder");
+        // (Android 0.106.0, item 340: on the tablet the program runs as a second process of the app, tests/qbtest_child.h)
+        const QString prog = qbtest::program(buildDir + QStringLiteral("/quillbinder"));
         int rc = 0;
         const QString o = run(prog, {QStringLiteral("--selftest")}, &rc, 60000);
         check(rc == 0 && o.contains(QLatin1String("selftest ok")), QStringLiteral("the self-test of a program update checks the font code too"), o.right(300));

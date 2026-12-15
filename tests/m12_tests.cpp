@@ -10,6 +10,7 @@
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "import/ImporterApi.h"
+#include "qbtest_host.h"
 #include "core/Addons.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -657,6 +658,17 @@ int main(int argc, char **argv)
                      .toUtf8());
         sf.close();
 #endif
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) a tablet starts no other program and has no LibreOffice: a Word 6.0 / 95 file is not read there,
+        // and the message says what to do on a tablet (before, it gave the Linux command "sudo apt install")
+        Q_UNUSED(script);
+        warnings.clear();
+        const auto none = importer::importFiles(proj, {data + QStringLiteral("/word6-fake.doc")}, proj->research(), -1, &warnings);
+        check(none.isEmpty() && warnings.join(QLatin1Char(' ')).contains(QLatin1String("tablet"))
+                  && !warnings.join(QLatin1Char(' ')).contains(QLatin1String("sudo")),
+              QStringLiteral("Android: a Word 6.0 / 95 file: the message says that a tablet cannot read it, and what to do"),
+              warnings.join(QLatin1Char(' ')));
+#else
         sf.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         qputenv("QB_SOFFICE", script.toUtf8());
         warnings.clear();
@@ -672,6 +684,7 @@ int main(int argc, char **argv)
         // (Windows 0.106.0, item 317: Windows' own advice there, LibreOffice's site, not the Linux command)
         check(none.isEmpty() && warnings.join(QLatin1Char(' ')).contains(QLatin1String(plat_libreOfficeAdvice)),
               QStringLiteral("without LibreOffice: a clear message what to install"), warnings.join(QLatin1Char(' ')));
+#endif
         qunsetenv("QB_SOFFICE");
         // damaged files do not bring the program down
         QByteArray doc = readFile(data + QStringLiteral("/features.doc"));
@@ -708,7 +721,7 @@ int main(int argc, char **argv)
     bool haveTls = false;
     TestServer tlsServer;
     {
-        QProcess ossl;
+        qbtest::ToolProcess ossl;   // (Android 0.106.0, item 340: openssl on the test machine there, tests/qbtest_host.h)
         ossl.start(QStringLiteral("openssl"), {QStringLiteral("req"), QStringLiteral("-x509"), QStringLiteral("-newkey"), QStringLiteral("rsa:2048"),
                                                QStringLiteral("-nodes"), QStringLiteral("-keyout"), certDir.filePath(QStringLiteral("key.pem")),
                                                QStringLiteral("-out"), certDir.filePath(QStringLiteral("cert.pem")), QStringLiteral("-days"),

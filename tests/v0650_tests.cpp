@@ -42,6 +42,7 @@
 #include "ui/Theme.h"
 
 #include "AppInfo.h"
+#include "qbtest_host.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -197,6 +198,10 @@ static void setText(Project *p, BinderItem *it, const QString &text)
 static QString run(const QString &program, const QStringList &args, const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment(),
                    int *rc = nullptr)
 {
+#ifdef Q_OS_ANDROID
+    if (qbtest::isPython(program))   // (Android 0.106.0, item 340: make-package.py and openssl on the test machine, tests/qbtest_host.h)
+        return qbtest::hostRun(program, args, rc, 120000, env);
+#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -653,6 +658,27 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ command exporters (F11, F24)
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) an app starts no other program on Android: a format through another program is not offered there, and
+    // an export with it fails with the reason, the earlier export kept
+    {
+        QJsonObject def;
+        def.insert(QStringLiteral("id"), QStringLiteral("fake"));
+        def.insert(QStringLiteral("extension"), QStringLiteral("txt"));
+        def.insert(QStringLiteral("program"), QStringLiteral("sh"));
+        def.insert(QStringLiteral("arguments"), QJsonArray{QStringLiteral("{input}"), QStringLiteral("{output}")});
+        compile::CommandExporter ce(def, QString());
+        const QString target = W + QStringLiteral("/export.txt");
+        writeAll(target, "the earlier export");
+        compile::Manuscript m;
+        QString e;
+        check(!ce.isAvailable() && !ce.exportManuscript(m, target, &e) && readAll(target) == "the earlier export" && e.contains(QLatin1String("tablet")),
+              QStringLiteral("Android: a format through another program is not offered on the tablet; an export with it fails with the reason, the "
+                             "earlier export stays"),
+              e);
+    }
+    if (false)
+#endif
     {
 #ifdef Q_OS_WIN
         // W4c: a batch file (about 2 s: ping waits a second between its tries)
@@ -717,10 +743,12 @@ int main(int argc, char **argv)
     run(QStringLiteral("openssl"), {QStringLiteral("genpkey"), QStringLiteral("-algorithm"), QStringLiteral("ed25519"), QStringLiteral("-out"), keyFile});
     run(QStringLiteral("openssl"), {QStringLiteral("genpkey"), QStringLiteral("-algorithm"), QStringLiteral("ed25519"), QStringLiteral("-out"), otherKey});
     {
-        QProcess pk;
-        pk.start(QStringLiteral("openssl"), {QStringLiteral("pkey"), QStringLiteral("-in"), keyFile, QStringLiteral("-pubout"), QStringLiteral("-outform"), QStringLiteral("DER")});
-        pk.waitForFinished();
-        qputenv("QB_TEST_SIGNING_KEY", pk.readAllStandardOutput().right(32).toHex());
+        // (Android 0.106.0, item 340: into a file, which the tablet's bridge brings back; its output is text)
+        run(QStringLiteral("openssl"), {QStringLiteral("pkey"), QStringLiteral("-in"), keyFile, QStringLiteral("-pubout"), QStringLiteral("-outform"),
+                                        QStringLiteral("DER"), QStringLiteral("-out"), keyFile + QStringLiteral(".pub.der")});
+        QFile der(keyFile + QStringLiteral(".pub.der"));
+        der.open(QIODevice::ReadOnly);
+        qputenv("QB_TEST_SIGNING_KEY", der.readAll().right(32).toHex());
     }
     // an add-on folder and a program update whose program does not start
     const QString addonDir = W + QStringLiteral("/addon");
@@ -816,6 +844,13 @@ int main(int argc, char **argv)
         // the install window: the signed note, or the warning with Cancel as the default
         auto lookAt = [&](const QString &pkg, QString *seen) {
             QTimer::singleShot(600, qApp, [seen] {
+                // (Android 0.106.0: a package that could not be read showed a message, which waited for ever: it is noted and closed)
+                for (QWidget *tl : QApplication::topLevelWidgets())
+                    if (auto *m = qobject_cast<QMessageBox *>(tl); m && m->isVisible()) {
+                        *seen += QStringLiteral("message: ") + m->text();
+                        m->reject();
+                        return;
+                    }
                 for (QWidget *tl : QApplication::topLevelWidgets())
                     if (auto *d = qobject_cast<QDialog *>(tl); d && d->isVisible() && !qobject_cast<QMessageBox *>(d)) {
                         if (d->findChild<QLabel *>(QStringLiteral("addonSignedNote")))

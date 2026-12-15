@@ -13,6 +13,10 @@
 
 QString Word97Importer::officeProgram()
 {
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, found by m12's Android form) an app starts no other program on Android, and a tablet has no LibreOffice
+    return QString();
+#endif
     const QString forced = QB_TEST_ENV("QB_SOFFICE");
     if (!forced.isEmpty())
         return forced == QLatin1String("none") ? QString() : forced;
@@ -123,7 +127,12 @@ bool Word97Importer::readFile(const QString &path, const QString &workDir, qb::i
     if (error) {
         *error = err;
         if (officeProgram().isEmpty())
-#ifdef Q_OS_WIN
+#ifdef Q_OS_ANDROID
+            // (Android 0.106.0: before, the tablet gave the Linux command "sudo apt install", which means nothing on a tablet)
+            *error += QLatin1Char(' ')
+                      + tr("A tablet cannot read it (LibreOffice, which reads it on a computer, does not run there): save it as .docx in a "
+                           "word processor on a computer.");
+#elif defined(Q_OS_WIN)
             // (item 317) Windows' own advice: the Linux command meant nothing there
             *error += QLatin1Char(' ')
                       + tr("With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.");

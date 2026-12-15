@@ -71,8 +71,11 @@ def handle(req_name, work):
         return h
 
     program = req.get("program", "")
-    if os.path.basename(program) not in ("python3", "python"):
-        return rid, 127, "host-bridge: only python3 runs here, not %s\n" % program
+    # Python (the repository's tools) and openssl (the keys the release workflow makes with it), nothing else
+    tool = os.path.basename(program)
+    if tool not in ("python3", "python", "openssl"):
+        return rid, 127, "host-bridge: only python3 and openssl run here, not %s\n" % program
+    tool = "openssl" if tool == "openssl" else "python3"
     args = [host_path(a) for a in req.get("args", [])]
     env = dict(os.environ)
     for k, v in (req.get("env") or {}).items():
@@ -81,7 +84,7 @@ def handle(req_name, work):
     if not os.path.isdir(cwd):
         cwd = REPO
     try:
-        r = subprocess.run(["python3", *args], cwd=cwd, env=env, capture_output=True, timeout=int(req.get("timeout", 120000)) // 1000 + 30)
+        r = subprocess.run([tool, *args], cwd=cwd, env=env, capture_output=True, timeout=int(req.get("timeout", 120000)) // 1000 + 30)
         rc, out = r.returncode, (r.stdout + r.stderr).decode(errors="replace")
     except subprocess.TimeoutExpired:
         rc, out = 124, "host-bridge: the program did not end in time\n"

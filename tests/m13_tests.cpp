@@ -1085,6 +1085,9 @@ int main(int argc, char **argv)
         // does not install it, and the tablet has no "not installed" entry in its place: the system test's cases check it)
         if (!w.findChild<QAction *>(QStringLiteral("tool:speech-transcription.show")))
             missing.removeAll(QStringLiteral("Edit > Writing Tools > Speech Transcription"));
+        // (Android 0.106.0, item 340: the manual says that Help > Uninstall is Linux's and Windows', "not on Android, where the system
+        // removes an app with its data"; Help has none there)
+        missing.removeAll(QStringLiteral("Help > Uninstall..."));
 #endif
         check(missing.isEmpty(), QStringLiteral("every menu place the manual names is in the menus"), missing.join(QLatin1String("; ")));
 

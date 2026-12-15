@@ -31,13 +31,17 @@ bool below(int fd)
     const char *dir = getenv("QB_SHIM_DIR");
     if (!dir || !*dir || fd < 0)
         return false;
-    char link[64], path[PATH_MAX];
+    char link[64], path[PATH_MAX], real[PATH_MAX];
     snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
     const ssize_t n = readlink(link, path, sizeof path - 1);
     if (n <= 0)
         return false;
     path[n] = 0;
-    return strncmp(path, dir, strlen(dir)) == 0;
+    // (Android 0.106.0, item 340) the descriptor's path is the real one, and the folder is compared as the system names it: on Android
+    // /data/user/0 is a link to /data/data, so a folder under the app's cache never matched and no fault ever came (the tablet's run of
+    // 2026-12-15: audit1, v0810, v0903, v0930)
+    const char *want = realpath(dir, real) ? real : dir;
+    return strncmp(path, want, strlen(want)) == 0;
 }
 bool mode(const char *m)
 {

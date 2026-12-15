@@ -95,11 +95,11 @@ void writeAll(const QString &path, const QByteArray &data)
 
 QByteArray publicOf(const QString &keyFile)
 {
-    QProcess p;
-    p.start(QStringLiteral("openssl"), {QStringLiteral("pkey"), QStringLiteral("-in"), keyFile, QStringLiteral("-pubout"),
-                                        QStringLiteral("-outform"), QStringLiteral("DER")});
-    p.waitForFinished();
-    return p.readAllStandardOutput().right(32);
+    // (Android 0.106.0, item 340: into a file, which the tablet's bridge brings back; its output is text)
+    const QString der = keyFile + QStringLiteral(".pub.der");
+    run(QStringLiteral("openssl"), {QStringLiteral("pkey"), QStringLiteral("-in"), keyFile, QStringLiteral("-pubout"),
+                                    QStringLiteral("-outform"), QStringLiteral("DER"), QStringLiteral("-out"), der});
+    return readAll(der).right(32);
 }
 
 QByteArray signRaw(const QString &keyFile, const QByteArray &data, const QString &work)

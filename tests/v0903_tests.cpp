@@ -446,7 +446,14 @@ static void placeChecks(const QString &H)
     textDoc(p.get(), p->draft(), QStringLiteral("Scene"), QStringLiteral("The text of the scene."));
     writeAll(p->folderPath() + QStringLiteral("/Files/picture.bin"), QByteArray(300000, 'p'));
     p->save(&err);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the program's data folder (and its backups' work folder) is on the tablet's shared storage and the
+    // suite's temporary folder on its internal one: the backup folder of the one-drive checks is beside the work folder, on its drive
+    const QString dir = QFileInfo(backup::workDirectory()).absolutePath() + QStringLiteral("/v0903-bk-watched");
+    QDir(dir).removeRecursively();
+#else
     const QString dir = H + QStringLiteral("/bk-watched");
+#endif
     const QString pf = dir; // 0.91.0: the backups are straight in the backup folder
     const QString work = backup::workFolderFor(pf);
     QString out, why;

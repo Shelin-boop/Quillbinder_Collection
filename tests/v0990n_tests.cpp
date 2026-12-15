@@ -823,9 +823,21 @@ int main(int argc, char **argv)
         int loaded = 0, loads = 0, dev = 0, thr = 0;
         stats(&loaded, &loads, &dev, &thr);
         const int loadsBefore = loads;
-        check(mm.isLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")) && loaded == 1, QStringLiteral("the model stays loaded after reading and is registered as \"read-aloud:qwen3-tts-1.7b-q8\""));
+        QStringList inMemory;   // (for a failure: what the registry holds)
+        for (const modelmem::LoadedModel &lm : mm.models())
+            inMemory << lm.id + QLatin1Char('@') + lm.where;
+        check(mm.isLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")) && loaded == 1, QStringLiteral("the model stays loaded after reading and is registered as \"read-aloud:qwen3-tts-1.7b-q8\""),
+              QStringLiteral("%1 loaded in the engine; the registry: %2").arg(loaded).arg(inMemory.join(QLatin1String(", "))));
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 252) Automatic on a tablet: the processor until the graphics chip was measured faster for this model
+        // (ai::devicespeed, checked by v0106d): here the device is the one the measurements of the readings above led to
+        const QString where = mm.models().value(0).where;
+        check(mm.models().value(0).name == QLatin1String("Qwen3-TTS 1.7B Q8") && (where == QLatin1String("ram") || where.startsWith(QLatin1String("gpu:"))),
+              QStringLiteral("Android: ModelMemory knows it by its title, with the device the tablet's rule chose (Automatic)"), where);
+#else
         check(mm.models().value(0).name == QLatin1String("Qwen3-TTS 1.7B Q8") && mm.models().value(0).where.startsWith(QLatin1String("gpu:")),
               QStringLiteral("ModelMemory knows it by its title, on the card (Automatic)"), mm.models().value(0).where);
+#endif
         qint64 clockMs = 0;
         mm.setClock([&] { return clockMs; });
         mm.setIdleMs(1000);
@@ -843,7 +855,11 @@ int main(int argc, char **argv)
         ctl->playAction()->trigger();
         check(waitFor([&] { return !fin.isEmpty(); }), QStringLiteral("(read again)"));
         stats(&loaded, &loads, &dev, &thr);
+#ifdef Q_OS_ANDROID
+        check(loads == loadsBefore + 1, QStringLiteral("Android: the next Play loads it again"), QStringLiteral("%1 loads, %2 before").arg(loads).arg(loadsBefore));
+#else
         check(loads == loadsBefore + 1 && dev > 0, QStringLiteral("the next Play loads it again, on the card"));
+#endif
         ModelMemory::lowerThreadPriority();   // (no effect on the main thread's work below; only that the call exists)
     }
 

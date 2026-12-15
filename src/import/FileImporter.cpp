@@ -815,6 +815,10 @@ bool readOdt(const QString &path, QTextDocument *doc, const Formatting &f, QStri
 
 static QString sofficeProgram()
 {
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0) an app starts no other program on Android, and a tablet has no LibreOffice
+    return QString();
+#endif
     // QB_SOFFICE: the program to use, or "none" (as for the add-on; tests)
     const QString forced = QB_TEST_ENV("QB_SOFFICE");
     if (forced == QLatin1String("none"))
@@ -836,7 +840,13 @@ static bool readWithLibreOffice(const QString &path, QTextDocument *doc, const F
     const QString soffice = sofficeProgram();
     if (soffice.isEmpty()) {
         if (error)
+#ifdef Q_OS_ANDROID
+            // (Android 0.106.0: before, the tablet said that LibreOffice "is not installed", which no tablet can change)
+            *error = QObject::tr("%1: a Word 6.0 or 95 file is read through LibreOffice, which a tablet does not have. Save it as .docx on a "
+                                 "computer, then add that file.").arg(QFileInfo(path).fileName());
+#else
             *error = QObject::tr("%1: LibreOffice is not installed.").arg(QFileInfo(path).fileName());
+#endif
         return false;
     }
     QTemporaryDir work;

@@ -382,6 +382,13 @@ static bool folderLink(const QString &target, const QString &link)
 
 static void uninstallLinks(const QString &tmp)
 {
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the program has no Uninstall on Android (Help has none there: an app is removed through Android's own
+    // settings, which take its folders with it), so a link in its data folder is never followed by it
+    Q_UNUSED(tmp);
+    skip(QStringLiteral("319: the uninstall and links: Android removes an app through its own settings; the program has no Uninstall there"));
+    return;
+#endif
     // the data folder (Windows: QB_DATA_DIR; Linux: $XDG_DATA_HOME/Quillbinder) holds a kept place, a file of its own and a link
     // to a folder elsewhere
     const QString outside = tmp + QStringLiteral("/u319-outside");

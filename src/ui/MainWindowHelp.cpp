@@ -121,8 +121,14 @@ void MainWindow::openWelcomeProject(bool firstStart)
         QMessageBox box(QMessageBox::Question, title,
                         tr("The welcome project is already there:\n%1").arg(QDir::toNativeSeparators(folder)), QMessageBox::Cancel,
                         this);
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, found by v040's Android form: a tablet has no trash for files; the old copy is kept under a dated name)
+        box.setInformativeText(tr("Open it as you left it, or make a fresh copy to start over. A fresh copy takes its place: the one you "
+                                  "changed is kept beside it, with the date in its name."));
+#else
         box.setInformativeText(tr("Open it as you left it, or make a fresh copy to start over. A fresh copy replaces "
                                   "this one: what you changed in it goes to the desktop's trash."));
+#endif
         QPushButton *open = box.addButton(tr("Open the Welcome Project"), QMessageBox::AcceptRole);
         QPushButton *copy = box.addButton(tr("Make a Fresh Copy"), QMessageBox::DestructiveRole);
         box.setDefaultButton(open);
