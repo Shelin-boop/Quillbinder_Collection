@@ -111,6 +111,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
     (`m_fullScreenAtShow`); the case notes the new window's state.
   - W-O02: the probe with the same steps got the typed name back from `QFileDialog`, the program's Save As wrote nothing; the case
     now keeps the text of a box the program showed, and the probe uses the program's own title, start name and file types.
+  - W-O01: the .scriv chosen in the Open window opens in the same window as a working copy in the data folder; the case looked
+    only at the project's own folder. It now takes the folder shown, the .scriv included, and notes the window's project.
   - A `[st: ...]` switch counts only on a line of its own in the commit message (the plan's `sed`): at the end of the subject it
     was ignored and the run was a full one.
 - **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left

@@ -77,13 +77,26 @@ void caseWO01()
     fact(QStringLiteral("W-O01 the Open window"), seen.join(QLatin1String(" | ")));
     check(driven, QStringLiteral("item 305: File > Open Project shows Windows' own Open window, which takes a file name and Open"), why);
     bool opened = false;
+    // (Windows 0.106.0: the .scriv opens in this window as a working copy in the data folder, whose own folder is not the .scriv;
+    // the project counts by the folder it shows, its .scriv included, the paths compared as Windows does)
+    auto isOther = [&other](Project *p) {
+        if (!p)
+            return false;
+        const QString o = QDir::cleanPath(QDir::fromNativeSeparators(other));
+        for (const QString &f : {p->folderPath(), p->scrivenerPath, p->displayFolder()})
+            if (!f.isEmpty() && QDir::cleanPath(QDir::fromNativeSeparators(f)).startsWith(o, plat::isWindows ? Qt::CaseInsensitive : Qt::CaseSensitive))
+                return true;
+        return false;
+    };
     waitFor([&] {
         for (QWidget *t : QApplication::topLevelWidgets())
             if (auto *m = qobject_cast<MainWindow *>(t); m && m != w && m->project() && !before.contains(m))
                 opened = true;
-        return opened || (w->project() && w->project()->folderPath().startsWith(other));
+        return opened || isOther(w->project());
     }, 30000);
-    check(opened || (w->project() && w->project()->folderPath().startsWith(other)), QStringLiteral("item 305: ... and the chosen project opens"));
+    fact(QStringLiteral("W-O01 the window's project now"),
+         w->project() ? w->project()->displayFolder() + QStringLiteral(" (Scrivener: ") + w->project()->scrivenerPath + QLatin1Char(')') : QStringLiteral("(none)"));
+    check(opened || isOther(w->project()), QStringLiteral("item 305: ... and the chosen project opens"));
     qputenv("QB_NO_DIALOGS", "1");
     for (QWidget *t : QApplication::topLevelWidgets())
         if (auto *m = qobject_cast<MainWindow *>(t); m && m != w && !before.contains(m)) {
