@@ -2,6 +2,33 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.106.0 rc2: second processes, file faults, input and Android 16 on the test tablets (2026-12-15)
+
+- **Second processes of the test apps** (`tests/android/childrun.h`, `childlauncher.cpp`, `java/ChildActivity*.java`,
+  `TestPackage.cmake`): Android starts no program of an app's own files, so a test's `QProcess` of "the program" starts
+  `libqbchild.so`, a small program in the app's library folder (the libraries extracted at the install:
+  `android:extractNativeLibs`, else Android keeps them inside the APK and nothing can be started or opened by path). The launcher
+  takes a free slot (1 to 4), writes its environment and arguments to `files/qbchild/child-<n>/args.txt` and asks the app's first
+  process (a thread polling `start-<n>`) to start `ChildActivity<n>` in the process `:child<n>`; that process reads the slot,
+  sends its output to the slot's files, which the launcher passes on, and its exit code to `rc`. Signals to the launcher reach
+  the child; a crash of the child ends the launcher by SIGKILL. `plat::pidOf` gives the child's real pid (the launcher's pid is
+  what `QProcess` knows). A child with another `HOME` takes it as its data and settings folders (`QB_DATA_DIR`, `QSettings`).
+- **File faults** (`tests/crashsafe/faultinject_android.cpp`, `tests/android/plthook.cpp`, `faultshim_android.cpp`): no
+  `LD_PRELOAD` for an app: the fault rules go into the call tables (PLT/GOT) of the app's own libraries at the start, the
+  checked forms of bionic's FORTIFY included (`__write_chk`, `__openat_2` ...); the rule "disk" stands in for a small disk.
+- **Keys and the pointer** (`tests/android/java/TestInput.java`): through Android's input path into the app's own windows
+  (`Instrumentation`, from a worker thread); a mouse's button press cannot carry its action button (not public), so the buttons
+  held go with every event. **The window's facts** (`TestWindow.java`, A-W01): the bars' insets and Qt's view on the screen.
+- **Outside steps** (`android-system-test.sh`): `rotate <n>` (the user rotation, locked), `size <w>x<h>` / `size reset` (the
+  display's size: split screen and free windows give any size on Android 16 tablets; the emulator has no free windows).
+- **Android 16 ends an app badly at exit**: the libraries' own ends ran while the drawing thread waited (FORTIFY abort in
+  libhwui): the program and the test apps end with `_exit` after everything is saved (`src/main.cpp`; a test app's second
+  process gives its exit code to its slot first, `qb_android_ending`).
+- **Android versions** (`packaging/android/system-test-run.txt`, `apis:`): each version gets its tablets; Android 9's storage
+  permissions are granted by the script; the release needs a full system test on API 36.
+- **Real models** (A-R02, item 162): the test build makes this processor's engine packages; the script fetches Whisper and
+  Pocket TTS (SHA-256 of `resources/ai/models.json`) and puts both on the tablet.
+
 ## 1.0, N4: the tablet runner and the emulator's graphics (2026-12-07)
 
 - **A suite's start that the emulator's graphics end**: Android once aborted the suites' app in its RenderThread with
