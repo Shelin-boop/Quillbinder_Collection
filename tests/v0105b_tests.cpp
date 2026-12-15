@@ -351,6 +351,9 @@ static void realModel(const QString &models, const QString &family)
     };
     OnnxRecognizer rec(nullptr, nullptr, provider);
     rec.setWordLayer(false);
+    // (Windows 0.106.0: the program's recognizer is the current one, and Delete the Kept Lines lets go of the current one's rows; this
+    // test's was not current, so its rows stayed. Why Linux passed is not known: a guess, its training on the drawn lines was not used)
+    Recognizer::setCurrent(&rec);
     auto draw = [&](const QString &text) {
         QFont f(family, 28);
         const QFontMetrics fm(f);

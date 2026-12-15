@@ -97,6 +97,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
   file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
   report a failed write only at close, so a success there stays a false success.
+- **The real-model run of the second full system test (e6c6b39)**: `v0105b` Delete the Kept Lines: the test's recognizer was not
+  the current one, which is the one whose rows Delete the Kept Lines lets go of (in the program the window's recognizer is current);
+  the test makes it current. `v0106c`: see runtime-and-addons.md (Qwen3-TTS's loudness on Windows; 3 LU there for now).
 - **The suites' third round (2b8866f)**: every explore suite passed; three counted ones did not.
   - `compile_checks` (in `qb_tests`) now found `pdfinfo` and read the PDF with Git for Windows' `pdftotext`, which is Xpdf's and
     writes Latin-1 unless told: the list's bullet was lost. Every `pdftotext` call there says `-enc UTF-8`.

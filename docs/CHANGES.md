@@ -1529,8 +1529,6 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   and 95 files now work with an installed LibreOffice; before, it was looked for only on the PATH, where its setup does not put it.
   Without LibreOffice the message points to libreoffice.org instead of a Linux command.
 - **Help > Troubleshooting and Development > This Computer** has its own Alt letter (T); it shared C with Crash Reports.
-- **Read Aloud: Qwen3-TTS 1.7B's Spanish Male 2 is 1 dB quieter.** On Windows it read about 2 dB louder than the other voices;
-  it now stays within the common loudness on Windows and Linux. (Shared: Linux and Android get it with their next version.)
 - **Closed in full screen, started in full screen.** With "Start in full screen when the program was closed in full screen"
   (Options > General), the window's own hiding at closing could count on Windows as leaving full screen, and the next start then came up
   in a normal window. Only full screen left while the window is shown counts now, and the window goes into full screen again once it
