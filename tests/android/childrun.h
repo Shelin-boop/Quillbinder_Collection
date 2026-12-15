@@ -24,6 +24,11 @@ int slotOf(int argc, char **argv);
 // (a child) the lines of its slot's args.txt, which it takes (renamed args.used: a start Android repeats later finds none); its
 // process number into "pid"; its output into "out.log". False: no arguments (a stale start): the caller ends at once.
 bool takeArguments(int slot, std::vector<std::string> &lines);
+// (a child, after its environment was set) a home of its own (HOME other than `ownHome`, the app's own, or XDG_CONFIG_HOME,
+// XDG_DATA_HOME): its settings and its data there, as Linux places them by those variables (Android's own folders do not follow
+// HOME; the program reads QB_DATA_DIR in a test build, core/Paths.h). The window is the child activity's (QT_QPA_PLATFORM goes);
+// a program gets the driver of real programs (QB_CS_DRIVER, when the app carries tests/crashsafe/driver.cpp).
+void adoptHome(const QByteArray &ownHome, bool program);
 // (a child) its exit code into "rc", then the process ends
 [[noreturn]] void end(int slot, int rc);
 // (the test's own process) answers the launchers' start requests, in a thread of its own (the test's thread may wait in a

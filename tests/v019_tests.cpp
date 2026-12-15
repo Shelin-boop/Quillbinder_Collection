@@ -8,6 +8,7 @@
 // The Page Down checks run in a child process of this program (a crash there is a
 // failed check, not the end of the run); the crash report checks start the real
 // program (<build>/quillbinder) and end it with signals.
+#include "qbtest_child.h"
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/BinderModel.h"
@@ -502,7 +503,7 @@ static QProcess *startProgram(const Env &env, const QStringList &args, const QSt
     });
 #endif
     proc->setProcessChannelMode(QProcess::SeparateChannels);
-    proc->start(QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder"), args);
+    proc->start(qbtest::program(QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder")), args);
     proc->waitForStarted(10000);
     return proc;
 }
@@ -512,7 +513,7 @@ static bool waitUntilUp(QProcess *proc, const Env &env, const QString &lockFile,
 {
     QElapsedTimer t;
     t.start();
-    const QString marker = dataRoot(env) + QStringLiteral("/sessions/%1.json").arg(proc->processId());
+    const QString marker = dataRoot(env) + QStringLiteral("/sessions/%1.json").arg(qbtest::pidOf(*proc));
     while (t.elapsed() < ms) {
         if (QFile::exists(marker) && (lockFile.isEmpty() || QFile::exists(lockFile))) {
             settle(1500); // the window is up and the event loop runs
@@ -565,7 +566,7 @@ int main(int argc, char **argv)
             ::setrlimit(RLIMIT_CORE, &rl);
         });
 #endif
-        pd.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-pagedown"), outDir});
+        pd.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-pagedown"), outDir}));
         pd.waitForFinished(300000);
         const QString out = QString::fromLocal8Bit(pd.readAll());
         for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
@@ -630,7 +631,7 @@ int main(int argc, char **argv)
         QProcess *proc = startProgram(env, {projectFile}, QStringLiteral("access"));
         const bool up = waitUntilUp(proc, env, lockFile);
         check(up, QStringLiteral("(the program is up with the project)"), QString::fromLocal8Bit(proc->readAllStandardError()));
-        segvPid = proc->processId();
+        segvPid = qbtest::pidOf(*proc);
         proc->waitForFinished(30000);
         const QString err2 = QString::fromLocal8Bit(proc->readAllStandardError());
         segvReport = QDir(reports).filePath(QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(segvPid)}).value(0));
@@ -671,7 +672,7 @@ int main(int argc, char **argv)
         QProcess *proc = startProgram(env, {projectFile});
         const bool up = waitUntilUp(proc, env, lockFile);
         check(up, QStringLiteral("(the program is up with the project)"), QString::fromLocal8Bit(proc->readAllStandardError()));
-        segvPid = proc->processId();
+        segvPid = qbtest::pidOf(*proc);
         ::kill(pid_t(segvPid), SIGSEGV);
         proc->waitForFinished(20000);
         const QString err2 = QString::fromLocal8Bit(proc->readAllStandardError());
@@ -731,14 +732,14 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
         QProcess *proc = startProgram(env, {projectFile}, QStringLiteral("abort"));   // (the program's own abort(), 4 s after its start)
         waitUntilUp(proc, env, lockFile);
-        const qint64 pid = proc->processId();
+        const qint64 pid = qbtest::pidOf(*proc);
         proc->waitForFinished(30000);
         const QString r = readAll(QDir(reports).filePath(QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(pid)}).value(0)));
         check(r.section(QLatin1String("\nSignal: "), 1, 1).section(QLatin1Char('\n'), 0, 0).contains(QLatin1String("SIGABRT")) && r.contains(QLatin1String("== End")),
 #else
         QProcess *proc = startProgram(env, {projectFile});
         waitUntilUp(proc, env, lockFile);
-        const qint64 pid = proc->processId();
+        const qint64 pid = qbtest::pidOf(*proc);
         ::kill(pid_t(pid), SIGABRT);
         proc->waitForFinished(20000);
         const QString r = readAll(QDir(reports).filePath(QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(pid)}).value(0)));
@@ -754,7 +755,7 @@ int main(int argc, char **argv)
         QFile::remove(lockFile);
         QProcess *proc = startProgram(env, {projectFile});
         waitUntilUp(proc, env, lockFile);
-        killedPid = proc->processId();
+        killedPid = qbtest::pidOf(*proc);
 #ifdef Q_OS_WIN
         proc->kill();   // (TerminateProcess: no chance to write anything, as a power cut)
 #else
@@ -783,7 +784,7 @@ int main(int argc, char **argv)
         QFile::remove(lockFile);
         QProcess *proc = startProgram(env, {projectFile});
         const bool up = waitUntilUp(proc, env, lockFile);
-        const qint64 pid = proc->processId();
+        const qint64 pid = qbtest::pidOf(*proc);
         // a new document through the instance link (the scratch pad's way); autosave waits 300 s
         QFile note(env.work + QLatin1String("/note.txt"));
         note.open(QIODevice::WriteOnly);
@@ -831,7 +832,7 @@ int main(int argc, char **argv)
         pe.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(env.data));
 #endif
         st.setProcessEnvironment(pe);
-        st.start(QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder"), {QStringLiteral("--selftest")});
+        st.start(qbtest::program(QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder")), {QStringLiteral("--selftest")});
         st.waitForFinished(60000);
         check(st.exitCode() == 0 && QString::fromLocal8Bit(st.readAllStandardOutput()).contains(QLatin1String("selftest ok")),
               QStringLiteral("--selftest still reports ok (and leaves no session marker)"));

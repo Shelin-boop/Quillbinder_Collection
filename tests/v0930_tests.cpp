@@ -11,6 +11,9 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0930_tests /tmp/shots
+#include "qbtest_child.h"
+#include "faultshim.h"
+#include "core/TestPreload.h"
 #include "core/Backup.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -255,7 +258,7 @@ static QString runChild(const QString &projectFile, const QString &folder, const
 {
     QProcess pr;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+    env.insert(shimVariable(), shimLibrary());   // (Android 0.106.0: the suites app's own shim, tests/faultshim.h)
     env.insert(QStringLiteral("QB_SHIM_DIR"), folder);
     env.insert(QStringLiteral("QB_SHIM_MODE"), mode);
     if (armed)
@@ -272,7 +275,7 @@ static QString runChild(const QString &projectFile, const QString &folder, const
         env.insert(QStringLiteral("QB_CHILD_CREATE"), QStringLiteral("1"));
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
     pr.setProcessEnvironment(env);
-    pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-save"), projectFile});
+    pr.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-save"), projectFile}));
     pr.waitForFinished(120000);
     return QString::fromUtf8(pr.readAllStandardOutput());
 }
@@ -957,6 +960,7 @@ static void backups(const QString &W)
 int main(int argc, char **argv)
 {
 #ifdef QB_FAULT_SHIM
+    qb::testpreload::load();   // (Android 0.106.0: the suites app's fault shim of a child run, tests/faultshim.h; nothing on Linux)
     if (argc > 2 && qstrcmp(argv[1], "--child-save") == 0)
         return childSave(argc, argv);
 #endif

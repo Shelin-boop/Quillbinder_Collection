@@ -77,21 +77,36 @@ bool isFolder(int fd)
 }
 } // namespace
 
+#ifdef __ANDROID__
+// (Android 0.106.0, item 340) the wrappers named qbshim_<function> in the tablet's suites app, the C library's own functions found
+// in the C library itself, and put into the libraries' call tables by tests/android/faultshim_android.cpp
+#define QBS(name) qbshim_##name
+static void *libcSym(const char *name)
+{
+    static void *libc = dlopen("libc.so", RTLD_NOW | RTLD_NOLOAD);
+    return libc ? dlsym(libc, name) : nullptr;
+}
+#define REAL(name) libcSym(name)
+#else
+#define QBS(name) name
+#define REAL(name) dlsym(RTLD_NEXT, name)
+#endif
+
 extern "C" {
-ssize_t write(int fd, const void *buf, size_t count)
+ssize_t QBS(write)(int fd, const void *buf, size_t count)
 {
     using Fn = ssize_t (*)(int, const void *, size_t);
-    static Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "write"));
+    static Fn real = reinterpret_cast<Fn>(REAL("write"));
     if (mode("write") && below(fd)) {
         errno = ENOSPC;
         return -1;
     }
     return real(fd, buf, count);
 }
-int fsync(int fd)
+int QBS(fsync)(int fd)
 {
     using Fn = int (*)(int);
-    static Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "fsync"));
+    static Fn real = reinterpret_cast<Fn>(REAL("fsync"));
     if (mode("fsync") && below(fd)) {
         errno = EIO;
         return -1;
@@ -109,10 +124,10 @@ int fsync(int fd)
     }
     return real(fd);
 }
-int close(int fd)
+int QBS(close)(int fd)
 {
     using Fn = int (*)(int);
-    static Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "close"));
+    static Fn real = reinterpret_cast<Fn>(REAL("close"));
     const bool fail = mode("close") && below(fd);
     const int rc = real(fd);
     if (fail) {
@@ -121,10 +136,10 @@ int close(int fd)
     }
     return rc;
 }
-int fdatasync(int fd)
+int QBS(fdatasync)(int fd)
 {
     using Fn = int (*)(int);
-    static Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "fdatasync"));
+    static Fn real = reinterpret_cast<Fn>(REAL("fdatasync"));
     if (mode("fsync") && below(fd)) {
         errno = EIO;
         return -1;

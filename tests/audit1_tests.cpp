@@ -18,6 +18,7 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_audit1_tests /tmp/shots
+#include "qbtest_child.h"
 #include "core/BinderItem.h"
 #include "core/Backup.h"
 #include "core/BinderModel.h"
@@ -1037,7 +1038,7 @@ int main(int argc, char **argv)
                 env.insert(QStringLiteral("QB_SHIM_MODE"), mode == QLatin1String("backup") ? QStringLiteral("write") : mode);
             }
             pr.setProcessEnvironment(env);
-            pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child"), folder, what});
+            pr.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child"), folder, what}));
             pr.waitForFinished(120000);
             *out = QString::fromUtf8(pr.readAllStandardOutput() + pr.readAllStandardError()).trimmed();
             return pr.exitStatus() == QProcess::NormalExit ? pr.exitCode() : -1;

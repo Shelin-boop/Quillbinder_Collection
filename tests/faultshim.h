@@ -10,7 +10,7 @@
 
 inline QString shimVariable()
 {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)   // (Android 0.106.0: the suites app's own shim, core/TestPreload.cpp)
     return QStringLiteral("QB_TEST_PRELOAD");
 #else
     return QStringLiteral("LD_PRELOAD");
@@ -18,7 +18,11 @@ inline QString shimVariable()
 }
 
 #ifdef QB_FAULT_SHIM
+#ifdef Q_OS_ANDROID
+inline QString shimLibrary() { return QStringLiteral("faultshim"); }   // (the name of the shim's install function in the suites app)
+#else
 inline QString shimLibrary() { return QDir::toNativeSeparators(QStringLiteral(QB_FAULT_SHIM)); }
+#endif
 #endif
 
 // the reason Qt and the system give for a full disk (Linux "No space left on device"; Windows, in English, ERROR_DISK_FULL)

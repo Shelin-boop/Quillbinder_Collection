@@ -68,7 +68,11 @@ add_library(qbsuitebase SHARED "${QB_SUITES_HERE}/base.cpp" $<TARGET_OBJECTS:qb_
   ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileOpen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
-  ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp)
+  ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp
+  # (Android 0.106.0, item 340) the fault shim of the suites' child runs and the call-table hooks it is put in place with
+  "${QB_SUITES_HERE}/../faultshim_android.cpp" "${QB_SUITES_HERE}/../plthook.cpp")
+set_source_files_properties("${QB_SUITES_HERE}/../faultshim_android.cpp" PROPERTIES COMPILE_OPTIONS "-U_FORTIFY_SOURCE;-fno-exceptions"
+  SKIP_AUTOMOC ON)
 # qbui and qbcore only inside qbsuitebase (PRIVATE): linked PUBLIC, every suite carried its own whole copy of them (the
 # third and fourth runs filled the build machine's disk); the suites take their folders and definitions from here
 _target_link_libraries(qbsuitebase PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,qbui,qbcore>" Qt6::GuiPrivate)
@@ -91,7 +95,11 @@ add_subdirectory("${CMAKE_SOURCE_DIR}/tests" suites-build)
 
 # the app: its main runs one suite
 get_property(QB_SUITES_ALL GLOBAL PROPERTY QB_SUITE_TARGETS)
-qt_add_executable(qb_suites "${QB_SUITES_HERE}/launcher.cpp")
+qt_add_executable(qb_suites "${QB_SUITES_HERE}/launcher.cpp"
+  # (Android 0.106.0, item 340) the second processes (tests/android/childrun.h) and the program's own main(), which a second process
+  # runs as "the program" (renamed qb_program_main here)
+  "${QB_SUITES_HERE}/../childrun.cpp" "${QB_SUITES_HERE}/../childrun.h" "${CMAKE_SOURCE_DIR}/src/main.cpp")
+set_source_files_properties("${CMAKE_SOURCE_DIR}/src/main.cpp" PROPERTIES COMPILE_DEFINITIONS "main=qb_program_main")
 _target_link_libraries(qb_suites PRIVATE qbsuitebase)
 set(QB_SUITE_FILES "")
 foreach(s IN LISTS QB_SUITES_ALL)
@@ -113,6 +121,9 @@ set_target_properties(qb_suites PROPERTIES
   QT_ANDROID_TARGET_SDK_VERSION 36
   QT_ANDROID_COMPILE_SDK_VERSION 36
   QT_ANDROID_EXTRA_LIBS "${QB_SUITE_FILES}")
+# (Android 0.106.0, item 340) the test app's own package: the second processes and their launcher (../TestPackage.cmake)
+include("${QB_SUITES_HERE}/../TestPackage.cmake")
+qb_test_package(qb_suites "${CMAKE_BINARY_DIR}/android-package-suites")
 # Qt Multimedia, as the program's APK carries it (root CMakeLists.txt): the parts Speech Transcription and Media Playback need it
 if(TARGET Qt6::Multimedia)
   _target_link_libraries(qb_suites PRIVATE Qt6::Multimedia)

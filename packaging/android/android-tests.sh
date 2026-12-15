@@ -30,9 +30,10 @@
 #          v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3
 #   Linux packaging and the Linux desktop (the AppImage's license list and source list, the menu entry and file types, the
 #          data and font folders under ~/.local/share, font designs separated through fontconfig): v040 v050 v0940b w4 v0401
-#   the fault library (tests/faultshim.cpp, LD_PRELOAD), which the suites' app cannot load: v0810 v0903 v0930 audit1
-#   child runs of the program (an app cannot start its own program; the system test checks a start on the tablet):
-#          m11 v019 v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p
+#   (Android 0.106.0, item 340: the fault library's suites v0810 v0903 v0930 audit1 and the suites with child runs m11 v019
+#          v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p are counted since 0.106.0: the app starts its second processes
+#          through tests/android/childrun.h, and carries the fault shim itself, tests/android/faultshim_android.cpp; the eight
+#          newer suites v0102a to v0106w too)
 #   the Linux add-on packages, test tools and fake engines that Linux's runner builds beside the suites (build/addons-dist,
 #          the fake libqbai; Android's own parts are checked by android.yml and the system test), and the key store's wait on
 #          the session bus: m10 m12 v061 v0100c v0100g v0100i v0100j v0100l v0990b v0990h v0990m v0990n w4c v0100d
@@ -71,7 +72,9 @@ v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v010
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
 qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
 v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3
-v0106c v0106d"
+v0106c v0106d
+v0102a v0103a v0104a v0105a v0105b v0106a v0106b v0106w
+m11 v019 v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p v0810 v0903 v0930 audit1"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then

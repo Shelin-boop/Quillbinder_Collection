@@ -4,6 +4,7 @@
 // object lists' Choice values, the plural forms, the first-start page's and Options' drop-down lists.
 //
 //   xvfb-run -a ./qb_v0950f_tests /tmp/shots
+#include "qbtest_child.h"
 #include "AppInfo.h"
 #include "core/Objects.h"
 #include "text/TextUtil.h"
@@ -135,7 +136,7 @@ static QString runChild(const QString &home, const QStringList &args, const QPro
     for (const QString &k : extra.keys())
         env.insert(k, extra.value(k));
     p.setProcessEnvironment(env);
-    p.start(QCoreApplication::applicationFilePath(), args);
+    p.start(qbtest::selfProgram(), qbtest::selfArgs(args));
     if (!p.waitForFinished(60000))
         p.kill();
     const QStringList lines = QString::fromUtf8(p.readAllStandardOutput()).split(QLatin1Char('\n'));

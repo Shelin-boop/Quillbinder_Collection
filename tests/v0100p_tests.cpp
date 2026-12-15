@@ -5,6 +5,7 @@
 // Needs <build>/tool-plugins, <build>/tests/fake-ai-engine and <build>/quillbinder.
 //
 //   xvfb-run -a ./qb_v0100p_tests /tmp/shots
+#include "qbtest_child.h"
 #include "engine_names.h"
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
@@ -182,7 +183,7 @@ int main(int argc, char **argv)
         env.insert(QStringLiteral("APPDIR"), area.path());   // as inside an AppImage: the loader looks at its state
         env.insert(QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("1"));
         p.setProcessEnvironment(env);
-        p.start(program, {QStringLiteral("--check-asr-model"), area.path() + QStringLiteral("/none.bin"), area.path() + QStringLiteral("/none.wav")});
+        p.start(qbtest::program(program), {QStringLiteral("--check-asr-model"), area.path() + QStringLiteral("/none.bin"), area.path() + QStringLiteral("/none.wav")});
         const bool done = p.waitForFinished(60000);
         const QString out = QString::fromUtf8(p.readAllStandardOutput());
         check(done && out.startsWith(QLatin1String("ERROR ")),

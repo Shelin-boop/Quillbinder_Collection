@@ -5,6 +5,7 @@
 //
 //   QB_SAMPLE=0 QB_SUITES=ls4 tools/run-all-tests.sh build/test-results-x11 x11      (or ./qb_ls4_tests /tmp/shots)
 // Exit code = number of failed checks.
+#include "qbtest_child.h"
 #include "test_links.h"
 #include "core/collab/Blobs.h"
 #include "core/collab/ClientSession.h"
@@ -1639,7 +1640,7 @@ static void testTls(const QString &tmp)
     writeBytes(dir + "/port", QByteArray::number(server.port()));
     QProcess child;
     child.setProcessChannelMode(QProcess::ForwardedChannels);
-    child.start(QCoreApplication::applicationFilePath(), {"--ls4-child", dir});
+    child.start(qbtest::selfProgram(), qbtest::selfArgs({"--ls4-child", dir}));
     check(child.waitForStarted(5000), QStringLiteral("the second program starts"));
     check(waitFor([&] { return QFileInfo::exists(dir + "/child.committed"); }, 25000) && host.seq() == 1 && hostText2(hostFolder, "docA") == "written by another program\n",
           QStringLiteral("the other program joins over TLS 1.3, takes a lock and commits a change: the host's file is that text"));

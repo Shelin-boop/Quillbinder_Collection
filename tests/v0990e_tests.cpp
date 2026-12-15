@@ -6,6 +6,7 @@
 //
 //   xvfb-run -a ./qb_v0990e_tests /tmp/shots        (no window: the folder is not used)
 // Exit code = number of failed checks.
+#include "qbtest_child.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/Passphrase.h"
@@ -748,7 +749,7 @@ int main(int argc, char **argv)
         env.insert(QStringLiteral("XDG_DATA_HOME"), childHome.path() + QStringLiteral("/data"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
         timer.restart();
-        Run r = run(self, {QStringLiteral("--child-no-store")}, env, QByteArray(), 60000);
+        Run r = run(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-no-store")}), env, QByteArray(), 60000);
         info(QString::fromUtf8(r.out.trimmed()));
         check(r.code == 0 && r.out.contains("CHILD-OK") && timer.elapsed() < 45000,
               QStringLiteral("QtKeychain without a key store answers (no passphrase, no hang, no crash)"), QString::fromUtf8(r.err.right(500)));

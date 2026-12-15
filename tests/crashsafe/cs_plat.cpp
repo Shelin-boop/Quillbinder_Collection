@@ -630,8 +630,12 @@ QString notOnThisPlatform(const QString &caseId)
     // X-18 are about Wayland and KDE's window manager, which a tablet does not have
     if (caseId == QLatin1String("X-17") || caseId == QLatin1String("X-18"))
         return QStringLiteral("Wayland and KDE's window manager (KWin), which a tablet does not have");
-    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01"))   // (rc8: S-Q01 too)
-        return QStringLiteral("the driver of real programs (LD_PRELOAD)");
+    // (Android 0.106.0, item 341) the Live Sync cases between real programs: the devices are second processes of the app, each with a
+    // home of its own, reached through their drivers, as on Linux. Two computers in one network (S-F11, S-F13) are two emulated tablets,
+    // the internet (S-F12, S-F14) a tablet and the Linux program elsewhere: those need the run's second tablet or peer
+    // (android-system-test.yml), and without it they say so here
+    if ((caseId == QLatin1String("S-F11") || caseId == QLatin1String("S-F13")) && qEnvironmentVariableIsEmpty("QB_CS_PARTNER"))
+        return QStringLiteral("two computers in one network: the run's second tablet (QB_CS_PARTNER) is not there");
     if (caseId.startsWith(QLatin1String("W-")))
         return QStringLiteral("a case of Windows' own");
     return list.value(caseId);

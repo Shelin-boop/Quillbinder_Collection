@@ -15,6 +15,7 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0810_tests /tmp/shots
+#include "qbtest_child.h"
 #include "core/Backup.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -380,7 +381,7 @@ static void backupChecks(const QString &W)
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
         pr.setProcessEnvironment(env);
-        pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-extract"), zip, target});
+        pr.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-extract"), zip, target}));
         pr.waitForFinished(120000);
         const QString out = QString::fromUtf8(pr.readAllStandardOutput());
         int whole = 0, shortOrEmpty = 0;
@@ -398,7 +399,7 @@ static void backupChecks(const QString &W)
         QProcess pr2;
         env.insert(QStringLiteral("QB_SHIM_DIR"), parent);
         pr2.setProcessEnvironment(env);
-        pr2.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-restore"), zip, parent});
+        pr2.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-restore"), zip, parent}));
         pr2.waitForFinished(120000);
         const QString out2 = QString::fromUtf8(pr2.readAllStandardOutput());
         check(out2.contains(QLatin1String("Not restored (400)")) && out2.contains(QStringLiteral("proj/a/0.txt: ") + diskFullText())
@@ -856,7 +857,7 @@ static void windowChecks(const QString &W)
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
         pr.setProcessEnvironment(env);
-        pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-open"), projectFile});
+        pr.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-open"), projectFile}));
         pr.waitForFinished(120000);
         const QString out = QString::fromUtf8(pr.readAllStandardOutput());
         check(out.contains(QLatin1String("opened=1")) && out.contains(QLatin1String("failed=0")) && out.contains(QLatin1String("unsaved=0")),

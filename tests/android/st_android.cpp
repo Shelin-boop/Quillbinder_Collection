@@ -38,9 +38,17 @@ void arguments(int &argc, char **&argv)
     if (g_slot > 0) {
         if (!qbchild::takeArguments(g_slot, lines))
             ::_exit(0);   // a start Android repeated after the run was over: nothing to do
-        if (!lines.empty() && lines.front() == "--qb-program") {
-            g_program = true;
-            lines.erase(lines.begin());
+        // (the launcher writes its environment first, "--env" NAME=VALUE pairs, then "--qb-program" for the program)
+        for (std::size_t i = 0; i < lines.size(); ++i) {
+            if (lines[i] == "--env") {
+                ++i;
+                continue;
+            }
+            if (lines[i] == "--qb-program") {
+                g_program = true;
+                lines.erase(lines.begin() + std::ptrdiff_t(i));
+            }
+            break;
         }
         argc = 1;   // (not "--qb-child <n>")
     }
@@ -78,28 +86,8 @@ void arguments(int &argc, char **&argv)
     // (Android 0.106.0) a second process with a home of its own (a sub-run's fresh home, a device of the Live Sync cases): its
     // settings and its data there, as HOME, XDG_CONFIG_HOME and XDG_DATA_HOME place them on Linux (Android's own folders do
     // not follow HOME; the program reads QB_DATA_DIR in a test build, core/Paths.h)
-    if (g_slot > 0) {
-        const QByteArray home = qgetenv("HOME");
-        const bool ownOne = !home.isEmpty() && home != ownHome;
-        QByteArray config = qgetenv("XDG_CONFIG_HOME"), data = qgetenv("XDG_DATA_HOME");
-        if (config.isEmpty() && ownOne)
-            config = home + "/.config";
-        if (data.isEmpty() && ownOne)
-            data = home + "/.local/share";
-        if (!config.isEmpty()) {
-            QDir().mkpath(QString::fromLocal8Bit(config));
-            QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, QString::fromLocal8Bit(config));
-            QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QString::fromLocal8Bit(config));
-        }
-        if (!data.isEmpty() && qgetenv("QB_DATA_DIR").isEmpty())
-            qputenv("QB_DATA_DIR", data + "/Quillbinder");
-        // the window is the child activity's: Qt for Android has no other platform (a case's "offscreen" is Linux's)
-        qunsetenv("QT_QPA_PLATFORM");
-        // (item 343) every program a case starts here has the driver (driver.cpp): the platform layer reaches its windows through it
-        // (cs_plat_android.cpp), as xdotool reaches them on Linux
-        if (g_program && qgetenv("QB_CS_DRIVER").isEmpty())
-            qputenv("QB_CS_DRIVER", "1");
-    }
+    if (g_slot > 0)
+        qbchild::adoptHome(ownHome, g_program);
     const QByteArray log = g_slot > 0 ? QByteArray() : qgetenv("QB_CS_LOG");
     if (!log.isEmpty()) {
         QDir().mkpath(QFileInfo(QString::fromLocal8Bit(log)).absolutePath());

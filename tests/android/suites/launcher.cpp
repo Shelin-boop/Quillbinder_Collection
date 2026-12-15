@@ -2,6 +2,15 @@
 // start, /sdcard/Download/qbsuites/next-args.txt: the suite's name on the first line (qb_m6_tests), then its arguments,
 // one per line, and "--env" lines followed by NAME=VALUE. The launcher opens the suite's library of the app, runs it with
 // those arguments (its output into results/<suite>.log), and writes its exit code into results/<suite>.rc.
+//
+// Android 0.106.0 (item 340): a suite may start the program or itself again as a second process (tests/android/childrun.h): the
+// launcher started as "--qb-child <n>" reads its slot's arguments instead ("--qb-program": the program's own main(); "--qb-suite
+// <name>": that suite), and ends through its slot with the exit code. The app's first process answers the second processes'
+// launchers, and the suite it runs finds its own name in QB_SUITE_NAME (tests/qbtest_child.h).
+#include "../childrun.h"
+
+#include <QByteArray>
+
 #include <dlfcn.h>
 #include <unistd.h>
 
@@ -16,26 +25,55 @@ namespace {
 const char kDir[] = "/sdcard/Download/qbsuites";
 }
 
+int qb_program_main(int argc, char **argv);   // the program's own main() (src/main.cpp, renamed in this app)
+
 int main(int argc, char **argv)
 {
     std::vector<std::string> lines;
-    std::ifstream file(std::string(kDir) + "/next-args.txt");
-    std::string line;
-    while (std::getline(file, line)) {
-        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
-            line.pop_back();
-        if (!line.empty())
-            lines.push_back(line);
+    const int slot = qbchild::slotOf(argc, argv);
+    const QByteArray ownHome = qgetenv("HOME");
+    if (slot > 0) {
+        if (!qbchild::takeArguments(slot, lines))
+            ::_exit(0);   // (a start Android repeated after the run was over)
+    } else {
+        qbchild::startServer();
+        std::ifstream file(std::string(kDir) + "/next-args.txt");
+        std::string line;
+        while (std::getline(file, line)) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+                line.pop_back();
+            if (!line.empty())
+                lines.push_back(line);
+        }
     }
     if (lines.empty())
         return 2;
-    const std::string suite = lines[0];
-    const std::string base = std::string(kDir) + "/results/" + suite;
-    std::FILE *out = std::freopen((base + ".log").c_str(), "w", stdout);
-    if (out) {
-        std::setvbuf(stdout, nullptr, _IONBF, 0);
-        ::dup2(::fileno(stdout), 2);
+    // a second process: the program, or a suite (its output goes to the slot's file, which the launcher passes on)
+    bool program = false;
+    std::string suite;
+    if (slot > 0) {
+        std::vector<std::string> rest;
+        for (std::size_t i = 0; i < lines.size(); ++i) {
+            if (lines[i] == "--qb-program")
+                program = true;
+            else if (lines[i] == "--qb-suite" && i + 1 < lines.size())
+                suite = lines[++i];
+            else
+                rest.push_back(lines[i]);
+        }
+        lines.swap(rest);
+        lines.insert(lines.begin(), suite);
+    } else {
+        suite = lines[0];
+        const std::string base = std::string(kDir) + "/results/" + suite;
+        std::FILE *out = std::freopen((base + ".log").c_str(), "w", stdout);
+        if (out) {
+            std::setvbuf(stdout, nullptr, _IONBF, 0);
+            ::dup2(::fileno(stdout), 2);
+        }
+        ::setenv("QB_SUITE_NAME", suite.c_str(), 1);
     }
+    const std::string base = std::string(kDir) + "/results/" + suite;
     std::vector<char *> args;
     args.push_back(argc > 0 ? argv[0] : const_cast<char *>("qb_suites"));
     for (std::size_t i = 1; i < lines.size(); ++i) {
@@ -51,6 +89,12 @@ int main(int argc, char **argv)
     int n = int(args.size());
     args.push_back(nullptr);
     int rc = 3;
+    if (slot > 0)
+        qbchild::adoptHome(ownHome, program);
+    if (program) {
+        rc = qb_program_main(n, args.data());
+        qbchild::end(slot, rc);
+    }
     void *h = ::dlopen(("lib" + suite + ".so").c_str(), RTLD_NOW | RTLD_GLOBAL);
     if (!h) {
         std::printf("launcher: the suite's library cannot be opened: %s\n", ::dlerror());
@@ -60,6 +104,8 @@ int main(int argc, char **argv)
         std::printf("launcher: the suite's library has no qb_suite_run\n");
     }
     std::fflush(stdout);
+    if (slot > 0)
+        qbchild::end(slot, rc);
     if (std::FILE *f = std::fopen((base + ".rc").c_str(), "w")) {
         std::fprintf(f, "%d\n", rc);
         std::fclose(f);

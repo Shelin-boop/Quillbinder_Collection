@@ -62,8 +62,8 @@ void sleepMs(int ms)
     ::nanosleep(&t, nullptr);
 }
 
-// what the child printed since `at`: on to this launcher's own output
-long relay(const std::string &file, long at)
+// what the child printed since `at`: on to this launcher's own output (fd 1) or error output (fd 2)
+long relay(const std::string &file, long at, int fd = 1)
 {
     FILE *f = std::fopen(file.c_str(), "r");
     if (!f)
@@ -74,7 +74,7 @@ long relay(const std::string &file, long at)
     while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) {
         ssize_t off = 0;
         while (off < ssize_t(n)) {
-            const ssize_t w = ::write(1, buf + off, n - off);
+            const ssize_t w = ::write(fd, buf + off, n - off);
             if (w <= 0)
                 break;
             off += w;
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
     }
     const std::string dir = ctl + "/child-" + std::to_string(slot), lock = dir + ".lock";
     ::mkdir(dir.c_str(), 0700);
-    for (const char *f : {"/pid", "/rc", "/out.log", "/args.used", "/failed", "/args.txt"})
+    for (const char *f : {"/pid", "/rc", "/out.log", "/err.log", "/args.used", "/failed", "/args.txt"})
         ::unlink((dir + f).c_str());
     // the arguments: the environment first ("--env" NAME=VALUE, as the app's arguments file has it), then the program's own
     std::string args;
@@ -152,15 +152,22 @@ int main(int argc, char **argv)
     struct sigaction sa;
     std::memset(&sa, 0, sizeof sa);
     sa.sa_handler = forward;
-    for (int sig : {SIGTERM, SIGINT, SIGHUP, SIGQUIT})
+    for (int sig : {SIGTERM, SIGINT, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2})
         ::sigaction(sig, &sa, nullptr);
-    long at = 0;
+    // a crash a test asks for (kill -SEGV, -ABRT ... of the process it started) is the child's: passed on once; a fault of this
+    // launcher itself then ends it as usual (SA_RESETHAND)
+    sa.sa_flags = SA_RESETHAND;
+    for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL})
+        ::sigaction(sig, &sa, nullptr);
+    long at = 0, errAt = 0;
     while (alive(child)) {
         at = relay(dir + "/out.log", at);
+        errAt = relay(dir + "/err.log", errAt, 2);
         sleepMs(20);
     }
     sleepMs(50);
     relay(dir + "/out.log", at);
+    relay(dir + "/err.log", errAt, 2);
     const std::string rc = readFile(dir + "/rc");
     ::unlink(lock.c_str());
     if (rc.empty()) {

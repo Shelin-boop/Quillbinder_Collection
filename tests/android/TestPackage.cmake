@@ -7,7 +7,12 @@
 # qb_test_package(<target> <folder>): makes <folder> and gives it to <target>, with the launcher among its libraries.
 set(QB_TEST_ANDROID_DIR "${CMAKE_CURRENT_LIST_DIR}")
 if(NOT TARGET qbchild)
-  add_executable(qbchild "${QB_TEST_ANDROID_DIR}/childlauncher.cpp")
+  # (the suites app wraps add_executable to make a suite a library: CMake's own command then is _add_executable)
+  if(COMMAND _add_executable)
+    _add_executable(qbchild "${QB_TEST_ANDROID_DIR}/childlauncher.cpp")
+  else()
+    add_executable(qbchild "${QB_TEST_ANDROID_DIR}/childlauncher.cpp")
+  endif()
   # (a program with the name of a library: Android installs only lib*.so files into the folder an app may start files from)
   set_target_properties(qbchild PROPERTIES OUTPUT_NAME "libqbchild.so" SUFFIX "" AUTOMOC OFF
                         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qbchild")

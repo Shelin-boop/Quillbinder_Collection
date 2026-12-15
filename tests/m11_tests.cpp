@@ -11,6 +11,7 @@
 //
 // The run starts itself three more times (child runs, own output): without
 // the add-on, with a GStreamer choice saved before 0.80.0 (falls back to FFmpeg), without a sound server.
+#include "qbtest_child.h"
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
@@ -407,7 +408,7 @@ static int runChild(const QString &mode, const QProcessEnvironment &env)
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
-    p.start(QCoreApplication::applicationFilePath(), {outDir, mode});
+    p.start(qbtest::selfProgram(), qbtest::selfArgs({outDir, mode}));   // (Android 0.106.0: a second process of the app)
     if (!p.waitForFinished(180000)) {
         p.kill();
         check(false, QStringLiteral("child run %1 finished").arg(mode));

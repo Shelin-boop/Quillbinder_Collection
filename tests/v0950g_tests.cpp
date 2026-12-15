@@ -4,6 +4,7 @@
 // dictionary packages (license, install, found), the speech tool's language lists and the keyboard sets of the new layouts.
 //
 //   xvfb-run -a ./qb_v0950g_tests /tmp/shots
+#include "qbtest_child.h"
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
@@ -286,7 +287,7 @@ static QHash<QString, QString> runChild(const QString &code, const QString &outS
     env.insert(QStringLiteral("XDG_DATA_HOME"), home.path() + QStringLiteral("/data"));
     env.insert(QStringLiteral("QB_LANGUAGE"), code);
     p.setProcessEnvironment(env);
-    p.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child"), code, outShots});
+    p.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child"), code, outShots}));
     if (!p.waitForFinished(180000))
         p.kill();
     QHash<QString, QString> out;

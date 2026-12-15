@@ -1,7 +1,9 @@
 // The test apps' second processes on Android (tests/android/childrun.h).
 #include "childrun.h"
 
+#include <QDir>
 #include <QJniEnvironment>
+#include <QSettings>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
 
@@ -89,13 +91,34 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
                 ::usleep(100000);
             ::kill(::getpid(), SIGKILL);
         }).detach();
-    // what it prints: into its slot's file, which the launcher passes on (line by line, so that nothing waits in a buffer)
-    if (std::freopen((dir + "/out.log").c_str(), "a", stdout)) {
+    // what it prints: into its slot's files (standard output, error output), which the launcher passes on to its own (line by line,
+    // so that nothing waits in a buffer)
+    if (std::freopen((dir + "/out.log").c_str(), "a", stdout))
         std::setvbuf(stdout, nullptr, _IOLBF, 0);
-        ::dup2(::fileno(stdout), 2);
+    if (std::freopen((dir + "/err.log").c_str(), "a", stderr))
         std::setvbuf(stderr, nullptr, _IONBF, 0);
-    }
     return true;
+}
+
+void adoptHome(const QByteArray &ownHome, bool program)
+{
+    const QByteArray home = qgetenv("HOME");
+    const bool ownOne = !home.isEmpty() && home != ownHome;
+    QByteArray config = qgetenv("XDG_CONFIG_HOME"), data = qgetenv("XDG_DATA_HOME");
+    if (config.isEmpty() && ownOne)
+        config = home + "/.config";
+    if (data.isEmpty() && ownOne)
+        data = home + "/.local/share";
+    if (!config.isEmpty()) {
+        QDir().mkpath(QString::fromLocal8Bit(config));
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, QString::fromLocal8Bit(config));
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QString::fromLocal8Bit(config));
+    }
+    if (!data.isEmpty() && qgetenv("QB_DATA_DIR").isEmpty())
+        qputenv("QB_DATA_DIR", data + "/Quillbinder");
+    qunsetenv("QT_QPA_PLATFORM");
+    if (program && qgetenv("QB_CS_DRIVER").isEmpty())
+        qputenv("QB_CS_DRIVER", "1");
 }
 
 void end(int slot, int rc)

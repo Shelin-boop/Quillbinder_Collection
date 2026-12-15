@@ -16,6 +16,7 @@
 //   xvfb-run -a ./qb_v0903_tests /tmp/shots
 // Exit code = number of failed checks.
 
+#include "qbtest_child.h"
 #include "AppInfo.h"
 #include "core/Backup.h"
 #include "core/BinderModel.h"
@@ -765,7 +766,7 @@ static void fullDriveChecks(const QString &H)
         if (copy)
             env.insert(QStringLiteral("QB_TEST_BACKUP_COPY"), QStringLiteral("1"));
         pr.setProcessEnvironment(env);
-        pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child"), folder, dir});
+        pr.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child"), folder, dir}));
         pr.waitForFinished(120000);
         *out = QString::fromUtf8(pr.readAllStandardOutput() + pr.readAllStandardError()).trimmed();
         return pr.exitStatus() == QProcess::NormalExit ? pr.exitCode() : -1;
