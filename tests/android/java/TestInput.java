@@ -33,6 +33,9 @@ public class TestInput {
     private static volatile boolean senderRunning = false;
     private static volatile boolean senderStop = false;
     private static float pointerX = 0, pointerY = 0;   // where the pointer is (a script goes on from the last one's place, as xdotool's)
+    private static int pointerButtons = 0;              // the buttons held down (a drag goes on over several scripts)
+    private static long pointerDown = 0;
+    private static int keyMeta = 0;                     // the modifier keys held down (key())
 
     private static int codeOf(String name) {
         switch (name.toLowerCase()) {
@@ -119,6 +122,25 @@ public class TestInput {
             case KeyEvent.KEYCODE_ALT_LEFT: return KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON;
             case KeyEvent.KEYCODE_META_LEFT: return KeyEvent.META_META_ON | KeyEvent.META_META_LEFT_ON;
             default: return 0;
+        }
+    }
+
+    /** One key down or up (Android's key code), with the modifier keys held so far (the system test's fake input, X-17 and X-18). */
+    public static boolean key(int code, boolean down) {
+        Future<Boolean> f = worker.submit(() -> {
+            int m = metaOf(code);
+            if (down)
+                keyMeta |= m;
+            else
+                keyMeta &= ~m;
+            long now = SystemClock.uptimeMillis();
+            send(new KeyEvent(now, now, down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0, keyMeta | (down ? 0 : 0)));
+            return true;
+        });
+        try {
+            return f.get(30, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            return false;
         }
     }
 
@@ -301,8 +323,8 @@ public class TestInput {
     public static boolean mouse(String[] steps) {
         Future<Boolean> f = worker.submit(() -> {
             float x = pointerX, y = pointerY;
-            int buttons = 0;
-            long down = SystemClock.uptimeMillis();
+            int buttons = pointerButtons;
+            long down = pointerButtons != 0 ? pointerDown : SystemClock.uptimeMillis();
             boolean ok = true;
             for (String s : steps) {
                 String[] w = s.trim().split("\\s+");
@@ -342,6 +364,8 @@ public class TestInput {
             }
             pointerX = x;
             pointerY = y;
+            pointerButtons = buttons;
+            pointerDown = down;
             return ok;
         });
         try {

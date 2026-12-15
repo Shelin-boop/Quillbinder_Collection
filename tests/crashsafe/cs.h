@@ -261,6 +261,10 @@ void caseAF01();
 void caseAA01();
 void caseAK01();
 void caseAH01();
+#ifdef Q_OS_ANDROID
+// (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
+bool outsideSteps(const QStringList &steps, int waitMs);
+#endif
 // F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
 void caseAU01();
 void caseAE01();

@@ -220,6 +220,9 @@ QStringList filesHolding(const QByteArray &secret)
 
 } // namespace
 
+// (Android 0.106.0, item 346) the same for the platform layer (plat::turnScreen turns the tablet from outside)
+bool outsideSteps(const QStringList &steps, int waitMs) { return outside(steps, waitMs); }
+
 // ================================================================ A-U01 the small interface's three choices
 void caseAU01()
 {

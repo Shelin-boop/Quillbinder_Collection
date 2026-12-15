@@ -334,6 +334,8 @@ start_partner() {
 }
 fresh() { # the app as never started: no data, the access to the shared folders given
   "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
+  # (Android 0.106.0, item 346) the tablet wide again, after a case that turned it from outside
+  "$ADB" shell cmd window user-rotation lock 0 > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
   # (Android 0.100.0) the app's own folder on the shared storage, where Android 11 and later keep the program's data folder
   # (crash reports, keys, the standard backups): pm clear leaves it, and the full run's one crash report failed the
@@ -361,6 +363,11 @@ outside_steps() {
     case "$step" in
       "input "*) if [[ "${step#input }" =~ ^[a-z0-9\ ]+$ ]]; then "$ADB" shell input ${step#input } < /dev/null > /dev/null 2>&1; fi ;;
       "sleep "*) if [[ "${step#sleep }" =~ ^[0-9]+$ ]] && [ "${step#sleep }" -le 60 ]; then sleep "${step#sleep }"; fi ;;
+      # (Android 0.106.0, item 346) the tablet turned: Android's user rotation, locked (0 wide, 1 upright), as a writer turns it
+      "rotate "*) if [[ "${step#rotate }" =~ ^[0-3]$ ]]; then
+                    "$ADB" shell settings put system accelerometer_rotation 0 < /dev/null > /dev/null 2>&1
+                    "$ADB" shell cmd window user-rotation lock "${step#rotate }" < /dev/null > /dev/null 2>&1; sleep 2
+                  fi ;;
       wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
             "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
       crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1; sleep 4
@@ -415,7 +422,8 @@ run_app() { # <seconds> <log file on the device> <arguments...>
         gh release upload wan-peer "/tmp/invite-$QB_ST_WAN_NONCE.txt" --clobber > /dev/null 2>&1 && echo "S-F12: the code is on the pre-release ($(date -u +%H:%M:%S))" >> "$OUT/st-wan.log"
       fi
     fi
-    case "$WATCH_NEEDS" in *O*) [ $seen -eq 1 ] && outside_steps ;; esac
+    # (Android 0.106.0, item 346: every case may ask for a step from outside, plat::turnScreen too, not only those with "O")
+    [ $seen -eq 1 ] && outside_steps
     # what a case asks of the script from outside (tests/crashsafe/cs_android.cpp): K kills the app once the
     # case wrote "kill-now" (kill -9, as Android ends an app whose memory it needs), H presses Home once it wrote
     # "home-now", waits, then kills it (an app put away is ended later without a word)

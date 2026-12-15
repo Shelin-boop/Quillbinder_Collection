@@ -627,9 +627,7 @@ QString notOnThisPlatform(const QString &caseId)
         return list.value(caseId.chopped(1));
     // (Android 0.106.0, item 343) the cases of real programs run here since 0.106.0: the program in a second process of the app
     // (tests/android/childrun.h), reached through its driver, with Android's own keys and pointer (cs_plat_android.cpp); X-17 and
-    // X-18 are about Wayland and KDE's window manager, which a tablet does not have
-    if (caseId == QLatin1String("X-17") || caseId == QLatin1String("X-18"))
-        return QStringLiteral("Wayland and KDE's window manager (KWin), which a tablet does not have");
+    // X-18 on the tablet's own screen, with full screen and Android's bars (wl_fake_input.cpp's Android form)
     // (Android 0.106.0, item 341) the Live Sync cases between real programs: the devices are second processes of the app, each with a
     // home of its own, reached through their drivers, as on Linux. Two computers in one network (S-F11, S-F13) are two emulated tablets,
     // the internet (S-F12, S-F14) a tablet and the Linux program elsewhere: those need the run's second tablet or peer
@@ -664,11 +662,23 @@ bool turnScreen(QWidget *w, bool upright)
     }).waitForFinished();
     QElapsedTimer t;
     t.start();
-    while (t.elapsed() < 15000) {
+    while (t.elapsed() < 6000) {
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         if ((w->height() > w->width()) == upright)
             break;
         QThread::msleep(20);
+    }
+    // (Android 0.106.0, item 346) Android 16 ignores an app's orientation on a tablet (its smallest width 600 dp or more): the tablet
+    // itself is turned then, from outside, as a writer turns it (the script's step "rotate": Android's user rotation, locked)
+    if ((w->height() > w->width()) != upright) {
+        outsideSteps({QStringLiteral("rotate %1").arg(upright ? 1 : 0)}, 30000);
+        t.restart();
+        while (t.elapsed() < 15000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            if ((w->height() > w->width()) == upright)
+                break;
+            QThread::msleep(20);
+        }
     }
     // (the layouts follow the new size a moment later)
     for (int i = 0; i < 20; ++i) {

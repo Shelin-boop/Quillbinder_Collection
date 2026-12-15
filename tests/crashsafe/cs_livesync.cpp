@@ -2552,7 +2552,7 @@ bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 void caseX17()
 {
     // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
-    if (!plat::isWindows && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
+    if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
         std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
         return;
     }
@@ -2566,17 +2566,17 @@ void caseX17()
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
     // the program as a Wayland client of KWin (this harness itself draws nothing); on Windows on the desktop as it is
-    if (!plat::isWindows)
+    if (!plat::isWindows && !plat::isAndroid)
         qputenv("QT_QPA_PLATFORM", "wayland");
     const bool up = start(f, a, QString());
-    if (!plat::isWindows)
+    if (!plat::isWindows && !plat::isAndroid)
         qputenv("QT_QPA_PLATFORM", "offscreen");
     if (!up)
         return;
     const QString platform = op(a, "ping").value(QStringLiteral("platform")).toString();
     fact(QStringLiteral("X-17 platform"), platform);
-    check(platform == QLatin1String(plat::isWindows ? "windows" : "wayland"),
-          QString::fromLatin1(plat::isWindows ? "the program runs on Windows' own desktop" : "the program runs as a Wayland client of KWin"), platform);
+    check(platform == QLatin1String(plat::isWindows ? "windows" : plat::isAndroid ? "android" : "wayland"),
+          QString::fromLatin1(plat::isWindows ? "the program runs on Windows' own desktop" : plat::isAndroid ? "the program runs on the tablet in a second process of the app" : "the program runs as a Wayland client of KWin"), platform);
 
     step(QStringLiteral("the window maximized; where the pointer arrives"));
     op(a, "window", {{"state", "maximized"}});
@@ -3525,7 +3525,7 @@ void caseSF12()
 void caseX18()
 {
     // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
-    if (!plat::isWindows && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
+    if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
         std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
         return;
     }
@@ -3539,10 +3539,10 @@ void caseX18()
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
     auto startHere = [&] {
-        if (!plat::isWindows)   // (Windows 0.106.0: the desktop as it is)
+        if (!plat::isWindows && !plat::isAndroid)   // (Windows 0.106.0: the desktop as it is)
             qputenv("QT_QPA_PLATFORM", "wayland");
         const bool up = start(f, a, QString());
-        if (!plat::isWindows)
+        if (!plat::isWindows && !plat::isAndroid)
             qputenv("QT_QPA_PLATFORM", "offscreen");
         return up;
     };
