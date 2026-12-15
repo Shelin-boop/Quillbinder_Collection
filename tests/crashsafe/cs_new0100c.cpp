@@ -6,6 +6,9 @@
 // the case (TP_TEST_CATALOG). The runner's main sets QB_PLUGIN_PATH, QB_TP_DIR and TP_TEST_CATALOG for this id.
 #include "cs.h"
 
+#include "core/Addons.h"
+#include "core/Platform.h"
+
 #include "compile/PluginManager.h"
 #include "tools/ToolApi.h"
 #include "ui/Inspector.h"
@@ -298,6 +301,78 @@ void caseSA08()
               QStringLiteral("its Inspector button brings it back into the inspector, the window closes, the text stays"));
     }
     finishProject(w);
+}
+
+// ================================================================ A-R03 Translation Helper with a real model on the tablet's processor
+// (Android 0.106.0, item 162) the add-on of this build for the tablet (the script puts it into source/addons, needs "T"), its default
+// model Qwen3 1.7B (the add-on's catalog; the script puts its files into <build>/models/qwen3-1.7b), a sentence translated and a word
+// looked up on the emulated tablet's processor. The words are checked, the times noted.
+void caseAR03()
+{
+#ifdef Q_OS_ANDROID
+    if (variant() != QLatin1String("loaded")) {
+        QString pkg;
+        for (const QFileInfo &fi : QDir(ctx().sourceDir + QStringLiteral("/addons")).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files))
+            if (fi.fileName().contains(platform::packagePlatform()))
+                pkg = fi.absoluteFilePath();
+        check(!pkg.isEmpty(), QStringLiteral("(the translation add-on of this build is on the tablet)"), ctx().sourceDir + QStringLiteral("/addons"));
+        if (pkg.isEmpty())
+            return;
+        QStringList log;
+        QString err;
+        bool restart = false;
+        check(addons::install(pkg, &log, &err, &restart), QStringLiteral("the add-on installs"), err);
+        // the model as a finished download leaves it in the add-on's own folder (S-A08 writes its stand-ins there the same way)
+        const QString from = ctx().buildDir + QStringLiteral("/models/qwen3-1.7b");
+        const QString to = toolhost::host().dataDir(QStringLiteral("translation-proofreading")) + QStringLiteral("/models/qwen3-1.7b");
+        QDir().mkpath(to);
+        int files = 0;
+        for (const QFileInfo &fi : QDir(from).entryInfoList(QDir::Files)) {
+            QFile::remove(to + QLatin1Char('/') + fi.fileName());
+            files += QFile::copy(fi.absoluteFilePath(), to + QLatin1Char('/') + fi.fileName()) ? 1 : 0;
+        }
+        writeText(to + QStringLiteral("/checked.txt"), "checked\n");
+        check(files >= 3 && QFileInfo::exists(to + QStringLiteral("/model.bin")), QStringLiteral("(Qwen3 1.7B is in the add-on's folder)"),
+              QStringLiteral("%1 file(s) from %2").arg(files).arg(from));
+        subCase(QStringLiteral("loaded"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+        return;
+    }
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1500, 950);
+    if (!w || !w->project())
+        return;
+    showDoc(w, textItems(w->project()).value(3));
+    if (!chooseByMenu(w, QStringLiteral("tool:translation-proofreading.window")))
+        toolhost::host().runCommand(QStringLiteral("translation-proofreading.window"));
+    settle(800);
+    QWidget *panel = panelNamed(QStringLiteral("tpInspectorPanel"));
+    check(panel != nullptr, QStringLiteral("the add-on's tab opens in the inspector"));
+    if (panel) {
+        step(QStringLiteral("a sentence from English into German"));
+        choose(panel, "tpTask", QStringLiteral("translate"));
+        choose(panel, "tpInLanguage", QStringLiteral("en"));
+        choose(panel, "tpOutLanguage", QStringLiteral("de"));
+        QElapsedTimer t;
+        t.start();
+        typeInput(panel, QStringLiteral("The lantern burns in the window."));
+        const bool done = waitFor([&] { return !outputOf(panel).trimmed().isEmpty() && !statusOf(panel).contains(QLatin1String("Loading"))
+                                               && !statusOf(panel).contains(QLatin1String("Translating")); }, 900000);
+        const double secs = t.elapsed() / 1000.0;
+        fact(QStringLiteral("A-R03 sentence"), QStringLiteral("%1 s (with the model's load): %2").arg(secs, 0, 'f', 1).arg(outputOf(panel).left(200)));
+        check(done && outputOf(panel).contains(QLatin1String("Fenster")),
+              QStringLiteral("Qwen3 1.7B translates the sentence on the tablet's processor (%1 s)").arg(secs, 0, 'f', 1),
+              QStringLiteral("status '%1', output '%2'").arg(statusOf(panel), outputOf(panel).left(120)));
+        shot(w, QStringLiteral("ar03-sentence"));
+        step(QStringLiteral("a word"));
+        choose(panel, "tpTask", QStringLiteral("auto"));
+        t.restart();
+        typeInput(panel, QStringLiteral("house"));
+        const bool word = waitFor([&] { return outputOf(panel).contains(QLatin1String("Haus")); }, 600000);
+        fact(QStringLiteral("A-R03 word"), QStringLiteral("%1 s: %2").arg(t.elapsed() / 1000.0, 0, 'f', 1).arg(outputOf(panel).left(200)));
+        check(word, QStringLiteral("... and looks up a word (\"house\": Haus)"), outputOf(panel).left(120));
+    }
+    finishProject(w);
+    dropWindow(w);
+#endif
 }
 
 } // namespace cs

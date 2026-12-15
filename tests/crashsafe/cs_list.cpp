@@ -225,6 +225,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-C01"), QStringLiteral("A crash, and its report at the next start"), 60, 60, QStringLiteral("CO"), caseAC01, false},
         {QStringLiteral("A-I01"), QStringLiteral("A keyboard and a mouse at the tablet: Ctrl and Shift clicks, the menu bar, a pane's line, a drag, Back"), 60, 60, QString(), caseAI01, false},
         {QStringLiteral("A-R02"), QStringLiteral("Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS"), 420, 420, QString(), caseAR02, false},
+        {QStringLiteral("A-R03"), QStringLiteral("Translation Helper with a real model on the tablet's processor: Qwen3 1.7B, a sentence and a word"), 600, 600, QStringLiteral("T"), caseAR03, false},
         {QStringLiteral("A-W01"), QStringLiteral("The window: clear of Android's bars, full screen hides them, half the tablet's width"), 60, 60, QStringLiteral("O"), caseAW01, false},
         {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
         {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},

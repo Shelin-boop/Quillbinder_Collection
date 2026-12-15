@@ -231,7 +231,9 @@ if [ ! -f "$CFG" ]; then say "result: the virtual device could not be made"; exi
 sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$CFG"
 {
   echo "hw.lcd.width=$W"; echo "hw.lcd.height=$H"; echo "hw.lcd.density=$DPI"
-  echo "hw.initialOrientation=landscape"; echo "hw.keyboard=yes"; echo "hw.ramSize=4096"; echo "disk.dataPartition.size=6G"
+  # (Android 0.106.0, item 162) 6 GB and 12 GB of storage: A-R03's Qwen3 1.7B asks for about 2.8 GB, and the real models are on the
+  # tablet twice (pushed, then in the app's folder); the runner has 16 GB
+  echo "hw.initialOrientation=landscape"; echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=12G"
   echo "hw.gpu.enabled=yes"; echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"
 } >> "$CFG"
 ADBBIN="$SDK/platform-tools/adb"
@@ -332,14 +334,12 @@ PYEOF
 
 # (Android 0.106.0, item 162) A-R02's real models: Pocket TTS's English voice and Whisper (the files resources/ai/models.json names,
 # checked by their SHA-256), put on the tablet once (<build>/models/<id>); the engine packages beside them (<build>/addons-dist/engines)
-MODELS_DONE=0
-fetch_models() {
-  [ $MODELS_DONE = 1 ] && return 0
-  MODELS_DONE=1
-  local id d n
-  for id in pocket-en whisper-large-v3-turbo-q8; do
-    d=/tmp/qb-model-$id; n=0; mkdir -p "$d"
-    python3 -I - resources/ai/models.json https://github.com/Shelin-boop/Quillbinder_Collection/releases/download "$id" > /tmp/qb-model.txt << 'PYEOF'
+# fetch_model <catalog> <id>: one model of a catalog (the program's, or an add-on's: A-R03's Qwen3 1.7B)
+fetch_model() {
+  local catalog=$1 id=$2 d n=0
+  [ -n "$("$ADB" shell "ls $DEV/build/models/$id 2>/dev/null" | tr -d '\r')" ] && return 0
+  d=/tmp/qb-model-$id; mkdir -p "$d"
+  python3 -I - "$catalog" https://github.com/Shelin-boop/Quillbinder_Collection/releases/download "$id" > /tmp/qb-model.txt << 'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 ms = d.get("models", d) if isinstance(d, dict) else d
@@ -348,14 +348,20 @@ for f in m["files"]:
     url = f.get("url") or f"{sys.argv[2]}/{m.get('release', 'models-5')}/{f.get('asset') or f['name']}"
     print(url, f["name"], f["sha256"])
 PYEOF
-    while read -r url file sha; do
-      [ -s "$d/$file" ] && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && { n=$((n + 1)); continue; }
-      curl -fsSL --retry 3 -o "$d/$file" "$url" && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && n=$((n + 1)) || say "$id: $file failed"
-    done < /tmp/qb-model.txt
-    "$ADB" shell mkdir -p "$DEV/build/models/$id" > /dev/null 2>&1
-    for f in "$d"/*; do "$ADB" push "$f" "$DEV/build/models/$id/" > /dev/null 2>&1; done
-    say "$id for A-R02: $n file(s) on the tablet, $(du -sh "$d" | cut -f1) ($(mins))"
-  done
+  while read -r url file sha; do
+    [ -s "$d/$file" ] && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && { n=$((n + 1)); continue; }
+    curl -fsSL --retry 3 -o "$d/$file" "$url" && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && n=$((n + 1)) || say "$id: $file failed"
+  done < /tmp/qb-model.txt
+  "$ADB" shell mkdir -p "$DEV/build/models/$id" > /dev/null 2>&1
+  for f in "$d"/*; do "$ADB" push "$f" "$DEV/build/models/$id/" > /dev/null 2>&1; done
+  say "$id: $n file(s) on the tablet, $(du -sh "$d" | cut -f1) ($(mins))"
+}
+MODELS_DONE=0
+fetch_models() {
+  [ $MODELS_DONE = 1 ] && return 0
+  MODELS_DONE=1
+  fetch_model resources/ai/models.json pocket-en
+  fetch_model resources/ai/models.json whisper-large-v3-turbo-q8
   "$ADB" shell mkdir -p "$DEV/build/addons-dist/engines" > /dev/null 2>&1
   for f in "$APKDIR"/addons-dist/engines/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/engines/" > /dev/null 2>&1; done
   say "engine packages on the tablet: $("$ADB" shell "ls $DEV/build/addons-dist/engines" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
@@ -614,7 +620,7 @@ run_case() {
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
   # (item 162) A-R02: the real models and the engine packages
-  case "$id" in A-R02) fetch_models ;; esac
+  case "$id" in A-R02) fetch_models ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
   # (item 341) S-F12 over the internet, this tablet the host (the run of a branch android-wan-peer/<word>: QB_ST_WAN_NONCE)
   case "$id" in S-F12) [ -n "${QB_ST_WAN_NONCE:-}" ] && EXTRA_ENV+=("QB_CS_ROLE=host" "QB_CS_NONCE=$QB_ST_WAN_NONCE" "QB_CS_LIMIT_SEC=6600") ;; esac
   case "$id" in S-F11|S-F13)
