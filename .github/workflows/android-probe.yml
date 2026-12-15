@@ -39,8 +39,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: The AT keyboard in German, keys into its node (probe 5)
-        run: bash packaging/android/android-probe.sh kbd2 results
+      - name: The release's start check on the published APK of 0.101.0 rc1 (probe 6)
+        run: |
+          curl -fsSL -o /tmp/qb.apk https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/Quillbinder-0.101.0-rc1-android-arm64.apk
+          bash packaging/android/android-release-start.sh /tmp/qb.apk results || echo "start check: exit $?"
+          ls results
       - name: Results
         if: always()
         env:
