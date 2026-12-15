@@ -9,9 +9,10 @@
 #         28 34 37, Android 9, 14 and 17, with the cases S-P01 A-W01 S-G01 S-G02 S-G03 S-G05); a work branch's suites use 36
 #   kind: system (the system test) or suites (Android 0.100.0: the full test's suites, packaging/android/android-tests.sh;
 #         "cases" then names suites, "minutes" is the tablet's time for its suites)
-kind: suites
-shards: 6
-cases:
+kind: system
+shards: 1
+cases: S-P01 A-W01 S-G01 S-G02 S-G03 S-G05
 profile: full
-minutes: 300
+minutes: 120
 factor: 3
+apis: 28 34 37
