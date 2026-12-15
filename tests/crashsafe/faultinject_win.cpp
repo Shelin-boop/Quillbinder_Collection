@@ -21,7 +21,7 @@
  * WithProgress), ReplaceFile, SetFileInformationByHandle's rename (the new name, else the old, matches); link: CreateHardLink;
  * mkdir: CreateDirectory(Ex); unlink: DeleteFile and SetFileInformationByHandle's delete; truncate: SetEndOfFile and
  * SetFileInformationByHandle's end of file; kill: the process ends at once (TerminateProcess with STATUS_CONTROL_C_EXIT, an
- * end that Qt reports as a crash, as SIGKILL on Linux) once the limit is crossed.
+ * end that Qt reports as a crash, as the kill signal on Linux) once the limit is crossed.
  * Each fired fault is a line in QB_FAULT_LOG, as Linux writes it: "<op> <pattern> <errno> <path>".
  * Written for this test only; no code of other projects. */
 #ifndef WIN32_LEAN_AND_MEAN

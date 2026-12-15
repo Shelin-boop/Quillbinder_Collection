@@ -31,7 +31,8 @@ bool isLink(const QFileInfo &fi);
 // Removes a link itself (a symbolic link, a junction), never what it points to.
 bool removeLink(const QString &path);
 // Deletes a folder with everything in it, without going through any link in it: a link (also a junction) is removed itself.
-// QDir::removeRecursively goes into a junction on Windows and deletes the files it points to.
+// QDir::removeRecursively goes into a junction on Windows and deletes the files it points to. As it, a path that is no folder
+// (nothing, a file) is left alone and counts as done.
 bool removeTree(const QString &dir);
 
 } // namespace pathsafety

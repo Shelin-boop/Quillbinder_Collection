@@ -169,8 +169,8 @@ static void writeAll(const QString &f, const QByteArray &data)
 // elsewhere (Windows 0.106.0, item 319)
 static bool folderLink(const QString &target, const QString &link)
 {
-#ifdef Q_OS_WIN
     QDir().mkpath(QFileInfo(link).absolutePath());
+#ifdef Q_OS_WIN
     QProcess mk;
     mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
                                      QDir::toNativeSeparators(target)});

@@ -129,10 +129,10 @@ bool removeTree(const QString &dir)
     const QFileInfo top(dir);
     if (isLink(top))
         return removeLink(dir);
-    if (!top.exists())
+    // (as QDir::removeRecursively: a path that is no folder, also a file, is left as it is, and that counts as done; found by
+    // v0650, whose file in the way of an add-on's new folder must stay)
+    if (!top.exists() || !top.isDir())
         return true;
-    if (!top.isDir())
-        return QFile::remove(dir);
     bool ok = true;
     const QFileInfoList entries = QDir(dir).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     for (const QFileInfo &e : entries) {

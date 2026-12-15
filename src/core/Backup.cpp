@@ -370,7 +370,14 @@ std::unique_ptr<QLockFile> lockPlain(const QString &path)
 {
     auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
     l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
-    (void)l->tryLock(0); // (without it the file is kept by its age alone)
+    // (without it the file is kept by its age alone)
+    if (!l->tryLock(0) && l->error() == QLockFile::UnknownError) {
+        // Windows 0.106.0 (v0903: a full drive): the lock file was made but its content could not be written; Qt removes it on
+        // Linux, on Windows it stayed behind, empty. Nobody holds an empty lock file.
+        const QFileInfo fi(path + QLatin1String(".lock"));
+        if (fi.exists() && fi.size() == 0)
+            QFile::remove(fi.filePath());
+    }
     return l;
 }
 

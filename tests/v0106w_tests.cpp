@@ -44,6 +44,7 @@
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QtTest/qtestspontaneevent.h>
 #include <QTranslator>
 
 #include <chrono>
@@ -243,12 +244,17 @@ static void ctrlAltKeys()
     settle(200);
     auto press = [&](int key, UINT vk) {
         const quint32 scan = MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC, GetKeyboardLayout(0));
+        // as Windows' Qt delivers a key: first the ShortcutOverride with the key's native codes (QWindowSystemInterface), then the
+        // key press as a spontaneous event (a key press that is not spontaneous gets a second ShortcutOverride from QApplication,
+        // without native codes, which no filter can read: the window's command then ran and the { was lost in this check)
         QKeyEvent over(QEvent::ShortcutOverride, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
         over.ignore();
         const bool taken = QApplication::sendEvent(field, &over) && over.isAccepted();
         QKeyEvent down(QEvent::KeyPress, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
+        QSpontaneKeyEvent::setSpontaneous(&down);
         QApplication::sendEvent(field, &down);
         QKeyEvent up(QEvent::KeyRelease, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
+        QSpontaneKeyEvent::setSpontaneous(&up);
         QApplication::sendEvent(field, &up);
         return taken;
     };
@@ -334,6 +340,7 @@ static void linkFolder(const QString &tmp)
 // a link to a folder: a junction on Windows, a symbolic link elsewhere
 static bool folderLink(const QString &target, const QString &link)
 {
+    QDir().mkpath(QFileInfo(link).absolutePath());
 #ifdef Q_OS_WIN
     QProcess mk;
     mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
@@ -362,9 +369,10 @@ static void uninstallLinks(const QString &tmp)
     QDir().mkpath(tmp + QStringLiteral("/u319-no-program"));
     qputenv("QB_TEST_UNINSTALL_PROGRAM_DIR", QDir::toNativeSeparators(tmp + QStringLiteral("/u319-no-program")).toUtf8());
 #else
-    const QString data = tmp + QStringLiteral("/u319-xdg/" QB_APP_NAME);
+    // (in the home folder: the uninstall plans only places there on Linux)
+    const QString data = QDir::homePath() + QStringLiteral("/u319-xdg/" QB_APP_NAME);
     const QByteArray oldData = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", (tmp + QStringLiteral("/u319-xdg")).toUtf8());
+    qputenv("XDG_DATA_HOME", (QDir::homePath() + QStringLiteral("/u319-xdg")).toUtf8());
 #endif
     QDir().mkpath(data + QStringLiteral("/Backups"));
     QFile own(data + QStringLiteral("/own.txt"));
