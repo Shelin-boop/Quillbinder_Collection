@@ -1340,6 +1340,23 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
                     if (!e)
                         lastRead = QStringLiteral("(no such field)");
                     release(e);
+                } else if (kind == QLatin1String("enter")) {
+                    // (Windows 0.106.0, W-O01, W-O02) Enter in a field, as a writer presses it after typing a file's name: the
+                    // window takes the name as it does from the keyboard
+                    IUIAutomationElement *e = findElement(a, root, arg);
+                    IUIAutomationElement *edit = e ? editOf(a, e) : nullptr;
+                    UIA_HWND native = nullptr;
+                    if (edit)
+                        edit->get_CurrentNativeWindowHandle(&native);
+                    if (native) {
+                        const HWND hw = static_cast<HWND>(native);
+                        PostMessageW(hw, WM_KEYDOWN, VK_RETURN, 0x001C0001);
+                        PostMessageW(hw, WM_CHAR, VK_RETURN, 0x001C0001);
+                        PostMessageW(hw, WM_KEYUP, VK_RETURN, 0xC01C0001);
+                        done = true;
+                    }
+                    release(edit);
+                    release(e);
                 } else if (kind == QLatin1String("invoke")) {
                     IUIAutomationElement *e = findElement(a, root, arg, UIA_ButtonControlTypeId);
                     if (!e)

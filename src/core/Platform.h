@@ -3,6 +3,7 @@
 // The Linux answers are the ones the program used before W2.
 #include <QByteArray>
 #include <QString>
+#include <string>
 #include <QStringList>
 
 namespace qb {
@@ -30,6 +31,11 @@ QString packagePlatform();
 QString findProgram(const QString &name);
 
 #ifdef Q_OS_WIN
+// Windows 0.106.0 (C-34): a path for Windows' own file functions (MoveFileEx, RemoveDirectory ...) that also works past 260
+// characters: absolute, with backslashes and the prefix \\?\ (\\?\UNC\ for a network path), as Qt's own file functions use
+// it. Without it a deep project folder (a Scrivener project's working copy in a deep data folder) could not be saved.
+std::wstring winPath(const QString &path);
+
 // Windows 0.106.0 (C-34): brings an open file's data (a C runtime descriptor) to the disk (FlushFileBuffers). True when it
 // reached the disk, and when the file system cannot sync (ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER,
 // ERROR_CALL_NOT_IMPLEMENTED: as EINVAL, ENOTSUP and ENOSYS from fsync on Linux), which is no error; false for a real error

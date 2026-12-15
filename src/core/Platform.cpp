@@ -64,6 +64,18 @@ QString programFileName()
 }
 
 #ifdef Q_OS_WIN
+std::wstring winPath(const QString &path)
+{
+    QString p = QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
+    if (p.startsWith(QLatin1String("\\\\?\\")) || p.startsWith(QLatin1String("\\\\.\\")))
+        return p.toStdWString();
+    if (p.startsWith(QLatin1String("\\\\")))
+        p = QStringLiteral("\\\\?\\UNC\\") + p.mid(2);
+    else
+        p = QStringLiteral("\\\\?\\") + p;
+    return p.toStdWString();
+}
+
 bool commitFile(int fd)
 {
     if (fd < 0)

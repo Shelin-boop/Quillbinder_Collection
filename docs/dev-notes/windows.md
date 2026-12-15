@@ -59,6 +59,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   program decides whether to go into a folder (the uninstall's plan, models, backups' zip). The uninstall's PowerShell helper
   deletes a reparse point with `.Delete()`: Windows PowerShell's `Remove-Item -Recurse` goes into it. Checks: `audit1` S-1 and
   319 (a junction made with `mklink /J`; `QFile::link` makes a shortcut file on Windows), `v0106w` 319 (the uninstall).
+- **Paths past 260 characters** (C-34 on Windows, with a truly fresh data folder: importing a .scriv put notes.rtf of its working
+  copy in place at 259 characters, the staged name beside it is longer): Qt's file functions use the `\\?\` prefix; the
+  program's own Windows calls did not. `platform::winPath` gives the prefixed absolute path (`\\?\UNC\` for a network path);
+  `savebatch`'s MoveFileEx and `pathsafety::removeLink` use it. Check: `v0106w` C-34.
 - **Putting a file in place** (the system test's S-F02 on Windows: Laptop, after its takeover, showed STORAGE_FAILED for a
   snapshot file of its replica and Live Sync stopped): MoveFileEx refuses to replace a file that a reader holds open without
   FILE_SHARE_DELETE (Qt's QFile shares no deleting) with ERROR_ACCESS_DENIED or ERROR_SHARING_VIOLATION. `savebatch`'s

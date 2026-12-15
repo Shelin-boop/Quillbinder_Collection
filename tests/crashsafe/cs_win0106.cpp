@@ -14,6 +14,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
@@ -67,7 +68,10 @@ void caseWO01()
     const QList<QWidget *> before = QApplication::topLevelWidgets();
     QStringList seen;
     QString why;
-    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(scrivx)), QStringLiteral("invoke:1")},
+    // (the name typed into the field and Enter, as a writer does it; a pressed Open let the window close with no name on Windows'
+    // runners)
+    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(scrivx)),
+                                                          QStringLiteral("enter:%1").arg(QLatin1String(kNameField))},
                                    [&] { chooseByMenu(w, QStringLiteral("openProject")); }, &seen, &why);
     fact(QStringLiteral("W-O01 the Open window"), seen.join(QLatin1String(" | ")));
     check(driven, QStringLiteral("item 305: File > Open Project shows Windows' own Open window, which takes a file name and Open"), why);
@@ -107,9 +111,26 @@ void caseWO02()
     QString why;
     // (a question of the program after the window, such as "open the copy?", is answered with its default)
     answerBoxLater(4000, QMessageBox::Yes);
-    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(target)), QStringLiteral("invoke:1")},
+    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(target)),
+                                                          QStringLiteral("enter:%1").arg(QLatin1String(kNameField))},
                                    [&] { chooseByMenu(w, QStringLiteral("saveAs")); }, &seen, &why);
     fact(QStringLiteral("W-O02 the Save window"), seen.join(QLatin1String(" | ")));
+    {
+        // (a probe of the steps: what QFileDialog itself returns with them, without the program around it)
+        QStringList seen2;
+        QString why2, got;
+        const QString probe = ctx().work + QStringLiteral("/saved-as/Probe Name");
+        driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(probe)),
+                                          QStringLiteral("enter:%1").arg(QLatin1String(kNameField))},
+                   [&] {
+                       QTimer::singleShot(0, [&] {
+                           got = QFileDialog::getSaveFileName(w, QStringLiteral("Probe"), ctx().work, QStringLiteral("Text (*.txt)"));
+                       });
+                   },
+                   &seen2, &why2);
+        waitFor([&] { return !got.isNull(); }, 20000);
+        fact(QStringLiteral("W-O02 probe: QFileDialog returned"), got.isNull() ? QStringLiteral("(nothing yet)") : (got.isEmpty() ? QStringLiteral("(empty)") : got));
+    }
     check(driven, QStringLiteral("item 305: File > Save As shows Windows' own Save window, which takes a name and Save"), why);
     QStringList written, boxes;
     waitFor([&] {

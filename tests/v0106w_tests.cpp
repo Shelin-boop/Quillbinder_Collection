@@ -12,6 +12,8 @@
 //   - 319: the uninstall takes a link in the data folder (a junction on Windows) as a link: the files it points to stay
 //   - S-F02 (Windows): a save puts a file in place that a reader holds open for a moment (Windows refuses the replacement while
 //     it is open), once the reader has let it go
+//   - C-34 (Windows): a save in a folder whose files' paths are longer than 260 characters (Windows' old limit for its own file
+//     functions; a Scrivener project's working copy in a deep data folder)
 #include "AppInfo.h"
 #include "compile/CompileFormat.h"
 #include "core/PathSafety.h"
@@ -424,6 +426,23 @@ static void replaceWhileRead(const QString &tmp)
           QStringLiteral("S-F02: a save puts a file in place that a reader held open for a moment"), err + QLatin1Char(' ') + QString::fromUtf8(ta));
 }
 
+static void longPathSave(const QString &tmp)
+{
+    QString folder = tmp + QStringLiteral("/c34-deep");
+    while (QDir::toNativeSeparators(folder).size() < 250)
+        folder += QStringLiteral("/a-folder-of-the-deep-path");
+    QDir().mkpath(folder);
+    const QString a = folder + QStringLiteral("/notes.rtf"), b = folder + QStringLiteral("/content.rtf");
+    savebatch::Batch batch(folder, folder + QStringLiteral("/save-journal.json"));
+    QString err;
+    const bool done = batch.stage(a, "notes", QStringLiteral("A"), QString(), &err) && batch.stage(b, "text", QStringLiteral("B"), QString(), &err)
+                      && batch.commit(&err);
+    QFile ra(a);
+    const QByteArray ta = ra.open(QIODevice::ReadOnly) ? ra.readAll() : QByteArray();
+    check(done && ta == "notes", QStringLiteral("C-34: a save in a folder whose paths are past 260 characters (%1) works").arg(QDir::toNativeSeparators(a).size()), err);
+    QDir(tmp + QStringLiteral("/c34-deep")).removeRecursively();
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_WIN
@@ -460,6 +479,7 @@ int main(int argc, char **argv)
     linkFolder(tmp.path());
     uninstallLinks(tmp.path());
     replaceWhileRead(tmp.path());
+    longPathSave(tmp.path());
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }
