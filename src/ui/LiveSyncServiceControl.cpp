@@ -110,8 +110,8 @@ bool ServiceControl::handOffHosting(const QString &program, QString *problem)
 #ifdef Q_OS_ANDROID
     // (Android 0.106.0) an app cannot leave a program of its own behind: the hosting ends with the app, as with the option off (a
     // connected device that may host takes over); no wait for a service that cannot start, and no warning about it
-    Q_UNUSED(program)
-    Q_UNUSED(problem)
+    Q_UNUSED(program);
+    Q_UNUSED(problem);
     return false;
 #endif
     if (!m_svc || !m_svc->isRunning() || !m_svc->keepHosting() || m_svc->hostedCount() == 0)
