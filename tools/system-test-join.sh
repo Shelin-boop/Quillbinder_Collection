@@ -13,6 +13,14 @@ files=()
 for f in "$DIR"/[0-9]*-st-summary.txt; do
     # a shard's number is below the number of shards (a joined file of a run is named with the run's long id)
     n=$(basename "$f" -st-summary.txt)
+    # (Windows 0.106.0's proof: two runs at once on two branches share the pre-release, and a shard's file of the other run was
+    # joined into this one, whose summary then reported the other run's empty shards as clean; a shard's file that names
+    # another run (its line "run=<id>") is no part of this run, and that shard counts as missing)
+    other=$(sed -n 's/^run=\([0-9]*\)$/\1/p' "$f" | tail -1)
+    if [ -n "$other" ] && [ "$other" != "$RUN" ]; then
+        rm -f "$f"
+        continue
+    fi
     if [ "$PLANNED" -gt 0 ]; then [ "$n" -lt "$PLANNED" ] && files+=("$f"); else [ "${#n}" -le 3 ] && files+=("$f"); fi
 done
 [ ${#files[@]} -gt 0 ] && mapfile -t files < <(printf '%s\n' "${files[@]}" | sort -V)

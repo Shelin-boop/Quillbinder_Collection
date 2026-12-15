@@ -358,6 +358,8 @@ jobs:
           [ -f shard.log ] && grep -E '^system test|left' shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
           # 0.105.0 (item 247; Windows 0.106.0): how many cases this machine was to run
           cat planned.txt >> "out/$ST_SHARD-st-summary.txt" 2>/dev/null || echo "planned=1" >> "out/$ST_SHARD-st-summary.txt"
+          # (Windows 0.106.0's proof: which run wrote it, so that another run's finish does not join it; tools/system-test-join.sh)
+          echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"
           for f in out/*; do gh release upload "$ST_REL" "$f" --clobber || echo "upload failed: $f"; done
   real-models:
     # the real models on the machine's processor, once (plan section 4): Kokoro English and German, Qwen3-TTS 1.7B, Whisper

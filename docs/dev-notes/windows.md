@@ -101,6 +101,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   part of the README's text, and an ordinary word of the six stood in it; it takes whole words now and counts a leak from two
   words (or the passphrase) on. Android's `wan3` checked the guest's step ASKING right after the host was asked; on an emulated
   tablet it came later; it is waited for.
+  And a fault of the system test's own: two runs at once (the proof and S-Z01's confirmation on another branch) share the
+  pre-release `win-st`, whose shard files have the same names; the proof's end joined the other run's empty shards and reported
+  "16 of 16 shard(s) reported, 7 case(s) ended, 0 with failures" with `all=yes failed=0` in its notes. Each shard's file now
+  carries `run=<id>` (both workflows), and `tools/system-test-join.sh` counts a file of another run as a missing shard (`stshard`).
+  Until then: no second system test run while a proof runs.
 - **The real-model run of the second full system test (e6c6b39)**: `v0105b` Delete the Kept Lines: the test's recognizer was not
   the current one, which is the one whose rows Delete the Kept Lines lets go of (in the program the window's recognizer is current);
   the test makes it current. `v0106c`: see runtime-and-addons.md (Qwen3-TTS's loudness on Windows; 3 LU there for now).

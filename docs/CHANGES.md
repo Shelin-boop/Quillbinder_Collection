@@ -1535,7 +1535,8 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   shows if Windows dropped it on the way.
 - **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
   through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
-  internet), and a Windows release is published only after the full system test passed on the same source. The build guide
+  internet), and a Windows release is published only after the full system test passed on the same source (each machine's result
+  names its run, so that two runs at once cannot mix their results). The build guide
   (`docs/building.md`) describes the build on Windows.
 
 ## Windows 0.104.0 experimental
