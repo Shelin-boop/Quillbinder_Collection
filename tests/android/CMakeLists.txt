@@ -27,7 +27,9 @@ set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cp
   ${CS}/faultinject_android.cpp plthook.cpp plthook.h
   # (items 341 to 344) the second processes (childrun.h), the driver of real programs and the program's own main(), which a second
   # process runs as "the program" (renamed qb_program_main here)
-  childrun.cpp childrun.h ${CS}/driver.cpp ${CMAKE_SOURCE_DIR}/src/main.cpp)
+  childrun.cpp childrun.h ${CS}/driver.cpp ${CMAKE_SOURCE_DIR}/src/main.cpp
+  # (item 343) the window, key and pointer functions of the platform layer on the tablet
+  ${CS}/cs_plat_android.cpp)
 qt_add_executable(${QB_ST_APP}
   ${QB_ST_SOURCES} ${CS}/cs.h ${CS}/cs_plat.h
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp

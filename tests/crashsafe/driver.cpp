@@ -49,6 +49,10 @@
 #include <QToolTip>
 #include <QTreeView>
 #include <QTreeWidget>
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
 
 namespace {
 
@@ -702,6 +706,37 @@ private:
             }
             return o;
         }
+        if (op == QLatin1String("activate")) {
+            // (Android 0.106.0, item 343) the visible window whose title holds `title`: raised and active (plat::focusWindowTitled on the
+            // tablet); with "keys", a key sequence to its focus widget after the answer (plat::returnToWindowTitled)
+            const QString part = q.value("title").toString();
+            for (QWidget *t : tops())
+                if (t->windowTitle().contains(part)) {
+                    t->raise();
+                    t->activateWindow();
+                    const QKeySequence seq(q.value("keys").toString());
+                    if (!seq.isEmpty()) {
+                        QPointer<QWidget> p(t);
+                        const QKeyCombination k = seq[0];
+                        *later = [p, k] {
+                            if (p)
+                                QTest::keyClick(p->focusWidget() ? p->focusWidget() : p.data(), k.key(), k.keyboardModifiers());
+                        };
+                    }
+                    return {{"ok", true}};
+                }
+            return {{"ok", false}};
+        }
+#ifdef Q_OS_ANDROID
+        if (op == QLatin1String("front")) {
+            // (Android 0.106.0, item 343) this process's activity in front of the others of the app, so that the keys and the pointer of
+            // Android reach it (a second process of the system test's app: tests/android/java/ChildActivity.java)
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            const jboolean ok = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront",
+                                                                       "(Landroid/app/Activity;)Z", activity.object());
+            return {{"ok", bool(ok)}};
+        }
+#endif
         if (op == QLatin1String("grab")) {
             QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);
             if (!w)

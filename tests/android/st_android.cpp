@@ -95,6 +95,10 @@ void arguments(int &argc, char **&argv)
             qputenv("QB_DATA_DIR", data + "/Quillbinder");
         // the window is the child activity's: Qt for Android has no other platform (a case's "offscreen" is Linux's)
         qunsetenv("QT_QPA_PLATFORM");
+        // (item 343) every program a case starts here has the driver (driver.cpp): the platform layer reaches its windows through it
+        // (cs_plat_android.cpp), as xdotool reaches them on Linux
+        if (g_program && qgetenv("QB_CS_DRIVER").isEmpty())
+            qputenv("QB_CS_DRIVER", "1");
     }
     const QByteArray log = g_slot > 0 ? QByteArray() : qgetenv("QB_CS_LOG");
     if (!log.isEmpty()) {

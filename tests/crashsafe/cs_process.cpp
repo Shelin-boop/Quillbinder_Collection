@@ -114,6 +114,21 @@ Sent readSent(const QString &textFile, const QString &logFile)
 QProcess *startSender(const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     writeText(base + QStringLiteral(".txt"), gateText(seed, seconds * 12 + 400).toUtf8());
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's
+    // rhythm and log; a small shell stands in for its process (it ends when the log has its last line, and its end asks the sender
+    // to stop), so that the cases wait for it and end it as on Linux
+    const QString log = base + QStringLiteral(".log"), stop = base + QStringLiteral(".stop");
+    QFile::remove(log);
+    QFile::remove(stop);
+    auto *stand = new QProcess;
+    stand->setProcessChannelMode(QProcess::MergedChannels);
+    if (plat::droid::startSender(base + QStringLiteral(".txt"), log, stop, profile, seconds, seed, 0, 0.3))
+        stand->start(QStringLiteral("/system/bin/sh"),
+                     {QStringLiteral("-c"), QStringLiteral("trap 'touch \"%1\"; exit 0' TERM; while ! grep -q '^end ' \"%2\" 2>/dev/null; do sleep 0.1; done").arg(stop, log)});
+    stand->waitForStarted(10000);
+    return stand;
+#endif
     auto *snd = new QProcess;
     snd->setProcessChannelMode(QProcess::MergedChannels);
     snd->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"),
@@ -451,7 +466,7 @@ void caseX02()
         const QString base = ctx().dir + QStringLiteral("/x02-round%1").arg(n);
         // 0.100.0 (STF2): the key presses the X server delivers to the main window, logged by a client of its own
         QProcess *keyLog = nullptr;
-#ifndef Q_OS_WIN
+#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)   // (an X client: Linux only)
         if (!mainWindow.isEmpty()) {
             keyLog = new QProcess;
             keyLog->setProcessChannelMode(QProcess::MergedChannels);
@@ -469,7 +484,7 @@ void caseX02()
         const qint64 t0 = nowNs();
         // 0.64.1 (finding 8: a letter lost about 1 s after the typing starts): the window with the focus and the
         // program's windows every 100 ms for the first 3 s, and screenshots at 1 s and 3 s
-#ifndef Q_OS_WIN   // a diagnostic with shell, xdotool and ImageMagick: not on Windows
+#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)   // a diagnostic with shell, xdotool and ImageMagick: not on Windows, not on a tablet
         {
             QProcess *rec = new QProcess;
             rec->setProcessChannelMode(QProcess::MergedChannels);

@@ -1,0 +1,212 @@
+// The system test's platform layer on Android (Android 0.106.0, item 343): the window, key and pointer functions of cs_plat.h,
+// which xdotool, import and sender.py give on Linux and Windows' own calls on Windows. A tablet app reaches a program in a second
+// process of its own (tests/android/childrun.h) through that program's driver (driver.cpp, part of the test app, started in every
+// such program: tests/android/st_android.cpp); keys and the pointer go through Android's own input path, into the window in front,
+// as a writer's keyboard and mouse do (tests/android/java/TestInput.java). Compiled into the tablet's test app only.
+#include "cs_plat.h"
+
+#include "cs.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QJniEnvironment>
+#include <QJniObject>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLocalSocket>
+#include <QPixmap>
+#include <QPoint>
+#include <QRegularExpression>
+#include <QScreen>
+
+#include "childrun.h"
+
+namespace cs {
+namespace plat {
+namespace droid {
+
+namespace {
+
+// a question to the driver of the program `pid` (its socket qbdrv-<pid>); {} when it does not answer
+QJsonObject driverCall(qint64 pid, const QJsonObject &q, int ms = 15000)
+{
+    QLocalSocket s;
+    s.connectToServer(QStringLiteral("qbdrv-%1").arg(pid));
+    if (!s.waitForConnected(3000))
+        return {};
+    s.write(QJsonDocument(q).toJson(QJsonDocument::Compact) + '\n');
+    s.flush();
+    QElapsedTimer t;
+    t.start();
+    while (!s.canReadLine() && t.elapsed() < ms && s.state() == QLocalSocket::ConnectedState)
+        s.waitForReadyRead(100);
+    return s.canReadLine() ? QJsonDocument::fromJson(s.readLine()).object() : QJsonObject();
+}
+
+QString titleOf(const QJsonObject &w) { return w.value(QStringLiteral("title")).toString().replace(QStringLiteral("[*]"), QString()); }
+
+QJsonArray windowsOf(qint64 pid) { return driverCall(pid, {{"op", "windows"}}).value(QStringLiteral("windows")).toArray(); }
+
+// the program's window in front of the app's others (Android gives its keys and its pointer to the window in front)
+void toFront(qint64 pid)
+{
+    if (driverCall(pid, {{"op", "front"}}).value(QStringLiteral("ok")).toBool())
+        settle(600);
+}
+
+QJniObject javaStrings(const QStringList &l)
+{
+    QJniEnvironment env;
+    jobjectArray a = env->NewObjectArray(jsize(l.size()), env.findClass("java/lang/String"), nullptr);
+    for (int i = 0; i < l.size(); ++i) {
+        const QJniObject s = QJniObject::fromString(l.at(i));
+        env->SetObjectArrayElement(a, jsize(i), s.object<jstring>());
+    }
+    return QJniObject::fromLocalRef(a);
+}
+
+// the newest second process that is running (the program a case started last), or 0
+qint64 newestChild()
+{
+    qint64 best = 0;
+    QDateTime when;
+    const QString ctl = QString::fromStdString(qbchild::controlDir());
+    for (int n = 1; n <= 4; ++n) {
+        const QFileInfo fi(ctl + QStringLiteral("/child-%1/pid").arg(n));
+        const qint64 pid = readText(fi.absoluteFilePath()).trimmed().toLongLong();
+        if (pid > 0 && alive(pid) && (!best || fi.lastModified() > when)) {
+            best = pid;
+            when = fi.lastModified();
+        }
+    }
+    return best;
+}
+
+} // namespace
+
+QStringList windowNames(qint64 pid)
+{
+    QStringList l;
+    for (const QJsonValue &v : windowsOf(pid))
+        l << titleOf(v.toObject());
+    return l;
+}
+
+bool focusWindowTitled(qint64 pid, const QString &part)
+{
+    toFront(pid);
+    return driverCall(pid, {{"op", "activate"}, {"title", part}}).value(QStringLiteral("ok")).toBool();
+}
+
+bool returnToWindowTitled(qint64 pid, const QString &part)
+{
+    return driverCall(pid, {{"op", "activate"}, {"title", part}, {"keys", "Return"}}).value(QStringLiteral("ok")).toBool();
+}
+
+QString findWindow(qint64 pid, const QString &titleRegex)
+{
+    const QRegularExpression re(titleRegex);
+    for (const QJsonValue &v : windowsOf(pid))
+        if (re.match(titleOf(v.toObject())).hasMatch())
+            return QStringLiteral("%1|%2").arg(pid).arg(titleOf(v.toObject()));
+    return QString();
+}
+
+void focusWindow(const QString &id)
+{
+    const int bar = id.indexOf(QLatin1Char('|'));
+    if (bar > 0)
+        focusWindowTitled(id.left(bar).toLongLong(), id.mid(bar + 1));
+}
+
+bool focusMainWindow(qint64 pid)
+{
+    // the main window in front, its editor with the focus and the cursor at the end: what the click into its middle and ctrl+End do
+    // on Linux (the pointer's click itself is not made: on a tablet it could land on a bar the program shows over the text)
+    toFront(pid);
+    const bool ok = driverCall(pid, {{"op", "focusEditor"}, {"end", true}}).value(QStringLiteral("ok")).toBool();
+    settle(400);
+    return ok;
+}
+
+void pressKeys(const QStringList &chords)
+{
+    QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "keys", "([Ljava/lang/String;)Z",
+                                           javaStrings(chords).object<jobjectArray>());
+    settle(150);
+}
+
+void screenshot(const QString &file)
+{
+    // the program in front (its window as Qt draws it); without one the app's own screen
+    if (const qint64 pid = newestChild())
+        if (driverCall(pid, {{"op", "grab"}, {"file", file}}).value(QStringLiteral("ok")).toBool())
+            return;
+    if (QScreen *s = QGuiApplication::primaryScreen())
+        s->grabWindow(0).save(file);
+}
+
+bool mouse(const QStringList &steps)
+{
+    const jboolean ok = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "mouse", "([Ljava/lang/String;)Z",
+                                                               javaStrings(steps).object<jobjectArray>());
+    settle(250);
+    return ok;
+}
+
+bool dragMouse(const QPoint &a, const QPoint &b)
+{
+    // the same movements as xdotool's on Linux; the screen's pixels are Qt's device-independent ones times the screen's ratio
+    const qreal r = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    const auto at = [r](const QPoint &p) { return QStringLiteral("move %1 %2").arg(qRound(p.x() * r)).arg(qRound(p.y() * r)); };
+    const QPoint mid = (a + b) / 2;
+    return mouse({at(a), QStringLiteral("sleep 200"), QStringLiteral("down 1"), QStringLiteral("sleep 200"), at(a + QPoint(12, 12)),
+                  QStringLiteral("sleep 300"), at(mid), QStringLiteral("sleep 300"), at(b), QStringLiteral("sleep 400"), QStringLiteral("up 1"),
+                  QStringLiteral("sleep 200")});
+}
+
+bool mouseScript(const QStringList &args)
+{
+    // xdotool's words: mousemove x y, sleep s, click n, mousedown n, mouseup n (4, 5: the wheel up and down)
+    const qreal r = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    QStringList steps;
+    for (int i = 0; i < args.size(); ++i) {
+        const QString w = args.at(i);
+        if (w == QLatin1String("mousemove") && i + 2 < args.size()) {
+            steps << QStringLiteral("move %1 %2").arg(qRound(args.at(i + 1).toDouble() * r)).arg(qRound(args.at(i + 2).toDouble() * r));
+            i += 2;
+        } else if (w == QLatin1String("sleep") && i + 1 < args.size()) {
+            steps << QStringLiteral("sleep %1").arg(qRound(args.at(++i).toDouble() * 1000));
+        } else if ((w == QLatin1String("click") || w == QLatin1String("mousedown") || w == QLatin1String("mouseup")) && i + 1 < args.size()) {
+            const int b = args.at(++i).toInt();
+            if (b == 4 || b == 5)
+                steps << QStringLiteral("scroll %1").arg(b == 4 ? 1 : -1);
+            else
+                steps << QStringLiteral("%1 %2").arg(w == QLatin1String("click") ? QStringLiteral("click") : w == QLatin1String("mousedown") ? QStringLiteral("down") : QStringLiteral("up")).arg(b);
+        }
+    }
+    return mouse(steps);
+}
+
+// the typing gate's sender (sender.py on Linux): TestInput.startSender
+bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,
+                 int burst, double startDelay)
+{
+    return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "startSender",
+                                                  "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJID)Z",
+                                                  QJniObject::fromString(textFile).object<jstring>(), QJniObject::fromString(logFile).object<jstring>(),
+                                                  QJniObject::fromString(stopFile).object<jstring>(), QJniObject::fromString(profile).object<jstring>(),
+                                                  jint(seconds), jlong(seed), jint(burst), jdouble(startDelay));
+}
+
+bool senderRunning() { return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "senderRunning", "()Z"); }
+
+void stopSender() { QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/TestInput", "stopSender", "()V"); }
+
+} // namespace droid
+} // namespace plat
+} // namespace cs

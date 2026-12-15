@@ -85,6 +85,17 @@ bool dragMouse(const QPoint &a, const QPoint &b);
 // window fills the screen, so on Android an upright window is a turned screen, not a resized window. Elsewhere: false.
 bool turnScreen(QWidget *w, bool upright);
 
+#ifdef Q_OS_ANDROID
+// (Android 0.106.0, item 343) the typing gate's sender on the tablet (tests/android/java/TestInput.java): Android's own key events into
+// the window in front, at sender.py's rhythm, with sender.py's log; it ends early when stopFile appears (cs_plat_android.cpp)
+namespace droid {
+bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,
+                 int burst, double startDelay);
+bool senderRunning();
+void stopSender();
+} // namespace droid
+#endif
+
 // cases that make no sense on the platform: the reason, or "" (Windows: LD_PRELOAD faults, root and mounts, the
 // layout tool of the X server ...; Linux: none)
 QString notOnThisPlatform(const QString &caseId);

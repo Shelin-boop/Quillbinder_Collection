@@ -771,6 +771,13 @@ QString realKeys(Dev &d, int seconds, quint32 seed)
     writeText(base + QStringLiteral(".txt"), wordsText(seed, seconds * 12 + 200).toUtf8());
     plat::focusMainWindow(d.pid);
     settle(400);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 341) the tablet's sender: Android's own key events into the program in front (TestInput.java)
+    if (plat::droid::startSender(base + QStringLiteral(".txt"), base + QStringLiteral(".log"), base + QStringLiteral(".stop"), QStringLiteral("fast"),
+                                 seconds, seed, 0, 0.3))
+        waitFor([] { return !plat::droid::senderRunning(); }, (seconds + 60) * 1000);
+    plat::droid::stopSender();
+#else
     QProcess snd;
     snd.setProcessChannelMode(QProcess::MergedChannels);
     snd.start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"), base + QStringLiteral(".txt"),
@@ -784,6 +791,7 @@ QString realKeys(Dev &d, int seconds, quint32 seed)
         snd.kill();
         snd.waitForFinished(3000);
     }
+#endif
     const QString text = readText(base + QStringLiteral(".txt"));
     QString sent;
     for (const QString &line : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {

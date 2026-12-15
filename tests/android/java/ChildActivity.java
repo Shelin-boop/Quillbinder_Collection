@@ -6,6 +6,8 @@
 // slot's folder (tests/android/childrun.cpp). Written for this test only.
 package io.github.shelin_boop.quillbinder;
 
+import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
@@ -21,6 +23,18 @@ public class ChildActivity extends PenActivity {
             return true;
         } catch (Exception e) {
             Log.w("Quillbinder", "the test's second process " + slot + " could not be started: " + e);
+            return false;
+        }
+    }
+
+    /** This process's activity in front of the app's others (the test's driver asks for it before Android's keys go to it). */
+    public static boolean toFront(Activity activity) {
+        try {
+            ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+            am.moveTaskToFront(activity.getTaskId(), 0);
+            return true;
+        } catch (Exception e) {
+            Log.w("Quillbinder", "the test's second process could not come to the front: " + e);
             return false;
         }
     }

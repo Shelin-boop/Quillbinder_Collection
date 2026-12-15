@@ -193,6 +193,22 @@ void sendMouse(DWORD flags)
 } // namespace
 #endif
 
+#ifdef Q_OS_ANDROID
+// (Android 0.106.0, item 343) the tablet's forms of the window, key and pointer functions (cs_plat_android.cpp)
+namespace droid {
+QStringList windowNames(qint64 pid);
+bool focusWindowTitled(qint64 pid, const QString &part);
+bool returnToWindowTitled(qint64 pid, const QString &part);
+QString findWindow(qint64 pid, const QString &titleRegex);
+void focusWindow(const QString &id);
+bool focusMainWindow(qint64 pid);
+void pressKeys(const QStringList &chords);
+void screenshot(const QString &file);
+bool dragMouse(const QPoint &a, const QPoint &b);
+bool mouseScript(const QStringList &args);
+} // namespace droid
+#endif
+
 // (Android 0.106.0) a process the case started is the launcher of a second process: the second process is meant (childrun.h)
 static qint64 realPid(qint64 pid)
 {
@@ -277,6 +293,9 @@ bool isRoot()
 
 bool focusWindowTitled(qint64 pid, const QString &part)
 {
+#ifdef Q_OS_ANDROID
+    return droid::focusWindowTitled(realPid(pid), part);
+#endif
 #ifdef Q_OS_WIN
     for (HWND h : windowsOf(pid))
         if (titleOf(h).contains(part)) {
@@ -294,6 +313,9 @@ bool focusWindowTitled(qint64 pid, const QString &part)
 
 bool returnToWindowTitled(qint64 pid, const QString &part)
 {
+#ifdef Q_OS_ANDROID
+    return droid::returnToWindowTitled(realPid(pid), part);
+#endif
 #ifdef Q_OS_WIN
     for (HWND h : windowsOf(pid))
         if (titleOf(h).contains(part)) {
@@ -312,6 +334,9 @@ bool returnToWindowTitled(qint64 pid, const QString &part)
 
 QStringList windowNames(qint64 pid)
 {
+#ifdef Q_OS_ANDROID
+    return droid::windowNames(realPid(pid));
+#endif
 #ifdef Q_OS_WIN
     QStringList out;
     for (HWND h : windowsOf(pid)) {
@@ -329,6 +354,9 @@ QStringList windowNames(qint64 pid)
 
 QString findWindow(qint64 pid, const QString &titleRegex)
 {
+#ifdef Q_OS_ANDROID
+    return droid::findWindow(realPid(pid), titleRegex);
+#endif
 #ifdef Q_OS_WIN
     const QRegularExpression re(titleRegex);
     for (HWND h : windowsOf(pid))
@@ -345,6 +373,9 @@ QString findWindow(qint64 pid, const QString &titleRegex)
 
 void focusWindow(const QString &id)
 {
+#ifdef Q_OS_ANDROID
+    return droid::focusWindow(id);
+#endif
 #ifdef Q_OS_WIN
     HWND h = reinterpret_cast<HWND>(quintptr(id.toULongLong()));
     if (!h)
@@ -386,6 +417,9 @@ QString windowAtPoint(int x, int y)
 
 bool focusMainWindow(qint64 processId)
 {
+#ifdef Q_OS_ANDROID
+    return droid::focusMainWindow(realPid(processId));
+#endif
 #ifdef Q_OS_WIN
     HWND best = nullptr;
     int area = 0;
@@ -455,6 +489,9 @@ bool focusMainWindow(qint64 processId)
 
 void pressKeys(const QStringList &chords)
 {
+#ifdef Q_OS_ANDROID
+    return droid::pressKeys(chords);
+#endif
 #ifdef Q_OS_WIN
     for (const QString &chord : chords) {
         QList<WORD> mods;
@@ -488,6 +525,9 @@ void pressKeys(const QStringList &chords)
 
 void screenshot(const QString &file)
 {
+#ifdef Q_OS_ANDROID
+    return droid::screenshot(file);
+#endif
 #ifdef Q_OS_WIN
     if (QScreen *s = QGuiApplication::primaryScreen())
         s->grabWindow(0).save(file);
@@ -498,6 +538,9 @@ void screenshot(const QString &file)
 
 bool dragMouse(const QPoint &a, const QPoint &b)
 {
+#ifdef Q_OS_ANDROID
+    return droid::dragMouse(a, b);
+#endif
 #ifdef Q_OS_WIN
     // the same movements as the xdotool call of the Linux harness. (Windows 0.100.0) They come from a thread of their own, as
     // xdotool is a program of its own: a drag's own loop (OLE's DoDragDrop, started by the press and the first move) holds
@@ -587,9 +630,12 @@ QString notOnThisPlatform(const QString &caseId)
     // the encrypted forms of the cases above (C-34e ...) for the same reason
     if (caseId.endsWith(QLatin1Char('e')) && list.contains(caseId.chopped(1)))
         return list.value(caseId.chopped(1));
-    if (caseId.startsWith(QLatin1String("X-")))
-        return QStringLiteral("the real program as a second process (a tablet app cannot start one)");
-    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01") || caseId == QLatin1String("X-17") || caseId == QLatin1String("X-18"))   // (rc8: S-Q01, X-17, X-18 too)
+    // (Android 0.106.0, item 343) the cases of real programs run here since 0.106.0: the program in a second process of the app
+    // (tests/android/childrun.h), reached through its driver, with Android's own keys and pointer (cs_plat_android.cpp); X-17 and
+    // X-18 are about Wayland and KDE's window manager, which a tablet does not have
+    if (caseId == QLatin1String("X-17") || caseId == QLatin1String("X-18"))
+        return QStringLiteral("Wayland and KDE's window manager (KWin), which a tablet does not have");
+    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01"))   // (rc8: S-Q01 too)
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     if (caseId.startsWith(QLatin1String("W-")))
         return QStringLiteral("a case of Windows' own");
@@ -1130,6 +1176,9 @@ bool closedToOwner(const QString &dir, QString *desc)
 
 bool mouseScript(const QStringList &args)
 {
+#ifdef Q_OS_ANDROID
+    return droid::mouseScript(args);
+#endif
     QProcess x;
     x.start(QStringLiteral("xdotool"), args);
     if (!x.waitForStarted(5000))
