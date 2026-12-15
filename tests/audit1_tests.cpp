@@ -53,6 +53,8 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <functional>
+#include <memory>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
@@ -113,9 +115,31 @@ static void shot(QWidget *w, const QString &name)
 }
 
 // answers the next modal QMessageBox (button: the standard button to click); text/name: what it said
-static void answerBox(int delayMs, QMessageBox::StandardButton button, QString *text = nullptr, QString *name = nullptr)
+// (Windows 0.106.0's release run: audit1 waited 15 minutes at a box that came after the one look at 0.4 s) a look every 100 ms
+// from the delay on, until `handle` has handled something or 15 s have passed; the caller sets *stop = true once its step is done,
+// so that no look reaches a box of a later step or a variable that is gone
+static std::shared_ptr<bool> lookEvery(int delayMs, std::function<bool()> handle)
 {
-    QTimer::singleShot(delayMs, qApp, [=] {
+    auto stop = std::make_shared<bool>(false);
+    auto *t = new QTimer(qApp);
+    t->setInterval(100);
+    auto clock = std::make_shared<QElapsedTimer>();
+    QObject::connect(t, &QTimer::timeout, qApp, [t, clock, stop, handle] {
+        if (*stop || clock->elapsed() > 15000 || handle()) {
+            t->stop();
+            t->deleteLater();
+        }
+    });
+    QTimer::singleShot(delayMs, qApp, [t, clock] {
+        clock->start();
+        t->start();
+    });
+    return stop;
+}
+
+static std::shared_ptr<bool> answerBox(int delayMs, QMessageBox::StandardButton button, QString *text = nullptr, QString *name = nullptr)
+{
+    return lookEvery(delayMs, [=] {
         for (QWidget *tl : QApplication::topLevelWidgets())
             if (auto *d = qobject_cast<QMessageBox *>(tl))
                 if (d->isVisible() && d->isModal()) {
@@ -127,8 +151,9 @@ static void answerBox(int delayMs, QMessageBox::StandardButton button, QString *
                         b->click();
                     else
                         d->reject();
-                    return;
+                    return true;
                 }
+        return false;
     });
 }
 
@@ -556,16 +581,21 @@ int main(int argc, char **argv)
         }
         for (const QMessageBox::StandardButton answer : {QMessageBox::No, QMessageBox::Yes}) {
             QString askText, askName;
-            answerBox(400, answer, &askText, &askName);
-            QTimer::singleShot(1200, qApp, [] { // "The options were loaded."
+            const auto asked = answerBox(400, answer, &askText, &askName);
+            const auto loaded = lookEvery(600, [] { // "The options were loaded." (after the question)
                 for (QWidget *tl : QApplication::topLevelWidgets())
                     if (auto *b = qobject_cast<QMessageBox *>(tl))
-                        if (b->isVisible())
+                        if (b->isVisible() && b->objectName() != QLatin1String("loadOptionsPlaces")) {
                             b->accept();
+                            return true;
+                        }
+                return false;
             });
             OptionsDialog dlg;
             dlg.loadOptionsFromFile(optFile, &err);
             settle(300);
+            *asked = true;
+            *loaded = true;
             QSettings now2;
             const QString cit = now2.value(QStringLiteral("app/citationsApp")).toString();
             if (answer == QMessageBox::No)
@@ -615,7 +645,7 @@ int main(int argc, char **argv)
         for (const bool code : {false, true}) {
             const QString pkg = makeAddon(code ? QStringLiteral("code") : QStringLiteral("plain"), code);
             bool warned = false, shown = false;
-            QTimer::singleShot(600, qApp, [&] {
+            const auto looked = lookEvery(600, [&] {
                 for (QWidget *tl : QApplication::topLevelWidgets())
                     if (auto *d = qobject_cast<QDialog *>(tl))
                         if (d->isVisible() && !qobject_cast<QMessageBox *>(d)) {
@@ -625,12 +655,18 @@ int main(int argc, char **argv)
                             if (code)
                                 shot(d, QStringLiteral("audit1-code-warning"));
                             d->reject();
-                            return;
+                            return true;
                         }
-                answerBox(0, QMessageBox::Ok); // an error box (the package could not be read)
+                for (QWidget *tl : QApplication::topLevelWidgets())   // an error box (the package could not be read)
+                    if (auto *b = qobject_cast<QMessageBox *>(tl); b && b->isVisible() && b->isModal()) {
+                        b->accept();
+                        return true;
+                    }
+                return false;
             });
             runInstallPackage(nullptr, pkg);
             settle(200);
+            *looked = true;
             check(QFileInfo::exists(pkg) && shown && warned == code,
                   code ? QStringLiteral("X-3: a package with a library (\"libsomething.so.1\", also a versioned one; Windows: \"something.dll\") warns of program code")
                        : QStringLiteral("X-3: a package of themes only shows no such warning"),
@@ -675,28 +711,32 @@ int main(int argc, char **argv)
         QList<QUrl> opened;
         links::setOpenerForTests([&opened](const QUrl &u) { opened << u; });
         QString text, name;
-        answerBox(300, QMessageBox::Cancel, &text, &name);
+        auto ans = answerBox(300, QMessageBox::Cancel, &text, &name);
         const bool o1 = links::open(nullptr, QUrl::fromLocalFile(pdf).toString());
+        *ans = true;
         // (0.90.1, UR-05: the name and the folder on lines of their own, with places to wrap, zero-width spaces)
         const QString flat = QString(text).remove(QChar(0x200B));
         check(!o1 && opened.isEmpty() && name == QLatin1String("linkQuestion") && flat.contains(QFileInfo(pdf).fileName())
                   && flat.contains(QDir::toNativeSeparators(QFileInfo(pdf).absolutePath())),
               QStringLiteral("X-4: a link to a file shows the whole target and is not opened on Cancel"), name + QLatin1Char(' ') + text);
-        answerBox(300, QMessageBox::Open, &text, &name);
+        ans = answerBox(300, QMessageBox::Open, &text, &name);
         const bool o2 = links::open(nullptr, QStringLiteral("smb://server/share/doc.docx"));
+        *ans = true;
         check(o2 && opened.size() == 1 && opened.first().scheme() == QLatin1String("smb") && text.contains(QLatin1String("smb://server/share")),
               QStringLiteral("... and opened on Open"), text);
         opened.clear();
-        answerBox(300, QMessageBox::Ok, &text, &name);
+        ans = answerBox(300, QMessageBox::Ok, &text, &name);
         const bool o3 = links::open(nullptr, QUrl::fromLocalFile(script).toString());
+        *ans = true;
         check(!o3 && opened.isEmpty() && name == QLatin1String("linkRefused"), QStringLiteral("X-4: a link to a script is refused with a notice"), name);
         check(links::open(nullptr, QStringLiteral("https://example.org/page")) && opened.size() == 1,
               QStringLiteral("(a web link goes to the opener at once)"));
         opened.clear();
-        answerBox(300, QMessageBox::Ok, &text, &name);
+        ans = answerBox(300, QMessageBox::Ok, &text, &name);
         check(!links::openFile(nullptr, script) && opened.isEmpty() && name == QLatin1String("linkRefused")
                   && links::openFile(nullptr, pdf) && opened.size() == 1,
               QStringLiteral("X-4: Open in another program refuses a project's file that is a program; a PDF opens"));
+        *ans = true;
         opened.clear();
         // through the main window: a text's link, the inspector's bookmarks go the same way
         {
@@ -708,9 +748,10 @@ int main(int argc, char **argv)
             settle(300);
             EditorPane *pane = w.findChild<EditorPane *>();
             if (pane) {
-                answerBox(300, QMessageBox::Ok, &text, &name);
+                const auto paneAns = answerBox(300, QMessageBox::Ok, &text, &name);
                 emit pane->linkActivated(pane, QUrl::fromLocalFile(script).toString());
                 settle(100);
+                *paneAns = true;
                 const bool scriptRefused = opened.isEmpty() && name == QLatin1String("linkRefused");
                 emit pane->linkActivated(pane, QStringLiteral("https://example.org/from-text"));
                 check(scriptRefused && opened.size() == 1 && opened.first().host() == QLatin1String("example.org"),
@@ -744,9 +785,10 @@ int main(int argc, char **argv)
             check(tb && !tb->openLinks() && !tb->openExternalLinks(),
                   QStringLiteral("X-4: an imported web page does not open its links itself (before: straight to the desktop)"));
             if (tb) {
-                answerBox(300, QMessageBox::Ok, &text, &name);
+                const auto tbAns = answerBox(300, QMessageBox::Ok, &text, &name);
                 emit tb->anchorClicked(QUrl(QStringLiteral("file:///tmp/run.sh")));
                 settle(100);
+                *tbAns = true;
                 const bool refused = opened.isEmpty() && name == QLatin1String("linkRefused");
                 emit tb->anchorClicked(QUrl(QStringLiteral("https://example.org/w")));
                 emit tb->anchorClicked(QUrl(QStringLiteral("#part")));
@@ -919,8 +961,9 @@ int main(int argc, char **argv)
         settle(300);
         // a lock that was there when the project was opened here (the writer chose Open Anyway) does not stop writing
         writeAll(userLock, "user=ann\nhost=mac-mini\n");
-        answerBox(400, QMessageBox::Yes); // "Scrivener has this project open ... Open it anyway?"
+        const auto anyway = answerBox(400, QMessageBox::Yes); // "Scrivener has this project open ... Open it anyway?"
         check(w.openScrivenerProject(scriv), QStringLiteral("(opened anyway)"));
+        *anyway = true;
         settle(500);
         p = w.project();
         alpha = p ? byTitle(p, QStringLiteral("Alpha")) : nullptr;
