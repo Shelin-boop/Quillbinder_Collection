@@ -888,7 +888,17 @@ static void releaseChecks(const QString &src)
     const QString needs = publish.mid(publish.indexOf(QLatin1String("needs:")), publish.indexOf(QLatin1Char('\n'), publish.indexOf(QLatin1String("needs:"))) - publish.indexOf(QLatin1String("needs:")));
     check(needs.contains(QLatin1String("tests")) && needs.contains(QLatin1String("code-check")) && needs.contains(QLatin1String("sign-checksums")),
           QStringLiteral("S-02, S-11: the release is published only after the full test suite and the code check have passed"), needs);
-    check(job(QStringLiteral("code-check")).contains(QLatin1String("tools/code-check.sh")) && QFileInfo(src + QStringLiteral("/tools/code-check.sh")).isExecutable(),
+    // (Windows 0.106.0: Windows has no executable bit, a .sh is never "executable" there: the mode Git keeps for it is read)
+#ifdef Q_OS_WIN
+    QProcess git;
+    git.setWorkingDirectory(src);
+    git.start(QStringLiteral("git"), {QStringLiteral("ls-files"), QStringLiteral("-s"), QStringLiteral("--"), QStringLiteral("tools/code-check.sh")});
+    git.waitForFinished(30000);
+    const bool runnable = QString::fromUtf8(git.readAllStandardOutput()).startsWith(QLatin1String("100755"));
+#else
+    const bool runnable = QFileInfo(src + QStringLiteral("/tools/code-check.sh")).isExecutable();
+#endif
+    check(job(QStringLiteral("code-check")).contains(QLatin1String("tools/code-check.sh")) && runnable,
           QStringLiteral("S-11: the code check (cppcheck) is a job of the release"));
     if (QStandardPaths::findExecutable(QStringLiteral("cppcheck")).isEmpty()) {
         info(QStringLiteral("(cppcheck is not installed: tools/code-check.sh was not run here)"));

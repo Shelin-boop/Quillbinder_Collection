@@ -259,8 +259,34 @@ static void ctrlAltKeys()
         return taken;
     };
     winkeys::install(qApp);
+    // (Windows 0.106.0: what reached whom, for a failure: the key events and shortcuts in order, and where the command ran; the
+    // first round with spontaneous presses still lost the { and ran the command)
+    struct Log : QObject {
+        QStringList lines;
+        bool eventFilter(QObject *o, QEvent *e) override
+        {
+            if (e->type() == QEvent::ShortcutOverride || e->type() == QEvent::KeyPress || e->type() == QEvent::Shortcut) {
+                QString what = QString::fromLatin1(o->metaObject()->className());
+                if (e->type() == QEvent::Shortcut)
+                    lines << QStringLiteral("Shortcut>%1").arg(what);
+                else {
+                    auto *k = static_cast<QKeyEvent *>(e);
+                    lines << QStringLiteral("%1>%2 key %3 mods %4 vk %5 spont %6 text '%7' acc %8")
+                                 .arg(e->type() == QEvent::KeyPress ? QStringLiteral("Press") : QStringLiteral("Override"), what)
+                                 .arg(k->key(), 0, 16).arg(int(k->modifiers()), 0, 16).arg(k->nativeVirtualKey()).arg(e->spontaneous())
+                                 .arg(k->text()).arg(e->isAccepted());
+                }
+            }
+            return false;
+        }
+    } log;
+    qApp->installEventFilter(&log);
+    QObject::connect(act, &QAction::triggered, [&] { log.lines << QStringLiteral("COMMAND RAN"); });
     const bool over7 = press(Qt::Key_7, '7');
     press(Qt::Key_8, '8');
+    qApp->removeEventFilter(&log);
+    if (field->text() != QLatin1String("{[") || fired)
+        std::printf("      (the events: %s)\n", qPrintable(log.lines.join(QLatin1String(" | ")).left(3000)));
     check(over7, QStringLiteral("310: Ctrl+Alt+7 on the German layout: the key is the text field's (ShortcutOverride taken), no shortcut"));
     check(field->text() == QLatin1String("{["), QStringLiteral("310: Ctrl+Alt+7 and 8 type { and [ into a text field"), field->text());
     settle();

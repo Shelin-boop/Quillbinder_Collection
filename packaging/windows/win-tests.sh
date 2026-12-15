@@ -182,10 +182,12 @@ echo "python3 for the suites: $(python3 --version 2>&1 | tr -d '\r'); openssl: $
 # Windows 0.106.0 (item 301): poppler's PDF tools (pdftotext, pdfinfo, pdffonts, pdfimages, pdftoppm), which the PDF checks of
 # m14, v062 and the compile checks read with on Linux: MSYS2's build on the runner's own MSYS2 (C:\msys64), at the end of the PATH
 # so that nothing of MSYS2 comes before Qt or the program's libraries
-if ! command -v pdftotext > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/bash.exe ]; then
+# (the second round: Git for Windows brings Xpdf's pdftotext alone, so a check for pdftotext found it and left out poppler's other
+# tools: pdfinfo is what is looked for; Git's pdftotext stays first in the PATH)
+if ! command -v pdfinfo > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/bash.exe ]; then
     /c/msys64/usr/bin/bash.exe -lc 'pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-poppler unzip' > "$OUT/poppler.log" 2>&1 \
         || echo "poppler: the install failed ($(tail -n 2 "$OUT/poppler.log" | tr -d '\r' | tr '\n' ' '))"
-    [ -x /c/msys64/ucrt64/bin/pdftotext.exe ] && export PATH="$PATH:/c/msys64/ucrt64/bin"
+    [ -x /c/msys64/ucrt64/bin/pdfinfo.exe ] && export PATH="$PATH:/c/msys64/ucrt64/bin"
 fi
 # (and Info-ZIP's unzip, with which v062 reads the Word and e-book files as on Linux; MSYS2's, at the end of the PATH)
 if ! command -v unzip > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/unzip.exe ]; then

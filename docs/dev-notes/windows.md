@@ -97,6 +97,20 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
   file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
   report a failed write only at close, so a success there stays a false success.
+- **The suites' second round (d497048)**:
+  - A test program that links the program's settings code keeps its settings in a file on Windows too (`AppSettings.cpp` makes
+    `IniFormat` the default before `main()`); `QSettings(org, app)` always means the registry. `v0106b` wrote the child's language
+    there: it now writes `QSettings(IniFormat, UserScope, org, app)`. A child's printed lines end in CR LF (text mode).
+  - Git for Windows brings Xpdf's `pdftotext` alone: `win-tests.sh` looked for `pdftotext` and so never installed poppler's
+    `pdfinfo`, `pdffonts`, `pdfimages`, `pdftoppm` (`m14`, `v062`); it looks for `pdfinfo` now.
+  - Qt's canonical path does not go through a junction (and is not empty for one whose target is gone): the backup walked a
+    junction back into the project again and again and took a dangling one for an empty folder (`v0810` F-05). `Zip::addDirectory`
+    resolves `junctionTarget()` (Qt 6.6) for a junction.
+  - Windows has no executable bit: `v0810` S-11 reads `tools/code-check.sh`'s mode from Git (100755).
+  - `v0106c` had no check without the real models, and Windows' runner counts a suite without checks as failed: it checks its own
+    loudness measure (a 997 Hz sine of peak 0.1 reads -23.0 LUFS, BS.1770).
+  - `m11` on a machine without sound output: the engine's start counts, the loading into the player and where a skip lands are
+    skipped there.
 - **The full system test's first run (f1a183c)**, what Windows does otherwise:
   - Qt joins a window's title and the program's name with " - " on Windows (a long dash elsewhere): X-10/X-11 C did not find
     "Open Project - Quillbinder"; `answerLockQuestion` takes both forms.

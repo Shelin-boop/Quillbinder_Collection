@@ -309,12 +309,28 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     QLocale::setDefault(QLocale::c());
 
+    // (Windows 0.106.0: the measure itself, with no model, on every system; without it the suite had no check outside the real-model
+    // run, and Windows' runner counts a suite without checks as failed) ITU-R BS.1770's constant -0.691 cancels the K-weighting's
+    // gain at 997 Hz: a sine of that frequency reads its RMS level, -23.0 LUFS for a peak of 0.1 (RMS -23.01 dBFS)
+    {
+        auto sine = [](double peak) {
+            QVector<float> v(3 * 24000);
+            for (int i = 0; i < v.size(); ++i)
+                v[i] = float(peak * std::sin(2 * M_PI * 997.0 * i / 24000.0));
+            return v;
+        };
+        const double a = lufs(sine(0.1), 24000.0), b = lufs(sine(0.05), 24000.0);
+        check(std::abs(a + 23.0) < 0.15, QStringLiteral("the loudness measure: a 997 Hz sine of peak 0.1 reads -23.0 LUFS (BS.1770)"),
+              QString::number(a, 'f', 3));
+        check(std::abs((a - b) - 6.02) < 0.05, QStringLiteral("... and half its level 6.02 LU less"), QString::number(a - b, 'f', 3));
+        check(lufs(QVector<float>(3 * 24000, 0.0f), 24000.0) == -100, QStringLiteral("... and silence has no loudness (below the gate)"));
+    }
     const QString dir = qEnvironmentVariable("QB_V0106C_REAL_DIR"), smallLib = qEnvironmentVariable("QB_V0106C_REAL_LIB");
     const QString qbai = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/qbai/" QB_TEST_QBAI "");
     if (dir.isEmpty() || !QFileInfo(dir).isDir()) {
         info(QStringLiteral("SKIP  (the real voices) QB_V0106C_REAL_DIR is not set (tools/real-model-checks.sh sets it)"));
-        std::printf("0 failure(s)\n");
-        return 0;
+        std::printf("%d failure(s)\n", failures);
+        return failures ? 1 : 0;
     }
     const QStringList only = qEnvironmentVariable("QB_V0106C_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const QStringList voices = qEnvironmentVariable("QB_V0106C_VOICES").split(QLatin1Char(','), Qt::SkipEmptyParts);

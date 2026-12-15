@@ -1497,6 +1497,9 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   user's own folder (no link to another place) that nobody else can open; otherwise the program closes it to others first.
 - **Logging off or shutting down** with the program open leaves no stale entry for the writing tools behind any more (the work was
   saved before, as it is).
+- **Backups and junctions.** A junction in a project that points back into the project, or to a folder that is not there, now
+  makes the backup "incomplete" and is named in the message, as a symbolic link does on Linux; before, Windows' backup went round
+  and round inside such a junction, and one whose folder was gone counted as an empty folder.
 - **Deleting never goes through a junction.** A junction (a link to a folder that any Windows user can make) inside a project
   or the data folder was followed when the program deleted a folder: Empty Trash, removing an add-on or model, and the uninstall
   deleted the files the junction pointed to, outside the project. Now the junction itself is removed and the folder it points

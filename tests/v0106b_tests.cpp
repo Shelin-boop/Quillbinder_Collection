@@ -661,8 +661,10 @@ private:
 static QMap<QString, QString> runLocale(const QString &lcAll, const QString &language, const QString &home)
 {
 #ifdef Q_OS_WIN
-    // (the settings of a program without the program's start are Windows' own place for them, as the child reads them)
-    QSettings(QStringLiteral("QuillbinderV0106bLocale"), QStringLiteral("QuillbinderV0106bLocale")).setValue(QStringLiteral("app/language"), language);
+    // (the program keeps its settings in a file on Windows too: AppSettings.cpp makes the file the default before main(), and the
+    // child reads that file; the second round wrote into the registry, which the child never reads)
+    QSettings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("QuillbinderV0106bLocale"), QStringLiteral("QuillbinderV0106bLocale"))
+        .setValue(QStringLiteral("app/language"), language);
 #else
     QSettings(home + QStringLiteral("/.config/QuillbinderV0106bLocale/QuillbinderV0106bLocale.conf"), QSettings::IniFormat)
         .setValue(QStringLiteral("app/language"), language);
@@ -682,7 +684,8 @@ static QMap<QString, QString> runLocale(const QString &lcAll, const QString &lan
     pr.start(QCoreApplication::applicationFilePath(), {});
     pr.waitForFinished(30000);
     QMap<QString, QString> out;
-    for (const QString &l : QString::fromUtf8(pr.readAllStandardOutput()).split(QLatin1Char('\n')))
+    // (Windows' text mode ends the child's lines with CR LF: the CR is no part of a value)
+    for (const QString &l : QString::fromUtf8(pr.readAllStandardOutput()).remove(QLatin1Char('\r')).split(QLatin1Char('\n')))
         if (l.contains(QLatin1Char(' ')))
             out.insert(l.section(QLatin1Char(' '), 0, 0), l.section(QLatin1Char(' '), 1));
     return out;

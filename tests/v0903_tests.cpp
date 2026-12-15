@@ -806,7 +806,8 @@ static void fullDriveChecks(const QString &H)
             left << it.next();
         check(rc == 1 && out.contains(QLatin1String("result=0 waiting=0")) && allFilesBelow(dir).isEmpty() && left.isEmpty(),
               QStringLiteral("the work folder's drive is full: the backup fails, says so, and leaves no file, finished or not"),
-              QStringLiteral("rc %1: %2 | %3").arg(rc).arg(out.right(500), left.join(QLatin1Char(','))));
+              QStringLiteral("rc %1: %2 | %3 | in the backup folder: %4").arg(rc).arg(out.right(500), left.join(QLatin1Char(',')),
+                                                                             allFilesBelow(dir).join(QLatin1Char(','))));
     }
 }
 #endif

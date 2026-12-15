@@ -650,9 +650,17 @@ int main(int argc, char **argv)
     auto *slider = controls ? controls->findChild<QSlider *>(QStringLiteral("mediaPosition")) : nullptr;
     pane0->showItems({mp3});
     const bool loaded = waitFor([&] { return v->isPlayable() && v->duration() > 9000; });
-    check(loaded && engine->isStarted() && engine->startedBackend() == QLatin1String("ffmpeg"),
-          QStringLiteral("selecting an MP3 starts the engine (FFmpeg) and loads the file into the editor's player"),
-          engine->description() + QLatin1String(" / ") + v->playerError());
+    // (Windows 0.106.0: on a machine without sound output the file does not load into the player; the engine itself starts all the
+    // same: that part always counts, the loading only where there is sound)
+    check(engine->isStarted() && engine->startedBackend() == QLatin1String("ffmpeg"),
+          QStringLiteral("selecting an MP3 starts the engine (FFmpeg)"), engine->description());
+#ifdef Q_OS_WIN
+    g_noSoundHere = engine->description().contains(QLatin1String("no sound output"));
+#endif
+    check(loaded, QStringLiteral("... and loads the file into the editor's player"), engine->description() + QLatin1String(" / ") + v->playerError());
+#ifdef Q_OS_WIN
+    g_noSoundHere = false;
+#endif
 #ifdef Q_OS_WIN
     check(engine->description().contains(QLatin1String("FFmpeg")) && mapsContain(QStringLiteral("/media-extra/lib/avcodec-"))
               && mapsContain(QStringLiteral("/media/qt6multimedia.dll")) && engine->description().contains(QLatin1String("extra formats")),
@@ -1066,11 +1074,19 @@ int main(int argc, char **argv)
             v->seek(1000);
             settle(150);
             keys(&w, QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Period));
-            check(qAbs(as.mediaRewindSeconds - 3.5) < 0.01 && as.mediaSkipSeconds == 10 && qAbs(v->position() - 10000) < 300
+            // (Windows 0.106.0: the values, the menu and the tooltip always count; where the skip lands needs a player that plays,
+            // which a machine without sound output does not have)
+            check(qAbs(as.mediaRewindSeconds - 3.5) < 0.01 && as.mediaSkipSeconds == 10
                       && byKey(&w, QStringLiteral("mediaBack"))->text().contains(QLatin1String("10"))
                       && ctl("mediaForwardButton")->toolTip().contains(QLatin1String("10 seconds")),
-                  QStringLiteral("new values are used: skip 10 s (menu text and tooltip follow), rewind 3.5 s"),
-                  QString::number(v->position()));
+                  QStringLiteral("new values are used: skip 10 s (menu text and tooltip follow), rewind 3.5 s"));
+#ifdef Q_OS_WIN
+            g_noSoundHere = !sound;
+#endif
+            check(qAbs(v->position() - 10000) < 300, QStringLiteral("... and Ctrl+Alt+. puts the player at 0:10 (the new skip)"), QString::number(v->position()));
+#ifdef Q_OS_WIN
+            g_noSoundHere = false;
+#endif
             as.mediaSkipSeconds = 5;
             as.mediaRewindSeconds = 2;
             as.save();
