@@ -50,6 +50,39 @@ facts() { # <port> <name>
   on "$p" "dumpsys window | grep -i -E 'InsetsSource|statusBar|navigationBar|mStable' | head -40" > "$OUT/probe-insets-$n.txt"
 }
 
+if [ "$MODE" = pair ]; then
+  # (probe 3) two Android 16 tablets on the emulator's shared Wi-Fi: their addresses, and whether one reaches the other by TCP
+  say "emulator: $("$SDK/emulator/emulator" -version 2>/dev/null | head -1)"
+  img36='system-images;android-36;google_apis;x86_64'
+  boot ta "$img36" 5554 3072 || exit 0
+  boot tb "$img36" 5556 3072 || exit 0
+  sleep 45
+  ipof() { on "$1" ip -4 addr show wlan0 | grep -oE 'inet [0-9.]+' | head -1 | cut -d' ' -f2; }
+  for p in 5554 5556; do
+    say "$p: wlan0 $(ipof $p); eth0 $(on $p ip -4 addr show eth0 | grep -oE 'inet [0-9./]+' | head -1); route $(on $p ip route | tr '\n' ';' | cut -c1-200)"
+    say "$p: wifi $(on $p cmd wifi status 2>/dev/null | head -3 | tr '\n' ' ' | cut -c1-200)"
+  done
+  a=$(ipof 5554); b=$(ipof 5556)
+  for dir in "5554 5556 $b" "5556 5554 $a"; do
+    set -- $dir
+    on "$2" "rm -f /data/local/tmp/got.txt; (nc -l -p 47700 > /data/local/tmp/got.txt 2>&1 &)" > /dev/null
+    sleep 2
+    r=$(on "$1" "echo hello-from-$1 | nc -w 5 $3 47700; echo rc=\$?")
+    sleep 2
+    say "TCP $1 -> $2 ($3:47700): sender '$r', received '$(on "$2" cat /data/local/tmp/got.txt)'"
+    say "ping $1 -> $3: $(on "$1" ping -c 2 -W 2 "$3" | tail -2 | tr '\n' ' ')"
+  done
+  # through the host: B's port forwarded to the build machine, A connects to the machine (10.0.2.2)
+  "$ADB" -s emulator-5556 forward tcp:47711 tcp:47700 > /dev/null 2>&1
+  on 5556 "rm -f /data/local/tmp/got.txt; (nc -l -p 47700 > /data/local/tmp/got.txt 2>&1 &)" > /dev/null
+  sleep 2
+  r=$(on 5554 "echo via-host | nc -w 5 10.0.2.2 47711; echo rc=\$?")
+  sleep 2
+  say "TCP A -> host 10.0.2.2:47711 -> B:47700: sender '$r', received '$(on 5556 cat /data/local/tmp/got.txt)'"
+  "$ADB" -s emulator-5554 emu kill > /dev/null 2>&1; "$ADB" -s emulator-5556 emu kill > /dev/null 2>&1
+  exit 0
+fi
+
 if [ "$MODE" = images ]; then
   say "emulator: $("$SDK/emulator/emulator" -version 2>/dev/null | head -1)"
   "$SDKM" --list 2>/dev/null | grep -E 'system-images;android-[0-9.]+;(default|google_apis|google_apis_playstore);x86_64' \

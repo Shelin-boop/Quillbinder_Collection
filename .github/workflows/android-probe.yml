@@ -39,8 +39,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: The images, Android 16 and 17, two tablets on one network
-        run: bash packaging/android/android-probe.sh images results
+      - name: Two Android 16 tablets on one network (probe 3)
+        run: bash packaging/android/android-probe.sh pair results
       - name: Results
         if: always()
         env:
@@ -50,6 +50,7 @@ jobs:
           for f in $(find results -maxdepth 1 -type f | sort); do gh release upload android-probe "$f" --clobber || echo "upload failed: $f"; done
 
   program:
+    if: false   # (probe 3: the pair of tablets only)
     needs: announce
     runs-on: ubuntu-24.04
     timeout-minutes: 180
