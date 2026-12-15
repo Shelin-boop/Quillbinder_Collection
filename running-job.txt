@@ -1,8 +1,8 @@
-state: running
-system: Windows
-job: W 0.106.0 experimental (the Windows phase)
-branch: win/0.106.0
-chat: 2026-12-14 21:14
-started: 2026-12-14 21:16
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: the work session of the Windows phase
+note: freed 2026-12-15 19:56 at the end of the Windows phase (W 0.106.0 experimental, released)
