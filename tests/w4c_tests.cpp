@@ -106,6 +106,10 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     const QString odd = tmp.path() + QStringLiteral("/Pr\u00fcfung \u00c4 \u00df");
     QDir().mkpath(odd);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the data folder is the app's own; a test build takes QB_DATA_DIR (src/core/Paths.h)
+    qputenv("QB_DATA_DIR", (odd + QLatin1String("/data")).toUtf8());
+#endif
 #ifndef Q_OS_WIN
     qputenv("HOME", odd.toUtf8());
     qputenv("XDG_CONFIG_HOME", (odd + QLatin1String("/config")).toUtf8());
@@ -141,6 +145,10 @@ int main(int argc, char **argv)
     check(installed && info.manifest.platform == QLatin1String("windows-x64"),
           QStringLiteral("the Windows add-on \"Speech Transcription\" installs (built for windows-x64)"),
           pkg + QLatin1String(": ") + info.error + err + QLatin1String(" platform ") + info.manifest.platform);
+#elif defined(Q_OS_ANDROID)
+    check(installed && info.manifest.platform == QLatin1String("android-x86_64"),
+          QStringLiteral("the Android part \"Speech Transcription\" installs (built for the tablet: android-x86_64)"),
+          pkg + QLatin1String(": ") + info.error + err + QLatin1String(" platform ") + info.manifest.platform);
 #else
     check(installed, QStringLiteral("the add-on \"Speech Transcription\" installs"), pkg + QLatin1String(": ") + info.error + err);
 #endif
@@ -150,6 +158,9 @@ int main(int argc, char **argv)
     // (Windows 0.100.0) as on Linux since 1.10: recognition is in the AI Engine package, not inside this add-on
     const char *const files[] = {"../plugins/qb-speech.dll", "qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav",
                                  "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt", "licenses/GPL-3.0.txt"};
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340) Qt Multimedia is the app's own (packaging/android/android-speech.sh)
+    const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "samples/jfk.wav", "licenses/README.txt"};
 #else
     const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                                  "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"};

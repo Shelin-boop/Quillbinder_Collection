@@ -391,6 +391,9 @@ int main(int argc, char **argv)
         QStringList missing;
 #ifdef Q_OS_WIN
         for (const char *f : {"qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
+#elif defined(Q_OS_ANDROID)
+        // (Android 0.106.0, item 340) the Android part (packaging/android/android-speech.sh): Qt Multimedia is the app's own
+        for (const char *f : {"libqb-speech-impl.so", "samples/jfk.wav", "licenses/README.txt"})
 #else
         for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                               "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
