@@ -262,6 +262,17 @@ static int csMain(int argc, char **argv)
         qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
         qputenv("QB_SPEECH_FAST", "1");
     }
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, items 341, 344) S-F12 and S-F14's real parts: libqbwan and libqbvoice of the app's library folder, when the
+    // build put them there (packaging/android/android-system-test.sh) and the run named none
+    if (caseId == QLatin1String("S-F12") || caseId == QLatin1String("S-F14")) {
+        const QString libs = QFileInfo(qbchild::launcherPath()).absolutePath();
+        if (qEnvironmentVariableIsEmpty("QB_WAN_LIB") && QFileInfo::exists(libs + QStringLiteral("/libqbwan.so")))
+            qputenv("QB_WAN_LIB", (libs + QStringLiteral("/libqbwan.so")).toUtf8());
+        if (caseId == QLatin1String("S-F14") && qEnvironmentVariableIsEmpty("QB_VOICE_ENGINE_LIB") && QFileInfo::exists(libs + QStringLiteral("/libqbvoice.so")))
+            qputenv("QB_VOICE_ENGINE_LIB", (libs + QStringLiteral("/libqbvoice.so")).toUtf8());
+    }
+#endif
     common(QString::fromLocal8Bit(argv[3]));
     ctx().id = caseId;
     ctx().encrypted = caseId.endsWith(QLatin1Char('e'));

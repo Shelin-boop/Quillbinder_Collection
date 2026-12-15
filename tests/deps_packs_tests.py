@@ -363,10 +363,17 @@ check("android-system-test.yml: a cancelled run sets \"cancelled\" and leaves it
 # Android 0.106.0 (items 349, 350, 334): the suites of a work branch and the system test have a pre-release and a queue each; the
 # notes name the kind, the profile, every case and the count; each tablet's files carry the run's number and only they are joined;
 # the release needs both clean on the same source tree
-sel = "(github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st'"
+# (item 341) a branch android-wan-peer/<word> has its own (S-F12 over the internet, this tablet the host): android-wan
+sel = ("startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && "
+       "!startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st')")
 check("android-system-test.yml (350): the suites write android-suites, the system test android-st, each in a queue of its own",
       ast_.count(sel) == 2 and "REL: ${{ " + sel + " }}" in ast_ and "group: ${{ " + sel + " }}" in ast_
       and "gh release upload android-st" not in ast_ and "group: android-st\n" not in ast_)
+check("android-system-test.yml (341): a wan-peer branch runs S-F12 alone, as the host, in every job, with its word and a token only there",
+      ast_.count("if: startsWith(github.ref, 'refs/heads/android-wan-peer/')") == 3
+      and ast_.count("printf 'kind: system\\nshards: 1\\ncases: S-F12\\n") == 3
+      and "GH_TOKEN: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && github.token || '' }}" in ast_
+      and "'android-wan-peer/**'" in push_branches(ast_))
 check("android-system-test.yml (349): the last notes name the kind, the profile, whether every case ran and how many ended",
       "status=done kind=${kind:-system} profile=${profile:-quick} all=$all ended=$ended" in ast_)
 check("android-system-test.yml (334): a tablet's files carry the run's number, the join reads only those and counts a missing tablet",

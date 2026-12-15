@@ -86,3 +86,12 @@ target_include_directories(qbfakevoice PRIVATE ${CMAKE_SOURCE_DIR}/src)
 set_target_properties(qbfakevoice PROPERTIES CXX_VISIBILITY_PRESET hidden AUTOMOC OFF)
 add_dependencies(${QB_ST_APP} qbfakeai qbfakevoice)
 set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "$<TARGET_FILE:qbfakeai>" "$<TARGET_FILE:qbfakevoice>")
+# (Android 0.106.0, items 341, 344) the real parts of S-F12 and S-F14: libqbwan (the internet) and libqbvoice (Read Aloud's small voices),
+# when the build made them (packaging/android/android-system-test.sh); the cases find them in the app's library folder
+if(EXISTS "${QB_QBWAN_DIR}/lib/libqbwan.so")
+  set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${QB_QBWAN_DIR}/lib/libqbwan.so")
+endif()
+set(QB_QBVOICE_DIR "" CACHE PATH "libqbvoice's folder for the system test app (tools/build-qbvoice.sh android)")
+if(QB_QBVOICE_DIR AND EXISTS "${QB_QBVOICE_DIR}/lib/libqbvoice.so")
+  set_property(TARGET ${QB_ST_APP} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${QB_QBVOICE_DIR}/lib/libqbvoice.so")
+endif()

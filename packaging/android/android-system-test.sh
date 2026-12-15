@@ -91,6 +91,13 @@ SSLARGS=""
 [ -f "$PWD/.openssl/$ABI/lib/libssl_3.so" ] && SSLARGS="-DQB_ANDROID_OPENSSL=$PWD/.openssl/$ABI"
 [ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] && SSLARGS="$SSLARGS -DQB_CRYPTO_DIR=$PWD/.crypto/$ABI"
 [ -f "$PWD/.aiengine/$ABI/lib/libggml.so" ] && export QB_AI_ENGINE_DIR="$PWD/.aiengine/$ABI"
+# (Android 0.106.0, items 341, 344) the real parts of the cases over the internet and of Read Aloud with the real voice (S-F12, S-F14):
+# libqbwan and libqbvoice, into the app (tests/android/CMakeLists.txt; the WAN library cache of the workflow keeps their crates)
+ANDROID_NDK_ROOT="$NDK" bash tools/build-qbwan.sh android "$ABI" "$PWD/.qbwan/$ABI" > "$OUT/st-qbwan.log" 2>&1
+say "qbwan: rc=$?, $(grep -E '^(library|version):' "$OUT/st-qbwan.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
+ANDROID_NDK_ROOT="$NDK" bash tools/build-qbvoice.sh android "$ABI" "$PWD/.qbvoice/$ABI" > "$OUT/st-qbvoice.log" 2>&1
+say "qbvoice: rc=$?, $(grep -E '^(library|version):' "$OUT/st-qbvoice.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
+[ -f "$PWD/.qbvoice/$ABI/lib/libqbvoice.so" ] && SSLARGS="$SSLARGS -DQB_QBVOICE_DIR=$PWD/.qbvoice/$ABI"
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
@@ -218,9 +225,14 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
   echo "hw.initialOrientation=landscape"; echo "hw.keyboard=yes"; echo "hw.ramSize=4096"; echo "disk.dataPartition.size=6G"
   echo "hw.gpu.enabled=yes"; echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"
 } >> "$CFG"
-ADB="$SDK/platform-tools/adb"
-"$ADB" start-server > /dev/null 2>&1
-"$SDK/emulator/emulator" -avd qbtablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+ADBBIN="$SDK/platform-tools/adb"
+"$ADBBIN" start-server > /dev/null 2>&1
+# (Android 0.106.0, item 341) this tablet by its serial: a second one joins for the cases of two computers in one network
+printf '#!/bin/sh\nexec "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a; chmod +x /tmp/qb-adb-a
+printf '#!/bin/sh\nexec "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
+ADB=/tmp/qb-adb-a
+ADBB=/tmp/qb-adb-b
+"$SDK/emulator/emulator" -avd qbtablet -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
   -no-metrics > "$OUT/st-emulator.log" 2>&1 &
 EMU=$!
 booted=0
@@ -247,6 +259,79 @@ say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r
 say "install: rc=$?, $(tail -1 "$OUT/st-install.txt" | tr -d '\r')"
 
 alive() { "$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
+
+# (Android 0.106.0, item 344) S-F14's voice: Pocket TTS's English voice (the files resources/ai/models.json names, checked by their
+# SHA-256), downloaded here and put on the tablet once (<build>/pocket-en, QB_CS_POCKET_DIR: the case reads it from there)
+POCKET_DONE=0
+fetch_pocket() {
+  [ $POCKET_DONE = 1 ] && return 0
+  POCKET_DONE=1
+  local d=/tmp/qb-pocket-en n=0
+  mkdir -p "$d"
+  python3 -I - resources/ai/models.json https://github.com/Shelin-boop/Quillbinder_Collection/releases/download > /tmp/qb-pocket.txt << 'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+ms = d.get("models", d) if isinstance(d, dict) else d
+m = next(x for x in ms if x.get("id") == "pocket-en")
+for f in m["files"]:
+    url = f.get("url") or f"{sys.argv[2]}/{m.get('release', 'models-5')}/{f.get('asset') or f['name']}"
+    print(url, f["name"], f["sha256"])
+PYEOF
+  while read -r url file sha; do
+    curl -fsSL --retry 3 -o "$d/$file" "$url" && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && n=$((n + 1)) || say "pocket-en: $file failed"
+  done < /tmp/qb-pocket.txt
+  "$ADB" shell mkdir -p "$DEV/build/pocket-en" > /dev/null 2>&1
+  for f in "$d"/*; do "$ADB" push "$f" "$DEV/build/pocket-en/" > /dev/null 2>&1; done
+  say "pocket-en for S-F14: $n file(s) on the tablet ($(mins))"
+}
+
+# (Android 0.106.0, item 341) the second computer of S-F11 and S-F13: a second tablet on the emulator's shared Wi-Fi (its own
+# address there: probe 3 of the Android phase), where the system test's agent (--remote-agent, cs_livesync.cpp) starts and drives
+# its device's program; the cases here reach it at its address. Started when the first such case comes; QB_CS_PARTNER and
+# QB_CS_SELF go to those cases (an empty PARTNER: the tablet did not come up, and the cases say so).
+PARTNER=""; SELF=""; PARTNER_TRIED=0; EMU2=""
+start_partner() {
+  [ $PARTNER_TRIED = 1 ] && return 0
+  PARTNER_TRIED=1
+  echo no | "$AVDM" create avd --force -n qbtablet2 -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
+  local cfg2="$ANDROID_AVD_HOME/qbtablet2.avd/config.ini" ok=0 ipa ipb
+  [ -f "$cfg2" ] || { say "second tablet: the virtual device could not be made"; return 0; }
+  sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$cfg2"
+  printf 'hw.lcd.width=1472\nhw.lcd.height=920\nhw.lcd.density=160\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nshowDeviceFrame=no\n' >> "$cfg2"
+  "$SDK/emulator/emulator" -avd qbtablet2 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+    -no-metrics > "$OUT/st-emulator2.log" 2>&1 &
+  EMU2=$!
+  for _ in $(seq 1 150); do
+    [ "$("$ADBB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { ok=1; break; }
+    kill -0 $EMU2 2>/dev/null || break
+    sleep 4
+  done
+  [ $ok = 1 ] || { say "second tablet: did not start ($(mins))"; return 0; }
+  sleep 10
+  "$ADBB" shell input keyevent 82 > /dev/null 2>&1
+  "$ADBB" shell svc power stayon true > /dev/null 2>&1
+  "$ADBB" root > /dev/null 2>&1; sleep 4; "$ADBB" wait-for-device > /dev/null 2>&1; sleep 2
+  "$ADBB" install -r /tmp/qb-system-test.apk > "$OUT/st-install2.txt" 2>&1
+  "$ADBB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
+  "$ADBB" shell mkdir -p "$DEV/agent" > /dev/null 2>&1
+  {
+    echo "--env"; echo "QB_CS_LOG=$DEV/agent/agent.log"
+    echo "--env"; echo "QB_CS_FIXTURES=$DEV/fixtures"
+    echo "--env"; echo "QB_CS_PROFILE=$PROFILE"
+    echo "--env"; echo "QB_CS_SOURCE=$DEV/source"
+    echo "--env"; echo "QB_CS_BUILD=$DEV/build"
+    echo "--env"; echo "QB_SKIP_FIRST_START=1"
+    echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
+    echo "--remote-agent"; echo "47700"; echo "$DEV/agent"
+  } > /tmp/qbst-agent-args.txt
+  "$ADBB" push /tmp/qbst-agent-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
+  "$ADBB" shell am start -W -n "$ACT" > /dev/null 2>&1
+  sleep 20
+  ipa=$("$ADB" shell ip -4 addr show wlan0 | grep -oE 'inet [0-9.]+' | head -1 | cut -d' ' -f2)
+  ipb=$("$ADBB" shell ip -4 addr show wlan0 | grep -oE 'inet [0-9.]+' | head -1 | cut -d' ' -f2)
+  if [ -n "$ipb" ] && [ -n "$("$ADBB" shell pidof "$PKG" | tr -d '\r')" ]; then PARTNER="$ipb:47700"; SELF="$ipa"; fi
+  say "second tablet: $(tail -1 "$OUT/st-install2.txt" | tr -d '\r'); this tablet $ipa, the agent's ${ipb:-none}; partner '${PARTNER}' ($(mins))"
+}
 fresh() { # the app as never started: no data, the access to the shared folders given
   "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
@@ -316,8 +401,20 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   "$ADB" push /tmp/qbst-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   "$ADB" shell am start -W -n "$ACT" > /tmp/qbst-start.txt 2>&1
   local t=0 seen=0 acted=0 planned=0 onext=1
+  local invite=""
   while [ $t -lt "$limit" ]; do
     if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then break; fi
+    # (Android 0.106.0, item 341) S-F12's host: its join code goes onto the pre-release wan-peer as invite-<word>.txt while the case
+    # runs, as wan-peer.yml does on Linux; the guest (the Linux program on a computer elsewhere) reads it there
+    if [ -n "${QB_ST_WAN_NONCE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ "$(basename "$WATCH_DIR")" = S-F12 ]; then
+      local now; now=$("$ADB" shell cat "$WATCH_DIR/invite.txt" 2>/dev/null | tr -d '\r')
+      if [ -n "$now" ] && [ "$now" != "$invite" ]; then
+        invite=$now
+        printf '%s' "$now" > "/tmp/invite-$QB_ST_WAN_NONCE.txt"
+        gh release view wan-peer > /dev/null 2>&1 || gh release create wan-peer --prerelease --title "Over the internet: the host's join code (S-F12)" --notes "test only" > /dev/null 2>&1
+        gh release upload wan-peer "/tmp/invite-$QB_ST_WAN_NONCE.txt" --clobber > /dev/null 2>&1 && echo "S-F12: the code is on the pre-release ($(date -u +%H:%M:%S))" >> "$OUT/st-wan.log"
+      fi
+    fi
     case "$WATCH_NEEDS" in *O*) [ $seen -eq 1 ] && outside_steps ;; esac
     # what a case asks of the script from outside (tests/crashsafe/cs_android.cpp): K kills the app once the
     # case wrote "kill-now" (kill -9, as Android ends an app whose memory it needs), H presses Home once it wrote
@@ -409,6 +506,13 @@ run_case() {
   # (Android 0.100.0) Speech Transcription is a built-in part on Android (the APK's assets), not one of the build's tool
   # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
+  case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
+  # (item 341) S-F12 over the internet, this tablet the host (the run of a branch android-wan-peer/<word>: QB_ST_WAN_NONCE)
+  case "$id" in S-F12) [ -n "${QB_ST_WAN_NONCE:-}" ] && EXTRA_ENV+=("QB_CS_ROLE=host" "QB_CS_NONCE=$QB_ST_WAN_NONCE" "QB_CS_LIMIT_SEC=6600") ;; esac
+  case "$id" in S-F11|S-F13)
+    start_partner
+    [ -n "$PARTNER" ] && EXTRA_ENV+=("QB_CS_PARTNER=$PARTNER" "QB_CS_SELF=$SELF") ;;
+  esac
   "$ADB" logcat -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
   # (F1, A-C01@java: twice the app was not ended by Android's own crash of it, but held about 15 s more, and then ended
@@ -565,11 +669,18 @@ while read -r id quick full needs title <&3; do
   "$ADB" shell "rm -rf '$DEV/results/$id' '$DEV/results/$id@'*" > /dev/null 2>&1
 done 3< "$OUT/st-list-run.txt"
 say "cases of this run: $ran run, $clean clean, $failed with failed checks, $hung stopped at their time limit, $broke ended early, $skipped skipped, $left left over ($(mins))"
+[ -n "${QB_ST_WAN_NONCE:-}" ] && [ -n "${GH_TOKEN:-}" ] && gh release delete-asset wan-peer "invite-$QB_ST_WAN_NONCE.txt" -y > /dev/null 2>&1
+if [ -n "$EMU2" ]; then
+  mkdir -p "$OUT/st-logs/agent"
+  "$ADBB" pull "$DEV/agent/agent.log" "$OUT/st-logs/agent/" > /dev/null 2>&1
+  "$ADBB" emu kill > /dev/null 2>&1
+fi
 tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs 2>/dev/null
 rm -rf "$OUT/st-logs"
 "$ADB" emu kill > /dev/null 2>&1
 sleep 3
 kill $EMU 2>/dev/null
+[ -n "$EMU2" ] && kill "$EMU2" 2>/dev/null
 nf=$((failed + hung + broke + left))
 say "failed=$nf"
 # (Android 0.106.0, item 349) the cases that ran to their end here, which the join adds up for the gate

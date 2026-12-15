@@ -20,7 +20,7 @@ name: Android system test
 
 on:
   push:
-    branches: ['android-st/**', 'linux/**', 'win/**', 'android/**', 'all/**']
+    branches: ['android-st/**', 'android-wan-peer/**', 'linux/**', 'win/**', 'android/**', 'all/**']
   workflow_dispatch:
 
 permissions:
@@ -30,12 +30,12 @@ permissions:
 # Android 0.106.0 (item 350): the pre-release of this run: a work branch's suites write "android-suites", a system test (an
 # android-st/ branch, or a start by hand) "android-st"
 env:
-  REL: ${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st' }}
+  REL: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
 
 # (Android 0.100.0, audit ANDROIDFLOW-10) one run at a time per pre-release (Android 0.106.0, item 350: the suites and the system
 # test each in a queue of their own)
 concurrency:
-  group: ${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st' }}
+  group: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
   cancel-in-progress: true
 
 jobs:
@@ -70,9 +70,17 @@ jobs:
       # (S0) a push to a work branch runs the full test's suites on six tablets, whatever the run file says (only an
       # android-st/ branch reads it)
       - name: A work branch runs the suites (S0)
-        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
+
+      # (Android 0.106.0, item 341) a branch android-wan-peer/<word> runs S-F12 over the internet with this tablet as the host (the
+      # guest: the Linux program on a computer elsewhere, QB_CS_ROLE=guest QB_CS_NONCE=<word> tools/run-crashsafe.sh S-F12), its results
+      # on the pre-release android-wan
+      - name: A wan-peer branch runs S-F12
+        if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        run: |
+          printf 'kind: system\nshards: 1\ncases: S-F12\nprofile: full\nminutes: 150\nfactor: 3\n' > packaging/android/system-test-run.txt
 
       - name: Announce the run on its pre-release (android-suites or android-st), read what to run
         env:
@@ -250,9 +258,15 @@ jobs:
       # (S0) a push to a work branch runs the full test's suites on six tablets, whatever the run file says (only an
       # android-st/ branch reads it)
       - name: A work branch runs the suites (S0)
-        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
+
+      # (item 341) a wan-peer branch runs S-F12 (as in the build job)
+      - name: A wan-peer branch runs S-F12
+        if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        run: |
+          printf 'kind: system\nshards: 1\ncases: S-F12\nprofile: full\nminutes: 150\nfactor: 3\n' > packaging/android/system-test-run.txt
 
       # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
       - id: dl1
@@ -270,7 +284,13 @@ jobs:
           path: apk
 
       - name: The cases on an emulated tablet
+        env:
+          # (item 341) S-F12's host on a wan-peer branch: the word of its branch, and the token for its join code on the pre-release
+          QB_ST_WAN_NONCE: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && github.ref_name || '' }}
+          GH_TOKEN: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && github.token || '' }}
         run: |
+          QB_ST_WAN_NONCE=$(printf '%s' "${QB_ST_WAN_NONCE#android-wan-peer/}" | tr -cd 'A-Za-z0-9-')
+          export QB_ST_WAN_NONCE
           export ANDROID_SDK_ROOT=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
           shards=$(sed -n 's/^shards: *//p' packaging/android/system-test-run.txt | head -1)
           case "$shards" in ''|*[!0-9]*) shards=1 ;; esac
@@ -313,7 +333,7 @@ jobs:
   # where the app is the suites' app. Reads only; the result reaches the status "android/suites" through the job finish.
   lsx:
     needs: build
-    if: needs.build.outputs.built == 'yes' && github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')
+    if: needs.build.outputs.built == 'yes' && github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -407,9 +427,15 @@ jobs:
       # (S0) a push to a work branch runs the full test's suites on six tablets, whatever the run file says (only an
       # android-st/ branch reads it)
       - name: A work branch runs the suites (S0)
-        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
+
+      # (item 341) a wan-peer branch runs S-F12 (as in the build job)
+      - name: A wan-peer branch runs S-F12
+        if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        run: |
+          printf 'kind: system\nshards: 1\ncases: S-F12\nprofile: full\nminutes: 150\nfactor: 3\n' > packaging/android/system-test-run.txt
 
       - name: The end of the run
         env:
