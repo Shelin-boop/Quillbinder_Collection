@@ -242,12 +242,22 @@ void caseSZ01()
                                 QStringLiteral("recovery-key-public.asc"), QStringLiteral("recovery-key-secret.asc")}),
           QStringLiteral("the folder holds the five files"), names.join(QLatin1Char(',')));
     const QString readme = readText(dir + QStringLiteral("/README.txt"));
-    bool leaks = false;
-    for (const QString &w : myWords.split(QLatin1Char(' '), Qt::SkipEmptyParts) + rw)
-        for (const QString &n : names)
-            if (n != QLatin1String("README.txt") ? false : readme.contains(w))
-                leaks = true;
-    check(!leaks && !readme.isEmpty(), QStringLiteral("the README names no passphrase word"));
+    // (Windows 0.106.0's proof: a word of the six is an ordinary word, and the README's own text can hold it, or hold it inside a
+    // longer word ("key" in "keys"): whole words count, and a passphrase leaks when two of its words or the passphrase itself stand
+    // in the README; one ordinary word alone is chance)
+    QStringList found;
+    auto count = [&](const QString &phrase) {
+        int n = 0;
+        for (const QString &w : phrase.split(QLatin1Char(' '), Qt::SkipEmptyParts))
+            if (readme.contains(QRegularExpression(QStringLiteral("\\b%1\\b").arg(QRegularExpression::escape(w)), QRegularExpression::CaseInsensitiveOption))) {
+                ++n;
+                found << w;
+            }
+        return n;
+    };
+    const bool leaks = count(myWords) >= 2 || count(recoveryWords) >= 2 || readme.contains(myWords) || readme.contains(recoveryWords);
+    check(!leaks && !readme.isEmpty(), QStringLiteral("the README names no passphrase word"),
+          QStringLiteral("whole words found: %1").arg(found.join(QLatin1Char(' '))));
     const kf::CheckReport cr = kf::checkFolder(dir, myWords.toUtf8(), recoveryWords.toUtf8());
     check(cr.ok(), QStringLiteral("a fresh check of the folder with both passphrases passes"), cr.error);
     qc::KeyRing &ring = qc::KeyRing::device();

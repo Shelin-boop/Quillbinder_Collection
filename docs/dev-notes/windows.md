@@ -97,6 +97,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
   file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
   report a failed write only at close, so a success there stays a false success.
+- **The first proof (3b2ffa2)**, two checks that depended on chance: S-Z01's README check looked for each passphrase word as a
+  part of the README's text, and an ordinary word of the six stood in it; it takes whole words now and counts a leak from two
+  words (or the passphrase) on. Android's `wan3` checked the guest's step ASKING right after the host was asked; on an emulated
+  tablet it came later; it is waited for.
 - **The real-model run of the second full system test (e6c6b39)**: `v0105b` Delete the Kept Lines: the test's recognizer was not
   the current one, which is the one whose rows Delete the Kept Lines lets go of (in the program the window's recognizer is current);
   the test makes it current. `v0106c`: see runtime-and-addons.md (Qwen3-TTS's loudness on Windows; 3 LU there for now).
