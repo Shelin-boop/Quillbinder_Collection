@@ -11,6 +11,8 @@
  *            fault; the write that crosses the limit is cut there (a partial write)
  *   times    how often the rule fires (0 or missing: always)
  * kill: SIGKILL to the own process once the limit is crossed (an interrupted write: power cut, kill -9).
+ * disk (Android 0.106.0, item 343): a write rule whose limit is a small disk's room: a file removed or replaced under the pattern
+ *          gives its bytes back (plat::mountSmallDisk on a tablet, where no disk can be mounted).
  * While the library is loaded, open with O_TMPFILE answers EOPNOTSUPP, so that Qt writes named
  * temporary files (Qt falls back on that answer) whose paths the rules can match.
  * Written for this test only; no code of other projects. Compiled as C++ with C linkage (the project builds
@@ -49,8 +51,8 @@ extern "C" {
 #define MAX_RULES 32
 #define MAX_FD 4096
 
-enum { OP_OPEN, OP_WRITE, OP_FSYNC, OP_CLOSE, OP_RENAME, OP_LINK, OP_MKDIR, OP_UNLINK, OP_TRUNCATE, OP_KILL, OP_COUNT };
-static const char *op_names[OP_COUNT] = {"open", "write", "fsync", "close", "rename", "link", "mkdir", "unlink", "truncate", "kill"};
+enum { OP_OPEN, OP_WRITE, OP_FSYNC, OP_CLOSE, OP_RENAME, OP_LINK, OP_MKDIR, OP_UNLINK, OP_TRUNCATE, OP_KILL, OP_DISK, OP_COUNT };
+static const char *op_names[OP_COUNT] = {"open", "write", "fsync", "close", "rename", "link", "mkdir", "unlink", "truncate", "kill", "disk"};
 
 struct rule {
     int op;
@@ -352,7 +354,8 @@ static ssize_t write_common(int fd, const void *buf, size_t n, off_t off, int po
     resolve();
     const char *path = path_of_fd(fd);
     if (path && !inside) {
-        for (int op = OP_WRITE; op <= OP_KILL; op += (OP_KILL - OP_WRITE)) {
+        static const int write_ops[] = {OP_WRITE, OP_DISK, OP_KILL};
+        for (int op : write_ops) {
             int i = find_rule(op, path);
             if (i < 0)
                 continue;
@@ -456,6 +459,22 @@ int QBF(close)(int fd)
     return rc;
 }
 
+/* (disk rules) a file removed or replaced: its bytes are room again */
+static void disk_credit(const char *path)
+{
+    if (!path || inside)
+        return;
+    int i = find_rule(OP_DISK, path);
+    struct stat st;
+    if (i < 0 || stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+        return;
+    pthread_mutex_lock(&lock);
+    rules[i].passed -= (long long)st.st_size;
+    if (rules[i].passed < 0)
+        rules[i].passed = 0;
+    pthread_mutex_unlock(&lock);
+}
+
 static int rename_rule(const char *from, const char *to)
 {
     int i = find_rule(OP_RENAME, to);
@@ -465,12 +484,16 @@ int QBF(rename)(const char *from, const char *to)
 {
     resolve();
     int i = rename_rule(from, to);
+    if (i < 0)
+        disk_credit(to);
     return i >= 0 ? fire(i, to) : real_rename(from, to);
 }
 int QBF(renameat)(int fd1, const char *from, int fd2, const char *to)
 {
     resolve();
     int i = rename_rule(from, to);
+    if (i < 0)
+        disk_credit(to);
     return i >= 0 ? fire(i, to) : real_renameat(fd1, from, fd2, to);
 }
 int QBF(renameat2)(int fd1, const char *from, int fd2, const char *to, unsigned int flags)
@@ -479,6 +502,7 @@ int QBF(renameat2)(int fd1, const char *from, int fd2, const char *to, unsigned 
     int i = rename_rule(from, to);
     if (i >= 0)
         return fire(i, to);
+    disk_credit(to);
     if (!real_renameat2) {
         errno = ENOSYS;
         return -1;
@@ -501,6 +525,8 @@ int QBF(unlink)(const char *path)
 {
     resolve();
     int i = find_rule(OP_UNLINK, path);
+    if (i < 0)
+        disk_credit(path);
     return i >= 0 ? fire(i, path) : real_unlink(path);
 }
 int QBF(ftruncate64)(int fd, off_t len)

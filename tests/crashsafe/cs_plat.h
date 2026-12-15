@@ -96,6 +96,12 @@ void stopSender();
 } // namespace droid
 #endif
 
+// (Android 0.106.0, item 344) the system test's fake AI engine and fake voice engine (tests/fakeqbai, tests/fakeqbvoice): Linux and
+// Windows <build>/tests/fake-ai-engine/<libqbai> and fake-voice-engine/<libqbvoice>; Android the app's own libraries libqbfakeai.so and
+// libqbfakevoice.so (tests/android/CMakeLists.txt)
+QString fakeAiEngine(const QString &buildDir);
+QString fakeVoiceEngine(const QString &buildDir);
+
 // cases that make no sense on the platform: the reason, or "" (Windows: LD_PRELOAD faults, root and mounts, the
 // layout tool of the X server ...; Linux: none)
 QString notOnThisPlatform(const QString &caseId);

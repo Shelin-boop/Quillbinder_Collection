@@ -140,7 +140,7 @@ void startServer()
     }).detach();
 }
 
-QString launcherPath() { return g_launcher; }
+QString launcherPath() { return g_launcher.isEmpty() ? qEnvironmentVariable("QB_CHILD_LAUNCHER") : g_launcher; }
 
 qint64 childOf(qint64 pid)
 {

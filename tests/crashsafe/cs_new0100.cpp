@@ -190,7 +190,7 @@ bool raStart(Ra &r, const QJsonArray &catalog, bool qwenInstalled, const QString
     writeCatalog(catalog);
     installModel(kQwen, qwenInstalled);
     writeVoicePack(QStringLiteral("en"));
-    const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI);
+    const QString fakeLib = plat::fakeAiEngine(ctx().buildDir);
     g_stats = reinterpret_cast<OutStats>(QLibrary(fakeLib).resolve("qbai_fake_out_stats"));
     g_scale = reinterpret_cast<OutScale>(QLibrary(fakeLib).resolve("qbai_fake_out_set_scale"));
     g_synth = reinterpret_cast<LastSynth>(QLibrary(fakeLib).resolve("qbai_fake_last_synth"));
@@ -648,7 +648,7 @@ void caseSJ09()
                              ttsEntry(QStringLiteral("pocket-en"), QStringLiteral("Pocket TTS, English"), QStringLiteral("pocket-tts"), 50, {QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna")})};
     if (!raStart(r, catalog, true, kBody))
         return;
-    qputenv("QB_VOICE_ENGINE_LIB", (ctx().buildDir + QStringLiteral("/tests/fake-voice-engine/" QB_TEST_QBVOICE)).toUtf8());
+    qputenv("QB_VOICE_ENGINE_LIB", plat::fakeVoiceEngine(ctx().buildDir).toUtf8());
     installModel(QStringLiteral("pocket-en"), true, true);
     struct Look {
         QStringList engines, voices;

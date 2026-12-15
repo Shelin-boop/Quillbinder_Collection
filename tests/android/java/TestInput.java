@@ -32,6 +32,7 @@ public class TestInput {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static volatile boolean senderRunning = false;
     private static volatile boolean senderStop = false;
+    private static float pointerX = 0, pointerY = 0;   // where the pointer is (a script goes on from the last one's place, as xdotool's)
 
     private static int codeOf(String name) {
         switch (name.toLowerCase()) {
@@ -299,7 +300,7 @@ public class TestInput {
      */
     public static boolean mouse(String[] steps) {
         Future<Boolean> f = worker.submit(() -> {
-            float x = 0, y = 0;
+            float x = pointerX, y = pointerY;
             int buttons = 0;
             long down = SystemClock.uptimeMillis();
             boolean ok = true;
@@ -341,6 +342,8 @@ public class TestInput {
                     ok = false;
                 }
             }
+            pointerX = x;
+            pointerY = y;
             return ok;
         });
         try {

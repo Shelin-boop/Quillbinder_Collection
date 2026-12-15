@@ -1,6 +1,8 @@
 // The system test, stage 2: component cases C-21 to C-26 and C-29 to C-33 (section 6.1 of the procedure).
 // C-27 and C-28 are in stage 1 (cs_cases.cpp, cs_tables.cpp).
 #include "cs.h"
+
+#include <QStandardPaths>
 #include "cs_plat.h"
 
 #include "compile/CompileFormat.h"
@@ -512,7 +514,18 @@ void caseC23()
         note(QStringLiteral("[A] the tests run as root: read-only folders do not stop root, the read-only steps are left out"));
     // ---- read-only folder
     if (!root) {
-        auto p = Project::open(fixtureCopy(QStringLiteral("fx1-qb")), &err);
+        QString path = fixtureCopy(QStringLiteral("fx1-qb"));
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 343) the shared storage keeps no permissions of its own (a folder there is writable or not as Android
+        // decides for the whole storage): the read-only folder is one of the app's own, where the system's permissions hold
+        {
+            const QString own = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/c23-read-only");
+            QDir(own).removeRecursively();
+            copyTree(ctx().fixtures + QStringLiteral("/fx1-qb"), own + QStringLiteral("/fx1-qb"));
+            path = own + QStringLiteral("/fx1-qb/") + readText(ctx().fixtures + QStringLiteral("/fx1-qb.open")).trimmed();
+        }
+#endif
+        auto p = Project::open(path, &err);
         if (p) {
             BinderItem *it = textItems(p.get()).value(3);
             QTextCursor c(p->docs()->text(it->id));

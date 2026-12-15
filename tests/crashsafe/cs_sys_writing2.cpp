@@ -3,6 +3,7 @@
 #include "cs.h"
 
 #include <QFontInfo>
+#include <QSet>
 #include <QThread>
 #include <thread>
 #ifdef Q_OS_WIN
@@ -955,6 +956,60 @@ void caseSW17()
             findings << QStringLiteral("%1: shortcuts that need AltGr: %2").arg(layout, untypeable.join(QLatin1String(", ")));
     }
     ActivateKeyboardLayout(before, 0);
+    fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
+    finishProject(w);
+    dropWindow(w);
+}
+#elif defined(Q_OS_ANDROID)
+// (Android 0.106.0, item 343) the tablet's form: every key of Android's own keyboard map (KeyCharacterMap.VIRTUAL_KEYBOARD, the US
+// keys), each character typed as its key and shift through Android's input path into the editor (TestInput.java, sender.py's rhythm),
+// then compared. Android gives a German layout only to a physical keyboard, chosen in its settings, which a test cannot choose: that
+// half is reported as not run, as on a Linux display that keeps the US layout.
+void caseSW17()
+{
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w->project())
+        return;
+    QStringList findings;
+    TextEditor *e = sceneWith(w, QStringLiteral("Keys us"), {});
+    if (e) {
+        QString all;
+        for (int c = 33; c < 127; ++c)
+            all += QChar(c);
+        // the characters with their key's neighbours and a space between lines, as keys.py's main block does
+        const QString text = all + QLatin1Char(' ') + all.toUpper() + QLatin1Char('\n') + QStringLiteral("ad!") + QLatin1Char('\n');
+        const QString base = ctx().dir + QStringLiteral("/keys-us");
+        writeText(base + QStringLiteral(".txt"), text.toUtf8());
+        w->activateWindow();
+        e->setFocus(Qt::OtherFocusReason);
+        e->moveCursor(QTextCursor::End);
+        settle(300);
+        const bool started = plat::droid::startSender(base + QStringLiteral(".txt"), base + QStringLiteral(".log"), base + QStringLiteral(".stop"),
+                                                      QStringLiteral("wpm120"), 180, ctx().seed, 0, 0.3);
+        check(started, QStringLiteral("us: the keys are sent through Android's input path"));
+        waitFor([] { return !plat::droid::senderRunning(); }, 200000);
+        settle(800);
+        QSet<int> skipped;
+        for (const QString &line : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            const QStringList f = line.split(QLatin1Char(' '));
+            if (f.size() == 3 && f[0] == QLatin1String("x"))
+                skipped.insert(f[1].toInt());
+        }
+        QString expected;
+        for (int i = 0; i < text.size(); ++i)
+            if (!skipped.contains(i))
+                expected += text.at(i);
+        QString got = e->toPlainText();
+        got.replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+        writeText(base + QStringLiteral(".got"), got.toUtf8());
+        fact(QStringLiteral("S-W17 us: characters without a key on Android's keyboard map"), QString::number(skipped.size()));
+        // (the corrections while typing are off in the cases' settings; a trailing paragraph mark is the editor's)
+        check(got.trimmed() == expected.trimmed(), QStringLiteral("us: every key gives the character of Android's keyboard map"),
+              firstDifference(expected.trimmed(), got.trimmed(), 40));
+    }
+    note(QStringLiteral("S-W17: Android gives the German layout only to a physical keyboard, chosen in Android's settings: the German half is not run"));
+    fact(QStringLiteral("S-W17 German half"), QStringLiteral("not run: Android's German layout belongs to a physical keyboard's settings"));
+    findings << QStringLiteral("de: not run (a physical keyboard's layout in Android's settings)");
     fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
     finishProject(w);
     dropWindow(w);

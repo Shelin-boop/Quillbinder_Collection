@@ -67,6 +67,16 @@ int qb_program_main(int argc, char **argv);   // the program's own main() (src/m
 
 static int csMain(int argc, char **argv);
 
+// the build folder: on a tablet the one the script names (QB_CS_BUILD), where it put what the cases read
+static QString buildDirOf()
+{
+#ifdef Q_OS_ANDROID
+    return cs_android::folder("QB_CS_BUILD", QStringLiteral(QB_TEST_BUILD_DIR));
+#else
+    return QStringLiteral(QB_TEST_BUILD_DIR);
+#endif
+}
+
 // (Android 0.106.0, items 340 to 344) the app's own first process answers the launchers of its second processes; a second process
 // ends through its slot, with its exit code (tests/android/childrun.h)
 int main(int argc, char **argv)
@@ -204,34 +214,34 @@ static int csMain(int argc, char **argv)
         return 2;
     }
     if (caseId == QLatin1String("U-23")) {   // 0.99.0: the speech add-on of the build with the fake AI engine
-        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
-        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        const QString b = buildDirOf();
+        qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000;Card B,2048,1500");
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
         qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
         qputenv("QB_SPEECH_FAST", "1");
     }
     if (caseId.startsWith(QLatin1String("S-J"))) {   // 0.99.0: Read Aloud through the fake AI engine and a catalog of the case
-        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
-        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        const QString b = buildDirOf();
+        qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Big Card,8192,8000;Small Card,1024,40");
         qputenv("QB_AI_CATALOG", (QString::fromLocal8Bit(argv[3]) + QStringLiteral("/work/catalog.json")).toUtf8());
     }
     if (caseId == QLatin1String("S-G05")) {   // 0.100.0: the download window with the fake AI engine (its cards) and a catalog of the case
-        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
-        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        const QString b = buildDirOf();
+        qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Big Card,8192,8000;Small Card,1024,40");
         qputenv("QB_AI_CATALOG", (QString::fromLocal8Bit(argv[3]) + QStringLiteral("/work/catalog.json")).toUtf8());
     }
     if (caseId == QLatin1String("S-A08")) {   // 0.100.0: the Translation Helper's plug-in and its stand-in engine (tests/crashsafe/tp-standin)
-        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        const QString b = buildDirOf();
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins") + QDir::listSeparator() + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
         qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
         qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
     }
     if (caseId == QLatin1String("S-R06") || caseId == QLatin1String("S-R07")) {   // 0.100.0: Speech Transcription 1.11 of the build, the fake engine
-        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
-        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        const QString b = buildDirOf();
+        qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000");
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
         qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());

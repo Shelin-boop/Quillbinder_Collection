@@ -6,6 +6,7 @@
 #include <thread>
 
 #include "cs.h"
+#include "engine_names.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -67,6 +68,26 @@ QString programPath(const QString &buildDir)
     return qbchild::launcherPath();
 #else
     return buildDir + QStringLiteral("/quillbinder");
+#endif
+}
+
+QString fakeAiEngine(const QString &buildDir)
+{
+#ifdef Q_OS_ANDROID
+    Q_UNUSED(buildDir);
+    return QFileInfo(qbchild::launcherPath()).absolutePath() + QStringLiteral("/libqbfakeai.so");
+#else
+    return buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI);
+#endif
+}
+
+QString fakeVoiceEngine(const QString &buildDir)
+{
+#ifdef Q_OS_ANDROID
+    Q_UNUSED(buildDir);
+    return QFileInfo(qbchild::launcherPath()).absolutePath() + QStringLiteral("/libqbfakevoice.so");
+#else
+    return buildDir + QStringLiteral("/tests/fake-voice-engine/" QB_TEST_QBVOICE);
 #endif
 }
 
@@ -593,15 +614,6 @@ QString notOnThisPlatform(const QString &caseId)
     // A-K01 and A-H01 end the app from outside instead), LD_PRELOAD, root, mounts, POSIX permissions and links, shell
     // scripts, the X server's keys and mouse, or a Linux build of a stand-in
     static const QMap<QString, QString> list = {
-        {QStringLiteral("C-23"), QStringLiteral("mounts and permissions of folders")},
-        {QStringLiteral("C-40"), QStringLiteral("symbolic links and permissions")},
-        {QStringLiteral("S-I12"), QStringLiteral("POSIX permissions and shell scripts")},
-        {QStringLiteral("S-A04"), QStringLiteral("shell scripts as helper programs")},
-        {QStringLiteral("S-A05"), QStringLiteral("shell scripts as helper programs")},
-        {QStringLiteral("S-W17"), QStringLiteral("the X server's key table")},
-        {QStringLiteral("U-20"), QStringLiteral("shell scripts as helper programs")},
-        {QStringLiteral("S-I13"), QStringLiteral("the X server's mouse (xdotool)")},
-        {QStringLiteral("U-30"), QStringLiteral("the X server's mouse (xdotool)")},
         {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin); A-A01 installs the real add-on")},
         {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
         // (Android 0.100.0, the first full runs on the tablets)
@@ -609,24 +621,11 @@ QString notOnThisPlatform(const QString &caseId)
         {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
         // (F1, item 161: on Android the check runs in the app's service of a process of its own; its files and states are
         // checked by v0100x on every system)
-        {QStringLiteral("S-R07"), QStringLiteral("the model files of the case are read by the fake AI engine, a test library of the Linux build, which the tablet's app does not carry")},
         // (F1) the build's own Speech Transcription folder and the fake AI engine (QB_SPEECH_DIR, tests/crashsafe_tests.cpp): item 162
-        {QStringLiteral("S-R06"), QStringLiteral("it runs Speech Transcription of the Linux build's folder with the fake AI engine, which the tablet's app does not carry (item 162)")},
         // (S-S03 runs since F1: the case turns the tablet's screen, plat::turnScreen)
     };
-    // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build
-    // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
-    static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
-                                           QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
-                                           QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-J10"),
-                                           QStringLiteral("S-G05"),
-                                           // (F1) its text comes from the fake engine's reading of the build's own test
-                                           // recording (tool-plugins/speech/samples): item 162
-                                           QStringLiteral("U-23")};
-    // (S-J10 found a crash on the tablet without the engine, fixed in AiModelWindow::open and checked by v0100f on every
-    // system; its other checks need the fake engine)
-    if (fakeEngine.contains(caseId))
-        return QStringLiteral("the fake AI engine, a test library of the Linux build, is not in the tablet's app");
+    // (Android 0.106.0, item 344) the Read Aloud and model cases (S-J, S-G05, U-23, S-R06, S-R07) run since 0.106.0: the fake AI
+    // engine and the fake voice engine are the app's own libraries (plat::fakeAiEngine)
     // the encrypted forms of the cases above (C-34e ...) for the same reason
     if (caseId.endsWith(QLatin1Char('e')) && list.contains(caseId.chopped(1)))
         return list.value(caseId.chopped(1));
@@ -1135,9 +1134,32 @@ bool setWritable(const QString &folder, bool writable)
     return rc == 0;
 }
 
+#ifdef Q_OS_ANDROID
+extern "C" int qbfault_install(void);
+extern "C" int qbfault_installed(void);
+extern "C" void qbfault_reload(void);
+#endif
+
 bool mountSmallDisk(const QString &dir, int mb, QString *why)
 {
     QDir().mkpath(dir);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 343) an app cannot mount a disk: the folder gets the room of one through the system test's fault rules in
+    // this process (faultinject.cpp's "disk": writes under it fail with ENOSPC once mb megabytes are written; a file removed or
+    // replaced there gives its bytes back), as tmpfs of that size does on Linux
+    QByteArray ctl = qgetenv("QB_FAULT_CTL");
+    if (ctl.isEmpty()) {
+        ctl = QFile::encodeName(dir + QStringLiteral(".faults"));
+        qputenv("QB_FAULT_CTL", ctl);
+    }
+    writeText(QFile::decodeName(ctl), QStringLiteral("disk %1/ ENOSPC %2\n").arg(QDir(dir).absolutePath()).arg(qint64(mb) * 1024 * 1024).toUtf8());
+    if (qbfault_installed() <= 0 && qbfault_install() <= 0) {
+        *why = QStringLiteral("the fault rules could not be put into the libraries' call tables");
+        return false;
+    }
+    qbfault_reload();
+    return true;
+#endif
     int rc = -1;
     const QString out = runTool(QStringLiteral("mount"), {QStringLiteral("-t"), QStringLiteral("tmpfs"), QStringLiteral("-o"), QStringLiteral("size=%1m").arg(mb), QStringLiteral("tmpfs"), dir}, &rc, 10000);
     if (rc != 0)
@@ -1147,6 +1169,15 @@ bool mountSmallDisk(const QString &dir, int mb, QString *why)
 
 void unmountSmallDisk(const QString &dir)
 {
+#ifdef Q_OS_ANDROID
+    Q_UNUSED(dir);
+    const QByteArray ctl = qgetenv("QB_FAULT_CTL");
+    if (!ctl.isEmpty()) {
+        writeText(QFile::decodeName(ctl), QByteArray());
+        qbfault_reload();
+    }
+    return;
+#endif
     int rc = -1;
     runTool(QStringLiteral("umount"), {dir}, &rc, 10000);
 }

@@ -103,7 +103,7 @@ bool raUp(Ra &r, const QString &body)
     for (const QString &v : {QStringLiteral("female1"), QStringLiteral("female2"), QStringLiteral("female3"), QStringLiteral("male1")})
         for (const QString &st : styleIds())
             writeText(voicesDir(QStringLiteral("en")) + QLatin1Char('/') + v + QLatin1Char('-') + st + QStringLiteral(".wav"), wavOf(24000, 24000));
-    const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI);
+    const QString fakeLib = plat::fakeAiEngine(ctx().buildDir);
     g_outStats = reinterpret_cast<OutStats>(QLibrary(fakeLib).resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(QLibrary(fakeLib).resolve("qbai_fake_out_set_scale"));
     check(g_outStats && g_outScale, QStringLiteral("(the fake engine's sound functions)"));
@@ -323,7 +323,7 @@ void caseSJ05()   // a model that does not fit is refused with its reason
 // engine's.
 void caseSJ06()
 {
-    const QString lib = ctx().buildDir + QStringLiteral("/tests/fake-voice-engine/" QB_TEST_QBVOICE);
+    const QString lib = plat::fakeVoiceEngine(ctx().buildDir);
     if (!QFileInfo::exists(lib)) {
         note(QStringLiteral("SKIP  S-J06: the stand-in for libqbvoice is not built"));
         return;
