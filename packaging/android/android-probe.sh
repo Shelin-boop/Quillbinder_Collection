@@ -37,6 +37,7 @@ boot() { # <avd> <image> <port> [ram MB]
   [ $ok = 1 ] || { tail -15 "$OUT/probe-emu-$n.log" >> "$SUM"; return 1; }
   sleep 8
   "$ADB" -s "emulator-$port" shell input keyevent 82 > /dev/null 2>&1
+  return 0
 }
 on() { local p=$1; shift; "$ADB" -s "emulator-$p" shell "$@" 2>&1 | tr -d '\r'; }
 facts() { # <port> <name>

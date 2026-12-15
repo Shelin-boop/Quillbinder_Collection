@@ -216,7 +216,7 @@ jobs:
         run: |
           mkdir -p probe
           cp "$(ls results/*.apk | head -1)" /tmp/qb-arm64.apk || echo "no arm64 APK"
-          QB_EMU_API=36 QB_EMU_TAG=google_apis bash packaging/android/android-emulator.sh probe || true
+          # (probe 2: the ARM translation alone; the start check on Android 16 ran in probe 1)
           bash packaging/android/android-probe.sh arm probe /tmp/qb-arm64.apk || true
 
       - name: Results
