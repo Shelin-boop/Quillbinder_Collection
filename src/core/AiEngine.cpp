@@ -8,6 +8,8 @@
 #include "core/Timing.h"
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QSettings>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -225,6 +227,49 @@ Device pickDevice(const QList<Device> &devices, const QString &choice, qint64 by
     });
     return fits.first();
 }
+
+namespace devicespeed {
+
+namespace {
+QString keyOf(const QString &modelId, const QString &where)
+{
+    QString w = where;
+    w.replace(QLatin1Char('/'), QLatin1Char('_'));   // (a key's parts are separated by "/")
+    return QStringLiteral("aiDeviceSpeed/%1/%2").arg(modelId, w);
+}
+} // namespace
+
+void record(const QString &modelId, const QString &where, double soundSeconds, qint64 elapsedMs)
+{
+    if (modelId.isEmpty() || where.isEmpty() || soundSeconds < 1.0 || elapsedMs <= 0)
+        return;   // (a short piece says little about the speed)
+    QSettings s;
+    const double now = double(elapsedMs) / 1000.0 / soundSeconds;
+    const double before = s.value(keyOf(modelId, where), -1.0).toDouble();
+    s.setValue(keyOf(modelId, where), before > 0 ? (before + now) / 2.0 : now);
+}
+
+double measured(const QString &modelId, const QString &where) { return QSettings().value(keyOf(modelId, where), -1.0).toDouble(); }
+
+QString autoChoice(const QString &modelId, const QList<Device> &devices)
+{
+    const Device *card = nullptr;
+    for (const Device &d : devices)
+        if (d.gpu && (!card || (card->integrated && !d.integrated)))
+            card = &d;
+    if (!card)
+        return QStringLiteral("cpu");
+    const double cpu = measured(modelId, QStringLiteral("ram")), gpu = measured(modelId, card->where());
+    if (cpu <= 0)
+        return QStringLiteral("cpu");
+    if (gpu <= 0)
+        return card->where();
+    return gpu < cpu ? card->where() : QStringLiteral("cpu");
+}
+
+void forget() { QSettings().remove(QStringLiteral("aiDeviceSpeed")); }
+
+} // namespace devicespeed
 
 QList<QPair<QString, QString>> deviceChoices(const QList<Device> &devices)
 {
@@ -626,7 +671,12 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     qint64 bytes = files.memoryBytes;
     if (bytes <= 0)
         bytes = api->model_memory(files.kind, model.constData(), extra.isEmpty() ? nullptr : extra.constData(), 0);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 252) "auto" on a tablet: the graphics chip only where it was measured faster for this model
+    Device device = pickDevice(devices, deviceChoice == QLatin1String("auto") ? devicespeed::autoChoice(m_id, devices) : deviceChoice, bytes, &why);
+#else
     Device device = pickDevice(devices, deviceChoice, bytes, &why);
+#endif
     auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
         QMutexLocker g(&guard->lock);
         return guard->object ? guard->object->unloadIfIdle() : true;
@@ -869,8 +919,15 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
         std::memcpy(whole.data() + at, samples, size_t(count) * sizeof(float));
         return true;
     };
+    // (Android 0.106.0, item 252) the samples made, for the measurement of the device
+    qint64 made = 0;
+    const std::function<bool(const float *, qint64)> &inner = chunk ? chunk : collect;
+    const std::function<bool(const float *, qint64)> counting = [&inner, &made](const float *samples, qint64 count) {
+        made += count;
+        return inner(samples, count);
+    };
     SynthCall call;
-    call.chunk = chunk ? &chunk : &collect;
+    call.chunk = &counting;
     call.cancel = cancel;
     qbai_synth_params p{};
     p.size = int(sizeof p);
@@ -884,12 +941,18 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     p.user = &call;
     qbai_pcm out{};
     int rc = QBAI_ERROR;
+    QElapsedTimer took;
+    took.start();
     {
         QMutexLocker g(&m_lock);
         if (!m_model)
             return notLoaded();
         rc = api->synthesize(m_model, &p, &out);
     }
+#ifdef Q_OS_ANDROID
+    if (rc == QBAI_OK && sampleRate() > 0)
+        devicespeed::record(id, device().where(), double(made) / sampleRate(), took.elapsed());
+#endif
     onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     if (rc != QBAI_OK) {
         api->free_pcm(&out);
@@ -985,12 +1048,18 @@ bool Model::transcribe(const QVector<float> &pcm16k, const QString &language, bo
     p.user = &call;
     char *out = nullptr;
     int rc = QBAI_ERROR;
+    QElapsedTimer took;
+    took.start();
     {
         QMutexLocker g(&m_lock);
         if (!m_model)
             return notLoaded();
         rc = api->transcribe(m_model, pcm16k.constData(), pcm16k.size(), &p, &out);
     }
+#ifdef Q_OS_ANDROID
+    if (rc == QBAI_OK)   // (Android 0.106.0, item 252) the measurement of the device
+        devicespeed::record(id, device().where(), double(pcm16k.size()) / 16000.0, took.elapsed());
+#endif
     onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     if (rc != QBAI_OK) {
         api->free_text(out);

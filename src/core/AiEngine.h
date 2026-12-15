@@ -77,6 +77,19 @@ Device pickDevice(const QList<Device> &devices, const QString &choice, qint64 by
 // The entries of a device setting: ("auto", "Automatic"), ("cpu", "Processor (CPU)"), ("gpu:<name>", "<name>") ...
 QList<QPair<QString, QString>> deviceChoices(const QList<Device> &devices);
 
+// Android 0.106.0 (item 252): on a tablet "auto" takes the graphics chip only where it is measured faster than the processor, for this
+// tablet and this model (a tablet's graphics chip is often slower than its processor for these models). Each job of at least a second
+// of sound (a sentence read aloud, a recording transcribed) measures its device: the time it took per second of sound. "auto" uses the
+// processor until it is measured, then the graphics chip once to measure it, then the faster of the two. The energy-saving mode uses
+// the processor whatever was measured (pickDevice), so a tablet on battery never measures its graphics chip. The measurements are
+// settings of the device (aiDeviceSpeed/<model>/<where>). Linux and Windows keep pickDevice's own "auto".
+namespace devicespeed {
+void record(const QString &modelId, const QString &where, double soundSeconds, qint64 elapsedMs);
+double measured(const QString &modelId, const QString &where);   // seconds of work per second of sound; -1: not measured
+QString autoChoice(const QString &modelId, const QList<Device> &devices);   // "cpu" or "gpu:<name>"
+void forget();   // (the suites)
+} // namespace devicespeed
+
 class Engine : public QObject
 {
     Q_OBJECT

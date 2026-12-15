@@ -3,8 +3,13 @@
 //   - 329: View > Customize Toolbars: the Handwriting button switched off is on no bar for the writer, and the dialog offers it among
 //     the available items; put on a bar it is switched on and shows there; taken off every bar it is switched off; left alone, the
 //     bars stay the standard ones
+//   - 252: a tablet's "auto" device for a model (core/AiEngine.h, devicespeed): the processor until it is measured, then the graphics
+//     chip once, then the faster of the two; short jobs measure nothing; without a graphics chip the processor; the energy-saving
+//     mode uses the processor whatever was measured (pickDevice)
 //   - 347: Android 17's memory limit of an app (core/SystemMemory.h): the limit of the process's cgroup (memory.high, memory.current),
 //     the limit of the Memory Limiter's configuration by the device's MemTotal, and the figures the model rule then counts with
+#include "core/AiEngine.h"
+#include "core/Power.h"
 #include "core/SystemMemory.h"
 #include "ui/AppSettings.h"
 #include "ui/MainWindow.h"
@@ -135,6 +140,44 @@ static void handwritingOnBars()
     w->close();
 }
 
+// ---------------------------------------------------------------- 252
+static void deviceSpeed()
+{
+    namespace ds = qb::ai::devicespeed;
+    std::printf("== 252: the measured device of a tablet\n");
+    ds::forget();
+    qb::ai::Device cpu, chip;
+    cpu.name = QStringLiteral("Processor (CPU)");
+    chip.gpu = true;
+    chip.integrated = true;
+    chip.index = 1;
+    chip.name = QStringLiteral("Mali-G715");
+    chip.free = chip.total = qint64(4) << 30;
+    const QList<qb::ai::Device> both = {cpu, chip}, onlyCpu = {cpu};
+    const QString m = QStringLiteral("qwen3-tts-0.6b");
+    check(ds::autoChoice(m, both) == QLatin1String("cpu"), QStringLiteral("252: nothing measured: the processor first"));
+    ds::record(m, QStringLiteral("ram"), 0.5, 2000);
+    check(ds::measured(m, QStringLiteral("ram")) < 0, QStringLiteral("252: a job of less than a second of sound measures nothing"));
+    ds::record(m, QStringLiteral("ram"), 4.0, 6000);
+    check(qAbs(ds::measured(m, QStringLiteral("ram")) - 1.5) < 1e-9, QStringLiteral("252: the processor measured: 1.5 s of work per second of sound"),
+          QString::number(ds::measured(m, QStringLiteral("ram"))));
+    check(ds::autoChoice(m, both) == chip.where(), QStringLiteral("252: then the graphics chip once, to measure it"), ds::autoChoice(m, both));
+    ds::record(m, chip.where(), 4.0, 9000);
+    check(ds::autoChoice(m, both) == QLatin1String("cpu"), QStringLiteral("252: the graphics chip measured slower: the processor"));
+    ds::record(m, chip.where(), 4.0, 1000);   // (the average of 2.25 and 0.25: 1.25, faster than 1.5)
+    check(ds::autoChoice(m, both) == chip.where(), QStringLiteral("252: measured faster: the graphics chip"),
+          QString::number(ds::measured(m, chip.where())));
+    check(ds::autoChoice(QStringLiteral("whisper-small"), both) == QLatin1String("cpu"), QStringLiteral("252: each model is measured on its own"));
+    check(ds::autoChoice(m, onlyCpu) == QLatin1String("cpu"), QStringLiteral("252: no graphics chip: the processor"));
+    // the energy-saving mode (233): the processor, whatever was measured
+    qb::power::Monitor::instance().setSaving(true);
+    check(qb::power::savingActive() && !qb::ai::pickDevice(both, ds::autoChoice(m, both), qint64(1) << 30).gpu,
+          QStringLiteral("252: in the energy-saving mode the processor, though the graphics chip was measured faster"));
+    qb::power::Monitor::instance().setSaving(false);
+    check(qb::ai::pickDevice(both, ds::autoChoice(m, both), qint64(1) << 30).gpu, QStringLiteral("252: ... and the graphics chip again after it"));
+    ds::forget();
+}
+
 // ---------------------------------------------------------------- 347
 static void memoryLimit()
 {
@@ -215,6 +258,7 @@ int main(int argc, char **argv)
     theme::apply();
     handwritingOnBars();
     memoryLimit();
+    deviceSpeed();
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }
