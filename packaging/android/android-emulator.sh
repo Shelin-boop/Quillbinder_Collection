@@ -24,7 +24,10 @@ API=${QB_EMU_API:-34}                       # Android 14, as the tablet the tria
 # A keyboard attached to the tablet (Android 0.93.2, to-do item 34): Android 14's tablet has one (yes), as the
 # writer's tablets do; Android 9's (QB_EMU_API=28, to-do item 35) has none, so the on-screen keyboard is in play there
 KBD=${QB_EMU_KEYBOARD:-$([ "$API" -ge 30 ] && echo yes || echo no)}
-IMAGE="system-images;android-$API;default;x86_64"
+# the image's kind (the Android phase, row 345): "default" has no images for Android 16 and later, "google_apis" has them
+# (and Google's ARM translation from Android 11 on)
+TAG=${QB_EMU_TAG:-default}
+IMAGE="system-images;android-$API;$TAG;x86_64"
 PKG=io.github.shelin_boop.quillbinder.trial
 # the tablet's screen (2944 x 1840 at about 2x) in its own units: the same layout with a quarter of the pixels
 W=${QB_EMU_WIDTH:-1472}; H=${QB_EMU_HEIGHT:-920}; DPI=${QB_EMU_DPI:-160}

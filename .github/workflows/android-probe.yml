@@ -1,0 +1,230 @@
+# A probe of the Android phase (0.106.0 rc2), not part of a release: on a push to "android-probe/..." only.
+# Job "images": the emulator's version, the x86_64 images of Android 9 to 17, Android 16's and 17's tablets (start,
+# memory), two Android 16 tablets on the emulator's shared Wi-Fi network (addresses, ping, multicast).
+# Job "program": the program built as the CI builds it, started on an Android 16 tablet (its pictures: the window
+# under Android's bars), and the arm64 APK started on the same image through Google's ARM translation.
+# The results go to the pre-release "android-probe" (raw output, not for downloading).
+name: Android probe
+
+on:
+  push:
+    branches: ['android-probe/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-probe
+  cancel-in-progress: true
+
+jobs:
+  announce:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The pre-release android-probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-probe --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
+          gh release create android-probe -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Android probe: raw output, not for downloading" --notes "sha=$GITHUB_SHA run=$GITHUB_RUN_ID"
+          gh release edit android-probe -R "$GITHUB_REPOSITORY" --draft=false || true
+
+  images:
+    needs: announce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: The images, Android 16 and 17, two tablets on one network
+        run: bash packaging/android/android-probe.sh images results
+      - name: Results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find results -maxdepth 1 -type f -empty -delete
+          for f in $(find results -maxdepth 1 -type f | sort); do gh release upload android-probe "$f" --clobber || echo "upload failed: $f"; done
+
+  program:
+    needs: announce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      # (Android 0.100.0, audit ANDROIDFLOW-7) the token only in the steps that talk to GitHub, never in those that build
+      # third-party code (Qt's tools, Gradle, the packs' sources)
+      SCCACHE_GHA_ENABLED: 'true'
+      # Qt 6.12's documentation (Qt for Android, checked 2026-11-25): Qt is built with NDK r30 (30.0.16248370, Clang
+      # 21) and apps should use the same (with r27c the system test's Qt Test library did not load: to-do 51); JDK 21;
+      # Android 9 to 17 (API 28 to 37). SDK platform 36, build tools 36.0.0; Gradle and the Android Gradle plugin come
+      # from Qt's own templates.
+      QB_NDK: 30.0.16248370
+      QB_SDK_PLATFORM: android-36
+      QB_BUILD_TOOLS: 36.0.0
+      # D1 (0.91.3): the packs, one line each: <name> <recipe hash> <file> <SHA-256 of the file>
+      # (packaging/android/android-deps-pack.sh; a recipe without a line is built and its pack published: summary.txt
+      # shows its "pin:" line, which goes here)
+      QB_ANDROID_PACKS: |
+        ffmpeg-arm64-v8a ff29632f063d91fa552353873c304f17f44b3bd88c7f4e67352e22f1d4cc15d3 ffmpeg-arm64-v8a-android-ff29632f063d91fa.tar.xz 0018e4756f58c16f8cf86ef0426c206dcbc166a9902539a7ff1dc3f3dffd4479
+        hunspell-arm64-v8a b49610a44657fc59bfaa3cd8563a2e41c191be18cab3e249b05ed5b7d4ada6de hunspell-arm64-v8a-android-b49610a44657fc59.tar.xz e6c30ae1648e12151eb9879910d768512850f108521d1ba1add6d00e827f7ff0
+        openssl-arm64-v8a ce4365a35e103b17b58e6a5327a721adece86a1508a3891de1072ebd4ebcb6fc openssl-arm64-v8a-android-ce4365a35e103b17.tar.xz b93e89ccc4a079c62896ca8e599990d6cb8a0a77ce619b20e22749bae672d22e
+        aiengine-arm64-v8a b8a10bd8ed1cee2613f788cd74daabe53b35eca2c01b70f67f10ee5e62dcd68d aiengine-arm64-v8a-android-b8a10bd8ed1cee26.tar.xz a0cd57e6a1fddd8712b5cd7fe4a74d060fc490372e1fbf4cb9d22b6ad535a909
+        crypto-arm64-v8a e0419d108457556c1e119a4a73570c364c5fef00257eb34df416fdbe389cb5ef crypto-arm64-v8a-android-e0419d108457556c.tar.xz 46559373731cda5307a7eaf82ba3c790dc0953b49c2608a6fa1a9e9949b1a718
+        hunspell-x86_64 9844f907a40390c5169af47325f01854f4dcbbbaf829c7581d6809094e3e78ec hunspell-x86_64-android-9844f907a40390c5.tar.xz 0273c45eab5339dbdf9a8de6e5a1969a7342cfd8719681347b7ba6e69cb37c86
+        openssl-x86_64 a37b2ff0abbec7cdbe3b2d98755f60633ebec513d1e30d8a6ea8295aad612bfd openssl-x86_64-android-a37b2ff0abbec7cd.tar.xz 9714e15d81f1d7e418092a7725876784e1c079abe2af95e650b3b71dfe7c8124
+        crypto-x86_64 5eb2fffe89c21df7f6cdeb63a07a11b062d3ac9698dab46dfd79427cb29d6611 crypto-x86_64-android-5eb2fffe89c21df7.tar.xz e579481eef6f680c49f634dfd725edff5fa688409255fa56cb6a9009e9f421ed
+        aiengine-x86_64 1ab3a25e9ad9f39647b457193547062682160111d5bfa52be95f641758842ddf aiengine-x86_64-android-1ab3a25e9ad9f396.tar.xz 2b1ca1fcfaf651d44d7c7f5d3a2022a7c8920273059b959e2e508fd6db786815
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (pinned as in windows.yml)
+        with:
+          persist-credentials: false
+
+      - name: The Qt version and the folders
+        run: |
+          mkdir -p results
+          echo "QB_QT_VERSION=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+          echo "QT_ANDROID_BASE=$HOME/Qt" >> "$GITHUB_ENV"
+
+
+      - name: Qt cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/Qt
+          key: qt-${{ env.QB_QT_VERSION }}-android-arm64_v8a-x86_64-gcc_64-qtpdf-qtimageformats-qtmultimedia-v1-${{ hashFiles('packaging/android/android-qt.sh') }}
+
+      - name: Qt for Android and for the build machine
+        id: qt
+        run: |
+          V=$QB_QT_VERSION
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/android/android-qt.sh "$HOME/Qt" results | tee results/qt-steps.txt
+          fi
+          {
+            echo "qt folders: $(ls "$HOME/Qt/$V" 2>/dev/null | tr '\n' ' ')"
+            for arch in android_arm64_v8a android_x86_64; do
+              echo "$arch: $(ls "$HOME/Qt/$V/$arch/lib" 2>/dev/null | grep -E '^libQt6.*\.so$' | tr '\n' ' ')"
+            done
+          } > results/qt-folders.txt
+          test -f "$HOME/Qt/$V/gcc_64/bin/qmake"
+          test -f "$HOME/Qt/$V/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake"
+          test -f "$HOME/Qt/$V/android_arm64_v8a/lib/libQt6Core_arm64-v8a.so"
+          test -f "$HOME/Qt/$V/android_arm64_v8a/lib/libQt6Pdf_arm64-v8a.so"
+
+      - name: Compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      # GitHub's runner carries an Android SDK; the NDK version Qt names and the platform are added when missing
+      - name: Android SDK, NDK, JDK 21
+        id: sdk
+        run: |
+          SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
+          {
+            echo "sdk: $SDK"
+            echo "ndk folders on the runner: $(ls "$SDK/ndk" 2>/dev/null | tr '\n' ' ')"
+            echo "build tools on the runner: $(ls "$SDK/build-tools" 2>/dev/null | tr '\n' ' ')"
+            echo "platforms on the runner: $(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ')"
+            echo "JAVA_HOME_21_X64: ${JAVA_HOME_21_X64:-not set}"
+          } | tee results/sdk.txt
+          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          need=""
+          [ -d "$SDK/ndk/$QB_NDK" ] || need="$need ndk;$QB_NDK"
+          [ -d "$SDK/platforms/$QB_SDK_PLATFORM" ] || need="$need platforms;$QB_SDK_PLATFORM"
+          [ -d "$SDK/build-tools/$QB_BUILD_TOOLS" ] || need="$need build-tools;$QB_BUILD_TOOLS"
+          if [ -n "$need" ]; then
+            echo "installing:$need" | tee -a results/sdk.txt
+            yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+            # shellcheck disable=SC2086
+            yes | "$SDKM" --install $need > results/sdk-install.log 2>&1 || { tail -20 results/sdk-install.log; exit 1; }
+          fi
+          test -d "$SDK/ndk/$QB_NDK"
+          test -n "${JAVA_HOME_21_X64:-}"
+          {
+            echo "ANDROID_SDK_ROOT=$SDK"
+            echo "ANDROID_NDK_ROOT=$SDK/ndk/$QB_NDK"
+            # the runner's own variables name its newest NDK: the same one everywhere
+            echo "ANDROID_NDK_HOME=$SDK/ndk/$QB_NDK"
+            echo "ANDROID_NDK=$SDK/ndk/$QB_NDK"
+            echo "ANDROID_NDK_LATEST_HOME=$SDK/ndk/$QB_NDK"
+            echo "JAVA_HOME=$JAVA_HOME_21_X64"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          if ! command -v ninja > /dev/null 2>&1; then
+            (sudo apt-get update -q && sudo apt-get install -y -q ninja-build) > results/ninja-install.log 2>&1 || true
+          fi
+          if ! command -v ninja > /dev/null 2>&1; then
+            python3 -m pip install -q --break-system-packages ninja
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.local/bin:$PATH"
+          fi
+          ninja --version
+
+      - name: Gradle cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-qt-${{ env.QB_QT_VERSION }}-v1
+
+      # (Hunspell and OpenSSL come from their packs since 0.91.3, D1: no caches for them any more)
+      # Android 0.92.0: Translation and Proofreading goes into the APK (packaging/android/android-translator.sh); its
+      # engine libraries are built once per recipe and kept here (the same keys in release-android.yml and
+      # android-system-test.yml)
+      - name: The translator's engine libraries (arm64-v8a)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            addons/translation-proofreading/source/deps-android/arm64-v8a/install
+            addons/translation-proofreading/source/deps
+          key: translator-android-arm64-v8a-${{ env.QB_NDK }}-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-android.sh') }}
+
+      - name: The translator's engine libraries (x86_64)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            addons/translation-proofreading/source/deps-android/x86_64/install
+            addons/translation-proofreading/source/deps
+          key: translator-android-x86_64-${{ env.QB_NDK }}-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-android.sh') }}
+
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-ndk, cargo-about) and compiled files (tools/build-qbwan.sh; rustup is on
+      # the runner and installs the toolchain of rust-toolchain.toml and the Android targets)
+      - name: WAN library cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin
+            engines/qbwan/target
+          key: qbwan-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      - name: Build, pack, check (arm64-v8a)
+        id: build
+        env:
+          QB_ANDROID_BUILD: ${{ github.run_number }}
+        run: bash packaging/android/android-ci.sh results arm64-v8a
+
+
+      - name: The program on an Android 16 tablet (x86_64), then the arm64 APK through the ARM translation
+        if: always()
+        env:
+          QB_ANDROID_BUILD: ${{ github.run_number }}
+        run: |
+          mkdir -p probe
+          cp "$(ls results/*.apk | head -1)" /tmp/qb-arm64.apk || echo "no arm64 APK"
+          QB_EMU_API=36 QB_EMU_TAG=google_apis bash packaging/android/android-emulator.sh probe || true
+          bash packaging/android/android-probe.sh arm probe /tmp/qb-arm64.apk || true
+
+      - name: Results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p probe
+          cp results/summary.txt probe/build-summary.txt 2>/dev/null || true
+          find probe -maxdepth 1 -type f -empty -delete
+          for f in $(find probe -maxdepth 1 -type f | sort); do gh release upload android-probe "$f" --clobber || echo "upload failed: $f"; done
