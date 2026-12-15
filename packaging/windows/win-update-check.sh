@@ -9,8 +9,9 @@
 # One line per check ("check <name>: ok" or "check <name>: FAIL <why>"), at the end "checks: <n> ok, <m> failed"; the exit
 # status is 1 when a check failed.
 set -u
-ZIP=$1
-PKG=$2
+# (absolute paths: the program runs in its own folder; a relative package path was not found there, the first run of this check)
+ZIP=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+PKG=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 NEW=$3
 mkdir -p "$4"
 OUT=$(cd "$4" && pwd)
