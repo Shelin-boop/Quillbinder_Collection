@@ -17,7 +17,7 @@
 |---|---|---|
 | **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-full-rc8-x86_64.AppImage), [the program alone](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-rc8-x86_64.AppImage) |
 | **Windows** (experimental) | Windows 11, 64-bit | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-windows-experimental/Quillbinder-0.106.0-full-experimental-windows-x64-setup.exe) |
-| **Android** (experimental) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/Quillbinder-0.101.0-rc1-android-arm64.apk) |
+| **Android** (experimental) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-android-rc2/Quillbinder-0.106.0-rc2-android-arm64.apk) |
 
 **The full version** adds the extra audio and video formats and the engines of the AI functions. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
 

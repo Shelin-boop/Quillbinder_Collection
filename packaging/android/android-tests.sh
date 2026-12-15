@@ -74,7 +74,8 @@ qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7
 v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3
 v0106c v0106d
 v0102a v0103a v0104a v0105a v0105b v0106a v0106b v0106w
-m11 v019 v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p v0810 v0903 v0930 audit1"
+m11 v019 v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p v0810 v0903 v0930 audit1
+v0100c v0100i v0100j v0990n v0990b"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then

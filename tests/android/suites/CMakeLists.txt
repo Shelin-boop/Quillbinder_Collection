@@ -15,6 +15,11 @@
 # root CMakeLists.txt adds this folder after everything else, and QB_BUILD_TOOLS must be OFF in that build.
 find_package(Qt6 REQUIRED COMPONENTS Test Network)
 set(QB_SUITES_DEVICE "/sdcard/Download/qbsuites")
+# (Android 0.106.0, item 340) the build folder of the suites is the app's own folder, not the shared storage: libraries there can be
+# loaded (the fake engines, the plug-ins), which the shared storage does not allow. The launcher fills it at its start: the fake
+# engines from the app's library folder, the rest from <shared storage>/qbsuites/build, where packaging/android/android-tests.sh
+# puts it (launcher.cpp)
+set(QB_SUITES_PRIVATE "/data/user/0/io.github.shelin_boop.quillbinder.suites/files")
 set(QB_SUITES_HERE "${CMAKE_CURRENT_SOURCE_DIR}")
 set_property(GLOBAL PROPERTY QB_SUITE_TARGETS "")
 
@@ -53,7 +58,7 @@ function(target_compile_definitions tgt)
   get_property(suites GLOBAL PROPERTY QB_SUITE_TARGETS)
   if(tgt IN_LIST suites)
     # (the build folder first: it lies inside the source folder)
-    string(REPLACE "${CMAKE_BINARY_DIR}" "${QB_SUITES_DEVICE}/build" args "${ARGN}")
+    string(REPLACE "${CMAKE_BINARY_DIR}" "${QB_SUITES_PRIVATE}/build" args "${ARGN}")
     string(REPLACE "${CMAKE_SOURCE_DIR}" "${QB_SUITES_DEVICE}/source" args "${args}")
     _target_compile_definitions(${tgt} ${args})
   else()
@@ -104,6 +109,14 @@ _target_link_libraries(qb_suites PRIVATE qbsuitebase)
 set(QB_SUITE_FILES "")
 foreach(s IN LISTS QB_SUITES_ALL)
   list(APPEND QB_SUITE_FILES "$<TARGET_FILE:${s}>")
+endforeach()
+# (Android 0.106.0, item 340) the fake AI engine and the fake voice engine of tests/CMakeLists.txt in the app's library folder: the
+# launcher copies them to <build>/tests/fake-ai-engine and fake-voice-engine, where the suites look for them (245)
+foreach(fake qb-fake-qbai qb-fake-qbvoice)
+  if(TARGET ${fake})
+    list(APPEND QB_SUITE_FILES "$<TARGET_FILE:${fake}>")
+    add_dependencies(qb_suites ${fake})
+  endif()
 endforeach()
 # 1.0 (item 164): libqbwan for the suite wan1 (tools/build-qbwan.sh android x86_64 .qbwan/x86_64)
 if(EXISTS "${QB_QBWAN_DIR}/lib/libqbwan.so")

@@ -23,6 +23,19 @@
 
 namespace {
 const char kDir[] = "/sdcard/Download/qbsuites";
+
+// (Android 0.106.0, item 340) the suites' build folder is the app's own (tests/android/suites/CMakeLists.txt): filled before a suite
+// runs, with what the script put into <shared storage>/qbsuites/build and the fake engines of the app's library folder
+void fillBuildFolder()
+{
+    const std::string own = qbchild::controlDir().substr(0, qbchild::controlDir().rfind('/')) + "/build";
+    const std::string libs = qbchild::launcherPath().toStdString();
+    const std::string libDir = libs.substr(0, libs.rfind('/'));
+    std::system(("mkdir -p '" + own + "/tests/fake-ai-engine' '" + own + "/tests/fake-voice-engine'").c_str());
+    std::system(("[ -d '" + std::string(kDir) + "/build' ] && cp -r '" + std::string(kDir) + "/build/.' '" + own + "/' 2>/dev/null").c_str());
+    std::system(("cp '" + libDir + "/libqbai.so' '" + own + "/tests/fake-ai-engine/libqbai.so.1' 2>/dev/null").c_str());
+    std::system(("cp '" + libDir + "/libqbvoice.so' '" + own + "/tests/fake-voice-engine/libqbvoice.so.1' 2>/dev/null").c_str());
+}
 }
 
 int qb_program_main(int argc, char **argv);   // the program's own main() (src/main.cpp, renamed in this app)
@@ -37,6 +50,7 @@ int main(int argc, char **argv)
             ::_exit(0);   // (a start Android repeated after the run was over)
     } else {
         qbchild::startServer();
+        fillBuildFolder();
         std::ifstream file(std::string(kDir) + "/next-args.txt");
         std::string line;
         while (std::getline(file, line)) {
