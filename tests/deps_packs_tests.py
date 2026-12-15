@@ -374,14 +374,18 @@ check("android-system-test.yml (341): a wan-peer branch runs S-F12 alone, as the
       and ast_.count("printf 'kind: system\\nshards: 1\\ncases: S-F12\\n") == 3
       and "GH_TOKEN: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && github.token || '' }}" in ast_
       and "'android-wan-peer/**'" in push_branches(ast_))
-check("android-system-test.yml (349): the last notes name the kind, the profile, whether every case ran and how many ended",
-      "status=done kind=${kind:-system} profile=${profile:-quick} all=$all ended=$ended" in ast_)
-check("android-system-test.yml (334): a tablet's files carry the run's number, the join reads only those and counts a missing tablet",
-      "n=$GITHUB_RUN_ID-${{ matrix.shard }}" in ast_ and 'test(\\"^$GITHUB_RUN_ID-[0-9]+-st-summary.txt\\$\\")' in ast_
-      and '[ "$seen" -ge "$shards" ] || { n=$((n + shards - seen))' in ast_)
+check("android-system-test.yml (349, 345): the last notes name the kind, the profile, whether every case ran, the Android versions and how many ended",
+      "status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended" in ast_)
+check("android-system-test.yml (334, 345): a tablet's files carry the run's number and the tablet's, the join reads only those and counts a missing tablet of every Android version",
+      "n=$GITHUB_RUN_ID-${{ matrix.n }}" in ast_ and 'test(\\"^$GITHUB_RUN_ID-[0-9]+-st-summary.txt\\$\\")' in ast_
+      and '[ "$seen" -ge "$shards" ] || { n=$((n + shards - seen))' in ast_
+      and 'shards=$((shards * $(echo "$apis" | wc -w)))' in ast_ and '\\"n\\":$((ai * shards + s))' in ast_)
+# (345) the short run on other Android versions: each tablet gets its version; a work branch and a wan-peer branch stay on Android 16
+check("android-system-test.yml (345): \"apis:\" of the run file gives each tablet its Android version (QB_EMU_API); a work branch's suites stay on API 36",
+      "export QB_EMU_API=${{ matrix.api }}" in ast_ and ast_.count('[ "$GITHUB_EVENT_NAME" = push ] && ! [[ "$GITHUB_REF" == refs/heads/android-st/* ]] && apis=36') == 2)
 rel_a = read(".github/workflows/release-android.yml")
 check("release-android.yml (349): the gate needs a clean suites run and a clean full system test of the same source tree",
-      "gate android-suites kind=suites" in rel_a and "gate android-st kind=system profile=full all=yes" in rel_a
+      "gate android-suites kind=suites" in rel_a and "gate android-st kind=system profile=full all=yes apis=36" in rel_a
       and "for need in status=done \"$@\" failed=0; do" in rel_a and '[ -n "$got" ] && [ "$got" = "$want" ]' in rel_a)
 for sc in ("packaging/android/android-system-test.sh", "packaging/android/android-tests.sh"):
     check(f"{sc} (349): each tablet's summary says how many ran to their end", 'say "ended=$ran"' in read(sc))

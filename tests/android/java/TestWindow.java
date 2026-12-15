@@ -1,0 +1,96 @@
+// The window's facts for the system test on Android (Android 0.106.0, item 346; test builds only): where Android's status and
+// navigation bars are (the window's insets, shown and hidden ones), how large the activity's window is, and where Qt's own view
+// of the program's main window lies on the screen. Android 15 and later draw an app that targets API 35 or later under its bars
+// (edge to edge), so the case A-W01 compares the program's menus, toolbars and bottom line with these numbers. Everything is read
+// on Android's UI thread. Written for this test only.
+package io.github.shelin_boop.quillbinder;
+
+import android.app.Activity;
+import android.graphics.Insets;
+import android.os.Build;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+
+import java.util.ArrayDeque;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+public class TestWindow {
+    // One line: "<shown: left top right bottom> <all: left top right bottom> <window: width height x y> <Qt's view: x y width
+    // height> <API level> <Qt's view's class>", in the screen's pixels; "error ..." when Android did not answer.
+    public static String facts(final Activity activity) {
+        final String[] out = {"error: no answer from Android's UI thread"};
+        final CountDownLatch done = new CountDownLatch(1);
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    out[0] = read(activity);
+                } catch (Throwable t) {
+                    out[0] = "error: " + t;
+                }
+                done.countDown();
+            }
+        });
+        try {
+            done.await(4, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            return "error: interrupted";
+        }
+        return out[0];
+    }
+
+    private static String read(Activity activity) {
+        final View decor = activity.getWindow().getDecorView();
+        final WindowInsets wi = decor.getRootWindowInsets();
+        int l = 0, t = 0, r = 0, b = 0, al = 0, at = 0, ar = 0, ab = 0;
+        if (wi != null) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                final Insets shown = wi.getInsets(WindowInsets.Type.systemBars());
+                final Insets all = wi.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+                l = shown.left; t = shown.top; r = shown.right; b = shown.bottom;
+                al = all.left; at = all.top; ar = all.right; ab = all.bottom;
+            } else {
+                l = wi.getSystemWindowInsetLeft(); t = wi.getSystemWindowInsetTop();
+                r = wi.getSystemWindowInsetRight(); b = wi.getSystemWindowInsetBottom();
+                al = wi.getStableInsetLeft(); at = wi.getStableInsetTop();
+                ar = wi.getStableInsetRight(); ab = wi.getStableInsetBottom();
+            }
+        }
+        final int[] d = new int[2];
+        decor.getLocationOnScreen(d);
+        // Qt's view of the main window: the largest shown view of Qt's window class (a popup is a smaller one)
+        View best = null;
+        long bestArea = -1;
+        final ArrayDeque<View> todo = new ArrayDeque<View>();
+        todo.add(decor);
+        while (!todo.isEmpty()) {
+            final View v = todo.poll();
+            final String name = v.getClass().getName();
+            if (v != decor && v.isShown() && name.startsWith("org.qtproject.qt.android.QtWindow")) {
+                final long area = (long) v.getWidth() * (long) v.getHeight();
+                if (area > bestArea) {
+                    bestArea = area;
+                    best = v;
+                }
+            }
+            if (v instanceof ViewGroup) {
+                final ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); ++i)
+                    todo.add(g.getChildAt(i));
+            }
+        }
+        int qx = -1, qy = -1, qw = 0, qh = 0;
+        String qName = "none";
+        if (best != null) {
+            final int[] q = new int[2];
+            best.getLocationOnScreen(q);
+            qx = q[0]; qy = q[1]; qw = best.getWidth(); qh = best.getHeight();
+            qName = best.getClass().getName();
+        }
+        return l + " " + t + " " + r + " " + b + " " + al + " " + at + " " + ar + " " + ab + " " + decor.getWidth() + " "
+            + decor.getHeight() + " " + d[0] + " " + d[1] + " " + qx + " " + qy + " " + qw + " " + qh + " "
+            + Build.VERSION.SDK_INT + " " + qName;
+    }
+}

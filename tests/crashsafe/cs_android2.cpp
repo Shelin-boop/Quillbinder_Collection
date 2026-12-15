@@ -31,6 +31,7 @@
 #include "ui/handwriting/InkCanvas.h"
 #include "ui/handwriting/Recognizer.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
 #include <QDir>
@@ -40,6 +41,8 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLabel>
+#include <QLineEdit>
+#include <QMargins>
 #include <QMenuBar>
 #include <QPushButton>
 #include <QScreen>
@@ -689,6 +692,164 @@ void plannedCrashChecks(const QString &caseDir, QStringList *crashes)
     }
     for (const QString &r : std::as_const(mine))
         crashes->removeAll(r);
+}
+
+// ================================================================ A-W01 the window: clear of Android's bars, full screen, half the width
+// (Android 0.106.0, item 346; 258 on Android) Android 15 and later draw an app that targets API 35 or later under the status and
+// navigation bars. The program's menus, toolbars and bottom line stay clear of them (checked against Android's own numbers, read
+// by tests/android/java/TestWindow.java); View > Full Screen hides the bars and fills the screen, and leaving it brings them back;
+// the full interface fits in half the tablet's width (split screen and free windows give an app any size on Android 16 tablets:
+// the display made half as wide from outside, "size WxH").
+namespace {
+#ifdef Q_OS_ANDROID
+struct WinFacts {
+    bool ok = false;
+    QMargins shown, all;   // the bars' insets in the screen's pixels: those shown now, and all of them
+    QRect decor;           // the activity's window
+    QRect qt;              // Qt's view of the main window on the screen
+    int api = 0;
+    QString raw;
+};
+
+WinFacts windowFacts()
+{
+    WinFacts f;
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    f.raw = QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "facts",
+                                               "(Landroid/app/Activity;)Ljava/lang/String;", activity.object())
+                .toString();
+    const QStringList p = f.raw.split(QLatin1Char(' '));
+    if (f.raw.startsWith(QLatin1String("error")) || p.size() < 18)
+        return f;
+    QList<int> n;
+    for (int i = 0; i < 17; ++i)
+        n << p.at(i).toInt();
+    f.shown = QMargins(n[0], n[1], n[2], n[3]);
+    f.all = QMargins(n[4], n[5], n[6], n[7]);
+    f.decor = QRect(n[10], n[11], n[8], n[9]);
+    f.qt = QRect(n[12], n[13], n[14], n[15]);
+    f.api = n[16];
+    f.ok = f.decor.width() > 0 && f.qt.width() > 0;
+    return f;
+}
+
+// the widgets of the window outside `safe` (screen pixels): every shown menu bar, toolbar, button, field and label of the main
+// window, by its object name or class
+QStringList outsideOf(MainWindow *w, const QRect &qtView, const QRect &safe)
+{
+    QStringList out;
+    const qreal dpr = w->devicePixelRatioF();
+    const auto parts = w->findChildren<QWidget *>();
+    for (QWidget *c : parts) {
+        if (!c->isVisible() || c->window() != w || c->width() <= 0 || c->height() <= 0)
+            continue;
+        if (!qobject_cast<QMenuBar *>(c) && !qobject_cast<QToolBar *>(c) && !qobject_cast<QAbstractButton *>(c)
+            && !qobject_cast<QLabel *>(c) && !qobject_cast<QComboBox *>(c) && !qobject_cast<QLineEdit *>(c))
+            continue;
+        const QPoint at = c->mapTo(w, QPoint(0, 0));
+        const QRect r(qtView.x() + qRound(at.x() * dpr), qtView.y() + qRound(at.y() * dpr), qRound(c->width() * dpr), qRound(c->height() * dpr));
+        if (!safe.adjusted(-1, -1, 1, 1).contains(r)) {
+            const QString name = c->objectName().isEmpty() ? QString::fromLatin1(c->metaObject()->className()) : c->objectName();
+            out << QStringLiteral("%1 (%2,%3 %4x%5)").arg(name).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+        }
+    }
+    return out;
+}
+#endif
+} // namespace
+
+void caseAW01()
+{
+#ifdef Q_OS_ANDROID
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    settle(800);
+    WinFacts f = windowFacts();
+    note(QStringLiteral("Android's numbers: %1").arg(f.raw));
+    check(f.ok, QStringLiteral("Android names its bars, the window and Qt's view of it"), f.raw);
+    if (!f.ok) {
+        dropWindow(w);
+        return;
+    }
+    step(QStringLiteral("the window as it starts: the bars shown (API %1)").arg(f.api));
+    check(f.all.top() > 0 && f.all.bottom() + f.all.left() + f.all.right() > 0,
+          QStringLiteral("Android has a status bar and a navigation bar (%1 px at the top, %2 px at the bottom)").arg(f.all.top()).arg(f.all.bottom()));
+    const QRect safe = f.decor.marginsRemoved(f.shown);
+    QStringList bad = outsideOf(w, f.qt, safe);
+    check(bad.isEmpty(), QStringLiteral("the menus, toolbars and bottom line stay clear of Android's bars (the free area %1,%2 %3x%4)")
+                             .arg(safe.x()).arg(safe.y()).arg(safe.width()).arg(safe.height()),
+          bad.mid(0, 12).join(QLatin1String("; ")));
+    check(w->menuBar()->isVisible(), QStringLiteral("the menu bar is shown"));
+    shot(w, QStringLiteral("aw01-bars"));
+
+    step(QStringLiteral("View > Full Screen hides the bars (258)"));
+    QAction *fs = action(w, QStringLiteral("fullScreen"));
+    check(fs && fs->isEnabled(), QStringLiteral("View > Full Screen is there"));
+    if (fs) {
+        fs->trigger();
+        waitFor([&f] { f = windowFacts(); return f.ok && f.shown.top() == 0 && f.shown.bottom() == 0; }, 5000);
+        settle(800);
+        f = windowFacts();
+        note(QStringLiteral("in full screen: %1").arg(f.raw));
+        check(w->isFullScreen(), QStringLiteral("the window is in full screen"));
+        check(f.ok && f.shown == QMargins(), QStringLiteral("Android's status and navigation bars are hidden"), f.raw);
+        check(f.ok && qAbs(f.qt.width() - f.decor.width()) <= 2 && qAbs(f.qt.height() - f.decor.height()) <= 2
+                  && qAbs(f.qt.y() - f.decor.y()) <= 2,
+              QStringLiteral("the program fills the whole screen (%1 x %2 of %3 x %4)").arg(f.qt.width()).arg(f.qt.height())
+                  .arg(f.decor.width()).arg(f.decor.height()));
+        QWidget *menus = w->findChild<QWidget *>(QStringLiteral("fullScreenMenuButton"));
+        check(menus && menus->isVisible(), QStringLiteral("the menus' button is shown in full screen"));
+        shot(w, QStringLiteral("aw01-full-screen"));
+        fs->trigger();
+        waitFor([&f] { f = windowFacts(); return f.ok && f.shown.top() > 0; }, 5000);
+        settle(800);
+        f = windowFacts();
+        check(!w->isFullScreen() && f.ok && f.shown.top() > 0, QStringLiteral("leaving full screen brings the bars back"), f.raw);
+        bad = outsideOf(w, f.qt, f.decor.marginsRemoved(f.shown));
+        check(bad.isEmpty(), QStringLiteral("... and the program clear of them again"), bad.mid(0, 12).join(QLatin1String("; ")));
+    }
+
+    step(QStringLiteral("half the tablet's width, the full interface (346)"));
+    QAction *full = action(w, QStringLiteral("smallChoiceFull"));
+    QAction *automatic = action(w, QStringLiteral("smallChoiceAuto"));
+    if (full)
+        full->trigger();
+    settle(700);
+    const int wide = f.decor.width();
+    const int tall = f.decor.height();
+    const QSize half(wide / 2, tall);
+    const bool sized = outsideSteps({QStringLiteral("size %1x%2").arg(half.width()).arg(half.height())}, 30000)
+                       && waitFor([&f, half] { f = windowFacts(); return f.ok && qAbs(f.decor.width() - half.width()) <= 4; }, 8000);
+    settle(1500);
+    f = windowFacts();
+    note(QStringLiteral("at half the width: %1").arg(f.raw));
+    check(sized, QStringLiteral("the window is %1 px wide (half of %2)").arg(f.decor.width()).arg(wide), f.raw);
+    if (sized) {
+        check(!w->smallInterface() && w->menuBar()->isVisible(), QStringLiteral("the full interface (Full chosen)"));
+        bad = outsideOf(w, f.qt, f.decor.marginsRemoved(f.shown));
+        check(bad.isEmpty(), QStringLiteral("every menu, toolbar button and the bottom line lie inside the window and clear of the bars"),
+              bad.mid(0, 12).join(QLatin1String("; ")));
+        int widest = 0;
+        for (QToolBar *t : w->findChildren<QToolBar *>())
+            if (t->isVisible() && t->window() == w)
+                widest = qMax(widest, qRound(t->width() * w->devicePixelRatioF()));
+        check(widest <= f.decor.width(), QStringLiteral("no toolbar is wider than the window (the widest %1 px)").arg(widest));
+        TextEditor *ed = w->findChild<TextEditor *>();
+        check(ed && ed->isVisible() && ed->width() * w->devicePixelRatioF() >= 200,
+              QStringLiteral("the editor keeps room to write (%1 px)").arg(ed ? qRound(ed->width() * w->devicePixelRatioF()) : 0));
+        shot(w, QStringLiteral("aw01-half-width"));
+    }
+    outsideSteps({QStringLiteral("size reset")}, 30000);
+    waitFor([&f, wide] { f = windowFacts(); return f.ok && qAbs(f.decor.width() - wide) <= 4; }, 8000);
+    settle(1000);
+    check(f.ok && qAbs(f.decor.width() - wide) <= 4, QStringLiteral("the tablet's full width again (%1 px)").arg(f.decor.width()));
+    if (automatic)
+        automatic->trigger();
+    settle(500);
+    finishProject(w);
+    dropWindow(w);
+#endif
 }
 
 } // namespace cs

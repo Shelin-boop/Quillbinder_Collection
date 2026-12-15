@@ -5,6 +5,8 @@
 #   profile: quick | full | smoke (as QB_CS_PROFILE of the Linux system test)
 #   minutes: the time one tablet may take for its cases (a job of the build machine ends after 6 hours at most)
 #   factor: a case may take this many times its estimate (from the Linux machine) plus two minutes
+#   apis: the tablets' Android versions as API levels, each with every shard (empty: 36, Android 16; the short run of item 345:
+#         28 34 37, Android 9, 14 and 17, with the cases S-P01 A-W01 S-G01 S-G02 S-G03 S-G05); a work branch's suites use 36
 #   kind: system (the system test) or suites (Android 0.100.0: the full test's suites, packaging/android/android-tests.sh;
 #         "cases" then names suites, "minutes" is the tablet's time for its suites)
 kind: suites

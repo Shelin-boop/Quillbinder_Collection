@@ -97,8 +97,18 @@ jobs:
           case "$shards" in ''|*[!0-9]*) shards=1 ;; esac
           [ "$shards" -lt 1 ] && shards=1
           [ "$shards" -gt 16 ] && shards=16
-          list=$(seq -s, 0 $((shards - 1)))
-          echo "matrix={\"shard\":[$list]}" >> "$GITHUB_OUTPUT"
+          # (Android 0.106.0, item 345) "apis:" names the tablets' Android versions (API levels; Android 16, 36, when empty): each
+          # version gets every shard; a tablet's number n (its files' names) is the version's place times the shards plus its shard
+          apis=$(sed -n 's/^apis: *//p' packaging/android/system-test-run.txt | head -1 | tr -cd '0-9 ')
+          [ -n "$(echo $apis)" ] || apis=36
+          [ "$GITHUB_EVENT_NAME" = push ] && ! [[ "$GITHUB_REF" == refs/heads/android-st/* ]] && apis=36
+          [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]] && apis=36
+          inc=""; ai=0
+          for a in $apis; do
+            for s in $(seq 0 $((shards - 1))); do inc="$inc{\"shard\":$s,\"api\":$a,\"n\":$((ai * shards + s))},"; done
+            ai=$((ai + 1))
+          done
+          echo "matrix={\"include\":[${inc%,}]}" >> "$GITHUB_OUTPUT"
           echo "QB_QT_VERSION=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
           echo "QT_ANDROID_BASE=$HOME/Qt" >> "$GITHUB_ENV"
 
@@ -301,6 +311,7 @@ jobs:
           export QB_ST_TIME_FACTOR=${factor:-4}
           export QB_CS_PROFILE=${profile:-quick}
           export QB_ST_MAX_MIN=${minutes:-300}
+          export QB_EMU_API=${{ matrix.api }}
           [ -f apk/addon/translation-proofreading-android-x86_64.qbpkg ] && export QB_ST_ADDON_FILE=$PWD/apk/addon/translation-proofreading-android-x86_64.qbpkg
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
           # shellcheck disable=SC2086
@@ -317,7 +328,7 @@ jobs:
         run: |
           mkdir -p results
           # (Android 0.106.0, item 334) the run's number in each file's name: the join counts only this run's tablets
-          n=$GITHUB_RUN_ID-${{ matrix.shard }}
+          n=$GITHUB_RUN_ID-${{ matrix.n }}
           [ -f results/st-summary.txt ] || echo "result: stopped before the cases" > results/st-summary.txt
           if [ -d results/st-shots ] && [ -n "$(ls results/st-shots 2>/dev/null)" ]; then
             tar -C results -czf results/st-shots.tar.gz st-shots
@@ -462,6 +473,13 @@ jobs:
           shards=$(sed -n 's/^shards: *//p' packaging/android/system-test-run.txt | head -1)
           case "$shards" in ''|*[!0-9]*) shards=1 ;; esac
           [ "$shards" -gt 16 ] && shards=16
+          # (item 345) every Android version of the run has its shards
+          apis=$(sed -n 's/^apis: *//p' packaging/android/system-test-run.txt | head -1 | tr -cd '0-9 ')
+          [ -n "$(echo $apis)" ] || apis=36
+          [ "$GITHUB_EVENT_NAME" = push ] && ! [[ "$GITHUB_REF" == refs/heads/android-st/* ]] && apis=36
+          [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]] && apis=36
+          apis=$(echo $apis)
+          shards=$((shards * $(echo "$apis" | wc -w)))
           for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$REL" --jq ".assets[] | select(.name | test(\"^$GITHUB_RUN_ID-[0-9]+-st-summary.txt\$\")) | .id"); do
             s=$(gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id")
             f=$(echo "$s" | sed -n 's/^failed=//p' | tail -1)
@@ -478,7 +496,7 @@ jobs:
           only=$(sed -n 's/^cases: *//p' packaging/android/system-test-run.txt | head -1 | tr -d ' ')
           all=no; [ -z "$only" ] && all=yes
           gh release edit "$REL" --title "Android ${kind:-system}: raw output, not for downloading (done, $n failed)" \
-            --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all ended=$ended cases=$CASES failed=$n tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended cases=$CASES failed=$n tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           gh release edit "$REL" --draft=false || true
           # (1.0, card L) Live Sync between Linux and the tablet (job lsx; skipped in a system test run)
           if [ "$LSX" = failure ] || [ "$LSX" = cancelled ]; then n=$((n + 1)); names="$names lsx"; fi

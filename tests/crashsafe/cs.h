@@ -273,6 +273,7 @@ void caseAR01();
 void caseAS01();
 void caseAH02();
 void caseAC01();
+void caseAW01();   // (Android 0.106.0, item 346)
 void plannedCrashStart(const QString &caseDir);                         // the check afterwards of a planned crash (A-C01)
 void plannedCrashChecks(const QString &caseDir, QStringList *crashes);   // ... takes its one report out of `crashes`
 void caseWG01();

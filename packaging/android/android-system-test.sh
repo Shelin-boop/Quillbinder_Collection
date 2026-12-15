@@ -336,6 +336,8 @@ fresh() { # the app as never started: no data, the access to the shared folders 
   "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
   # (Android 0.106.0, item 346) the tablet wide again, after a case that turned it from outside
   "$ADB" shell cmd window user-rotation lock 0 > /dev/null 2>&1
+  [ "$API" -lt 30 ] && "$ADB" shell settings put system user_rotation 0 > /dev/null 2>&1
+  "$ADB" shell wm size reset > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
   # (Android 0.100.0) the app's own folder on the shared storage, where Android 11 and later keep the program's data folder
   # (crash reports, keys, the standard backups): pm clear leaves it, and the full run's one crash report failed the
@@ -346,6 +348,11 @@ fresh() { # the app as never started: no data, the access to the shared folders 
   local left; left=$("$ADB" shell "ls /data/media/0/Android/data/$PKG/files/Quillbinder/CrashReports 2>/dev/null | wc -l" | tr -d '\r')
   [ "${left:-0}" = 0 ] || echo "fresh: $left crash report(s) left in the app's folder" >> "$OUT/st-fresh.log"
   "$ADB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
+  # (Android 0.106.0, item 345: the short run on Android 9, API 28, which has no access to all files: the storage's own permissions)
+  if [ "$API" -lt 30 ]; then
+    "$ADB" shell pm grant "$PKG" android.permission.READ_EXTERNAL_STORAGE > /dev/null 2>&1
+    "$ADB" shell pm grant "$PKG" android.permission.WRITE_EXTERNAL_STORAGE > /dev/null 2>&1
+  fi
   # (F1) the microphone and the notifications, which Android asks the writer for with a window of its own that no case
   # can answer (pm clear takes them away again): Record only and its service's notification (S-R01, S-R05, A-S01)
   "$ADB" shell pm grant "$PKG" android.permission.RECORD_AUDIO > /dev/null 2>&1
@@ -366,8 +373,16 @@ outside_steps() {
       # (Android 0.106.0, item 346) the tablet turned: Android's user rotation, locked (0 wide, 1 upright), as a writer turns it
       "rotate "*) if [[ "${step#rotate }" =~ ^[0-3]$ ]]; then
                     "$ADB" shell settings put system accelerometer_rotation 0 < /dev/null > /dev/null 2>&1
-                    "$ADB" shell cmd window user-rotation lock "${step#rotate }" < /dev/null > /dev/null 2>&1; sleep 2
+                    "$ADB" shell cmd window user-rotation lock "${step#rotate }" < /dev/null > /dev/null 2>&1
+                    # (Android 9 has no "cmd window user-rotation": the setting itself)
+                    [ "$API" -lt 30 ] && "$ADB" shell settings put system user_rotation "${step#rotate }" < /dev/null > /dev/null 2>&1
+                    sleep 2
                   fi ;;
+      # (Android 0.106.0, item 346, A-W01) the display's size from outside, as split screen and free windows give an app any size on
+      # Android 16 tablets: "size <width>x<height>" in pixels, "size reset" back to the tablet's own
+      "size "*) if [[ "${step#size }" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || [ "${step#size }" = reset ]; then
+                  "$ADB" shell wm size "${step#size }" < /dev/null > /dev/null 2>&1; sleep 3
+                fi ;;
       wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
             "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
       crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1; sleep 4

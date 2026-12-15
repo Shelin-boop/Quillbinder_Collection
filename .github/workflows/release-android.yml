@@ -138,7 +138,7 @@ jobs:
               echo "$rel passed on $tested (the same source): $notes"
             }
             gate android-suites kind=suites
-            gate android-st kind=system profile=full all=yes
+            gate android-st kind=system profile=full all=yes apis=36
           fi
 
   build:
