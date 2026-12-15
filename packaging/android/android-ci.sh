@@ -470,6 +470,10 @@ if [ -f "$FF/lib/libavcodec.so" ]; then
   done
   [ $fok = 5 ] && ok "the project's FFmpeg $(cut -d' ' -f1 "$FF/version.txt") in the APK (five libraries)" || bad "the APK's FFmpeg: only $fok of five libraries are the project's"
 fi
+# (Android 0.106.0) the Name Generator's lists (the tool is a library of the APK; its data in assets/tool-data, root CMakeLists.txt)
+nl=$(grep -c 'assets/tool-data/names/.*\.json$' "$OUT/apk-files.txt")
+[ "$nl" -ge 62 ] && grep -q 'assets/tool-data/names/LICENSE-Faker.txt' "$OUT/apk-files.txt" \
+  && ok "the Name Generator's $nl lists and their licence are in the APK (assets/tool-data/names)" || bad "the Name Generator's lists: $nl in the APK"
 # (Android 0.100.0) the program's parts: Translation Helper and the four parts without libraries, in assets/builtin-addons
 for id in translation-proofreading speech-transcription media-playback format-paperback-a5 scriptwriting-pack template-memoir themes-extra; do
   grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \

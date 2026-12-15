@@ -190,6 +190,15 @@ QWidget *Host::window() const
 QStringList Host::contentDirs(const QString &kind) const
 {
     QStringList dirs = addons::contentDirs(kind);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0) the writing tools are libraries inside the APK there, and their data comes with it in assets/tool-data/<kind>
+    // (the Name Generator's lists: on Linux and Windows the part "Name Generator" brings them; root CMakeLists.txt)
+    {
+        const QString inApp = QStringLiteral("assets:/tool-data/") + kind;
+        if (QDir(inApp).exists())
+            dirs << inApp;
+    }
+#endif
     // developers: extra data folders (QB_TOOL_DATA=<dir>, which holds <kind>/ sub-folders)
     for (const QString &d : qEnvironmentVariable("QB_TOOL_DATA").split(QDir::listSeparator(), Qt::SkipEmptyParts)) {
         const QString sub = QDir(d).filePath(kind);

@@ -556,12 +556,19 @@ bool connectDriver(Dev &d, int ms)
 {
     delete d.sock;
     d.sock = new QLocalSocket;
-    const QString name = d.drvName.isEmpty() ? QStringLiteral("qbdrv-%1").arg(d.pid) : d.drvName;
+    QString name = d.drvName.isEmpty() ? QStringLiteral("qbdrv-%1").arg(d.pid) : d.drvName;
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < ms) {
         if (!d.proc || d.proc->state() == QProcess::NotRunning)
             return false;
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0) the second process behind the launcher, asked again: its number is known only once it runs (cs_plat.cpp)
+        if (d.drvName.isEmpty()) {
+            d.pid = plat::pidOf(d.proc);
+            name = QStringLiteral("qbdrv-%1").arg(d.pid);
+        }
+#endif
         d.sock->connectToServer(name);
         if (waitFor([&] { return d.sock->state() == QLocalSocket::ConnectedState || d.sock->state() == QLocalSocket::UnconnectedState; }, 1000)
             && d.sock->state() == QLocalSocket::ConnectedState)

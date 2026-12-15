@@ -114,12 +114,27 @@ int main(int argc, char **argv)
                                         QStringLiteral(QB_APP_VERSION), core, a1, dir + QLatin1String("/update.qbpkg")},
                                        &log);
     const addons::PackageInfo bi = addons::inspect(bundle);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) a new version comes as a new APK there: a package that brings a program update is refused whole,
+    // also inside a bundle, with the reason, and nothing of it is installed
+    check(!bi.isValid() && bi.error.contains(QLatin1String("new APK")),
+          QStringLiteral("Android: a bundle with a program update is refused, with the reason (a new version comes as a new APK)"), bi.error);
+    {
+        QStringList ilog;
+        QString err;
+        bool restart = false;
+        check(!addons::install(bundle, &ilog, &err, &restart) && !QFileInfo::exists(addons::addonsRoot() + QLatin1String("/check-w3-one")),
+              QStringLiteral("Android: ... installing it installs nothing"), err);
+    }
+    if (false) {
+#else
     bool coreSkipped = false;
     for (const addons::PackageInfo &n : bi.nested)
         coreSkipped = coreSkipped || (n.manifest.kind == QLatin1String("core") && n.skip);
     check(bi.isValid() && coreSkipped, QStringLiteral("a bundle with a program update of this version is valid; the update is marked to be left out"),
           bi.error + QLatin1Char(' ') + log);
     {
+#endif
         QStringList ilog;
         QString err;
         bool restart = false;
@@ -142,26 +157,41 @@ int main(int argc, char **argv)
     QFile::copy(dir + QLatin1String("/check-w3-two.qbpkg"), full + QLatin1String("/check-w3-two.qbpkg"));
     QFile::copy(dir + QLatin1String("/check-w3-three.qbpkg"), full + QLatin1String("/check-w3-three.qbpkg"));
     const QString marker = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the marker there names the APK too (<version>-<version code>-<install time>, core/Addons.cpp), so that a
+    // new APK of the same version installs its set again
+    const auto markerThere = [] {
+        return !QDir(dataDir()).entryList({QStringLiteral("full-addons-installed-" QB_APP_VERSION "-*")}, QDir::Files).isEmpty();
+    };
+    const auto removeMarker = [] {
+        for (const QString &f : QDir(dataDir()).entryList({QStringLiteral("full-addons-installed-" QB_APP_VERSION "-*")}, QDir::Files))
+            QFile::remove(dataDir() + QLatin1Char('/') + f);
+    };
+    Q_UNUSED(marker);
+#else
+    const auto markerThere = [&marker] { return QFile::exists(marker); };
+    const auto removeMarker = [&marker] { QFile::remove(marker); };
+#endif
     {
         QStringList ilog;
         QString err;
-        check(addons::installBundled(dir + QLatin1String("/empty-none"), &ilog, &err) && !QFile::exists(marker),
+        check(addons::installBundled(dir + QLatin1String("/empty-none"), &ilog, &err) && !markerThere(),
               QStringLiteral("installBundled: a folder without packages does nothing"));
         const bool ok = addons::installBundled(full, &ilog, &err);
         check(ok && QFileInfo::exists(addons::addonsRoot() + QLatin1String("/check-w3-two"))
-                  && QFileInfo::exists(addons::addonsRoot() + QLatin1String("/check-w3-three")) && QFile::exists(marker),
+                  && QFileInfo::exists(addons::addonsRoot() + QLatin1String("/check-w3-three")) && markerThere(),
               QStringLiteral("installBundled installs every package of the folder and writes the marker"), err);
         QDir(addons::addonsRoot() + QLatin1String("/check-w3-two")).removeRecursively();
         addons::installBundled(full, &ilog, &err);
         check(!QFileInfo::exists(addons::addonsRoot() + QLatin1String("/check-w3-two")),
               QStringLiteral("... once per version: with the marker nothing is installed again"));
-        QFile::remove(marker);
+        removeMarker();
         QFile bad(full + QLatin1String("/broken.qbpkg"));
         bad.open(QIODevice::WriteOnly);
         bad.write("not a package");
         bad.close();
         err.clear();
-        check(!addons::installBundled(full, &ilog, &err) && !QFile::exists(marker) && err.contains(QLatin1String("broken.qbpkg")),
+        check(!addons::installBundled(full, &ilog, &err) && !markerThere() && err.contains(QLatin1String("broken.qbpkg")),
               QStringLiteral("... a package that fails is named, and no marker is written"), err);
     }
 
@@ -189,6 +219,11 @@ int main(int argc, char **argv)
                               // (Windows 0.93.1: Qt PDF is a part of its own, the Qt Extensions release of Qt WebEngine's source)
                               QStringLiteral("Qt PDF 6.")};
     const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("qt6-base"));
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340) the APK's own list (resources/licenses-android): Hunspell of the Android build, Qt PDF's parts
+    const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.6"), QStringLiteral("PDFium (in Qt PDF)")};
+    const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("Microsoft Visual C++"))
+        || names.join(QLatin1Char('\n')).contains(QLatin1String("qt6-base"));
 #else
     const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("hunspell")};
     const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("Microsoft Visual C++"));

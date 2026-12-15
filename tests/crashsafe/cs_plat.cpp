@@ -230,11 +230,26 @@ bool mouseScript(const QStringList &args);
 } // namespace droid
 #endif
 
-// (Android 0.106.0) a process the case started is the launcher of a second process: the second process is meant (childrun.h)
+// (Android 0.106.0) a process the case started is the launcher of a second process: the second process is meant (childrun.h). The
+// launcher writes its slot and the child its process number a moment after the start: when `pid` is a launcher that has no child yet,
+// that is waited for (up to 20 s), so that a number taken right after the start is the child's (the run of S-F12 on 2026-12-15: the
+// case asked the launcher's socket "qbdrv-<launcher>" for 60 s while the program served "qbdrv-<child>")
 static qint64 realPid(qint64 pid)
 {
 #ifdef Q_OS_ANDROID
-    return qbchild::childOf(pid);
+    qint64 child = qbchild::childOf(pid);
+    if (child != pid || pid <= 0)
+        return child;
+    QFile cmd(QStringLiteral("/proc/%1/cmdline").arg(pid));
+    if (!cmd.open(QIODevice::ReadOnly) || !cmd.readAll().contains("libqbchild.so"))
+        return pid;
+    QElapsedTimer t;
+    t.start();
+    while (child == pid && t.elapsed() < 20000 && QFileInfo::exists(QStringLiteral("/proc/%1").arg(pid))) {
+        QThread::msleep(50);
+        child = qbchild::childOf(pid);
+    }
+    return child;
 #else
     return pid;
 #endif

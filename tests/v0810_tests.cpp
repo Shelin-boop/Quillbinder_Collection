@@ -62,6 +62,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include "qbtest_host.h"
 
 using namespace qb;
 
@@ -896,6 +897,13 @@ static void releaseChecks(const QString &src)
     git.start(QStringLiteral("git"), {QStringLiteral("ls-files"), QStringLiteral("-s"), QStringLiteral("--"), QStringLiteral("tools/code-check.sh")});
     git.waitForFinished(30000);
     const bool runnable = QString::fromUtf8(git.readAllStandardOutput()).startsWith(QLatin1String("100755"));
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340) the source on the tablet's shared storage keeps no modes: the checkout's file is asked on the test
+    // machine (tests/qbtest_host.h)
+    int rc = -1;
+    const bool runnable = qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
+                                                                      src + QStringLiteral("/tools/code-check.sh")}, &rc)
+                              .trimmed() == QLatin1String("True") && rc == 0;
 #else
     const bool runnable = QFileInfo(src + QStringLiteral("/tools/code-check.sh")).isExecutable();
 #endif

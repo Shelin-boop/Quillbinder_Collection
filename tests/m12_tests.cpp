@@ -9,13 +9,13 @@
 //   QT_QPA_PLATFORM=offscreen ./qb_m12_tests /tmp/shots
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
+#include "import/ImporterApi.h"
 #include "core/Addons.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/Snapshots.h"
-#include "core/Platform.h"
 #include "import/FileImporter.h"
 #include "import/ImportedContent.h"
 #include "text/DirectFormat.h"
@@ -402,7 +402,25 @@ int main(int argc, char **argv)
     server.put(QStringLiteral("/paper.pdf"), "application/pdf", "%PDF-1.4\n%%EOF\n");
     server.pages.insert(QStringLiteral("/old-address"), {301, "text/html", "moved", "Location: /news/keeper.html\r\n"});
 
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) on Android the importers are libraries inside the APK, always there (no packages, no part to switch
+    // off): the run without them and the packages are Linux's and Windows'; here the app's own importers and its TLS backend
     if (!without) {
+        compile::PluginManager::instance().load();
+        QStringList ids;
+        for (importers::ImporterInterface *im : compile::PluginManager::instance().importers())
+            ids << im->id();
+        check(ids.contains(QStringLiteral("import-word97")) && ids.contains(QStringLiteral("import-web")),
+              QStringLiteral("Android: the importers Word 97-2003 and Web Page are loaded from the app"),
+              ids.join(QLatin1Char(',')) + QLatin1String(" / ") + compile::PluginManager::instance().messages().join(QLatin1String("; ")));
+        check(QSslSocket::availableBackends().contains(QStringLiteral("openssl")) && QSslSocket::supportsSsl(),
+              QStringLiteral("Android: secure pages through the app's own TLS backend (OpenSSL)"),
+              QSslSocket::availableBackends().join(QLatin1Char(',')));
+    }
+    if (false) {
+#else
+    if (!without) {
+#endif
         // the checks without add-ons run in a process of their own (plugins are loaded once, at the start)
         QProcess child;
         child.setProcessChannelMode(QProcess::MergedChannels);
@@ -422,9 +440,6 @@ int main(int argc, char **argv)
             // (Windows 0.106.0, item 301, as m10) the packages of the Windows build (packaging/windows/win-addons.sh; the runner names
             // their folder)
             const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#elif defined(Q_OS_ANDROID)
-            // (Android 0.106.0, item 340) the packages of this Android build (packaging/android/android-addons.sh), named for the tablet
-            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral("-") + platform::packagePlatform() + QStringLiteral(".qbpkg");
 #else
             const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
 #endif

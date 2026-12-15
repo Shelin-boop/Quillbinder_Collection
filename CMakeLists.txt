@@ -409,6 +409,10 @@ if(ANDROID)
   if(QB_ANDROID_ASSETS AND IS_DIRECTORY "${QB_ANDROID_ASSETS}")
     file(COPY "${QB_ANDROID_ASSETS}/" DESTINATION "${QB_ANDROID_PACKAGE_DIR}/assets")
   endif()
+  # (Android 0.106.0) the writing tools' data, which Linux's and Windows' parts bring: the Name Generator's 62 lists and the licence of
+  # the lists they come from (the tool itself is a library inside the APK, below; ui/ToolHost.cpp finds them in assets/tool-data/names).
+  # Before, the tablet's Name Generator had no lists.
+  file(COPY "${CMAKE_SOURCE_DIR}/addons/tool-name-generator/payload/names" DESTINATION "${QB_ANDROID_PACKAGE_DIR}/assets/tool-data")
   if(QB_ANDROID_VERSION_NAME)
     set(QB_ANDROID_VERSION_SHOWN "${QB_ANDROID_VERSION_NAME}")
   else()

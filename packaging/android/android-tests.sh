@@ -166,9 +166,9 @@ if [ $rc -ne 0 ]; then
   grep -nE -m 120 -A4 ': (fatal )?error: |undefined (reference|symbol)' "$OUT/st-build.log" | cut -c1-400 > "$OUT/st-errors-context.txt"
   say "result: build failed"; exit 0
 fi
-# (Android 0.106.0, item 340) the plug-ins of the add-on packages for the suites (packed after the APK), before the objects go
-cmake --build "$B" --target qb-name-generator qb-scratch-pad qb-text-statistics qb-sticky-notes qb-transcription-model qb-import-word97 \
-  qb-import-web qb-speech qb-speech-impl qb-media qb-media-impl -- -k 0 > "$OUT/st-addons-build.log" 2>&1
+# (Android 0.106.0, item 340) the libraries of the parts Speech Transcription and Media Playback for the suites' packages (packed after
+# the APK), before the objects go
+cmake --build "$B" --target qb-speech qb-speech-impl qb-media qb-media-impl -- -k 0 > "$OUT/st-addons-build.log" 2>&1
 # the libraries without their symbol tables, and the objects gone, before Gradle copies the libraries around
 STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 find "$B" -name '*.so' -not -path '*/android-build/*' -exec "$STRIP" --strip-unneeded {} + 2>/dev/null
@@ -184,7 +184,7 @@ if [ $rc -ne 0 ] || [ -z "$APK" ]; then
   say "result: apk failed"; exit 0
 fi
 cp "$APK" "$OUT/qb-system-test.apk"
-# (Android 0.106.0, item 340) the add-on packages of this build for the suites that install them (m10, m12, v061, w4c ...), as Linux's
+# (Android 0.106.0, item 340) the add-on packages of this build for the suites that install them (v061, w4c, v050 ...), as Linux's
 # build/addons-dist (packaging/android/android-addons.sh); the run puts them into the suites' build folder on the tablet
 ANDROID_NDK_ROOT="$NDK" bash packaging/android/android-addons.sh "$B" "$ABI" "$OUT/addons-dist" "${QB_AI_ENGINE_DIR:-}" > "$OUT/st-addons.log" 2>&1
 say "add-on packages for the suites: $(tr '\n' ' ' < "$OUT/st-addons.log" | cut -c1-400)"

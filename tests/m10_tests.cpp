@@ -14,7 +14,6 @@
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
-#include "core/Platform.h"
 #include "name-generator/NameLists.h"
 #include "text-statistics/TextAnalysis.h"
 #include "text/TextUtil.h"
@@ -277,6 +276,15 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ add-ons with the tools
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) on Android the writing tools are libraries inside the APK and their data, the Name Generator's lists,
+    // the APK's assets (assets/tool-data, ui/ToolHost.cpp): no packages there. Checked: the lists are found there; the tools load below.
+    {
+        const QStringList dirs = toolhost::host().contentDirs(QStringLiteral("names"));
+        check(dirs.contains(QStringLiteral("assets:/tool-data/names")),
+              QStringLiteral("Android: the Name Generator's lists come with the app (assets/tool-data/names)"), dirs.join(QLatin1String(", ")));
+    }
+#else
     const QStringList pkgs = {QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics")};
     {
         QStringList problems;
@@ -284,9 +292,6 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
             // Windows: the packages of the Windows build (packaging/windows/win-addons.sh; the runner names their folder)
             const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#elif defined(Q_OS_ANDROID)
-            // (Android 0.106.0, item 340) the packages of this Android build (packaging/android/android-addons.sh), named for the tablet
-            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral("-") + platform::packagePlatform() + QStringLiteral(".qbpkg");
 #else
             const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
 #endif
@@ -300,8 +305,6 @@ int main(int argc, char **argv)
         check(problems.isEmpty(), QStringLiteral("the three add-on packages install"), problems.join(QLatin1String("; ")));
 #ifdef Q_OS_WIN
         const addons::PackageInfo older = addons::inspect(qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/tool-scratch-pad-windows.qbpkg"));
-#elif defined(Q_OS_ANDROID)
-        const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad-") + platform::packagePlatform() + QStringLiteral(".qbpkg"));
 #else
         const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad.qbpkg"));
 #endif
@@ -317,6 +320,7 @@ int main(int argc, char **argv)
               older.manifest.minApp + QLatin1String(" / ") + older.manifest.runtime);
 #endif
     }
+#endif
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -330,8 +334,14 @@ int main(int argc, char **argv)
         for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
             ids << t->id();
         ids.sort();
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) the APK carries every writing tool (also Sticky Notes and Transcription Model)
+        check(ids.contains(QStringLiteral("name-generator")) && ids.contains(QStringLiteral("scratch-pad")) && ids.contains(QStringLiteral("text-statistics")),
+              QStringLiteral("Android: the plugin manager loads the three writing tools from the app"),
+#else
         check(ids == QStringList({QStringLiteral("name-generator"), QStringLiteral("scratch-pad"), QStringLiteral("text-statistics")}),
               QStringLiteral("the plugin manager loads three writing tools from the add-ons"),
+#endif
               ids.join(QLatin1Char(',')) + QLatin1String(" / ") + compile::PluginManager::instance().messages().join(QLatin1String("; ")));
         bool exporterStill = compile::PluginManager::instance().exporter(QStringLiteral("docx")) != nullptr;
         check(exporterStill, QStringLiteral("exporters still load next to the tools"));

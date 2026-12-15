@@ -62,7 +62,7 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QSettings>
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 #include <QtCore/private/qlocale_p.h>   // (QSystemLocale: a private class of Qt Core, as m6 uses it)
 #endif
 #include <QSplitter>
@@ -77,6 +77,8 @@
 #include <QTreeView>
 #include <cstdio>
 #include <functional>
+
+#include "qbtest_child.h"
 
 using namespace qb;
 using namespace qb::livesync;
@@ -643,9 +645,10 @@ static int localeChild()
     return 0;
 }
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 // (Windows 0.106.0, item 301) Windows' system locale is not the environment's LC_ALL: the child stands in a system locale of the
-// named country (Qt asks it, and takes what it does not answer from its fallback locale), as m6 does
+// named country (Qt asks it, and takes what it does not answer from its fallback locale), as m6 does. (Android 0.106.0, item 340)
+// the same on the tablet, whose system locale is Android's (en_US on the test tablets), not the environment's
 class CountrySystemLocale : public QSystemLocale
 {
 public:
@@ -681,7 +684,8 @@ static QMap<QString, QString> runLocale(const QString &lcAll, const QString &lan
     env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/.config"));
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
     pr.setProcessEnvironment(env);
-    pr.start(QCoreApplication::applicationFilePath(), {});
+    // (Android 0.106.0, item 340) on the tablet the child is a second process of the app (tests/qbtest_child.h)
+    pr.start(qbtest::selfProgram(), qbtest::selfArgs({}));
     pr.waitForFinished(30000);
     QMap<QString, QString> out;
     // (Windows' text mode ends the child's lines with CR LF: the CR is no part of a value)
@@ -747,8 +751,11 @@ static void thirdRow(MainWindow &w)
     }
     w.resize(1920, 820);
     settle(700);
+    // (Android 0.106.0: on the tablet the rows came back after the 700 ms only some of the time) waited for, up to 5 s
+    waitFor([&] { return dock->shownPlaces().top.size() == stored.top.size(); }, 5000);
     check(dock->shownPlaces().top.size() == stored.top.size(), QStringLiteral("wide again: the rows as before"),
-          QString::number(dock->shownPlaces().top.size()));
+          QStringLiteral("%1 rows of %2, the window %3 x %4").arg(dock->shownPlaces().top.size()).arg(stored.top.size())
+              .arg(w.width()).arg(w.height()));
     w.resize(1300, 820);
     settle(400);
 }
@@ -817,19 +824,26 @@ static void serverCheck()
               QStringLiteral("it answers later: online, the guide's link goes"), state->text());
     }
     // a server that neither answers nor refuses: no answer after the time (a test build's switch makes it short)
-    qputenv("QB_LS_SERVER_CHECK_MS", "300");
+    // (Android 0.106.0, the tablet of Android 16: the page's first showing there took longer than the 300 ms of the check, so that the
+    // check had already ended when it was looked at) the time is 3 s, and the end is waited for, not looked at once
+    qputenv("QB_LS_SERVER_CHECK_MS", "3000");
     fake.wan.relay = QBWAN_RELAY_CONNECTING;
     {
         livesync::LiveSyncPage page;
+        page.resize(700, 1000);
         page.show();
-        settle(50);
+        settle(300);
         auto *official = page.findChild<QRadioButton *>(QStringLiteral("liveSyncWanOfficial"));
+        QElapsedTimer clock;
+        clock.start();
         if (official)
             official->setChecked(true);
-        settle(50);
-        check(page.serverCheck() == QLatin1String("checking"), QStringLiteral("the official server chosen: checked at once"));
-        settle(500);
-        check(page.serverCheck() == QLatin1String("no answer"), QStringLiteral("still connecting after the time: no answer"));
+        const QString first = page.serverCheck();
+        const qint64 firstAt = clock.elapsed();
+        check(first == QLatin1String("checking"), QStringLiteral("the official server chosen: checked at once"),
+              QStringLiteral("'%1' after %2 ms").arg(first).arg(firstAt));
+        check(waitFor([&] { return page.serverCheck() == QLatin1String("no answer"); }, 15000),
+              QStringLiteral("still connecting after the time: no answer"), page.serverCheck());
     }
     qunsetenv("QB_LS_SERVER_CHECK_MS");
     // sync over the internet off: nothing is checked (the program stays offline)
@@ -907,7 +921,7 @@ int main(int argc, char **argv)
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));
         QApplication app(argc, argv);
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
         static CountrySystemLocale country(QLocale(qEnvironmentVariable("LC_ALL").section(QLatin1Char('.'), 0, 0)));
 #endif
         return localeChild();
