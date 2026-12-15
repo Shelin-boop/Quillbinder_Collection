@@ -127,7 +127,7 @@ void caseWO02()
     // Windows 0.106.0, the copy was not written and what the program said was answered away unread)
     BoxText said;
     answerBoxLater(4000, QMessageBox::Yes, &said);
-    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(target)),
+    const bool driven = driveWhile(QStringLiteral(".*"), {QStringLiteral("type:%1=%2").arg(QLatin1String(kNameField), native(target)),
                                                           QStringLiteral("enter:%1").arg(QLatin1String(kNameField))},
                                    [&] { chooseByMenu(w, QStringLiteral("saveAs")); }, &seen, &why);
     fact(QStringLiteral("W-O02 the Save window"), seen.join(QLatin1String(" | ")));
@@ -138,7 +138,7 @@ void caseWO02()
         QStringList seen2;
         QString why2, got;
         const QString probe = ctx().work + QStringLiteral("/saved-as/Probe Name");
-        driveWhile(QStringLiteral(".*"), {QStringLiteral("edit:%1=%2").arg(QLatin1String(kNameField), native(probe)),
+        driveWhile(QStringLiteral(".*"), {QStringLiteral("type:%1=%2").arg(QLatin1String(kNameField), native(probe)),
                                           QStringLiteral("enter:%1").arg(QLatin1String(kNameField))},
                    [&] {
                        QTimer::singleShot(0, [&] {

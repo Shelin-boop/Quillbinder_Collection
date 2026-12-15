@@ -1359,11 +1359,11 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
             QThread::msleep(1000);
             continue;
         }
-        bool done = false;
+        bool done = false, typedOnce = false;
         QString lastRead;
         QElapsedTimer t;
         t.start();
-        while (!done && t.elapsed() < 8000) {
+        while (!done && !typedOnce && t.elapsed() < 8000) {
             IUIAutomationElement *root = nullptr;
             a->ElementFromHandle(h, &root);
             if (root) {
@@ -1373,6 +1373,41 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
                     done = e && setValue(a, e, arg.mid(eq + 1), &lastRead);
                     if (!e)
                         lastRead = QStringLiteral("(no such field)");
+                    release(e);
+                } else if (kind == QLatin1String("type")) {
+                    // (Windows 0.106.0, W-O02) the name typed key by key into the field, as a writer types it: Windows' Save window
+                    // with a name in its field took a value set through UI Automation for display only and saved under the old name
+                    // (the program then found that project there already). Everything in the field is selected first; each
+                    // character is posted to the field itself, then the field is read until it holds the text.
+                    const int eq = arg.indexOf(QLatin1Char('='));
+                    IUIAutomationElement *e = findElement(a, root, arg.left(eq));
+                    IUIAutomationElement *edit = e ? editOf(a, e) : nullptr;
+                    UIA_HWND native = nullptr;
+                    if (edit)
+                        edit->get_CurrentNativeWindowHandle(&native);
+                    if (native) {
+                        const HWND hw = static_cast<HWND>(native);
+                        const std::wstring text = arg.mid(eq + 1).toStdWString();
+                        PostMessageW(hw, EM_SETSEL, 0, -1);
+                        for (wchar_t c : text)
+                            PostMessageW(hw, WM_CHAR, WPARAM(c), 1);
+                        QElapsedTimer typed;
+                        typed.start();
+                        typedOnce = true;   // (typed once only: typing again would add to what is there)
+                        while (typed.elapsed() < 4000) {
+                            QThread::msleep(150);
+                            wchar_t buf[1024] = {};
+                            SendMessageTimeoutW(hw, WM_GETTEXT, 1024, LPARAM(buf), SMTO_ABORTIFHUNG, 1000, nullptr);
+                            lastRead = QString::fromWCharArray(buf);
+                            if (lastRead == arg.mid(eq + 1)) {
+                                done = true;
+                                break;
+                            }
+                        }
+                    } else if (!e) {
+                        lastRead = QStringLiteral("(no such field)");
+                    }
+                    release(edit);
                     release(e);
                 } else if (kind == QLatin1String("enter")) {
                     // (Windows 0.106.0, W-O01, W-O02) Enter in a field, as a writer presses it after typing a file's name: the

@@ -124,7 +124,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
     setting kept (true) and the start still not in full screen: `MainWindow::showEvent` asks for it again once the window shows
     (`m_fullScreenAtShow`); the case notes the new window's state.
   - W-O02: the probe with the same steps got the typed name back from `QFileDialog`, the program's Save As wrote nothing; the case
-    now keeps the text of a box the program showed, and the probe uses the program's own title, start name and file types.
+    now keeps the text of a box the program showed, and the probe uses the program's own title, start name and file types. The
+    next run told why: with a name already in its field (the program suggests "Novel.qbx"), Windows' Save window shows a value set
+    through UI Automation but saves under the old name, so the program found that project there and said so. The driver's new step
+    `type:<field>=<text>` selects the field's text and posts each character to the field, as typing does; W-O02 types its name.
   - W-O01: the .scriv chosen in the Open window opens in the same window as a working copy in the data folder; the case looked
     only at the project's own folder. It now takes the folder shown, the .scriv included, and notes the window's project.
   - A `[st: ...]` switch counts only on a line of its own in the commit message (the plan's `sed`): at the end of the subject it
