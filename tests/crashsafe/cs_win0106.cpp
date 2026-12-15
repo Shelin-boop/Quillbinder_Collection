@@ -111,14 +111,20 @@ void caseWO02()
                                    [&] { chooseByMenu(w, QStringLiteral("saveAs")); }, &seen, &why);
     fact(QStringLiteral("W-O02 the Save window"), seen.join(QLatin1String(" | ")));
     check(driven, QStringLiteral("item 305: File > Save As shows Windows' own Save window, which takes a name and Save"), why);
-    QStringList written;
+    QStringList written, boxes;
     waitFor([&] {
         written.clear();
         for (const QFileInfo &fi : QDir(QFileInfo(target).absolutePath()).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot))
             written << fi.fileName();
+        for (QWidget *t : QApplication::topLevelWidgets())   // (what the program said meanwhile: a box of its own)
+            if (auto *box = qobject_cast<QMessageBox *>(t); box && box->isVisible() && !boxes.contains(box->text()))
+                boxes << box->text().left(300);
         return !written.isEmpty();
     }, 30000);
     fact(QStringLiteral("W-O02 written"), written.join(QLatin1String(", ")));
+    fact(QStringLiteral("W-O02 the window's project now"), w->project() ? w->project()->displayFolder() : QStringLiteral("(none)"));
+    if (!boxes.isEmpty())
+        fact(QStringLiteral("W-O02 the program said"), boxes.join(QLatin1String(" | ")));
     check(!written.isEmpty() && written.join(QLatin1Char(' ')).contains(QLatin1String("My Copy")), QStringLiteral("item 305: ... and the copy is written under the typed name"),
           written.join(QLatin1String(", ")));
     qputenv("QB_NO_DIALOGS", "1");
