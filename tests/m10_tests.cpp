@@ -14,6 +14,7 @@
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
+#include "core/Platform.h"
 #include "name-generator/NameLists.h"
 #include "text-statistics/TextAnalysis.h"
 #include "text/TextUtil.h"
@@ -283,6 +284,9 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
             // Windows: the packages of the Windows build (packaging/windows/win-addons.sh; the runner names their folder)
             const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
+#elif defined(Q_OS_ANDROID)
+            // (Android 0.106.0, item 340) the packages of this Android build (packaging/android/android-addons.sh), named for the tablet
+            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral("-") + platform::packagePlatform() + QStringLiteral(".qbpkg");
 #else
             const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
 #endif
@@ -296,6 +300,8 @@ int main(int argc, char **argv)
         check(problems.isEmpty(), QStringLiteral("the three add-on packages install"), problems.join(QLatin1String("; ")));
 #ifdef Q_OS_WIN
         const addons::PackageInfo older = addons::inspect(qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/tool-scratch-pad-windows.qbpkg"));
+#elif defined(Q_OS_ANDROID)
+        const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad-") + platform::packagePlatform() + QStringLiteral(".qbpkg"));
 #else
         const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad.qbpkg"));
 #endif

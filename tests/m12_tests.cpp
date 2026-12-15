@@ -15,6 +15,7 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/Snapshots.h"
+#include "core/Platform.h"
 #include "import/FileImporter.h"
 #include "import/ImportedContent.h"
 #include "text/DirectFormat.h"
@@ -421,6 +422,9 @@ int main(int argc, char **argv)
             // (Windows 0.106.0, item 301, as m10) the packages of the Windows build (packaging/windows/win-addons.sh; the runner names
             // their folder)
             const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
+#elif defined(Q_OS_ANDROID)
+            // (Android 0.106.0, item 340) the packages of this Android build (packaging/android/android-addons.sh), named for the tablet
+            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral("-") + platform::packagePlatform() + QStringLiteral(".qbpkg");
 #else
             const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
 #endif

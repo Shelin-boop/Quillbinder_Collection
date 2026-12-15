@@ -166,6 +166,9 @@ if [ $rc -ne 0 ]; then
   grep -nE -m 120 -A4 ': (fatal )?error: |undefined (reference|symbol)' "$OUT/st-build.log" | cut -c1-400 > "$OUT/st-errors-context.txt"
   say "result: build failed"; exit 0
 fi
+# (Android 0.106.0, item 340) the plug-ins of the add-on packages for the suites (packed after the APK), before the objects go
+cmake --build "$B" --target qb-name-generator qb-scratch-pad qb-text-statistics qb-sticky-notes qb-transcription-model qb-import-word97 \
+  qb-import-web qb-speech qb-speech-impl qb-media qb-media-impl -- -k 0 > "$OUT/st-addons-build.log" 2>&1
 # the libraries without their symbol tables, and the objects gone, before Gradle copies the libraries around
 STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 find "$B" -name '*.so' -not -path '*/android-build/*' -exec "$STRIP" --strip-unneeded {} + 2>/dev/null
@@ -181,6 +184,10 @@ if [ $rc -ne 0 ] || [ -z "$APK" ]; then
   say "result: apk failed"; exit 0
 fi
 cp "$APK" "$OUT/qb-system-test.apk"
+# (Android 0.106.0, item 340) the add-on packages of this build for the suites that install them (m10, m12, v061, w4c ...), as Linux's
+# build/addons-dist (packaging/android/android-addons.sh); the run puts them into the suites' build folder on the tablet
+ANDROID_NDK_ROOT="$NDK" bash packaging/android/android-addons.sh "$B" "$ABI" "$OUT/addons-dist" "${QB_AI_ENGINE_DIR:-}" > "$OUT/st-addons.log" 2>&1
+say "add-on packages for the suites: $(tr '\n' ' ' < "$OUT/st-addons.log" | cut -c1-400)"
 say "test app: $(stat -c %s "$OUT/qb-system-test.apk") bytes, $(unzip -l "$OUT/qb-system-test.apk" | grep -c 'lib/x86_64/libqb_.*_tests\.so\|lib/x86_64/libqb_tests\.so') suite libraries"
 say "result: ok"
 exit 0
@@ -246,6 +253,12 @@ git archive HEAD | tar -x -C "$SRC"
 "$ADB" shell "mv $DEV/source/$(basename "$SRC")/* $DEV/source/ 2>/dev/null" > /dev/null 2>&1
 rm -rf "$SRC"
 say "source on the tablet: $("$ADB" shell "du -sh $DEV/source" 2>/dev/null | tr -d '\r' | cut -f1) ($(mins))"
+# (Android 0.106.0, item 340) this build's add-on packages, where the suites look for them (<build>/addons-dist)
+if [ -d "$(dirname "$APKIN")/addons-dist" ]; then
+  "$ADB" shell mkdir -p "$DEV/build/addons-dist" > /dev/null 2>&1
+  for f in "$(dirname "$APKIN")"/addons-dist/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/" > /dev/null 2>&1; done
+fi
+say "add-on packages on the tablet: $("$ADB" shell "ls $DEV/build/addons-dist 2>/dev/null | wc -l" | tr -d '\r')"
 # the fonts of Linux's test machines (tools/cloud-setup.sh), which the suites' font checks name; the suites' app adds them
 # (tests/android/suites/suite_entry.cpp)
 sudo apt-get install -y -q fonts-dejavu fonts-crosextra-caladea fonts-crosextra-carlito fonts-freefont-ttf fonts-liberation \
