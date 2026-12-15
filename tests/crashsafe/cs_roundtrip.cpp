@@ -4,6 +4,7 @@
 // No Scrivener file is part of the repository: the projects come from outside at run time (FX-3, the public
 // sample, and the writer's own projects named in QB_CS_SCRIV_SAMPLES).
 #include "cs.h"
+#include "cs_plat.h"
 
 #include "core/Backup.h"
 #include "core/Snapshots.h"
@@ -674,7 +675,7 @@ std::unique_ptr<Project> openAfresh(const QString &scriv, QString *err, QString 
 {
     *home = ctx().work + QStringLiteral("/afresh-%1").arg(QUuid::createUuid().toString(QUuid::Id128).left(8));
     QDir().mkpath(*home);
-    qputenv("XDG_DATA_HOME", home->toUtf8());
+    plat::setDataHome(home->toUtf8());
     return openScriv(scriv, err);
 }
 
@@ -697,7 +698,7 @@ void caseC37()
         note(QStringLiteral("[N] no real Scrivener project (QB_SCRIV_SAMPLE, QB_CS_SCRIV_SAMPLES): left out"));
         return;
     }
-    const QByteArray home0 = qgetenv("XDG_DATA_HOME");
+    const QByteArray home0 = plat::dataHome();
     int n = 0;
     for (const QString &sample : samples) {
         ++n;
@@ -795,7 +796,7 @@ void caseC37()
         // 4. read afresh, as another computer would
         QString home;
         auto q = openAfresh(copy, &err, &home);
-        qputenv("XDG_DATA_HOME", home0);
+        plat::setDataHome(home0);
         if (q) {
             BinderItem *a = itemOfUuid(q.get(), e.textDoc);
             BinderItem *b = itemOfUuid(q.get(), e.synopsisDoc);

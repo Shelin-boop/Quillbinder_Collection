@@ -1,6 +1,7 @@
 // The system test, stage 1: the shared parts (results, G5 to G7, the writer's text and typing,
 // the outside sender, the program in the test process, fixtures, the model and the verify step).
 #include "cs.h"
+#include "cs_plat.h"
 #ifdef Q_OS_ANDROID // (after a Qt header: Q_OS_ANDROID comes from Qt)
 #include "android/Mobile.h"
 #endif
@@ -2344,8 +2345,8 @@ int verifyCase(const QString &caseDir)
     // Scrivener format: what Scrivener (or a fresh start elsewhere) reads from the .scriv itself
     if (scriv) {
         QTemporaryDir fresh;
-        const QByteArray keep = qgetenv("XDG_DATA_HOME");
-        qputenv("XDG_DATA_HOME", fresh.path().toUtf8());
+        const QByteArray keep = plat::dataHome();
+        plat::setDataHome(fresh.path().toUtf8());
         scrivener::OpenResult r = scrivener::open(open, &err);
         if (r.project)
             compareModelsIn(m.value(QStringLiteral("itemsReduced")).toObject(), projectModel(r.project.get(), true),
@@ -2353,7 +2354,7 @@ int verifyCase(const QString &caseDir)
         else
             check(false, QStringLiteral("G3: the .scriv reads afresh"), err);
         r.project.reset();
-        qputenv("XDG_DATA_HOME", keep);
+        plat::setDataHome(keep);
     }
     return ctx().failures - before;
 }

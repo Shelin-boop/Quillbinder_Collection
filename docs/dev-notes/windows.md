@@ -65,6 +65,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   The add-ons' header-only SafeSave keeps `_commit`. The fault library maps those Linux names to these errors.
 - **Windows' file windows in the system test** (W-O01, W-O02): the Open and Save windows fill their name field after they show;
   the UI Automation steps wait a second after a window appears and count a value only when it reads back after 0.6 s.
+- **A fresh data folder in the system test** (C-34 and every "read the .scriv afresh"): the cases switched XDG_DATA_HOME, which
+  means nothing to the program on Windows, so a fresh read used the case's own data folder and its Scrivener working copies.
+  `plat::dataHome()` and `plat::setDataHome()` switch QB_DATA_DIR there too (<home>\Quillbinder, the Linux layout); the
+  computers of cs_process get their own data folder with a copy of the case's settings.
+- **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
+  file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
+  report a failed write only at close, so a success there stays a false success.
 - **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left
   up to 1 MiB free and the save fitted; the case fills it in smaller and smaller pieces, unbuffered.
 - **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in

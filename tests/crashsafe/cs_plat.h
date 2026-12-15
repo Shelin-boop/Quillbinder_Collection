@@ -98,6 +98,12 @@ QMap<QString, QString> preloadEnv(const QString &library);
 // the device marker of a program's environment: which of the case's devices a process belongs to (Linux: HOME=<home>;
 // Windows: QB_DATA_DIR=<data folder>, the folder the program keeps everything in there)
 QString homeVariable();
+// Windows 0.106.0: the home of the data folder of this process and of what it opens (Linux: XDG_DATA_HOME, the data folder is
+// <home>/Quillbinder; Windows: QB_DATA_DIR=<home>\Quillbinder, the same layout; XDG_DATA_HOME means nothing to the program
+// there). dataHome() gives a value that setDataHome() puts back as it was; setDataHome of nothing goes back to the case's own.
+// A case reads a .scriv "afresh" with an empty home: on Windows that was the case's own data folder, with its working copies.
+QByteArray dataHome();
+void setDataHome(const QByteArray &home);
 
 // a folder and everything in it made read-only for this user, or writable again (Linux: chmod -R a-w / u+w; Windows: an access
 // list entry that denies this user writing and adding, icacls (WD,AD), taken away again); true when it was done

@@ -1,6 +1,7 @@
 // The system test, stage 2: component cases C-21 to C-26 and C-29 to C-33 (section 6.1 of the procedure).
 // C-27 and C-28 are in stage 1 (cs_cases.cpp, cs_tables.cpp).
 #include "cs.h"
+#include "cs_plat.h"
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -486,8 +487,8 @@ void caseC22()
     check(q && compareModels(want, modelOf(q.get(), false), QStringLiteral("C-22")) == 0, QStringLiteral("G3: the same after reopening"), err);
     q.reset();
     const QString tmpHome = ctx().work + QStringLiteral("/fresh-data");
-    const QByteArray keep = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", tmpHome.toUtf8());
+    const QByteArray keep = plat::dataHome();
+    plat::setDataHome(tmpHome.toUtf8());
     auto r = scrivener::open(scriv, &err);
     if (r.project) {
         int found = 0;
@@ -499,7 +500,7 @@ void caseC22()
     } else {
         check(false, QStringLiteral("the .scriv opens afresh"), err);
     }
-    qputenv("XDG_DATA_HOME", keep);
+    plat::setDataHome(keep);
 }
 
 // ================================================================ C-23 file system conditions
@@ -1202,8 +1203,8 @@ void caseC30()
         check(left.isEmpty(), QStringLiteral("no snapshot of the program is left in the .scriv"), left.mid(0, 10).join(QLatin1String(", ")));
         check(QFileInfo::exists(own + QStringLiteral("/2020-01-01-10-00-00-0000.rtf")), QStringLiteral("Scrivener's own snapshot stays"));
         r.project.reset();
-        const QByteArray keep = qgetenv("XDG_DATA_HOME");
-        qputenv("XDG_DATA_HOME", (ctx().work + QStringLiteral("/fresh-c30")).toUtf8());
+        const QByteArray keep = plat::dataHome();
+        plat::setDataHome((ctx().work + QStringLiteral("/fresh-c30")).toUtf8());
         auto again = scrivener::open(scriv, &err);
         int listed = 0;
         if (again.project)
@@ -1213,7 +1214,7 @@ void caseC30()
                         ++listed;
         check(again.project && listed == 0, QStringLiteral("a fresh read of the .scriv shows no deleted snapshot"), QString::number(listed));
         again.project.reset();
-        qputenv("XDG_DATA_HOME", keep);
+        plat::setDataHome(keep);
     }
 }
 

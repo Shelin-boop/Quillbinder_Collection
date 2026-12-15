@@ -1395,5 +1395,43 @@ bool uiaFinish(UiaRun *, QStringList *, QString *why)
 
 #endif
 
+// (both systems)
+namespace {
+const QByteArray &caseDataDir()
+{
+    static const QByteArray v = qgetenv("QB_DATA_DIR");   // (taken before any switch: the case's own data folder on Windows)
+    return v;
+}
+}
+
+QByteArray dataHome()
+{
+    caseDataDir();
+    if (!isWindows)
+        return qgetenv("XDG_DATA_HOME");
+    return QByteArray("qbdata:") + qgetenv("QB_DATA_DIR") + '\n' + qgetenv("XDG_DATA_HOME");
+}
+
+void setDataHome(const QByteArray &home)
+{
+    caseDataDir();
+    auto put = [](const char *name, const QByteArray &v) {
+        if (v.isEmpty())
+            qunsetenv(name);
+        else
+            qputenv(name, v);
+    };
+    if (isWindows && home.startsWith("qbdata:")) {
+        const QByteArray rest = home.mid(7);
+        const int nl = int(rest.indexOf('\n'));
+        put("QB_DATA_DIR", rest.left(nl));
+        put("XDG_DATA_HOME", rest.mid(nl + 1));
+        return;
+    }
+    put("XDG_DATA_HOME", home);
+    if (isWindows)
+        put("QB_DATA_DIR", home.isEmpty() ? caseDataDir() : QDir::toNativeSeparators(QString::fromUtf8(home) + QStringLiteral("/Quillbinder")).toUtf8());
+}
+
 } // namespace plat
 } // namespace cs

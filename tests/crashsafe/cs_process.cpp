@@ -320,10 +320,10 @@ QString prepare(const QString &fixture, const QString &scene)
 // settings/ui-<computer>.json); dataHome: the computer's own place for working copies (Scrivener format)
 void showSceneFor(const QString &path, const QString &scene, const QString &device, const QString &dataHome = QString())
 {
-    const QByteArray keepDev = qgetenv("QB_DEVICE_NAME"), keepData = qgetenv("XDG_DATA_HOME");
+    const QByteArray keepDev = qgetenv("QB_DEVICE_NAME"), keepData = plat::dataHome();
     qputenv("QB_DEVICE_NAME", device.toUtf8());
     if (!dataHome.isEmpty())
-        qputenv("XDG_DATA_HOME", dataHome.toUtf8());
+        plat::setDataHome(dataHome.toUtf8());
     MainWindow *w = openWindow(path);
     if (w->project())
         showDoc(w, itemByTitle(w->project(), scene));
@@ -337,9 +337,9 @@ void showSceneFor(const QString &path, const QString &scene, const QString &devi
         qputenv("QB_DEVICE_NAME", keepDev);
     if (!dataHome.isEmpty()) {
         if (keepData.isEmpty())
-            qunsetenv("XDG_DATA_HOME");
+            plat::setDataHome(QByteArray());
         else
-            qputenv("XDG_DATA_HOME", keepData);
+            plat::setDataHome(keepData);
     }
 }
 
@@ -1375,10 +1375,10 @@ bool waitUpOn(QProcess *proc, const Computer &c)
 {
     if (c.dataHome.isEmpty())
         return waitUp(proc);
-    const QByteArray keep = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", c.dataHome.toUtf8());
+    const QByteArray keep = plat::dataHome();
+    plat::setDataHome(c.dataHome.toUtf8());
     const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(proc->processId());
-    qputenv("XDG_DATA_HOME", keep);
+    plat::setDataHome(keep);
     const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, 60000);
     settle(2500);
     return up && proc->state() == QProcess::Running;
@@ -1405,14 +1405,14 @@ Places placesOf(const QList<Computer> &cs, bool scriv)
     QString err;
     for (const Computer &c : cs) {
         if (scriv) {
-            const QByteArray keep = qgetenv("XDG_DATA_HOME");
+            const QByteArray keep = plat::dataHome();
             const QString fresh = ctx().work + QStringLiteral("/places-%1").arg(QUuid::createUuid().toString(QUuid::Id128).left(8));
-            qputenv("XDG_DATA_HOME", fresh.toUtf8());
+            plat::setDataHome(fresh.toUtf8());
             for (const QString &t : texts(c.root, &err))
                 pl.project += t + QLatin1Char('\n');
-            qputenv("XDG_DATA_HOME", c.dataHome.toUtf8());
+            plat::setDataHome(c.dataHome.toUtf8());
             const QString wc = scrivener::workingCopyFor(c.root);
-            qputenv("XDG_DATA_HOME", keep);
+            plat::setDataHome(keep);
             QDir(fresh).removeRecursively();
             for (const QString &sub : {QStringLiteral("/settings/conflicts"), QStringLiteral("/snapshots")}) {
                 QDirIterator it(wc + sub, QDir::Files, QDirIterator::Subdirectories);
@@ -1492,6 +1492,15 @@ void twoComputers(const TwoSetup &st)
             c.dataHome = base + QStringLiteral("-data");
             QDir().mkpath(c.dataHome);
             c.env.insert(QStringLiteral("XDG_DATA_HOME"), c.dataHome);
+            if (plat::isWindows) {
+                // (Windows 0.106.0) the computer's own data folder there, as plat::setDataHome makes it; with the case's settings,
+                // which Linux keeps apart from the data folder (XDG_CONFIG_HOME)
+                const QString own = c.dataHome + QStringLiteral("/Quillbinder");
+                const QString caseData = QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR"));
+                if (!caseData.isEmpty() && QFileInfo::exists(caseData + QStringLiteral("/settings")))
+                    copyTree(caseData + QStringLiteral("/settings"), own + QStringLiteral("/settings"));
+                c.env.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(own));
+            }
         } else {
             copyTree(QFileInfo(src).absolutePath(), base);
             c.root = base;
