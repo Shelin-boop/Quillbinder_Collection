@@ -785,7 +785,7 @@ target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
 add_executable(qb_v0106b_tests v0106b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
-target_link_libraries(qb_v0106b_tests PRIVATE qbui Qt6::Test)
+target_link_libraries(qb_v0106b_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (Windows 0.106.0: QSystemLocale, as m6)
 target_compile_definitions(qb_v0106b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # Windows 0.106.0: the built-in names in the program's language (311), and on Windows the text font beside the program (300), the keys
 # that type a character with Ctrl+Alt (310) and the writing tools' link folder (312) (xvfb-run -a ./qb_v0106w_tests /tmp/shots)

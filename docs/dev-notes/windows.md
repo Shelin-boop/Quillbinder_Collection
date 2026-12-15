@@ -59,6 +59,22 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   program decides whether to go into a folder (the uninstall's plan, models, backups' zip). The uninstall's PowerShell helper
   deletes a reparse point with `.Delete()`: Windows PowerShell's `Remove-Item -Recurse` goes into it. Checks: `audit1` S-1 and
   319 (a junction made with `mklink /J`; `QFile::link` makes a shortcut file on Windows), `v0106w` 319 (the uninstall).
+- **The explore suites' second round** (301; what each needed on Windows): `m11` names the add-on's system (Windows' add-ons
+  name no runtime, design W2) and, on a machine without a sound output (GitHub's Windows machines have none), tells the playing
+  checks that fail as SKIP with the reason; the engine now names the add-on's FFmpeg and its version (`av_version_info` of the
+  loaded `avutil-*.dll`). `m13` leaves out the commands that open Windows' own print and page setup windows (no Qt timer closes
+  them; S-C05 and U-05 drive them) and names each command before it runs. `m14` skips the Qt print window's checks for the same
+  reason and says when a poppler tool fails. `v020` skips the drag in the objects list (Windows' OLE drag loop waits for a real
+  mouse). `v019` closes the other windows and makes the main window active before it types (the recorder counts only the focus
+  widget's keys), and reads Windows' frames ("qb_v019_tests.exe+0x..."). `v061` gives the speech tool a folder of the suite's
+  own (Windows' Documents does not follow HOME). `v062` and `v0641` read Word and e-book files with the program's own
+  `ZipReader` (Windows has no unzip). `v0810` makes junctions (QFile::link makes .lnk files there), strips CRLF before it reads
+  release.yml, accepts the portable First Start's notes choice (PortableSetup, W4b) and compares native paths. `audit1` uses a
+  DLL for X-3, leaves the ELF case of X-4 to Linux (Windows starts files by their ending) and reads USERNAME for D-3. `v0106b`'s
+  locale child stands in a system locale of the named country (`QSystemLocale` with a fallback, as m6 does).
+- **A full disk's kind** (v0810 S-12): Qt sets no errno on Windows; `failure::ofWindowsError` maps GetLastError's ERROR_DISK_FULL,
+  ERROR_HANDLE_DISK_FULL, ERROR_DISK_QUOTA_EXCEEDED, ERROR_WRITE_PROTECT, ERROR_ACCESS_DENIED and the drive errors to the kinds
+  the save notice words (`savebatch` takes it right after the write or FlushFileBuffers that failed).
 - **Paths past 260 characters** (C-34 on Windows, with a truly fresh data folder: importing a .scriv put notes.rtf of its working
   copy in place at 259 characters, the staged name beside it is longer; S-F02 and S-F08: a snapshot in a follower's replica): Qt's file functions use the `\\?\` prefix; the
   program's own Windows calls did not. `platform::winPath` gives the prefixed absolute path (`\\?\UNC\` for a network path);

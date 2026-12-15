@@ -12,6 +12,7 @@
 //
 //   xvfb-run -a ./qb_v0641_tests /tmp/shots
 #include "core/BinderItem.h"
+#include "core/Zip.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -144,15 +145,6 @@ static void writeAll(const QString &f, const QByteArray &data)
     QFile file(f);
     if (file.open(QIODevice::WriteOnly))
         file.write(data);
-}
-
-static QString runTool(const QString &prog, const QStringList &args)
-{
-    QProcess p;
-    p.start(prog, args);
-    if (!p.waitForFinished(60000))
-        return QString();
-    return QString::fromUtf8(p.readAllStandardOutput());
 }
 
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
@@ -682,20 +674,17 @@ int main(int argc, char **argv)
         DocxExporter dx;
         EpubExporter ep;
         const bool okD = dx.exportManuscript(m, docx, &err), okE = ep.exportManuscript(m, epub, &err);
-        const QString xml = runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), docx, QStringLiteral("word/document.xml")});
+        // (Windows 0.106.0: read with the program's own ZIP reader on every system; Windows has no unzip, and the tablet's lists no
+        // entries)
+        const qb::ZipReader dz(docx), ez(epub);
+        const QString xml = QString::fromUtf8(dz.fileData(QStringLiteral("word/document.xml")));
         const int tc = int(xml.indexOf(QLatin1String("<w:tc>")));
         const QString firstCell = tc >= 0 ? xml.mid(tc, int(xml.indexOf(QLatin1String("</w:tc>"), tc)) - tc) : QString();
         QString css;
-        for (const QString &fn : runTool(QStringLiteral("unzip"), {QStringLiteral("-Z1"), epub}).split(QLatin1Char('\n'), Qt::SkipEmptyParts))
+        for (const QString &fn : ez.fileNames())
             if (fn.endsWith(QLatin1String(".css")))
-                css += runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), epub, fn});
-#ifdef Q_OS_ANDROID
-        // (Android: the tablet's unzip does not list a file's entries (-Z1), so the e-book's style sheet is read on Linux and
-        // Windows; the Word file is read here)
-        const bool epubCells = true;
-#else
+                css += QString::fromUtf8(ez.fileData(fn));
         const bool epubCells = css.contains(QLatin1String("table.qbtable p { margin: 0; text-indent: 0; text-align: left; }"));
-#endif
         check(okD && okE && firstCell.contains(QLatin1String("<w:jc w:val=\"left\"/>")) && epubCells,
               QStringLiteral("compile: table cells are left-aligned in Word and e-book while the body text is justified"),
               firstCell.left(600));

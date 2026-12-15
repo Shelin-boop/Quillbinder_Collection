@@ -739,6 +739,10 @@ static void uiChecks()
         // F1 (item 158): a drag on the tablet is not driven by the test's mouse events (the run of 4e24a5b: nothing moved), as
         // the offscreen platform has none; the move itself is the same code as above
         std::printf("SKIP  drag and drop in the list: a drag on Android is not driven by a test's mouse events\n");
+    } else if (QGuiApplication::platformName() == QLatin1String("windows")) {
+        // (Windows 0.106.0: a drag runs Windows' own drag loop (OLE DoDragDrop), which reads the real mouse and waits for a real
+        // button; a test's mouse events never end it: the first Windows run stopped here at the time limit)
+        std::printf("SKIP  drag and drop in the list: Windows' own drag loop is not driven by a test's mouse events\n");
     } else if (QTreeWidgetItem *bi = treeItem(panel->tree(), QStringLiteral("Brookmere")); bi && ai) {
         QWidget *vp = panel->tree()->viewport();
         const QPoint from = panel->tree()->visualItemRect(bi).center();

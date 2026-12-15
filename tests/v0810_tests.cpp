@@ -66,6 +66,24 @@ using namespace qb;
 
 static int failures = 0;
 static QString outDir;
+// a link to a folder, as any user makes one: a junction on Windows (QFile::link makes a shortcut file there), a symbolic link
+// elsewhere (Windows 0.106.0); a junction to a folder that is not there is made through a folder made and removed again
+static bool folderLink(const QString &target, const QString &link)
+{
+#ifdef Q_OS_WIN
+    const bool made = !QFileInfo::exists(target) && QDir().mkpath(target);
+    QProcess mk;
+    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
+                                     QDir::toNativeSeparators(target)});
+    mk.waitForFinished(30000);
+    if (made)
+        QDir().rmdir(target);
+    return QFileInfo(link).isJunction();
+#else
+    return QFile::link(target, link);
+#endif
+}
+
 static void check(bool ok, const QString &what, const QString &detail = QString())
 {
     std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
@@ -256,7 +274,7 @@ static void backupChecks(const QString &W)
         const QString outside = W + QStringLiteral("/research-elsewhere");
         writeAll(outside + QStringLiteral("/notes/a.txt"), "research a");
         writeAll(outside + QStringLiteral("/b.txt"), "research b");
-        QFile::link(outside, p->folderPath() + QStringLiteral("/research"));
+        folderLink(outside, p->folderPath() + QStringLiteral("/research"));
         const QString dir = W + QStringLiteral("/backups-f05");
         QString out, why;
         bool ok = backup::backupProject(p.get(), dir, 2, &out, &why);
@@ -268,8 +286,8 @@ static void backupChecks(const QString &W)
                              "(before, it was left out without a word)"),
               why + QLatin1String(" | ") + names.filter(QStringLiteral("research")).join(QLatin1String(", ")));
         // a link back to the project (a loop) and a link that points nowhere: the backup is incomplete and says so
-        QFile::link(p->folderPath(), p->folderPath() + QStringLiteral("/loop"));
-        QFile::link(W + QStringLiteral("/not-there"), p->folderPath() + QStringLiteral("/gone"));
+        folderLink(p->folderPath(), p->folderPath() + QStringLiteral("/loop"));
+        folderLink(W + QStringLiteral("/not-there"), p->folderPath() + QStringLiteral("/gone"));
         QStringList incomplete;
         for (int i = 0; i < 3; ++i) {
             waitNextSecond();
@@ -688,7 +706,15 @@ static void windowChecks(const QString &W)
         int m = 0;
         const int badF = hintsBelow45(&f, &m);
         shot(&f, QStringLiteral("v0810-first-start"));
-        check(m >= 1 && badF == 0 && !f.findChild<QRadioButton *>(),
+        // (Windows' portable program also asks where its notes go, PortableSetup's choice of design W4b: not a question of S-09)
+        bool otherChoice = false;
+        for (QRadioButton *r : f.findChildren<QRadioButton *>()) {
+            bool inSetup = false;
+            for (QWidget *p = r->parentWidget(); p; p = p->parentWidget())
+                inSetup = inSetup || p->inherits("qb::PortableSetup") || p->inherits("PortableSetup");
+            otherChoice = otherChoice || !inSetup;
+        }
+        check(m >= 1 && badF == 0 && !otherChoice,
               QStringLiteral("S-01, S-09: First Start: its explanation is readable, and it asks only about backups"),
               QStringLiteral("%1 lines, %2 below").arg(m).arg(badF));
         check(f.windowTitle() == QStringLiteral("First Start"),
@@ -772,7 +798,8 @@ static void windowChecks(const QString &W)
             shot(notice, QStringLiteral("v0810-save-failed-notice"));
         check(notice && notice->isVisible() && notice->text().startsWith(QLatin1String("Your latest changes could not be saved. "))
                   && notice->text().contains(QLatin1String("Chapter")) && !notice->text().contains(p->folderPath())
-                  && notice->detailedText().contains(p->folderPath()),
+                  && !notice->text().contains(QDir::toNativeSeparators(p->folderPath()))
+                  && notice->detailedText().contains(QDir::toNativeSeparators(p->folderPath())),   // (Windows: its own separators)
               QStringLiteral("S-08: the notice leads with the reason and the document; the paths are in its details"),
               notice ? notice->text() + QLatin1String(" || ") + notice->detailedText().left(300) : QStringLiteral("no notice"));
         check(notice && ng.center().x() > w.frameGeometry().center().x() && ng.center().y() > w.frameGeometry().center().y(),
@@ -848,7 +875,8 @@ static void windowChecks(const QString &W)
 
 static void releaseChecks(const QString &src)
 {
-    const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml")));
+    // (the Windows checkout has CRLF line ends)
+    const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
     auto job = [&yml](const QString &name) {
         const qsizetype i = yml.indexOf(QStringLiteral("\n  %1:\n").arg(name));
         if (i < 0)

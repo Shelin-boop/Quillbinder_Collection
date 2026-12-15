@@ -424,6 +424,11 @@ int main(int argc, char **argv)
     theme::apply();
     compile::PluginManager::instance().load();
     QObject *tool = speechTool();
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0) the default folder is the user's real Documents there (HOME does not move it): the suite's own folder is
+    // set as the tool's folder, so that nothing of the machine's Documents is read or written
+    setSpeechSetting(QStringLiteral("folder"), home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"));
+#endif
     check(tool != nullptr, QStringLiteral("the writing tool \"Speech Transcription\" is loaded"),
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     check(toolhost::host().apiVersion() >= 120 && tool && toolhost::Host::extension(dynamic_cast<tools::ToolInterface *>(tool)),

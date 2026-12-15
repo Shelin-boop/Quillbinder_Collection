@@ -2638,9 +2638,10 @@ QString MainWindow::aboutText()
               "license.</li>"
               "<li>Microsoft's Visual C++ runtime files, passed on unchanged under Microsoft's terms for "
               "redistributable code.</li></ul>"
+              // (Windows 0.106.0: since Windows 0.93.0 the add-on brings the project's own build of FFmpeg, not Qt's)
               "<p>The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on \"Extra Video "
-              "and Audio Formats\" also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia "
-              "(avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and "
+              "and Audio Formats\" also brings FFmpeg's libraries (avcodec, avformat, avutil, swresample, swscale) in "
+              "the project's own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and "
               "replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent "
               "license is needed to play some of its formats depends on the country.</p>"
               "<p>The source code of these parts, as used, is in the release \"Third-party source code\" of %4.</p>"

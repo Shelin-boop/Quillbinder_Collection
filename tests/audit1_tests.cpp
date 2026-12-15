@@ -596,11 +596,20 @@ int main(int argc, char **argv)
             QByteArray m = readAll(src + QStringLiteral("/../addons/themes-extra/manifest.json"));
             m.replace("\"themes-extra\"", ("\"audit-" + name + "\"").toUtf8());
             writeAll(dir + QStringLiteral("/manifest.json"), m);
+            const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
+#ifdef Q_OS_WIN
+            // (Windows 0.106.0: a Windows add-on's library is a DLL, and the package names its system)
+            if (withCode)
+                writeAll(dir + QStringLiteral("/payload/plugins/something.dll"), QByteArray("MZ fake", 7));
+            QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
+                                                          QStringLiteral("addon"), QStringLiteral("--platform"),
+                                                          QStringLiteral("windows-x64"), dir, out});
+#else
             if (withCode)
                 writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));
-            const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
             QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
                                                           QStringLiteral("addon"), dir, out});
+#endif
             return out;
         };
         for (const bool code : {false, true}) {
@@ -623,7 +632,7 @@ int main(int argc, char **argv)
             runInstallPackage(nullptr, pkg);
             settle(200);
             check(QFileInfo::exists(pkg) && shown && warned == code,
-                  code ? QStringLiteral("X-3: a package with a library (\"libsomething.so.1\", also a versioned one) warns of program code")
+                  code ? QStringLiteral("X-3: a package with a library (\"libsomething.so.1\", also a versioned one; Windows: \"something.dll\") warns of program code")
                        : QStringLiteral("X-3: a package of themes only shows no such warning"),
                   QStringLiteral("shown %1, warned %2").arg(shown).arg(warned));
         }
@@ -646,7 +655,14 @@ int main(int argc, char **argv)
         check(j(QStringLiteral("https://example.org/a")) == Decision::Open && j(QStringLiteral("http://example.org")) == Decision::Open
                   && j(QStringLiteral("mailto:writer@example.org")) == Decision::Open && j(QStringLiteral("www.example.org")) == Decision::Open,
               QStringLiteral("X-4: web and mail links open at once"));
-        check(j(QUrl::fromLocalFile(script).toString()) == Decision::Refuse && j(QUrl::fromLocalFile(elf).toString()) == Decision::Refuse
+        // (Windows 0.106.0: a file without an ending never runs there, whatever its first bytes: Windows starts files by their
+        // ending, and the ELF case is Linux's)
+#ifdef Q_OS_WIN
+        const bool elfRefused = true;
+#else
+        const bool elfRefused = j(QUrl::fromLocalFile(elf).toString()) == Decision::Refuse;
+#endif
+        check(j(QUrl::fromLocalFile(script).toString()) == Decision::Refuse && elfRefused
                   && j(QUrl::fromLocalFile(exe).toString()) == Decision::Refuse
                   && j(QUrl::fromLocalFile(tmp.path() + QStringLiteral("/Setup.desktop")).toString()) == Decision::Refuse
                   && j(QUrl::fromLocalFile(tmp.path() + QStringLiteral("/x.lnk")).toString()) == Decision::Refuse,
@@ -810,7 +826,12 @@ int main(int argc, char **argv)
               QStringLiteral("D-3: two computers with the same name are told apart by the key; this computer under an older "
                              "name is still this computer"));
         syncsafe::setDeviceName(QString());
-        check(syncsafe::deviceName() == host && !syncsafe::userName().isEmpty() == !qEnvironmentVariable("USER").isEmpty(),
+#ifdef Q_OS_WIN
+        const char *userVar = "USERNAME";   // (Windows 0.106.0: Windows' name of the variable)
+#else
+        const char *userVar = "USER";
+#endif
+        check(syncsafe::deviceName() == host && !syncsafe::userName().isEmpty() == !qEnvironmentVariable(userVar).isEmpty(),
               QStringLiteral("D-3: without a name of its own, the computer's name and the user name as before"));
         // the option
         OptionsDialog dlg;

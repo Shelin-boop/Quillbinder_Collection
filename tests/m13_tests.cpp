@@ -550,6 +550,12 @@ int main(int argc, char **argv)
     QApplication::setFont(QFont(QStringLiteral("Noto Sans"), 10));
     // Qt's own file dialogs, so that the run can fill them in
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0: each command of the menu walk is named before it runs, so that a window of Windows' own that stops the walk
+    // shows by its command; the first Windows run ended at the time limit there)
+    if (!qEnvironmentVariableIsSet("QB_AUDIT_TRACE"))
+        qputenv("QB_AUDIT_TRACE", "1");
+#endif
     UrlRecorder urls;
     g_urls = &urls;
     for (const char *scheme : {"file", "http", "https", "mailto"})
@@ -1085,7 +1091,14 @@ int main(int argc, char **argv)
         // every command once, with the project open, on a text with a selected word in the
         // editor that has the keyboard: no crash, the window still there, and something happens
         // ("welcome" opens another project: checked by qb_v040_tests)
+#ifdef Q_OS_WIN
+        // (Windows 0.106.0: the print and page setup windows are Windows' own there, which no Qt timer can close; the system test's
+        // S-C05 and U-05 drive them)
+        const QSet<QString> skip = {QStringLiteral("quit"), QStringLiteral("closeProject"), QStringLiteral("welcome"), QStringLiteral("print"),
+                                    QStringLiteral("mm_print"), QStringLiteral("mm_pageSetup")};
+#else
         const QSet<QString> skip = {QStringLiteral("quit"), QStringLiteral("closeProject"), QStringLiteral("welcome")};
+#endif
         // a text with "bell" outside the trash (commands such as Split or Move to Trash change it)
         auto ensureText = [&w]() -> QString {
             Project *p = w.project();

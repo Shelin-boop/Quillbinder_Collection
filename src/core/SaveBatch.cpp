@@ -151,6 +151,9 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
     QFile f(path);
     errno = 0;
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+#ifdef Q_OS_WIN
+        failure::noteWindowsError(failure::lastWindowsError());   // (Windows 0.106.0: Qt sets no errno there)
+#endif
         failure::noteErrno(errno);   // 0.92.0: the kind of the failure beside its text (FailureKind.h)
         if (error)
             *error = QObject::tr("Cannot write %1: %2").arg(QDir::toNativeSeparators(path), f.errorString());
@@ -171,6 +174,9 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
     }
     ok = ok && f.flush();
     int number = ok ? 0 : errno;
+#ifdef Q_OS_WIN
+    unsigned long winError = ok ? 0 : failure::lastWindowsError();   // (Windows 0.106.0: right after the write that failed)
+#endif
 #ifdef Q_OS_UNIX
     if (ok && ::fsync(f.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         number = errno;
@@ -184,12 +190,17 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
         }
     }
 #elif defined(Q_OS_WIN)
-    if (ok && !platform::commitFile(f.handle()))
+    if (ok && !platform::commitFile(f.handle())) {
+        winError = failure::lastWindowsError();
         ok = false;
+    }
 #endif
     const QString why = f.errorString();
     f.close();
     if (!ok || f.error() != QFileDevice::NoError) {
+#ifdef Q_OS_WIN
+        failure::noteWindowsError(winError);
+#endif
         failure::noteErrno(number);
         if (failure::last() == failure::Kind::None && f.error() == QFileDevice::ResourceError)
             failure::note(failure::Kind::DiskFull);   // Qt's own kind for "no space left"

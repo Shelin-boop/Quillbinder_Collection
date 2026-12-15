@@ -1508,6 +1508,12 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
 - **Deep folders save.** A project whose files' paths are longer than 260 characters (a long folder path, a Scrivener project's
   working copy or a shared project's copy in a deep data folder) could not be saved on Windows: "could not be put in place",
   and Live Sync stopped for a shared project. Quillbinder now uses Windows' long paths there, as it already did everywhere else.
+- **Playback says the right things on Windows.** Options > Behaviors > Playback names the FFmpeg that "Extra Video and Audio
+  Formats" brings, with its version, instead of "the FFmpeg of Qt"; the note under it and Help > About no longer say that The Qt
+  Company builds it (the add-on brings the project's own build without GPL or non-free parts since 0.93.0). Without a sound
+  output the message points to Windows' sound settings instead of PipeWire and PulseAudio.
+- **A full disk is called a full disk.** A save that failed on a full drive said "The files could not be written." on Windows;
+  now it says "The disk is full.", as on Linux, also in the notice about the word counts.
 - **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open (a
   virus scanner looking at a new file, the program itself reading it); the save then stopped with "could not be put in place".
   Now it tries again for up to three seconds.

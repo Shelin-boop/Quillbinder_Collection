@@ -62,6 +62,9 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QSettings>
+#ifdef Q_OS_WIN
+#include <QtCore/private/qlocale_p.h>   // (QSystemLocale: a private class of Qt Core, as m6 uses it)
+#endif
 #include <QSplitter>
 #include <QSvgRenderer>
 #include <QStandardItemModel>
@@ -640,10 +643,30 @@ static int localeChild()
     return 0;
 }
 
+#ifdef Q_OS_WIN
+// (Windows 0.106.0, item 301) Windows' system locale is not the environment's LC_ALL: the child stands in a system locale of the
+// named country (Qt asks it, and takes what it does not answer from its fallback locale), as m6 does
+class CountrySystemLocale : public QSystemLocale
+{
+public:
+    explicit CountrySystemLocale(const QLocale &l) : m_l(l) {}
+    QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
+    QLocale fallbackLocale() const override { return m_l; }
+
+private:
+    QLocale m_l;
+};
+#endif
+
 static QMap<QString, QString> runLocale(const QString &lcAll, const QString &language, const QString &home)
 {
+#ifdef Q_OS_WIN
+    // (the settings of a program without the program's start are Windows' own place for them, as the child reads them)
+    QSettings(QStringLiteral("QuillbinderV0106bLocale"), QStringLiteral("QuillbinderV0106bLocale")).setValue(QStringLiteral("app/language"), language);
+#else
     QSettings(home + QStringLiteral("/.config/QuillbinderV0106bLocale/QuillbinderV0106bLocale.conf"), QSettings::IniFormat)
         .setValue(QStringLiteral("app/language"), language);
+#endif
     QProcess pr;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("QB_V0106B_LOCALE"), QStringLiteral("1"));
@@ -881,6 +904,9 @@ int main(int argc, char **argv)
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));
         QApplication app(argc, argv);
+#ifdef Q_OS_WIN
+        static CountrySystemLocale country(QLocale(qEnvironmentVariable("LC_ALL").section(QLatin1Char('.'), 0, 0)));
+#endif
         return localeChild();
     }
     QTemporaryDir tmp;

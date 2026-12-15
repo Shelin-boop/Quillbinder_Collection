@@ -192,6 +192,7 @@ if ! command -v unzip > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/unzip.exe ]; th
     export PATH="$PATH:$OUT/msys-tools"
 fi
 echo "unzip for the suites: $(command -v unzip || echo none)"
+for t in pdftotext pdfinfo pdfimages pdffonts pdftoppm; do echo "PDF tool $t: $(command -v $t || echo none) $($t -v 2>&1 | head -n 1 | tr -d '\r')"; done
 # (Windows 0.106.0, item 301) whisper.cpp's empty test models for v061's model header checks: from whisper.cpp's sources of the
 # version the builds use (win-whisper.sh's tag), as tools/get-whisper.sh keeps them on Linux
 WTAG=$(sed -n 's/^COMMIT=//p' "$ROOT/packaging/windows/win-whisper.sh" | head -1)

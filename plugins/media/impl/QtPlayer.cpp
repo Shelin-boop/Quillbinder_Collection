@@ -27,6 +27,13 @@
 #include <QtCore/qcoreapplication_platform.h>
 #endif
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <psapi.h>
+#include <wchar.h>
+#undef near
+#undef far
+#endif
 #ifndef Q_OS_WIN
 #include <dlfcn.h>
 #endif
@@ -379,7 +386,13 @@ public:
             return m_error;
         if (m_noSound && !m_file.isEmpty() && !m_player->hasVideo()
             && m_player->mediaStatus() != QMediaPlayer::LoadingMedia && m_player->mediaStatus() != QMediaPlayer::NoMedia)
+#ifdef Q_OS_WIN
+            // (Windows 0.106.0: PipeWire and PulseAudio are Linux's)
+            return QCoreApplication::translate("qbmedia", "No sound output was found (are speakers or headphones connected and "
+                                                          "switched on in Windows' sound settings?).");
+#else
             return QCoreApplication::translate("qbmedia", "No sound output was found (is PipeWire or PulseAudio running?).");
+#endif
         if (m_player->mediaStatus() == QMediaPlayer::InvalidMedia)
             return m_player->errorString().isEmpty()
                        ? QCoreApplication::translate("qbmedia", "The file cannot be played.")
@@ -454,7 +467,22 @@ private:
 QString ffmpegVersion()
 {
 #ifdef Q_OS_WIN
-    return QString(); // Windows (port, W2): the FFmpeg of Qt's backend, if any, is not asked
+    // Windows 0.106.0: av_version_info of the avutil DLL in the process (the FFmpeg that "Extra Video and Audio Formats" brings,
+    // under the DLL names of Qt's own); found by m11: the engine called it "the FFmpeg of Qt"
+    HMODULE mods[1024];
+    DWORD need = 0;
+    if (K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &need)) {
+        const DWORD n = qMin<DWORD>(need / sizeof(HMODULE), DWORD(1024));
+        for (DWORD i = 0; i < n; ++i) {
+            wchar_t name[MAX_PATH] = {};
+            if (K32GetModuleBaseNameW(GetCurrentProcess(), mods[i], name, MAX_PATH) && _wcsnicmp(name, L"avutil-", 7) == 0) {
+                using Fn = const char *(*)();
+                if (auto fn = reinterpret_cast<Fn>(reinterpret_cast<void *>(GetProcAddress(mods[i], "av_version_info"))))
+                    return QString::fromLatin1(fn());
+            }
+        }
+    }
+    return QString();
 #else
     using Fn = const char *(*)();
     void *sym = dlsym(RTLD_DEFAULT, "av_version_info");
@@ -538,7 +566,10 @@ public:
         if (m_backend == QLatin1String("windows")) {
             s += QCoreApplication::translate("qbmedia", " with the codecs of Windows (Media Foundation)");
         } else if (m_backend == QLatin1String("ffmpeg")) {
-            s += QCoreApplication::translate("qbmedia", " with the FFmpeg of Qt");
+            // (Windows 0.106.0) the FFmpeg of "Extra Video and Audio Formats", the only way to it on Windows
+            const QString v = ffmpegVersion();
+            s += QCoreApplication::translate("qbmedia", " with FFmpeg %1").arg(v.isEmpty() ? QStringLiteral("9.1") : v);
+            s += QCoreApplication::translate("qbmedia", " (with the extra formats)");
         }
 #else
         if (m_backend == QLatin1String("ffmpeg")) {

@@ -949,9 +949,19 @@ int main(int argc, char **argv)
                     ed = e;
         }
         if (ed) {
+            // (Windows 0.106.0: the System Information window shown before may still be Windows' active window there, and the
+            // recorder counts only keys of the focus widget: its windows go first, then the main window is made active)
+            for (QWidget *t : QApplication::topLevelWidgets())
+                if (t != &w && t->isVisible() && t->isWindow() && !qobject_cast<QMenu *>(t))
+                    t->close();
+            w.raise();
+            w.activateWindow();
             QApplication::setActiveWindow(&w);
+            QTest::qWaitForWindowActive(&w, 3000);
             ed->setFocus();
             settle(100);
+            if (QApplication::focusWidget() != ed)
+                info(QStringLiteral("(the editor has no keyboard focus: %1)").arg(QApplication::focusWidget() ? QString::fromLatin1(QApplication::focusWidget()->metaObject()->className()) : QStringLiteral("none")));
             QTest::keyClicks(ed, QStringLiteral("secret"));
             QTest::keyClick(ed, Qt::Key_Left);
             QTest::keyClick(ed, Qt::Key_Left);
@@ -1091,7 +1101,12 @@ int main(int argc, char **argv)
                   && t.contains(QLatin1String("== Program and system")) && t.contains(QLatin1String("== Recent actions"))
                   && t.contains(QLatin1String("before the freeze")),
               QStringLiteral("a freeze of the main thread writes a freeze report with snapshot and recent actions"), t.left(800));
+#ifdef Q_OS_WIN
+        // (Windows: the frames as module and offset, "qb_v019_tests.exe+0x172eb"; the .pdb turns them into names)
+        check(trace.count(QLatin1String("qb_v019_tests.exe+0x")) >= 2 && trace.contains(QLatin1String("#0  0x")),
+#else
         check(trace.count(QLatin1String("qb_v019_tests")) >= 2 && trace.contains(QLatin1String("[0x")),
+#endif
               QStringLiteral("... and where the main thread was stuck (its backtrace, taken while it was frozen)"), trace.left(1500));
         static const QRegularExpression after(QStringLiteral("== Responded again after (\\d+) s"));
         const auto m = after.match(t);
