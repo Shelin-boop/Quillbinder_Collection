@@ -4,7 +4,7 @@
 #    "--qb-child <n>" (tests/android/childrun.h);
 #  - the app's own activity keeps running while a child's window is in front (android.app.background_running);
 #  - the launcher libqbchild.so (tests/android/childlauncher.cpp), a program in the app's library folder, and the libraries extracted
-#    into that folder at the install (android:extractNativeLibs).
+#    into that folder at the install (Qt's build.gradle with useLegacyPackaging).
 # qb_test_package(<target> <folder>): makes <folder> and gives it to <target>, with the launcher among its libraries.
 set(QB_TEST_ANDROID_DIR "${CMAKE_CURRENT_LIST_DIR}")
 if(NOT TARGET qbchild)
@@ -54,8 +54,26 @@ function(qb_test_package target folder)
   string(REPLACE "<application" "<uses-permission android:name=\"android.permission.REORDER_TASKS\" />\n    <application" manifest "${manifest}")
   # the libraries as files in the app's library folder, where Android lets the app start the launcher and where the fake engines are
   # opened by path: Android keeps them inside the APK otherwise (the probe of 2026-12-15: no second process started, "The AI engine
-  # is not installed"); the Android Gradle plugin takes the manifest's word with a warning (AGP 8.1 and later)
-  string(REPLACE "<application" "<application\n        android:extractNativeLibs=\"true\"" manifest "${manifest}")
+  # is not installed"). The Android Gradle plugin refuses the manifest's android:extractNativeLibs (the run of 2026-12-15) and wants
+  # its own setting: Qt's own build.gradle, with that one line added, goes into the package folder (androiddeployqt then takes it)
+  set(_tpl "")
+  foreach(c "${QT6_INSTALL_PREFIX}/src/android/templates/build.gradle" "${Qt6Core_DIR}/../../../src/android/templates/build.gradle")
+    if(NOT _tpl AND EXISTS "${c}")
+      set(_tpl "${c}")
+    endif()
+  endforeach()
+  if(NOT _tpl)
+    message(FATAL_ERROR "qb_test_package: Qt's build.gradle template was not found (QT6_INSTALL_PREFIX ${QT6_INSTALL_PREFIX})")
+  endif()
+  file(READ "${_tpl}" gradle)
+  string(FIND "${gradle}" "\nandroid {" at)
+  if(at LESS 0)
+    message(FATAL_ERROR "qb_test_package: Qt's build.gradle has no android block (${_tpl})")
+  endif()
+  # (a block of its own at the end: Gradle applies the android blocks in order, so this setting wins over one of the template)
+  string(APPEND gradle "\n// Quillbinder's test apps (tests/android/TestPackage.cmake): the libraries extracted at the install\n"
+         "android {\n    packagingOptions.jniLibs.useLegacyPackaging = true\n}\n")
+  file(WRITE "${folder}/build.gradle" "${gradle}")
   file(WRITE "${folder}/AndroidManifest.xml" "${manifest}")
   set_property(TARGET ${target} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${folder}")
   set_property(TARGET ${target} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "$<TARGET_FILE:qbchild>")
