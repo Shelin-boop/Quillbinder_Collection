@@ -1524,6 +1524,9 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   and 95 files now work with an installed LibreOffice; before, it was looked for only on the PATH, where its setup does not put it.
   Without LibreOffice the message points to libreoffice.org instead of a Linux command.
 - **Help > Troubleshooting and Development > This Computer** has its own Alt letter (T); it shared C with Crash Reports.
+- **Closed in full screen, started in full screen.** With "Start in full screen when the program was closed in full screen"
+  (Options > General), the window's own hiding at closing could count on Windows as leaving full screen, and the next start then came up
+  in a normal window. Only full screen left while the window is shown counts now.
 - **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
   through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
   internet), and a Windows release is published only after the full system test passed on the same source. The build guide

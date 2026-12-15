@@ -58,6 +58,9 @@ QString findWindow(qint64 pid, const QString &titleRegex);
 void focusWindow(const QString &id);
 // the program's main window (the largest visible one): raised, focused, the pointer in its middle, a click, then ctrl+End
 bool focusMainWindow(qint64 pid);
+// Windows 0.106.0: the top window at a point of the screen ("class | title | process id"; "" elsewhere): what is in front of a program
+// that a pointer did not reach
+QString windowAtPoint(int x, int y);
 // keys to the focused window, one chord after the other: "ctrl+s", "Return", "Escape", "Tab", "space", "ctrl+End"
 void pressKeys(const QStringList &chords);
 inline void pressKey(const QString &chord) { pressKeys({chord}); }

@@ -858,6 +858,12 @@ void caseSW17()
         e->selectAll();
         e->textCursor().removeSelectedText();
         winPump(200);
+        // (Windows 0.106.0: in the full run the German layout was not active once, after the window had come to the front: asked
+        // again, for the whole process, until it is)
+        for (int i = 0; i < 10 && (quintptr(GetKeyboardLayout(0)) & 0xFFFF) != (quintptr(hkl) & 0xFFFF); ++i) {
+            ActivateKeyboardLayout(LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL), KLF_SETFORPROCESS);
+            winPump(150);
+        }
         const HKL active = GetKeyboardLayout(0);
         fact(QStringLiteral("S-W17 the layout asked for / active"), QStringLiteral("%1 / %2").arg(QString::fromWCharArray(klid))
                                                                          .arg(quintptr(active) & 0xFFFF, 4, 16, QLatin1Char('0')));

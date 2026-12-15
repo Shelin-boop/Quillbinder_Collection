@@ -792,7 +792,10 @@ QString everythingIn(const QString &path)
 bool answerLockQuestion(QProcess *proc, bool openAnyway)
 {
     // 0.64.2: the title carries the program's name ("Open Project — Quillbinder"): matched by its start
-    auto isQuestion = [](const QString &n) { return n == QLatin1String("Open Project") || n.startsWith(QStringLiteral("Open Project \u2014")); };
+    // (Windows 0.106.0: Qt joins a title and the program's name with " - " there, not with the long dash: the question was not found)
+    auto isQuestion = [](const QString &n) {
+        return n == QLatin1String("Open Project") || n.startsWith(QStringLiteral("Open Project \u2014")) || n.startsWith(QStringLiteral("Open Project - "));
+    };
     const bool came = waitFor([proc, isQuestion] {
         for (const QString &n : windowNames(proc))
             if (isQuestion(n))
@@ -801,7 +804,7 @@ bool answerLockQuestion(QProcess *proc, bool openAnyway)
     }, 8000);
     if (!came)
         return false;
-    const QString wid = plat::findWindow(proc->processId(), QStringLiteral("^Open Project( \u2014.*)?$"));
+    const QString wid = plat::findWindow(proc->processId(), QStringLiteral("^Open Project(( \u2014| -) .*)?$"));
     if (!wid.isEmpty())
         plat::focusWindow(wid);
     settle(300);

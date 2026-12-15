@@ -2514,17 +2514,28 @@ QString rectText(const QRect &r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x(
 // where a point of the program's main window is in KWin's space: the pointer is put somewhere and the program says where it arrived
 bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 {
-    const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
-    in.moveTo(640, 420);
-    settle(200);
-    in.moveTo(641, 421);
     QJsonObject lm;
-    const bool arrived = waitFor([&] {
-        lm = op(d, "lastMouse");
-        return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
-    }, 3000);
+    bool arrived = false;
+    // (Windows 0.106.0: in the full run another window was in front of the program once, and the pointer never reached it: the
+    // program's window is brought to the front, and the pointer tried again, up to three times)
+    for (int attempt = 0; attempt < (plat::isWindows ? 3 : 1) && !arrived; ++attempt) {
+        if (attempt > 0) {
+            plat::focusMainWindow(d.pid);
+            settle(500);
+        }
+        const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
+        in.moveTo(640, 420);
+        settle(200);
+        in.moveTo(641, 421);
+        arrived = waitFor([&] {
+            lm = op(d, "lastMouse");
+            return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
+        }, 3000);
+    }
     if (arrived)
         *offset = QPointF(641, 421) - QPointF(lm.value(QStringLiteral("x")).toDouble(), lm.value(QStringLiteral("y")).toDouble());
+    else if (plat::isWindows)
+        note(QStringLiteral("(in front at the point: %1; the program's id %2)").arg(plat::windowAtPoint(641, 421)).arg(d.pid));
     return arrived;
 }
 

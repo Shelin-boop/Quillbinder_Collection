@@ -97,6 +97,16 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
   file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
   report a failed write only at close, so a success there stays a false success.
+- **The full system test's first run (f1a183c)**, what Windows does otherwise:
+  - Qt joins a window's title and the program's name with " - " on Windows (a long dash elsewhere): X-10/X-11 C did not find
+    "Open Project - Quillbinder"; `answerLockQuestion` takes both forms.
+  - A notice of the program (Project Opened Elsewhere) lies centred above its owner and stays above it: `focusMainWindow` clicked
+    into it and the keys went there (X-10/X-11 B). It now clicks a point where `WindowFromPoint` gives the program's window.
+  - `ActivateKeyboardLayout` once did not take (S-W17: 0407 asked, 0409 active): asked again for the process until it is.
+  - The pointer did not reach the program once (X-17, X-18): `calibrate` brings the window forward and tries up to three times,
+    and names the window in front (`plat::windowAtPoint`) when it still does not arrive.
+  - U-35: the next start was not in full screen; `followFullScreen` no longer writes while the window is being hidden
+    (`isHidden()` is already true then), and the case notes the setting between closing and opening.
 - **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left
   up to 1 MiB free and the save fitted; the case fills it in smaller and smaller pieces, unbuffered.
 - **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in

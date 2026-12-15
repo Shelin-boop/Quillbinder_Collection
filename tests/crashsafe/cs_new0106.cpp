@@ -516,8 +516,19 @@ void caseU35()
     step(QStringLiteral("closed in full screen, opened again"));
     w->activateWindow();
     chooseByMenu(w, QStringLiteral("fullScreen"));
-    waitFor([&] { return w->isFullScreen(); }, 3000);
-    w = reopenWindow(w);
+    check(waitFor([&] { return w->isFullScreen(); }, 3000), QStringLiteral("View > Full Screen after focus mode: full screen"));
+    fact(QStringLiteral("U-35 in full screen: window/fullScreen"), QSettings().value(QStringLiteral("window/fullScreen")).toString());
+    {
+        // (reopenWindow, with the setting read between closing and opening)
+        const QString path = projectPathOf(w->project());
+        QString err;
+        w->project()->save(&err);
+        w->closeProject();
+        settle(400);
+        dropWindow(w);
+        fact(QStringLiteral("U-35 after closing: window/fullScreen"), QSettings().value(QStringLiteral("window/fullScreen")).toString());
+        w = openWindow(path);
+    }
     if (!w)
         return;
     check(waitFor([&] { return w->isFullScreen(); }, 3000) && w->menuBar()->isHidden(),

@@ -341,6 +341,27 @@ void focusWindow(const QString &id)
 #endif
 }
 
+QString windowAtPoint(int x, int y)
+{
+#ifdef Q_OS_WIN
+    POINT pt{x, y};
+    HWND h = WindowFromPoint(pt);
+    if (!h)
+        return QStringLiteral("(none)");
+    HWND top = GetAncestor(h, GA_ROOT);
+    wchar_t cls[128] = {}, title[256] = {};
+    GetClassNameW(top, cls, 128);
+    GetWindowTextW(top, title, 256);
+    DWORD pid = 0;
+    GetWindowThreadProcessId(top, &pid);
+    return QStringLiteral("%1 | %2 | %3").arg(QString::fromWCharArray(cls), QString::fromWCharArray(title)).arg(pid);
+#else
+    Q_UNUSED(x)
+    Q_UNUSED(y)
+    return QString();
+#endif
+}
+
 bool focusMainWindow(qint64 processId)
 {
 #ifdef Q_OS_WIN
@@ -357,7 +378,20 @@ bool focusMainWindow(qint64 processId)
     settle(300);
     RECT r;
     GetWindowRect(best, &r);
-    SetCursorPos(int((r.left + r.right) / 2), int((r.top + r.bottom) / 2));
+    // (Windows 0.106.0, X-10 B: a notice of the program lies centred above its window, as a window it owns, and stays above it:
+    // the click in the middle landed on the notice, and the keys typed next went into it. A point of the window itself is taken,
+    // the middle first)
+    POINT at{int((r.left + r.right) / 2), int((r.top + r.bottom) / 2)};
+    const int wd = r.right - r.left, ht = r.bottom - r.top;
+    static const int places[][2] = {{50, 50}, {50, 85}, {35, 85}, {65, 85}, {50, 20}, {25, 50}, {75, 50}};
+    for (const auto &f : places) {
+        const POINT p{r.left + wd * f[0] / 100, r.top + ht * f[1] / 100};
+        if (HWND under = WindowFromPoint(p); under && GetAncestor(under, GA_ROOT) == best) {
+            at = p;
+            break;
+        }
+    }
+    SetCursorPos(at.x, at.y);
     settle(100);
     sendMouse(MOUSEEVENTF_LEFTDOWN);
     sendMouse(MOUSEEVENTF_LEFTUP);

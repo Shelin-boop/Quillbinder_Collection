@@ -4505,7 +4505,9 @@ void MainWindow::followFullScreen()
         m_fullScreenButton->setVisible(fs && !m_small); // (the small interface has its own Menu button)
         placeFullScreenButton();
     }
-    if (isVisible()) {
+    // (Windows 0.106.0: not while the window is being hidden, when it is closed: Windows can report the end of full screen then,
+    // and the next start was not in full screen; isHidden() is already true at that moment, isVisible() not yet)
+    if (isVisible() && !isHidden()) {
         QSettings st;
         st.setValue(QStringLiteral("window/fullScreen"), fs);
         st.setValue(QStringLiteral("window/maximizedBeforeFullScreen"), m_maximizedBeforeFullScreen);

@@ -554,6 +554,16 @@ static void fullScreen(MainWindow &w)
     fs->trigger();
     waitFor([&] { return w.isFullScreen(); }, 2000);
     {
+        // (Windows 0.106.0, U-35: the end of full screen reported while the window is being hidden at closing; the moment, made
+        // here: hidden already set, visible not yet)
+        w.setAttribute(Qt::WA_WState_Hidden, true);
+        w.setWindowState(w.windowState() & ~Qt::WindowFullScreen);
+        w.setAttribute(Qt::WA_WState_Hidden, false);
+        check(st.value(QStringLiteral("window/fullScreen")).toBool(), QStringLiteral("full screen ending while the window is being hidden: still known for the next start"));
+        w.setWindowState(w.windowState() | Qt::WindowFullScreen);
+        waitFor([&] { return w.isFullScreen(); }, 2000);
+    }
+    {
         MainWindow second;
         check(second.windowState().testFlag(Qt::WindowFullScreen), QStringLiteral("closed in full screen: the next start is in full screen"));
     }
