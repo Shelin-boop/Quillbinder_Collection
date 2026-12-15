@@ -60,8 +60,8 @@ static bool inAnyList(ToolbarDialog &dlg)
 }
 static bool offered(ToolbarDialog &dlg)
 {
-    const auto *avail = dlg.findChildren<QListWidget *>();
-    for (const QListWidget *l : avail)
+    const QList<QListWidget *> lists = dlg.findChildren<QListWidget *>();
+    for (const QListWidget *l : lists)
         for (int i = 0; i < l->count(); ++i)
             if (l->item(i)->data(Qt::UserRole).toString() == QLatin1String("handwriting") && !dlg.items().contains(QStringLiteral("handwriting")))
                 return true;
