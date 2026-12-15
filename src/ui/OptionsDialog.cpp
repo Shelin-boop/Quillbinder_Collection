@@ -1,4 +1,5 @@
 #include "ui/OptionsDialog.h"
+#include "core/OtherApps.h"
 #include "core/Power.h"
 #include "ui/handwriting/HandwritingPage.h"
 #include "ui/PronunciationPage.h"
@@ -73,6 +74,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QMenu>
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
@@ -1028,13 +1030,43 @@ QWidget *OptionsDialog::generalSection()
         auto *row = new QHBoxLayout;
         m_citations = new QLineEdit(s.citationsApp, cites);
         m_citations->setObjectName(QStringLiteral("optCitations"));
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0) an app of the tablet, by its package name (Choose... lists Android's apps)
+        m_citations->setPlaceholderText(tr("None (an app, for example org.zotero.android)"));
+#else
         m_citations->setPlaceholderText(tr("None (for example zotero or jabref)"));
+#endif
         auto *choose = new QPushButton(tr("Choose..."), cites);
         auto *reset = new QPushButton(tr("Reset"), cites);
         row->addWidget(m_citations, 1);
         row->addWidget(choose);
         row->addWidget(reset);
         f->addRow(tr("Bibliography/Citations manager:"), row);
+#ifdef Q_OS_ANDROID
+        f->addRow(hint(tr("Format > Bibliography/Citations... opens this app (its package name; Choose... lists the tablet's "
+                          "apps), so that you can copy a citation from it into your text."),
+                       cites));
+        connect(choose, &QPushButton::clicked, this, [this] {
+            const QList<otherapps::App> apps = otherapps::launchable();
+            if (apps.isEmpty()) {
+                QMessageBox::information(this, tr("Bibliography/Citations Manager"),
+                                         tr("Android names no other apps. Type the app's package name instead."));
+                return;
+            }
+            QStringList names;
+            int current = 0;
+            for (const otherapps::App &a : apps) {
+                if (a.package == m_citations->text().trimmed())
+                    current = int(names.size());
+                names << QStringLiteral("%1 (%2)").arg(a.name, a.package);
+            }
+            bool ok = false;
+            const QString chosen = QInputDialog::getItem(this, tr("Bibliography/Citations Manager"), tr("App:"), names, current, false, &ok);
+            const int at = int(names.indexOf(chosen));
+            if (ok && at >= 0)
+                m_citations->setText(apps.at(at).package);
+        });
+#else
         f->addRow(hint(tr("Format > Bibliography/Citations... starts this program (a program name or a full command), so "
                           "that you can copy a citation from it into your text."),
                        cites));
@@ -1051,6 +1083,7 @@ QWidget *OptionsDialog::generalSection()
             if (!file.isEmpty())
                 m_citations->setText(file);
         });
+#endif
         connect(reset, &QPushButton::clicked, m_citations, &QLineEdit::clear);
     }
     pages.append({tr("Citations"), cites});

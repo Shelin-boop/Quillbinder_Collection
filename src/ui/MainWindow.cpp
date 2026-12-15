@@ -1,4 +1,5 @@
 #include "ui/LicensesDialog.h"
+#include "core/OtherApps.h"
 #include "core/PathSafety.h"
 #include "core/collab/Gate.h"
 #include "core/collab/HostSession.h"
@@ -2215,6 +2216,16 @@ void MainWindow::createActions()
     });
     // Format > Bibliography/Citations (0.21): starts the program chosen in File > Options > General > Citations
     connect(act(QStringLiteral("citations"), tr("&Bibliography/Citations…")), &QAction::triggered, this, [this] {
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0) on the tablet the citation manager is an app, named by its package (no program can be started there)
+        const QString package = AppSettings::instance().citationsApp.trimmed();
+        if (package.isEmpty())
+            return;
+        if (!otherapps::start(package))
+            QMessageBox::warning(this, tr("Bibliography/Citations"),
+                                 tr("The app \"%1\" could not be opened. Check the app under File > Options > General > Citations.").arg(package));
+        return;
+#endif
         QStringList args = QProcess::splitCommand(AppSettings::instance().citationsApp.trimmed());
         if (args.isEmpty())
             return;

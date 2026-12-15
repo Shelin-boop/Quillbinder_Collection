@@ -9,6 +9,7 @@
 #include "core/Addons.h"
 #include "core/Backup.h"
 #include "core/CrashGuard.h"
+#include "core/OtherApps.h"
 #include "core/Snapshots.h"
 #include "core/Zip.h"
 #include "import/ScrivenerFormat.h"
@@ -28,6 +29,7 @@
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -38,6 +40,10 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTreeWidget>
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
 
 #include <random>
 #ifndef Q_OS_WIN
@@ -266,6 +272,53 @@ void caseSA04()
         return;
     TextEditor *e = showDoc(w, textItems(p).value(2));
     AppSettings &as = AppSettings::instance();
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0) on the tablet the citation manager is an app, named by its package: Android's Settings app stands for it
+    // (on every tablet), a package the tablet lacks gives the message, none chosen leaves the command off
+    {
+        QAction *cite = action(w, QStringLiteral("citations"));
+        as.citationsApp.clear();
+        as.notifyChanged();   // (saved, and the window takes it: its commands follow)
+        settle(300);
+        check(cite && !cite->isEnabled(), QStringLiteral("no app chosen: Format > Bibliography/Citations... is off"));
+        const QList<otherapps::App> apps = otherapps::launchable();
+        QStringList packages;
+        for (const otherapps::App &a : apps)
+            packages << a.package;
+        fact(QStringLiteral("S-A04 the tablet's apps"), QString::number(apps.size()));
+        check(packages.contains(QStringLiteral("com.android.settings")),
+              QStringLiteral("Options' Choose... lists the tablet's apps (Settings among them)"), packages.mid(0, 12).join(QLatin1String(", ")));
+        as.citationsApp = QStringLiteral("com.android.settings");
+        as.notifyChanged();   // (saved, and the window takes it: its commands follow)
+        settle(300);
+        check(cite && cite->isEnabled(), QStringLiteral("an app chosen: the command is on"));
+        if (cite)
+            cite->trigger();
+        const bool away = waitFor([] { return QGuiApplication::applicationState() != Qt::ApplicationActive; }, 8000);
+        check(away, QStringLiteral("Format > Bibliography/Citations... opens the chosen app (Quillbinder goes behind it)"));
+        settle(2000);
+        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+        QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront", "(Landroid/app/Activity;)Z",
+                                               activity.object());
+        check(waitFor([] { return QGuiApplication::applicationState() == Qt::ApplicationActive; }, 10000),
+              QStringLiteral("... and Quillbinder comes back to the front"));
+        as.citationsApp = QStringLiteral("org.example.no.such.app");
+        as.notifyChanged();   // (saved, and the window takes it: its commands follow)
+        settle(300);
+        BoxText msg;
+        answerBoxLater(1500, QMessageBox::Ok, &msg);
+        if (cite)
+            cite->trigger();
+        settle(2500);
+        check(msg.contains(QLatin1String("org.example.no.such.app")) && msg.contains(QLatin1String("could not be opened")),
+              QStringLiteral("an app the tablet lacks: the message names it and the place to change it"), msg.left(200));
+        as.citationsApp.clear();
+        as.notifyChanged();
+        finishProject(w);
+        dropWindow(w);
+        return;
+    }
+#endif
     // (Windows 0.106.0, item 304: batch files as the helper programs there, as shell scripts on Linux)
     const QString ext = QLatin1String(plat::isWindows ? ".cmd" : ".sh");
     const QString script = ctx().work + QStringLiteral("/cite") + ext;

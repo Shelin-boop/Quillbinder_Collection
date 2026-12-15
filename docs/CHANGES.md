@@ -1496,10 +1496,16 @@ Windows 0.106.0 changed in the shared program. What is Android's own, or new in 
   at most 6 dB), so a voice reads at the same level from one reading to the next.
 - **The Handwriting button and the toolbars** (all systems): putting Handwriting on a toolbar in View > Customize Toolbars switches
   the button on; taking it off every toolbar switches it off.
+- **Format > Bibliography/Citations... opens your citation manager's app**: File > Options > General > Citations takes an app of the
+  tablet (Choose... lists Android's apps), which the command opens beside Quillbinder (before, the tablet tried to start a
+  program, which Android does not allow).
 
-For developers: the test tablets run Android 16 (the app's target; Android 14 before); the suites and the system test on the
-tablets each have their own results (`android-suites`, `android-st`) and run side by side, and the release needs both clean on the
-same source.
+For developers: the test tablets run Android 16 (the app's target; Android 14 before), and a short run of the run file's
+`apis:` checks the start, the window and the memory on Android 9, 14 and 17; the suites and the system test on the tablets each
+have their own results (`android-suites`, `android-st`) and run side by side, and the release needs both clean on the same source
+and starts its own signed APK on an emulated tablet before it publishes. The system test drives real programs on the tablet
+(second processes of the test app, Android's own keys and pointer), injects file faults there, runs Live Sync between two tablets
+and with a Linux computer over the internet, and checks that the window stays clear of Android's bars (A-W01).
 
 ## Windows 0.106.0 experimental
 
