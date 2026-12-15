@@ -174,6 +174,36 @@ C
   exit 0
 fi
 
+if [ "$MODE" = kbd ]; then
+  # (probe 4) what Android 16's emulated tablet offers for a physical keyboard's layout and for windows of any size
+  boot tkbd 'system-images;android-36;default;x86_64' 5580 3072 || exit 0
+  "$ADB" -s emulator-5580 root > /dev/null 2>&1; sleep 4; "$ADB" -s emulator-5580 wait-for-device
+  say "keyboard properties: $(on 5580 getprop | grep -iE 'keyboard|kbd|layout|qemu.*key' | tr '\n' ' ' | cut -c1-900)"
+  on 5580 dumpsys input > "$OUT/probe-kbd-input.txt"
+  say "input devices with keys: $(grep -E '^ *[0-9]+: ' "$OUT/probe-kbd-input.txt" | head -20 | tr '\n' ';' | cut -c1-900)"
+  say "layout lines: $(grep -iE 'KeyboardLayout|keyboard layout|KeyCharacterMapFile|Layout' "$OUT/probe-kbd-input.txt" | sort -u | head -30 | tr '\n' ';' | cut -c1-1500)"
+  on 5580 cmd input help > "$OUT/probe-kbd-cmd-input.txt" 2>&1
+  say "cmd input: $(grep -iE 'layout|keyboard' "$OUT/probe-kbd-cmd-input.txt" | tr '\n' ';' | cut -c1-900)"
+  on 5580 ls /data/system/ | grep -i input > "$OUT/probe-kbd-data.txt"
+  say "input state file: $(on 5580 ls -l /data/system/input-manager-state.xml); $(on 5580 cat /data/system/input-manager-state.xml | head -c 800 | tr '\n' ' ')"
+  say "layouts: $(on 5580 cmd package query-receivers --brief -a android.hardware.input.action.QUERY_KEYBOARD_LAYOUTS | tr '\n' ' ' | cut -c1-400)"
+  say "settings with keyboard: $(on 5580 settings list secure | grep -iE 'keyboard|layout' | tr '\n' ';' | cut -c1-600); system: $(on 5580 settings list system | grep -iE 'keyboard|layout' | tr '\n' ';' | cut -c1-300)"
+  # the emulator's own keyboard from its console: does a key reach Android (getevent)?
+  ( timeout 8 "$ADB" -s emulator-5580 shell getevent -l > "$OUT/probe-kbd-getevent.txt" 2>&1 & )
+  sleep 2
+  TOKEN=$(cat ~/.emulator_console_auth_token 2>/dev/null)
+  { echo "auth $TOKEN"; sleep 1; echo "event send EV_KEY:KEY_Y:1 EV_KEY:KEY_Y:0"; sleep 1; echo "event send EV_KEY:KEY_SEMICOLON:1 EV_KEY:KEY_SEMICOLON:0"; sleep 1; echo quit; } \
+    | timeout 10 nc localhost 5580 > "$OUT/probe-kbd-console.txt" 2>&1
+  sleep 7
+  say "console: $(tr -d '\r' < "$OUT/probe-kbd-console.txt" | tr '\n' ';' | cut -c1-300)"
+  say "getevent: $(grep -E 'KEY_' "$OUT/probe-kbd-getevent.txt" | head -8 | tr -s ' ' | tr '\n' ';')"
+  # free windows: the commands the shell has
+  on 5580 cmd activity help > "$OUT/probe-kbd-am.txt" 2>&1
+  say "am task: $(grep -iE '^ *task (resize|lock)|windowingMode|resizeable' "$OUT/probe-kbd-am.txt" | head -8 | tr -s ' ' | tr '\n' ';' | cut -c1-600)"
+  say "freeform: $(on 5580 settings get global enable_freeform_support) $(on 5580 pm has-feature android.software.freeform_window_management && echo has-feature)"
+  "$ADB" -s emulator-5580 emu kill > /dev/null 2>&1
+  exit 0
+fi
 if [ "$MODE" = arm ]; then
   APK=${3:-}
   [ -f "$APK" ] || { say "arm: no arm64 APK"; exit 0; }
