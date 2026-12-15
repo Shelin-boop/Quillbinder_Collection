@@ -20,6 +20,7 @@
 #include "core/crypto/KeyStore.h"
 #include "import/FileImporter.h"
 #include "ui/AiEngineBar.h"
+#include "ui/BinderPanel.h"
 #include "ui/CrashDialogs.h"
 #include "ui/MainWindow.h"
 #include "ui/MediaView.h"
@@ -37,6 +38,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QDirIterator>
@@ -47,14 +49,18 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMargins>
+#include <QMenu>
 #include <QMenuBar>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QTextCursor>
+#include <QTimer>
 #include <QToolBar>
+#include <QTreeView>
 #include <QtEndian>
 
 #include <cmath>
@@ -972,6 +978,140 @@ void caseAR02()
               QStringLiteral("Pocket TTS reads both sentences to the end (the first after %1 s)").arg(firstMs / 1000.0, 0, 'f', 1), failure);
         shot(w, QStringLiteral("ar02-read"));
     }
+    finishProject(w);
+    dropWindow(w);
+#endif
+}
+
+// ================================================================ A-I01 a keyboard and a mouse at the tablet
+// (Android 0.106.0, item 34) what a writer with a mouse and a keyboard does on a tablet, through Android's own input path
+// (TestInput.java), each point placed by Android's numbers of the window (TestWindow.java): Ctrl and Shift with a click in the
+// binder, the menu bar followed by the pointer, the line between two panes dragged, a text selected by a drag, and Android's Back,
+// which closes a window as Escape does.
+namespace {
+#ifdef Q_OS_ANDROID
+// a point of a widget in the screen's pixels
+QPoint screenAt(QWidget *c, const QPoint &local)
+{
+    const WinFacts f = windowFacts();
+    QWidget *top = c->window();
+    const qreal dpr = top->devicePixelRatioF();
+    const QPoint at = c->mapTo(top, local);
+    return QPoint(f.qt.x() + qRound(at.x() * dpr), f.qt.y() + qRound(at.y() * dpr));
+}
+QString moveTo(const QPoint &p) { return QStringLiteral("move %1 %2").arg(p.x()).arg(p.y()); }
+#endif
+} // namespace
+
+void caseAI01()
+{
+#ifdef Q_OS_ANDROID
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    if (w->smallInterface())
+        if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+            full->trigger();
+    settle(800);
+    BinderPanel *bp = binderOf(w);
+    BinderTree *tree = bp ? bp->tree() : nullptr;
+    check(tree && tree->isVisible(), QStringLiteral("(the binder is shown)"));
+    if (!tree) {
+        dropWindow(w);
+        return;
+    }
+
+    step(QStringLiteral("Ctrl and Shift with a click in the binder"));
+    tree->expandAll();
+    settle(400);
+    QList<QModelIndex> rows;
+    for (QModelIndex i = tree->model()->index(0, 0); i.isValid() && rows.size() < 6; i = tree->indexBelow(i))
+        rows << i;
+    const auto centre = [&](int r) { return screenAt(tree->viewport(), tree->visualRect(rows.value(r)).center()); };
+    plat::droid::mouse({moveTo(centre(1)), QStringLiteral("click 1"), QStringLiteral("sleep 300"), QStringLiteral("keydown ctrl"),
+                        moveTo(centre(3)), QStringLiteral("click 1"), QStringLiteral("keyup ctrl"), QStringLiteral("sleep 300")});
+    settle(400);
+    const int afterCtrl = int(tree->selectionModel()->selectedRows().size());
+    check(afterCtrl == 2, QStringLiteral("Ctrl+click adds a second item to the selection"), QString::number(afterCtrl));
+    plat::droid::mouse({moveTo(centre(1)), QStringLiteral("click 1"), QStringLiteral("sleep 300"), QStringLiteral("keydown shift"),
+                        moveTo(centre(4)), QStringLiteral("click 1"), QStringLiteral("keyup shift"), QStringLiteral("sleep 300")});
+    settle(400);
+    const int afterShift = int(tree->selectionModel()->selectedRows().size());
+    check(afterShift == 4, QStringLiteral("Shift+click selects every item between the two"), QString::number(afterShift));
+
+    step(QStringLiteral("the menu bar follows the pointer"));
+    QMenuBar *mb = w->menuBar();
+    QAction *fileMenu = nullptr, *editMenu = nullptr;
+    for (QAction *a : mb->actions()) {
+        const QString t = a->text().remove(QLatin1Char('&'));
+        if (t == QLatin1String("File"))
+            fileMenu = a;
+        else if (t == QLatin1String("Edit"))
+            editMenu = a;
+    }
+    if (fileMenu && editMenu) {
+        plat::droid::mouse({moveTo(screenAt(mb, mb->actionGeometry(fileMenu).center())), QStringLiteral("click 1"), QStringLiteral("sleep 600")});
+        settle(400);
+        QMenu *open = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        check(open && open->title().remove(QLatin1Char('&')) == QLatin1String("File"), QStringLiteral("a click on File opens its menu"),
+              open ? open->title() : QStringLiteral("none"));
+        plat::droid::mouse({moveTo(screenAt(mb, mb->actionGeometry(editMenu).center())), QStringLiteral("sleep 600")});
+        settle(400);
+        open = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        check(open && open->title().remove(QLatin1Char('&')) == QLatin1String("Edit"), QStringLiteral("the pointer over Edit opens Edit's menu in its place"),
+              open ? open->title() : QStringLiteral("none"));
+        plat::pressKeys({QStringLiteral("Escape"), QStringLiteral("Escape")});
+        settle(500);
+        check(!QApplication::activePopupWidget(), QStringLiteral("Escape closes the menus"));
+    }
+
+    step(QStringLiteral("the line between the binder and the editor dragged"));
+    QSplitter *sp = w->paneSplitter();
+    const int index = sp ? sp->indexOf(bp->parentWidget()) : -1;
+    if (sp && index >= 0 && index + 1 < sp->count()) {
+        QSplitterHandle *h = sp->handle(index + 1);
+        const int before = bp->width();
+        const QPoint from = screenAt(h, h->rect().center());
+        const int dx = qRound(120 * w->devicePixelRatioF());
+        plat::droid::mouse({moveTo(from), QStringLiteral("down 1"), QStringLiteral("sleep 200"), moveTo(from + QPoint(dx / 3, 0)), QStringLiteral("sleep 150"),
+                            moveTo(from + QPoint(dx, 0)), QStringLiteral("sleep 300"), QStringLiteral("up 1"), QStringLiteral("sleep 300")});
+        settle(600);
+        check(qAbs(bp->width() - before - 120) <= 12, QStringLiteral("the binder is wider by as much as the line moved (%1 -> %2 px)").arg(before).arg(bp->width()));
+    } else {
+        check(false, QStringLiteral("(the line between the binder and the editor is found)"));
+    }
+
+    step(QStringLiteral("a text selected by a drag"));
+    TextEditor *ed = showDoc(w, textItems(w->project()).value(2));
+    if (ed) {
+        ed->setPlainText(QStringLiteral("The first words of a line to select with the mouse.\nA second line."));
+        settle(400);
+        QTextCursor c(ed->document());
+        c.setPosition(4);
+        const QRect a = ed->cursorRect(c);
+        c.setPosition(15);
+        const QRect b = ed->cursorRect(c);
+        plat::droid::mouse({moveTo(screenAt(ed->viewport(), a.center())), QStringLiteral("down 1"), QStringLiteral("sleep 200"),
+                            moveTo(screenAt(ed->viewport(), (a.center() + b.center()) / 2)), QStringLiteral("sleep 150"),
+                            moveTo(screenAt(ed->viewport(), b.center())), QStringLiteral("sleep 300"), QStringLiteral("up 1"), QStringLiteral("sleep 300")});
+        settle(500);
+        const QString sel = ed->textCursor().selectedText();
+        check(sel.contains(QLatin1String("first")), QStringLiteral("the drag selects the words between its ends"), sel);
+    }
+
+    step(QStringLiteral("Android's Back closes a window"));
+    if (QAction *opt = action(w, QStringLiteral("options"))) {
+        QTimer::singleShot(1500, [] { plat::pressKeys({QStringLiteral("Back")}); });
+        QTimer::singleShot(8000, [] {   // (a window still open then: closed by the case, and the check fails)
+            if (QWidget *m = QApplication::activeModalWidget())
+                m->close();
+        });
+        QElapsedTimer t;
+        t.start();
+        opt->trigger();
+        check(t.elapsed() < 7000, QStringLiteral("Back closes File > Options (%1 ms)").arg(t.elapsed()));
+    }
+    shot(w, QStringLiteral("ai01-end"));
     finishProject(w);
     dropWindow(w);
 #endif

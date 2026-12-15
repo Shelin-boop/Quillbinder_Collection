@@ -89,6 +89,9 @@ bool turnScreen(QWidget *w, bool upright);
 // (Android 0.106.0, item 343) the typing gate's sender on the tablet (tests/android/java/TestInput.java): Android's own key events into
 // the window in front, at sender.py's rhythm, with sender.py's log; it ends early when stopFile appears (cs_plat_android.cpp)
 namespace droid {
+// (Android 0.106.0) the pointer's steps in the screen's pixels ("move x y", "down b", "up b", "click b", "scroll n", "sleep ms",
+// "keydown ctrl|shift|alt", "keyup ..."): tests/android/java/TestInput.java
+bool mouse(const QStringList &steps);
 bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,
                  int burst, double startDelay);
 bool senderRunning();

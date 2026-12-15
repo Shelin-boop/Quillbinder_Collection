@@ -59,6 +59,7 @@ public class TestInput {
             case "equal": return KeyEvent.KEYCODE_EQUALS;
             case "comma": return KeyEvent.KEYCODE_COMMA;
             case "period": return KeyEvent.KEYCODE_PERIOD;
+            case "back": return KeyEvent.KEYCODE_BACK;   // (Android's Back, the on-screen keyboard's and the bar's way to close)
             default: break;
         }
         if (name.length() >= 2 && (name.charAt(0) == 'F' || name.charAt(0) == 'f')) {
@@ -354,6 +355,20 @@ public class TestInput {
                         case "scroll":
                             ok &= scroll(x, y, Float.parseFloat(w[1]));
                             break;
+                        case "keydown": case "keyup": {
+                            // a modifier key held over the pointer's steps (Ctrl or Shift with a click), on this same thread
+                            int code = w[1].equals("ctrl") ? KeyEvent.KEYCODE_CTRL_LEFT : w[1].equals("shift") ? KeyEvent.KEYCODE_SHIFT_LEFT
+                                     : w[1].equals("alt") ? KeyEvent.KEYCODE_ALT_LEFT : KeyEvent.KEYCODE_UNKNOWN;
+                            boolean isDown = w[0].equals("keydown");
+                            int m = metaOf(code);
+                            if (isDown)
+                                keyMeta |= m;
+                            else
+                                keyMeta &= ~m;
+                            long now = SystemClock.uptimeMillis();
+                            send(new KeyEvent(now, now, isDown ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0, keyMeta));
+                            break;
+                        }
                         default:
                             ok = false;
                     }
