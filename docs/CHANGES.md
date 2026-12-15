@@ -1501,6 +1501,10 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   or the data folder was followed when the program deleted a folder: Empty Trash, removing an add-on or model, and the uninstall
   deleted the files the junction pointed to, outside the project. Now the junction itself is removed and the folder it points
   to is left as it is, as with symbolic links on Linux.
+- **Co-Op no longer loses a letter when you start typing.** A key typed just after Live Sync gave you a document's lock, before
+  the window knew it, waited for an answer that never came and was dropped after 12 seconds (over the internet: the second
+  letter a guest typed). A request for a lock that is already yours is now answered at once. (Shared code: Linux and Android
+  get this with their next version.)
 - **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open
   (the program itself reading it, a virus scanner looking at a new file). A save then stopped with "could not be put in place",
   and Live Sync stopped for a project on the computer that took over a document. Now the save tries again for up to three

@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QStorageInfo>
+#include <QTimer>
 #include <algorithm>
 
 namespace qb {
@@ -891,12 +892,20 @@ QString ClientSession::sendLockRequest(const QStringList &resources)
 
 void ClientSession::lock(const QStringList &resources)
 {
-    QStringList need;
+    QStringList need, have;
     for (const QString &r : resources)
-        if (!m_held.contains(r))
-            need << r;
+        (m_held.contains(r) ? have : need) << r;
     if (!need.isEmpty())
         sendLockRequest(need);
+    // Windows 0.106.0 (found by S-F12 with a Windows host): a lock this device holds already is granted at once. The window learns
+    // that it holds a lock from the service's next state, which comes a moment after the answer; a key typed in between asked
+    // again, that request got no answer, and the key was let go after 12 s: the second letter a guest typed over the internet
+    // was lost.
+    for (const QString &r : std::as_const(have))
+        QTimer::singleShot(0, this, [this, r] {
+            if (m_held.contains(r))
+                emit lockGranted(r);
+        });
 }
 
 void ClientSession::unlock(const QStringList &resources)
