@@ -29,6 +29,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QSettings>
+#include <QStandardPaths>
 
 #include <cstdio>
 
@@ -235,8 +236,22 @@ static int csMain(int argc, char **argv)
     }
     if (caseId == QLatin1String("S-A08")) {   // 0.100.0: the Translation Helper's plug-in and its stand-in engine (tests/crashsafe/tp-standin)
         const QString b = buildDirOf();
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 343) the plug-in and the stand-in built for the tablet (android-system-test.sh), copied into the app's own
+        // folder first: a library on the shared storage cannot be loaded (Android mounts it without the right to run code)
+        const QString own = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/tp-st");
+        QDir(own).removeRecursively();
+        for (const QString &sub : {QStringLiteral("/addon/plugins"), QStringLiteral("/engine")}) {
+            QDir().mkpath(own + sub);
+            for (const QFileInfo &fi : QDir(b + QStringLiteral("/tp-st") + sub).entryInfoList(QDir::Files))
+                QFile::copy(fi.absoluteFilePath(), own + sub + QLatin1Char('/') + fi.fileName());
+        }
+        qputenv("QB_PLUGIN_PATH", (own + QStringLiteral("/addon/plugins")).toUtf8());
+        qputenv("QB_TP_DIR", (own + QStringLiteral("/engine")).toUtf8());
+#else
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins") + QDir::listSeparator() + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
         qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
+#endif
         qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
     }
     if (caseId == QLatin1String("S-R06") || caseId == QLatin1String("S-R07")) {   // 0.100.0: Speech Transcription 1.11 of the build, the fake engine

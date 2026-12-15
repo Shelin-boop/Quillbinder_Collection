@@ -6,7 +6,7 @@
 #include <thread>
 
 #include "cs.h"
-#include "engine_names.h"
+#include "../engine_names.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -614,11 +614,7 @@ QString notOnThisPlatform(const QString &caseId)
     // A-K01 and A-H01 end the app from outside instead), LD_PRELOAD, root, mounts, POSIX permissions and links, shell
     // scripts, the X server's keys and mouse, or a Linux build of a stand-in
     static const QMap<QString, QString> list = {
-        {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin); A-A01 installs the real add-on")},
-        {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
         // (Android 0.100.0, the first full runs on the tablets)
-        {QStringLiteral("S-A10"), QStringLiteral("the dictionary's package is made with tools/make-package.py (no Python on a tablet)")},
-        {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
         // (F1, item 161: on Android the check runs in the app's service of a process of its own; its files and states are
         // checked by v0100x on every system)
         // (F1) the build's own Speech Transcription folder and the fake AI engine (QB_SPEECH_DIR, tests/crashsafe_tests.cpp): item 162

@@ -229,6 +229,9 @@ jobs:
             results/qbwan-testrelay
             results/addon/translation-proofreading-android-x86_64.qbpkg
             results/addons-dist/*.qbpkg
+            results/tool-plugins/*.so
+            results/tool-plugins/gpg-keys/*.asc
+            results/tool-plugins/tp-st/**/*.so
           retention-days: 3
 
   cases:

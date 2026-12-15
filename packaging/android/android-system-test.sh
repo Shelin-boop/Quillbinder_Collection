@@ -154,6 +154,34 @@ if cmake --build "$B" --target qb-media qb-media-impl > "$OUT/st-media-build.log
 else
   say "media playback: not built ($(grep -m1 -E 'error|unknown target' "$OUT/st-media-build.log" | cut -c1-150))"
 fi
+# (Android 0.106.0, item 343, S-A09) the build's own Scratch Pad plug-in for the tablet, as the case looks for it in <build>/tool-plugins
+mkdir -p "$OUT/tool-plugins"
+sp=$(find "$B" -name 'libqb-scratch-pad*.so' 2>/dev/null | head -1)
+[ -n "$sp" ] && cp "$sp" "$OUT/tool-plugins/libqb-scratch-pad.so"
+say "tool plug-ins for the cases: $(ls "$OUT/tool-plugins" | tr '\n' ' ')"
+# (Android 0.106.0, item 343, S-A08) the Translation Helper's own plug-in with its test switches and the stand-in of its engine
+# (tests/crashsafe/tp-standin), built for the tablet as tools/run-crashsafe.sh builds them for Linux: <build>/tp-st on the tablet
+if cmake -S tests/crashsafe/tp-standin -B "$B-tp-st" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+     -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" -DQT_HOST_PATH="$QT_HOST" \
+     -DANDROID_SDK_ROOT="$SDK" -DANDROID_NDK_ROOT="$NDK" > "$OUT/st-tp-st.log" 2>&1 \
+   && cmake --build "$B-tp-st" --target qb-translation-proofreading qb-tp-standin >> "$OUT/st-tp-st.log" 2>&1; then
+  mkdir -p "$OUT/tool-plugins/tp-st/addon/plugins" "$OUT/tool-plugins/tp-st/engine"
+  cp "$B-tp-st"/addon/plugins/*.so "$OUT/tool-plugins/tp-st/addon/plugins/" 2>/dev/null
+  cp "$B-tp-st"/engine/*.so "$OUT/tool-plugins/tp-st/engine/" 2>/dev/null
+  say "the Translation Helper's stand-in for S-A08: $(ls "$OUT/tool-plugins/tp-st/addon/plugins" "$OUT/tool-plugins/tp-st/engine" | tr '\n' ' ')"
+else
+  say "the Translation Helper's stand-in for S-A08: not built ($(grep -m1 -E 'error' "$OUT/st-tp-st.log" | cut -c1-150))"
+fi
+# (Android 0.106.0, item 343, S-Z05) keys of other kinds than the program makes (RSA, version 5), made by gpg here: a tablet has none
+mkdir -p "$OUT/tool-plugins/gpg-keys"
+gh=$(mktemp -d)
+for kind in rsa2048 ed448; do
+  GNUPGHOME=$gh gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key "Kind $kind <k$kind@example.org>" "$kind" default never > /dev/null 2>&1
+  GNUPGHOME=$gh gpg --batch --armor --export "k$kind@example.org" > "$OUT/tool-plugins/gpg-keys/$kind.asc" 2>/dev/null
+  [ -s "$OUT/tool-plugins/gpg-keys/$kind.asc" ] || rm -f "$OUT/tool-plugins/gpg-keys/$kind.asc"
+done
+gpgconf --homedir "$gh" --kill all > /dev/null 2>&1; rm -rf "$gh"
+say "keys of other kinds for S-Z05: $(ls "$OUT/tool-plugins/gpg-keys" | tr '\n' ' ')"
 command -v sccache > /dev/null 2>&1 && sccache --show-stats > "$OUT/st-sccache.txt" 2>&1
 say "result: ok"
 exit 0
@@ -464,6 +492,12 @@ if [ -d "$APKDIR/addons-dist" ]; then
   "$ADB" shell mkdir -p "$DEV/build/addons-dist" > /dev/null 2>&1
   for f in "$APKDIR"/addons-dist/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/" > /dev/null 2>&1; done
   say "parts on the tablet: $(ls "$APKDIR/addons-dist" | tr '\n' ' ')"
+fi
+if [ -d "$APKDIR/tool-plugins" ]; then
+  "$ADB" shell mkdir -p "$DEV/build/tool-plugins" "$DEV/build/gpg-keys" > /dev/null 2>&1
+  for f in "$APKDIR"/tool-plugins/*.so; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/tool-plugins/" > /dev/null 2>&1; done
+  for f in "$APKDIR"/tool-plugins/gpg-keys/*.asc; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/gpg-keys/" > /dev/null 2>&1; done
+  [ -d "$APKDIR/tool-plugins/tp-st" ] && "$ADB" push "$APKDIR/tool-plugins/tp-st" "$DEV/build/" > /dev/null 2>&1
 fi
 "$ADB" shell mkdir -p "$DEV/source/tests/crashsafe" > /dev/null 2>&1
 fresh

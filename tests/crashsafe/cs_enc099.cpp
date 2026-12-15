@@ -551,8 +551,15 @@ void caseSZ05()
     };
     QFile::setPermissions(gh.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     for (const auto &k : QList<QPair<QString, QString>>{{QStringLiteral("rsa2048"), QStringLiteral("RSA")}, {QStringLiteral("ed448"), QStringLiteral("version 5")}}) {
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 343) a tablet has no gpg: the keys of these kinds were made by gpg on the build machine
+        // (packaging/android/android-system-test.sh, <build>/gpg-keys/<kind>.asc)
+        Q_UNUSED(gpg);
+        const QByteArray pub = readText(ctx().buildDir + QStringLiteral("/gpg-keys/%1.asc").arg(k.first)).toLatin1();
+#else
         gpg({QStringLiteral("--quick-gen-key"), QStringLiteral("Kind %1 <k%1@example.org>").arg(k.first), k.first, QStringLiteral("default"), QStringLiteral("never")});
         const QByteArray pub = gpg({QStringLiteral("--armor"), QStringLiteral("--export"), QStringLiteral("k%1@example.org").arg(k.first)});
+#endif
         if (pub.isEmpty()) {
             note(QStringLiteral("(gpg made no %1 key: not checked)").arg(k.first));
             continue;
