@@ -201,6 +201,10 @@ A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) start
 
 ## The suites on Windows (Windows 0.100.0)
 
+Windows 0.106.0 (item 301): the 22 suites Linux runs and Windows did not count were tried as explore suites; the first
+round's passes count now (v0105a, v0105b, v0106a, v0106c, m6, m12, v021, v0211, v040, v0401, v050), the others count once
+their Windows forms pass (what each needed: `docs/dev-notes/windows.md`, "The explore suites' second round").
+
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
 of explore suites is empty). Not on Windows: the Python suites of the repository's files (secwatch, deps, verlines,
 addonentry, stshard, models5, models6, models7, v0100q: the same files on every system, checked by Linux's full test)
