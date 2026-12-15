@@ -37,6 +37,8 @@
 #   the Linux add-on packages, test tools and fake engines that Linux's runner builds beside the suites (build/addons-dist,
 #          the fake libqbai; Android's own parts are checked by android.yml and the system test), and the key store's wait on
 #          the session bus: m10 m12 v061 v0100c v0100g v0100i v0100j v0100l v0990b v0990h v0990m v0990n w4c v0100d
+#   (Android 0.106.0, item 340) the key store's wait on the session bus (KWallet, the Secret Service): v0100d, as on Windows: the
+#          Android Keystore answers inside the program and has no such wait
 #   printing into PDF files read with poppler's tools: m14
 #   the far device of Live Sync between Linux and the tablet (1.0): lsx, run by android-lsx.sh in its own job, not here
 #   View > Small Interface: on Linux and Windows a check item, which this suite drives; on the tablet the choices Full,
@@ -77,7 +79,7 @@ v0102a v0103a v0104a v0105a v0105b v0106a v0106b v0106w
 m11 v019 v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p v0810 v0903 v0930 audit1
 v0100c v0100i v0100j v0990n v0990b
 v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b w4 v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
-v0100d m14 v0990l"
+m14 v0990l"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
