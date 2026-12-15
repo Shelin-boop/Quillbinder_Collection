@@ -365,6 +365,11 @@ for s in $list; do
         "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
         # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
         "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
+        # (Android 0.106.0, item 340: two suites stood with an empty log and no thread of Qt's in the app, run of 71aeb97) Android's log of the
+        # app's start and of its processes, and what "am start" answered
+        { cat /tmp/qbsuite-start.txt; echo "----"; "$ADB" logcat -d -t 2000 2>/dev/null \
+            | grep -E -i "qt|quillbinder|libqb|launcher|AndroidRuntime|ActivityManager|ActivityTaskManager|linker|DEBUG" | tail -150 | cut -c1-300; } \
+          > "$OUT/st-logs/$s-logcat.txt"
         "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
       else
         "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"

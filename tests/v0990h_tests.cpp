@@ -22,6 +22,7 @@
 #include "core/ReadAloud.h"
 #include "core/SystemMemory.h"
 #include "core/Zip.h"
+#include "core/Platform.h"
 #include "ui/AiDownloads.h"
 #include "ui/AiInstallPanel.h"
 #include "ui/AppSettings.h"
@@ -129,7 +130,14 @@ static bool makePackage(const QString &dir, const QJsonObject &manifest, const Q
         QFile::copy(f.second, dir + QStringLiteral("/payload/") + f.first);
     }
     int rc = 0;
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the tablet's packages with libraries name the tablet and the APK's runtime, as android-engines.sh makes them
+    *log = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"),
+                                           QStringLiteral("--platform"), platform::packagePlatform(), QStringLiteral("--runtime"),
+                                           QStringLiteral(QB_RUNTIME_ID), dir, out}, &rc);
+#else
     *log = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), dir, out}, &rc);
+#endif
     return rc == 0 && QFileInfo::exists(out);
 }
 
@@ -321,6 +329,10 @@ int main(int argc, char **argv)
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the data folder of a test build there: QB_DATA_DIR (core/Paths.h), the test's own as on Linux
+    qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data/" QB_APP_NAME)).toUtf8());
+#endif
     qputenv("QB_NO_DIALOGS", "1");
     const QString work = home.path() + QStringLiteral("/work");
     QDir().mkpath(work);
@@ -583,14 +595,27 @@ int main(int argc, char **argv)
         ai::Model m(QStringLiteral("read-aloud:test"));
         QString why;
         int loaded = 0, loads = 0, lastDevice = -1, lastThreads = 0;
+#ifdef Q_OS_ANDROID
+        ai::devicespeed::forget();   // (the tablet's rule starts from nothing measured)
+#endif
         const bool ok = m.load(f, QStringLiteral("auto"), &why);
         stats(&loaded, &loads, &lastDevice, &lastThreads);
         const QList<modelmem::LoadedModel> list = mm.models();
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 252) Automatic on a tablet: the processor until the graphics chip was measured faster for this model
+        check(ok && m.isLoaded() && !m.device().gpu && lastDevice == 0 && loaded == 1 && lastThreads == 3,
+              QStringLiteral("Android: Automatic: a model loads on the processor until the card was measured faster (with the AI's cores)"), why);
+        check(list.size() == 1 && list[0].id == QLatin1String("read-aloud:test") && list[0].bytes == 2 * MB
+                  && list[0].where == QLatin1String("ram") && list[0].name == QLatin1String("Test Voice") && !mm.changeActive(),
+              QStringLiteral("... registered with ModelMemory: its id, name, size (the engine's estimate) and memory; no change under way"),
+              list.isEmpty() ? QString() : list[0].where);
+#else
         check(ok && m.isLoaded() && m.device().gpu && lastDevice == 1 && loaded == 1 && lastThreads == 3,
               QStringLiteral("Automatic: a small model loads on the card (with the AI's cores)"), why);
         check(list.size() == 1 && list[0].id == QLatin1String("read-aloud:test") && list[0].bytes == 2 * MB
                   && list[0].where == QLatin1String("gpu:Fake Card") && list[0].name == QLatin1String("Test Voice") && !mm.changeActive(),
               QStringLiteral("... registered with ModelMemory: its id, name, size (the engine's estimate) and memory; no change under way"));
+#endif
         check(m.voices() == QStringList({QStringLiteral("ryan"), QStringLiteral("vivian")}) && m.sampleRate() == 24000,
               QStringLiteral("its voices and its sample rate"));
         QVector<float> pcm;
@@ -766,6 +791,12 @@ int main(int argc, char **argv)
                   && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine-windows.qbpkg")
                   && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine-windows.qbpkg")
                   && ai::engineAsset(QStringLiteral("dictionary-fr")) == QLatin1String("dictionary-fr.qbpkg"),
+#elif defined(Q_OS_ANDROID)
+        // (Android 0.106.0, item 340) Android's files are in the release v<version>-android-<label>, the engines named per kind of processor
+        check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION "-android") + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
+                  && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine-android-x86_64.qbpkg")
+                  && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine-android-x86_64.qbpkg")
+                  && ai::engineAsset(QStringLiteral("dictionary-fr")) == QLatin1String("dictionary-fr-android.qbpkg"),
 #else
         check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION) + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
                   && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine.qbpkg")
@@ -992,6 +1023,10 @@ int main(int argc, char **argv)
             check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == (id == QLatin1String("ai-engine") ? QLatin1String("0.100.0") : QLatin1String("0.99.0"))
 #ifdef Q_OS_WIN
                       && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh"))   // (no execute bit there)
+#elif defined(Q_OS_ANDROID)
+                      // (Android 0.106.0, item 340: the source on the tablet's shared storage keeps no modes: the checkout's file, on the test machine)
+                      && qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
+                                                                     kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh")}).trimmed() == QLatin1String("True")
 #else
                       && QFileInfo(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh")).isExecutable()
 #endif

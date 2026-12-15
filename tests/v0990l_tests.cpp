@@ -13,6 +13,7 @@
 #include "core/BinderModel.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
+#include "core/Addons.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/FocusLine.h"
@@ -23,6 +24,7 @@
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
 #include "ui/ToolHost.h"
+#include "qbtest_child.h"
 
 #include <QAction>
 #include <QApplication>
@@ -116,6 +118,17 @@ static QAction *viewAction(MainWindow &w, const QString &text)
                 if (ac->text().remove(QLatin1Char('&')) == text)
                     return ac;
     return nullptr;
+}
+
+// the check item of the small interface: View > Small Interface on Linux and Windows; on Android the menu shows the choices Full, Small
+// and Automatic, and the check item stays one of the window's actions for the code and its shortcut (MainWindowSmall.cpp)
+static QAction *smallItem(MainWindow &w)
+{
+#ifdef Q_OS_ANDROID
+    return w.findChild<QAction *>(QStringLiteral("smallInterface"));
+#else
+    return viewAction(w, QStringLiteral("Small Interface"));
+#endif
 }
 
 static TextEditor *visibleEditor(MainWindow &w)
@@ -268,10 +281,22 @@ static void defaults(MainWindow &w)
 {
     std::printf("== off at first, the menu item\n");
     check(!w.smallInterface(), QStringLiteral("the program starts in the full interface"));
-    QAction *item = viewAction(w, QStringLiteral("Small Interface"));
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the tablet's menu: View > Small Interface holds the choices Full, Small and Automatic
+    QAction *sub = viewAction(w, QStringLiteral("Small Interface"));
+    QAction *full = w.findChild<QAction *>(QStringLiteral("smallChoiceFull")), *small = w.findChild<QAction *>(QStringLiteral("smallChoiceSmall")),
+            *automatic = w.findChild<QAction *>(QStringLiteral("smallChoiceAuto"));
+    check(sub && sub->menu() && full && small && automatic && sub->menu()->actions().contains(full) && sub->menu()->actions().contains(small)
+              && sub->menu()->actions().contains(automatic) && full->isCheckable() && full->isEnabled(),
+          QStringLiteral("Android: View > Small Interface holds the choices Full, Small and Automatic"));
+    check(smallItem(w) && smallItem(w)->isCheckable() && !smallItem(w)->isChecked() && !sub->menu()->actions().contains(smallItem(w)),
+          QStringLiteral("Android: the check item of the other systems is the window's action only (off), not in the menu"));
+#else
+    QAction *item = smallItem(w);
     check(item && item->isCheckable() && !item->isChecked() && item->isEnabled(), QStringLiteral("View > Small Interface is a check item, off and enabled"));
     check(w.findChild<QAction *>(QStringLiteral("smallChoiceFull")) == nullptr && w.findChild<QAction *>(QStringLiteral("smallChoiceAuto")) == nullptr,
           QStringLiteral("Linux and Windows show only the check item (the choices Full, Small, Automatic are Android's)"));
+#endif
     check(w.smallBar() && !w.smallBar()->isVisible(), QStringLiteral("the round buttons' bar is not shown in the full interface"));
     for (const QString &n : kNames)
         check(button(w, n) != nullptr, QStringLiteral("the button \"%1\" exists").arg(n));
@@ -303,7 +328,7 @@ static void cycle(MainWindow &w, bool upright, const QString &what, bool hideIns
     settle(300);
     const Before b = capture(w);
     check(b.menuBar && b.bars.value(QStringLiteral("mainToolbar")), QStringLiteral("(the full interface shows the menu bar and the main toolbar)"));
-    QAction *item = viewAction(w, QStringLiteral("Small Interface"));
+    QAction *item = smallItem(w);
     item->trigger();
     settle(500);
     check(w.smallInterface() && item->isChecked(), QStringLiteral("the check item switches the mode on"));
@@ -566,7 +591,7 @@ static void profilesKeep(MainWindow &w)
     settle(600);
     check(w.smallInterface() && w.smallBar()->isVisible() && !w.menuBar()->isVisible() && !barVisibility(w).value(QStringLiteral("mainToolbar")),
           QStringLiteral("a profile of the small interface brings it"));
-    check(viewAction(w, QStringLiteral("Small Interface")) && viewAction(w, QStringLiteral("Small Interface"))->isChecked(), QStringLiteral("and the menu item shows it"));
+    check(smallItem(w) && smallItem(w)->isChecked(), QStringLiteral("and the menu item shows it"));
     check(w.switchProfile(QStringLiteral("Default")), QStringLiteral("(back to the full profile)"));
     settle(600);
     check(!w.smallInterface() && binderOf(w) && w.paneSplitter()->indexOf(binderOf(w)->parentWidget()) >= 0,
@@ -650,7 +675,7 @@ static void altKeys(MainWindow &w)
     check(popupMenu() && popupMenu()->title().remove(QLatin1Char('&')) == QLatin1String("File"), QStringLiteral("full interface: Alt+F still opens the File menu"));
     closePopups();
     // the small interface, through its shortcut
-    QAction *item = viewAction(w, QStringLiteral("Small Interface"));
+    QAction *item = smallItem(w);
     check(item && item->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S), QStringLiteral("View > Small Interface has the shortcut Ctrl+Alt+S"));
     ed->setFocus();
     QTest::keyClick(ed, Qt::Key_S, Qt::ControlModifier | Qt::AltModifier);
@@ -748,6 +773,14 @@ int main(int argc, char **argv)
     if (addonRun) {
         outDir = argc > 2 ? QString::fromLocal8Bit(argv[2]) : outDir;
         qputenv("QB_PLUGIN_PATH", (QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tool-plugins")).toUtf8());
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) the speech part as the tablet gets it: its package (packaging/android/android-addons.sh)
+        QStringList log;
+        QString perr;
+        bool restart = false;
+        check(addons::install(QStringLiteral(QB_TEST_BUILD_DIR "/addons-dist/speech-transcription.qbpkg"), &log, &perr, &restart),
+              QStringLiteral("Android: the part Speech Transcription installs from its package"), perr);
+#endif
     } else {
         rule();
     }
@@ -801,7 +834,8 @@ int main(int argc, char **argv)
     {
         QProcess child;
         child.setProcessChannelMode(QProcess::MergedChannels);
-        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--addon"), outDir});
+        // (Android 0.106.0, item 340: a second process of the app there, tests/qbtest_child.h)
+        child.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--addon"), outDir}));
         const bool done = child.waitForFinished(180000);
         const QString text = QString::fromLocal8Bit(child.readAll());
         std::printf("%s", qPrintable(text));
