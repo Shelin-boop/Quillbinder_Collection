@@ -619,6 +619,9 @@ QString notOnThisPlatform(const QString &caseId)
         // checked by v0100x on every system)
         // (F1) the build's own Speech Transcription folder and the fake AI engine (QB_SPEECH_DIR, tests/crashsafe_tests.cpp): item 162
         // (S-S03 runs since F1: the case turns the tablet's screen, plat::turnScreen)
+        // (Android 0.106.0, item 341) S-F15 starts Linux's released AppImage as a writer starts it; on the tablet S-F14 checks
+        // 232 with the app's real parts, and the release starts its own signed APK (351)
+        {QStringLiteral("S-F15"), QStringLiteral("a released AppImage of Linux, started as a writer starts it (S-F14 and the release's start check of the APK are the tablet's)")},
     };
     // (Android 0.106.0, item 344) the Read Aloud and model cases (S-J, S-G05, U-23, S-R06, S-R07) run since 0.106.0: the fake AI
     // engine and the fake voice engine are the app's own libraries (plat::fakeAiEngine)
