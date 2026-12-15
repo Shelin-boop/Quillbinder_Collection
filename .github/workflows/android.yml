@@ -198,7 +198,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/bin
             engines/qbwan/target
-          key: qbwan-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+            engines/qbvoice/target
+          # (Android 0.106.0, item 199: libqbvoice too)
+          key: qbwan-qbvoice-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml', 'engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml') }}
 
       - name: Build, pack, check (arm64-v8a)
         id: build

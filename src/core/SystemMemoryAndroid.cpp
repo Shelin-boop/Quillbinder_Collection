@@ -4,6 +4,7 @@
 #include "core/SystemMemory.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QJniObject>
 #include <QtCore/qnativeinterface.h>
 
@@ -30,7 +31,24 @@ Figures platformRam()
         f.total = total;
         f.available = qMin(avail, total);
     }
-    return f;
+    // Android 0.106.0 (item 347): Android 17's limit of this app (SystemMemory.h): the process's own cgroup, else the visible
+    // process's limit of the device's Memory Limiter configuration (Android 17 and later only: earlier ones have no such file)
+    auto read = [](const QString &path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.read(4096) : QByteArray();
+    };
+    AppLimit app = limitFromCgroup(read(QStringLiteral("/proc/self/cgroup")), QStringLiteral("/sys/fs/cgroup"), read);
+    if (app.limit <= 0 && f.total > 0)
+        for (const char *cfg : {"/vendor/etc/memory-limiter-config.xml", "/system/etc/memory-limiter-config.xml"}) {
+            QFile file(QLatin1String(cfg));
+            if (file.open(QIODevice::ReadOnly)) {
+                // (the configuration compares the kernel's MemTotal in MiB; totalMem is that figure in bytes)
+                app.limit = limitFromConfig(file.readAll(), f.total / (1024 * 1024));
+                if (app.limit > 0)
+                    break;
+            }
+        }
+    return withinLimit(f, app);
 }
 
 bool LowMemoryMonitor::platformStart()

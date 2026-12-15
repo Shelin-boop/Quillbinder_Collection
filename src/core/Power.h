@@ -3,15 +3,16 @@
 //
 // The source of power is read from the system: on Linux from /sys/class/power_supply (the kernel's power supply class: a
 // battery of the system, scope not "Device", and no mains or USB supply that is online; a battery alone counts as on battery
-// while its status is "Discharging"); on Windows from GetSystemPowerStatus (AC line offline, and a battery present). Android
-// reads it in its own phase (BatteryManager); until then it is Unknown there. A computer without a battery is never on battery.
+// while its status is "Discharging"); on Windows from GetSystemPowerStatus (AC line offline, and a battery present); on Android from
+// the battery broadcast (ACTION_BATTERY_CHANGED: not plugged in, and a battery present; 0.106.0). A computer without a battery is
+// never on battery.
 // Monitor reads it every 15 seconds in the window's thread (a few small files) and says when it changes.
 //
 // The energy-saving mode: the AI functions use the smallest model they have (Read Aloud: the small voice, Pocket TTS or Phonon,
 // instead of Qwen3-TTS) and no graphics card (ai::pickDevice gives the processor). It is switched on by the warning that comes
 // when an AI function starts on battery (or the computer is unplugged while a model is loaded), or by File > Options > General >
 // AI Models, and it ends by itself when the computer is plugged in again (or there, by hand). It is not kept between starts. On
-// Android (in its own phase) it is on by itself whenever the tablet runs on battery, without a warning.
+// Android it is on by itself whenever the tablet runs on battery, without a warning (0.106.0).
 //
 // The test switch QB_TEST_POWER ("battery", "mains") sets the source for the checks (builds with QB_TEST_SWITCHES only).
 #include <QObject>

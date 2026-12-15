@@ -4,6 +4,7 @@
 #
 #   tools/build-qbvoice.sh linux [<out>]      (default <out>: build/qbvoice)
 #   tools/build-qbvoice.sh windows [<out>]    qbvoice.dll and qbvoice-avx2.dll (MSVC; run where cl.exe's link.exe is found)
+#   tools/build-qbvoice.sh android <abi> [<out>]  libqbvoice.so for arm64-v8a or x86_64 (cargo-ndk; ANDROID_NDK_ROOT; Android 0.106.0)
 #
 # <out>/lib/libqbvoice.so.1 (Windows: qbvoice.dll) runs on every processor with SSE4.2 (x86-64-v2), <out>/lib/libqbvoice-avx2.so.1
 # (Windows: qbvoice-avx2.dll) on those with AVX2 (x86-64-v3, faster: the program takes it where it can); <out>/licenses/THIRD-PARTY-qbvoice.txt holds the license of every crate in
@@ -11,19 +12,26 @@
 # <out>/version.txt the version line. The toolchain is the one engines/qbvoice/rust-toolchain.toml names (rustup installs it); every
 # crate's version is pinned by engines/qbvoice/Cargo.lock (--locked). Prints a few summary lines; on a failure the last lines of its log.
 # Windows (its 0.104.0): MSVC's environment as tools/build-qbwan.sh makes it (VSDIR, vcvars64.bat; MSVC's linker by name; LIB's
-# folders as -L native= flags, which also carry the processor level, since cargo's encoded flags win over RUSTFLAGS). Android: its
-# own phase.
+# folders as -L native= flags, which also carry the processor level, since cargo's encoded flags win over RUSTFLAGS). Android (its
+# 0.106.0): one library per ABI, built with cargo-ndk for API 28 as tools/build-qbwan.sh builds libqbwan (no second build for
+# AVX2: a tablet's processor is an ARM one, and the emulator's x86_64 build is for the tests).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SYS=${1:?linux}
+ABI=""
+if [ "$SYS" = android ]; then
+    ABI=${2:?the Android ABI: arm64-v8a or x86_64}
+    shift
+fi
 OUT=${2:-$ROOT/build/qbvoice}
 mkdir -p "$OUT/lib" "$OUT/licenses" && OUT=$(cd "$OUT" && pwd)
 W=$ROOT/engines/qbvoice
 LOG=$OUT/build.log
 : > "$LOG"
 ABOUT_VERSION=0.9.3
+NDK_TOOL_VERSION=4.1.2
 fail() { echo "build-qbvoice: $*" >&2; tail -n 30 "$LOG" >&2; exit 1; }
-case "$SYS" in linux|windows) ;; *) fail "unknown system $SYS" ;; esac
+case "$SYS" in linux|windows|android) ;; *) fail "unknown system $SYS" ;; esac
 export PATH="$HOME/.cargo/bin:$PATH"
 command -v rustup > /dev/null || fail "rustup is missing (https://rustup.rs)"
 cd "$W" || exit 1
@@ -57,10 +65,31 @@ if [ "$SYS" = windows ]; then
         done < <(printf '%s' "$LIB" | tr ';' '\n')
     fi
     SPECS="x86-64-v2:qbvoice.dll:qbvoice.dll x86-64-v3:qbvoice.dll:qbvoice-avx2.dll"
+elif [ "$SYS" = android ]; then
+    case "$ABI" in
+        arm64-v8a) TRIPLE=aarch64-linux-android ;;
+        x86_64) TRIPLE=x86_64-linux-android ;;
+        *) fail "unknown ABI $ABI" ;;
+    esac
+    SPECS=""
 else
     SPECS="x86-64-v2:libqbvoice.so:libqbvoice.so.1 x86-64-v3:libqbvoice.so:libqbvoice-avx2.so.1"
 fi
 cargo fetch --locked >> "$LOG" 2>&1 || fail "cargo could not fetch the crates"
+if [ "$SYS" = android ]; then
+    rustup target add "$TRIPLE" >> "$LOG" 2>&1 || fail "rustup could not add $TRIPLE"
+    cargo ndk --version > /dev/null 2>&1 || cargo install cargo-ndk --version "$NDK_TOOL_VERSION" --locked >> "$LOG" 2>&1 \
+        || fail "cargo-ndk could not be installed"
+    [ -n "${ANDROID_NDK_ROOT:-}" ] || fail "ANDROID_NDK_ROOT is not set"
+    # API 28: the program's lowest Android version (Qt 6.12); 16 KB pages, as every library of the app has them
+    ANDROID_NDK_HOME="$ANDROID_NDK_ROOT" RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
+        cargo ndk -t "$ABI" -P 28 build --release --locked --lib --target-dir "target/android" >> "$LOG" 2>&1 \
+        || fail "the library did not build for $ABI"
+    cp "target/android/$TRIPLE/release/libqbvoice.so" "$OUT/lib/libqbvoice.so" || fail "no libqbvoice.so"
+    LLVM="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+    "$LLVM/llvm-nm" -D --defined-only "$OUT/lib/libqbvoice.so" | grep -q ' qbvoice_get_api$' || fail "libqbvoice.so has no qbvoice_get_api"
+    echo "library: $OUT/lib/libqbvoice.so ($(du -k "$OUT/lib/libqbvoice.so" | cut -f1) KiB)"
+fi
 for spec in $SPECS; do
     IFS=: read -r cpu built file <<< "$spec"
     # (a folder of its own per processor: the same files are built twice; the flags in place of any "native" of a configuration)

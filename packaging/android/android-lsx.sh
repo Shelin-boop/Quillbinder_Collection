@@ -19,7 +19,7 @@ LB=${3:?Linux build dir}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
-IMAGE=${QB_EMU_IMAGE:-system-images;android-34;google_apis;x86_64}
+IMAGE=${QB_EMU_IMAGE:-system-images;android-36;google_apis;x86_64}   # (item 345: Android 16)
 PKG=io.github.shelin_boop.quillbinder.suites
 ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"
 DEV=/sdcard/Download/qbsuites

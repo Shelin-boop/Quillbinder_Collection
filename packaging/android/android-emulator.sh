@@ -2,7 +2,7 @@
 # Start check of the Android trial build on an emulated tablet (port step A0, 2026-11-14), run by
 # .github/workflows/android.yml after the APK for the tablet (arm64) was built. The emulator's system images are
 # x86_64, so the program is built a second time for that ABI (packaging/android/android-ci.sh); the check then
-# installs that APK on an emulated tablet with Android 14, starts it, takes pictures of the screen and keeps the
+# installs that APK on an emulated tablet with Android 16 (Android 14 until 0.106.0), starts it, takes pictures of the screen and keeps the
 # system's log. It answers only "does the program start, and what does it show"; nobody types or touches there
 # but this script. Like the build script it never stops at the first failure; its files in the results folder
 # start with "emu-".
@@ -20,11 +20,14 @@ say() { echo "$*" | tee -a "$SUM"; }
 t0=$(date +%s)
 mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
 SDK=${ANDROID_SDK_ROOT:?}
-API=${QB_EMU_API:-34}                       # Android 14, as the tablet the trial is for
+# (the Android phase, item 345) Android 16 (API 36), the app's target, by default; Android 9, 14 and 17 in the short run
+API=${QB_EMU_API:-36}
 # A keyboard attached to the tablet (Android 0.93.2, to-do item 34): Android 14's tablet has one (yes), as the
 # writer's tablets do; Android 9's (QB_EMU_API=28, to-do item 35) has none, so the on-screen keyboard is in play there
 KBD=${QB_EMU_KEYBOARD:-$([ "$API" -ge 30 ] && echo yes || echo no)}
-IMAGE="system-images;android-$API;default;x86_64"
+# the image's kind: "default" (QB_EMU_TAG: "google_apis" has Google's ARM translation); Android 17's image is named android-37.0
+TAG=${QB_EMU_TAG:-default}
+IMAGE="system-images;android-$([ "$API" = 37 ] && echo 37.0 || echo "$API");$TAG;x86_64"
 PKG=io.github.shelin_boop.quillbinder.trial
 # the tablet's screen (2944 x 1840 at about 2x) in its own units: the same layout with a quarter of the pixels
 W=${QB_EMU_WIDTH:-1472}; H=${QB_EMU_HEIGHT:-920}; DPI=${QB_EMU_DPI:-160}

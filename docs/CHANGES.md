@@ -1477,6 +1477,30 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
+## Android 0.106.0 rc2
+
+The functions of 0.102.0 to 0.106.2 for Android tablets (Android goes from 0.101.0 rc1 to 0.106.0; a new APK, as always, which
+installs over 0.101.0 and keeps the settings). Everything in 0.102.0 rc2 to 0.106.2 rc8 above that a tablet has is in it, and what
+Windows 0.106.0 changed in the shared program. What is Android's own, or new in this version:
+
+- **The tablet reads its battery**: on battery the AI functions use their smallest models and the processor alone (the
+  energy-saving mode, on by itself, without a warning); plugged in again, they go back to what was set.
+- **Read Aloud's small voices on the tablet**: Pocket TTS and Phonon read with the engine package
+  `voice-engine-android-arm64.qbpkg`, in place of Kokoro's engine (as on Linux and Windows).
+- **Read Aloud with Qwen3-TTS follows the setting of processor cores** (File > Options > General > AI Models) on the tablet too.
+- **The tablet's graphics chip**: the AI engine package can use it (Vulkan), but only where the tablet measured it faster than its
+  processor for that model, and never in the energy-saving mode.
+- **Android 17's memory limit**: the rule that unloads the AI models before memory runs short counts the memory Android 17 gives
+  the app, not the whole tablet's.
+- **Every sentence of Read Aloud equally loud** (all systems): each sentence is brought to the same loudness while it is read (by
+  at most 6 dB), so a voice reads at the same level from one reading to the next.
+- **The Handwriting button and the toolbars** (all systems): putting Handwriting on a toolbar in View > Customize Toolbars switches
+  the button on; taking it off every toolbar switches it off.
+
+For developers: the test tablets run Android 16 (the app's target; Android 14 before); the suites and the system test on the
+tablets each have their own results (`android-suites`, `android-st`) and run side by side, and the release needs both clean on the
+same source.
+
 ## Windows 0.106.0 experimental
 
 The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.106.0). Everything in 0.105.0 rc5, 0.106.0 rc6,

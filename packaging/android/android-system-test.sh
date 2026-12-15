@@ -46,8 +46,10 @@ t0=$(date +%s)
 mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
 SDK=${ANDROID_SDK_ROOT:?}
 ABI=x86_64
-API=${QB_EMU_API:-34}
-IMAGE="system-images;android-$API;default;x86_64"
+# (the Android phase, item 345) Android 16 (API 36), the app's target; QB_EMU_API names another (28, 34, 37: the short run).
+# QB_EMU_TAG: the image's kind (default; google_apis has Google's ARM translation). Android 17's image is named android-37.0.
+API=${QB_EMU_API:-36}
+IMAGE="system-images;android-$([ "$API" = 37 ] && echo 37.0 || echo "$API");${QB_EMU_TAG:-default};x86_64"
 PKG=io.github.shelin_boop.quillbinder.systemtest
 ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"   # (Android 0.100.0: Qt's activity with the pen's facts)
 DEV=/sdcard/Download/qbst
@@ -82,14 +84,13 @@ pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$ND
 pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
 pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
 bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
-bash packaging/android/android-espeak.sh "$NDK" "$ABI" "$PWD/.espeak/$ABI" > "$OUT/st-espeak.log" 2>&1
+# (Android 0.106.0, item 199: no espeak-ng any more; it was Kokoro's, and libqbvoice is in its place)
 HUNARGS=""
 [ -f "$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a" ] && HUNARGS="-DQB_HUNSPELL_INCLUDE=$PWD/.hunspell/$ABI/include -DQB_HUNSPELL_LIB=$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a"
 SSLARGS=""
 [ -f "$PWD/.openssl/$ABI/lib/libssl_3.so" ] && SSLARGS="-DQB_ANDROID_OPENSSL=$PWD/.openssl/$ABI"
 [ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] && SSLARGS="$SSLARGS -DQB_CRYPTO_DIR=$PWD/.crypto/$ABI"
 [ -f "$PWD/.aiengine/$ABI/lib/libggml.so" ] && export QB_AI_ENGINE_DIR="$PWD/.aiengine/$ABI"
-[ -f "$PWD/.espeak/$ABI/lib/libespeak-ng.a" ] && export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
@@ -537,6 +538,8 @@ sleep 3
 kill $EMU 2>/dev/null
 nf=$((failed + hung + broke + left))
 say "failed=$nf"
+# (Android 0.106.0, item 349) the cases that ran to their end here, which the join adds up for the gate
+say "ended=$ran"
 say "result: done"
 # (audit ANDROIDFLOW-2) failed, hung, ended early or left over: this tablet's job fails, as on Linux (summary and logs first)
 [ "$nf" -eq 0 ] || exit 1

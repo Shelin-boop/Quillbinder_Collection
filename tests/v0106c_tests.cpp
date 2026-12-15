@@ -258,7 +258,8 @@ static VoiceResult readSentences(ai::Model &model, const QString &lang, const ai
         int takes = 0;
         const bool ok = readaloud::synthesizeSentence(model, text, lang, voice, nullptr, &pcm, err, o, true, &takes);
         r.retakes += takes > 1 ? 1 : 0;
-        readaloud::audio::gain(pcm, voice.gainDb); // (as Read Aloud plays it: 0.103.0, item 204)
+        // (as Read Aloud plays it: the voice's gain, 0.103.0, item 204; each sentence brought to -21 LUFS, 0.106.0, item 331)
+        readaloud::audio::level(pcm, 24000, voice.gainDb);
         ++r.sentences;
         const double speech = ok ? speechSeconds(pcm, 24000.0) : 0;
         // sound: the least the program takes (0.05 s a word, at least 0.1 s)
@@ -288,12 +289,8 @@ static void report(const QString &what, const VoiceResult &r)
                              .arg(r.retakes ? QStringLiteral(" (%1 made again)").arg(r.retakes) : QString()),
           r.silentOnes.join(QStringLiteral("; ")));
     // (Windows 0.106.0: on Windows some Qwen3-TTS voices read 2 to 3 dB louder, and not the same from run to run, so no fixed gain
-    // holds them within 2 LU there; 3 LU on Windows until a later phase decides how to even them out)
-#ifdef Q_OS_WIN
-    const double band = 3.0;
-#else
+    // held them within 2 LU there; 0.106.0, item 331: each sentence is brought to -21 LUFS while it is read, so 2 LU on every system)
     const double band = 2.0;
-#endif
     check(r.loudness > -21.0 - band && r.loudness < -21.0 + band,
           QStringLiteral("275: %1: %2 LUFS (204's -21 LUFS, within %3 LU)").arg(what).arg(r.loudness, 0, 'f', 1).arg(band, 0, 'f', 0));
 }
@@ -332,6 +329,27 @@ int main(int argc, char **argv)
               QString::number(a, 'f', 3));
         check(std::abs((a - b) - 6.02) < 0.05, QStringLiteral("... and half its level 6.02 LU less"), QString::number(a - b, 'f', 3));
         check(lufs(QVector<float>(3 * 24000, 0.0f), 24000.0) == -100, QStringLiteral("... and silence has no loudness (below the gate)"));
+        // 0.106.0 (item 331): the program's own measure (readaloud::audio::loudness) reads as this one, also at another rate
+        const double p = readaloud::audio::loudness(sine(0.1), 24000);
+        check(std::abs(p - a) < 0.01, QStringLiteral("331: the program's measure reads the same %1 LUFS").arg(a, 0, 'f', 2), QString::number(p, 'f', 3));
+        // a sentence 4 dB too loud and one 4 dB too quiet are brought to -21 LUFS; one 9 dB off moves 6 dB (the most); silence stays
+        auto at = [&](double lu) { return sine(0.1 * std::pow(10.0, (lu + 23.0) / 20.0)); };
+        for (const double start : {-17.0, -25.0, -30.0, -12.0}) {
+            QVector<float> v = at(start);
+            const double fix = readaloud::audio::level(v, 24000, 0.0);
+            const double after = lufs(v, 24000.0), want = qBound(start - 6.0, -21.0, start + 6.0);
+            check(std::abs(after - want) < 0.3, QStringLiteral("331: a sentence at %1 LUFS is read at %2 LUFS").arg(start, 0, 'f', 0).arg(want, 0, 'f', 0),
+                  QStringLiteral("%1 LUFS after %2 dB").arg(after, 0, 'f', 2).arg(fix, 0, 'f', 2));
+        }
+        QVector<float> quiet(24000, 0.0f);
+        check(readaloud::audio::level(quiet, 24000, 3.0) == 0 && std::all_of(quiet.begin(), quiet.end(), [](float x) { return x == 0.0f; }),
+              QStringLiteral("331: a sentence without speech is left as it is"));
+        // a short sentence (less than one 400 ms block) is measured as one block
+        QVector<float> shortOne = at(-26.0);
+        shortOne.resize(int(0.25 * 24000));
+        readaloud::audio::level(shortOne, 24000, 0.0);
+        check(std::abs(readaloud::audio::loudness(shortOne, 24000) + 21.0) < 0.3, QStringLiteral("331: a short sentence (0.25 s) is read at -21 LUFS too"),
+              QString::number(readaloud::audio::loudness(shortOne, 24000), 'f', 2));
     }
     const QString dir = qEnvironmentVariable("QB_V0106C_REAL_DIR"), smallLib = qEnvironmentVariable("QB_V0106C_REAL_LIB");
     const QString qbai = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/qbai/" QB_TEST_QBAI "");

@@ -122,6 +122,10 @@ private:
 
     toolbars::Bar m_bar = toolbars::Bar::Main;
     QStringList m_lists[toolbars::BarCount];
+    // 0.106.0 (item 329): the Handwriting button stands in the lists only while it is switched on; switched off, it is taken out
+    // of the dialog's lists (offered among the available ones), and where it stood is kept to put it back unchanged
+    int m_hwBar = -1, m_hwRow = -1;
+    bool m_hwShownAtStart = false;
     QComboBox *m_barCombo, *m_iconSize, *m_style;
     QLineEdit *m_filter;
     QListWidget *m_available, *m_current;

@@ -15,7 +15,7 @@ set(APP_VERSION "0.106.2")
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
 set(APP_VERSION_WINDOWS "0.106.0")
-set(APP_VERSION_ANDROID "0.101.0")
+set(APP_VERSION_ANDROID "0.106.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -34,7 +34,7 @@ endif()
 # empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
 set(APP_VERSION_LABEL "rc8")
 set(APP_VERSION_LABEL_WINDOWS "experimental")
-set(APP_VERSION_LABEL_ANDROID "rc1")
+set(APP_VERSION_LABEL_ANDROID "rc2")
 if(WIN32)
   set(APP_VERSION_LABEL "${APP_VERSION_LABEL_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -422,7 +422,7 @@ if(ANDROID)
     QT_ANDROID_VERSION_NAME "${QB_ANDROID_VERSION_SHOWN}"
     QT_ANDROID_VERSION_CODE "${QB_ANDROID_VERSION_CODE}"
     QT_ANDROID_MIN_SDK_VERSION 28      # Android 9, the oldest Qt ${QB_QT_VERSION} supports
-    QT_ANDROID_TARGET_SDK_VERSION 36   # Android 16, the newest Qt ${QB_QT_VERSION} supports
+    QT_ANDROID_TARGET_SDK_VERSION 36   # Android 16 (Qt ${QB_QT_VERSION} supports Android 9 to 17, API 28 to 37; the target stays 36: item 348)
     QT_ANDROID_COMPILE_SDK_VERSION 36) # built against the same SDK platform, not the newest one on the machine
 else()
   add_executable(${APP_ID} src/main.cpp ${QB_RESOURCES_OBJECTS} ${QB_TRANSLATIONS_QRC})
@@ -478,15 +478,12 @@ endif()
 # 0.99.0: libqbai, the wrapper inside the AI engine package (addons/ai-engine): built when the engine's libraries are there
 # (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary). Windows 0.100.0: also on Windows,
 # against the packs of packaging/windows/win-ai-engine.sh and win-espeak.sh. Android 0.100.0: also on Android, against the
-# packs of packaging/android/android-ai-engine.sh and android-espeak.sh (the environment's QB_AI_ENGINE_DIR, QB_ESPEAK_DIR);
+# pack of packaging/android/android-ai-engine.sh (the environment's QB_AI_ENGINE_DIR);
 # packaging/android/android-engines.sh packs them, they are no part of the APK.
 if((UNIX AND NOT APPLE) OR WIN32)
   add_subdirectory(engines/qbai)
-  # 0.100.0: libqbkokoro (Read Aloud's Kokoro): since 0.102.0 libqbvoice (engines/qbvoice, tools/build-qbvoice.sh) is in its place.
-  # Android builds the old package until its own 0.102.0 (Windows since its 0.104.0: libqbvoice).
-  if(ANDROID)
-    add_subdirectory(engines/kokoro)
-  endif()
+  # 0.100.0: libqbkokoro (Read Aloud's Kokoro): since 0.102.0 libqbvoice (engines/qbvoice, tools/build-qbvoice.sh) is in its place,
+  # built outside CMake (Windows since its 0.104.0, Android since its 0.106.0). engines/kokoro is no longer built anywhere.
 endif()
 
 # Importers (src/import/ImporterApi.h): .doc files and web pages, add-ons as well (addons/import-*).

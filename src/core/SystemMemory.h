@@ -15,8 +15,12 @@
 // The files SystemMemoryLinux.cpp, SystemMemoryWin.cpp and SystemMemoryAndroid.cpp each define platformRam() and
 // the LowMemoryMonitor::platform...() functions; CMakeLists.txt compiles the one of the system.
 
+#include <QByteArray>
 #include <QObject>
+#include <QString>
 #include <QtGlobal>
+
+#include <functional>
 
 class QSocketNotifier;
 class QTimer;
@@ -41,6 +45,23 @@ void clearFakeRam();
 
 // The platform's own reading (SystemMemory<System>.cpp); ram() uses it when no figures are injected.
 Figures platformRam();
+
+// Android 0.106.0 (item 347): Android 17's Memory Limiter gives each app a memory limit by the device's RAM (cgroup v2: memory.high of
+// the app's process), whatever its target; an app over it is slowed down and then ended without a trace. On Android ram() counts that
+// limit as the memory there is (total no more than the limit, available no more than the limit less what the app uses), so the rule
+// of the models (50 % / 80 %) holds inside it. These two readings are kept apart for the checks (they run on every system):
+//  - limitFromCgroup: the limit of the process whose /proc/self/cgroup is `cgroup` ("0::/<path>"), from <root>/<path>/memory.high
+//    read by `read` (a number in bytes; "max" or nothing: no limit), and its use from memory.current; 0 when there is none
+//  - limitFromConfig: the visible process's limit of Android's configuration (memory-limiter-config.xml: the limit set whose
+//    MemTotal range in MiB holds `memTotalMiB`, its memVisible in MiB); 0 when none fits
+struct AppLimit {
+    qint64 limit = 0;   // bytes; 0 = none known
+    qint64 used = -1;   // bytes the app's cgroup uses now; -1 = not known
+};
+AppLimit limitFromCgroup(const QByteArray &cgroup, const QString &root, const std::function<QByteArray(const QString &)> &read);
+qint64 limitFromConfig(const QByteArray &xml, qint64 memTotalMiB);
+// the figures inside the app's limit (Figures unchanged when the limit is 0)
+Figures withinLimit(const Figures &system, const AppLimit &app);
 
 class LowMemoryMonitor : public QObject
 {

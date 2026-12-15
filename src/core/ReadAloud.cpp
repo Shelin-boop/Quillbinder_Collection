@@ -1548,7 +1548,8 @@ protected:
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
             }
-            readaloud::audio::gain(pcm, voice.gainDb);   // 0.103.0 (item 204): all voices equally loud
+            // 0.103.0 (item 204): all voices equally loud; 0.106.0 (item 331): each sentence brought to -21 LUFS (at most 6 dB)
+            readaloud::audio::level(pcm, rate, voice.gainDb);
             // gaps inside the sentence, then speed and pitch, then the model's own silence at both ends cut down and the pause the
             // writer chose put after it (the sentence's pause is silence in real time: speed does not stretch it)
             if (i < inner.size() && inner[i] && !qFuzzyCompare(innerFactor, 1.0))

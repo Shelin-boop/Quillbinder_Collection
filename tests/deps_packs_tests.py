@@ -358,8 +358,26 @@ for name, text, ctx in (("linux.yml", lin, "linux/full"), ("windows.yml", win, "
                         ("android.yml", andr, "android/build"), ("android-system-test.yml", ast_, "android/suites")):
     check(f"{name}: sets the commit status {ctx}",
           f'context="{ctx}"' in text or f"ctx={ctx}" in text or f"ctx=android/system-test; [ \"$kind\" = suites ] && ctx={ctx}" in text)
-check("android-system-test.yml: a cancelled run sets \"cancelled\" and leaves the pre-release android-st to the next run",
-      0 < ast_.find('"$CASES" = cancelled') < ast_.find("gh release edit android-st --title \"Android system test: raw output, not for downloading (done, $n failed)\""))
+check("android-system-test.yml: a cancelled run sets \"cancelled\" and leaves its pre-release to the next run",
+      0 < ast_.find('"$CASES" = cancelled') < ast_.find('gh release edit "$REL" --title "Android ${kind:-system}: raw output, not for downloading (done, $n failed)"'))
+# Android 0.106.0 (items 349, 350, 334): the suites of a work branch and the system test have a pre-release and a queue each; the
+# notes name the kind, the profile, every case and the count; each tablet's files carry the run's number and only they are joined;
+# the release needs both clean on the same source tree
+sel = "(github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st'"
+check("android-system-test.yml (350): the suites write android-suites, the system test android-st, each in a queue of its own",
+      ast_.count(sel) == 2 and "REL: ${{ " + sel + " }}" in ast_ and "group: ${{ " + sel + " }}" in ast_
+      and "gh release upload android-st" not in ast_ and "group: android-st\n" not in ast_)
+check("android-system-test.yml (349): the last notes name the kind, the profile, whether every case ran and how many ended",
+      "status=done kind=${kind:-system} profile=${profile:-quick} all=$all ended=$ended" in ast_)
+check("android-system-test.yml (334): a tablet's files carry the run's number, the join reads only those and counts a missing tablet",
+      "n=$GITHUB_RUN_ID-${{ matrix.shard }}" in ast_ and 'test(\\"^$GITHUB_RUN_ID-[0-9]+-st-summary.txt\\$\\")' in ast_
+      and '[ "$seen" -ge "$shards" ] || { n=$((n + shards - seen))' in ast_)
+rel_a = read(".github/workflows/release-android.yml")
+check("release-android.yml (349): the gate needs a clean suites run and a clean full system test of the same source tree",
+      "gate android-suites kind=suites" in rel_a and "gate android-st kind=system profile=full all=yes" in rel_a
+      and "for need in status=done \"$@\" failed=0; do" in rel_a and '[ -n "$got" ] && [ "$got" = "$want" ]' in rel_a)
+for sc in ("packaging/android/android-system-test.sh", "packaging/android/android-tests.sh"):
+    check(f"{sc} (349): each tablet's summary says how many ran to their end", 'say "ended=$ran"' in read(sc))
 
 # linux.yml: only its small job "status" may write (the commit status); the job that builds and tests reads only
 lin_tests = lin.split("\n  tests:\n", 1)[1].split("\n  status:\n", 1)[0]

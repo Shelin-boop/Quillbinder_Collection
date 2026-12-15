@@ -172,19 +172,21 @@ else
   { echo "---- aiengine.log (end)"; tail -40 "$OUT/aiengine.log"; } >> "$OUT/errors.txt"
 fi
 
-# ---- ONNX Runtime of the AAR (the handwriting and Kokoro engines) and espeak-ng (Kokoro) for this ABI (Android 0.100.0):
-# quick, so no packs: the AAR is pinned by its SHA-256 in tools/get-onnxruntime.sh, espeak-ng's source by tools/get-espeak.sh
+# ---- ONNX Runtime of the AAR (the handwriting engine) for this ABI (Android 0.100.0): quick, so no pack: the AAR is pinned by
+# its SHA-256 in tools/get-onnxruntime.sh
 bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/onnxruntime.log" 2>&1
 rc=$?
 say "onnxruntime: rc=$rc, $(tail -1 "$OUT/onnxruntime.log" | cut -c1-120)"
 [ $rc -eq 0 ] && export QB_ANDROID_ONNX_DIR="$PWD/.onnxruntime/$ABI"
-bash packaging/android/android-espeak.sh "$NDK" "$ABI" "$PWD/.espeak/$ABI" > "$OUT/espeak.log" 2>&1
+# ---- Android 0.106.0 (item 199): libqbvoice, the engine of Read Aloud's small voices (engines/qbvoice, Rust), built with cargo-ndk
+# (tools/build-qbvoice.sh android) in place of 0.100.0's Kokoro and espeak-ng; android-engines.sh packs it as "voice-engine"
+ANDROID_NDK_ROOT="$NDK" bash tools/build-qbvoice.sh android "$ABI" "$PWD/.qbvoice/$ABI" > "$OUT/qbvoice.log" 2>&1
 rc=$?
-say "espeak-ng: rc=$rc, $(tail -1 "$OUT/espeak.log" | cut -c1-120) ($(mins))"
+say "qbvoice: rc=$rc, $(grep -E '^(library|version):' "$OUT/qbvoice.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
 if [ $rc -eq 0 ]; then
-  export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
+  export QB_QBVOICE_DIR="$PWD/.qbvoice/$ABI"
 else
-  { echo "---- espeak.log (end)"; tail -30 "$OUT/espeak.log"; } >> "$OUT/errors.txt"
+  { echo "---- qbvoice.log (end)"; tail -30 "$OUT/qbvoice.log"; } >> "$OUT/errors.txt"
 fi
 
 # ---- the spelling dictionaries (English and German, the ones of the Windows program: LibreOffice's, at a fixed tag
@@ -316,8 +318,8 @@ if [ $rc -ne 0 ] || [ -z "$lib" ]; then
 fi
 say "program library: $(basename "$lib") $(stat -c %s "$lib") bytes"
 
-# ---- the engine packages (Android 0.100.0): libqbai (and libqbkokoro, with espeak-ng) built against the packs, and
-# packed by packaging/android/android-engines.sh into results/addons (they are no part of the APK; the release
+# ---- the engine packages (Android 0.100.0): libqbai built against the packs (Android 0.106.0: libqbvoice from above in place of
+# libqbkokoro), and packed by packaging/android/android-engines.sh into results/addons (they are no part of the APK; the release
 # publishes them, the program installs them from the settings pages as on Linux and Windows)
 # ---- Speech Transcription (Android 0.100.0): a part of the program, as on Linux and Windows; its tool and its engine
 # (Qt Multimedia's microphone; the recognition runs in the AI engine) as a package of their own in assets/builtin-addons.
@@ -339,11 +341,10 @@ elif [ -z "${QB_ANDROID_PARTS:-}" ]; then
 fi
 if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
   targets="qbai"
-  grep -q '^qbkokoro:' <(ninja -C "$B" -t targets all 2>/dev/null | sed 's/: .*/:/') && targets="$targets qbkokoro"
   cmake --build "$B" --target $targets > "$OUT/engines-build.log" 2>&1
   erc=$?
   [ $erc -ne 0 ] && { echo "---- engines-build.log (errors)"; grep -E -m 30 -A3 ': (fatal )?error: |error:' "$OUT/engines-build.log"; } >> "$OUT/errors.txt"
-  bash packaging/android/android-engines.sh "$B" "$ABI" "$OUT/addons" "$QB_AI_ENGINE_DIR" "${QB_ANDROID_ONNX_DIR:-}" "${QB_ESPEAK_DIR:-}" > "$OUT/engines.log" 2>&1
+  bash packaging/android/android-engines.sh "$B" "$ABI" "$OUT/addons" "$QB_AI_ENGINE_DIR" "${QB_ANDROID_ONNX_DIR:-}" "${QB_QBVOICE_DIR:-}" > "$OUT/engines.log" 2>&1
   prc=$?
   say "engines: build rc=$erc ($targets), packages rc=$prc: $(grep '^engine packages:' "$OUT/engines.log" | cut -d: -f2) ($(mins))"
   grep -E 'FAIL|left out' "$OUT/engines.log" | head -10 >> "$SUM"
@@ -553,7 +554,7 @@ if [ "$RELEASE" = 1 ]; then
     || bad "release: the program was configured without the encryption (crypto: see crypto.log)"
   [ -n "$HUNARGS" ] && ok "release: spell checking (Hunspell) is inside" || bad "release: the program was built without Hunspell"
   [ -n "$SSLARGS" ] && ok "release: OpenSSL is inside" || bad "release: the program was built without OpenSSL"
-  for e in ai-engine handwriting-engine kokoro-engine; do
+  for e in ai-engine handwriting-engine voice-engine; do
     [ -f "$OUT/addons/$e-android-$short.qbpkg" ] || bad "release: the engine package $e-android-$short.qbpkg was not made"
   done
   [ -f "$FF/lib/libavcodec.so" ] && [ "$FFREP" = 5 ] && [ "${frc:-1}" = 0 ] && ok "release: the project's FFmpeg replaced Qt's (5 libraries)" \

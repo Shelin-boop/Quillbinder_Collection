@@ -52,7 +52,8 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 ABI=x86_64
 SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
-IMAGE=${QB_EMU_IMAGE:-system-images;android-34;google_apis;x86_64}
+# (the Android phase, item 345) Android 16 (API 36), the app's target
+IMAGE=${QB_EMU_IMAGE:-system-images;android-36;google_apis;x86_64}
 t0=$(date +%s)
 mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
 PKG=io.github.shelin_boop.quillbinder.suites
@@ -69,7 +70,8 @@ SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v08
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
 qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
-v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3"
+v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3
+v0106d"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -111,13 +113,12 @@ pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$ND
 pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
 pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
 bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
-bash packaging/android/android-espeak.sh "$NDK" "$ABI" "$PWD/.espeak/$ABI" > "$OUT/st-espeak.log" 2>&1
+# (Android 0.106.0, item 199: no espeak-ng any more; it was Kokoro's, and libqbvoice is in its place)
 ARGS=""
 [ -f "$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a" ] && ARGS="$ARGS -DQB_HUNSPELL_INCLUDE=$PWD/.hunspell/$ABI/include -DQB_HUNSPELL_LIB=$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a"
 [ -f "$PWD/.openssl/$ABI/lib/libssl_3.so" ] && ARGS="$ARGS -DQB_ANDROID_OPENSSL=$PWD/.openssl/$ABI"
 [ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] && ARGS="$ARGS -DQB_CRYPTO_DIR=$PWD/.crypto/$ABI"
 [ -f "$PWD/.aiengine/$ABI/lib/libggml.so" ] && export QB_AI_ENGINE_DIR="$PWD/.aiengine/$ABI"
-[ -f "$PWD/.espeak/$ABI/lib/libespeak-ng.a" ] && export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
 # 1.0 (item 164): libqbwan for the suite wan1 (into the app by tests/android/suites/CMakeLists.txt) and the test relay, which
 # runs on the runner beside the emulator (handed to the tablets' jobs with the APK)
 QB_QBWAN_TESTRELAY=1 ANDROID_NDK_ROOT="$NDK" bash tools/build-qbwan.sh android "$ABI" "$PWD/.qbwan/$ABI" > "$OUT/st-qbwan.log" 2>&1
@@ -346,6 +347,8 @@ kill $EMU 2>/dev/null
 nf=$(echo $failed | wc -w)
 say "suites: $ran run, $nf failed:${failed:- none}"
 say "failed=$nf"
+# (Android 0.106.0, item 349) the suites that ran here, which the join adds up
+say "ended=$ran"
 say "result: done"
 # (audit ANDROIDFLOW-2) a failed suite fails this tablet's job, as tools/run-all-tests.sh does on Linux (the summary and the
 # logs are written first)

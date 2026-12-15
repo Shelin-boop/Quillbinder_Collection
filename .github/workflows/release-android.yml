@@ -116,22 +116,29 @@ jobs:
             fi
             echo "replacing the files of $TAG with this commit's"
           fi
-          # (audit ANDROIDFLOW-9) the source must have passed the Android tests: android-st's last run names a commit with
-          # the same source tree (a merge of the tested branch into main has it), its state done and no failure
+          # (audit ANDROIDFLOW-9) the source must have passed the Android tests. Android 0.106.0 (item 349): both of them, each on its
+          # own pre-release (item 350): the suites (android-suites: kind=suites, done, failed=0) and the full system test on the
+          # tablets (android-st: kind=system, done, the full profile, every case, failed=0), each run on a commit with the same
+          # source tree (a merge of the tested branch into main has it)
           if [ "${{ inputs.page_only }}" != true ] && [ "${{ inputs.untested }}" != true ]; then
-            notes=$(gh release view android-st --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
-            tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
-            git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
             want=$(git rev-parse "HEAD^{tree}")
-            got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
-            case "$notes" in
-              *status=done*) ;;
-              *) echo "::error title=Not tested::android-st's last run is not done: $notes"; exit 1 ;;
-            esac
-            echo "$notes" | grep -q 'failed=0' || { echo "::error title=Not tested::android-st's last run had failures or names none: $notes"; exit 1; }
-            [ -n "$got" ] && [ "$got" = "$want" ] \
-              || { echo "::error title=Not tested::android-st's last run tested $tested, whose source is not this commit's"; exit 1; }
-            echo "tested on the emulated tablets: $tested (the same source)"
+            gate() { # <pre-release> <words the notes must hold ...>
+              local rel=$1; shift
+              local notes tested got need
+              notes=$(gh release view "$rel" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+              tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
+              [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
+              got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
+              for need in status=done "$@" failed=0; do
+                echo " $notes " | grep -q " $need " \
+                  || { echo "::error title=Not tested::$rel's last run lacks \"$need\": $notes"; exit 1; }
+              done
+              [ -n "$got" ] && [ "$got" = "$want" ] \
+                || { echo "::error title=Not tested::$rel's last run tested ${tested:-no commit}, whose source is not this commit's"; exit 1; }
+              echo "$rel passed on $tested (the same source): $notes"
+            }
+            gate android-suites kind=suites
+            gate android-st kind=system profile=full all=yes
           fi
 
   build:
@@ -245,7 +252,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/bin
             engines/qbwan/target
-          key: qbwan-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+            engines/qbvoice/target
+          # (Android 0.106.0, item 199: libqbvoice too)
+          key: qbwan-qbvoice-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml', 'engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml') }}
 
       - name: Build, pack, check (arm64-v8a, the public app, unsigned)
         env:
@@ -273,7 +282,8 @@ jobs:
           mkdir -p unsigned-packages
           cp results/addons/dictionary-*-android.qbpkg unsigned-packages/
           [ "$(ls unsigned-packages/dictionary-*-android.qbpkg | wc -l)" = 9 ] || { echo "::error::not nine dictionary add-ons"; exit 1; }
-          for e in ai-engine handwriting-engine kokoro-engine; do
+          # (Android 0.106.0, item 199: voice-engine in place of kokoro-engine)
+          for e in ai-engine handwriting-engine voice-engine; do
             cp "results/addons/$e-android-arm64.qbpkg" unsigned-packages/ || { echo "::error::the package $e-android-arm64 was not built"; exit 1; }
           done
           ls -la unsigned unsigned-packages
@@ -679,7 +689,7 @@ jobs:
           if "apk" not in prog or "update" in prog or prog.get("label") != sys.argv[4] or prog.get("runtime") != sys.argv[3]:
               sys.exit("the update file's Android block is not right: %r" % sorted(prog))
           # (Android 0.100.0) the three engine packages of this release, for the tablets (arm64)
-          for e in ("ai-engine", "handwriting-engine", "kokoro-engine"):
+          for e in ("ai-engine", "handwriting-engine", "voice-engine"):
               a = next((a for a in blk.get("addons") or [] if a.get("id") == e), None)
               if not a or not str((a.get("file") or {}).get("url", "")).endswith("/%s-android-arm64.qbpkg" % e):
                   sys.exit("the update file's Android block does not name this release's %s-android-arm64.qbpkg: %r" % (e, a))
@@ -808,8 +818,8 @@ jobs:
                   echo "| $f | the engine of Read Aloud and Speech Transcription on the tablet; their settings pages install it, this file is for a tablet without a connection (no models inside) |" ;;
                 handwriting-engine-*)
                   echo "| $f | the engine of handwriting recognition (ONNX Runtime); the settings page of Handwriting installs it, this file is for a tablet without a connection (no models inside) |" ;;
-                kokoro-engine-*)
-                  echo "| $f | the engine of Kokoro, Read Aloud's small voice (ONNX Runtime and espeak-ng); the settings page of Read Aloud installs it, this file is for a tablet without a connection (no models inside) |" ;;
+                voice-engine-*)
+                  echo "| $f | the engine of Read Aloud's small voices, Pocket TTS and Phonon; the settings page of Read Aloud installs it, this file is for a tablet without a connection (no voices inside) |" ;;
                 *)
                   echo "| $f | an add-on for **Help > Add-ons and Updates > Install Update or Add-on** |" ;;
               esac

@@ -13,6 +13,10 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
 
 namespace qb {
 namespace power {
@@ -59,6 +63,35 @@ Source readSysfs(const QString &folder)
     return discharging ? Source::Battery : Source::Mains;
 }
 
+#ifdef Q_OS_ANDROID
+// 0.106.0 (item 233): Android's battery broadcast (Intent.ACTION_BATTERY_CHANGED) is sticky: registering for it with no receiver gives
+// its last state at once. EXTRA_PLUGGED ("plugged") is 0 while the tablet runs on its battery (else AC, USB, wireless or dock);
+// EXTRA_PRESENT ("present") false: no battery.
+static Source readAndroid()
+{
+    const QJniObject ctx(QNativeInterface::QAndroidApplication::context());
+    if (!ctx.isValid())
+        return Source::Unknown;
+    const QJniObject action = QJniObject::fromString(QStringLiteral("android.intent.action.BATTERY_CHANGED"));
+    const QJniObject filter("android/content/IntentFilter", "(Ljava/lang/String;)V", action.object<jstring>());
+    if (!filter.isValid())
+        return Source::Unknown;
+    const QJniObject intent = ctx.callObjectMethod("registerReceiver",
+                                                   "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;",
+                                                   jobject(nullptr), filter.object());
+    QJniEnvironment env;
+    if (env.checkAndClearExceptions() || !intent.isValid())
+        return Source::Unknown;
+    const QJniObject present = QJniObject::fromString(QStringLiteral("present")), plugged = QJniObject::fromString(QStringLiteral("plugged"));
+    if (!intent.callMethod<jboolean>("getBooleanExtra", "(Ljava/lang/String;Z)Z", present.object<jstring>(), jboolean(true)))
+        return Source::Mains;   // (no battery: never on battery)
+    const jint how = intent.callMethod<jint>("getIntExtra", "(Ljava/lang/String;I)I", plugged.object<jstring>(), jint(-1));
+    if (env.checkAndClearExceptions() || how < 0)
+        return Source::Unknown;
+    return how == 0 ? Source::Battery : Source::Mains;
+}
+#endif
+
 Source readSource()
 {
 #ifdef QB_TEST_SWITCHES
@@ -78,7 +111,7 @@ Source readSource()
         return Source::Mains;
     return st.ACLineStatus == 0 ? Source::Battery : Source::Mains;
 #elif defined(Q_OS_ANDROID)
-    return Source::Unknown;   // (the Android phase: BatteryManager)
+    return readAndroid();
 #elif defined(Q_OS_LINUX)
     return readSysfs(QStringLiteral("/sys/class/power_supply"));
 #else

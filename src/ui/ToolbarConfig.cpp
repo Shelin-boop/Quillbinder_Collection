@@ -2,6 +2,7 @@
 #include "core/ItemIcons.h"
 #include "ui/AppSettings.h"
 #include "ui/Commands.h"
+#include "ui/handwriting/HandwritingSettings.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -369,6 +370,19 @@ ToolbarDialog::ToolbarDialog(QWidget *parent, toolbars::Bar bar) : QDialog(paren
     const AppSettings &s = AppSettings::instance();
     for (toolbars::Bar b : toolbars::allBars())
         m_lists[int(b)] = toolbars::configured(b);
+    // 0.106.0 (item 329): the Handwriting button switched off is on no bar for the writer (it does not show); in the dialog it is
+    // among the available items, and putting it on a bar switches it on (apply())
+    m_hwShownAtStart = handwriting::HandwritingConfig::instance().get().buttonShown;
+    if (!m_hwShownAtStart)
+        for (toolbars::Bar b : toolbars::allBars()) {
+            const int at = m_lists[int(b)].indexOf(QStringLiteral("handwriting"));
+            if (at >= 0) {
+                m_hwBar = int(b);
+                m_hwRow = at;
+                m_lists[int(b)].removeAt(at);
+                break;
+            }
+        }
 
     auto *lay = new QVBoxLayout(this);
     auto *top = new QHBoxLayout;
@@ -619,9 +633,28 @@ void ToolbarDialog::apply()
 {
     storeCurrent();
     AppSettings &s = AppSettings::instance();
+    // 0.106.0 (item 329): the Handwriting button on a bar is switched on; taken off every bar, it is switched off. Left among the
+    // available items while it was off, it goes back to where it stood, so that a standard bar stays the standard one.
+    bool hwOnBar = false;
+    for (toolbars::Bar b : toolbars::allBars())
+        hwOnBar = hwOnBar || m_lists[int(b)].contains(QStringLiteral("handwriting"));
+    QStringList lists[toolbars::BarCount];
+    for (toolbars::Bar b : toolbars::allBars())
+        lists[int(b)] = m_lists[int(b)];
+    if (!hwOnBar && !m_hwShownAtStart && m_hwBar >= 0)
+        lists[m_hwBar].insert(qBound(0, m_hwRow, int(lists[m_hwBar].size())), QStringLiteral("handwriting"));
+    {
+        handwriting::HandwritingSettings hw = handwriting::HandwritingConfig::instance().get();
+        const bool on = hwOnBar && !hw.buttonShown;                          // put on a bar
+        const bool off = !hwOnBar && m_hwShownAtStart && hw.buttonShown;    // taken off every bar
+        if (on || off) {
+            hw.buttonShown = on;
+            handwriting::HandwritingConfig::instance().set(hw);   // (the controller follows: View > Toolbars, the bar's button)
+        }
+    }
     // the standard set is stored as "nothing of one's own", so later versions can extend it
     for (toolbars::Bar b : toolbars::allBars()) {
-        const QStringList &list = m_lists[int(b)];
+        const QStringList &list = lists[int(b)];
         s.toolbarList(int(b)) = list == toolbars::standard(b) ? QStringList() : list;
         // 0.91.0: a bar with nothing in it is switched off (an empty list means the standard set)
         if (list.isEmpty() && !s.toolbarHidden.contains(toolbars::barKey(b)))
@@ -630,6 +663,10 @@ void ToolbarDialog::apply()
     s.toolbarIconSize = m_iconSize->currentData().toInt();
     s.toolbarStyle = m_style->currentData().toString();
     s.notifyChanged();
+    // (Apply, then OK: the second call starts from what the first left)
+    m_hwShownAtStart = handwriting::HandwritingConfig::instance().get().buttonShown;
+    if (m_hwShownAtStart)
+        m_hwBar = m_hwRow = -1;
 }
 
 void ToolbarDialog::accept()
