@@ -47,6 +47,13 @@ else
     addr=""
     give=()
     echo "Ubuntu on the runner: systemd $(systemctl --version | head -1 | cut -d' ' -f2)"
+    # (Android 0.106.0) the runner's own web server, when its image brings one, holds port 80 or 443, which the relay needs (the run
+    # of 2026-12-15: "another program already uses port 80, 443 or 7842"): stopped first, as a server for the relay would have none
+    for svc in nginx apache2 lighttpd caddy; do
+        systemctl is-active --quiet "$svc" 2>/dev/null && { systemctl stop "$svc"; echo "the runner's $svc stopped (it held a port the relay needs)"; }
+    done
+    busy=$(ss -Hltnup '( sport = :80 or sport = :443 or sport = :7842 )' 2>/dev/null)
+    [ -z "$busy" ] || echo "still in use before the set-up: $(echo "$busy" | tr -s ' ' | tr '\n' ';')"
 fi
 args="${give[*]}"
 
