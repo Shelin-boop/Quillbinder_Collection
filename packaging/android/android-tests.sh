@@ -21,33 +21,28 @@
 # Not on Android, and why (the Linux full test runs them; they are counted there):
 #   secwatch, deps, verlines, addonentry, stshard, models5, models6, v0100q  Python checks of the repository's
 #          tools, pins and workflow files, not of the program: the same files on every system
-# Android 0.100.0 (the writer's rule for Windows 0.90.4, taken over): every suite was tried on the tablet (runs 3 and 4 of
-# android-st/0.100.0, 2026-12-05); those that pass are counted (SUITES), the rest stay Linux only, listed here with the
-# reason seen in their failures (only those suites' own Android forms were added: the window fills the screen; Large
-# toolbars and the handwriting button by default; no AppImage; the device's key ring in the app's folder; the generic
-# font names). The tablet has 1,920 x 1,200 pixels (the full interface) and the fonts of Linux's test machines.
-#   the repository's Python tools and release files (no python3 on the tablet; Linux's full test checks the same files):
-#          v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3
-#   Linux packaging and the Linux desktop (the AppImage's license list and source list, the menu entry and file types, the
-#          data and font folders under ~/.local/share, font designs separated through fontconfig): v040 v050 v0940b w4 v0401
-#   (Android 0.106.0, item 340: the fault library's suites v0810 v0903 v0930 audit1 and the suites with child runs m11 v019
-#          v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p are counted since 0.106.0: the app starts its second processes
-#          through tests/android/childrun.h, and carries the fault shim itself, tests/android/faultshim_android.cpp; the eight
-#          newer suites v0102a to v0106w too)
-#   the Linux add-on packages, test tools and fake engines that Linux's runner builds beside the suites (build/addons-dist,
-#          the fake libqbai; Android's own parts are checked by android.yml and the system test), and the key store's wait on
-#          the session bus: m10 m12 v061 v0100c v0100g v0100i v0100j v0100l v0990b v0990h v0990m v0990n w4c v0100d
-#   (Android 0.106.0, item 340) the key store's wait on the session bus (KWallet, the Secret Service): v0100d, as on Windows: the
-#          Android Keystore answers inside the program and has no such wait
-#   printing into PDF files read with poppler's tools: m14
-#   the far device of Live Sync between Linux and the tablet (1.0): lsx, run by android-lsx.sh in its own job, not here
-#   View > Small Interface: on Linux and Windows a check item, which this suite drives; on the tablet the choices Full,
-#          Small and Automatic, which the system test's cases drive (S-S01, S-S03 and the A cases): v0990l
-#   (1.0, F1: the 30 suites of 0.100.0 not examined then were examined in the run of F1: 29 are counted, with fixes of the
-#          program (the notices inside the main window, Options' marks and spelling language, the mind map's own copy and its
-#          overview's grip, the commands of the writing tools, three objects each library had its own copy of) or with their
-#          Android forms (the format question of Save As, no RTF on the clipboard, no Python, bash or pdftotext, no child runs,
-#          a metric system locale for m6, a drag that a test cannot drive, the copy without hard links); v0990l is listed above)
+#   v0100d  the key store's wait on the session bus (KWallet, the Secret Service), as on Windows: the Android Keystore answers
+#          inside the program and has no such wait
+#   lsx    the far device of Live Sync between Linux and the tablet (1.0): run by android-lsx.sh in its own job, not here
+# Every other suite is counted on the tablet (Android 0.106.0, item 340: "the same as Windows"), each in an Android form where it
+# rests on Linux (#ifdef Q_OS_ANDROID in the suite, with its reason):
+#   - the repository's Python tools and openssl run on the machine that drives the tablet (packaging/android/host-bridge.py,
+#     tests/qbtest_host.h); the source on the tablet keeps no file modes, so a mode is asked of the checkout there;
+#   - second processes of the app stand in for Linux's child runs and for the program (tests/android/childrun.h,
+#     tests/qbtest_child.h); the fault shim is the app's own (tests/android/faultshim_android.cpp);
+#   - the packages Android has (the parts Speech Transcription and Media Playback, the add-ons without libraries) are made from
+#     this build (packaging/android/android-addons.sh) into the suites' build folder; the writing tools and importers are the
+#     APK's own libraries there (m10, m12), their data in its assets;
+#   - the suites' test tools of the older tool interfaces and whisper.cpp's empty test models are put into the build folder;
+#   - what the tablet does differently: its own license list (v040, v050, w3), no AppImage, application menu or Uninstall (v0940b,
+#     v0104a, v0106w, m13), a new APK in place of program updates (w3, v0700), its package platform and runtime (w2, v0990h),
+#     its own dictionaries' and engines' file names (v0100h, v0990h), the device rule of 252 (v0990n, v0990h), the battery
+#     without a warning (v0104a), the choices Full, Small and Automatic of the small interface (v0990l), Qt PDF's text in place
+#     of poppler's tools (m14), no outside programs (v0650, v0990d, m12's old Word files, v0100x's check program).
+# The tablet has 1,920 x 1,200 pixels (the full interface) and the fonts of Linux's test machines.
+# (Android 0.100.0 and 1.0, F1: the forms of the suites counted then: the window fills the screen; Large toolbars and the
+# handwriting button by default; the device's key ring in the app's folder; the generic font names; the format question of Save
+# As, no RTF on the clipboard, a metric system locale for m6, a drag that a test cannot drive, the copy without hard links.)
 set -u
 MODE=${1:?build or run}
 OUT=${2:?results dir}
