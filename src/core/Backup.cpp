@@ -369,6 +369,19 @@ void tellPlainLeft()
 std::unique_ptr<QLockFile> lockPlain(const QString &path)
 {
     auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
+#ifdef Q_OS_WIN
+    // Windows 0.106.0 (v0903, the second round): when Qt's lock cannot write its file (a full drive), Qt keeps the file open and
+    // never closes it, so it can be removed neither here nor later, and it stays behind empty. A few bytes are tried first: no room
+    // for them, no lock (the work that follows fails on the same drive and says so; nothing of it is left to be told apart)
+    {
+        QFile probe(path + QLatin1String(".lock.probe"));
+        const bool room = probe.open(QIODevice::WriteOnly) && probe.write(QByteArray(64, ' ')) == 64 && probe.flush();
+        probe.close();
+        QFile::remove(probe.fileName());
+        if (!room)
+            return l;
+    }
+#endif
     l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
     // (without it the file is kept by its age alone)
     if (!l->tryLock(0) && l->error() == QLockFile::UnknownError) {

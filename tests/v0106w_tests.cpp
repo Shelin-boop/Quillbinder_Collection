@@ -250,12 +250,14 @@ static void ctrlAltKeys()
         QKeyEvent over(QEvent::ShortcutOverride, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
         over.ignore();
         const bool taken = QApplication::sendEvent(field, &over) && over.isAccepted();
+        // (the second round's log: sendEvent makes every event non-spontaneous again, so the press got the second ShortcutOverride
+        // without native codes, which the window's command took; notify() delivers it as Qt's test functions do, spontaneous)
         QKeyEvent down(QEvent::KeyPress, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
         QSpontaneKeyEvent::setSpontaneous(&down);
-        QApplication::sendEvent(field, &down);
+        qApp->notify(field, &down);
         QKeyEvent up(QEvent::KeyRelease, key, Qt::ControlModifier | Qt::AltModifier, scan, vk, 0, QString());
         QSpontaneKeyEvent::setSpontaneous(&up);
-        QApplication::sendEvent(field, &up);
+        qApp->notify(field, &up);
         return taken;
     };
     winkeys::install(qApp);

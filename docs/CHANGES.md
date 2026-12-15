@@ -1515,6 +1515,8 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   Formats" brings, with its version, instead of "the FFmpeg of Qt"; the note under it and Help > About no longer say that The Qt
   Company builds it (the add-on brings the project's own build without GPL or non-free parts since 0.93.0). Without a sound
   output the message points to Windows' sound settings instead of PipeWire and PulseAudio.
+- **A full work drive leaves no stray lock file.** When the drive of the backups' work folder was full, a backup failed as it
+  should but left an empty lock file there for good; now it leaves nothing.
 - **A full disk is called a full disk.** A save that failed on a full drive said "The files could not be written." on Windows;
   now it says "The disk is full.", as on Linux, also in the notice about the word counts.
 - **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open (a

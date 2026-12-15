@@ -75,7 +75,9 @@ bool have(const QString &prog) { return !QStandardPaths::findExecutable(prog).is
 
 QString pdfPageText(const QString &pdf, int page)
 {
-    return run(QStringLiteral("pdftotext"), {QStringLiteral("-layout"), QStringLiteral("-f"), QString::number(page), QStringLiteral("-l"),
+    // (Windows 0.106.0: "-enc UTF-8" for every call: Git for Windows' pdftotext is Xpdf's, which writes Latin-1 unless told, and the
+    // bullet of a list was lost there; poppler's writes UTF-8 either way)
+    return run(QStringLiteral("pdftotext"), {QStringLiteral("-enc"), QStringLiteral("UTF-8"), QStringLiteral("-layout"), QStringLiteral("-f"), QString::number(page), QStringLiteral("-l"),
                                              QString::number(page), pdf, QStringLiteral("-")});
 }
 
@@ -555,7 +557,7 @@ int compileChecks()
                     keep = false;
             }
             check(keep, QStringLiteral("PDF: a heading is kept with its text"));
-            const QString all = run(QStringLiteral("pdftotext"), {pdf, QStringLiteral("-")});
+            const QString all = run(QStringLiteral("pdftotext"), {QStringLiteral("-enc"), QStringLiteral("UTF-8"), pdf, QStringLiteral("-")});
             check(all.contains(QStringLiteral("\u2022")) && all.contains(QLatin1String("Lamp oil")), QStringLiteral("PDF: list with bullets"));
             if (have(QStringLiteral("pdfimages"))) {
                 const QString imgs = run(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf});
@@ -610,7 +612,7 @@ int compileChecks()
         QString err;
         check(writePdf(m, pdf, &err, &rep) && rep.footnotes == 0, QStringLiteral("PDF: endnotes leave the page bottoms free"), err);
         if (poppler) {
-            const QString all = run(QStringLiteral("pdftotext"), {pdf, QStringLiteral("-")});
+            const QString all = run(QStringLiteral("pdftotext"), {QStringLiteral("-enc"), QStringLiteral("UTF-8"), pdf, QStringLiteral("-")});
             const int notes = all.lastIndexOf(QLatin1String("Notes"));
             check(notes > 0 && all.indexOf(QLatin1String("1. Kept since 1887"), notes) > notes,
                   QStringLiteral("PDF: \"Notes\" at the end of the text with the numbered notes"));

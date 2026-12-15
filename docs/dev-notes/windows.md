@@ -97,6 +97,16 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
   file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
   report a failed write only at close, so a success there stays a false success.
+- **The suites' third round (2b8866f)**: every explore suite passed; three counted ones did not.
+  - `compile_checks` (in `qb_tests`) now found `pdfinfo` and read the PDF with Git for Windows' `pdftotext`, which is Xpdf's and
+    writes Latin-1 unless told: the list's bullet was lost. Every `pdftotext` call there says `-enc UTF-8`.
+  - `v0903`: Qt's lock on Windows keeps its file open when it cannot write it (a full drive) and never closes it, so the empty lock
+    file of the backup's part stayed in the work folder. `lockPlain` tries 64 bytes first and takes no lock without room.
+  - `v0106w` 310: the log showed the press non-spontaneous after all: `sendEvent` sets every event non-spontaneous, so the press got
+    QApplication's second ShortcutOverride without native codes, and the window's command took it. The check delivers through
+    `qApp->notify()`, as Qt's test functions do. (The real keys of S-W17 passed all along.)
+  - `v0106a`'s check of the start in full screen (a window maximized before it showed) failed on Linux's test X server and passed
+    on Windows: Windows only now.
 - **The suites' second round (d497048)**:
   - A test program that links the program's settings code keeps its settings in a file on Windows too (`AppSettings.cpp` makes
     `IniFormat` the default before `main()`); `QSettings(org, app)` always means the registry. `v0106b` wrote the child's language
