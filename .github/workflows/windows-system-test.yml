@@ -366,7 +366,7 @@ jobs:
     needs: [plan, build]
     if: needs.build.outputs.built == 'yes' && !startsWith(github.ref_name, 'win-wan-peer/')
     runs-on: windows-2025
-    timeout-minutes: 240
+    timeout-minutes: 350   # (Windows 0.106.0: v0106c, every voice of every model, ran past its hour on GitHub's machine)
     env:
       GH_TOKEN: ${{ github.token }}
     defaults:
@@ -403,9 +403,17 @@ jobs:
           command -v python3 > /dev/null || cp "$(dirname "$(command -v python)")/python.exe" "$(dirname "$(command -v python)")/python3.exe"
           start=$(date +%s)
           # (Windows 0.106.0, item 276) v0105b also on four real writers' lines (BRUSH, research use only, fetched by the script)
-          QB_REAL_BRUSH_WRITERS=4 QB_REAL_SHOTS="$PWD/real-out" bash tools/real-model-checks.sh build "$RUNNER_TEMP/real-models" > real-models.txt 2>&1
+          QB_REAL_SUITE_LIMIT=14400 QB_REAL_BRUSH_WRITERS=4 QB_REAL_SHOTS="$PWD/real-out" bash tools/real-model-checks.sh build "$RUNNER_TEMP/real-models" > real-models.txt 2>&1
           echo "rc=$? after $(( ($(date +%s) - start) / 60 )) min (with the download)" >> real-models.txt
           grep -hE 'time|seconds|real time|took|ms' real-out/*.log 2>/dev/null | grep -iE 'real|model|pocket|phonon|qwen|whisper' | head -40 >> real-models.txt
+          # (Windows 0.106.0) a failing suite's checks with their details, and the end of a suite that ran into its time limit
+          for f in real-out/*.log; do
+            grep -q '^FAIL' "$f" || continue
+            echo "== $(basename "$f"): the failures with their details" >> real-models.txt
+            grep -A4 '^FAIL' "$f" | cut -c1-300 | head -60 >> real-models.txt
+            echo "== $(basename "$f"): its last lines" >> real-models.txt
+            tail -n 8 "$f" | cut -c1-300 >> real-models.txt
+          done
           cat real-models.txt
           gh release upload "$ST_REL" real-models.txt --clobber || true
   finish:

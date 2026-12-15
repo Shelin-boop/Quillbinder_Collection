@@ -75,7 +75,7 @@ run() {  # <suite> <env ...>
     d=$h/data
     command -v cygpath > /dev/null && d=$(cygpath -m "$d")   # (a Windows program reads a Windows path)
     env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 QB_DATA_DIR="$d" HOME="$h" XDG_RUNTIME_DIR="$h" "$@" \
-        timeout 3600 "$exe" "$SHOTS/$s" > "$log" 2>&1
+        timeout "${QB_REAL_SUITE_LIMIT:-3600}" "$exe" "$SHOTS/$s" > "$log" 2>&1   # (Windows 0.106.0: GitHub's machines need longer for v0106c)
     local rc=$?
     echo "$s: rc=$rc, $(grep -c '^PASS' "$log") PASS, $(grep -c '^FAIL' "$log") FAIL, $(grep -c '^SKIP' "$log") SKIP; $(tail -n 1 "$log" | cut -c1-80)"
     grep -E '^(FAIL|SKIP)' "$log" | cut -c1-200 | head -12

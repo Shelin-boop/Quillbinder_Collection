@@ -386,8 +386,11 @@ static void realModel(const QString &models, const QString &family)
           QStringLiteral("the trained rows are kept and used only when they read better"));
     const Result again = rec.readNow(req);
     check(again.ok, QStringLiteral("the line reads again after the training"), again.error + QStringLiteral(" | ") + again.text());
-    LearningStore::removeAll();
-    check(!rec.hasPersonalLayer() && !QFileInfo::exists(PersonalLayer::file()), QStringLiteral("Delete the Kept Lines: the rows go too"));
+    QStringList left;
+    LearningStore::removeAll(&left);
+    check(!rec.hasPersonalLayer() && !QFileInfo::exists(PersonalLayer::file()), QStringLiteral("Delete the Kept Lines: the rows go too"),
+          QStringLiteral("rows in use %1, file there %2, left: %3").arg(rec.hasPersonalLayer()).arg(QFileInfo::exists(PersonalLayer::file()))
+              .arg(left.join(QLatin1String(", "))));   // (Windows 0.106.0: what stayed, for the real-model run there)
     if (!qEnvironmentVariableIsEmpty("QB_HW_BRUSH"))
         brushWriters(rec, qEnvironmentVariable("QB_HW_BRUSH"));
     else
