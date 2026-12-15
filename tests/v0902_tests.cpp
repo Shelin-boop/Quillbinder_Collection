@@ -27,6 +27,7 @@
 #include "ui/ThemeDialogs.h"
 #include "ui/ThemePicker.h"
 #include "ui/ToolbarConfig.h"
+#include "qbtest_host.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -595,7 +596,7 @@ static void downloadPageChecks()
     for (const char *n : {"media-playback.qbpkg", "quillbinder-0.90.2-symbols.xz", "SHA256SUMS.txt"})
         touch(QLatin1String(n));
     auto make = [&](QString *out) {
-        QProcess pr;
+        qbtest::ToolProcess pr;   // (Android: the tool on the test machine)
         pr.start(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/tools/download-page.py"),
                                              dir.path() + QStringLiteral("/names"), QStringLiteral("v0.90.2-beta"),
                                              dir.path() + QStringLiteral("/site")});
@@ -655,7 +656,7 @@ static void downloadPageChecks()
         f.open(QIODevice::WriteOnly);
     }
     {
-        QProcess pr;
+        qbtest::ToolProcess pr;   // (Android: the tool on the test machine)
         pr.start(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/tools/download-page.py"),
                                              dir.path() + QStringLiteral("/newer"), QStringLiteral("v0.90.3-beta"),
                                              dir.path() + QStringLiteral("/site"), QStringLiteral("--also"),
@@ -681,7 +682,7 @@ static void downloadPageChecks()
             QFile f(dir.path() + QStringLiteral("/android/") + QLatin1String(n));
             f.open(QIODevice::WriteOnly);
         }
-        QProcess pr;
+        qbtest::ToolProcess pr;   // (Android: the tool on the test machine)
         pr.start(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/tools/download-page.py"),
                                              dir.path() + QStringLiteral("/newer"), QStringLiteral("v0.90.3-beta"),
                                              dir.path() + QStringLiteral("/site2"), QStringLiteral("--also"),

@@ -21,6 +21,7 @@
 #include "ui/Language.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
+#include "qbtest_host.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -92,7 +93,7 @@ static bool makePackage(const QString &work, const QString &id, const QString &n
     writeFile(stage + QStringLiteral("/payload/") + payloadPath, payload);
     if (!secondPath.isEmpty())
         writeFile(stage + QStringLiteral("/payload/") + secondPath, "SET UTF-8\n");
-    QProcess p;
+    qbtest::ToolProcess p;   // (Android: the tool on the test machine)
     p.start(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, out});
     p.waitForFinished(60000);
     QDir(stage).removeRecursively();
@@ -101,7 +102,7 @@ static bool makePackage(const QString &work, const QString &id, const QString &n
 
 static QString runPython(const QStringList &args, int *code = nullptr)
 {
-    QProcess p;
+    qbtest::ToolProcess p;   // (Android: the tool on the test machine)
     p.start(QStringLiteral("python3"), QStringList{QStringLiteral("-I")} + args);
     p.waitForFinished(60000);
     if (code)

@@ -280,6 +280,11 @@ case " $list " in
     fi
     say "test relay for wan1 to wan3: ${RELAY_INFO:-did not start ($R)}" ;;
 esac
+# (Android 0.106.0, item 340) the repository's Python tools for the suites that run them (tests/qbtest_host.h): run here, on this
+# machine, by packaging/android/host-bridge.py while the suites run (the tablet has no Python)
+BRIDGE_STOP="$OUT/st-host-bridge.stop"; rm -f "$BRIDGE_STOP"
+python3 -I packaging/android/host-bridge.py "$ADB" "$DEV" "$PWD" "$BRIDGE_STOP" > "$OUT/st-host-bridge.out" 2>&1 &
+BRIDGE_PID=$!
 failed=""; ran=0
 for s in $list; do
   if [ $(( ($(date +%s) - t0) / 60 )) -ge "$MAXMIN" ]; then say "$s left (the run's $MAXMIN minutes are up)"; continue; fi
@@ -353,6 +358,8 @@ kill $EMU 2>/dev/null
 nf=$(echo $failed | wc -w)
 say "suites: $ran run, $nf failed:${failed:- none}"
 say "failed=$nf"
+touch "$BRIDGE_STOP"; sleep 3; kill "$BRIDGE_PID" 2>/dev/null
+say "the test machine's tools for the suites: $(grep -c ' rc=' "$OUT/st-host-bridge.log" 2>/dev/null || echo 0) call(s), $(grep -vc ' rc=0 ' "$OUT/st-host-bridge.log" 2>/dev/null || echo 0) with an exit code"
 # (Android 0.106.0, item 349) the suites that ran here, which the join adds up
 say "ended=$ran"
 say "result: done"

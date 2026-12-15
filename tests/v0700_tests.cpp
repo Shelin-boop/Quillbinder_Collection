@@ -43,6 +43,7 @@
 #include "ui/Theme.h"
 
 #include "AppInfo.h"
+#include "qbtest_host.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -151,6 +152,10 @@ static void writeAll(const QString &f, const QByteArray &data)
 static QString run(const QString &program, const QStringList &args, int *rc = nullptr, int timeoutMs = 120000,
                    const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
+#ifdef Q_OS_ANDROID
+    if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
+        return qbtest::hostRun(program, args, rc, timeoutMs, env);
+#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);

@@ -23,6 +23,7 @@
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 #include "ui/UpdateChecker.h"
+#include "qbtest_host.h"
 
 #include <QAction>
 #include <QApplication>
@@ -172,7 +173,7 @@ static QString makeAddon(const QString &dir, const QString &id)
     writeFile(folder + QLatin1String("/manifest.json"),
               QStringLiteral("{\"id\": \"%1\", \"name\": \"Check %1\", \"version\": \"1.0\"}").arg(id).toUtf8());
     const QString out = dir + QLatin1Char('/') + id + QLatin1String(".qbpkg");
-    QProcess p;
+    qbtest::ToolProcess p;   // (Android: the tool on the test machine)
     p.setProcessChannelMode(QProcess::MergedChannels);
     p.start(python(), {QStringLiteral(QB_TEST_SOURCE_DIR "/tools/make-package.py"), QStringLiteral("addon"), folder, out});
     p.waitForFinished(120000);
@@ -653,7 +654,7 @@ static void fullInstall(const QString &work)
         const QString full = QStringLiteral("Quillbinder-9.9.9-full-test-x86_64.AppImage");
         writeFile(names.path() + QLatin1Char('/') + full, QByteArray());
         auto run = [&](const QString &site) {
-            QProcess pr;
+            qbtest::ToolProcess pr;   // (Android: the tool on the test machine)
             pr.setProcessChannelMode(QProcess::MergedChannels);
             pr.start(python(), {QStringLiteral("-I"), QStringLiteral(QB_TEST_SOURCE_DIR "/tools/download-page.py"), names.path(),
                                 QStringLiteral("v9.9.9-test"), site});

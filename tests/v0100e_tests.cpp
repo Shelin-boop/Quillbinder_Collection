@@ -31,6 +31,7 @@
 #include "ui/Theme.h"
 #include "ui/UpdateChecker.h"
 #include "ui/handwriting/LearningStore.h"
+#include "qbtest_host.h"
 
 #include <QAction>
 #include <QApplication>
@@ -466,7 +467,7 @@ static void mindMap(Project *p)
 // ---------------------------------------------------------------- item 137
 static QString pythonOut(const QString &script, const QStringList &args, bool *ok = nullptr)
 {
-    QProcess pr;
+    qbtest::ToolProcess pr;   // (Android: the tool on the test machine)
     pr.start(QStringLiteral("python3"), QStringList{QStringLiteral("-I"), QStringLiteral("-c"), script} + args);
     const bool done = pr.waitForFinished(30000);
     if (ok)

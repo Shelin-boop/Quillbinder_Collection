@@ -18,6 +18,7 @@
 #include "ui/SpellChecker.h"
 
 #include "AppInfo.h"
+#include "qbtest_host.h"
 
 #include <QApplication>
 #include <QDir>
@@ -58,7 +59,7 @@ static QString python()
 
 static QString makePackage(const QStringList &args, QString *log)
 {
-    QProcess p;
+    qbtest::ToolProcess p;   // (Android: the tool on the test machine)
     p.setProcessChannelMode(QProcess::MergedChannels);
     p.start(python(), QStringList{QStringLiteral(QB_TEST_SOURCE_DIR "/../tools/make-package.py")} + args);
     p.waitForFinished(120000);

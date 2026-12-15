@@ -11,6 +11,7 @@
 #include "core/Launcher.h"
 #include "core/Signing.h"
 #include "ui/AddonDialogs.h"
+#include "qbtest_host.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -64,6 +65,10 @@ void check(bool ok, const QString &what, const QString &detail = QString())
 QString run(const QString &program, const QStringList &args, int *rc = nullptr,
             const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
+#ifdef Q_OS_ANDROID
+    if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
+        return qbtest::hostRun(program, args, rc, 120000, env);
+#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);

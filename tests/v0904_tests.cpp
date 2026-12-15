@@ -31,6 +31,7 @@
 #include "ui/WinKeys.h"
 #include "ui/LinkOpen.h"
 #include "ui/MediaView.h"
+#include "qbtest_host.h"
 
 #include <QApplication>
 #include <QBuffer>
@@ -485,7 +486,7 @@ static void characterSets(const QString &W)
 
 static bool runPython(const QStringList &args, QString *output, const QString &inDir = QString())
 {
-    QProcess pr;
+    qbtest::ToolProcess pr;   // (Android: the tool on the test machine)
     pr.setProcessChannelMode(QProcess::MergedChannels);
     if (!inDir.isEmpty())
         pr.setWorkingDirectory(inDir);

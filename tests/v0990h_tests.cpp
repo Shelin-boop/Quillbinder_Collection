@@ -27,6 +27,7 @@
 #include "ui/AppSettings.h"
 #include "ui/Theme.h"
 #include "ui/ToolHost.h"
+#include "qbtest_host.h"
 
 #include <QApplication>
 #include <QCryptographicHash>
@@ -96,6 +97,10 @@ static QString sha(const QByteArray &d) { return QString::fromLatin1(QCryptograp
 static QString run(const QString &program, const QStringList &args, int *rc, const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment(),
                    int timeoutMs = 600000)
 {
+#ifdef Q_OS_ANDROID
+    if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
+        return qbtest::hostRun(program, args, rc, timeoutMs, env, kSource);
+#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);

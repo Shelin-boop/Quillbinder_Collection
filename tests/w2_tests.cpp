@@ -17,6 +17,7 @@
 #include "core/Zip.h"
 
 #include "AppInfo.h"
+#include "qbtest_host.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -72,7 +73,7 @@ static QString makeAddon(const QString &dir, const QString &id, const QMap<QStri
     if (!platform.isEmpty())
         args << QStringLiteral("--platform") << platform;
     args << folder << out;
-    QProcess p;
+    qbtest::ToolProcess p;   // (Android: the tool on the test machine)
     p.setProcessChannelMode(QProcess::MergedChannels);
     QString py = QStandardPaths::findExecutable(QStringLiteral("python3"));
     if (py.isEmpty())
@@ -150,7 +151,7 @@ int main(int argc, char **argv)
         // the same package as an older version made it: no runtime (before 0.80.0), or another one
         auto rewritten = [&](const QString &name, const QString &runtime) {
             const QString out = dir + QLatin1Char('/') + name + QLatin1String(".qbpkg");
-            QProcess py;
+            qbtest::ToolProcess py;   // (Android: the tool on the test machine)
             py.setProcessChannelMode(QProcess::MergedChannels);
             py.start(QStringLiteral("python3"),
                      {QStringLiteral("-I"), QStringLiteral("-c"),

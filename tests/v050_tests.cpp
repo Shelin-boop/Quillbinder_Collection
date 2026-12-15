@@ -31,6 +31,7 @@
 #include "ui/Theme.h"
 
 #include "AppInfo.h"
+#include "qbtest_host.h"
 
 #include <QVersionNumber>
 #include <QApplication>
@@ -134,6 +135,10 @@ static bool mapsContain(const QString &text)
 // runs a command, returns its output (stdout and stderr) and puts its exit code in *rc
 static QString run(const QString &program, const QStringList &args, int *rc = nullptr, const QString &dir = QString())
 {
+#ifdef Q_OS_ANDROID
+    if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
+        return qbtest::hostRun(program, args, rc, 300000, QProcessEnvironment(), dir);
+#endif
     QProcess p;
     p.setProcessChannelMode(QProcess::MergedChannels);
     if (!dir.isEmpty())
