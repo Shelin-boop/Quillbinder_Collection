@@ -142,6 +142,12 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
                           "crashes or loses its connection.")
                            .arg(QStringLiteral(QB_APP_NAME)));
     v->addWidget(m_keep);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0) an app leaves no program of its own behind on Android: the hosting ends with the app (a connected device that may
+    // host takes over), so the option is not offered
+    m_keep->setChecked(false);
+    m_keep->setVisible(false);
+#endif
     m_keys = new QLabel(keyPlaceText(), this);
     m_keys->setObjectName(QStringLiteral("liveSyncKeyPlace"));
     m_keys->setWordWrap(true);

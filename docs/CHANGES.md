@@ -1496,6 +1496,11 @@ Windows 0.106.0 changed in the shared program. What is Android's own, or new in 
   at most 6 dB), so a voice reads at the same level from one reading to the next.
 - **The Handwriting button and the toolbars** (all systems): putting Handwriting on a toolbar in View > Customize Toolbars switches
   the button on; taking it off every toolbar switches it off.
+- **Quitting with Live Sync hosting on the tablet no longer waits**: "Keep hosting when the last window is closed" is not offered on
+  Android (an app leaves no program behind there; the hosting ends with the app, and a connected device that may host takes over).
+  Before, File > Quit waited 20 seconds for a background program that Android does not allow, and then said it had not started.
+- **The app ends cleanly**: on Android 16 the app could end with a crash after File > Quit (Android's drawing thread and the
+  libraries' own ends), and the next start then reported it.
 - **Format > Bibliography/Citations... opens your citation manager's app**: File > Options > General > Citations takes an app of the
   tablet (Choose... lists Android's apps), which the command opens beside Quillbinder (before, the tablet tried to start a
   program, which Android does not allow).

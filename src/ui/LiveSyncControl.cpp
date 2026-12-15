@@ -81,7 +81,14 @@ void setPrefDeviceName(const QString &name)
     s.setValue(kGroup + QStringLiteral("deviceName"), name.trimmed());
     s.sync();
 }
-bool prefKeepHosting() { return prefs().value(kGroup + QStringLiteral("keepHosting"), false).toBool(); }
+bool prefKeepHosting()
+{
+#ifdef Q_OS_ANDROID
+    return false;   // (Android 0.106.0: no program of the app outlives its window there; the option is not offered)
+#else
+    return prefs().value(kGroup + QStringLiteral("keepHosting"), false).toBool();
+#endif
+}
 void setPrefKeepHosting(bool on)
 {
     QSettings &s = prefs();
