@@ -528,11 +528,15 @@ void caseU35()
         dropWindow(w);
         fact(QStringLiteral("U-35 after closing: window/fullScreen"), QSettings().value(QStringLiteral("window/fullScreen")).toString());
         w = openWindow(path);
+        // (Windows 0.106.0: where the full screen went, when it did)
+        fact(QStringLiteral("U-35 the new window: state, menu bar hidden"),
+             QStringLiteral("%1, %2").arg(int(w->windowState())).arg(w->menuBar()->isHidden()));
     }
     if (!w)
         return;
     check(waitFor([&] { return w->isFullScreen(); }, 3000) && w->menuBar()->isHidden(),
-          QStringLiteral("the next start is in full screen (File > Options > General > Startup)"));
+          QStringLiteral("the next start is in full screen (File > Options > General > Startup)"),
+          QStringLiteral("full screen %1, menu bar hidden %2, state %3").arg(w->isFullScreen()).arg(w->menuBar()->isHidden()).arg(int(w->windowState())));
     w->leaveFullScreen();
     waitFor([&] { return !w->isFullScreen(); }, 3000);
     finishProject(w);

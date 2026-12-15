@@ -1528,7 +1528,8 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   it now stays within the common loudness on Windows and Linux. (Shared: Linux and Android get it with their next version.)
 - **Closed in full screen, started in full screen.** With "Start in full screen when the program was closed in full screen"
   (Options > General), the window's own hiding at closing could count on Windows as leaving full screen, and the next start then came up
-  in a normal window. Only full screen left while the window is shown counts now.
+  in a normal window. Only full screen left while the window is shown counts now, and the window goes into full screen again once it
+  shows if Windows dropped it on the way.
 - **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
   through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
   internet), and a Windows release is published only after the full system test passed on the same source. The build guide

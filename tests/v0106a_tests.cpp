@@ -567,6 +567,18 @@ static void fullScreen(MainWindow &w)
         MainWindow second;
         check(second.windowState().testFlag(Qt::WindowFullScreen), QStringLiteral("closed in full screen: the next start is in full screen"));
     }
+    {
+        // (Windows 0.106.0, U-35: the full screen asked for was lost before the window showed there)
+        MainWindow fourth;
+        fourth.setWindowState(Qt::WindowMaximized);
+        fourth.show();
+        check(waitFor([&] { return fourth.isFullScreen(); }, 2000),
+              QStringLiteral("full screen lost before the window first shows: it comes up in full screen all the same"),
+              QStringLiteral("state %1").arg(int(fourth.windowState())));
+        fourth.hide();
+    }
+    w.activateWindow();
+    settle(200);
     AppSettings::instance().reopenFullScreen = false;
     AppSettings::instance().save();
     {

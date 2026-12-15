@@ -167,6 +167,7 @@
 #include <QTextDocumentFragment>
 #include <QTextList>
 #include <QTimer>
+#include <QShowEvent>
 #include <QWindow>
 #include <QToolBar>
 #include <QToolButton>
@@ -640,8 +641,10 @@ MainWindow::MainWindow()
     restoreState(s.value(QStringLiteral("window/state")).toByteArray());
     // 0.106.0 (item 258): closed in full screen: full screen again at the start (File > Options > General)
     m_maximizedBeforeFullScreen = s.value(QStringLiteral("window/maximizedBeforeFullScreen"), isMaximized()).toBool();
-    if (AppSettings::instance().reopenFullScreen && s.value(QStringLiteral("window/fullScreen"), false).toBool())
+    if (AppSettings::instance().reopenFullScreen && s.value(QStringLiteral("window/fullScreen"), false).toBool()) {
         setWindowState(windowState() | Qt::WindowFullScreen);
+        m_fullScreenAtShow = true;
+    }
     // 0.91.0: a state saved by an earlier version knows two toolbars and the icon bar: the seven bars take their
     // standard places once (later their places come from the state)
     if (!s.value(QStringLiteral("window/barPlaces0910")).toBool()) {
@@ -4478,6 +4481,20 @@ void MainWindow::changeEvent(QEvent *e)
         followFullScreen(); // 0.106.0 (item 258)
     }
     QMainWindow::changeEvent(e);
+}
+
+// Windows 0.106.0 (U-35): the full screen asked for at the start was lost on Windows before the window came up (a size or the
+// maximized state given to the hidden window): asked again once the window shows, so it starts in full screen as it was left
+void MainWindow::showEvent(QShowEvent *e)
+{
+    QMainWindow::showEvent(e);
+    if (!m_fullScreenAtShow)
+        return;
+    m_fullScreenAtShow = false;
+    QTimer::singleShot(0, this, [this] {
+        if (isVisible() && !isMinimized() && !isFullScreen())
+            setWindowState(windowState() | Qt::WindowFullScreen);
+    });
 }
 
 // 0.106.0 (item 258): whatever brought the window into full screen or out of it (the command, Escape, the button's Leave Full

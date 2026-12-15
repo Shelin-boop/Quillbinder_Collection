@@ -106,7 +106,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   - The pointer did not reach the program once (X-17, X-18): `calibrate` brings the window forward and tries up to three times,
     and names the window in front (`plat::windowAtPoint`) when it still does not arrive.
   - U-35: the next start was not in full screen; `followFullScreen` no longer writes while the window is being hidden
-    (`isHidden()` is already true then), and the case notes the setting between closing and opening.
+    (`isHidden()` is already true then), and the case notes the setting between closing and opening. The second run showed the
+    setting kept (true) and the start still not in full screen: `MainWindow::showEvent` asks for it again once the window shows
+    (`m_fullScreenAtShow`); the case notes the new window's state.
+  - W-O02: the probe with the same steps got the typed name back from `QFileDialog`, the program's Save As wrote nothing; the case
+    now keeps the text of a box the program showed, and the probe uses the program's own title, start name and file types.
+  - A `[st: ...]` switch counts only on a line of its own in the commit message (the plan's `sed`): at the end of the subject it
+    was ignored and the run was a full one.
 - **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left
   up to 1 MiB free and the save fitted; the case fills it in smaller and smaller pieces, unbuffered.
 - **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in
