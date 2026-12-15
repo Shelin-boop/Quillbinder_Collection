@@ -161,6 +161,15 @@ if cmake --build "$B" --target qb-media qb-media-impl > "$OUT/st-media-build.log
 else
   say "media playback: not built ($(grep -m1 -E 'error|unknown target' "$OUT/st-media-build.log" | cut -c1-150))"
 fi
+# (Android 0.106.0, item 162) the engine packages for this processor, as the release makes them for the tablets (ai-engine with
+# whisper.cpp and qwentts.cpp, voice-engine): A-R02 installs them as a writer's Install the Engine does and works with real models
+mkdir -p "$OUT/addons-dist/engines"
+if [ -n "${QB_AI_ENGINE_DIR:-}" ] && cmake --build "$B" --target qbai > "$OUT/st-engines-build.log" 2>&1; then
+  bash packaging/android/android-engines.sh "$B" "$ABI" "$OUT/addons-dist/engines" "$QB_AI_ENGINE_DIR" "" "$PWD/.qbvoice/$ABI" > "$OUT/st-engines.log" 2>&1
+  say "engine packages for A-R02: rc=$?, $(ls "$OUT/addons-dist/engines" | tr '\n' ' ')"
+else
+  say "engine packages for A-R02: not built ($(grep -m1 -E 'error|unknown target' "$OUT/st-engines-build.log" 2>/dev/null | cut -c1-150))"
+fi
 # (Android 0.106.0, item 343, S-A09) the build's own Scratch Pad plug-in for the tablet, as the case looks for it in <build>/tool-plugins
 mkdir -p "$OUT/tool-plugins"
 sp=$(find "$B" -name 'libqb-scratch-pad*.so' 2>/dev/null | head -1)
@@ -287,6 +296,37 @@ PYEOF
   "$ADB" shell mkdir -p "$DEV/build/pocket-en" > /dev/null 2>&1
   for f in "$d"/*; do "$ADB" push "$f" "$DEV/build/pocket-en/" > /dev/null 2>&1; done
   say "pocket-en for S-F14: $n file(s) on the tablet ($(mins))"
+}
+
+# (Android 0.106.0, item 162) A-R02's real models: Pocket TTS's English voice and Whisper (the files resources/ai/models.json names,
+# checked by their SHA-256), put on the tablet once (<build>/models/<id>); the engine packages beside them (<build>/addons-dist/engines)
+MODELS_DONE=0
+fetch_models() {
+  [ $MODELS_DONE = 1 ] && return 0
+  MODELS_DONE=1
+  local id d n
+  for id in pocket-en whisper-large-v3-turbo-q8; do
+    d=/tmp/qb-model-$id; n=0; mkdir -p "$d"
+    python3 -I - resources/ai/models.json https://github.com/Shelin-boop/Quillbinder_Collection/releases/download "$id" > /tmp/qb-model.txt << 'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+ms = d.get("models", d) if isinstance(d, dict) else d
+m = next(x for x in ms if x.get("id") == sys.argv[3])
+for f in m["files"]:
+    url = f.get("url") or f"{sys.argv[2]}/{m.get('release', 'models-5')}/{f.get('asset') or f['name']}"
+    print(url, f["name"], f["sha256"])
+PYEOF
+    while read -r url file sha; do
+      [ -s "$d/$file" ] && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && { n=$((n + 1)); continue; }
+      curl -fsSL --retry 3 -o "$d/$file" "$url" && [ "$(sha256sum < "$d/$file" | cut -d' ' -f1)" = "$sha" ] && n=$((n + 1)) || say "$id: $file failed"
+    done < /tmp/qb-model.txt
+    "$ADB" shell mkdir -p "$DEV/build/models/$id" > /dev/null 2>&1
+    for f in "$d"/*; do "$ADB" push "$f" "$DEV/build/models/$id/" > /dev/null 2>&1; done
+    say "$id for A-R02: $n file(s) on the tablet, $(du -sh "$d" | cut -f1) ($(mins))"
+  done
+  "$ADB" shell mkdir -p "$DEV/build/addons-dist/engines" > /dev/null 2>&1
+  for f in "$APKDIR"/addons-dist/engines/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/engines/" > /dev/null 2>&1; done
+  say "engine packages on the tablet: $("$ADB" shell "ls $DEV/build/addons-dist/engines" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
 }
 
 # (Android 0.106.0, item 341) the second computer of S-F11 and S-F13: a second tablet on the emulator's shared Wi-Fi (its own
@@ -534,6 +574,8 @@ run_case() {
   # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
+  # (item 162) A-R02: the real models and the engine packages
+  case "$id" in A-R02) fetch_models ;; esac
   # (item 341) S-F12 over the internet, this tablet the host (the run of a branch android-wan-peer/<word>: QB_ST_WAN_NONCE)
   case "$id" in S-F12) [ -n "${QB_ST_WAN_NONCE:-}" ] && EXTRA_ENV+=("QB_CS_ROLE=host" "QB_CS_NONCE=$QB_ST_WAN_NONCE" "QB_CS_LIMIT_SEC=6600") ;; esac
   case "$id" in S-F11|S-F13)

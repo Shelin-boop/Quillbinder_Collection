@@ -10,7 +10,11 @@
 #include "cs.h"
 
 #include "../speech_test_model.h"
+#include "core/Addons.h"
+#include "core/AiCatalog.h"
 #include "core/AiEngine.h"
+#include "core/AsrCheck.h"
+#include "core/ReadAloud.h"
 #include "core/CrashGuard.h"
 #include "core/Paths.h"
 #include "core/crypto/KeyStore.h"
@@ -49,6 +53,7 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTextCursor>
 #include <QToolBar>
 #include <QtEndian>
 
@@ -847,6 +852,126 @@ void caseAW01()
     if (automatic)
         automatic->trigger();
     settle(500);
+    finishProject(w);
+    dropWindow(w);
+#endif
+}
+
+// ================================================================ A-R02 real models on the tablet's processor
+// (Android 0.106.0, item 162) the engine packages of this build installed as Install the Engine installs them, then Speech
+// Transcription with Whisper Large v3 Turbo and Read Aloud with Pocket TTS's English voice on the emulated tablet's processor. The
+// times are noted, not judged (an emulated processor is no tablet's); the words and the reading are checked. The script puts the
+// packages into <build>/addons-dist/engines and the models into <build>/models/<id> (android-system-test.sh, fetch_models).
+namespace {
+// a model's files from <build>/models/<id> into the program's folder of that model, as a finished download leaves them
+bool placeModel(const QString &id, QString *first)
+{
+    const QString from = ctx().buildDir + QStringLiteral("/models/") + id;
+    const QString to = ai::modelDir(id);
+    QDir().mkpath(to);
+    bool any = false;
+    for (const QFileInfo &fi : QDir(from).entryInfoList(QDir::Files, QDir::Name)) {
+        QFile::remove(to + QLatin1Char('/') + fi.fileName());
+        if (!QFile::copy(fi.absoluteFilePath(), to + QLatin1Char('/') + fi.fileName()))
+            return false;
+        if (first && first->isEmpty())
+            *first = to + QLatin1Char('/') + fi.fileName();
+        any = true;
+    }
+    return any && writeText(to + QStringLiteral("/.checked"), "ok");
+}
+} // namespace
+
+void caseAR02()
+{
+#ifdef Q_OS_ANDROID
+    const QString engines = ctx().buildDir + QStringLiteral("/addons-dist/engines");
+    const QString aiPkg = engines + QStringLiteral("/ai-engine-android-x86_64.qbpkg");
+    const QString voicePkg = engines + QStringLiteral("/voice-engine-android-x86_64.qbpkg");
+    step(QStringLiteral("the engine packages, installed as Install the Engine installs them"));
+    check(QFileInfo::exists(aiPkg) && QFileInfo::exists(voicePkg), QStringLiteral("(this build's engine packages are on the tablet)"),
+          QDir(engines).entryList(QDir::Files).join(QLatin1String(", ")));
+    QStringList log;
+    QString err;
+    bool restart = false;
+    QElapsedTimer t;
+    t.start();
+    const bool aiOk = addons::install(aiPkg, &log, &err, &restart);
+    check(aiOk, QStringLiteral("the AI engine's package installs on the tablet"), err);
+    const bool voiceOk = addons::install(voicePkg, &log, &err, &restart);
+    check(voiceOk, QStringLiteral("the voice engine's package installs on the tablet"), err);
+    fact(QStringLiteral("A-R02 install"), QStringLiteral("%1 ms").arg(t.elapsed()));
+    ai::Engine::instance().packageChanged();
+    QString why;
+    t.restart();
+    const bool loaded = ai::Engine::instance().isInstalled() && ai::Engine::instance().ensureLoaded(&why);
+    check(loaded, QStringLiteral("the installed AI engine loads (whisper.cpp and qwentts.cpp for the tablet's processor)"), why);
+    fact(QStringLiteral("A-R02 engine load"), QStringLiteral("%1 ms").arg(t.elapsed()));
+
+    step(QStringLiteral("Speech Transcription: Whisper Large v3 Turbo on the processor"));
+    QString whisper;
+    const bool placed = placeModel(QStringLiteral("whisper-large-v3-turbo-q8"), &whisper);
+    check(placed, QStringLiteral("(the Whisper model is in the program's folder)"), whisper);
+    const QString wav = jfkSample();
+    check(!wav.isEmpty(), QStringLiteral("(the sample recording is there)"));
+    if (loaded && placed && !wav.isEmpty()) {
+        t.restart();
+        const ai::AsrCheckResult r = ai::checkAsrModel(whisper, wav);
+        const double secs = t.elapsed() / 1000.0;
+        fact(QStringLiteral("A-R02 whisper"), QStringLiteral("%1 s for %2 s of sound: %3").arg(secs, 0, 'f', 1).arg(r.audioSeconds, 0, 'f', 1)
+                                                  .arg(r.ok ? r.text.left(200) : r.error.left(200)));
+        check(r.ok && r.text.contains(QLatin1String("country"), Qt::CaseInsensitive),
+              QStringLiteral("Whisper writes the recording's words on the tablet's processor (%1 s)").arg(secs, 0, 'f', 1),
+              r.ok ? r.text.left(200) : r.error.left(200));
+    }
+
+    step(QStringLiteral("Read Aloud: Pocket TTS's English voice on the processor"));
+    check(placeModel(QStringLiteral("pocket-en"), nullptr), QStringLiteral("(the Pocket TTS voice is in the program's folder)"));
+    readaloud::Settings rs = readaloud::Config::instance().get();
+    rs.engine = QStringLiteral("pocket");
+    rs.language = QStringLiteral("en");
+    rs.voice = QStringLiteral("female1");
+    rs.device = QStringLiteral("cpu");
+    rs.barShown = true;
+    rs.settingsOpened = true;
+    readaloud::Config::instance().set(rs);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    readaloud::Controller *ctl = w->readAloud();
+    TextEditor *ed = showDoc(w, textItems(w->project()).value(3));
+    if (ctl && ed) {
+        const QString body = QStringLiteral("The tablet reads this sentence aloud. And then a second one.");
+        ed->setPlainText(body);
+        ed->setFocus();
+        QTextCursor c = ed->textCursor();
+        c.setPosition(0);
+        ed->setTextCursor(c);
+        settle(300);
+        int sentences = 0;
+        qint64 firstMs = -1;
+        QString failure;
+        QObject guard;   // (the connections end with this block)
+        t.restart();
+        QObject::connect(&ctl->session(), &readaloud::Session::sentence, &guard, [&](int, int len) {
+            if (len > 0) {
+                ++sentences;
+                if (firstMs < 0)
+                    firstMs = t.elapsed();
+            }
+        });
+        QObject::connect(&ctl->session(), &readaloud::Session::failed, &guard, [&](const QString &m) { failure = m; });
+        bool done = false, completed = false;
+        QObject::connect(&ctl->session(), &readaloud::Session::finished, &guard, [&](bool all) { done = true; completed = all; });
+        ctl->playAction()->trigger();
+        waitFor([&] { return done || !failure.isEmpty(); }, 300000);
+        fact(QStringLiteral("A-R02 pocket"), QStringLiteral("first sentence after %1 ms, the end after %2 ms, %3 sentence(s)%4")
+                                                 .arg(firstMs).arg(t.elapsed()).arg(sentences)
+                                                 .arg(failure.isEmpty() ? QString() : QStringLiteral(", failed: ") + failure));
+        check(done && completed && sentences == 2 && failure.isEmpty(),
+              QStringLiteral("Pocket TTS reads both sentences to the end (the first after %1 s)").arg(firstMs / 1000.0, 0, 'f', 1), failure);
+        shot(w, QStringLiteral("ar02-read"));
+    }
     finishProject(w);
     dropWindow(w);
 #endif

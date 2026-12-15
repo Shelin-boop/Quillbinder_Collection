@@ -223,6 +223,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-S01"), QStringLiteral("Record only with the screen off"), 90, 90, QStringLiteral("O"), caseAS01, false},
         {QStringLiteral("A-H02"), QStringLiteral("Handwriting with the tablet's pen (Android's stylus events)"), 75, 75, QStringLiteral("O"), caseAH02, false},
         {QStringLiteral("A-C01"), QStringLiteral("A crash, and its report at the next start"), 60, 60, QStringLiteral("CO"), caseAC01, false},
+        {QStringLiteral("A-R02"), QStringLiteral("Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS"), 420, 420, QString(), caseAR02, false},
         {QStringLiteral("A-W01"), QStringLiteral("The window: clear of Android's bars, full screen hides them, half the tablet's width"), 60, 60, QStringLiteral("O"), caseAW01, false},
         {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
         {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},

@@ -247,6 +247,7 @@ jobs:
             results/qbwan-testrelay
             results/addon/translation-proofreading-android-x86_64.qbpkg
             results/addons-dist/*.qbpkg
+            results/addons-dist/engines/*.qbpkg
             results/tool-plugins/*.so
             results/tool-plugins/gpg-keys/*.asc
             results/tool-plugins/tp-st/**/*.so
