@@ -2,8 +2,9 @@
 // claude/quillbinder-windows-requirements-0.90.4.md). Runs on Linux (the portable program's parts with
 // QB_TEST_PORTABLE=1, set here) and on the Windows runner:
 //  - W-03: the value of QT_QPA_PLATFORM that makes Qt tell AltGr from Ctrl+Alt (platform::qpaWithAltGr); on Windows
-//    with the German keyboard also the keys themselves: AltGr+7 types "{" and does not run the command on Ctrl+Alt+7,
-//    left Ctrl + left Alt + 7 runs it (real key presses through SendInput; left out with a note when the test window
+//    with the German keyboard also the keys themselves: AltGr+7 types "{" and does not run the command on Ctrl+Alt+7;
+//    (Windows 0.106.0, item 310) left Ctrl + left Alt + 7 types "{" too, with the program's key filter (ui/WinKeys), and does
+//    not run the command either (until then it ran it) (real key presses through SendInput; left out with a note when the test window
 //    cannot get the keyboard or the German layout cannot be switched on);
 //  - W-01, W-02, W-10: the portable program's folder for one run (portable::sessionTemp): made in the temporary
 //    folder, a folder left by a run that is gone removed, removed when the program ends (a child run); the copy of
@@ -27,6 +28,7 @@
 #include "import/FileImporter.h"
 #include "import/ImporterApi.h"
 #include "ui/AppSettings.h"
+#include "ui/WinKeys.h"
 #include "ui/LinkOpen.h"
 #include "ui/MediaView.h"
 
@@ -286,6 +288,7 @@ static void altGrKeys()
     }
     KeyResult r;
     QString why;
+    winkeys::install(qApp);   // (item 310) as main.cpp does on Windows
     if (!pressKeys(&r, &why, true, QStringLiteral("v0904-altgr.png"))) {
         // (a locked or remote desktop swallows injected keys: nothing learned, not a failure)
         note(QStringLiteral("AltGr keys not checked: ") + why);
@@ -293,7 +296,8 @@ static void altGrKeys()
     }
     check(r.typedByAltGr == QLatin1String("{") && r.firedByAltGr == 0, L + QStringLiteral("AltGr+7 types \"{\" and does not run the command on Ctrl+Alt+7"),
           QStringLiteral("typed \"%1\", command run %2 time(s)").arg(r.typedByAltGr).arg(r.firedByAltGr));
-    check(r.firedByCtrlAlt == 1 && r.typedByCtrlAlt.isEmpty(), L + QStringLiteral("left Ctrl + left Alt + 7 runs the command and types nothing"),
+    check(r.firedByCtrlAlt == 0 && r.typedByCtrlAlt == QLatin1String("{"),
+          L + QStringLiteral("item 310: left Ctrl + left Alt + 7 types \"{\" too and does not run the command (it ran it until 0.106.0)"),
           QStringLiteral("typed \"%1\", command run %2 time(s)").arg(r.typedByCtrlAlt).arg(r.firedByCtrlAlt));
     // for the record: the same keys in a run of Qt as it comes, without the switch (what the writer would have met)
     AllowSetForegroundWindow(ASFW_ANY);

@@ -33,6 +33,7 @@
 
 #include "AppInfo.h"
 
+#include "faultshim.h"
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -65,6 +66,24 @@ using namespace qb;
 
 static int failures = 0;
 static QString outDir;
+// a link to a folder, as any user makes one: a junction on Windows (QFile::link makes a shortcut file there), a symbolic link
+// elsewhere (Windows 0.106.0); a junction to a folder that is not there is made through a folder made and removed again
+static bool folderLink(const QString &target, const QString &link)
+{
+#ifdef Q_OS_WIN
+    const bool made = !QFileInfo::exists(target) && QDir().mkpath(target);
+    QProcess mk;
+    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
+                                     QDir::toNativeSeparators(target)});
+    mk.waitForFinished(30000);
+    if (made)
+        QDir().rmdir(target);
+    return QFileInfo(link).isJunction();
+#else
+    return QFile::link(target, link);
+#endif
+}
+
 static void check(bool ok, const QString &what, const QString &detail = QString())
 {
     std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
@@ -255,7 +274,7 @@ static void backupChecks(const QString &W)
         const QString outside = W + QStringLiteral("/research-elsewhere");
         writeAll(outside + QStringLiteral("/notes/a.txt"), "research a");
         writeAll(outside + QStringLiteral("/b.txt"), "research b");
-        QFile::link(outside, p->folderPath() + QStringLiteral("/research"));
+        folderLink(outside, p->folderPath() + QStringLiteral("/research"));
         const QString dir = W + QStringLiteral("/backups-f05");
         QString out, why;
         bool ok = backup::backupProject(p.get(), dir, 2, &out, &why);
@@ -267,8 +286,8 @@ static void backupChecks(const QString &W)
                              "(before, it was left out without a word)"),
               why + QLatin1String(" | ") + names.filter(QStringLiteral("research")).join(QLatin1String(", ")));
         // a link back to the project (a loop) and a link that points nowhere: the backup is incomplete and says so
-        QFile::link(p->folderPath(), p->folderPath() + QStringLiteral("/loop"));
-        QFile::link(W + QStringLiteral("/not-there"), p->folderPath() + QStringLiteral("/gone"));
+        folderLink(p->folderPath(), p->folderPath() + QStringLiteral("/loop"));
+        folderLink(W + QStringLiteral("/not-there"), p->folderPath() + QStringLiteral("/gone"));
         QStringList incomplete;
         for (int i = 0; i < 3; ++i) {
             waitNextSecond();
@@ -356,7 +375,7 @@ static void backupChecks(const QString &W)
         QDir().mkpath(target + QStringLiteral("/proj/b"));
         QProcess pr;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+        env.insert(shimVariable(), shimLibrary());
         env.insert(QStringLiteral("QB_SHIM_DIR"), target + QStringLiteral("/proj/b"));
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
@@ -369,7 +388,7 @@ static void backupChecks(const QString &W)
             (fi.size() == 1500 ? whole : shortOrEmpty)++;
         const int inB = int(QDir(target + QStringLiteral("/proj/b")).entryList(QDir::Files | QDir::Hidden).size());
         check(out.contains(QLatin1String("result=0")) && out.contains(QLatin1String("failed=200")) && whole == 200 && shortOrEmpty == 0 && inB == 0
-                  && out.contains(QLatin1String("proj/b/0.txt: No space left on device")),
+                  && out.contains(QStringLiteral("proj/b/0.txt: ") + diskFullText()),
               QStringLiteral("F-02: unpacking onto a full disk reports failure and names each file with the reason; no file is "
                              "left cut short or empty (before: success, 3,232 of 4,000 files cut short or empty)"),
               QStringLiteral("%1 whole, %2 short in a; %3 files in b; %4").arg(whole).arg(shortOrEmpty).arg(inB).arg(out.left(300)));
@@ -382,7 +401,7 @@ static void backupChecks(const QString &W)
         pr2.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-restore"), zip, parent});
         pr2.waitForFinished(120000);
         const QString out2 = QString::fromUtf8(pr2.readAllStandardOutput());
-        check(out2.contains(QLatin1String("Not restored (400)")) && out2.contains(QLatin1String("proj/a/0.txt: No space left on device"))
+        check(out2.contains(QLatin1String("Not restored (400)")) && out2.contains(QStringLiteral("proj/a/0.txt: ") + diskFullText())
                   && out2.contains(QLatin1String("and 380 more")),
               QStringLiteral("F-02, F-03: Restore From Backup names the files that could not be restored, with the reason"),
               out2.left(600));
@@ -687,7 +706,15 @@ static void windowChecks(const QString &W)
         int m = 0;
         const int badF = hintsBelow45(&f, &m);
         shot(&f, QStringLiteral("v0810-first-start"));
-        check(m >= 1 && badF == 0 && !f.findChild<QRadioButton *>(),
+        // (Windows' portable program also asks where its notes go, PortableSetup's choice of design W4b: not a question of S-09)
+        bool otherChoice = false;
+        for (QRadioButton *r : f.findChildren<QRadioButton *>()) {
+            bool inSetup = false;
+            for (QWidget *p = r->parentWidget(); p; p = p->parentWidget())
+                inSetup = inSetup || p->inherits("qb::PortableSetup") || p->inherits("PortableSetup");
+            otherChoice = otherChoice || !inSetup;
+        }
+        check(m >= 1 && badF == 0 && !otherChoice,
               QStringLiteral("S-01, S-09: First Start: its explanation is readable, and it asks only about backups"),
               QStringLiteral("%1 lines, %2 below").arg(m).arg(badF));
         check(f.windowTitle() == QStringLiteral("First Start"),
@@ -771,7 +798,8 @@ static void windowChecks(const QString &W)
             shot(notice, QStringLiteral("v0810-save-failed-notice"));
         check(notice && notice->isVisible() && notice->text().startsWith(QLatin1String("Your latest changes could not be saved. "))
                   && notice->text().contains(QLatin1String("Chapter")) && !notice->text().contains(p->folderPath())
-                  && notice->detailedText().contains(p->folderPath()),
+                  && !notice->text().contains(QDir::toNativeSeparators(p->folderPath()))
+                  && notice->detailedText().contains(QDir::toNativeSeparators(p->folderPath())),   // (Windows: its own separators)
               QStringLiteral("S-08: the notice leads with the reason and the document; the paths are in its details"),
               notice ? notice->text() + QLatin1String(" || ") + notice->detailedText().left(300) : QStringLiteral("no notice"));
         check(notice && ng.center().x() > w.frameGeometry().center().x() && ng.center().y() > w.frameGeometry().center().y(),
@@ -823,7 +851,7 @@ static void windowChecks(const QString &W)
         }
         QProcess pr;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+        env.insert(shimVariable(), shimLibrary());
         env.insert(QStringLiteral("QB_SHIM_DIR"), QFileInfo(projectFile).absolutePath());
         env.insert(QStringLiteral("QB_SHIM_MODE"), QStringLiteral("write"));
         env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
@@ -847,7 +875,8 @@ static void windowChecks(const QString &W)
 
 static void releaseChecks(const QString &src)
 {
-    const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml")));
+    // (the Windows checkout has CRLF line ends)
+    const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
     auto job = [&yml](const QString &name) {
         const qsizetype i = yml.indexOf(QStringLiteral("\n  %1:\n").arg(name));
         if (i < 0)
@@ -859,7 +888,17 @@ static void releaseChecks(const QString &src)
     const QString needs = publish.mid(publish.indexOf(QLatin1String("needs:")), publish.indexOf(QLatin1Char('\n'), publish.indexOf(QLatin1String("needs:"))) - publish.indexOf(QLatin1String("needs:")));
     check(needs.contains(QLatin1String("tests")) && needs.contains(QLatin1String("code-check")) && needs.contains(QLatin1String("sign-checksums")),
           QStringLiteral("S-02, S-11: the release is published only after the full test suite and the code check have passed"), needs);
-    check(job(QStringLiteral("code-check")).contains(QLatin1String("tools/code-check.sh")) && QFileInfo(src + QStringLiteral("/tools/code-check.sh")).isExecutable(),
+    // (Windows 0.106.0: Windows has no executable bit, a .sh is never "executable" there: the mode Git keeps for it is read)
+#ifdef Q_OS_WIN
+    QProcess git;
+    git.setWorkingDirectory(src);
+    git.start(QStringLiteral("git"), {QStringLiteral("ls-files"), QStringLiteral("-s"), QStringLiteral("--"), QStringLiteral("tools/code-check.sh")});
+    git.waitForFinished(30000);
+    const bool runnable = QString::fromUtf8(git.readAllStandardOutput()).startsWith(QLatin1String("100755"));
+#else
+    const bool runnable = QFileInfo(src + QStringLiteral("/tools/code-check.sh")).isExecutable();
+#endif
+    check(job(QStringLiteral("code-check")).contains(QLatin1String("tools/code-check.sh")) && runnable,
           QStringLiteral("S-11: the code check (cppcheck) is a job of the release"));
     if (QStandardPaths::findExecutable(QStringLiteral("cppcheck")).isEmpty()) {
         info(QStringLiteral("(cppcheck is not installed: tools/code-check.sh was not run here)"));
@@ -940,6 +979,7 @@ static int childOpen(int argc, char **argv)
 
 int main(int argc, char **argv)
 {
+    qb::testpreload::load();   // (Windows 0.106.0) the fault shim of a child run (tests/faultshim.h); nothing elsewhere
     if (argc > 3 && (qstrcmp(argv[1], "--child-extract") == 0 || qstrcmp(argv[1], "--child-restore") == 0))
         return childRun(argc, argv);
     if (argc > 2 && qstrcmp(argv[1], "--child-open") == 0)

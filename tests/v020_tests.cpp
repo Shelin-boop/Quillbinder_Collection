@@ -71,10 +71,20 @@
 #include <cstring>
 #include <cstdio>
 #include <functional>
+#ifdef Q_OS_WIN
+// (Windows 0.106.0, item 301) Windows' forms: a file closed by its access list (icacls) in place of a socket or a file without
+// read permission, the mind map's time limit in a thread in place of a child process
+#include <QProcess>
+#include <QThread>
+#include <atomic>
+#include <memory>
+#include <thread>
+#else
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 using namespace qb;
 using namespace qb::objects;
@@ -729,6 +739,10 @@ static void uiChecks()
         // F1 (item 158): a drag on the tablet is not driven by the test's mouse events (the run of 4e24a5b: nothing moved), as
         // the offscreen platform has none; the move itself is the same code as above
         std::printf("SKIP  drag and drop in the list: a drag on Android is not driven by a test's mouse events\n");
+    } else if (QGuiApplication::platformName() == QLatin1String("windows")) {
+        // (Windows 0.106.0: a drag runs Windows' own drag loop (OLE DoDragDrop), which reads the real mouse and waits for a real
+        // button; a test's mouse events never end it: the first Windows run stopped here at the time limit)
+        std::printf("SKIP  drag and drop in the list: Windows' own drag loop is not driven by a test's mouse events\n");
     } else if (QTreeWidgetItem *bi = treeItem(panel->tree(), QStringLiteral("Brookmere")); bi && ai) {
         QWidget *vp = panel->tree()->viewport();
         const QPoint from = panel->tree()->visualItemRect(bi).center();
@@ -1105,6 +1119,23 @@ static void unreadableFileChecks()
     // (a local socket: even root cannot read it; a file without read permission does the
     // same for a normal user)
     QFile::remove(path);
+#ifdef Q_OS_WIN
+    // a file whose access list lets nobody read it (Everyone denied reading): the program cannot open it, as a writer meets a file
+    // of another account or one a backup program keeps closed
+    bool made = false;
+    {
+        QFile f(path);
+        made = f.open(QIODevice::WriteOnly) && f.write("A text that cannot be read.") > 0;
+    }
+    auto icacls = [](const QStringList &args) {
+        QProcess pr;
+        pr.start(QStringLiteral("icacls"), args);
+        return pr.waitForFinished(30000) && pr.exitCode() == 0;
+    };
+    made = made && icacls({QDir::toNativeSeparators(path), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(R)")});
+    const bool byPermissions = true;
+    const bool unreadable = made && QFileInfo::exists(path) && !QFile(path).open(QIODevice::ReadOnly);
+#else
     const int sock = ::socket(AF_UNIX, SOCK_STREAM, 0);
     sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
@@ -1126,6 +1157,7 @@ static void unreadableFileChecks()
         made = made && QFile::setPermissions(path, QFileDevice::WriteOwner);
         unreadable = made && QFileInfo::exists(path) && !QFile(path).open(QIODevice::ReadOnly);
     }
+#endif
     check(unreadable, QStringLiteral("(the text file was replaced by one that cannot be read)"), path);
 
     auto *w = new MainWindow;
@@ -1178,7 +1210,11 @@ static void unreadableFileChecks()
     }
     w->closeProject();
     delete w;
+#ifdef Q_OS_WIN
+    icacls({QDir::toNativeSeparators(path), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
+#else
     ::close(sock);
+#endif
     // after the file is back, the next opening shows the text normally
     QFile::remove(path);
     {
@@ -1255,8 +1291,20 @@ static void backupChecks()
         f.open(QIODevice::WriteOnly);
         f.write("x");
     }
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0) a file nobody may read, by its access list (setPermissions only sets the read-only mark there)
+    auto icaclsDeny = [](const QString &f, bool on) {
+        QProcess pr;
+        pr.start(QStringLiteral("icacls"), on ? QStringList{QDir::toNativeSeparators(f), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(R)")}
+                                              : QStringList{QDir::toNativeSeparators(f), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
+        pr.waitForFinished(30000);
+    };
+    icaclsDeny(unreadable, true);
+    const bool asRoot = false;
+#else
     QFile::setPermissions(unreadable, QFileDevice::Permissions());
     const bool asRoot = ::geteuid() == 0;
+#endif
     err.clear();
     const bool ok2 = backup::backupProject(p, bdir, 0, &out, &err);
     if (asRoot) {
@@ -1265,6 +1313,9 @@ static void backupChecks()
         check(ok2 && err.contains(QLatin1String("unreadable.txt")),
               QStringLiteral("a file that cannot be read is left out and named; the backup is still made"), err);
     }
+#ifdef Q_OS_WIN
+    icaclsDeny(unreadable, false);
+#endif
     QFile::setPermissions(unreadable, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     Q_UNUSED(sockPath);
 }
@@ -1470,6 +1521,22 @@ static void mindMapRangeChecks()
     QByteArray xml = b.toXml();
     const bool replaced = xml.contains("<ConnectedNoteIDs>2</ConnectedNoteIDs>");
     xml.replace("<ConnectedNoteIDs>2</ConnectedNoteIDs>", "<ConnectedNoteIDs>2, 2147483600-2147483647, -2147483648-2147483647</ConnectedNoteIDs>");
+#ifdef Q_OS_WIN
+    // in a thread with a time limit: a hang is a failed check, not the end of the run (the thread is left behind then)
+    auto state = std::make_shared<std::atomic<int>>(-1);
+    std::thread([xml, state] {
+        mindmap::Board r;
+        QString e;
+        state->store(r.fromXml(xml, &e) && r.notes.size() == 2 ? 0 : 3);
+    }).detach();
+    QElapsedTimer limit;
+    limit.start();
+    while (state->load() < 0 && limit.elapsed() < 20000)
+        QThread::msleep(50);
+    const int got = state->load();
+    check(replaced && got == 0, QStringLiteral("a mind map file with the ranges 2147483600-2147483647 and -2147483648-2147483647 opens at once"),
+          got < 0 ? QStringLiteral("still reading after 20 s (a hang)") : QStringLiteral("result %1").arg(got));
+#else
     // in a child process with a time limit: a hang is a failed check, not the end of the run
     std::fflush(stdout);
     const pid_t pid = ::fork();
@@ -1486,6 +1553,7 @@ static void mindMapRangeChecks()
           QStringLiteral("a mind map file with the ranges 2147483600-2147483647 and -2147483648-2147483647 opens at once"),
           WIFSIGNALED(status) ? QStringLiteral("ended by signal %1 (a hang: the time limit)").arg(WTERMSIG(status))
                               : QStringLiteral("exit %1").arg(WEXITSTATUS(status)));
+#endif
 }
 
 // For packaging/linux/e2e-old-version.sh: a project with objects for an older version to open and save

@@ -1,6 +1,7 @@
 // qb_v062_tests, part A: settings per project and the first start.
 #include "v062_common.h"
 #include "ui/KeyboardPage.h"
+#include "core/Portable.h"
 
 static QComboBox *combo(QWidget *w, const char *name) { return w->findChild<QComboBox *>(QLatin1String(name)); }
 
@@ -18,9 +19,14 @@ void settingsChecks()
         auto *keep = d.findChild<QSpinBox *>(QStringLiteral("firstBackupKeep"));
         auto *folder = d.findChild<QLineEdit *>(QStringLiteral("firstBackupFolder"));
         // 0.81.0 (audit of 0.80.0, S-09): only the backups; which settings come first is no longer asked
-        check(backup && keep && folder && keep->value() == as.backupKeep && !folder->text().isEmpty()
+        // (Windows 0.106.0, item 301: the portable program of Windows has no standard backup folder, W4b: the field waits for the
+        // writer's folder)
+        const bool folderAsDue = folder && (portable::active() ? folder->text().isEmpty() : !folder->text().isEmpty());
+        check(backup && keep && folder && keep->value() == as.backupKeep && folderAsDue
                   && !d.findChild<QRadioButton *>(QStringLiteral("firstProjectFirst")),
-              QStringLiteral("first start: the backups, filled in with the values in use (which settings come first is not asked)"));
+              QStringLiteral("first start: the backups, filled in with the values in use (which settings come first is not asked; "
+                             "Windows: no standard folder)"),
+              folder ? folder->text() : QString());
         shot(&d, QStringLiteral("v062-first-start"));
         const QString dir = QDir::tempPath() + QStringLiteral("/qb-v062-backups-%1").arg(QCoreApplication::applicationPid());
         if (backup && keep && folder) {

@@ -46,6 +46,7 @@
 
 #include "AppInfo.h"
 
+#include "faultshim.h"
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDialog>
@@ -69,8 +70,10 @@
 #include <QtEndian>
 
 #include <cstdio>
+#ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 using namespace qb;
 
@@ -162,6 +165,22 @@ static void writeAll(const QString &f, const QByteArray &data)
         file.write(data);
 }
 
+// a link to a folder, as any user can make one: a junction on Windows (QFile::link makes a shortcut file there), a symbolic link
+// elsewhere (Windows 0.106.0, item 319)
+static bool folderLink(const QString &target, const QString &link)
+{
+    QDir().mkpath(QFileInfo(link).absolutePath());
+#ifdef Q_OS_WIN
+    QProcess mk;
+    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
+                                     QDir::toNativeSeparators(target)});
+    mk.waitForFinished(30000);
+    return QFileInfo(link).isJunction();
+#else
+    return QFile::link(target, link);
+#endif
+}
+
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
 {
     BinderItem *it = p->model()->createItem(parent, -1, ItemType::Text, title);
@@ -214,6 +233,7 @@ static int childRun(const QString &folder, const QString &what)
 
 int main(int argc, char **argv)
 {
+    qb::testpreload::load();   // (Windows 0.106.0) the fault shim of a child run (tests/faultshim.h); nothing elsewhere
     if (argc > 3 && qstrcmp(argv[1], "--child") == 0) {
         QApplication app(argc, argv);
         return childRun(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
@@ -292,10 +312,35 @@ int main(int argc, char **argv)
         QTemporaryDir other;
         writeAll(other.path() + QStringLiteral("/precious.txt"), "x");
         const QString link = root.path() + QStringLiteral("/linkdir");
-        QFile::link(other.path(), link);
-        check(pathsafety::removeTreeInside(link, root.path()) && !QFileInfo(link).isSymLink()
+        check(folderLink(other.path(), link), QStringLiteral("(a link to a folder elsewhere: a junction on Windows)"));
+        check(pathsafety::removeTreeInside(link, root.path()) && !pathsafety::isLink(QFileInfo(link)) && !QFileInfo::exists(link)
                   && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
-              QStringLiteral("S-1: removing a folder that is a symbolic link removes the link only"));
+              QStringLiteral("S-1: removing a folder that is a link (a junction on Windows) removes the link only"));
+        // Windows 0.106.0 (item 319, the system test's C-40): a link deeper in a folder that goes; Qt's removeRecursively goes into a
+        // junction and deleted the files it points to
+        const QString holder = root.path() + QStringLiteral("/holder");
+        writeAll(holder + QStringLiteral("/own.txt"), "own");
+        check(folderLink(other.path(), holder + QStringLiteral("/sub/linked")), QStringLiteral("(a link to that folder inside another folder)"));
+        check(pathsafety::removeTreeInside(holder, root.path()) && !QFileInfo::exists(holder)
+                  && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
+              QStringLiteral("319: a folder of the project with a link inside goes; the folder the link points to keeps its files"));
+        const QString deep = QDir(QDir::tempPath()).filePath(QStringLiteral("qb-a319-%1").arg(QCoreApplication::applicationPid()));
+        writeAll(deep + QStringLiteral("/a/b/own.txt"), "own");
+        folderLink(other.path(), deep + QStringLiteral("/a/linked"));
+        check(pathsafety::removeTree(deep) && !QFileInfo::exists(deep) && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
+              QStringLiteral("319: removing a folder never goes through a link in it"));
+        if (q) {
+            BinderItem *linked = textDoc(q.get(), q->draft(), QStringLiteral("Linked"), QStringLiteral("To the trash, with a link."));
+            q->save(&err);
+            const QString dir = q->contentDir(linked->id);
+            QDir().mkpath(dir);
+            check(folderLink(other.path(), dir + QStringLiteral("/linked")), QStringLiteral("(a link inside a document's folder)"));
+            q->model()->moveToTrash({linked});
+            q->model()->emptyTrash();
+            q->save(&err);
+            check(QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")) && !pathsafety::isLink(QFileInfo(dir + QStringLiteral("/linked"))),
+                  QStringLiteral("319: Empty Trash with a link in a document's folder removes the link, not the files it points to"));
+        }
         check(!pathsafety::removeTreeInside(other.path(), root.path()) && QFileInfo::exists(other.path() + QStringLiteral("/precious.txt")),
               QStringLiteral("S-1: a folder outside the project is never removed"));
         // the media file's ending comes from the project file too
@@ -551,11 +596,20 @@ int main(int argc, char **argv)
             QByteArray m = readAll(src + QStringLiteral("/../addons/themes-extra/manifest.json"));
             m.replace("\"themes-extra\"", ("\"audit-" + name + "\"").toUtf8());
             writeAll(dir + QStringLiteral("/manifest.json"), m);
+            const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
+#ifdef Q_OS_WIN
+            // (Windows 0.106.0: a Windows add-on's library is a DLL, and the package names its system)
+            if (withCode)
+                writeAll(dir + QStringLiteral("/payload/plugins/something.dll"), QByteArray("MZ fake", 7));
+            QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
+                                                          QStringLiteral("addon"), QStringLiteral("--platform"),
+                                                          QStringLiteral("windows-x64"), dir, out});
+#else
             if (withCode)
                 writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));
-            const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
             QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
                                                           QStringLiteral("addon"), dir, out});
+#endif
             return out;
         };
         for (const bool code : {false, true}) {
@@ -578,7 +632,7 @@ int main(int argc, char **argv)
             runInstallPackage(nullptr, pkg);
             settle(200);
             check(QFileInfo::exists(pkg) && shown && warned == code,
-                  code ? QStringLiteral("X-3: a package with a library (\"libsomething.so.1\", also a versioned one) warns of program code")
+                  code ? QStringLiteral("X-3: a package with a library (\"libsomething.so.1\", also a versioned one; Windows: \"something.dll\") warns of program code")
                        : QStringLiteral("X-3: a package of themes only shows no such warning"),
                   QStringLiteral("shown %1, warned %2").arg(shown).arg(warned));
         }
@@ -601,7 +655,14 @@ int main(int argc, char **argv)
         check(j(QStringLiteral("https://example.org/a")) == Decision::Open && j(QStringLiteral("http://example.org")) == Decision::Open
                   && j(QStringLiteral("mailto:writer@example.org")) == Decision::Open && j(QStringLiteral("www.example.org")) == Decision::Open,
               QStringLiteral("X-4: web and mail links open at once"));
-        check(j(QUrl::fromLocalFile(script).toString()) == Decision::Refuse && j(QUrl::fromLocalFile(elf).toString()) == Decision::Refuse
+        // (Windows 0.106.0: a file without an ending never runs there, whatever its first bytes: Windows starts files by their
+        // ending, and the ELF case is Linux's)
+#ifdef Q_OS_WIN
+        const bool elfRefused = true;
+#else
+        const bool elfRefused = j(QUrl::fromLocalFile(elf).toString()) == Decision::Refuse;
+#endif
+        check(j(QUrl::fromLocalFile(script).toString()) == Decision::Refuse && elfRefused
                   && j(QUrl::fromLocalFile(exe).toString()) == Decision::Refuse
                   && j(QUrl::fromLocalFile(tmp.path() + QStringLiteral("/Setup.desktop")).toString()) == Decision::Refuse
                   && j(QUrl::fromLocalFile(tmp.path() + QStringLiteral("/x.lnk")).toString()) == Decision::Refuse,
@@ -699,6 +760,21 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ X-9: the socket folder in /tmp
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0, item 312) Windows' form: the link folder is checked by its owner and its access list (a folder open to
+    // everyone and a junction: qb_v0106w_tests); here a file, a folder that is not there and a folder of another owner
+    {
+        QTemporaryDir tmp;
+        const QString file = tmp.path() + QStringLiteral("/file");
+        writeAll(file, "x");
+        check(!toolhost::Host::linkDirSafe(file) && !toolhost::Host::linkDirSafe(tmp.path() + QStringLiteral("/none")),
+              QStringLiteral("X-9: a file or nothing is not used as the link folder"));
+        const QString windir = QDir::fromNativeSeparators(qEnvironmentVariable("WINDIR", QStringLiteral("C:\\Windows")));
+        check(!toolhost::Host::linkDirSafe(windir), QStringLiteral("X-9: a folder of another owner is not used (Windows' own folder)"), windir);
+        const QString dir = toolhost::Host::linkDir();
+        check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
+    }
+#else
     {
         QTemporaryDir tmp;
         const QString open = tmp.path() + QStringLiteral("/open");
@@ -720,6 +796,7 @@ int main(int argc, char **argv)
         const QString dir = toolhost::Host::linkDir();
         check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
     }
+#endif
 
     // ================================================================ D-3: the name of this computer
     {
@@ -749,7 +826,12 @@ int main(int argc, char **argv)
               QStringLiteral("D-3: two computers with the same name are told apart by the key; this computer under an older "
                              "name is still this computer"));
         syncsafe::setDeviceName(QString());
-        check(syncsafe::deviceName() == host && !syncsafe::userName().isEmpty() == !qEnvironmentVariable("USER").isEmpty(),
+#ifdef Q_OS_WIN
+        const char *userVar = "USERNAME";   // (Windows 0.106.0: Windows' name of the variable)
+#else
+        const char *userVar = "USER";
+#endif
+        check(syncsafe::deviceName() == host && !syncsafe::userName().isEmpty() == !qEnvironmentVariable(userVar).isEmpty(),
               QStringLiteral("D-3: without a name of its own, the computer's name and the user name as before"));
         // the option
         OptionsDialog dlg;
@@ -905,7 +987,7 @@ int main(int argc, char **argv)
             QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
             env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
             if (!mode.isEmpty()) {
-                env.insert(QStringLiteral("LD_PRELOAD"), QStringLiteral(QB_FAULT_SHIM));
+                env.insert(shimVariable(), shimLibrary());
                 // (0.90.3: a backup is packed in the program's work folder, so that is the drive that is full here; a full
                 // drive under the backup folder is in qb_v0903_tests)
                 env.insert(QStringLiteral("QB_SHIM_DIR"), mode == QLatin1String("backup") ? backup::workDirectory() : dir);

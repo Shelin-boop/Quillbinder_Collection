@@ -1,4 +1,5 @@
 #include "core/AsrCheck.h"
+#include "core/PathSafety.h"
 
 #include "core/AiEngine.h"
 #include "core/WavRead.h"
@@ -91,7 +92,7 @@ QString asrCheckFolder()
 bool writeAsrCheckRequest(const QString &modelFile, const QString &wavFile, QString *error)
 {
     const QString dir = asrCheckFolder();
-    QDir(dir).removeRecursively();   // (the files of an earlier check)
+    qb::pathsafety::removeTree(dir);   // (the files of an earlier check)
     if (!QDir().mkpath(dir)) {
         if (error)
             *error = QCoreApplication::translate("qb::ai", "The folder for the test transcription cannot be made.");

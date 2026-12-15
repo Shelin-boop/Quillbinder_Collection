@@ -43,9 +43,74 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#endif
 
 namespace qb {
 namespace toolhost {
+
+#ifdef Q_OS_WIN
+namespace {
+
+// Windows 0.106.0 (item 312, found by X-04's Windows form): the token's user and the default owner of what it makes (an administrator's
+// on Windows Server: the Administrators group)
+QByteArray tokenSid(TOKEN_INFORMATION_CLASS what)
+{
+    HANDLE tok = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok))
+        return QByteArray();
+    DWORD len = 0;
+    GetTokenInformation(tok, what, nullptr, 0, &len);
+    QByteArray buf(int(len), 0);
+    QByteArray sid;
+    if (len && GetTokenInformation(tok, what, buf.data(), len, &len)) {
+        PSID p = what == TokenUser ? reinterpret_cast<TOKEN_USER *>(buf.data())->User.Sid : reinterpret_cast<TOKEN_OWNER *>(buf.data())->Owner;
+        sid = QByteArray(reinterpret_cast<const char *>(p), int(GetLengthSid(p)));
+    }
+    CloseHandle(tok);
+    return sid;
+}
+
+bool sameSid(PSID a, const QByteArray &b) { return a && !b.isEmpty() && EqualSid(a, PSID(b.constData())); }
+
+bool wellKnown(PSID sid, WELL_KNOWN_SID_TYPE type)
+{
+    BYTE buf[SECURITY_MAX_SID_SIZE];
+    DWORD n = sizeof buf;
+    return CreateWellKnownSid(type, nullptr, buf, &n) && EqualSid(sid, buf);
+}
+
+// the folder only for this user and SYSTEM, nothing inherited (as mode 0700 on Linux)
+bool closeToUser(const std::wstring &path, const QByteArray &user)
+{
+    BYTE system[SECURITY_MAX_SID_SIZE];
+    DWORD n = sizeof system;
+    if (user.isEmpty() || !CreateWellKnownSid(WinLocalSystemSid, nullptr, system, &n))
+        return false;
+    EXPLICIT_ACCESSW ea[2] = {};
+    for (int i = 0; i < 2; ++i) {
+        ea[i].grfAccessPermissions = GENERIC_ALL;
+        ea[i].grfAccessMode = SET_ACCESS;
+        ea[i].grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT;
+        ea[i].Trustee.TrusteeForm = TRUSTEE_IS_SID;
+        ea[i].Trustee.TrusteeType = TRUSTEE_IS_UNKNOWN;
+    }
+    ea[0].Trustee.ptstrName = reinterpret_cast<LPWSTR>(const_cast<char *>(user.constData()));
+    ea[1].Trustee.ptstrName = reinterpret_cast<LPWSTR>(system);
+    PACL acl = nullptr;
+    if (SetEntriesInAclW(2, ea, nullptr, &acl) != ERROR_SUCCESS)
+        return false;
+    const DWORD rc = SetNamedSecurityInfoW(const_cast<LPWSTR>(path.c_str()), SE_FILE_OBJECT,
+                                           DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, nullptr, nullptr, acl, nullptr);
+    LocalFree(acl);
+    return rc == ERROR_SUCCESS;
+}
+
+} // namespace
+#endif
 
 Host &Host::instance()
 {
@@ -610,6 +675,16 @@ QString Host::linkDir()
         QDir().mkpath(dir);
         QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     }
+#ifdef Q_OS_WIN
+    // Windows 0.106.0 (item 312, found by X-04's Windows form): the folder may have been made before by another account, be a
+    // junction to another folder, or be open to others; as on Linux since 0.64.1, the link then goes to a folder of the program's
+    // own data folder (portable: inside the program's folder), "link"
+    if (!linkDirSafe(dir)) {
+        const QString own = qb::dataDir() + QStringLiteral("/link");
+        QDir().mkpath(own);
+        dir = linkDirSafe(own) ? own : QString();
+    }
+#endif
 #ifdef Q_OS_UNIX
     // 0.64.1 (the external audit's X-9): a folder in /tmp may have been made by someone else
     // before: it must be a real folder of this user that only this user can enter, else the
@@ -639,6 +714,38 @@ bool Host::linkDirSafe(const QString &dir)
             return false;
     }
     return true;
+#elif defined(Q_OS_WIN)
+    // Windows 0.106.0 (item 312): a real folder (no junction or other reparse point), made by this user (its owner this user or the
+    // owner the user's token gives what it makes), and closed to others: an access list that lets in another account is replaced by
+    // one for this user and SYSTEM alone
+    if (dir.isEmpty())
+        return false;
+    const std::wstring path = QDir::toNativeSeparators(dir).toStdWString();
+    const DWORD attr = GetFileAttributesW(path.c_str());
+    if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY) || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
+        return false;
+    PSID owner = nullptr;
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR sd = nullptr;
+    if (GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, &owner, nullptr, &dacl,
+                              nullptr, &sd) != ERROR_SUCCESS)
+        return false;
+    const QByteArray user = tokenSid(TokenUser), made = tokenSid(TokenOwner);
+    const bool ours = sameSid(owner, user) || sameSid(owner, made);
+    bool others = !dacl;   // (no access list at all: open to everyone)
+    for (DWORD i = 0; dacl && i < dacl->AceCount; ++i) {
+        void *ace = nullptr;
+        if (!GetAce(dacl, i, &ace) || static_cast<ACE_HEADER *>(ace)->AceType != ACCESS_ALLOWED_ACE_TYPE)
+            continue;
+        PSID sid = reinterpret_cast<PSID>(&static_cast<ACCESS_ALLOWED_ACE *>(ace)->SidStart);
+        if (!sameSid(sid, user) && !sameSid(sid, made) && !wellKnown(sid, WinLocalSystemSid) && !wellKnown(sid, WinBuiltinAdministratorsSid)
+            && !wellKnown(sid, WinCreatorOwnerSid))
+            others = true;
+    }
+    LocalFree(sd);
+    if (!ours)
+        return false;
+    return !others || closeToUser(path, user);
 #else
     return !dir.isEmpty();
 #endif

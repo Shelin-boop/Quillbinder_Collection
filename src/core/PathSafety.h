@@ -5,6 +5,8 @@
 // with an absolute name was written outside the target folder).
 #include <QString>
 
+class QFileInfo;
+
 namespace qb {
 namespace pathsafety {
 
@@ -22,6 +24,16 @@ bool isInside(const QString &path, const QString &folder);
 // Deletes a folder with everything in it, but only when it lies inside root; a symbolic link is
 // removed itself, never what it points to. False when nothing was deleted for these reasons.
 bool removeTreeInside(const QString &dir, const QString &root);
+
+// Windows 0.106.0 (item 319): a link of any kind: a symbolic link (to a file or a folder), and on Windows a junction, which Qt
+// does not count as a symbolic link. What the program removes must never go through one.
+bool isLink(const QFileInfo &fi);
+// Removes a link itself (a symbolic link, a junction), never what it points to.
+bool removeLink(const QString &path);
+// Deletes a folder with everything in it, without going through any link in it: a link (also a junction) is removed itself.
+// QDir::removeRecursively goes into a junction on Windows and deletes the files it points to. As it, a path that is no folder
+// (nothing, a file) is left alone and counts as done.
+bool removeTree(const QString &dir);
 
 } // namespace pathsafety
 } // namespace qb

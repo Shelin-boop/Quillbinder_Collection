@@ -272,6 +272,11 @@ void caseAC01();
 void plannedCrashStart(const QString &caseDir);                         // the check afterwards of a planned crash (A-C01)
 void plannedCrashChecks(const QString &caseDir, QStringList *crashes);   // ... takes its one report out of `crashes`
 void caseWG01();
+void caseWD01();   // Windows 0.106.0 (cs_livesync.cpp): Fusion, Dark Mode, Noto Serif
+void caseWU01();   // Windows 0.106.0 (cs_livesync.cpp): Help > Uninstall's end
+void caseWO01();   // Windows 0.106.0 (cs_win0106.cpp): Windows' own Open, Save, folder windows
+void caseWO02();
+void caseWO03();
 void caseSH01();
 void caseSH02();
 void caseSH03();

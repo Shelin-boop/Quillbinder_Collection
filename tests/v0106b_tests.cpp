@@ -62,6 +62,9 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QSettings>
+#ifdef Q_OS_WIN
+#include <QtCore/private/qlocale_p.h>   // (QSystemLocale: a private class of Qt Core, as m6 uses it)
+#endif
 #include <QSplitter>
 #include <QSvgRenderer>
 #include <QStandardItemModel>
@@ -640,10 +643,32 @@ static int localeChild()
     return 0;
 }
 
+#ifdef Q_OS_WIN
+// (Windows 0.106.0, item 301) Windows' system locale is not the environment's LC_ALL: the child stands in a system locale of the
+// named country (Qt asks it, and takes what it does not answer from its fallback locale), as m6 does
+class CountrySystemLocale : public QSystemLocale
+{
+public:
+    explicit CountrySystemLocale(const QLocale &l) : m_l(l) {}
+    QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
+    QLocale fallbackLocale() const override { return m_l; }
+
+private:
+    QLocale m_l;
+};
+#endif
+
 static QMap<QString, QString> runLocale(const QString &lcAll, const QString &language, const QString &home)
 {
+#ifdef Q_OS_WIN
+    // (the program keeps its settings in a file on Windows too: AppSettings.cpp makes the file the default before main(), and the
+    // child reads that file; the second round wrote into the registry, which the child never reads)
+    QSettings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("QuillbinderV0106bLocale"), QStringLiteral("QuillbinderV0106bLocale"))
+        .setValue(QStringLiteral("app/language"), language);
+#else
     QSettings(home + QStringLiteral("/.config/QuillbinderV0106bLocale/QuillbinderV0106bLocale.conf"), QSettings::IniFormat)
         .setValue(QStringLiteral("app/language"), language);
+#endif
     QProcess pr;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("QB_V0106B_LOCALE"), QStringLiteral("1"));
@@ -659,7 +684,8 @@ static QMap<QString, QString> runLocale(const QString &lcAll, const QString &lan
     pr.start(QCoreApplication::applicationFilePath(), {});
     pr.waitForFinished(30000);
     QMap<QString, QString> out;
-    for (const QString &l : QString::fromUtf8(pr.readAllStandardOutput()).split(QLatin1Char('\n')))
+    // (Windows' text mode ends the child's lines with CR LF: the CR is no part of a value)
+    for (const QString &l : QString::fromUtf8(pr.readAllStandardOutput()).remove(QLatin1Char('\r')).split(QLatin1Char('\n')))
         if (l.contains(QLatin1Char(' ')))
             out.insert(l.section(QLatin1Char(' '), 0, 0), l.section(QLatin1Char(' '), 1));
     return out;
@@ -872,11 +898,18 @@ static void keyStoreStopped(MainWindow &w)
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     if (qEnvironmentVariableIsSet("QB_V0106B_LOCALE")) {
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));
         QApplication app(argc, argv);
+#ifdef Q_OS_WIN
+        static CountrySystemLocale country(QLocale(qEnvironmentVariable("LC_ALL").section(QLatin1Char('.'), 0, 0)));
+#endif
         return localeChild();
     }
     QTemporaryDir tmp;

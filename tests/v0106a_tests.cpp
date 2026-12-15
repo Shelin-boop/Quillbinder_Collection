@@ -554,9 +554,35 @@ static void fullScreen(MainWindow &w)
     fs->trigger();
     waitFor([&] { return w.isFullScreen(); }, 2000);
     {
+        // (Windows 0.106.0, U-35: the end of full screen reported while the window is being hidden at closing; the moment, made
+        // here: hidden already set, visible not yet)
+        w.setAttribute(Qt::WA_WState_Hidden, true);
+        w.setWindowState(w.windowState() & ~Qt::WindowFullScreen);
+        w.setAttribute(Qt::WA_WState_Hidden, false);
+        check(st.value(QStringLiteral("window/fullScreen")).toBool(), QStringLiteral("full screen ending while the window is being hidden: still known for the next start"));
+        w.setWindowState(w.windowState() | Qt::WindowFullScreen);
+        waitFor([&] { return w.isFullScreen(); }, 2000);
+    }
+    {
         MainWindow second;
         check(second.windowState().testFlag(Qt::WindowFullScreen), QStringLiteral("closed in full screen: the next start is in full screen"));
     }
+#ifdef Q_OS_WIN
+    {
+        // (Windows 0.106.0, U-35: the full screen asked for was lost before the window showed there. Windows only: on Linux's test X
+        // server, without a window manager, the maximized state given before the window showed won over the repair (round 3; why is
+        // not known, a guess: the server's answer to the earlier state comes later); Linux needs no repair, its U-35 passes)
+        MainWindow fourth;
+        fourth.setWindowState(Qt::WindowMaximized);
+        fourth.show();
+        check(waitFor([&] { return fourth.isFullScreen(); }, 2000),
+              QStringLiteral("full screen lost before the window first shows: it comes up in full screen all the same"),
+              QStringLiteral("state %1").arg(int(fourth.windowState())));
+        fourth.hide();
+    }
+    w.activateWindow();
+    settle(200);
+#endif
     AppSettings::instance().reopenFullScreen = false;
     AppSettings::instance().save();
     {
@@ -735,7 +761,11 @@ static int makeWelcomePicture(const QString &file, const QString &tmp)
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

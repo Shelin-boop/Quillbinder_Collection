@@ -1,4 +1,5 @@
 #include "core/Backup.h"
+#include "core/Platform.h"
 #include "AppInfo.h"
 #include "core/PathSafety.h"
 #include "core/Paths.h"
@@ -178,7 +179,7 @@ bool syncFile(QFile &f)
 #ifdef Q_OS_UNIX
     return ::fsync(f.handle()) == 0 || errno == EINVAL || errno == ENOTSUP || errno == EOPNOTSUPP || errno == ENOSYS;
 #elif defined(Q_OS_WIN)
-    return ::_commit(f.handle()) == 0;
+    return platform::commitFile(f.handle());
 #else
     Q_UNUSED(f);
     return true;
@@ -368,8 +369,28 @@ void tellPlainLeft()
 std::unique_ptr<QLockFile> lockPlain(const QString &path)
 {
     auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
+#ifdef Q_OS_WIN
+    // Windows 0.106.0 (v0903, the second round): when Qt's lock cannot write its file (a full drive), Qt keeps the file open and
+    // never closes it, so it can be removed neither here nor later, and it stays behind empty. A few bytes are tried first: no room
+    // for them, no lock (the work that follows fails on the same drive and says so; nothing of it is left to be told apart)
+    {
+        QFile probe(path + QLatin1String(".lock.probe"));
+        const bool room = probe.open(QIODevice::WriteOnly) && probe.write(QByteArray(64, ' ')) == 64 && probe.flush();
+        probe.close();
+        QFile::remove(probe.fileName());
+        if (!room)
+            return l;
+    }
+#endif
     l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
-    (void)l->tryLock(0); // (without it the file is kept by its age alone)
+    // (without it the file is kept by its age alone)
+    if (!l->tryLock(0) && l->error() == QLockFile::UnknownError) {
+        // Windows 0.106.0 (v0903: a full drive): the lock file was made but its content could not be written; Qt removes it on
+        // Linux, on Windows it stayed behind, empty. Nobody holds an empty lock file.
+        const QFileInfo fi(path + QLatin1String(".lock"));
+        if (fi.exists() && fi.size() == 0)
+            QFile::remove(fi.filePath());
+    }
     return l;
 }
 

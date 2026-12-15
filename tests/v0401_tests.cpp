@@ -30,6 +30,7 @@
 
 #include "AppInfo.h"
 
+#include <QRegularExpression>
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -90,6 +91,16 @@ static void shot(QWidget *w, const QString &name)
 static QAction *byKey(QWidget *w, const QString &key) { return w->findChild<QAction *>(key); }
 
 static const QString kFamily = QStringLiteral("Source Serif 4 Variable");
+// the design the window's checks take, and its faces: Source Serif 4's Display (separated, faces "Display ..."); on Windows Sitka's
+// Display design, a family of Windows' own (faces "Regular", "Bold", "Italic") (Windows 0.106.0, item 301)
+#ifdef Q_OS_WIN
+static const QString kDisplay = QStringLiteral("Sitka Display");
+static const QString kFaceRegular = QStringLiteral("Regular"), kFaceBold = QStringLiteral("Bold"), kFaceItalic = QStringLiteral("Italic");
+#else
+static const QString kDisplay = kFamily + QLatin1String(" Display");
+static const QString kFaceRegular = QStringLiteral("Display"), kFaceBold = QStringLiteral("Display Bold"),
+                     kFaceItalic = QStringLiteral("Display Italic");
+#endif
 static const QString kSample = QStringLiteral("The keeper climbed the stairs at dusk and lit the lamp.");
 
 // the face Qt draws for a family with bold / italic, as the font file names it
@@ -158,6 +169,26 @@ static void fontListChecks()
                              "\"Book\", \"Condensed ExtraBold Oblique\", \"SmText\")"));
     }
 
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0, item 301) Windows' form: Windows itself lists every design of a font with several designs as a family of
+    // its own (Sitka: "Sitka Small" ... "Sitka Banner", each with its Regular, Bold, Italic, Bold Italic), so the separation Linux
+    // needs (fontconfig, text/FontFaces.cpp) makes nothing there; the window's checks below take Sitka's Display design
+    {
+        fontfaces::install(); // as main.cpp does
+        const QStringList sitka = QFontDatabase::families().filter(QRegularExpression(QStringLiteral("^Sitka ")));
+        check(fontfaces::separatedFamilies().isEmpty(), QStringLiteral("Windows: the separation makes no family (Windows lists the designs itself)"),
+              QStringList(fontfaces::separatedFamilies().keys()).join(QLatin1String(", ")));
+        const QStringList st = QFontDatabase::styles(kDisplay);
+        check(sitka.size() >= 4 && st.contains(QLatin1String("Bold")) && st.contains(QLatin1String("Italic")) && st.contains(QLatin1String("Bold Italic")),
+              QStringLiteral("Windows: Sitka's designs are families of their own, each with its Bold and Italic"),
+              sitka.join(QLatin1String(", ")) + QLatin1String(" / ") + st.join(QLatin1String(", ")));
+        check(faceOf(kDisplay, true, false) == QLatin1String("Bold") && faceOf(kDisplay, false, true) == QLatin1String("Italic")
+                  && faceOf(kDisplay, true, true) == QLatin1String("Bold Italic"),
+              QStringLiteral("Windows: bold, italic and bold italic of a design draw that design's own faces"),
+              faceOf(kDisplay, true, false) + QLatin1String(", ") + faceOf(kDisplay, false, true) + QLatin1String(", ") + faceOf(kDisplay, true, true));
+        return;
+    }
+#endif
     const QStringList before = QFontDatabase::styles(kFamily);
     const QStringList dejaVuBefore = QFontDatabase::styles(QStringLiteral("DejaVu Sans"));
     // Qt 6.4 lists 60 faces, or 56 when the font as a whole comes first and the five regular faces
@@ -370,10 +401,14 @@ int main(int argc, char **argv)
 
     // ============================================================ a design's own Bold in the text
     {
+#ifdef Q_OS_WIN
+        check(fontCombo->findText(kDisplay) >= 0,
+#else
         check(fontCombo->findText(kFamily + QLatin1String(" Display")) >= 0 && fontCombo->findText(kFamily) >= 0,
+#endif
               QStringLiteral("the font list of the format bar offers \"... Display\" and the others next to the family itself"));
         selectWord(e, QStringLiteral("keeper climbed"), false);
-        fontCombo->setCurrentFont(QFont(kFamily + QLatin1String(" Display")));
+        fontCombo->setCurrentFont(QFont(kDisplay));
         settle(200);
         e->setFocus();
         selectWord(e, QStringLiteral("keeper"), false);
@@ -381,16 +416,16 @@ int main(int argc, char **argv)
         settle(200);
         const QTextCharFormat k = formatAt(text, QStringLiteral("keeper"));
         const QTextCharFormat c = formatAt(text, QStringLiteral("climbed"));
-        check(direct::charSpec(k).family == kFamily + QLatin1String(" Display") && k.fontWeight() == QFont::Bold
-                  && faceOf(k) == kFamily + QLatin1String(" Display / Display Bold")
-                  && faceOf(c) == kFamily + QLatin1String(" Display / Display"),
+        check(direct::charSpec(k).family == kDisplay && k.fontWeight() == QFont::Bold
+                  && faceOf(k) == kDisplay + QLatin1String(" / ") + kFaceBold
+                  && faceOf(c) == kDisplay + QLatin1String(" / ") + kFaceRegular,
               QStringLiteral("text in \"... Display\" made bold with the Bold command shows Display Bold, the plain words "
                              "next to it Display"),
               faceOf(k) + QLatin1String(" | ") + faceOf(c));
         selectWord(e, QStringLiteral("climbed"), false);
         italic->trigger();
         settle(150);
-        check(faceOf(formatAt(text, QStringLiteral("climbed"))) == kFamily + QLatin1String(" Display / Display Italic"),
+        check(faceOf(formatAt(text, QStringLiteral("climbed"))) == kDisplay + QLatin1String(" / ") + kFaceItalic,
               QStringLiteral("... and Italic shows Display Italic"), faceOf(formatAt(text, QStringLiteral("climbed"))));
         QTextCursor none = e->textCursor();
         none.clearSelection();
@@ -408,12 +443,12 @@ int main(int argc, char **argv)
             auto *fams = dlg->findChild<QListWidget *>(QStringLiteral("fontFamilies"));
             auto *tf = dlg->findChild<QListWidget *>(QStringLiteral("fontTypefaces"));
             if (fams && tf) {
-                listed = fams->currentItem() && fams->currentItem()->text() == kFamily + QLatin1String(" Display");
+                listed = fams->currentItem() && fams->currentItem()->text() == kDisplay;
                 QStringList names;
                 for (int i = 0; i < tf->count(); ++i)
                     names << tf->item(i)->text();
                 facesDetail = names.join(QLatin1String(", "));
-                faces = names.size() == 12 && names.contains(QLatin1String("Bold")) && tf->currentItem()
+                faces = names.size() == QFontDatabase::styles(kDisplay).size() && names.size() >= 4 && names.contains(QLatin1String("Bold")) && tf->currentItem()
                         && tf->currentItem()->text() == QLatin1String("Bold");
             }
             shot(dlg, QStringLiteral("02-show-fonts-display"));
@@ -442,8 +477,8 @@ int main(int argc, char **argv)
             md::read(stored, &again, w.project()->formatting);
         else
             rtf::read(raw, &again, w.project()->formatting);
-        check(stored.contains(kFamily + QLatin1String(" Display"))
-                  && faceOf(formatAt(&again, QStringLiteral("keeper"))) == kFamily + QLatin1String(" Display / Display Bold"),
+        check(stored.contains(kDisplay)
+                  && faceOf(formatAt(&again, QStringLiteral("keeper"))) == kDisplay + QLatin1String(" / ") + kFaceBold,
               QStringLiteral("saved: the text file names \"... Display\"; read again, \"keeper\" is Display Bold"),
               stored.left(400));
     }
@@ -537,7 +572,12 @@ int main(int argc, char **argv)
         settle(300);
         const bool both = formatAt(text, QStringLiteral("beta")).fontWeight() == QFont::Bold
                           && formatAt(text, QStringLiteral("gamma")).fontWeight() == QFont::Bold;
+#ifdef Q_OS_WIN
+        // (Windows: the text's family there is the automatic one, DejaVu Serif, whose regular face is named "Book")
+        check(!shown.isEmpty() && !shown.contains(QLatin1String("Bold")) && both,
+#else
         check(shown == QLatin1String("Regular") && both,
+#endif
               QStringLiteral("Format > Font > Show Fonts on a partly bold selection: shows Regular (not all of it is bold); "
                              "choosing Bold makes all of it bold"),
               QStringLiteral("shown: %1; beta %2, gamma %3")

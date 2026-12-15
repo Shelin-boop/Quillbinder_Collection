@@ -6201,6 +6201,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>LibreOffice kuruluyken (sudo apt install libreoffice-writer) okunabilir veya bir kelime işlemcide .docx olarak kaydedin.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>LibreOffice kuruluyken (libreoffice.org) okunabilir veya bir kelime işlemcide .docx olarak kaydedin.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Word 97–2003 belgeleri</translation>
     </message>
@@ -12145,8 +12149,8 @@ Kendiniz belirlediğiniz kısayollar olduğu gibi kalır.</translation>
         <translation>Ku&amp;rulumu Kaldır…</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, ana hat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, GNU Genel Kamu Lisansı&apos;nın 3. sürümü veya sonraki herhangi bir sürümü altında özgür yazılımdır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak koduyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına aktarabilir. 0.100.0 öncesi sürümler Apache Lisansı 2.0 altındaydı. Lisans metni ve projeyi ile kaynağını adlandıran NOTICE dosyası, &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; öğesinin ilk girdisidir. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de var) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Windows için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları programın yanındaki ayrı Qt6*.dll dosyaları ve eklenti klasörleridir; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır) ve zlib, programın içine gömülüdür.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Microsoft&apos;un Visual C++ çalışma zamanı dosyaları, yeniden dağıtılabilir kod için Microsoft&apos;un koşulları uyarınca değiştirilmeden aktarılır.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Ses ve video eklentileri Qt Multimedia&apos;yı (GNU LGPL sürüm 3) getirir. &quot;Extra Video and Audio Formats&quot; eklentisi ayrıca The Qt Company&apos;nin Qt Multimedia için derlediği FFmpeg kitaplıklarını (avcodec, avformat, avutil, swresample, swscale) getirir; bunlar GNU LGPL 2.1 veya sonrası altında lisanslıdır ve ayrı DLL dosyaları olarak değiştirilebilir; eklentinin notları sürümü ve nasıl derlendiğini belirtir. Bazı biçimlerini çalmak için patent lisansı gerekip gerekmediği ülkeye bağlıdır.&lt;/p&gt;&lt;p&gt;Bu parçaların kullanıldığı haliyle kaynak kodu, %4 içindeki &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye onların dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings FFmpeg&apos;s libraries (avcodec, avformat, avutil, swresample, swscale) in the project&apos;s own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, ana hat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile yapıldı.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, GNU Genel Kamu Lisansı&apos;nın 3. sürümü veya sonraki herhangi bir sürümü altında özgür yazılımdır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak koduyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına aktarabilir. 0.100.0&apos;dan önceki sürümler Apache License 2.0 altındaydı. Lisans metni ve projeyi ile kaynağını belirten NOTICE dosyası, &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; bölümünün ilk girdisidir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de var) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Windows için kendi derlemesi, GNU LGPL 3. sürüm altında. Kitaplıkları, programın yanındaki ayrı Qt6*.dll dosyaları ve eklenti klasörleridir; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır) ve zlib, programa gömülüdür.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL 2. veya 3. sürüm altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Microsoft&apos;un Visual C++ çalışma zamanı dosyaları, Microsoft&apos;un yeniden dağıtılabilir kod koşulları uyarınca değiştirilmeden aktarılır.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Ses ve video eklentileri Qt Multimedia&apos;yı (GNU LGPL 3. sürüm) getirir. &quot;Extra Video and Audio Formats&quot; eklentisi ayrıca FFmpeg&apos;in kitaplıklarını (avcodec, avformat, avutil, swresample, swscale) GPL veya özgür olmayan parçalar içermeyen, projenin kendi derlemesiyle getirir; bunlar GNU LGPL 2.1 veya sonrası altında lisanslıdır ve ayrı DLL dosyaları olarak değiştirilebilir; notları sürümü ve nasıl derlendiğini belirtir. Biçimlerinden bazılarını oynatmak için patent lisansı gerekip gerekmediği ülkeye göre değişir.&lt;/p&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 üzerindeki &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantısı yoktur; projeleriniz programlar arasında taşınabilsin diye onların dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
@@ -12621,7 +12625,7 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
         <translation>%1 uygulama menüsüne eklensin mi? Böylece onu diğer programlar gibi başlatabilir ve projeleri çift tıklayarak açabilirsiniz.</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>Bu &amp;Bilgisayar…</translation>
     </message>
     <message>
@@ -24804,6 +24808,37 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Taslak (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Taslak (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Modern</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Ciltsiz Kitap (6 x 9 inç)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-kitap</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Varsayılan (Düzenleyici Biçimlendirmesi)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Anahat (Özetler)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28387,6 +28422,41 @@ Durum: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Varsayılan (Masaüstünü İzle)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Açık</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Koyu Mod</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepya</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Arduvaz</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Gece Yarısı</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Okyanus</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Yüksek Karşıtlık</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -28693,6 +28763,10 @@ Durum: %3</translation>
         <translation>Ses çıkışı bulunamadı (PipeWire veya PulseAudio çalışıyor mu?).</translation>
     </message>
     <message>
+        <source>No sound output was found (are speakers or headphones connected and switched on in Windows&apos; sound settings?).</source>
+        <translation>Ses çıkışı bulunamadı (hoparlörler veya kulaklıklar bağlı ve Windows&apos;un ses ayarlarında açık mı?).</translation>
+    </message>
+    <message>
         <source>Qt&apos;s %1 backend is missing (%2).</source>
         <translation>Qt&apos;nin %1 arka ucu eksik (%2).</translation>
     </message>
@@ -28796,8 +28870,8 @@ Durum: %3</translation>
         <translation>FFmpeg (&quot;Extra Video and Audio Formats&quot; eklentisi)</translation>
     </message>
     <message>
-        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries built by The Qt Company for Qt Multimedia.</source>
-        <translation>Qt Multimedia için The Qt Company&apos;nin derlediği FFmpeg kitaplıklarıyla daha çok biçim oynatır (Ogg, Opus, WebM, Matroska ... dahil).</translation>
+        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this add-on brings.</source>
+        <translation>Bu eklentinin getirdiği FFmpeg kitaplıklarıyla daha fazla biçim oynatır (Ogg, Opus, WebM, Matroska da ...).</translation>
     </message>
     <message>
         <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>

@@ -351,6 +351,9 @@ static void realModel(const QString &models, const QString &family)
     };
     OnnxRecognizer rec(nullptr, nullptr, provider);
     rec.setWordLayer(false);
+    // (Windows 0.106.0: the program's recognizer is the current one, and Delete the Kept Lines lets go of the current one's rows; this
+    // test's was not current, so its rows stayed. Why Linux passed is not known: a guess, its training on the drawn lines was not used)
+    Recognizer::setCurrent(&rec);
     auto draw = [&](const QString &text) {
         QFont f(family, 28);
         const QFontMetrics fm(f);
@@ -386,8 +389,11 @@ static void realModel(const QString &models, const QString &family)
           QStringLiteral("the trained rows are kept and used only when they read better"));
     const Result again = rec.readNow(req);
     check(again.ok, QStringLiteral("the line reads again after the training"), again.error + QStringLiteral(" | ") + again.text());
-    LearningStore::removeAll();
-    check(!rec.hasPersonalLayer() && !QFileInfo::exists(PersonalLayer::file()), QStringLiteral("Delete the Kept Lines: the rows go too"));
+    QStringList left;
+    LearningStore::removeAll(&left);
+    check(!rec.hasPersonalLayer() && !QFileInfo::exists(PersonalLayer::file()), QStringLiteral("Delete the Kept Lines: the rows go too"),
+          QStringLiteral("rows in use %1, file there %2, left: %3").arg(rec.hasPersonalLayer()).arg(QFileInfo::exists(PersonalLayer::file()))
+              .arg(left.join(QLatin1String(", "))));   // (Windows 0.106.0: what stayed, for the real-model run there)
     if (!qEnvironmentVariableIsEmpty("QB_HW_BRUSH"))
         brushWriters(rec, qEnvironmentVariable("QB_HW_BRUSH"));
     else
@@ -476,7 +482,11 @@ static void brushWriters(OnnxRecognizer &rec, const QString &json)
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

@@ -49,6 +49,10 @@ on:
         description: 'Only make the download page again (after its job failed); nothing is built or published'
         type: boolean
         default: false
+      untested:
+        description: 'Publish without a clean Windows system test of this source (emergencies only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +80,9 @@ jobs:
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
+          UNTESTED: ${{ inputs.untested }}
+          PUBLISH: ${{ inputs.publish }}
+          PAGE_ONLY: ${{ inputs.page_only }}
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^set(APP_VERSION_WINDOWS *"\(.*\)")/\1/p' CMakeLists.txt)
@@ -103,6 +110,24 @@ jobs:
           fi
           echo "linux-tag=$linux" >> "$GITHUB_OUTPUT"
           echo "Windows $VERSION, release $TAG; Linux at the same level: $linux"
+          # Windows 0.106.0 (item 247, as release.yml's since 0.105.0): a published release needs the Windows system test passed on this
+          # source: win-st's last run names a commit with the same source tree (a merge of the tested branch into main has it), its
+          # state done, the full profile, every case, and no failure (windows-system-test.yml writes these notes); "untested" is for
+          # emergencies only
+          if [ "$PUBLISH" = true ] && [ "$PAGE_ONLY" != true ] && [ "$UNTESTED" != true ]; then
+            notes=$(gh release view win-st --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+            tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
+            [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
+            want=$(git rev-parse "HEAD^{tree}")
+            got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
+            for need in status=done profile=full all=yes failed=0; do
+              echo " $notes " | grep -q " $need " \
+                || { echo "::error title=Not tested::win-st's last run lacks \"$need\": $notes"; exit 1; }
+            done
+            [ -n "$got" ] && [ "$got" = "$want" ] \
+              || { echo "::error title=Not tested::win-st's last run tested ${tested:-no commit}, whose source is not this commit's"; exit 1; }
+            echo "Windows system test passed on $tested (the same source): $notes"
+          fi
 
   build:
     needs: version

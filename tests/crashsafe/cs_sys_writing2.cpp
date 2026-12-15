@@ -3,6 +3,11 @@
 #include "cs.h"
 
 #include <QFontInfo>
+#include <QThread>
+#include <thread>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -728,6 +733,233 @@ QString runSender(const QStringList &args, int ms)
 }
 } // namespace
 
+#ifdef Q_OS_WIN
+// Windows 0.106.0 (item 304): S-W17 with Windows' own keyboard layouts. Each layout (German 00000407, US 00000409) is put into this
+// program's window as a writer chooses it in the language bar (ActivateKeyboardLayout); every key of the main block is pressed through
+// SendInput as a keyboard presses it (scan codes; alone, with Shift, and on the German keyboard with AltGr where AltGr gives a
+// character); a dead key is pressed with a space after it, then with a, e, o, u. What each key must give is asked of Windows' own key
+// table of the layout (ToUnicodeEx), as Linux asks the X server's. Then (item 310) the left Ctrl and Alt with 7, 8, 9, 0 on the German
+// keyboard: { [ ] } are typed, and no style is applied.
+namespace {
+
+const UINT kMainBlock[] = {0x29, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
+                           0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x2B,
+                           0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
+                           0x56, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35};
+
+// what the layout gives for the key in the state (1 Shift, 2 AltGr), as its own table says; *dead for a dead key (its spacing form)
+QString winKeyChar(HKL hkl, UINT sc, int state, bool *dead)
+{
+    const UINT vk = MapVirtualKeyExW(sc, MAPVK_VSC_TO_VK_EX, hkl);
+    BYTE ks[256] = {};
+    if (state & 1)
+        ks[VK_SHIFT] = ks[VK_LSHIFT] = 0x80;
+    if (state & 2) {
+        ks[VK_CONTROL] = ks[VK_LCONTROL] = 0x80;
+        ks[VK_MENU] = ks[VK_RMENU] = 0x80;
+    }
+    wchar_t buf[8] = {};
+    const int n = ToUnicodeEx(vk, sc, ks, buf, 8, 0x4, hkl);
+    *dead = n < 0;
+    if (n == 0)
+        return QString();
+    const QString out = QString::fromWCharArray(buf, n < 0 ? 1 : qMin(n, 8));
+    return !out.isEmpty() && out.at(0).unicode() >= 0x20 && out.at(0).unicode() != 0x7f ? out : QString();
+}
+
+// what a dead key and then the key sc give (a vowel or the space), asked in a thread of its own: the dead key's state stays in the
+// thread that asks, never in the window's
+QString winDeadThen(HKL hkl, UINT deadSc, int deadState, UINT sc)
+{
+    QString out;
+    std::thread t([&] {
+        BYTE ks[256] = {};
+        if (deadState & 1)
+            ks[VK_SHIFT] = ks[VK_LSHIFT] = 0x80;
+        if (deadState & 2) {
+            ks[VK_CONTROL] = ks[VK_LCONTROL] = 0x80;
+            ks[VK_MENU] = ks[VK_RMENU] = 0x80;
+        }
+        wchar_t buf[8] = {};
+        ToUnicodeEx(MapVirtualKeyExW(deadSc, MAPVK_VSC_TO_VK_EX, hkl), deadSc, ks, buf, 8, 0, hkl);
+        BYTE none[256] = {};
+        const int n = ToUnicodeEx(MapVirtualKeyExW(sc, MAPVK_VSC_TO_VK_EX, hkl), sc, none, buf, 8, 0, hkl);
+        if (n > 0)
+            out = QString::fromWCharArray(buf, qMin(n, 8));
+    });
+    t.join();
+    return out;
+}
+
+// one key as a keyboard sends it: the modifiers down, the key down and up, the modifiers up (AltGr is the right Alt, scan 0x38
+// extended; Windows adds the left Ctrl to it on a layout with AltGr; leftCtrlAlt: the left Ctrl and the left Alt instead)
+void winTap(UINT sc, int state, bool leftCtrlAlt = false)
+{
+    QVector<INPUT> in;
+    auto key = [&in](WORD scan, bool up, bool ext) {
+        INPUT i = {};
+        i.type = INPUT_KEYBOARD;
+        i.ki.wScan = scan;
+        i.ki.dwFlags = KEYEVENTF_SCANCODE | (up ? KEYEVENTF_KEYUP : 0) | (ext ? KEYEVENTF_EXTENDEDKEY : 0);
+        in << i;
+    };
+    if (state & 1)
+        key(0x2A, false, false);
+    if (leftCtrlAlt) {
+        key(0x1D, false, false);
+        key(0x38, false, false);
+    } else if (state & 2) {
+        key(0x38, false, true);
+    }
+    key(WORD(sc), false, false);
+    key(WORD(sc), true, false);
+    if (leftCtrlAlt) {
+        key(0x38, true, false);
+        key(0x1D, true, false);
+    } else if (state & 2) {
+        key(0x38, true, true);
+    }
+    if (state & 1)
+        key(0x2A, true, false);
+    for (const INPUT &i : in) {
+        INPUT one = i;
+        SendInput(1, &one, sizeof one);
+        QThread::msleep(8);
+    }
+}
+
+void winPump(int ms) { settle(ms); }
+
+} // namespace
+
+void caseSW17()
+{
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w->project())
+        return;
+    QStringList findings;
+    const HKL before = GetKeyboardLayout(0);
+    for (const QString &layout : {QStringLiteral("de"), QStringLiteral("us")}) {
+        TextEditor *e = sceneWith(w, QStringLiteral("Keys %1").arg(layout), {});
+        if (!e)
+            continue;
+        const wchar_t *klid = layout == QLatin1String("de") ? L"00000407" : L"00000409";
+        HKL hkl = LoadKeyboardLayoutW(klid, KLF_NOTELLSHELL);
+        ActivateKeyboardLayout(hkl, 0);
+        // the window in front and the text in the editor focused, as a writer clicks into it (keys go to the window in front)
+        w->show();
+        w->raise();
+        w->activateWindow();
+        plat::focusWindow(QString::number(quintptr(w->winId())));
+        winPump(300);
+        const QPoint mid = e->viewport()->mapToGlobal(e->viewport()->rect().center());
+        plat::mouseScript({QStringLiteral("mousemove"), QString::number(mid.x()), QString::number(mid.y()), QStringLiteral("click"), QStringLiteral("1")});
+        e->setFocus(Qt::OtherFocusReason);
+        e->selectAll();
+        e->textCursor().removeSelectedText();
+        winPump(200);
+        // (Windows 0.106.0: in the full run the German layout was not active once, after the window had come to the front: asked
+        // again, for the whole process, until it is)
+        for (int i = 0; i < 10 && (quintptr(GetKeyboardLayout(0)) & 0xFFFF) != (quintptr(hkl) & 0xFFFF); ++i) {
+            ActivateKeyboardLayout(LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL), KLF_SETFORPROCESS);
+            winPump(150);
+        }
+        const HKL active = GetKeyboardLayout(0);
+        fact(QStringLiteral("S-W17 the layout asked for / active"), QStringLiteral("%1 / %2").arg(QString::fromWCharArray(klid))
+                                                                         .arg(quintptr(active) & 0xFFFF, 4, 16, QLatin1Char('0')));
+        // the main block: alone, with Shift, with AltGr where AltGr gives a character (German); dead keys apart
+        QString expected;
+        struct Dead {
+            UINT sc;
+            int state;
+            QString spacing;
+        };
+        QList<Dead> deads;
+        QStringList table;
+        const int states = layout == QLatin1String("de") ? 3 : 2;
+        for (int st = 0; st < states; ++st)
+            for (UINT sc : kMainBlock) {
+                bool dead = false;
+                const QString ch = winKeyChar(hkl, sc, st == 2 ? 2 : st, &dead);
+                table << QStringLiteral("%1/%2: %3%4").arg(sc, 2, 16, QLatin1Char('0')).arg(st).arg(ch, dead ? QStringLiteral(" (dead)") : QString());
+                if (ch.isEmpty())
+                    continue;
+                if (dead) {
+                    deads << Dead{sc, st == 2 ? 2 : st, ch};
+                    continue;
+                }
+                winTap(sc, st == 2 ? 2 : st);
+                expected += ch;
+            }
+        winPump(500);
+        writeText(ctx().dir + QStringLiteral("/keytable-") + layout + QStringLiteral(".txt"), table.join(QLatin1Char('\n')).toUtf8());
+        // a dead key with the space, then with a, e, o, u: one line each
+        QStringList deadDiffs;
+        for (const Dead &d : deads) {
+            winTap(0x1C, 0);   // Return: a line of its own
+            expected += QLatin1Char('\n');
+            QString line;
+            for (UINT then : {UINT(0x39), UINT(0x1E), UINT(0x12), UINT(0x18), UINT(0x16)}) {
+                winTap(d.sc, d.state);
+                winTap(then, 0);
+                line += winDeadThen(hkl, d.sc, d.state, then);
+            }
+            expected += line;
+        }
+        winPump(800);
+        const QString got = e->toPlainText();
+        writeText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".got"), got.toUtf8());
+        writeText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".log.expected"), expected.toUtf8());
+        // the dead keys' lines: compared, a difference recorded as a fact (as on Linux: the combinations are the system's)
+        QStringList exLines = expected.split(QLatin1Char('\n')), gotLines = got.split(QLatin1Char('\n'));
+        if (exLines.size() == gotLines.size())
+            for (int i = 1; i < exLines.size(); ++i)
+                if (exLines.at(i) != gotLines.at(i)) {
+                    deadDiffs << firstDifference(exLines.at(i), gotLines.at(i), 10);
+                    gotLines[i] = exLines.at(i);
+                }
+        if (!deadDiffs.isEmpty()) {
+            fact(QStringLiteral("S-W17 %1 dead keys").arg(layout), deadDiffs.join(QLatin1String(" ; ")));
+            findings << QStringLiteral("%1: dead-key lines differ from Windows' table").arg(layout);
+        }
+        fact(QStringLiteral("S-W17 %1 keys").arg(layout), QStringLiteral("%1 characters, %2 dead keys").arg(expected.size()).arg(deads.size()));
+        check(!expected.isEmpty() && gotLines.join(QLatin1Char('\n')) == expected, QStringLiteral("%1: every key gives the character of the layout's key table").arg(layout),
+              firstDifference(expected, gotLines.join(QLatin1Char('\n')), 40));
+        // (item 310) the left Ctrl and Alt with 7, 8, 9, 0 on the German keyboard: the characters, no style
+        if (layout == QLatin1String("de")) {
+            e->selectAll();
+            e->textCursor().removeSelectedText();
+            e->insertPlainText(QStringLiteral("Plain paragraph "));
+            const QString styleBefore = e->textCursor().blockFormat().stringProperty(QTextFormat::UserProperty + 1);
+            const int formatBefore = e->textCursor().blockFormat().headingLevel();
+            for (UINT sc : {UINT(0x08), UINT(0x09), UINT(0x0A), UINT(0x0B)})
+                winTap(sc, 0, true);
+            winPump(600);
+            const QString typed = e->toPlainText().mid(QStringLiteral("Plain paragraph ").size());
+            fact(QStringLiteral("S-W17 de: left Ctrl+Alt+7, 8, 9, 0"), typed);
+            check(typed == QStringLiteral("{[]}"), QStringLiteral("item 310: the left Ctrl and Alt with 7, 8, 9, 0 type { [ ] } on the German keyboard"), typed);
+            check(e->textCursor().blockFormat().headingLevel() == formatBefore
+                      && e->textCursor().blockFormat().stringProperty(QTextFormat::UserProperty + 1) == styleBefore,
+                  QStringLiteral("item 310: ... and apply no style"));
+        }
+        // the shortcuts of the menus on this layout
+        QStringList untypeable;
+        for (QAction *a : w->findChildren<QAction *>()) {
+            const QKeySequence k = a->shortcut();
+            if (k.isEmpty())
+                continue;
+            if (k.toString().contains(QLatin1String("Alt+")) && layout == QLatin1String("de") && k.toString().contains(QRegularExpression(QStringLiteral("[\\[\\]{}\\\\|@~]"))))
+                untypeable << QStringLiteral("%1 (%2)").arg(k.toString(), a->text().remove(QLatin1Char('&')));
+        }
+        if (!untypeable.isEmpty())
+            findings << QStringLiteral("%1: shortcuts that need AltGr: %2").arg(layout, untypeable.join(QLatin1String(", ")));
+    }
+    ActivateKeyboardLayout(before, 0);
+    fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
+    finishProject(w);
+    dropWindow(w);
+}
+#else
 void caseSW17()
 {
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -805,6 +1037,7 @@ void caseSW17()
     finishProject(w);
     dropWindow(w);
 }
+#endif
 
 // ================================================================ S-W19 the spelling menu at every place of a word
 void caseSW19()

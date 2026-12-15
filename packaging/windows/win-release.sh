@@ -52,6 +52,9 @@ MAIN="$WORK/main/Quillbinder"
 # (audit WINwinpack-4) the English and German dictionaries are in the program folder
 [ "$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l)" -eq 5 ] && [ -f "$MAIN/dictionaries/licenses/README.txt" ] && pass main-dictionaries \
     || fail main-dictionaries "$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l) .dic files"
+# (Windows 0.106.0, item 300) the program's text font, Noto Serif, with its license, in fonts\ of the program folder
+[ "$(ls "$MAIN/fonts"/NotoSerif-*.ttf 2>/dev/null | wc -l)" -eq 4 ] && [ -f "$MAIN/fonts/OFL.txt" ] && pass main-fonts \
+    || fail main-fonts "$(ls "$MAIN/fonts"/NotoSerif-*.ttf 2>/dev/null | wc -l) Noto Serif files"
 
 # ---- the signed packages: every one of the build, none unsigned
 bundle="$SIGNED/quillbinder-$ver-windows-update.qbpkg"

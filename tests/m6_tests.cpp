@@ -30,7 +30,7 @@
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
-#ifdef Q_OS_ANDROID
+#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 #include <QtCore/private/qlocale_p.h>
 #endif
 #include <QCheckBox>
@@ -221,7 +221,7 @@ static void mouseDrag(QWidget *window, QWidget *source, const QPoint &from, QWid
     settle(1300);
 }
 
-#ifdef Q_OS_ANDROID
+#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 // the system's locale as Germany's (every answer from its data): see main()
 class MetricSystemLocale : public QSystemLocale
 {
@@ -246,6 +246,9 @@ int main(int argc, char **argv)
     // (F1, item 158) the program's English takes the system's locale for units and paper (language::applyNumbers, at every load
     // and save of the settings), and the emulated tablet's is en_US (US Letter, inches: the run of a97a76a); the Linux runs
     // have the C locale, which is metric. The suite stands in a metric system locale (Germany's) for the tablet's.
+    static MetricSystemLocale metric;
+#elif defined(Q_OS_WIN)
+    // (Windows 0.106.0, item 301) the same on GitHub's Windows machine, whose system locale is en_US (US Letter: the first run)
     static MetricSystemLocale metric;
 #endif
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");

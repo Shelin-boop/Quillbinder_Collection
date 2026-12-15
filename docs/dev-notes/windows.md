@@ -2,6 +2,175 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Windows 0.106.0: the same look, functions and tests as Linux rc8
+
+- **Style** (item 299): Fusion on every system (`src/main.cpp`); `windows11` kept light fields and its own metrics, so the
+  themes, the pane bars and the screenshots differed from Linux. The color scheme hint stays in `theme::apply` (Windows' own
+  title bar follows the theme). System test W-D01 reads the style, the bars' lightness in the dark theme and the editor's font
+  through the driver's op `look`.
+- **Text font** (item 300): Noto Serif (Ubuntu 24.04's `fonts-noto-core` 20201225-2, SIL OFL 1.1) in
+  `packaging/windows/fonts` with `fonts.sha256`; `win-ci.sh` (`qb_fonts`) checks and copies it into `<program>/fonts`, and the
+  program update carries it (`--file ...=fonts/<name>`). `FontInstall::reload` loads `<program>/fonts` before the user's own
+  fonts, so `resolvedFontFamily` finds Noto Serif first, as on Linux. Projects with the automatic font change their line
+  breaks and page count once (Windows took DejaVu Serif or Times New Roman before).
+- **Ctrl+Alt and characters** (item 310): `ui/WinKeys` (an application event filter, Windows only): while the left Ctrl and
+  Alt are held without AltGr, `ToUnicodeEx` with the layout of the window's thread tells whether the key types a character
+  with Ctrl+Alt; then the key types it (`GroupSwitchModifier`, as AltGr does since 0.90.4) and no shortcut acts. German
+  Ctrl+Alt+7, 8, 9, 0 type { [ ] }; keys without a character keep their commands. A dead key (French Ctrl+Alt+2, the ~) takes no
+  shortcut either but goes on unchanged, so Windows puts its accent on the next key (item 315, found by the audit: the first form
+  typed the bare ~). S-W17's Windows form checks every key of the German and US layouts through `SendInput` with scan codes;
+  `v0106w` the filter on a text field (German and French layouts on the suite's thread).
+- **The font list's line ends**: `win-ci.sh` reads `fonts.sha256` without its CRs (the Windows checkout has CR LF; no `.gitattributes`).
+- **Built-in names** (item 311): `compile::shownName` and `theme::shownBuiltInName` translate the shown name; the stored name
+  (projects, settings) stays the English key. Contexts `qb::compile::Builtin` and `qb::theme::Builtin`, added to the `.ts`
+  files by hand (lupdate 6.4 adds a stray context).
+- **The system test on Windows** (items 301 to 306): no case is left out any more but the A- cases (`cs_plat.cpp`,
+  `notOnThisPlatform`). What stands in for Linux's tools:
+  - the driver of real programs and the file-fault library: `QB_TEST_PRELOAD` (test builds only, `core/TestPreload`) loads
+    `tests/qbdriver.dll` and `tests/qbfault.dll` first thing in `main()` and calls their `qb_preload_init`; `qbfault`
+    (`faultinject_win.cpp`) patches the import tables of every module but Windows' own (CreateFile, WriteFile,
+    FlushFileBuffers, MoveFileEx, ReplaceFile, SetFileInformationByHandle and the rest), with Linux's rules and log;
+  - permissions and links: icacls (`plat::setWritable`, `giveToOtherOwner`, `openToEveryone`, `closedToOwner`) and
+    junctions (`mklink /J`); the small full disk: a diskpart virtual disk (`plat::mountSmallDisk`);
+  - processes and sockets: Toolhelp and the process's PEB (command line, environment), `GetExtendedTcpTable`/`UdpTable`;
+  - keys and the mouse: `SendInput` (`plat::mouseScript` reads xdotool's words; `wl_fake_input.cpp`);
+  - Windows' own Open, Save, folder and print windows: UI Automation (`plat::uiaStart` / `uiaFinish`, steps `edit:`,
+    `invoke:`, `select:`, `window:`); W-O01 to W-O03, S-C05 and U-05 print through "Microsoft Print to PDF";
+  - PDF text: Qt PDF (`pdfToText`), as on Android;
+  - S-F11 and S-F13 on one machine: the agent (`--remote-agent 47700`, its Live Sync on port 50574) and the cases reach each
+    other at the machine's own address (`QB_CS_PARTNER`, `QB_CS_SELF`); S-F14 takes `qbwan.dll`, `qbvoice.dll` and `qbai.dll`
+    of the build and Pocket TTS's English voice (`windows-system-test.yml`).
+- **ToolHost's link folder** (item 312, found writing X-04's Windows form): on Windows `linkDirSafe` checked nothing
+  (the POSIX owner and mode checks); it now needs a real folder (no junction), the user as owner and no allow entry for
+  anybody else (the access list is set to the user and SYSTEM otherwise); its fallback is `<data>/link`.
+- **The end of a session** (item 316, found by `v019`'s Windows form): `WM_ENDSESSION` saves and ends the process at once
+  (`CrashGuardWin.cpp`), so the link's marker file (`%TEMP%\quillbinder\<pid>.sock`, the pipe leaves no file) is removed in
+  `MainWindow::saveForTermination` and the tool-only start's termination handler.
+- **Suites in Windows forms** (item 301): `v019` (the program's `QB_TEST_CRASH=access|abort`, `QProcess::kill`, `WM_ENDSESSION`
+  sent to the program's windows; data, reports and sessions in `QB_DATA_DIR`), `v020` (a file closed by `icacls /deny
+  *S-1-1-0:(R)`; the mind map's time limit in a thread), `audit1` (the link folder), the fault shim `tests/faultshim_win.cpp`
+  (`QB_TEST_PRELOAD`; `v0810`, `audit1`, `v0903`; Windows' text for a full disk, `tests/faultshim.h`; folder syncs do not exist on
+  Windows, so `v0930`'s dirsync checks stay Linux's). poppler's tools come from the runner's MSYS2 (`win-tests.sh`). `v0100d` stays
+  Linux's: it checks the wait on KWallet's session bus, and Windows' Credential Manager never waits on another program.
+- **Junctions** (item 319, found by the system test's C-40 on Windows): Qt does not count a junction as a symbolic link
+  (`QFileInfo::isJunction`), and `QDir::removeRecursively` goes into one and deletes what it points to. Every folder the program
+  deletes goes through `pathsafety::removeTree` (core/PathSafety), which removes a link or junction itself (`removeLink`:
+  RemoveDirectory for a link to a folder) and never goes through one; `pathsafety::isLink` replaces `isSymLink()` where the
+  program decides whether to go into a folder (the uninstall's plan, models, backups' zip). The uninstall's PowerShell helper
+  deletes a reparse point with `.Delete()`: Windows PowerShell's `Remove-Item -Recurse` goes into it. Checks: `audit1` S-1 and
+  319 (a junction made with `mklink /J`; `QFile::link` makes a shortcut file on Windows), `v0106w` 319 (the uninstall).
+- **The explore suites' second round** (301; what each needed on Windows): `m11` names the add-on's system (Windows' add-ons
+  name no runtime, design W2) and, on a machine without a sound output (GitHub's Windows machines have none), tells the playing
+  checks that fail as SKIP with the reason; the engine now names the add-on's FFmpeg and its version (`av_version_info` of the
+  loaded `avutil-*.dll`). `m13` leaves out the commands that open Windows' own print and page setup windows (no Qt timer closes
+  them; S-C05 and U-05 drive them) and names each command before it runs. `m14` skips the Qt print window's checks for the same
+  reason and says when a poppler tool fails. `v020` skips the drag in the objects list (Windows' OLE drag loop waits for a real
+  mouse). `v019` closes the other windows and makes the main window active before it types (the recorder counts only the focus
+  widget's keys), and reads Windows' frames ("qb_v019_tests.exe+0x..."). `v061` gives the speech tool a folder of the suite's
+  own (Windows' Documents does not follow HOME). `v062` and `v0641` read Word and e-book files with the program's own
+  `ZipReader` (Windows has no unzip). `v0810` makes junctions (QFile::link makes .lnk files there), strips CRLF before it reads
+  release.yml, accepts the portable First Start's notes choice (PortableSetup, W4b) and compares native paths. `audit1` uses a
+  DLL for X-3, leaves the ELF case of X-4 to Linux (Windows starts files by their ending) and reads USERNAME for D-3. `v0106b`'s
+  locale child stands in a system locale of the named country (`QSystemLocale` with a fallback, as m6 does).
+- **A full disk's kind** (v0810 S-12): Qt sets no errno on Windows; `failure::ofWindowsError` maps GetLastError's ERROR_DISK_FULL,
+  ERROR_HANDLE_DISK_FULL, ERROR_DISK_QUOTA_EXCEEDED, ERROR_WRITE_PROTECT, ERROR_ACCESS_DENIED and the drive errors to the kinds
+  the save notice words (`savebatch` takes it right after the write or FlushFileBuffers that failed).
+- **Paths past 260 characters** (C-34 on Windows, with a truly fresh data folder: importing a .scriv put notes.rtf of its working
+  copy in place at 259 characters, the staged name beside it is longer; S-F02 and S-F08: a snapshot in a follower's replica): Qt's file functions use the `\\?\` prefix; the
+  program's own Windows calls did not. `platform::winPath` gives the prefixed absolute path (`\\?\UNC\` for a network path);
+  `savebatch`'s MoveFileEx and `pathsafety::removeLink` use it. Check: `v0106w` C-34.
+- **Putting a file in place**: MoveFileEx refuses to replace a file that a reader holds open without FILE_SHARE_DELETE (Qt's QFile
+  shares no deleting; a virus scanner) with ERROR_ACCESS_DENIED or ERROR_SHARING_VIOLATION. `savebatch`'s `replace` tries again
+  every 50 ms for up to 3 s and notes Windows' error when it still fails (check: `v0106w` S-F02). The note showed what stopped
+  S-F02 and S-F08 (Laptop's STORAGE_FAILED for a snapshot of its replica, Live Sync stopped): error 3, a path of 260 characters
+  (the next point).
+- **Syncing a file** (C-34 on Windows): `_commit` counted every answer of FlushFileBuffers as an error; `platform::commitFile`
+  (core/Platform) takes ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER and ERROR_CALL_NOT_IMPLEMENTED as
+  "this file system cannot sync", as EINVAL, ENOTSUP and ENOSYS from fsync on Linux (safesave::commit, SaveBatch, Backup, Zip).
+  The add-ons' header-only SafeSave keeps `_commit`. The fault library maps those Linux names to these errors.
+- **Windows' file windows in the system test** (W-O01, W-O02): the Open and Save windows fill their name field after they show;
+  the UI Automation steps wait a second after a window appears and count a value only when it reads back after 0.6 s.
+- **A fresh data folder in the system test** (C-34 and every "read the .scriv afresh"): the cases switched XDG_DATA_HOME, which
+  means nothing to the program on Windows, so a fresh read used the case's own data folder and its Scrivener working copies.
+  `plat::dataHome()` and `plat::setDataHome()` switch QB_DATA_DIR there too (<home>\Quillbinder, the Linux layout); the
+  computers of cs_process get their own data folder with a copy of the case's settings.
+- **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
+  file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
+  report a failed write only at close, so a success there stays a false success.
+- **The first proof (3b2ffa2)**, two checks that depended on chance: S-Z01's README check looked for each passphrase word as a
+  part of the README's text, and an ordinary word of the six stood in it; it takes whole words now and counts a leak from two
+  words (or the passphrase) on. Android's `wan3` checked the guest's step ASKING right after the host was asked; on an emulated
+  tablet it came later; it is waited for.
+  And a fault of the system test's own: two runs at once (the proof and S-Z01's confirmation on another branch) share the
+  pre-release `win-st`, whose shard files have the same names; the proof's end joined the other run's empty shards and reported
+  "16 of 16 shard(s) reported, 7 case(s) ended, 0 with failures" with `all=yes failed=0` in its notes. Each shard's file now
+  carries `run=<id>` (both workflows), and `tools/system-test-join.sh` counts a file of another run as a missing shard (`stshard`).
+  Until then: no second system test run while a proof runs.
+- **The real-model run of the second full system test (e6c6b39)**: `v0105b` Delete the Kept Lines: the test's recognizer was not
+  the current one, which is the one whose rows Delete the Kept Lines lets go of (in the program the window's recognizer is current);
+  the test makes it current. `v0106c`: see runtime-and-addons.md (Qwen3-TTS's loudness on Windows; 3 LU there for now).
+- **The suites' third round (2b8866f)**: every explore suite passed; three counted ones did not.
+  - `compile_checks` (in `qb_tests`) now found `pdfinfo` and read the PDF with Git for Windows' `pdftotext`, which is Xpdf's and
+    writes Latin-1 unless told: the list's bullet was lost. Every `pdftotext` call there says `-enc UTF-8`.
+  - `v0903`: Qt's lock on Windows keeps its file open when it cannot write it (a full drive) and never closes it, so the empty lock
+    file of the backup's part stayed in the work folder. `lockPlain` tries 64 bytes first and takes no lock without room.
+  - `v0106w` 310: the log showed the press non-spontaneous after all: `sendEvent` sets every event non-spontaneous, so the press got
+    QApplication's second ShortcutOverride without native codes, and the window's command took it. The check delivers through
+    `qApp->notify()`, as Qt's test functions do. (The real keys of S-W17 passed all along.)
+  - `v0106a`'s check of the start in full screen (a window maximized before it showed) failed on Linux's test X server and passed
+    on Windows: Windows only now.
+- **The suites' second round (d497048)**:
+  - A test program that links the program's settings code keeps its settings in a file on Windows too (`AppSettings.cpp` makes
+    `IniFormat` the default before `main()`); `QSettings(org, app)` always means the registry. `v0106b` wrote the child's language
+    there: it now writes `QSettings(IniFormat, UserScope, org, app)`. A child's printed lines end in CR LF (text mode).
+  - Git for Windows brings Xpdf's `pdftotext` alone: `win-tests.sh` looked for `pdftotext` and so never installed poppler's
+    `pdfinfo`, `pdffonts`, `pdfimages`, `pdftoppm` (`m14`, `v062`); it looks for `pdfinfo` now.
+  - Qt's canonical path does not go through a junction (and is not empty for one whose target is gone): the backup walked a
+    junction back into the project again and again and took a dangling one for an empty folder (`v0810` F-05). `Zip::addDirectory`
+    resolves `junctionTarget()` (Qt 6.6) for a junction.
+  - Windows has no executable bit: `v0810` S-11 reads `tools/code-check.sh`'s mode from Git (100755).
+  - `v0106c` had no check without the real models, and Windows' runner counts a suite without checks as failed: it checks its own
+    loudness measure (a 997 Hz sine of peak 0.1 reads -23.0 LUFS, BS.1770).
+  - `m11` on a machine without sound output: the engine's start counts, the loading into the player and where a skip lands are
+    skipped there.
+- **The full system test's first run (f1a183c)**, what Windows does otherwise:
+  - Qt joins a window's title and the program's name with " - " on Windows (a long dash elsewhere): X-10/X-11 C did not find
+    "Open Project - Quillbinder"; `answerLockQuestion` takes both forms.
+  - A notice of the program (Project Opened Elsewhere) lies centred above its owner and stays above it: `focusMainWindow` clicked
+    into it and the keys went there (X-10/X-11 B). It now clicks a point where `WindowFromPoint` gives the program's window.
+  - `ActivateKeyboardLayout` once did not take (S-W17: 0407 asked, 0409 active): asked again for the process until it is.
+  - The pointer did not reach the program once (X-17, X-18): `calibrate` brings the window forward and tries up to three times,
+    and names the window in front (`plat::windowAtPoint`) when it still does not arrive.
+  - U-35: the next start was not in full screen; `followFullScreen` no longer writes while the window is being hidden
+    (`isHidden()` is already true then), and the case notes the setting between closing and opening. The second run showed the
+    setting kept (true) and the start still not in full screen: `MainWindow::showEvent` asks for it again once the window shows
+    (`m_fullScreenAtShow`); the case notes the new window's state.
+  - W-O02: the probe with the same steps got the typed name back from `QFileDialog`, the program's Save As wrote nothing; the case
+    now keeps the text of a box the program showed, and the probe uses the program's own title, start name and file types. The
+    next run told why: with a name already in its field (the program suggests "Novel.qbx"), Windows' Save window shows a value set
+    through UI Automation but saves under the old name, so the program found that project there and said so. The driver's new step
+    `type:<field>=<text>` selects the field's text and posts each character to the field, as typing does; W-O02 types its name.
+  - W-O01: the .scriv chosen in the Open window opens in the same window as a working copy in the data folder; the case looked
+    only at the project's own folder. It now takes the folder shown, the .scriv included, and notes the window's project.
+  - A `[st: ...]` switch counts only on a line of its own in the commit message (the plan's `sed`): at the end of the subject it
+    was ignored and the run was a full one.
+- **The full disk of C-23 on Windows**: NTFS takes a write whole or not at all, so filling the small disk in 1 MiB pieces left
+  up to 1 MiB free and the save fitted; the case fills it in smaller and smaller pieces, unbuffered.
+- **LibreOffice** (item 317, found by `m12`'s Windows form): `platform::findProgram` (core/Platform) also looks in
+  `%ProgramFiles%\LibreOffice\program\soffice.exe`; the compile formats through LibreOffice (`CommandExporter`) and the import of
+  old Word files (`FileImporter`, the Word 97 add-on's `officeProgram`) use it. The Word add-on tells Windows users libreoffice.org.
+- **More suites in Windows forms** (301): `m6` (a metric system locale, the runner is en_US), `m11` (Windows' media add-ons; the
+  loaded modules for `/proc/self/maps`; no PipeWire, no GStreamer), `m12` (the Windows packages; a `.cmd` stand-in for LibreOffice;
+  Schannel comes with the program), `m13` (the Windows add-ons for the menu audit), `v040` (Windows' license list, the Recycle Bin),
+  `v050` (Windows' license list, Windows' media packages, release-windows.yml; the AppImage's sources and AppStream stay Linux's),
+  `v061` (the Windows package; whisper.cpp's test models fetched by `win-tests.sh`), `v0211` (a font other than the one shown),
+  `v0401` (Sitka's designs, Windows' own families), `v062` (no standard backup folder; MSYS2's unzip), `v0904` (Ctrl+Alt+7 types).
+  MSVC ends a program that asks for a line buffer of size 0 (`setvbuf(..., _IOLBF, 0)`): the suites use `_IONBF` on Windows.
+  Windows' headers define `near` and `far` (as `small`, `min`, `max`): `m11` undefines them after `windows.h`.
+- **247 on Windows**: `windows-system-test.yml` ends red when a case failed, never ended or a machine left no summary, and
+  its notes on `win-st` say `profile`, `all`, `failed`; `release-windows.yml` publishes only when `win-st`'s last run is
+  done, full, all cases, `failed=0`, on the same source tree (`untested` for emergencies).
+
 ## Windows 0.104.0: pulled to Linux 0.104.0 rc4
 
 - **libqbvoice** (Read Aloud's small voices): `tools/build-qbvoice.sh windows` builds `qbvoice.dll` (x86-64-v2) and
@@ -410,7 +579,8 @@ OpenWithProgids; tests `QB_TEST_SHELL_DIR`, `QB_TEST_SHELL_CLASSES`). `ui/Portab
 `shownPath` puts zero-width spaces after separators so long paths wrap), `FirstStartDialog` in portable mode (the guide,
 scrolls; `again` from Help > This Computer, action `thisComputer`), Options > General > This Computer. No standard
 backup folder in portable mode: `MainWindow::backupFolderReady(AskFolder)` (question `backupFolderQuestion`, tests
-`QB_TEST_ASK_BACKUP_FOLDER`, `QB_TEST_BACKUP_FOLDER`), status-bar link `backupState`. Style `windows11` on Windows.
+`QB_TEST_ASK_BACKUP_FOLDER`, `QB_TEST_BACKUP_FOLDER`), status-bar link `backupState`. Style `windows11` on Windows (Fusion
+since Windows 0.106.0, as on Linux; see that section).
 `resources/app/quillbinder.ico` + `.rc` (the exe's icon). Runner: the self-test's `data` is removed before the zips;
 `win-check.sh` and `win-check-layout.sh` run on copies (`check-program`, `check-main`), with checks `portable-settings`,
 `portable-nothing-outside` (AppData, registry, shortcuts), `portable-readonly-folder` (icacls deny). Suite `qb_w4_tests`.
@@ -590,9 +760,8 @@ differences (`processAlive`, plugin patterns, program file name, package platfor
 - Sources only the Windows build needs go to `third-party-sources` under the names of
   `resources/licenses-windows/index.json`: `hunspell-<v>.tar.gz`, `libreoffice-dictionaries-<v>-de.tar`, and
   `ffmpeg-<v>.tar.xz` (the version of the add-on's `ffmpeg-build.txt`).
-- Left for a Linux job (shared files a Windows job must not change): the manual still calls the Windows version
-  "in preparation, not published yet" (`docs/manual.md`). And `tools/publish-release.sh` uploads only `*.src.tar` to
-  `third-party-sources`, so Qt's source archive `qt-everywhere-src-6.12.0.tar.xz`, which the Linux releases 0.80.0 to
-  0.91.1 name there, was never uploaded (found by the first public Windows run, 2026-11-14). The Windows workflow's
-  job `sources` fetches the archive from the Qt Project when it is missing and `publish` adds it; the Linux script
-  still needs its fix, or a later Qt version will be missing again.
+- Found by the first public Windows run (2026-11-14) and fixed in 0.91.2 (corrected in Windows 0.106.0, item 308): the manual
+  called the Windows version "in preparation, not published yet" (it says "experimental, published since 0.91.1" since), and
+  `tools/publish-release.sh` uploaded only `*.src.tar` to `third-party-sources`, so Qt's source archive
+  (`qt-everywhere-src-<version>.tar.xz`) was missing there (the script takes the `.tar.xz` since). The Windows workflow's job
+  `sources` still fetches the archive from the Qt Project when it is missing, and `publish` adds it.

@@ -2,6 +2,21 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0106w; W-D01, W-U01, W-O01 to W-O03 and the Windows forms of every case (Windows 0.106.0, items 299 to 313)
+
+- `qb_v0106w_tests`: the built-in themes and compile formats in German (311): the theme list and a loaded theme show the German
+  names, the ids and the formats' stored names stay English, Shelin's Dark Theme keeps its name, a format of the writer's own keeps
+  its name, the compile window lists the German names and Save keeps the English one in the project. On Windows also: the text font
+  beside the program (`<program>/fonts`, Noto Serif) is loaded by `fontinstall::reload` and is the automatic font (300); which keys
+  type a character with Ctrl+Alt (`winkeys::typedWithCtrlAlt`: German 7, 8, 9, 0 and Q; no letter of the program's commands; no US
+  key) (310); the writing tools' link folder (`toolhost::Host::linkDirSafe`): a folder open to everyone is closed, a junction and a
+  missing folder are refused, the program's own folder passes (312). SKIP lines for the Windows parts on Linux.
+- System test (Windows; `cs_win0106.cpp`, `cs_livesync.cpp`): W-D01 the dark theme in the real program (the driver's op `look`:
+  style Fusion, dark menu bar and toolbar, Noto Serif as the editor's font); W-U01 Help > Uninstall removes the program folder after
+  the program has ended and keeps a project in it; W-O01 to W-O03 Windows' own Open, Save and folder windows through UI Automation.
+  S-C05 and U-05 print through Windows' own print window ("Microsoft Print to PDF"). The Windows forms of the other cases:
+  `docs/dev-notes/windows.md`, "Windows 0.106.0".
+
 ## v0106b, v0106c; S-Q01, S-F11 to S-F15, X-17, X-18 (0.106.2 rc8, items 221, 232, 259 to 281)
 
 - `qb_v0106b_tests`: Down and Up in the quick search's list skip the headings (259), Place This Toolbar's line around the pane
@@ -185,6 +200,10 @@ A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) start
   moment between two recordings, and on Windows the wait ended in such a gap now and then (item 152).
 
 ## The suites on Windows (Windows 0.100.0)
+
+Windows 0.106.0 (item 301): the 22 suites Linux runs and Windows did not count were tried as explore suites; the first
+round's passes count now (v0105a, v0105b, v0106a, v0106c, m6, m12, v021, v0211, v040, v0401, v050), the others count once
+their Windows forms pass (what each needed: `docs/dev-notes/windows.md`, "The explore suites' second round").
 
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
 of explore suites is empty). Not on Windows: the Python suites of the repository's files (secwatch, deps, verlines,

@@ -15,6 +15,8 @@
 #include "text/FontFaces.h"
 #include "ui/AppSettings.h"
 #include "ui/FontInstall.h"
+#include "ui/WinKeys.h"
+#include "core/TestPreload.h"
 #include "ui/Language.h"
 #include "ui/CrashDialogs.h"
 #include "ui/LiveSyncStatusWindow.h"
@@ -34,6 +36,7 @@
 #include <QAction>
 #include "text/PageLayout.h"
 #include <QApplication>
+#include <QFile>
 #include <QFontDatabase>
 #include <QTextDocument>
 #include <QThread>
@@ -68,6 +71,10 @@ static bool isKde()
 
 int main(int argc, char **argv)
 {
+    // Windows 0.106.0 (items 302, 303): a test build loads the system test's driver and fault hooks that QB_TEST_PRELOAD names,
+    // before anything else (and before the search for libraries is narrowed below: they find Qt where the test program does);
+    // nothing in a release build or on Linux and Android
+    qb::testpreload::load();
 #if defined(Q_OS_WIN)
     // Windows 0.100.0 (audit WINwinpack-9): a library that is loaded by name (ggml's compute modules load vulkan-1.dll) is
     // looked for in the program's folder and System32 only, never in the current folder (a project folder) or the PATH;
@@ -306,17 +313,14 @@ int main(int argc, char **argv)
 
     // Fusion is the Qt style that follows the KDE colour scheme best and
     // looks identical everywhere (the AppImage cannot load system styles).
-    // Windows (W4b, the writer's requirement 5a): Windows 11's own controls (Qt's style "windows11"), Fusion where
-    // Qt does not offer it.
-    QStyle *style = nullptr;
-#ifdef Q_OS_WIN
-    if (QStyleFactory::keys().contains(QStringLiteral("windows11"), Qt::CaseInsensitive))
-        style = QStyleFactory::create(QStringLiteral("windows11"));
-#endif
-    if (!style)
-        style = QStyleFactory::create(QStringLiteral("Fusion"));
+    // Windows 0.106.0 (item 299): Fusion on Windows too, so that themes and Dark Mode reach every part as on Linux (with
+    // Windows 11's own controls, Qt's style "windows11" of W4b, the menu bar and the toolbars stayed light in Dark Mode).
+    QStyle *style = QStyleFactory::create(QStringLiteral("Fusion"));
     if (style)
         QApplication::setStyle(style);
+#ifdef Q_OS_WIN
+    qb::winkeys::install(&app); // Windows 0.106.0 (item 310): a character the layout types with Ctrl+Alt wins over a shortcut
+#endif
 #ifdef Q_OS_ANDROID
     qb::mobile::installCare(); // Back, Close rows, windows that fit, menus that scroll, Ctrl with the mouse (android/MobileCare.cpp)
 #endif
@@ -483,6 +487,9 @@ int main(int argc, char **argv)
         qb::crash::onTermination([] {
             qb::toolhost::host().shutdownTools();
             QLocalServer::removeServer(qb::toolhost::host().linkPath());
+#ifdef Q_OS_WIN
+            QFile::remove(qb::toolhost::host().linkPath()); // (Windows 0.106.0, item 316) the link's marker file
+#endif
         });
         host.runCommand(toolKey);
         if (host.openToolWindows() == 0) {

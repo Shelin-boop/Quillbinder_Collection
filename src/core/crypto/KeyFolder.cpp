@@ -1,4 +1,5 @@
 #include "core/crypto/KeyFolder.h"
+#include "core/PathSafety.h"
 
 #include "core/Paths.h"
 
@@ -225,7 +226,7 @@ Written writeFolder(const KeyRing &ring, const Roles &keys, const QString &paren
         ok = writeFile(dir + QLatin1Char('/') + readmeName(), text.toUtf8(), false, &w.error);
     }
     if (!ok) {
-        QDir(dir).removeRecursively();
+        qb::pathsafety::removeTree(dir);
         return w;
     }
     w.ok = true;
@@ -300,7 +301,7 @@ Written copyFolder(const QString &folder, const QString &parent)
     for (const QString &f : files) {
         const bool secret = f.endsWith(QLatin1String("secret.asc"));
         if (!writeFile(dir + QLatin1Char('/') + f, readFile(QDir(folder).filePath(f)), secret, &w.error)) {
-            QDir(dir).removeRecursively();
+            qb::pathsafety::removeTree(dir);
             return w;
         }
     }

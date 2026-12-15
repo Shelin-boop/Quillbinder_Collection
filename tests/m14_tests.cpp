@@ -125,6 +125,10 @@ static QString run(const QString &program, const QStringList &args)
     p.start(program, args);
     if (!p.waitForFinished(60000))
         return QString();
+    // (Windows 0.106.0: a tool that did not start or failed is said; its empty output was taken as "0 pages" before)
+    if (p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0)
+        std::printf("      (%s: %s, exit %d: %s)\n", qPrintable(program), qPrintable(p.errorString()), p.exitCode(),
+                    qPrintable(QString::fromLocal8Bit(p.readAllStandardError()).left(300).simplified()));
     return QString::fromUtf8(p.readAllStandardOutput());
 }
 static QString pdfText(const QString &pdf, int page = 0, bool layout = false)
@@ -541,6 +545,14 @@ int main(int argc, char **argv)
                   && !t.contains(QLatin1String("grey water")),
               QStringLiteral("\"Selection\" prints the selected text alone"), t);
         // the print window offers "Selection" only with a selection
+#ifdef Q_OS_WIN
+        // (Windows 0.106.0: the print window is Windows' own there (PrintDlgEx), no Qt window a suite can answer; the system test's
+        // S-C05 and U-05 drive it through UI Automation)
+        std::printf("SKIP  the print window offers \"Selection\" while text is selected (Windows' own window: S-C05, U-05)\n");
+        if (false) {
+#else
+        {
+#endif
         bool offered = false, notOffered = false;
         withModal<QPrintDialog>(500, [&offered](QPrintDialog *d) {
             offered = d->testOption(QAbstractPrintDialog::PrintSelection) && d->testOption(QAbstractPrintDialog::PrintPageRange);
@@ -563,9 +575,14 @@ int main(int argc, char **argv)
         settle(300);
         check(offered && notOffered,
               QStringLiteral("the print window (File > Print Current Document) offers \"Selection\" while text is selected, and pages from..to"));
+        }
     }
 
     // ---- the print window itself: "Print to File" through the dialog's own fields
+#ifdef Q_OS_WIN
+    std::printf("SKIP  File > Print Current Document through the print window (Windows' own window: S-C05 prints to PDF through it)\n");
+    if (false)
+#endif
     {
         show({ships});
         TextEditor *e = editorShowing(w, QStringLiteral("Three ships"));

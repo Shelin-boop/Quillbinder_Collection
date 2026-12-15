@@ -44,6 +44,30 @@ inline Kind ofErrno(int e)
     }
 }
 inline void noteErrno(int e) { note(ofErrno(e)); }
+// Windows 0.106.0 (v0810 S-12): Qt sets no errno on Windows; the kind of Windows' own error number (GetLastError) of a failed
+// write: a full disk said "The files could not be written." there instead of "The disk is full."
+inline Kind ofWindowsError(unsigned long e)
+{
+    switch (e) {
+    case 112:  // ERROR_DISK_FULL
+    case 39:   // ERROR_HANDLE_DISK_FULL
+    case 1295: // ERROR_DISK_QUOTA_EXCEEDED
+        return Kind::DiskFull;
+    case 19: // ERROR_WRITE_PROTECT
+        return Kind::ReadOnly;
+    case 5: // ERROR_ACCESS_DENIED
+        return Kind::NoRights;
+    case 1117: // ERROR_IO_DEVICE
+    case 23:   // ERROR_CRC
+    case 31:   // ERROR_GEN_FAILURE
+        return Kind::DriveError;
+    default:
+        return Kind::None;
+    }
+}
+// Windows' last error of this thread (0 elsewhere); taken right after the call that failed
+unsigned long lastWindowsError();
+inline void noteWindowsError(unsigned long e) { note(ofWindowsError(e)); }
 
 } // namespace failure
 } // namespace qb

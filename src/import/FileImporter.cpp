@@ -1,3 +1,4 @@
+#include "core/Platform.h"
 #include "import/FileImporter.h"
 #include "core/SafeSave.h"
 #include "core/TestSwitches.h"
@@ -820,9 +821,10 @@ static QString sofficeProgram()
         return QString();
     if (!forced.isEmpty())
         return forced;
-    QString p = QStandardPaths::findExecutable(QStringLiteral("soffice"));
+    // (Windows 0.106.0, item 317: also LibreOffice's own folder in Program Files, which its setup does not put on the PATH)
+    QString p = platform::findProgram(QStringLiteral("soffice"));
     if (p.isEmpty())
-        p = QStandardPaths::findExecutable(QStringLiteral("libreoffice"));
+        p = platform::findProgram(QStringLiteral("libreoffice"));
     return p;
 }
 

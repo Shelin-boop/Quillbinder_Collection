@@ -687,6 +687,14 @@
    "text": "dict-de-frami.txt",
    "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file libreoffice-dictionaries-25.8.7.3-de.tar (the dictionaries in the form LibreOffice and Ubuntu distribute and maintain them; https://github.com/LibreOffice/dictionaries, tag libreoffice-25.8.7.3, folder de)",
    "sourceFile": "libreoffice-dictionaries-25.8.7.3-de.tar"
+  },
+  {
+   "name": "Noto Serif",
+   "version": "2020-12-25 (Ubuntu 24.04's fonts-noto-core 20201225-2)",
+   "license": "OFL-1.1",
+   "where": "fonts/NotoSerif-Regular.ttf, -Bold.ttf, -Italic.ttf, -BoldItalic.ttf",
+   "text": "font-noto-serif.txt",
+   "source": "the font files themselves (fonts are their own source); https://github.com/notofonts"
   }
  ],
  "commonLicenses": [

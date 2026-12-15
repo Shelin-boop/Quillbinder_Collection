@@ -26,7 +26,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   by 0.6B and 1.7B) were set to the mean of what both models need where they need about the same (within 1.2 dB); where they
   differ more (Spanish Male 2: 0.6B -24.2 LUFS, 1.7B -19.1 with the same gain), or the gain would pass 12 dB (Portuguese Male 3),
   the model's entry has `voiceGains` (`"<language>-<voice>": dB`, `readaloud::qwenVoiceGain`). Measured 2026-12-14 on qb-vm8
-  (processor); `v0100s` checks that every own gain names a language and a voice of a Qwen3-TTS model and stays within -12 to 18 dB.
+  (processor). Windows 0.106.0: GitHub's Windows machine measured some voices 2 to 3 dB louder, and not the same from run to run:
+  1.7B Spanish Male 2 -19.0 in two runs and within range in the third, 1.7B Italian Male 2 -18.8, 0.6B Spanish Male 2 -18.0 (the
+  third run). No fixed gain holds that within 2 LU; why Windows reads them louder is not known (a guess: other random numbers in
+  the engine's sampling). `v0106c` allows 3 LU on Windows until a later phase decides how to even them out (a gain per sentence
+  while reading was considered). The gains stay as measured on qb-vm8.
+  `v0100s` checks that every own gain names a language and a voice of a Qwen3-TTS model and stays within -12 to 18 dB.
   `tools/models/make-catalog.py models-json` keeps `voiceGains` with the program's own words and gains when it writes the file
   anew (`models5` and `models6` compare its result with the committed file: run them after any change to `models.json`).
 

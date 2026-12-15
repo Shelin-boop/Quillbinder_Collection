@@ -139,6 +139,19 @@ with tempfile.TemporaryDirectory() as tmp:
                        capture_output=True, text=True)
     j2 = open(os.path.join(tmp, "sums", "778-st-summary.txt")).read()
     check("a run's own joined file is not joined into the next one", "== shard 777" not in j2, j2)
+    # (Windows 0.106.0's proof) a shard's file that another run wrote at the same time is not this run's: that shard is missing
+    sums2 = os.path.join(tmp, "sums2")
+    os.makedirs(sums2)
+    for n, run in ((0, "900"), (1, "901")):
+        open(os.path.join(sums2, f"{n}-st-summary.txt"), "w").write(
+            f"result: shard {n}\nC-0{n} rc=0 verify=0 pass=3 fail=0 time=1s\nplanned=1\nrun={run}\n")
+    subprocess.run(["bash", os.path.join(ROOT, "tools", "system-test-join.sh"), sums2, "900", "2"], capture_output=True, text=True)
+    j3 = open(os.path.join(sums2, "900-st-summary.txt")).read()
+    check("a shard's file written by another run is not joined: the shard counts as missing",
+          "1 of 2 shard(s) reported" in j3 and "missing shards: 1" in j3 and "\nfailed=1\n" in j3, j3[:300])
+wfw = read(".github/workflows/windows-system-test.yml")
+check("both workflows write the run's id into each shard's file", 'echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"' in wfw
+      and 'echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"' in read(".github/workflows/system-test.yml"))
 
 # ------------------------------------------------------------------------------------------------ the workflow
 wf = read(".github/workflows/system-test.yml")

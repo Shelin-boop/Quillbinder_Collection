@@ -128,7 +128,8 @@ bool clickNamed(QWidget *panel, const char *name)
 
 void caseSA08()
 {
-    const QString engineLib = ctx().buildDir + QStringLiteral("/tp-st/engine/libqb-tp-engine.so");
+    // (Windows 0.106.0, item 304: qb-tp-engine.dll there, built by packaging/windows/win-run-crashsafe.sh as tools/run-crashsafe.sh does)
+    const QString engineLib = ctx().buildDir + QLatin1String(plat::isWindows ? "/tp-st/engine/qb-tp-engine.dll" : "/tp-st/engine/libqb-tp-engine.so");
     QObject *tool = nullptr;
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("translation-proofreading"))

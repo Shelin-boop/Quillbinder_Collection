@@ -11,6 +11,8 @@
 //
 // Environment: QB_CS_FIXTURES (the fixtures), QB_CS_PROFILE=quick|full|smoke, QB_CS_SEED=<n>.
 // smoke (2026-11-09): the quick profile with the shortest typing runs and loops, for a shakedown of the harness.
+#include "core/TestPreload.h"
+#include "core/Platform.h"
 #include "engine_names.h"
 #include "crashsafe/cs.h"
 
@@ -59,6 +61,8 @@ static void common(const QString &dir)
 
 int main(int argc, char **argv)
 {
+    // Windows 0.106.0 (item 303): the fault hooks of a sub-run (QB_TEST_PRELOAD, as LD_PRELOAD on Linux), first thing
+    qb::testpreload::load();
     // 0.100.0 (S-R07): this program stands in for the program in the test transcription of the add-on "Transcription Model"
     // (`<program> --check-asr-model <model> <wav>`, core/AsrCheck.h), as src/main.cpp answers it: before anything else
     if (argc >= 4 && QByteArray(argv[1]) == "--check-asr-model") {
@@ -95,6 +99,12 @@ int main(int argc, char **argv)
     // reach the cases (system test round 5: the started programs had smart quotes on, X-07 read another file)
     QSettings::setDefaultFormat(QSettings::IniFormat);
     qb::portable::useProgramFolder();
+    // (Windows 0.106.0, items 304, 310) the keyboard as the program has it (src/main.cpp): AltGr is AltGr, not Ctrl+Alt
+    {
+        const QByteArray withAltGr = qb::platform::qpaWithAltGr(qgetenv("QT_QPA_PLATFORM"));
+        if (!withAltGr.isEmpty())
+            qputenv("QT_QPA_PLATFORM", withAltGr);
+    }
 #endif
 #ifdef Q_OS_ANDROID
     // as the program's main() on Android: Qt's own dialogs, and the menu bar as a part of the window (the first

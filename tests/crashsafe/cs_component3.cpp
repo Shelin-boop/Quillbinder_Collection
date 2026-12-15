@@ -1,6 +1,7 @@
 // The system test, stage 2: component cases C-21 to C-26 and C-29 to C-33 (section 6.1 of the procedure).
 // C-27 and C-28 are in stage 1 (cs_cases.cpp, cs_tables.cpp).
 #include "cs.h"
+#include "cs_plat.h"
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -486,8 +487,8 @@ void caseC22()
     check(q && compareModels(want, modelOf(q.get(), false), QStringLiteral("C-22")) == 0, QStringLiteral("G3: the same after reopening"), err);
     q.reset();
     const QString tmpHome = ctx().work + QStringLiteral("/fresh-data");
-    const QByteArray keep = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", tmpHome.toUtf8());
+    const QByteArray keep = plat::dataHome();
+    plat::setDataHome(tmpHome.toUtf8());
     auto r = scrivener::open(scriv, &err);
     if (r.project) {
         int found = 0;
@@ -499,7 +500,7 @@ void caseC22()
     } else {
         check(false, QStringLiteral("the .scriv opens afresh"), err);
     }
-    qputenv("XDG_DATA_HOME", keep);
+    plat::setDataHome(keep);
 }
 
 // ================================================================ C-23 file system conditions
@@ -517,10 +518,11 @@ void caseC23()
             QTextCursor c(p->docs()->text(it->id));
             c.movePosition(QTextCursor::End);
             c.insertText(QStringLiteral(" Read-only change."));
-            runTool(QStringLiteral("chmod"), {QStringLiteral("-R"), QStringLiteral("a-w"), p->folderPath()});
+            // (Windows 0.106.0, item 304: an access list entry that denies writing, as chmod a-w on Linux)
+            check(plat::setWritable(p->folderPath(), false), QStringLiteral("(the project folder is made read-only)"));
             const bool saved = p->save(&err);
             check(!saved && !err.isEmpty(), QStringLiteral("a read-only project folder: the save says so"), err);
-            runTool(QStringLiteral("chmod"), {QStringLiteral("-R"), QStringLiteral("u+w"), p->folderPath()});
+            plat::setWritable(p->folderPath(), true);
             check(p->save(&err), QStringLiteral("writable again: the save works"), err);
         }
     }
@@ -568,23 +570,27 @@ void caseC23()
     {
         const QString mnt = ctx().work + QStringLiteral("/small-disk");
         QDir().mkpath(mnt);
-        int rc = -1;
-        runTool(QStringLiteral("mount"), {QStringLiteral("-t"), QStringLiteral("tmpfs"), QStringLiteral("-o"), QStringLiteral("size=20m"), QStringLiteral("tmpfs"), mnt}, &rc, 10000);
-        if (rc != 0) {
-            note(QStringLiteral("[A] no tmpfs could be mounted: the full disk is left out"));
+        // (Windows 0.106.0, item 304: a virtual disk of 20 MB at the folder, as tmpfs on Linux)
+        QString why;
+        if (!plat::mountSmallDisk(mnt, 20, &why)) {
+            note(QStringLiteral("[A] no small disk could be mounted: the full disk is left out (%1)").arg(why));
             fact(QStringLiteral("C-23 full disk"), QStringLiteral("skipped (mount refused)"));
+            check(!plat::isWindows, QStringLiteral("(Windows: the small disk is made: diskpart)"), why);
         } else {
             copyTree(ctx().fixtures + QStringLiteral("/fx1-qb"), mnt + QStringLiteral("/fx1-qb"));
             const QString rel = readText(ctx().fixtures + QStringLiteral("/fx1-qb.open")).trimmed();
             auto p = Project::open(mnt + QStringLiteral("/fx1-qb/") + rel, &err);
             if (p) {
                 {
+                    // the disk filled to the last byte: in smaller and smaller pieces, since NTFS takes a write whole or not at
+                    // all (Windows 0.106.0: a 1 MiB piece that did not fit left up to 1 MiB free there, and the save fitted)
                     QFile fill(mnt + QStringLiteral("/fill.bin"));
-                    if (fill.open(QIODevice::WriteOnly)) {
-                        const QByteArray mb(1024 * 1024, 'f');
-                        while (fill.write(mb) == mb.size()) {
+                    if (fill.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) {
+                        for (const int piece : {1024 * 1024, 64 * 1024, 4096, 512, 1}) {
+                            const QByteArray b(piece, 'f');
+                            while (fill.write(b) == b.size()) {
+                            }
                         }
-                        fill.write(QByteArray(4096, 'f'));
                     }
                 }
                 for (BinderItem *it : textItems(p.get()).mid(0, 10)) {
@@ -602,7 +608,7 @@ void caseC23()
                 check(p->save(&err), QStringLiteral("after room is made: the save works"), err);
                 p.reset();
             }
-            runTool(QStringLiteral("umount"), {mnt}, &rc, 10000);
+            plat::unmountSmallDisk(mnt);
         }
     }
     // ---- paths near 4,096 bytes
@@ -1197,8 +1203,8 @@ void caseC30()
         check(left.isEmpty(), QStringLiteral("no snapshot of the program is left in the .scriv"), left.mid(0, 10).join(QLatin1String(", ")));
         check(QFileInfo::exists(own + QStringLiteral("/2020-01-01-10-00-00-0000.rtf")), QStringLiteral("Scrivener's own snapshot stays"));
         r.project.reset();
-        const QByteArray keep = qgetenv("XDG_DATA_HOME");
-        qputenv("XDG_DATA_HOME", (ctx().work + QStringLiteral("/fresh-c30")).toUtf8());
+        const QByteArray keep = plat::dataHome();
+        plat::setDataHome((ctx().work + QStringLiteral("/fresh-c30")).toUtf8());
         auto again = scrivener::open(scriv, &err);
         int listed = 0;
         if (again.project)
@@ -1208,7 +1214,7 @@ void caseC30()
                         ++listed;
         check(again.project && listed == 0, QStringLiteral("a fresh read of the .scriv shows no deleted snapshot"), QString::number(listed));
         again.project.reset();
-        qputenv("XDG_DATA_HOME", keep);
+        plat::setDataHome(keep);
     }
 }
 

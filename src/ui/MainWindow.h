@@ -299,6 +299,7 @@ protected:
     void closeEvent(QCloseEvent *e) override;
     bool eventFilter(QObject *o, QEvent *e) override; // Alt letters (0.99.0, AU-03): MainWindowSmall.cpp
     void changeEvent(QEvent *e) override;
+    void showEvent(QShowEvent *e) override; // Windows 0.106.0: full screen at the start, once the window is shown
     void resizeEvent(QResizeEvent *e) override;
     void moveEvent(QMoveEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override; // 0.106.0 (item 258): Escape leaves full screen when nothing else took it
@@ -860,6 +861,7 @@ private:
     void checkFontOffer();
     bool m_closing = false;
     bool m_maximizedBeforeFullScreen = false;
+    bool m_fullScreenAtShow = false; // (Windows 0.106.0: closed in full screen; made sure of when the window first shows)
     // 0.106.0 (item 258): full screen without the menu bar; the button at the bottom left opens all menus
 public:
     QToolButton *fullScreenMenuButton() const { return m_fullScreenButton; }

@@ -225,6 +225,12 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-C01"), QStringLiteral("A crash, and its report at the next start"), 60, 60, QStringLiteral("CO"), caseAC01, false},
         {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
         {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
+        // Windows 0.106.0 (items 299, 300, 305, 306)
+        {QStringLiteral("W-D01"), QStringLiteral("Windows: Fusion, Dark Mode in the menu bar and the toolbars, Noto Serif"), 45, 45, QString(), caseWD01, false},
+        {QStringLiteral("W-U01"), QStringLiteral("Windows: Help > Uninstall, the program folder gone after the end"), 90, 90, QString(), caseWU01, false},
+        {QStringLiteral("W-O01"), QStringLiteral("Windows' own Open window: File > Open Project"), 40, 40, QString(), caseWO01, false},
+        {QStringLiteral("W-O02"), QStringLiteral("Windows' own Save window: File > Save As"), 40, 40, QString(), caseWO02, false},
+        {QStringLiteral("W-O03"), QStringLiteral("Windows' own folder window: the backup folder chosen in File > Options"), 40, 40, QString(), caseWO03, false},
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},
         {QStringLiteral("S-Z08"), QStringLiteral("Encryption: the passphrase from the key store"), 45, 45, QString(), caseSZ08, false},

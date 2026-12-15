@@ -252,7 +252,10 @@ int main(int argc, char **argv)
     // it came from a ready-made pack), else in whisper.cpp's source folder
     const QString wdir = qEnvironmentVariable("QB_WHISPER_DIR", buildDir + QStringLiteral("/../build/whisper"));
     const QString wsrc = buildDir + QStringLiteral("/../build/whisper-src/whisper.cpp/models/");
-    const QString testModelDir = QFileInfo::exists(wdir + QStringLiteral("/test-models/for-tests-ggml-tiny.bin"))
+    // (Windows 0.106.0, item 301) the Windows runner fetches them from whisper.cpp's sources of the same version (win-tests.sh)
+    const QString given = QDir::fromNativeSeparators(qEnvironmentVariable("QB_WHISPER_TEST_MODELS"));
+    const QString testModelDir = !given.isEmpty() ? given + QLatin1Char('/')
+                                 : QFileInfo::exists(wdir + QStringLiteral("/test-models/for-tests-ggml-tiny.bin"))
                                      ? wdir + QStringLiteral("/test-models/")
                                  : QFileInfo::exists(wsrc) ? wsrc
                                                            : buildDir + QStringLiteral("/whisper-src/whisper.cpp/models/");
@@ -366,7 +369,12 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the add-on package
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0, item 301, as m10) the package of the Windows build (packaging/windows/win-addons.sh)
+    const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/speech-transcription-windows.qbpkg");
+#else
     const QString pkg = buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
+#endif
     {
     if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
         qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
@@ -381,16 +389,22 @@ int main(int argc, char **argv)
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
+#ifdef Q_OS_WIN
+        for (const char *f : {"qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
+#else
         for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                               "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
+#endif
             if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
                 missing << QLatin1String(f);
         check(!dir.isEmpty() && missing.isEmpty(),
               QStringLiteral("its files: the engine, Qt Multimedia, the test recording, the licenses (no TLS plugin: it has no download)"),
               missing.join(QLatin1String(", ")));
-        check(!QFileInfo::exists(dir + QStringLiteral("/qtplugins/tls/libqopensslbackend.so")),
+        check(!QFileInfo::exists(dir + QStringLiteral("/qtplugins/tls/libqopensslbackend.so"))
+                  && !QFileInfo::exists(dir + QStringLiteral("/qtplugins/tls/qschannelbackend.dll")),
               QStringLiteral("0.100.0: the add-on has no download of its own, so it brings no TLS plugin"));
-        check(!QFileInfo::exists(dir + QStringLiteral("/lib/libwhisper.so.1")) && !QFileInfo::exists(dir + QStringLiteral("/lib/libggml.so.0")),
+        check(!QFileInfo::exists(dir + QStringLiteral("/lib/libwhisper.so.1")) && !QFileInfo::exists(dir + QStringLiteral("/lib/libggml.so.0"))
+                  && !QFileInfo::exists(dir + QStringLiteral("/whisper.dll")) && !QFileInfo::exists(dir + QStringLiteral("/ggml.dll")),
               QStringLiteral("1.10: the add-on carries no whisper.cpp of its own (its name would clash with the AI engine's)"));
         qint64 bytes = QFileInfo(pkg).size();
         note(QStringLiteral("the add-on package: %1 MB").arg(bytes / 1e6, 0, 'f', 1));
@@ -410,6 +424,11 @@ int main(int argc, char **argv)
     theme::apply();
     compile::PluginManager::instance().load();
     QObject *tool = speechTool();
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0) the default folder is the user's real Documents there (HOME does not move it): the suite's own folder is
+    // set as the tool's folder, so that nothing of the machine's Documents is read or written
+    setSpeechSetting(QStringLiteral("folder"), home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"));
+#endif
     check(tool != nullptr, QStringLiteral("the writing tool \"Speech Transcription\" is loaded"),
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     check(toolhost::host().apiVersion() >= 120 && tool && toolhost::Host::extension(dynamic_cast<tools::ToolInterface *>(tool)),

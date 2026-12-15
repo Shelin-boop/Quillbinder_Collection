@@ -386,10 +386,17 @@ void caseU05()
         if (e.name == QLatin1String("newProject") || e.name == QLatin1String("openProject") || e.name == QLatin1String("installPackage") || e.name.startsWith(QLatin1String("import")))
             continue;
 #ifdef Q_OS_WIN
-        // (Windows 0.100.0) File > Print opens Windows' own print window after the program's (Qt's print dialog on Windows is
-        // always the system's): the case cannot close it, and it waited there (round 5)
+        // (Windows 0.106.0, item 305) File > Print opens Windows' own print window (Qt's print dialog on Windows is always the
+        // system's): its size read and Cancel pressed through UI Automation (until 0.104.0 left out: the case could not close it)
         if (e.name == QLatin1String("print")) {
-            note(QStringLiteral("[platform] File > Print: Windows' own print window, not read"));
+            plat::UiaRun *run = plat::uiaStart(QStringLiteral("^Print"), {QStringLiteral("invoke:2")}, 20000);
+            chooseByMenu(w, e.name);
+            settle(500);
+            QStringList seen;
+            QString why;
+            const bool closed = plat::uiaFinish(run, &seen, &why);
+            rows << QStringLiteral("%1\t(Windows' own)\t-\t-\t%2").arg(e.path, closed ? QStringLiteral("yes") : QStringLiteral("no"));
+            check(closed, QStringLiteral("item 305: Windows' own print window shows and closes with Cancel"), why + QStringLiteral(" ") + seen.join(QLatin1String(" | ")));
             continue;
         }
 #endif

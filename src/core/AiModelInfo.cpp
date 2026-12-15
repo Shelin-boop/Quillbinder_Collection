@@ -1,4 +1,5 @@
 #include "core/AiModelInfo.h"
+#include "core/PathSafety.h"
 
 #include "core/Paths.h"
 #include "core/SystemMemory.h"
@@ -98,7 +99,7 @@ QList<RemovedFile> removedModelFiles()
         const Catalog &cat = Catalog::builtIn();
         const QDir root(modelsRoot());
         for (const QFileInfo &fi : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden, QDir::Name)) {
-            if (cat.model(fi.fileName()) || programOwnedFolder(fi.fileName()) || fi.isSymLink())
+            if (cat.model(fi.fileName()) || programOwnedFolder(fi.fileName()) || pathsafety::isLink(fi))
                 continue;
             RemovedFile r;
             r.path = fi.absoluteFilePath();
@@ -109,7 +110,7 @@ QList<RemovedFile> removedModelFiles()
     }
     const QDir old(legacySpeechModelsDir());
     for (const QFileInfo &fi : old.entryInfoList(QDir::Files | QDir::Hidden, QDir::Name)) {
-        if (fi.isSymLink())
+        if (pathsafety::isLink(fi))
             continue;
         RemovedFile r;
         r.path = fi.absoluteFilePath();

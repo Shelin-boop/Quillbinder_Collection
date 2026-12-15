@@ -1,5 +1,6 @@
 // qb_v062_tests, part B: tables and pictures.
 #include "v062_common.h"
+#include "core/Zip.h"
 #include "text/MarkdownIO.h"
 #include "text/RtfIO.h"
 #include "text/Tables.h"
@@ -365,6 +366,8 @@ QString runTool(const QString &program, const QStringList &args, int *rc = nullp
 {
     QProcess pr;
     pr.start(program, args);
+    if (!pr.waitForStarted(10000))   // (Windows 0.106.0: a tool that is not there is said, not taken as empty output)
+        std::printf("      (%s could not be started: %s)\n", qPrintable(program), qPrintable(pr.errorString()));
     if (!pr.waitForFinished(ms)) {
         pr.kill();
         pr.waitForFinished(2000);
@@ -373,6 +376,10 @@ QString runTool(const QString &program, const QStringList &args, int *rc = nullp
         *rc = pr.exitStatus() == QProcess::NormalExit ? pr.exitCode() : -1;
     return QString::fromUtf8(pr.readAllStandardOutput());
 }
+// (Windows 0.106.0) the entries of a Word or e-book file, read with the program's own ZIP reader on every system (before: Info-ZIP's
+// unzip, which Windows does not have)
+QStringList zipNames(const QString &zip) { return qb::ZipReader(zip).fileNames(); }
+QString zipText(const QString &zip, const QString &name) { return QString::fromUtf8(qb::ZipReader(zip).fileData(name)); }
 bool wellFormed(const QString &xml, QString *why)
 {
     QXmlStreamReader r(xml);
@@ -496,7 +503,7 @@ static void compileChecks()
     {
         DocxExporter ex;
         const bool ok = ex.exportManuscript(m, docxFile, &err);
-        const QString xml = runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), docxFile, QStringLiteral("word/document.xml")});
+        const QString xml = zipText(docxFile, QStringLiteral("word/document.xml"));
         QString why;
         check(ok && wellFormed(xml, &why), QStringLiteral("Word: the document is well-formed XML"), err + why);
         check(xml.count(QLatin1String("<w:tbl>")) >= 3 && xml.contains(QLatin1String("<w:tblHeader/>"))
@@ -511,12 +518,12 @@ static void compileChecks()
         const QString epub = work.path() + QStringLiteral("/out.epub");
         EpubExporter ex;
         const bool ok = ex.exportManuscript(m, epub, &err);
-        const QStringList files = runTool(QStringLiteral("unzip"), {QStringLiteral("-Z1"), epub}).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        const QStringList files = zipNames(epub);
         QString all, why;
         bool formed = true;
         for (const QString &fn : files)
             if (fn.endsWith(QLatin1String(".xhtml"))) {
-                const QString x = runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), epub, fn});
+                const QString x = zipText(epub, fn);
                 formed = formed && wellFormed(x, &why);
                 all += x;
             }

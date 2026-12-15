@@ -487,7 +487,7 @@ bool prepare(const QByteArray &data, const PackageInfo &info, QList<Prepared> *o
     const QString name = p.core ? m.version : m.id;
     p.target = root + QLatin1Char('/') + name;
     p.tmp = root + QLatin1String("/.new-") + name;
-    QDir(p.tmp).removeRecursively();
+    qb::pathsafety::removeTree(p.tmp);
     if (!QDir().mkpath(p.tmp)) {
         if (error)
             *error = tr("Cannot create %1").arg(p.tmp);
@@ -556,7 +556,7 @@ bool installData(const QByteArray &data, const PackageInfo &info, QStringList *l
     QList<Prepared> prepared;
     auto cleanTmp = [&prepared] {
         for (const Prepared &p : std::as_const(prepared))
-            QDir(p.tmp).removeRecursively();
+            qb::pathsafety::removeTree(p.tmp);
     };
     if (!prepare(data, info, &prepared, log, error)) {
         cleanTmp();
@@ -586,7 +586,7 @@ bool installData(const QByteArray &data, const PackageInfo &info, QStringList *l
         return QDir().rename(from, to);
     };
     auto backOne = [&left, &move](const QString &target, const QString &aside) {
-        if (QFileInfo::exists(target) && !QDir(target).removeRecursively()) {
+        if (QFileInfo::exists(target) && !qb::pathsafety::removeTree(target)) {
             left << tr("%1 could not be removed").arg(QDir::toNativeSeparators(target));
             if (!aside.isEmpty())
                 left << tr("the version installed before is in %1").arg(QDir::toNativeSeparators(aside));
@@ -606,7 +606,7 @@ bool installData(const QByteArray &data, const PackageInfo &info, QStringList *l
     };
     for (const Prepared &p : std::as_const(prepared)) {
         const QString aside = p.target + QStringLiteral(".old-") + QString::number(QCoreApplication::applicationPid());
-        QDir(aside).removeRecursively();
+        qb::pathsafety::removeTree(aside);
         const bool hadOld = QFileInfo::exists(p.target);
         // (Windows 0.93.0, item 33: the installed version's folder moves aside with the same tries as the new one
         // moves into place, for a file that a virus scanner or the indexer holds for a moment; on Linux moveIntoPlace
@@ -638,7 +638,7 @@ bool installData(const QByteArray &data, const PackageInfo &info, QStringList *l
     }
     for (const Placed &pl : std::as_const(placed))
         if (!pl.aside.isEmpty())
-            QDir(pl.aside).removeRecursively();
+            qb::pathsafety::removeTree(pl.aside);
     // 0.92.0 (QBA-F05): the state is written last; when that fails the install is told as failed (the files stay,
     // and installing again or switching the add-on on finishes it)
     for (const Prepared &p : std::as_const(prepared))
@@ -1159,7 +1159,7 @@ QStringList builtinFolders()
         bool current = stamp.open(QIODevice::ReadOnly) && stamp.readAll().trimmed() == want;
         stamp.close();
         if (!current) {
-            QDir(to).removeRecursively();
+            qb::pathsafety::removeTree(to);
             bool copied = QDir().mkpath(to);
             QStringList failed;
             for (const QFileInfo &fi : packages)
@@ -1175,7 +1175,7 @@ QStringList builtinFolders()
                 // the parts were complete: no folder this time, the copy and the install come again at the next start
                 qWarning("addons: the parts of the APK could not be copied (%s); they are installed at a later start",
                          qPrintable(failed.join(QStringLiteral(", "))));
-                QDir(to).removeRecursively();
+                qb::pathsafety::removeTree(to);
             }
         }
         if (current)
@@ -1251,7 +1251,7 @@ void pruneOldPartCopies()
             continue;
         const QString d = fi.absoluteFilePath() + QStringLiteral("/builtin-addons");
         if (QDir(d).exists())
-            QDir(d).removeRecursively();
+            qb::pathsafety::removeTree(d);
     }
 }
 
@@ -1348,7 +1348,7 @@ bool removeAddon(const QString &id, QString *error)
             *error = tr("The add-on is not installed.");
         return false;
     }
-    if (!QDir(dir).removeRecursively()) {
+    if (!qb::pathsafety::removeTree(dir)) {
         if (error)
             *error = tr("Cannot remove %1").arg(dir);
         return false;
@@ -1485,7 +1485,7 @@ bool removeCore(const QString &version, QString *error)
             *error = tr("Program version %1 was not removed: the list of versions could not be updated (%2).").arg(version, why);
         return false;
     }
-    if (!QDir(dir).removeRecursively()) {
+    if (!qb::pathsafety::removeTree(dir)) {
         if (error)
             *error = tr("Cannot remove %1").arg(dir);
         return false;

@@ -6201,6 +6201,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Jika LibreOffice terpasang (sudo apt install libreoffice-writer), berkas ini dapat dibaca, atau simpan sebagai .docx di pengolah kata.</translation>
     </message>
     <message>
+        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
+        <translation>Jika LibreOffice terpasang (libreoffice.org), berkas ini dapat dibaca, atau simpan sebagai .docx di pengolah kata.</translation>
+    </message>
+    <message>
         <source>Word 97–2003 documents</source>
         <translation>Dokumen Word 97–2003</translation>
     </message>
@@ -12145,8 +12149,8 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
         <translation>&amp;Copot Pemasangan…</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, papan gabus, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama dari &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mendaftarkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build milik The Qt Company sendiri untuk Windows, di bawah GNU LGPL versi 3. Pustakanya adalah berkas Qt6*.dll terpisah dan folder plugin di samping program; masing-masing dapat diganti dengan build lain dari versi yang sama.&lt;/li&gt;&lt;li&gt;Hunspell (ejaan, dipakai di bawah Mozilla Public License 1.1) dan zlib, tertanam di dalam program.&lt;/li&gt;&lt;li&gt;Kamus ejaan untuk bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: kamus Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Berkas runtime Visual C++ dari Microsoft, diteruskan tanpa perubahan sesuai ketentuan Microsoft untuk kode yang dapat didistribusikan ulang.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Pengaya untuk audio dan video membawa Qt Multimedia (GNU LGPL versi 3). Pengaya &quot;Extra Video and Audio Formats&quot; juga membawa pustaka FFmpeg seperti yang dibangun oleh The Qt Company untuk Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), berlisensi GNU LGPL 2.1 atau yang lebih baru dan dapat diganti sebagai berkas DLL terpisah; catatannya menyebutkan versi dan cara pembuatannya. Perlu tidaknya lisensi paten untuk memutar sebagian formatnya bergantung pada negara.&lt;/p&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau berhubungan dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings FFmpeg&apos;s libraries (avcodec, avformat, avutil, swresample, swscale) in the project&apos;s own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, corkboard, outliner, teks gabungan, snapshot, peta pikiran, objek, dan compile.&lt;/p&gt;&lt;p&gt;Dibuat dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama di &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mencantumkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build The Qt Company sendiri untuk Windows, di bawah GNU LGPL versi 3. Pustakanya adalah berkas Qt6*.dll terpisah dan folder plugin di samping program; masing-masing dapat diganti dengan build lain dari versi yang sama.&lt;/li&gt;&lt;li&gt;Hunspell (pemeriksa ejaan, dipakai di bawah Mozilla Public License 1.1) dan zlib, yang tertanam di dalam program.&lt;/li&gt;&lt;li&gt;Kamus ejaan bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: yang Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Berkas runtime Visual C++ dari Microsoft, diteruskan tanpa perubahan sesuai ketentuan Microsoft untuk kode yang dapat didistribusikan ulang.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Pengaya audio dan video membawa Qt Multimedia (GNU LGPL versi 3). Pengaya &quot;Extra Video and Audio Formats&quot; juga membawa pustaka FFmpeg (avcodec, avformat, avutil, swresample, swscale) dalam build milik proyek sendiri tanpa bagian GPL atau non-free, berlisensi GNU LGPL 2.1 atau yang lebih baru dan dapat diganti sebagai berkas DLL terpisah; catatannya menyebutkan versi dan cara pembuatannya. Perlu tidaknya lisensi paten untuk memutar sebagian formatnya bergantung pada negara.&lt;/p&gt;&lt;p&gt;Kode sumber bagian-bagian ini, seperti yang dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, bukan buatan atau bagian dari Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
@@ -12621,7 +12625,7 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         <translation>Tambahkan %1 ke menu aplikasi, sehingga Anda dapat memulainya seperti program lain dan membuka proyek dengan mengklik gandanya?</translation>
     </message>
     <message>
-        <source>This &amp;Computer…</source>
+        <source>&amp;This Computer…</source>
         <translation>&amp;Komputer Ini…</translation>
     </message>
     <message>
@@ -24804,6 +24808,37 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     </message>
 </context>
 <context>
+    <name>qb::compile::Builtin</name>
+    <message>
+        <source>Manuscript (Times)</source>
+        <translation>Naskah (Times)</translation>
+    </message>
+    <message>
+        <source>Manuscript (Courier)</source>
+        <translation>Naskah (Courier)</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Modern</translation>
+    </message>
+    <message>
+        <source>Paperback (6 x 9 in)</source>
+        <translation>Sampul Lunak (6 x 9 inci)</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>E-book</translation>
+    </message>
+    <message>
+        <source>Default (Editor Formatting)</source>
+        <translation>Bawaan (Format Editor)</translation>
+    </message>
+    <message>
+        <source>Outline (Synopses)</source>
+        <translation>Kerangka (Sinopsis)</translation>
+    </message>
+</context>
+<context>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
@@ -28387,6 +28422,41 @@ Keadaan: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::theme::Builtin</name>
+    <message>
+        <source>Default (Follow the Desktop)</source>
+        <translation>Bawaan (Mengikuti Desktop)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Terang</translation>
+    </message>
+    <message>
+        <source>Dark Mode</source>
+        <translation>Mode Gelap</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepia</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Batu Tulis</translation>
+    </message>
+    <message>
+        <source>Midnight</source>
+        <translation>Tengah Malam</translation>
+    </message>
+    <message>
+        <source>Ocean</source>
+        <translation>Samudra</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Kontras Tinggi</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -28693,6 +28763,10 @@ Keadaan: %3</translation>
         <translation>Output suara tidak ditemukan (apakah PipeWire atau PulseAudio berjalan?).</translation>
     </message>
     <message>
+        <source>No sound output was found (are speakers or headphones connected and switched on in Windows&apos; sound settings?).</source>
+        <translation>Output suara tidak ditemukan (apakah speaker atau headphone sudah terhubung dan dinyalakan di pengaturan suara Windows?).</translation>
+    </message>
+    <message>
         <source>Qt&apos;s %1 backend is missing (%2).</source>
         <translation>Backend %1 milik Qt tidak ada (%2).</translation>
     </message>
@@ -28796,8 +28870,8 @@ Keadaan: %3</translation>
         <translation>FFmpeg (pengaya &quot;Extra Video and Audio Formats&quot;)</translation>
     </message>
     <message>
-        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries built by The Qt Company for Qt Multimedia.</source>
-        <translation>Memutar lebih banyak format (juga Ogg, Opus, WebM, Matroska ...) dengan pustaka FFmpeg yang dibangun oleh The Qt Company untuk Qt Multimedia.</translation>
+        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this add-on brings.</source>
+        <translation>Memutar lebih banyak format (juga Ogg, Opus, WebM, Matroska ...) dengan pustaka FFmpeg yang dibawa pengaya ini.</translation>
     </message>
     <message>
         <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>

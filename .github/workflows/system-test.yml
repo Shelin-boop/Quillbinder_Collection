@@ -302,6 +302,8 @@ jobs:
           [ -f /tmp/shard.log ] && grep -E '^system test|^crashsafe rc|left' /tmp/shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
           # 0.105.0 (item 247): how many cases this machine was to run (system-test-join.sh counts the ones that never ended)
           echo "planned=$(cat /tmp/planned.n 2>/dev/null || echo 1)" >> "out/$ST_SHARD-st-summary.txt"
+          # (Windows 0.106.0: which run wrote it, so that another run's finish does not join it; tools/system-test-join.sh)
+          echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"
           for f in out/*; do gh release upload linux-st "$f" --clobber || echo "upload failed: $f"; done
 
   finish:

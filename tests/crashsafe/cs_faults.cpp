@@ -3,6 +3,7 @@
 // libqbfault.so (faultinject.cpp), loaded with LD_PRELOAD: a case that finds it missing runs itself again
 // in a sub-run with the library loaded.
 #include "cs.h"
+#include "cs_plat.h"
 #include "core/crypto/Vault.h"
 
 #include "compile/CompileFormat.h"
@@ -43,6 +44,8 @@
 
 #ifndef Q_OS_WIN
 #include <dlfcn.h>
+#else
+#include <windows.h>
 #endif
 #include <random>
 
@@ -52,17 +55,32 @@ using namespace qb;
 using namespace qb::compile;
 
 // ---------------------------------------------------------------- the fault library
+#ifdef Q_OS_WIN
+// (Windows 0.106.0, item 303) the fault hooks: qbfault.dll, which the test build loads when QB_TEST_PRELOAD names it (core/TestPreload.h)
+QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/qbfault.dll"); }
+
+static void (*faultReload())()
+{
+    HMODULE h = GetModuleHandleW(L"qbfault.dll");
+    return h ? reinterpret_cast<void (*)()>(reinterpret_cast<void *>(GetProcAddress(h, "qbfault_reload"))) : nullptr;
+}
+
+bool faultsLoaded() { return faultReload() != nullptr; }
+#else
 QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/libqbfault.so"); }
 
-#ifdef Q_OS_WIN
-bool faultsLoaded() { return false; }   // no LD_PRELOAD on Windows: the cases that need it are left out there (cs_plat.cpp)
-#else
 bool faultsLoaded() { return dlsym(RTLD_DEFAULT, "qbfault_reload") != nullptr; }
 #endif
 
-QMap<QString, QString> faultEnv(const QString &dir)
+QMap<QString, QString> faultEnv(const QString &given)
 {
-    return {{QStringLiteral("LD_PRELOAD"), faultLibrary()},
+    QString dir = given;
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0) the folder of a variant named with ":" is named with "-" (subCase, cs_sys_common.cpp)
+    const int slash = dir.lastIndexOf(QLatin1Char('/'));
+    dir = dir.left(slash + 1) + dir.mid(slash + 1).replace(QLatin1Char(':'), QLatin1Char('-'));
+#endif
+    return {{QString::fromLatin1(plat::isWindows ? "QB_TEST_PRELOAD" : "LD_PRELOAD"), plat::isWindows ? QDir::toNativeSeparators(faultLibrary()) : faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
 }
@@ -75,6 +93,10 @@ void setFaults(const QStringList &rules)
     writeText(ctl, (rules.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
 #ifndef Q_OS_WIN
     if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
+        reload();
+    else
+#else
+    if (auto reload = faultReload())
         reload();
     else
 #endif
@@ -98,11 +120,7 @@ bool runUnderFaults()
 {
     if (faultsLoaded())
         return false;
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) the faults are injected by a library loaded with LD_PRELOAD: Linux's; the case's other parts run
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));
-    return true;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built: %1)").arg(faultLibrary()));
         return true;
@@ -190,13 +208,13 @@ QStringList outsideOldAndNew(const QJsonObject &before, const QJsonObject &after
 QJsonObject diskModel(const QString &path, QString *err)
 {
     if (path.endsWith(QLatin1String(".scriv"))) {
-        const QByteArray keep = qgetenv("XDG_DATA_HOME");
+        const QByteArray keep = plat::dataHome();
         const QString fresh = ctx().work + QStringLiteral("/fresh-%1").arg(QUuid::createUuid().toString(QUuid::Id128).left(8));
-        qputenv("XDG_DATA_HOME", fresh.toUtf8());
+        plat::setDataHome(fresh.toUtf8());
         auto r = scrivener::open(path, err);
         QJsonObject m = r.project ? modelOf(r.project.get(), true) : QJsonObject();
         r.project.reset();
-        qputenv("XDG_DATA_HOME", keep);
+        plat::setDataHome(keep);
         QDir(fresh).removeRecursively();
         return m;
     }
@@ -300,8 +318,10 @@ void judge(const QString &what, const QString &rule, bool ok, const QString &err
         return;
     }
     // an I/O error at fsync or close means the data may never reach the disk: success is false whatever
-    // the page cache shows now
-    if (ok && (rule.startsWith(QLatin1String("fsync ")) || rule.startsWith(QLatin1String("close ")))) {
+    // the page cache shows now. (Windows 0.106.0) On Windows a file is closed after FlushFileBuffers has brought every byte to
+    // the disk, and CloseHandle writes nothing (Linux: a network file system can report a failed write only at close); there
+    // an error at close is judged as any other fault: a success must be true on the disk, a failure must say so.
+    if (ok && (rule.startsWith(QLatin1String("fsync ")) || (rule.startsWith(QLatin1String("close ")) && !plat::isWindows))) {
         ++falseSuccess;
         check(false, QStringLiteral("%1: no success after an I/O error at %2").arg(what, rule.section(QLatin1Char(' '), 0, 0)),
               QStringLiteral("FALSE SUCCESS: the save reported success (faults: %1)").arg(fired.mid(0, 3).join(QLatin1String("; "))));
@@ -595,10 +615,7 @@ void caseC36()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
-#ifdef Q_OS_WIN
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
-    return;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
@@ -1032,11 +1049,11 @@ void caseSD06()
         QString err, home;
         std::unique_ptr<Project> q;
         if (scriv) {
-            const QByteArray keep = qgetenv("XDG_DATA_HOME");
+            const QByteArray keep = plat::dataHome();
             home = ctx().work + QStringLiteral("/sd06-afresh");
-            qputenv("XDG_DATA_HOME", home.toUtf8());
+            plat::setDataHome(home.toUtf8());
             q = std::move(scrivener::open(path, &err).project);
-            qputenv("XDG_DATA_HOME", keep);
+            plat::setDataHome(keep);
         } else
             q = Project::open(path, &err);
         BinderItem *again = q ? itemByTitle(q.get(), title) : nullptr;
@@ -1074,10 +1091,7 @@ void caseX13()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
-#ifdef Q_OS_WIN
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
-    return;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;

@@ -1,4 +1,5 @@
 #include "core/collab/Drafts.h"
+#include "core/PathSafety.h"
 
 #include "core/SafeSave.h"
 #include "core/crypto/Vault.h"
@@ -186,7 +187,7 @@ bool RecoveryDrafts::remove(const QString &id)
 {
     if (m_root.isEmpty() || id.isEmpty() || id.contains(QLatin1Char('/')) || id.contains(QLatin1Char('.')))
         return false;
-    return QDir(m_root + QStringLiteral("/recovery/") + id).removeRecursively();
+    return qb::pathsafety::removeTree(m_root + QStringLiteral("/recovery/") + id);
 }
 
 QList<AuthoredCommit> authoredFromLog(const QList<QJsonObject> &entries, const QString &deviceId, qint64 afterSeq)

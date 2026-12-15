@@ -75,7 +75,7 @@ run() {  # <suite> <env ...>
     d=$h/data
     command -v cygpath > /dev/null && d=$(cygpath -m "$d")   # (a Windows program reads a Windows path)
     env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 QB_DATA_DIR="$d" HOME="$h" XDG_RUNTIME_DIR="$h" "$@" \
-        timeout 3600 "$exe" "$SHOTS/$s" > "$log" 2>&1
+        timeout "${QB_REAL_SUITE_LIMIT:-3600}" "$exe" "$SHOTS/$s" > "$log" 2>&1   # (Windows 0.106.0: GitHub's machines need longer for v0106c)
     local rc=$?
     echo "$s: rc=$rc, $(grep -c '^PASS' "$log") PASS, $(grep -c '^FAIL' "$log") FAIL, $(grep -c '^SKIP' "$log") SKIP; $(tail -n 1 "$log" | cut -c1-80)"
     grep -E '^(FAIL|SKIP)' "$log" | cut -c1-200 | head -12
@@ -94,7 +94,20 @@ run v0100i QB_V0100I_REAL_DIR="$M" QB_V0100I_REAL_LIB="$VL"
 run v0100s
 run v0100c QB_V0100C_REAL_DIR="$M/qwen" QB_V0100C_REAL_CLIP="$CLIP" QB_V0100C_REAL_CLIP_TEXT=""
 run v0990m QB_V0990M_REAL="$M/whisper/ggml-large-v3-turbo-q8_0.bin"
-run v0105b QB_HW_MODELS="$M/hw"   # 0.105.0 (item 251): the writer's own last layer, trained on drawn lines
+# (Windows 0.106.0, item 276 on Windows) QB_REAL_BRUSH_WRITERS=<n>: v0105b also reads n real writers' lines of BRUSH (research use
+# only), downloaded into the models folder (outside the repository) by tools/brush-lines.py at each run, as rc8 did by hand
+BRUSH=()
+if [ -n "${QB_REAL_BRUSH_WRITERS:-}" ]; then
+    bj=$M/brush-lines.json
+    command -v cygpath > /dev/null && bj=$(cygpath -m "$bj")
+    if python3 -I "$(dirname "$0")/brush-lines.py" fetch "$bj" "$QB_REAL_BRUSH_WRITERS" > "$SHOTS/brush-fetch.log" 2>&1; then
+        BRUSH=(QB_HW_BRUSH="$bj")
+    else
+        echo "v0105b: the writers' lines could not be fetched: $(tail -n 2 "$SHOTS/brush-fetch.log" | tr '\n' ' ')"
+        failed=$((failed + 1))
+    fi
+fi
+run v0105b QB_HW_MODELS="$M/hw" "${BRUSH[@]}"   # 0.105.0 (item 251): the writer's own last layer, trained on drawn lines; 276 with BRUSH
 run v0106c QB_V0106C_REAL_DIR="$M" QB_V0106C_REAL_LIB="$VL"   # 0.106.2 (items 221, 275): every voice of every model, its sentences and its loudness
 echo "real-model checks: $failed suite(s) failed"
 [ $failed = 0 ]

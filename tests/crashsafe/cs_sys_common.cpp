@@ -12,7 +12,7 @@
 #include <QDialog>
 #include <QFileDialog>
 #include <QInputDialog>
-#ifdef Q_OS_ANDROID
+#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 #include <QPdfDocument>
 #endif
 #include <utility>
@@ -168,7 +168,9 @@ QString docText(Project *p, BinderItem *it)
 
 QString pdfToText(const QString &pdf, bool layout)
 {
-#ifdef Q_OS_ANDROID
+    // (Windows 0.106.0, item 305) Windows' machines have no pdftotext either: Qt PDF there too, as on a tablet (it was empty there,
+    // and the cases that read a PDF's text could not pass on Windows)
+#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
     // (from the Android copy; one harness since Android 0.100.0) a tablet has no pdftotext (poppler-utils): Qt PDF (the
     // APK has it) reads the text, page by page with a form feed between pages as pdftotext writes it; "layout"
     // (pdftotext's columns) has no counterpart there and gives the same text
@@ -227,7 +229,12 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
         summary->clear();
     return 0;
 #endif
-    const QString dir = ctx().dir + QStringLiteral("/variant-") + variantName;
+    QString dir = ctx().dir + QStringLiteral("/variant-") + variantName;
+#ifdef Q_OS_WIN
+    // (Windows 0.106.0, item 303) a variant's name may hold ":" ("kill:text:0"), which no Windows folder name can: "-" there, as
+    // faultEnv names the same folder
+    dir = ctx().dir + QStringLiteral("/variant-") + QString(variantName).replace(QLatin1Char(':'), QLatin1Char('-'));
+#endif
     QDir(dir).removeRecursively();
     QDir().mkpath(dir);
     const QString home = dir + QStringLiteral("/home");

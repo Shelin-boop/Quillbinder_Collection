@@ -1,4 +1,5 @@
 #include "ui/MainWindowLiveSync.h"
+#include "core/PathSafety.h"
 #include "ui/CoOpWindow.h"
 
 #include "core/Launcher.h"   // (0.104.0, item 232: on every system)
@@ -393,7 +394,7 @@ void LiveSyncGlue::begin(Project *project)
                     else if (c.kind == collab::FileChange::Remove)
                         QFile::remove(path);
                     else
-                        QDir(path).removeRecursively();
+                        qb::pathsafety::removeTree(path);
                 }
         }
         QTimer::singleShot(0, m_window, [w = m_window, file] {

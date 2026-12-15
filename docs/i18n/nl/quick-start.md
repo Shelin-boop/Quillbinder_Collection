@@ -16,7 +16,7 @@
 
 | Wat je wilt | Waar |
 |---------------|-------|
-| **Donkere modus** of een ander kleurthema | **Weergave > Thema's**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light of Default (volgt je bureaublad). De wijziging gaat meteen in. |
+| **Donkere modus** of een ander kleurthema | **Weergave > Thema's**: Donkere modus, Middernacht, Sepia, Leisteen, Oceaan, Hoog contrast, Licht of Standaard (volgt je bureaublad). De wijziging gaat meteen in. |
 | Kleuren en lettertypen van elk deel van het venster | **Bestand > Opties > Uiterlijk** (of **Weergave > Thema's > Kleuren en lettertypen…**), of een klik met de rechtermuisknop op het deel (**Uiterlijk**). Elk project bewaart zijn eigen uiterlijk; de lijst bovenaan kiest dit project of nieuwe projecten. |
 | Je eigen thema | **Weergave > Thema's > Huidig uiterlijk als thema opslaan…**; **Thema's beheren…** exporteert en importeert *.qbtheme*-bestanden. |
 | Interfacelettertype, pictogramgrootte van de werkbalken, het volledige pad in de titelbalk | **Bestand > Opties > Uiterlijk > Algemene interface** |

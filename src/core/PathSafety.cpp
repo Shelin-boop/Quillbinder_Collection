@@ -1,10 +1,14 @@
 #include "core/PathSafety.h"
+#include "core/Platform.h"
 
 #include "core/collab/Gate.h"
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 namespace qb {
 namespace pathsafety {
@@ -93,13 +97,61 @@ bool removeTreeInside(const QString &dir, const QString &root)
         }
     }
     const QFileInfo fi(dir);
-    if (fi.isSymLink())
-        return QFile::remove(dir); // the link only
+    if (isLink(fi))
+        return removeLink(dir); // the link only (Windows 0.106.0, item 319: a junction too)
     if (!fi.exists())
         return true;
     if (!isInside(dir, root) || QDir::cleanPath(fi.absoluteFilePath()) == QDir::cleanPath(QFileInfo(root).absoluteFilePath()))
         return false;
-    return QDir(dir).removeRecursively();
+    return removeTree(dir);
+}
+
+bool isLink(const QFileInfo &fi)
+{
+    return fi.isSymLink() || fi.isJunction();
+}
+
+bool removeLink(const QString &path)
+{
+#ifdef Q_OS_WIN
+    // a link to a folder (a junction, a folder's symbolic link) goes with RemoveDirectory, which takes the link and leaves
+    // its folder; DeleteFile refuses it
+    const std::wstring native = platform::winPath(path);   // (also past 260 characters)
+    const DWORD attr = ::GetFileAttributesW(native.c_str());
+    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+        return ::RemoveDirectoryW(native.c_str()) != 0;
+#endif
+    return QFile::remove(path);
+}
+
+bool removeTree(const QString &dir)
+{
+    const QFileInfo top(dir);
+    if (isLink(top))
+        return removeLink(dir);
+    // (as QDir::removeRecursively: a path that is no folder, also a file, is left as it is, and that counts as done; found by
+    // v0650, whose file in the way of an add-on's new folder must stay)
+    if (!top.exists() || !top.isDir())
+        return true;
+    bool ok = true;
+    const QFileInfoList entries = QDir(dir).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+    for (const QFileInfo &e : entries) {
+        const QString p = e.absoluteFilePath();
+        bool done;
+        if (isLink(e)) {
+            done = removeLink(p);
+        } else if (e.isDir()) {
+            done = removeTree(p);
+        } else {
+            done = QFile::remove(p);
+            if (!done && !e.isWritable()) { // a read-only file (Windows refuses to delete it), as QDir::removeRecursively does
+                QFile::setPermissions(p, e.permissions() | QFileDevice::WriteOwner | QFileDevice::WriteUser);
+                done = QFile::remove(p);
+            }
+        }
+        ok = ok && done;
+    }
+    return ok && QDir().rmdir(top.absoluteFilePath());
 }
 
 } // namespace pathsafety

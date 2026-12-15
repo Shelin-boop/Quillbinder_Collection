@@ -1,6 +1,7 @@
 // The system test, stage 2: component cases (section 6.1 of the procedure). Direct calls into the
 // program's libraries, no input events. C-27 and C-28 are in stage 1 (cs_cases.cpp, cs_tables.cpp).
 #include "cs.h"
+#include "cs_plat.h"
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -270,9 +271,9 @@ void caseC02()
         Q_UNUSED(wc);
         const QString tmpHome = ctx().work + QStringLiteral("/c02-read-%1").arg(round);
         QDir().mkpath(tmpHome);
-        qputenv("XDG_DATA_HOME", tmpHome.toUtf8());   // an empty data folder: the .scriv is read afresh
+        plat::setDataHome(tmpHome.toUtf8());   // an empty data folder: the .scriv is read afresh
         auto again = scrivener::open(scriv, &err);
-        qunsetenv("XDG_DATA_HOME");
+        plat::setDataHome(QByteArray());
         if (!again.project || compareModels(here, modelOf(again.project.get(), true), QStringLiteral("round %1").arg(round)) != 0) {
             ++bad;
             where << QString::number(round);
@@ -503,11 +504,11 @@ void caseC06()
         QString err;
         const QString home = ctx().work + QStringLiteral("/c06-home-%1").arg(n);
         QDir().mkpath(home);
-        qputenv("XDG_DATA_HOME", home.toUtf8());
+        plat::setDataHome(home.toUtf8());
         QElapsedTimer t;
         t.start();
         auto res = scrivener::open(copy, &err);
-        qunsetenv("XDG_DATA_HOME");
+        plat::setDataHome(QByteArray());
         check(res.project || !err.isEmpty(), QStringLiteral("%1: opens, or gives an error").arg(dmg.what), err.left(200));
         check(t.elapsed() < 30000, QStringLiteral("%1: within 30 s").arg(dmg.what), QString::number(t.elapsed()));
         if (dmg.what.contains(QLatin1String("user.lock"))) {

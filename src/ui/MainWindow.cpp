@@ -1,4 +1,5 @@
 #include "ui/LicensesDialog.h"
+#include "core/PathSafety.h"
 #include "core/collab/Gate.h"
 #include "core/collab/HostSession.h"
 #include "core/TargetMath.h"
@@ -166,6 +167,7 @@
 #include <QTextDocumentFragment>
 #include <QTextList>
 #include <QTimer>
+#include <QShowEvent>
 #include <QWindow>
 #include <QToolBar>
 #include <QToolButton>
@@ -639,8 +641,10 @@ MainWindow::MainWindow()
     restoreState(s.value(QStringLiteral("window/state")).toByteArray());
     // 0.106.0 (item 258): closed in full screen: full screen again at the start (File > Options > General)
     m_maximizedBeforeFullScreen = s.value(QStringLiteral("window/maximizedBeforeFullScreen"), isMaximized()).toBool();
-    if (AppSettings::instance().reopenFullScreen && s.value(QStringLiteral("window/fullScreen"), false).toBool())
+    if (AppSettings::instance().reopenFullScreen && s.value(QStringLiteral("window/fullScreen"), false).toBool()) {
         setWindowState(windowState() | Qt::WindowFullScreen);
+        m_fullScreenAtShow = true;
+    }
     // 0.91.0: a state saved by an earlier version knows two toolbars and the icon bar: the seven bars take their
     // standard places once (later their places come from the state)
     if (!s.value(QStringLiteral("window/barPlaces0910")).toBool()) {
@@ -2319,7 +2323,7 @@ void MainWindow::createActions()
     integrate->setEnabled(false);
 #endif
     // W4b: the portable program's guide again (where it keeps its files, backups, notes, Start menu, file types)
-    QAction *thisComputer = act(QStringLiteral("thisComputer"), tr("This &Computer…"), QStringLiteral("computer"));
+    QAction *thisComputer = act(QStringLiteral("thisComputer"), tr("&This Computer…"), QStringLiteral("computer"));
     thisComputer->setToolTip(tr("Where the program keeps its files, the backup folder, the place of notes and transcriptions, "
                                 "the Start menu entry and the project file types"));
     connect(thisComputer, &QAction::triggered, this, [this] {
@@ -2637,9 +2641,10 @@ QString MainWindow::aboutText()
               "license.</li>"
               "<li>Microsoft's Visual C++ runtime files, passed on unchanged under Microsoft's terms for "
               "redistributable code.</li></ul>"
+              // (Windows 0.106.0: since Windows 0.93.0 the add-on brings the project's own build of FFmpeg, not Qt's)
               "<p>The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on \"Extra Video "
-              "and Audio Formats\" also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia "
-              "(avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and "
+              "and Audio Formats\" also brings FFmpeg's libraries (avcodec, avformat, avutil, swresample, swscale) in "
+              "the project's own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and "
               "replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent "
               "license is needed to play some of its formats depends on the country.</p>"
               "<p>The source code of these parts, as used, is in the release \"Third-party source code\" of %4.</p>"
@@ -4301,8 +4306,8 @@ void MainWindow::showStartDialog(bool recentFirst)
             const QString tmpFolder = p->folderPath();
             auto wc = scrivener::convertToScrivener(p.get(), scrivDir, &err);
             p.reset();
-            QDir(tmpFolder).removeRecursively();
-            QDir(madeIn).removeRecursively();
+            qb::pathsafety::removeTree(tmpFolder);
+            qb::pathsafety::removeTree(madeIn);
             if (!wc) {
                 QMessageBox::warning(this, tr("New Project"), err);
                 return;
@@ -4402,6 +4407,11 @@ void MainWindow::saveForTermination()
     }
     toolhost::host().shutdownTools(); // the writing tools save their work (scratch pad notes)
     QLocalServer::removeServer(toolhost::host().linkPath());
+#ifdef Q_OS_WIN
+    // Windows 0.106.0 (item 316, found by v019's Windows form): the link is a named pipe there and its marker file is what the
+    // writing tools find; the end of a Windows session ends the process at once, so the marker goes here (it stayed behind)
+    QFile::remove(toolhost::host().linkPath());
+#endif
 }
 
 void MainWindow::writeEmergencyNotice(const QString &what, const EmergencyReport &rep)
@@ -4473,6 +4483,20 @@ void MainWindow::changeEvent(QEvent *e)
     QMainWindow::changeEvent(e);
 }
 
+// Windows 0.106.0 (U-35): the full screen asked for at the start was lost on Windows before the window came up (a size or the
+// maximized state given to the hidden window): asked again once the window shows, so it starts in full screen as it was left
+void MainWindow::showEvent(QShowEvent *e)
+{
+    QMainWindow::showEvent(e);
+    if (!m_fullScreenAtShow)
+        return;
+    m_fullScreenAtShow = false;
+    QTimer::singleShot(0, this, [this] {
+        if (isVisible() && !isMinimized() && !isFullScreen())
+            setWindowState(windowState() | Qt::WindowFullScreen);
+    });
+}
+
 // 0.106.0 (item 258): whatever brought the window into full screen or out of it (the command, Escape, the button's Leave Full
 // Screen, a layout, the system): the menu bar and the button follow, and the next start knows it
 void MainWindow::followFullScreen()
@@ -4498,7 +4522,9 @@ void MainWindow::followFullScreen()
         m_fullScreenButton->setVisible(fs && !m_small); // (the small interface has its own Menu button)
         placeFullScreenButton();
     }
-    if (isVisible()) {
+    // (Windows 0.106.0: not while the window is being hidden, when it is closed: Windows can report the end of full screen then,
+    // and the next start was not in full screen; isHidden() is already true at that moment, isVisible() not yet)
+    if (isVisible() && !isHidden()) {
         QSettings st;
         st.setValue(QStringLiteral("window/fullScreen"), fs);
         st.setValue(QStringLiteral("window/maximizedBeforeFullScreen"), m_maximizedBeforeFullScreen);

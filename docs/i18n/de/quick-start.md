@@ -16,7 +16,7 @@
 
 | Was Sie möchten | Wo |
 |-----------------|----|
-| **Dunkelmodus** oder ein anderes Farbdesign | **Ansicht > Designs**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light oder Default (folgt Ihrem Desktop). Die Änderung wirkt sofort. |
+| **Dunkelmodus** oder ein anderes Farbdesign | **Ansicht > Designs**: Dunkelmodus, Mitternacht, Sepia, Schiefer, Ozean, Hoher Kontrast, Hell oder Standard (folgt Ihrem Desktop). Die Änderung wirkt sofort. |
 | Farben und Schriften der einzelnen Fensterbereiche | **Datei > Einstellungen > Erscheinungsbild** (oder **Ansicht > Designs > Farben und Schriften…**) oder ein Rechtsklick auf den Bereich (**Erscheinungsbild**). Jedes Projekt behält sein eigenes Aussehen; die Liste oben wählt dieses Projekt oder neue Projekte aus. |
 | Ihr eigenes Design | **Ansicht > Designs > Aktuelles Aussehen als Design speichern…**; mit **Designs verwalten…** exportieren und importieren Sie *.qbtheme*-Dateien. |
 | Oberflächenschrift, Größe der Symbole in den Symbolleisten, der vollständige Pfad in der Titelleiste | **Datei > Einstellungen > Erscheinungsbild > Allgemeine Oberfläche** |

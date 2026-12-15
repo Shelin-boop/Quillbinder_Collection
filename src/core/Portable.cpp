@@ -1,5 +1,6 @@
 // The portable program on Windows (W4b); see Portable.h.
 #include "core/Portable.h"
+#include "core/PathSafety.h"
 #include "core/Launcher.h"
 #include "core/Paths.h"
 #include "core/Platform.h"
@@ -203,7 +204,7 @@ void removeSessionTemp()
     const QString path = sessionTempPath();
     if (path.isEmpty())
         return;
-    QDir(path).removeRecursively();
+    qb::pathsafety::removeTree(path);
     QDir().rmdir(QFileInfo(path).absolutePath()); // only when nothing else is in it (the tool link's markers)
     sessionTempPath().clear();
 }
@@ -222,11 +223,11 @@ QString sessionTemp()
         bool ok = false;
         const qint64 pid = name.mid(4).toLongLong(&ok);
         if (ok && pid != own && !platform::processAlive(pid))
-            QDir(base + QLatin1Char('/') + name).removeRecursively();
+            qb::pathsafety::removeTree(base + QLatin1Char('/') + name);
     }
     const bool first = made.isEmpty();
     made = base + QStringLiteral("/run-%1").arg(own);
-    QDir(made).removeRecursively(); // a folder of an earlier program with this process number
+    qb::pathsafety::removeTree(made); // a folder of an earlier program with this process number
     QDir().mkpath(made);
     static bool hooked = false;
     if (first && !hooked) {

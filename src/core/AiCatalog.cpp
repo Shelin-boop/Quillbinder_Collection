@@ -1,4 +1,5 @@
 #include "core/AiCatalog.h"
+#include "core/PathSafety.h"
 #include "core/ModelMemory.h"
 
 #include "AppInfo.h"
@@ -242,11 +243,11 @@ bool fitsOnACard(qint64 needBytes, QString *card)
 bool removePathNoFollow(const QString &path)
 {
     const QFileInfo fi(path);
-    if (fi.isSymLink())
-        return QFile::remove(path);   // the link itself; what it points to is never touched
+    if (pathsafety::isLink(fi))
+        return pathsafety::removeLink(path);   // the link itself (a junction too); what it points to is never touched
     if (!fi.exists())
         return true;
-    return fi.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
+    return fi.isDir() ? pathsafety::removeTree(path) : QFile::remove(path);
 }
 
 bool removeModel(const CatalogModel &m, QString *error)

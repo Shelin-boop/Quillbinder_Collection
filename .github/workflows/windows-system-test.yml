@@ -4,17 +4,25 @@
 # a commit message line "[st: <cases>]" names only some cases. Jobs: plan (the shards), build (packaging/windows/win-ci.sh,
 # stage "systemtest": the program, the suites' switches and qb_crashsafe_tests with -DQB_SYSTEM_TEST_WINDOWS=ON), cases (one
 # windows-2025 machine per shard, its own desktop, packaging/windows/win-run-crashsafe.sh), finish (the joined summary).
-# Cases that rest on LD_PRELOAD, root, mounts, POSIX permissions or the X server say SKIP (tests/crashsafe/cs_plat.cpp).
+# Since Windows 0.106.0 (items 301 to 306) every case runs on Windows in a form of its own (the driver and the fault library through
+# QB_TEST_PRELOAD, access lists, junctions, virtual disks, SendInput, UI Automation); only the Android cases (A-) say SKIP
+# (tests/crashsafe/cs_plat.cpp). The run ends red when a case failed or never ended (item 247), and release-windows.yml reads its notes.
 name: Windows system test
 on:
   push:
-    branches: ['win-st/**']
+    branches: ['win-st/**', 'win-wan-peer/**']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: win-st-${{ github.ref }}
   cancel-in-progress: true
+# Windows 0.106.0 (items 272, 273 on Windows): a push to "win-wan-peer/<word>" runs only S-F12 as the host of a test over the internet,
+# as wan-peer.yml does on Linux: the guest is the Linux program on a VM of the writer's network (QB_CS_ROLE=guest QB_CS_NONCE=<word>
+# tools/run-crashsafe.sh S-F12), which fetches the join code from the pre-release "wan-peer"; that run writes "wan-peer", never "win-st"
+env:
+  ST_REL: ${{ startsWith(github.ref_name, 'win-wan-peer/') && 'wan-peer' || 'win-st' }}
+  WAN_PEER: ${{ startsWith(github.ref_name, 'win-wan-peer/') && 'yes' || '' }}
 jobs:
   plan:
     if: github.repository == 'Shelin-boop/Quillbinder_Collection'
@@ -41,6 +49,8 @@ jobs:
           shards=$(get shards); profile=$(get profile); cases=$(get cases); minutes=$(get minutes)
           pick=$(printf '%s\n' "$MSG" | sed -n 's/^\[st: *\(.*\)\]$/\1/p' | head -1)
           [ -n "$pick" ] && cases=$pick
+          # (Windows 0.106.0) the host of a test over the internet: S-F12 alone, on one machine
+          [ "$WAN_PEER" = yes ] && { cases=S-F12; shards=1; }
           case "$shards" in ''|*[!0-9]*) shards=16 ;; esac
           [ "$shards" -lt 1 ] && shards=1
           [ "$shards" -gt 20 ] && shards=20
@@ -50,8 +60,8 @@ jobs:
           cases=$(printf '%s' "$cases" | tr -c 'A-Za-z0-9 ,.-' ' ' | tr -s ' ')
           echo "matrix={\"shard\":[$(seq -s, 0 $((shards - 1)))]}" >> "$GITHUB_OUTPUT"
           { echo "shards=$shards"; echo "profile=$profile"; echo "cases=$cases"; echo "minutes=$minutes"; } >> "$GITHUB_OUTPUT"
-          gh release delete win-st --cleanup-tag -y || true
-          gh release create win-st --prerelease --target "$GITHUB_SHA" --title "Windows system test: raw output, not for downloading (running)" \
+          gh release delete "$ST_REL" --cleanup-tag -y || true
+          gh release create "$ST_REL" --prerelease --target "$GITHUB_SHA" --title "Windows system test: raw output, not for downloading (running)" \
             --notes "sha=$GITHUB_SHA status=running stage=build run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
   build:
     needs: plan
@@ -139,15 +149,15 @@ jobs:
             # (llvm-symbolizer --obj=qb_crashsafe_tests.exe <offset>)
             if [ -f build/tests/qb_crashsafe_tests.pdb ]; then
               7z a -t7z -mx=5 st-symbols.7z build/tests/qb_crashsafe_tests.exe build/tests/qb_crashsafe_tests.pdb > /dev/null \
-                && gh release upload win-st st-symbols.7z --clobber || echo "symbols not uploaded"
+                && gh release upload "$ST_REL" st-symbols.7z --clobber || echo "symbols not uploaded"
             fi
           fi
           echo "built=$built" >> "$GITHUB_OUTPUT"
           cp results/summary.txt results/st-build-summary.txt 2>/dev/null || echo "result: stopped before the build" > results/st-build-summary.txt
           for f in results/st-build-summary.txt results/systemtest-errors.txt results/errors.txt; do
-            [ -s "$f" ] && gh release upload win-st "$f" --clobber
+            [ -s "$f" ] && gh release upload "$ST_REL" "$f" --clobber
           done
-          gh release edit win-st --notes "sha=$GITHUB_SHA status=$([ $built = yes ] && echo running || echo done) stage=cases built=$built run=$GITHUB_RUN_ID"
+          gh release edit "$ST_REL" --notes "sha=$GITHUB_SHA status=$([ $built = yes ] && echo running || echo done) stage=cases built=$built run=$GITHUB_RUN_ID"
       - name: Hand the build to the shards
         if: steps.result.outputs.built == 'yes'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -265,9 +275,80 @@ jobs:
             echo "gpg: $(command -v gpg) $(gpg --version | head -n 1)" ;;
           esac
           # a machine of a short run may get no case at all: that is no failure (the shell's pipefail ended it as one)
-          if [ -z "$ids" ]; then echo "no case for this machine in this run"; exit 0; fi
-          bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
-          echo "runner rc=$?"
+          if [ -z "$ids" ]; then echo "no case for this machine in this run"; echo "planned=0" > planned.txt; exit 0; fi
+          # 0.105.0 (item 247; Windows 0.106.0): how many cases this machine was to run (system-test-join.sh counts the ones that never ended)
+          echo "planned=$(echo $ids | wc -w)" > planned.txt
+          # Windows 0.106.0 (item 302): S-F14's real parts: the WAN library and the small voices' engine of this build, the AI engine of
+          # the pack, and Pocket TTS's English voice (the files resources/ai/models.json names, checked by their SHA-256)
+          case " $(echo $ids) " in *" S-F14 "*)
+            export QB_WAN_LIB="$(cygpath -w "$PWD/build/qbwan/lib/qbwan.dll")"
+            v=$(ls build/qbvoice/lib/*.dll 2>/dev/null | grep -v avx2 | head -1)   # (tools/build-qbvoice.sh: <out>/lib)
+            [ -n "$v" ] && export QB_VOICE_ENGINE_LIB="$(cygpath -w "$PWD/$v")"
+            [ -f build/qbai/qbai.dll ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$PWD/build/qbai/qbai.dll")"
+            mkdir -p pocket-en
+            python -I - resources/ai/models.json https://github.com/Shelin-boop/Quillbinder_Collection/releases/download > pocket.txt << 'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1], encoding="utf-8"))
+          ms = d.get("models", d) if isinstance(d, dict) else d
+          m = next(x for x in ms if x.get("id") == "pocket-en")
+          for f in m["files"]:
+              url = f.get("url") or f"{sys.argv[2]}/{m.get('release', 'models-5')}/{f.get('asset') or f['name']}"
+              print(url, f["name"], f["sha256"])
+          PY
+            while read -r url file sha; do
+              curl -fsSL --retry 3 -o "pocket-en/$file" "$url" && [ "$(sha256sum < "pocket-en/$file" | cut -d' ' -f1)" = "$sha" ] || echo "pocket-en: $file failed"
+            done < <(tr -d '\r' < pocket.txt)
+            export QB_CS_POCKET_DIR="$(cygpath -w "$PWD/pocket-en")"
+            echo "S-F14: wan $QB_WAN_LIB, voice ${QB_VOICE_ENGINE_LIB:-none}, ai ${QB_AI_ENGINE_LIB:-none}, pocket $(ls pocket-en | wc -l) file(s)" ;;
+          esac
+          # Windows 0.106.0 (item 302): S-F11 and S-F13 on two programs of this machine, as two computers in one network: the agent
+          # (the other "computer") with a data folder of its own and its Live Sync on port 50574, the cases here on the standard
+          # port; both reach each other at this machine's address in its network
+          agent=""
+          case " $(echo $ids) " in *" S-F11 "*|*" S-F13 "*)
+            ip=$(powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1).IPAddress" | tr -d '\r')
+            mkdir -p agent-out agent-home/data
+            QB_DATA_DIR="$(cygpath -w "$PWD/agent-home/data")" QB_CS_AGENT_LSPORT=50574 QB_CS_PROGRAM="$(cygpath -w "$PWD/build/quillbinder.exe")" \
+              QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1 QB_CS_PROFILE="$ST_PROFILE" \
+              build/tests/qb_crashsafe_tests.exe --remote-agent 47700 "$(cygpath -w "$PWD/agent-out")" > agent-out/agent.log 2>&1 &
+            agent=$!
+            export QB_CS_PARTNER="$ip:47700" QB_CS_SELF="$ip"
+            echo "S-F11, S-F13: the agent at $QB_CS_PARTNER (its Live Sync on 50574)" ;;
+          esac
+          # Windows 0.106.0 (item 305): File > Print prints to Microsoft Print to PDF (Windows' own PDF printer), on this machine too
+          case " $(echo $ids) " in *" S-C05 "*|*" U-05 "*)
+            powershell -NoProfile -Command "if (-not (Get-Printer -Name 'Microsoft Print to PDF' -ErrorAction SilentlyContinue)) { Enable-WindowsOptionalFeature -Online -FeatureName Printing-PrintToPDFServices-Features -NoRestart -All | Out-Null }; 'printers: ' + ((Get-Printer | Select-Object -ExpandProperty Name) -join ', ')" 2>&1 | tr -d '\r' ;;
+          esac
+          if [ "$WAN_PEER" = yes ]; then
+            # (Windows 0.106.0) the host's side of S-F12: its join code goes onto the pre-release wan-peer as invite-<word>.txt while
+            # the case runs (as wan-peer.yml does), taken away at the end
+            nonce=$(printf '%s' "${GITHUB_REF_NAME#win-wan-peer/}" | tr -cd 'A-Za-z0-9-')
+            export QB_CS_ROLE=host QB_CS_NONCE=$nonce QB_CS_LIMIT_SEC=6600 QB_CS_BUDGET_MIN=125
+            export QB_WAN_LIB="$(cygpath -w "$PWD/build/qbwan/lib/qbwan.dll")"
+            bash packaging/windows/win-run-crashsafe.sh build st-results S-F12 > shard.log 2>&1 &
+            pid=$!
+            last=""
+            while kill -0 $pid 2>/dev/null; do
+              f=st-results/S-F12/invite.txt
+              if [ -s "$f" ] && [ "$(cat "$f")" != "$last" ]; then
+                last=$(cat "$f")
+                cp "$f" "invite-$nonce.txt"
+                gh release upload wan-peer "invite-$nonce.txt" --clobber && echo "the code is on the pre-release ($(date -u +%H:%M:%S))"
+              fi
+              sleep 5
+            done
+            wait $pid
+            echo "runner rc=$?"
+            gh release delete-asset wan-peer "invite-$nonce.txt" -y || true
+            rm -f st-results/S-F12/invite.txt "invite-$nonce.txt"
+          else
+            bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
+            echo "runner rc=$?"
+          fi
+          if [ -n "$agent" ]; then
+            kill "$agent" 2>/dev/null
+            { echo "---- the agent (S-F11, S-F13), its last lines"; tail -n 40 agent-out/agent.log | tr -d '\r'; } >> shard.log
+          fi
           grep -E ' rc=.* time=|^system test' shard.log | tail -n 200 || true
       - name: Put this machine's results on the pre-release win-st
         if: always()
@@ -275,14 +356,19 @@ jobs:
           mkdir -p out
           bash tools/system-test-collect.sh st-results out "$ST_SHARD"
           [ -f shard.log ] && grep -E '^system test|left' shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
-          for f in out/*; do gh release upload win-st "$f" --clobber || echo "upload failed: $f"; done
+          # 0.105.0 (item 247; Windows 0.106.0): how many cases this machine was to run
+          cat planned.txt >> "out/$ST_SHARD-st-summary.txt" 2>/dev/null || echo "planned=1" >> "out/$ST_SHARD-st-summary.txt"
+          # (Windows 0.106.0's proof: which run wrote it, so that another run's finish does not join it; tools/system-test-join.sh)
+          echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"
+          for f in out/*; do gh release upload "$ST_REL" "$f" --clobber || echo "upload failed: $f"; done
   real-models:
     # the real models on the machine's processor, once (plan section 4): Kokoro English and German, Qwen3-TTS 1.7B, Whisper
-    # large-v3-turbo through tools/real-model-checks.sh (about 3.4 GB of models, checked by their SHA-256); times noted, not gated
+    # large-v3-turbo through tools/real-model-checks.sh (about 3.4 GB of models, checked by their SHA-256); times noted, not gated;
+    # since Windows 0.106.0 also v0105b with real writers' lines (276) and v0106c (every voice of every model, 221, 275)
     needs: [plan, build]
-    if: needs.build.outputs.built == 'yes'
+    if: needs.build.outputs.built == 'yes' && !startsWith(github.ref_name, 'win-wan-peer/')
     runs-on: windows-2025
-    timeout-minutes: 240
+    timeout-minutes: 350   # (Windows 0.106.0: v0106c, every voice of every model, ran past its hour on GitHub's machine)
     env:
       GH_TOKEN: ${{ github.token }}
     defaults:
@@ -318,11 +404,20 @@ jobs:
           export PATH="/c/Qt/6.12.1/msvc2022_64/bin:$PATH"
           command -v python3 > /dev/null || cp "$(dirname "$(command -v python)")/python.exe" "$(dirname "$(command -v python)")/python3.exe"
           start=$(date +%s)
-          QB_REAL_SHOTS="$PWD/real-out" bash tools/real-model-checks.sh build "$RUNNER_TEMP/real-models" > real-models.txt 2>&1
+          # (Windows 0.106.0, item 276) v0105b also on four real writers' lines (BRUSH, research use only, fetched by the script)
+          QB_REAL_SUITE_LIMIT=14400 QB_REAL_BRUSH_WRITERS=4 QB_REAL_SHOTS="$PWD/real-out" bash tools/real-model-checks.sh build "$RUNNER_TEMP/real-models" > real-models.txt 2>&1
           echo "rc=$? after $(( ($(date +%s) - start) / 60 )) min (with the download)" >> real-models.txt
           grep -hE 'time|seconds|real time|took|ms' real-out/*.log 2>/dev/null | grep -iE 'real|model|pocket|phonon|qwen|whisper' | head -40 >> real-models.txt
+          # (Windows 0.106.0) a failing suite's checks with their details, and the end of a suite that ran into its time limit
+          for f in real-out/*.log; do
+            grep -q '^FAIL' "$f" || continue
+            echo "== $(basename "$f"): the failures with their details" >> real-models.txt
+            grep -A4 '^FAIL' "$f" | cut -c1-300 | head -60 >> real-models.txt
+            echo "== $(basename "$f"): its last lines" >> real-models.txt
+            tail -n 8 "$f" | cut -c1-300 >> real-models.txt
+          done
           cat real-models.txt
-          gh release upload win-st real-models.txt --clobber || true
+          gh release upload "$ST_REL" real-models.txt --clobber || true
   finish:
     needs: [plan, build, cases]
     if: always() && needs.plan.result == 'success'
@@ -330,6 +425,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ST_SHARDS: ${{ needs.plan.outputs.shards }}
+      ST_PROFILE: ${{ needs.plan.outputs.profile }}
+      ST_CASES: ${{ needs.plan.outputs.cases }}
+      CASES_RESULT: ${{ needs.cases.result }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -337,8 +435,19 @@ jobs:
       - name: Join the summaries, end the run
         run: |
           mkdir -p sums
-          gh release download win-st --pattern '*-st-summary.txt' --dir sums --clobber || true
+          gh release download "$ST_REL" --pattern '*-st-summary.txt' --dir sums --clobber || true
           tools/system-test-join.sh sums "$GITHUB_RUN_ID" "$ST_SHARDS"
-          gh release upload win-st "sums/$GITHUB_RUN_ID-st-summary.txt" --clobber
-          gh release edit win-st --title "Windows system test: raw output, not for downloading (done)" \
-            --notes "sha=$GITHUB_SHA status=done cases=${{ needs.cases.result }} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          gh release upload "$ST_REL" "sums/$GITHUB_RUN_ID-st-summary.txt" --clobber
+          # Windows 0.106.0 (item 247, as system-test.yml since 0.105.0): the run is red when a case failed, a case never ended or a
+          # machine left no summary, and the notes say so for release-windows.yml ("failed=0", "profile=full" and "all=yes": every case)
+          failed=$(sed -n 's/^failed=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
+          ended=$(sed -n 's/^ended=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
+          [ "$CASES_RESULT" = success ] || [ "${failed:-1}" -gt 0 ] || failed=1
+          all=no; [ -z "$(echo "$ST_CASES" | tr -d ' ')" ] && all=yes
+          gh release edit "$ST_REL" --title "Windows system test: raw output, not for downloading (done, ${failed:-1} failed)" \
+            --notes "sha=$GITHUB_SHA status=done profile=$ST_PROFILE all=$all cases=${ended:-0} failed=${failed:-1} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          head -1 "sums/$GITHUB_RUN_ID-st-summary.txt"
+          if [ "${failed:-1}" != 0 ]; then
+            echo "::error title=System test not clean::${failed:-?} case(s) failed or did not end (the summary's first line above)"
+            exit 1
+          fi

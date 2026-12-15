@@ -15,7 +15,7 @@ DIST=$(cd "$3" && pwd)
 OUT=$4
 mkdir -p "$OUT/tests"
 # the suites for Windows; more join as they are made to work here
-SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests qb_w4c_tests qb_v0602_tests qb_v0601_tests qb_v0650_tests qb_v0604_tests qb_v0700_tests qb_fuzz_tests qb_v0811_tests qb_v064_tests qb_v0611_tests qb_v0603_tests qb_v0812_tests qb_v0813_tests qb_v0900_tests qb_v0901_tests qb_v0902_tests qb_v0903_tests qb_v0904_tests qb_m7_tests qb_m8_tests qb_m9_tests qb_v018_tests qb_v0212_tests qb_v0402_tests qb_v0403_tests qb_v0605_tests qb_v0642_tests qb_v0910_tests qb_v0911_tests qb_v0913_tests qb_v0920_tests qb_m10_tests qb_v0930_tests qb_v0930b_tests qb_v0930c_tests qb_v0930d_tests qb_v0930e_tests qb_v0930f_tests qb_saveas_tests qb_notesplain_tests qb_mmoverview_tests qb_v0931_tests qb_v017_tests qb_v0940a_tests qb_v0940b_tests qb_v0940c_tests qb_v0940d_tests qb_v0940e_tests qb_v0950a_tests qb_v0950b_tests qb_v0950c_tests qb_v0950d_tests qb_v0950f_tests qb_v0950g_tests qb_v060_tests qb_v0990b_tests qb_v0990c_tests qb_v0990d_tests qb_v0990e_tests qb_v0990f_tests qb_v0990g_tests qb_v0990h_tests qb_v0990j_tests qb_v0990k_tests qb_v0990l_tests qb_v0990m_tests qb_v0990n_tests qb_v0990o_tests qb_v0100a_tests qb_v0100b_tests qb_v0100c_tests qb_v0100e_tests qb_v0100f_tests qb_v0100g_tests qb_v0100h_tests qb_v0100i_tests qb_v0100j_tests qb_v0100k_tests qb_v0100l_tests qb_v0100n_tests qb_v0100o_tests qb_v0100p_tests qb_v0100r_tests qb_v0100s_tests qb_v0100t_tests qb_v0100u_tests qb_v0100x_tests qb_mmfmt_tests qb_welcdark_tests qb_ls1_tests qb_ls2_tests qb_ls3_tests qb_ls4_tests qb_ls5_tests qb_ls6_tests qb_ls7_tests qb_ls8_tests qb_ls9_tests qb_ls10_tests qb_lsroute_tests qb_sticky_tests qb_wan1_tests qb_wan2_tests qb_wan3_tests qb_v0102a_tests qb_v0103a_tests qb_v0104a_tests"
+SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests qb_w4c_tests qb_v0602_tests qb_v0601_tests qb_v0650_tests qb_v0604_tests qb_v0700_tests qb_fuzz_tests qb_v0811_tests qb_v064_tests qb_v0611_tests qb_v0603_tests qb_v0812_tests qb_v0813_tests qb_v0900_tests qb_v0901_tests qb_v0902_tests qb_v0903_tests qb_v0904_tests qb_m7_tests qb_m8_tests qb_m9_tests qb_v018_tests qb_v0212_tests qb_v0402_tests qb_v0403_tests qb_v0605_tests qb_v0642_tests qb_v0910_tests qb_v0911_tests qb_v0913_tests qb_v0920_tests qb_m10_tests qb_v0930_tests qb_v0930b_tests qb_v0930c_tests qb_v0930d_tests qb_v0930e_tests qb_v0930f_tests qb_saveas_tests qb_notesplain_tests qb_mmoverview_tests qb_v0931_tests qb_v017_tests qb_v0940a_tests qb_v0940b_tests qb_v0940c_tests qb_v0940d_tests qb_v0940e_tests qb_v0950a_tests qb_v0950b_tests qb_v0950c_tests qb_v0950d_tests qb_v0950f_tests qb_v0950g_tests qb_v060_tests qb_v0990b_tests qb_v0990c_tests qb_v0990d_tests qb_v0990e_tests qb_v0990f_tests qb_v0990g_tests qb_v0990h_tests qb_v0990j_tests qb_v0990k_tests qb_v0990l_tests qb_v0990m_tests qb_v0990n_tests qb_v0990o_tests qb_v0100a_tests qb_v0100b_tests qb_v0100c_tests qb_v0100e_tests qb_v0100f_tests qb_v0100g_tests qb_v0100h_tests qb_v0100i_tests qb_v0100j_tests qb_v0100k_tests qb_v0100l_tests qb_v0100n_tests qb_v0100o_tests qb_v0100p_tests qb_v0100r_tests qb_v0100s_tests qb_v0100t_tests qb_v0100u_tests qb_v0100x_tests qb_mmfmt_tests qb_welcdark_tests qb_ls1_tests qb_ls2_tests qb_ls3_tests qb_ls4_tests qb_ls5_tests qb_ls6_tests qb_ls7_tests qb_ls8_tests qb_ls9_tests qb_ls10_tests qb_lsroute_tests qb_sticky_tests qb_wan1_tests qb_wan2_tests qb_wan3_tests qb_v0102a_tests qb_v0103a_tests qb_v0104a_tests qb_v0106w_tests qb_v0105a_tests qb_v0105b_tests qb_v0106a_tests qb_v0106c_tests qb_m6_tests qb_m12_tests qb_v021_tests qb_v0211_tests qb_v040_tests qb_v0401_tests qb_v050_tests"
 # W4a (2026-11-11): suites written for Linux after W3, run to see where they stand on Windows; their failures are
 # reported ("explore") but do not count for the result until they are made to work here and move up to SUITES
 # (v0810 is left out: it needs the Linux fault shim, tests/faultshim.cpp, an LD_PRELOAD library)
@@ -89,7 +89,10 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 # Windows 0.104.0: the suites of Linux 0.102.0 to 0.104.0 tried here once ("explore": reported, not counted): v0102a (45 checks)
 # and v0103a (57) passed their first run and are counted; v0104a is counted with its Windows forms (no AppImage, the settings
 # file in data\settings, no cache outside the program folder, the program folder in Uninstall's plan)
-EXPLORE=""
+# Windows 0.106.0 (item 301): every suite Linux runs and Windows did not count, tried here first ("explore") to see what each
+# needs in its Windows form; each moves up to SUITES with that form
+# (the first round's passes moved up to SUITES: v0105a, v0105b, v0106a, v0106c, m6, m12, v021, v0211, v040, v0401, v050)
+EXPLORE="qb_v0106b_tests qb_m11_tests qb_m13_tests qb_m14_tests qb_v019_tests qb_v020_tests qb_v061_tests qb_v062_tests qb_v0641_tests qb_v0810_tests qb_audit1_tests"
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run
 if [ -n "${QB_WIN_SUITES:-}" ]; then
@@ -176,6 +179,34 @@ if ! python3 -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' > /
     fi
 fi
 echo "python3 for the suites: $(python3 --version 2>&1 | tr -d '\r'); openssl: $(openssl version 2>&1 | tr -d '\r') ($(command -v openssl))"
+# Windows 0.106.0 (item 301): poppler's PDF tools (pdftotext, pdfinfo, pdffonts, pdfimages, pdftoppm), which the PDF checks of
+# m14, v062 and the compile checks read with on Linux: MSYS2's build on the runner's own MSYS2 (C:\msys64), at the end of the PATH
+# so that nothing of MSYS2 comes before Qt or the program's libraries
+# (the second round: Git for Windows brings Xpdf's pdftotext alone, so a check for pdftotext found it and left out poppler's other
+# tools: pdfinfo is what is looked for; Git's pdftotext stays first in the PATH)
+if ! command -v pdfinfo > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/bash.exe ]; then
+    /c/msys64/usr/bin/bash.exe -lc 'pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-poppler unzip' > "$OUT/poppler.log" 2>&1 \
+        || echo "poppler: the install failed ($(tail -n 2 "$OUT/poppler.log" | tr -d '\r' | tr '\n' ' '))"
+    [ -x /c/msys64/ucrt64/bin/pdfinfo.exe ] && export PATH="$PATH:/c/msys64/ucrt64/bin"
+fi
+# (and Info-ZIP's unzip, with which v062 reads the Word and e-book files as on Linux; MSYS2's, at the end of the PATH)
+if ! command -v unzip > /dev/null 2>&1 && [ -x /c/msys64/usr/bin/unzip.exe ]; then
+    mkdir -p "$OUT/msys-tools" && cp /c/msys64/usr/bin/unzip.exe "$OUT/msys-tools/" && cp /c/msys64/usr/bin/msys-*.dll "$OUT/msys-tools/" 2>/dev/null
+    export PATH="$PATH:$OUT/msys-tools"
+fi
+echo "unzip for the suites: $(command -v unzip || echo none)"
+for t in pdftotext pdfinfo pdfimages pdffonts pdftoppm; do echo "PDF tool $t: $(command -v $t || echo none) $($t -v 2>&1 | head -n 1 | tr -d '\r')"; done
+# (Windows 0.106.0, item 301) whisper.cpp's empty test models for v061's model header checks: from whisper.cpp's sources of the
+# version the builds use (win-whisper.sh's tag), as tools/get-whisper.sh keeps them on Linux
+WTAG=$(sed -n 's/^COMMIT=//p' "$ROOT/packaging/windows/win-whisper.sh" | head -1)
+mkdir -p "$OUT/whisper-test-models"
+for m in tiny small medium; do
+    [ -s "$OUT/whisper-test-models/for-tests-ggml-$m.bin" ] || curl -fsSL --retry 3 -o "$OUT/whisper-test-models/for-tests-ggml-$m.bin" \
+        "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$WTAG/models/for-tests-ggml-$m.bin" || rm -f "$OUT/whisper-test-models/for-tests-ggml-$m.bin"
+done
+[ -s "$OUT/whisper-test-models/for-tests-ggml-tiny.bin" ] && export QB_WHISPER_TEST_MODELS="$(cygpath -w "$OUT/whisper-test-models")"
+echo "whisper.cpp's test models: $(ls "$OUT/whisper-test-models" | wc -l) ($WTAG)"
+echo "PDF tools for the suites: $(command -v pdftotext || echo none) $(pdftotext -v 2>&1 | head -n 1 | tr -d '\r')"
 # W4b: as the Linux runner does, no first start questions (the portable program's backup folder question is one)
 export QB_SKIP_FIRST_START=1
 # W4c (2026-11-12): the Windows add-on "Speech Transcription" of this run for qb_w4c_tests, and whisper.cpp's smallest
@@ -232,7 +263,8 @@ for s in $SUITES $EXPLORE; do
     fi
     start=$(date +%s)
     limit=900
-    [ $explore -eq 1 ] && limit=300 # W4a: an explore suite that hangs (v0700 in run 5) costs 5 minutes, not 15
+    # W4a: an explore suite that hangs (v0700 in run 5) cost 5 minutes, not 15; Windows 0.106.0 (item 301): the explore suites get
+    # the counted ones' 15 minutes (m12, m13, m14 and v0641 ran into the 5 minutes in the phase's first run)
     ( cd "$BUILD/tests" && timeout $limit "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 )
     rc=$?
     t=$(( $(date +%s) - start ))

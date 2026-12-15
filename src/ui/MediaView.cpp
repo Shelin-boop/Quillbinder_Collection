@@ -1,4 +1,5 @@
 #include "ui/MediaView.h"
+#include "core/PathSafety.h"
 #include "ui/MenuGuard.h"
 #include "ui/LinkOpen.h"
 #include "core/WebArchive.h"
@@ -355,7 +356,7 @@ void MediaView::showWebPage(BinderItem *item, const QString &path)
                              : qb::portable::active() ? qb::portable::sessionTemp()
                                                       : QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
                             + QLatin1String("/web pages/") + item->id;
-        QDir(dir).removeRecursively();
+        qb::pathsafety::removeTree(dir);
         QByteArray bytes;
         QString page, err;
         if (vault::readFile(path, &bytes) && webarchive::unpack(bytes, dir, &page, nullptr, &err))
@@ -399,7 +400,7 @@ QString MediaView::openSavedPage(QString *error)
     const QString under = qb::portable::active() ? qb::portable::sessionTemp() + QLatin1String("/saved web pages")
                                                  : downloads + QLatin1Char('/') + tr("Quillbinder web pages");
     const QString dir = under + QLatin1Char('/') + title + QStringLiteral(" (") + m_item->id.left(8) + QLatin1Char(')');
-    QDir(dir).removeRecursively();
+    qb::pathsafety::removeTree(dir);
     if (!QDir().mkpath(dir)) {
         if (error)
             *error = tr("Cannot make the folder %1.").arg(QDir::toNativeSeparators(dir));

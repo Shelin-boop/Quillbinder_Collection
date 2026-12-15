@@ -285,10 +285,9 @@ target_compile_definitions(qb_v0902_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 add_executable(qb_v0903_tests v0903_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0903_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0903_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-if(NOT WIN32) # the fault library is an LD_PRELOAD library: the full-drive checks run on Linux only (0.90.4)
-  target_compile_definitions(qb_v0903_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
-  add_dependencies(qb_v0903_tests qbfaultshim)
-endif()
+# (Windows 0.106.0, item 301: the full-drive checks on Windows too, through tests/faultshim_win.cpp; until then Linux only)
+target_compile_definitions(qb_v0903_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
+add_dependencies(qb_v0903_tests qbfaultshim)
 # 0.90.4: the Windows requirements drawn from Linux 0.90.3 (the switch that tells AltGr from Ctrl+Alt, the portable
 # program's folder for one run and the web page copy in it, saved pages in older character sets, the download page and
 # the release text with the setup programs); on Linux with QB_TEST_PORTABLE (xvfb-run -a ./qb_v0904_tests /tmp/shots)
@@ -418,9 +417,15 @@ target_link_libraries(qb_audit1_tests PRIVATE qbui Qt6::Test)
 target_include_directories(qb_audit1_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
 target_compile_definitions(qb_audit1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
                            QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
-# write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs)
-add_library(qbfaultshim SHARED faultshim.cpp)
-target_link_libraries(qbfaultshim PRIVATE dl)
+# write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs); (Windows 0.106.0, item 301) on Windows
+# a library that QB_TEST_PRELOAD loads (tests/faultshim_win.cpp, the import tables patched; tests/faultshim.h)
+if(WIN32)
+  add_library(qbfaultshim MODULE faultshim_win.cpp)
+  set_target_properties(qbfaultshim PROPERTIES PREFIX "" AUTOMOC OFF)
+else()
+  add_library(qbfaultshim SHARED faultshim.cpp)
+  target_link_libraries(qbfaultshim PRIVATE dl)
+endif()
 add_dependencies(qb_audit1_tests qbfaultshim)
 # Windows port, step W2: what it changed in the code Linux runs too (packages' platform, the process
 # check, pruning reports with memory dumps). No window (xvfb-run -a ./qb_w2_tests /tmp/shots).
@@ -465,19 +470,23 @@ add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
                crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp crashsafe/wl_fake_input.cpp
-               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp
+               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp crashsafe/cs_win0106.cpp
                crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
 target_link_libraries(qb_crashsafe_tests PRIVATE qbui Qt6::Test Qt6::Network)
+if(WIN32)
+  # (Windows 0.106.0) the sockets of a process (S-F06) and Windows' own windows through UI Automation (item 305)
+  target_link_libraries(qb_crashsafe_tests PRIVATE iphlpapi ole32 oleaut32 uuid)
+endif()
 # line numbers in the crash reports of the system test (addr2line); the program itself is unchanged
 if(NOT MSVC)
   target_compile_options(qb_crashsafe_tests PRIVATE -g1)
 endif()
 target_compile_definitions(qb_crashsafe_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure): Linux only.
+# Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure); Windows: libraries loaded by the test build (0.106.0).
 if(UNIX AND NOT APPLE)
   add_library(qbfault MODULE crashsafe/faultinject.cpp)
   target_compile_options(qbfault PRIVATE -U_FORTIFY_SOURCE -fno-exceptions)
@@ -488,6 +497,17 @@ if(UNIX AND NOT APPLE)
   add_library(qbdriver MODULE crashsafe/driver.cpp)
   target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
   set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
+  add_dependencies(qb_crashsafe_tests qbdriver)
+elseif(WIN32)
+  # Windows 0.106.0 (items 302, 303): the same two, as libraries that a test build loads when QB_TEST_PRELOAD names them
+  # (core/TestPreload.h): the fault hooks (crashsafe/faultinject_win.cpp: the imports of Windows' file functions) and the driver
+  # (the same driver.cpp). <build>/tests/qbfault.dll and qbdriver.dll; never part of a release
+  add_library(qbfault MODULE EXCLUDE_FROM_ALL crashsafe/faultinject_win.cpp)
+  set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "")
+  add_dependencies(qb_crashsafe_tests qbfault)
+  add_library(qbdriver MODULE EXCLUDE_FROM_ALL crashsafe/driver.cpp)
+  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
+  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "" AUTOMOC OFF)
   add_dependencies(qb_crashsafe_tests qbdriver)
 endif()
 endif()
@@ -607,6 +627,11 @@ if(TARGET qb_crashsafe_tests)
 endif()
 if(TARGET qbai)
   add_dependencies(qb_v0990h_tests qbai)
+  # (Windows 0.106.0, item 302) S-F14 reads aloud with the real AI engine (<build>/qbai/qbai.dll): the Windows build of the system test
+  # makes only its own targets, so the engine comes with it (Linux builds everything)
+  if(WIN32 AND TARGET qb_crashsafe_tests)
+    add_dependencies(qb_crashsafe_tests qbai)
+  endif()
 endif()
 
 # 0.99.0: Speech Transcription 1.10 (the recognition through the program's AI engine, the device list with the cards, the shared AI settings,
@@ -760,8 +785,13 @@ target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
 add_executable(qb_v0106b_tests v0106b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
-target_link_libraries(qb_v0106b_tests PRIVATE qbui Qt6::Test)
+target_link_libraries(qb_v0106b_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (Windows 0.106.0: QSystemLocale, as m6)
 target_compile_definitions(qb_v0106b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+# Windows 0.106.0: the built-in names in the program's language (311), and on Windows the text font beside the program (300), the keys
+# that type a character with Ctrl+Alt (310) and the writing tools' link folder (312) (xvfb-run -a ./qb_v0106w_tests /tmp/shots)
+add_executable(qb_v0106w_tests v0106w_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0106w_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0106w_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # 0.105.0 (item 251): handwriting learns the writer's hand: the words and mix-ups, the model's last layer, the training; with the real
 # model (QB_HW_MODELS and the ONNX Runtime pack) a training on drawn lines (xvfb-run -a ./qb_v0105b_tests /tmp/shots)
 add_executable(qb_v0105b_tests v0105b_tests.cpp ${QB_RESOURCES_OBJECTS})

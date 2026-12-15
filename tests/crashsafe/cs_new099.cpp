@@ -1092,10 +1092,7 @@ void caseX15()   // killed while a handwriting insert is saved: the text has the
         note(QStringLiteral("the save ended without the kill"));
         return;
     }
-#ifdef Q_OS_WIN
-    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
-    return;
-#endif
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;

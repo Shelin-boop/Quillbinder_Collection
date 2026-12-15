@@ -148,8 +148,9 @@ QList<qb::media::Backend> MediaEngine::backends() const
     ff.id = QStringLiteral("ffmpeg");
     ff.name = tr("FFmpeg (add-on \"Extra Video and Audio Formats\")");
     ff.available = !ffmpegBackendDir(*this).isEmpty();
-    ff.note = ff.available ? tr("Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries "
-                                "built by The Qt Company for Qt Multimedia.")
+    // (Windows 0.106.0: since Windows 0.93.0 the add-on brings the project's own LGPL build of FFmpeg, not Qt's)
+    ff.note = ff.available ? tr("Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that "
+                                "this add-on brings.")
                            : tr("Install the add-on \"Extra Video and Audio Formats\" (and switch it on) to use it.");
     // the extra formats first: they are the default while the add-on is there
     if (ff.available)

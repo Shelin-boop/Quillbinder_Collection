@@ -16,7 +16,7 @@
 
 | Czego potrzebujesz | Gdzie |
 |--------------------|-------|
-| **Tryb ciemny** lub inny motyw kolorystyczny | **Widok > Motywy**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Jasny albo Domyślna (zgodna z pulpitem). Zmiana działa od razu. |
+| **Tryb ciemny** lub inny motyw kolorystyczny | **Widok > Motywy**: Tryb ciemny, Północ, Sepia, Łupek, Ocean, Wysoki kontrast, Jasny albo Domyślny (zgodny z pulpitem). Zmiana działa od razu. |
 | Kolory i czcionki każdej części okna | **Plik > Opcje > Wygląd** (albo **Widok > Motywy > Kolory i czcionki…**) lub kliknięcie prawym przyciskiem myszy na danej części (**Wygląd**). Każdy projekt ma własny wygląd; lista na górze wybiera ten projekt albo nowe projekty. |
 | Własny motyw | **Widok > Motywy > Zapisz bieżący wygląd jako motyw…**; **Zarządzaj motywami…** eksportuje i importuje pliki *.qbtheme*. |
 | Czcionka interfejsu, rozmiar ikon pasków narzędzi, pełna ścieżka na pasku tytułu | **Plik > Opcje > Wygląd > Ogólne ustawienia interfejsu** |

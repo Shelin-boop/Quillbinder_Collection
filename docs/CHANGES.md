@@ -1477,6 +1477,68 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
+## Windows 0.106.0 experimental
+
+The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.106.0). Everything in 0.105.0 rc5, 0.106.0 rc6,
+0.106.1 rc7 and 0.106.2 rc8 above is in it. What is Windows' own:
+
+- **The same look as on Linux**: the program draws its windows in the same style on every system (Fusion), so the themes, the
+  bars and the dark mode look as they do on Linux; Windows' own title bar still follows the theme.
+- **The same text font as on Linux**: the program brings Noto Serif (SIL Open Font License) in its folder *fonts* and uses it
+  where a project says "automatic". Projects with the automatic font show it after the update: their line breaks and page
+  count change once.
+- **Characters typed with Ctrl+Alt**: on Windows the left Ctrl and Alt together also act as AltGr. Where the keyboard layout
+  types a character with Ctrl+Alt and a key (German: Ctrl+Alt+7, 8, 9, 0 for { [ ] }), the key now types it; before, the
+  program's styles and headings took those keys. The commands stay in their menus and on the toolbars. A key that puts an accent
+  on the next letter (French Ctrl+Alt+2 for ~) does so as with AltGr.
+- **The built-in themes and compile formats in your language**: their names show in the program's language (ten languages);
+  projects and settings still find them by their stored name. Names that are names (Shelin's Dark Theme) stay.
+- **The folder where the program and its writing tools find each other** is checked on Windows as on Linux: it must be the
+  user's own folder (no link to another place) that nobody else can open; otherwise the program closes it to others first.
+- **Logging off or shutting down** with the program open leaves no stale entry for the writing tools behind any more (the work was
+  saved before, as it is).
+- **Backups and junctions.** A junction in a project that points back into the project, or to a folder that is not there, now
+  makes the backup "incomplete" and is named in the message, as a symbolic link does on Linux; before, Windows' backup went round
+  and round inside such a junction, and one whose folder was gone counted as an empty folder.
+- **Deleting never goes through a junction.** A junction (a link to a folder that any Windows user can make) inside a project
+  or the data folder was followed when the program deleted a folder: Empty Trash, removing an add-on or model, and the uninstall
+  deleted the files the junction pointed to, outside the project. Now the junction itself is removed and the folder it points
+  to is left as it is, as with symbolic links on Linux.
+- **Co-Op no longer loses a letter when you start typing.** A key typed just after Live Sync gave you a document's lock, before
+  the window knew it, waited for an answer that never came and was dropped after 12 seconds (over the internet: the second
+  letter a guest typed). A request for a lock that is already yours is now answered at once. (Shared code: Linux and Android
+  get this with their next version.)
+- **Deep folders save.** A project whose files' paths are longer than 260 characters (a long folder path, a Scrivener project's
+  working copy or a shared project's copy in a deep data folder) could not be saved on Windows: "could not be put in place",
+  and Live Sync stopped for a shared project. Quillbinder now uses Windows' long paths there, as it already did everywhere else.
+- **Playback says the right things on Windows.** Options > Behaviors > Playback names the FFmpeg that "Extra Video and Audio
+  Formats" brings, with its version, instead of "the FFmpeg of Qt"; the note under it and Help > About no longer say that The Qt
+  Company builds it (the add-on brings the project's own build without GPL or non-free parts since 0.93.0). Without a sound
+  output the message points to Windows' sound settings instead of PipeWire and PulseAudio.
+- **A full work drive leaves no stray lock file.** When the drive of the backups' work folder was full, a backup failed as it
+  should but left an empty lock file there for good; now it leaves nothing.
+- **A full disk is called a full disk.** A save that failed on a full drive said "The files could not be written." on Windows;
+  now it says "The disk is full.", as on Linux, also in the notice about the word counts.
+- **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open (a
+  virus scanner looking at a new file, the program itself reading it); the save then stopped with "could not be put in place".
+  Now it tries again for up to three seconds.
+- **A drive that cannot sync no longer makes saving fail.** Some network and virtual drives answer that they cannot bring a file
+  to the disk at once; Quillbinder took that as a failed save on Windows. Now, as on Linux, only a real error (a full disk, an
+  I/O error) fails the save.
+- **LibreOffice is found where Windows installs it** (Program Files): Compile through LibreOffice (PDF, OpenDocument) and old Word 6.0
+  and 95 files now work with an installed LibreOffice; before, it was looked for only on the PATH, where its setup does not put it.
+  Without LibreOffice the message points to libreoffice.org instead of a Linux command.
+- **Help > Troubleshooting and Development > This Computer** has its own Alt letter (T); it shared C with Crash Reports.
+- **Closed in full screen, started in full screen.** With "Start in full screen when the program was closed in full screen"
+  (Options > General), the window's own hiding at closing could count on Windows as leaving full screen, and the next start then came up
+  in a normal window. Only full screen left while the window is shown counts now, and the window goes into full screen again once it
+  shows if Windows dropped it on the way.
+- **For the project's builds**: the system test runs every case on Windows (its own Open, Save, folder and print windows
+  through UI Automation, injected file faults, permissions, keyboard layouts, two programs over the network and the
+  internet), and a Windows release is published only after the full system test passed on the same source (each machine's result
+  names its run, so that two runs at once cannot mix their results). The build guide
+  (`docs/building.md`) describes the build on Windows.
+
 ## Windows 0.104.0 experimental
 
 The functions of 0.102.0 to 0.104.0 for Windows (Windows goes from 0.101.0 to 0.104.0). Everything in 0.102.0 rc2, 0.103.0 rc2,

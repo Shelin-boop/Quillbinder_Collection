@@ -496,7 +496,9 @@ static void testJoinOverRelay(const QString &tmp, Relay &relay)
               w.asked.first().value(2) == QLatin1String("Far Novel"),
           QStringLiteral("the host's writer is asked, with the device's name and the project's title"),
           w.asked.isEmpty() ? w.done.isEmpty() ? QStringLiteral("nothing came") : w.done.first().value(2).toString() : w.asked.first().join(QLatin1Char('|')));
-    check(w.steps.contains(QStringLiteral("CONNECTING")) && w.steps.contains(QStringLiteral("ASKING")) && w.done.isEmpty(),
+    // (Windows 0.106.0's proof, Android: the host was asked before the guest's own step ASKING came in on an emulated tablet; the
+    // guest's step is waited for, as the host's question is)
+    check(waitFor([&] { return w.steps.contains(QStringLiteral("ASKING")); }, 15000) && w.steps.contains(QStringLiteral("CONNECTING")) && w.done.isEmpty(),
           QStringLiteral("... the other device waits for the answer"), w.steps.join(QLatin1Char(' ')));
     H->svc->answerJoin(true, Role::Editor);
     check(waitFor([&] { return !w.done.isEmpty(); }, 40000) && w.done.first().value(0).toBool(), QStringLiteral("the host's yes: the join finishes"),

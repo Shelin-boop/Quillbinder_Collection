@@ -1041,6 +1041,15 @@ static void testLockRules()
     Client &holder = aHas ? *a : *b;
     Client &other = aHas ? *b : *a;
     check(other.s->heldElsewhere("doc:docA") == holder.name, QStringLiteral("the others see who holds the document"));
+    // Windows 0.106.0 (S-F12 with a Windows host): a request for a lock the device holds already is answered (granted) at once; it
+    // went unanswered, and the window let the key it held go after 12 s
+    {
+        const int before = int(holder.granted.count(QStringLiteral("doc:docA")));
+        holder.s->lock({"doc:docA"});
+        const bool answered = waitFor([&] { return holder.granted.count(QStringLiteral("doc:docA")) > before; }, 3000);
+        check(answered && holder.s->holds("doc:docA"), QStringLiteral("a request for a lock the device holds already is granted at once"),
+              QString::number(holder.granted.count(QStringLiteral("doc:docA"))));
+    }
     // structure beside text
     check(lockOn(w, other, "structure"), QStringLiteral("structure beside text: the structure lock is free while someone writes a chapter"));
     // a change of the held document by the other device is rejected, the structure change goes through

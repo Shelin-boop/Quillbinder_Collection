@@ -5,6 +5,14 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## Windows 0.106.0: a lock asked for again is answered (S-F12 with a Windows host)
+
+The service tells a window a lock is granted (LOCK_EVT) and sends its state with the window's locks a moment later
+(`scheduleState`). A key typed between the two found `holds()` false, asked again, and `ClientSession::lock` sent nothing for a
+lock it holds: no answer came, and the editor let the held key go after 12 s. Over the internet the guest's second letter was
+lost ("Guest is ready." arrived as "uest is ready."). `ClientSession::lock` now grants a held lock at once (in the next turn of
+the event loop). Check: `ls4` lock rules.
+
 ## 0.106.2 rc8: a watcher's first keys over the internet (found by S-F12)
 
 - The editor holds the keys typed while it asks for a document's lock for up to 12 s (1.5 s before: over the internet the answer
