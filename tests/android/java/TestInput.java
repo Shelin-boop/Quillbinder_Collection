@@ -390,7 +390,8 @@ public class TestInput {
         pc[0].y = y;
         pc[0].pressure = (buttons != 0) ? 1f : 0f;
         pc[0].size = 1f;
-        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, 0, buttons, 1f, 1f, 0, 0,
+        // (the modifier keys held through key(): Ctrl or Shift with a click, as a writer's mouse and keyboard give them)
+        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0,
                 InputDevice.SOURCE_MOUSE, 0);
         try {
             inst.sendPointerSync(e);
@@ -411,7 +412,7 @@ public class TestInput {
         pc[0].y = y;
         pc[0].setAxisValue(MotionEvent.AXIS_VSCROLL, amount);
         long now = SystemClock.uptimeMillis();
-        MotionEvent e = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1, pp, pc, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
+        MotionEvent e = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1, pp, pc, keyMeta, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
         try {
             inst.sendPointerSync(e);
             return true;
