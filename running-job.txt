@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: Android
+job: A-0.106.0 the Android phase, 0.106.0 rc2
+branch: android/0.106.0
+chat: 2026-12-15 20:36
+started: 2026-12-15 20:38
 paused:
-note: freed 2026-12-15 19:56 at the end of the Windows phase (W 0.106.0 experimental, released)
+note: the board's card "the Android phase, 0.106.0 rc2"
