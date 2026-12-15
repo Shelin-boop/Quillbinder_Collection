@@ -66,6 +66,14 @@ static void (*faultReload())()
 }
 
 bool faultsLoaded() { return faultReload() != nullptr; }
+#elif defined(Q_OS_ANDROID)
+// Android 0.106.0 (item 342): the fault rules are part of the system test's app (faultinject_android.cpp); a sub-run whose
+// QB_TEST_PRELOAD names "qbfault" puts them into the libraries' call tables at its start (crashsafe_tests.cpp)
+extern "C" int qbfault_installed(void);
+extern "C" void qbfault_reload(void);
+QString faultLibrary() { return QStringLiteral("qbfault"); }
+
+bool faultsLoaded() { return qbfault_installed() > 0; }
 #else
 QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/libqbfault.so"); }
 
@@ -80,6 +88,11 @@ QMap<QString, QString> faultEnv(const QString &given)
     const int slash = dir.lastIndexOf(QLatin1Char('/'));
     dir = dir.left(slash + 1) + dir.mid(slash + 1).replace(QLatin1Char(':'), QLatin1Char('-'));
 #endif
+#ifdef Q_OS_ANDROID
+    return {{QStringLiteral("QB_TEST_PRELOAD"), faultLibrary()},
+            {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
+            {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
+#endif
     return {{QString::fromLatin1(plat::isWindows ? "QB_TEST_PRELOAD" : "LD_PRELOAD"), plat::isWindows ? QDir::toNativeSeparators(faultLibrary()) : faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
@@ -91,7 +104,11 @@ void setFaults(const QStringList &rules)
     if (ctl.isEmpty())
         return;
     writeText(ctl, (rules.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
-#ifndef Q_OS_WIN
+#if defined(Q_OS_ANDROID)
+    if (faultsLoaded())
+        qbfault_reload();
+    else
+#elif !defined(Q_OS_WIN)
     if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
         reload();
     else
@@ -120,8 +137,8 @@ bool runUnderFaults()
 {
     if (faultsLoaded())
         return false;
-    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
-    if (!QFileInfo::exists(faultLibrary())) {
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll; Android 0.106.0, item 342: in the app)
+    if (!plat::isAndroid && !QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built: %1)").arg(faultLibrary()));
         return true;
     }
@@ -615,8 +632,8 @@ void caseC36()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
-    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
-    if (!QFileInfo::exists(faultLibrary())) {
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll; Android 0.106.0, item 342: in the app)
+    if (!plat::isAndroid && !QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
     }
@@ -1091,8 +1108,8 @@ void caseX13()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
-    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
-    if (!QFileInfo::exists(faultLibrary())) {
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll; Android 0.106.0, item 342: in the app)
+    if (!plat::isAndroid && !QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
     }

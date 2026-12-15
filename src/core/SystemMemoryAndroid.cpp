@@ -40,7 +40,7 @@ Figures platformRam()
     AppLimit app = limitFromCgroup(read(QStringLiteral("/proc/self/cgroup")), QStringLiteral("/sys/fs/cgroup"), read);
     if (app.limit <= 0 && f.total > 0)
         for (const char *cfg : {"/vendor/etc/memory-limiter-config.xml", "/system/etc/memory-limiter-config.xml"}) {
-            QFile file(QLatin1String(cfg));
+            QFile file{QString::fromLatin1(cfg)};
             if (file.open(QIODevice::ReadOnly)) {
                 // (the configuration compares the kernel's MemTotal in MiB; totalMem is that figure in bytes)
                 app.limit = limitFromConfig(file.readAll(), f.total / (1024 * 1024));

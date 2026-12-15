@@ -25,16 +25,31 @@ fi
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 AAR=$WORK/onnxruntime-android-$VERSION.aar
+# (Android 0.106.0) the repository's own copy first: a pre-release that holds the pinned AAR (deps-onnxruntime-android-<the first 16
+# characters of its SHA-256>), put there by the first build that got it from Maven Central; the pinned SHA-256 checks it below.
+# Maven Central answered 429 for the whole 18 minutes of the build of 2026-12-15 (and on 2026-12-05), so the handwriting engine
+# was missing from the build.
+COPY="deps-onnxruntime-android-${SHA256_AAR:0:16}"
+if [ -n "${GH_TOKEN:-}" ] && command -v gh > /dev/null; then
+  gh release download "$COPY" -p "$(basename "$AAR")" -D "$WORK" > /dev/null 2>&1 && echo "android-onnxruntime.sh: the AAR from the pre-release $COPY" >&2
+fi
 # (Android 0.100.0) Maven Central answers a busy runner with 429 for minutes at a time (the release's trial build of
 # 2026-12-05 lost its two ONNX engines that way): four tries, a longer pause before each
-for wait in 0 60 120 240; do
+fromMaven=0
+[ -s "$AAR" ] || for wait in 0 60 120 240; do
   sleep "$wait"
-  curl -fsSL --retry 5 -o "$AAR" "$MAVEN/com/microsoft/onnxruntime/onnxruntime-android/$VERSION/onnxruntime-android-$VERSION.aar" && break
+  curl -fsSL --retry 5 -o "$AAR" "$MAVEN/com/microsoft/onnxruntime/onnxruntime-android/$VERSION/onnxruntime-android-$VERSION.aar" && { fromMaven=1; break; }
   echo "android-onnxruntime.sh: the download failed; again in a while" >&2
 done
 [ -s "$AAR" ] || { echo "android-onnxruntime.sh: the AAR could not be downloaded" >&2; exit 2; }
 GOT=$(sha256sum "$AAR" | cut -d' ' -f1)
 [ "$GOT" = "$SHA256_AAR" ] || { echo "android-onnxruntime.sh: the AAR has the SHA-256 $GOT, not the pinned $SHA256_AAR" >&2; exit 3; }
+# (a first download from Maven Central: kept in the repository's pre-release for the next builds, when the build may write releases)
+if [ $fromMaven = 1 ] && [ -n "${GH_TOKEN:-}" ] && command -v gh > /dev/null; then
+  { gh release view "$COPY" > /dev/null 2>&1 || gh release create "$COPY" --prerelease --title "ONNX Runtime $VERSION for Android (Microsoft's AAR from Maven Central, unchanged)" \
+      --notes "The pinned AAR of tools/get-onnxruntime.sh (SHA-256 $SHA256_AAR), kept for the Android builds; not for downloading."; } > /dev/null 2>&1 &&
+    gh release upload "$COPY" "$AAR" --clobber > /dev/null 2>&1 && echo "android-onnxruntime.sh: the AAR kept in the pre-release $COPY" >&2
+fi
 mkdir -p "$WORK/x"
 unzip -q "$AAR" -d "$WORK/x"
 [ -f "$WORK/x/jni/$ABI/libonnxruntime.so" ] || { echo "android-onnxruntime.sh: the AAR has no jni/$ABI/libonnxruntime.so" >&2; exit 3; }

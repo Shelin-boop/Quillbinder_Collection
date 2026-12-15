@@ -11,8 +11,8 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 set(QB_ST_APP qb_system_test)
 set(CS ${CMAKE_SOURCE_DIR}/tests/crashsafe)
-# (the Linux list of tests/CMakeLists.txt, without the LD_PRELOAD libraries driver.cpp and faultinject.cpp, with
-# Android's own cases and the ZIP helpers that stand in for unzip and tools/make-package.py)
+# (the Linux list of tests/CMakeLists.txt, without the LD_PRELOAD library driver.cpp, with faultinject.cpp in the app's own form
+# (Android 0.106.0, item 342), with Android's own cases and the ZIP helpers that stand in for unzip and tools/make-package.py)
 set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cpp ${CS}/cs_common.cpp ${CS}/cs_tables.cpp
   ${CS}/cs_cases.cpp ${CS}/cs_process.cpp ${CS}/cs_sync.cpp ${CS}/cs_list.cpp ${CS}/cs_component.cpp ${CS}/cs_component2.cpp
   ${CS}/cs_component3.cpp ${CS}/cs_sys_common.cpp ${CS}/cs_sys_projects.cpp ${CS}/cs_sys_writing.cpp ${CS}/cs_sys_writing2.cpp
@@ -22,7 +22,9 @@ set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cp
   ${CS}/cs_new0100b.cpp ${CS}/cs_new0100c.cpp ${CS}/cs_android.cpp ${CS}/cs_android2.cpp ${CS}/cs_zip.cpp
   # (Windows 0.106.0, item 313) the cases of rc6 (U-32 to U-35, cs_new0106.cpp, missing here since rc6: the app is a library on
   # Android, which links with names it does not hold, so the build did not show it) and Windows' own of 0.106.0 (cs_win0106.cpp)
-  ${CS}/cs_new0106.cpp ${CS}/cs_win0106.cpp)
+  ${CS}/cs_new0106.cpp ${CS}/cs_win0106.cpp
+  # (Android 0.106.0, item 342) the fault rules, in the app: put into the libraries' call tables by a sub-run with faults
+  ${CS}/faultinject_android.cpp plthook.cpp plthook.h)
 qt_add_executable(${QB_ST_APP}
   ${QB_ST_SOURCES} ${CS}/cs.h ${CS}/cs_plat.h
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp
@@ -36,6 +38,9 @@ qt_add_executable(${QB_ST_APP}
   ${QB_RESOURCES_QRC} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(${QB_ST_APP} PRIVATE ${CS} ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${QB_ST_APP} PRIVATE qbui Qt6::Test Qt6::Network Qt6::GuiPrivate)
+# (item 342) faultinject.cpp: without _FORTIFY_SOURCE (its inline forms of open clash with the wrappers' declarations)
+set_source_files_properties(${CS}/faultinject_android.cpp PROPERTIES COMPILE_OPTIONS "-U_FORTIFY_SOURCE;-fno-exceptions"
+  SKIP_PRECOMPILE_HEADERS ON SKIP_AUTOMOC ON)
 # The build machine's folders mean nothing on the tablet: the script names the tablet's ones when it starts a case
 # (QB_CS_BUILD, QB_CS_SOURCE; tests/crashsafe_tests.cpp).
 target_compile_definitions(${QB_ST_APP} PRIVATE QB_TEST_BUILD_DIR="/qbst/build" QB_TEST_SOURCE_DIR="/qbst/source")

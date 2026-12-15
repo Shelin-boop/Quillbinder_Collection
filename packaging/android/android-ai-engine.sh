@@ -90,6 +90,9 @@ if [ "$VULKAN" = ON ]; then
   # machine by ggml itself with its compiler)
   mkdir -p "$WORK/vk/include"
   cp -a /usr/include/vulkan /usr/include/vk_video "$WORK/vk/include/" 2>/dev/null || cp -a /usr/include/vulkan "$WORK/vk/include/"
+  # (the SPIR-V headers beside them: their CMake package names /usr/include, which the NDK's compiler does not search; the first
+  # build of 2026-12-15 stopped at "spirv/unified1/spirv.hpp file not found")
+  cp -a /usr/include/spirv "$WORK/vk/include/"
   GGML+=(-DVulkan_INCLUDE_DIR="$WORK/vk/include" -DVulkan_GLSLC_EXECUTABLE="$GLSLC"
          -DVulkan_LIBRARY="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$TRIPLE/$API/libvulkan.so"
          -DSPIRV-Headers_DIR=/usr/share/cmake/SPIRV-Headers -DCMAKE_FIND_ROOT_PATH="$PREFIX;$WORK/vk")

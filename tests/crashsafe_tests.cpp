@@ -59,6 +59,10 @@ static void common(const QString &dir)
     c.smoke = qgetenv("QB_CS_PROFILE") == "smoke";
 }
 
+#ifdef Q_OS_ANDROID
+extern "C" int qbfault_install(void);   // (tests/crashsafe/faultinject_android.cpp)
+#endif
+
 int main(int argc, char **argv)
 {
     // Windows 0.106.0 (item 303): the fault hooks of a sub-run (QB_TEST_PRELOAD, as LD_PRELOAD on Linux), first thing
@@ -71,6 +75,10 @@ int main(int argc, char **argv)
     }
 #ifdef Q_OS_ANDROID
     cs_android::arguments(argc, argv); // the arguments and the environment from the script's file; the output into a file
+    // Android 0.106.0 (item 342): a sub-run with faults (QB_TEST_PRELOAD=qbfault, cs_faults.cpp): the fault rules go into the call
+    // tables of the app's libraries now, before anything is written (tests/crashsafe/faultinject_android.cpp)
+    if (qEnvironmentVariable("QB_TEST_PRELOAD").contains(QLatin1String("qbfault")))
+        std::printf("fault hooks: %d call table entries\n", qbfault_install());
 #endif
     const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     if (mode == QLatin1String("--list")) {

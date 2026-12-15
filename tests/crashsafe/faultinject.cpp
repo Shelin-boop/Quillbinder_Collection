@@ -14,7 +14,10 @@
  * While the library is loaded, open with O_TMPFILE answers EOPNOTSUPP, so that Qt writes named
  * temporary files (Qt falls back on that answer) whose paths the rules can match.
  * Written for this test only; no code of other projects. Compiled as C++ with C linkage (the project builds
- * C++ only), without _FORTIFY_SOURCE (its inline wrappers of open would clash with the definitions here). */
+ * C++ only), without _FORTIFY_SOURCE (its inline wrappers of open would clash with the definitions here).
+ * Android 0.106.0 (item 342): an app has no LD_PRELOAD. In the system test's app this file is compiled with every wrapper
+ * renamed (qbf_open, qbf_write, ...), the real functions taken from the C library itself, and
+ * tests/android/plthook.cpp puts the wrappers into the call tables of the app's own libraries and Qt's (faultinject_android.cpp). */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -31,6 +34,15 @@
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
+
+#ifndef O_TMPFILE
+#define O_TMPFILE (020000000 | O_DIRECTORY)
+#endif
+#ifdef __ANDROID__
+#define QBF(name) qbf_##name
+#else
+#define QBF(name) name
+#endif
 
 extern "C" {
 
@@ -82,31 +94,43 @@ static int (*real_mkdir)(const char *, mode_t);
 static int (*real_unlink)(const char *);
 static int (*real_ftruncate64)(int, off_t);
 
+#ifdef __ANDROID__
+/* (Android) the C library's own functions: the wrappers are not the C library's names here */
+static void *next_of(const char *name)
+{
+    static void *libc = dlopen("libc.so", RTLD_NOW | RTLD_NOLOAD);
+    return libc ? dlsym(libc, name) : NULL;
+}
+#define RTLD_NEXT_OR_LIBC(name) next_of(name)
+#else
+#define RTLD_NEXT_OR_LIBC(name) dlsym(RTLD_NEXT, name)
+#endif
+
 static void resolve(void)
 {
     if (real_write)
         return;
-    real_open = reinterpret_cast<decltype(real_open)>(dlsym(RTLD_NEXT, "open"));
-    real_open64 = reinterpret_cast<decltype(real_open64)>(dlsym(RTLD_NEXT, "open64"));
-    real_openat = reinterpret_cast<decltype(real_openat)>(dlsym(RTLD_NEXT, "openat"));
-    real_openat64 = reinterpret_cast<decltype(real_openat64)>(dlsym(RTLD_NEXT, "openat64"));
-    real___open_2 = reinterpret_cast<decltype(real___open_2)>(dlsym(RTLD_NEXT, "__open_2"));
-    real___open64_2 = reinterpret_cast<decltype(real___open64_2)>(dlsym(RTLD_NEXT, "__open64_2"));
-    real_pwrite64 = reinterpret_cast<decltype(real_pwrite64)>(dlsym(RTLD_NEXT, "pwrite64"));
-    real_fsync = reinterpret_cast<decltype(real_fsync)>(dlsym(RTLD_NEXT, "fsync"));
-    real_fdatasync = reinterpret_cast<decltype(real_fdatasync)>(dlsym(RTLD_NEXT, "fdatasync"));
-    real_close = reinterpret_cast<decltype(real_close)>(dlsym(RTLD_NEXT, "close"));
-    real_dup = reinterpret_cast<decltype(real_dup)>(dlsym(RTLD_NEXT, "dup"));
-    real_dup2 = reinterpret_cast<decltype(real_dup2)>(dlsym(RTLD_NEXT, "dup2"));
-    real_dup3 = reinterpret_cast<decltype(real_dup3)>(dlsym(RTLD_NEXT, "dup3"));
-    real_rename = reinterpret_cast<decltype(real_rename)>(dlsym(RTLD_NEXT, "rename"));
-    real_renameat = reinterpret_cast<decltype(real_renameat)>(dlsym(RTLD_NEXT, "renameat"));
-    real_renameat2 = reinterpret_cast<decltype(real_renameat2)>(dlsym(RTLD_NEXT, "renameat2"));
-    real_linkat = reinterpret_cast<decltype(real_linkat)>(dlsym(RTLD_NEXT, "linkat"));
-    real_mkdir = reinterpret_cast<decltype(real_mkdir)>(dlsym(RTLD_NEXT, "mkdir"));
-    real_unlink = reinterpret_cast<decltype(real_unlink)>(dlsym(RTLD_NEXT, "unlink"));
-    real_ftruncate64 = reinterpret_cast<decltype(real_ftruncate64)>(dlsym(RTLD_NEXT, "ftruncate64"));
-    real_write = reinterpret_cast<decltype(real_write)>(dlsym(RTLD_NEXT, "write"));
+    real_open = reinterpret_cast<decltype(real_open)>(RTLD_NEXT_OR_LIBC("open"));
+    real_open64 = reinterpret_cast<decltype(real_open64)>(RTLD_NEXT_OR_LIBC("open64"));
+    real_openat = reinterpret_cast<decltype(real_openat)>(RTLD_NEXT_OR_LIBC("openat"));
+    real_openat64 = reinterpret_cast<decltype(real_openat64)>(RTLD_NEXT_OR_LIBC("openat64"));
+    real___open_2 = reinterpret_cast<decltype(real___open_2)>(RTLD_NEXT_OR_LIBC("__open_2"));
+    real___open64_2 = reinterpret_cast<decltype(real___open64_2)>(RTLD_NEXT_OR_LIBC("__open64_2"));
+    real_pwrite64 = reinterpret_cast<decltype(real_pwrite64)>(RTLD_NEXT_OR_LIBC("pwrite64"));
+    real_fsync = reinterpret_cast<decltype(real_fsync)>(RTLD_NEXT_OR_LIBC("fsync"));
+    real_fdatasync = reinterpret_cast<decltype(real_fdatasync)>(RTLD_NEXT_OR_LIBC("fdatasync"));
+    real_close = reinterpret_cast<decltype(real_close)>(RTLD_NEXT_OR_LIBC("close"));
+    real_dup = reinterpret_cast<decltype(real_dup)>(RTLD_NEXT_OR_LIBC("dup"));
+    real_dup2 = reinterpret_cast<decltype(real_dup2)>(RTLD_NEXT_OR_LIBC("dup2"));
+    real_dup3 = reinterpret_cast<decltype(real_dup3)>(RTLD_NEXT_OR_LIBC("dup3"));
+    real_rename = reinterpret_cast<decltype(real_rename)>(RTLD_NEXT_OR_LIBC("rename"));
+    real_renameat = reinterpret_cast<decltype(real_renameat)>(RTLD_NEXT_OR_LIBC("renameat"));
+    real_renameat2 = reinterpret_cast<decltype(real_renameat2)>(RTLD_NEXT_OR_LIBC("renameat2"));
+    real_linkat = reinterpret_cast<decltype(real_linkat)>(RTLD_NEXT_OR_LIBC("linkat"));
+    real_mkdir = reinterpret_cast<decltype(real_mkdir)>(RTLD_NEXT_OR_LIBC("mkdir"));
+    real_unlink = reinterpret_cast<decltype(real_unlink)>(RTLD_NEXT_OR_LIBC("unlink"));
+    real_ftruncate64 = reinterpret_cast<decltype(real_ftruncate64)>(RTLD_NEXT_OR_LIBC("ftruncate64"));
+    real_write = reinterpret_cast<decltype(real_write)>(RTLD_NEXT_OR_LIBC("write"));
 }
 
 static int errno_of(const char *s)
@@ -287,7 +311,7 @@ static mode_t mode_arg(int flags, va_list ap)
     return (flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE ? (mode_t)va_arg(ap, int) : 0;
 }
 
-int open(const char *path, int flags, ...)
+int QBF(open)(const char *path, int flags, ...)
 {
     va_list ap;
     va_start(ap, flags);
@@ -295,7 +319,7 @@ int open(const char *path, int flags, ...)
     va_end(ap);
     return open_common(AT_FDCWD, path, flags, m, 0);
 }
-int open64(const char *path, int flags, ...)
+int QBF(open64)(const char *path, int flags, ...)
 {
     va_list ap;
     va_start(ap, flags);
@@ -303,7 +327,7 @@ int open64(const char *path, int flags, ...)
     va_end(ap);
     return open_common(AT_FDCWD, path, flags, m, 1);
 }
-int openat(int dirfd, const char *path, int flags, ...)
+int QBF(openat)(int dirfd, const char *path, int flags, ...)
 {
     va_list ap;
     va_start(ap, flags);
@@ -311,7 +335,7 @@ int openat(int dirfd, const char *path, int flags, ...)
     va_end(ap);
     return open_common(dirfd, path, flags, m, 2);
 }
-int openat64(int dirfd, const char *path, int flags, ...)
+int QBF(openat64)(int dirfd, const char *path, int flags, ...)
 {
     va_list ap;
     va_start(ap, flags);
@@ -319,8 +343,8 @@ int openat64(int dirfd, const char *path, int flags, ...)
     va_end(ap);
     return open_common(dirfd, path, flags, m, 3);
 }
-int __open_2(const char *path, int flags) { return open_common(AT_FDCWD, path, flags, 0, 0); }
-int __open64_2(const char *path, int flags) { return open_common(AT_FDCWD, path, flags, 0, 1); }
+int QBF(__open_2)(const char *path, int flags) { return open_common(AT_FDCWD, path, flags, 0, 0); }
+int QBF(__open64_2)(const char *path, int flags) { return open_common(AT_FDCWD, path, flags, 0, 1); }
 
 /* write and kill rules: bytes up to "after" go through; the write that crosses it is cut */
 static ssize_t write_common(int fd, const void *buf, size_t n, off_t off, int positional)
@@ -362,17 +386,17 @@ static ssize_t write_common(int fd, const void *buf, size_t n, off_t off, int po
     return positional ? real_pwrite64(fd, buf, n, off) : real_write(fd, buf, n);
 }
 
-ssize_t write(int fd, const void *buf, size_t n) { return write_common(fd, buf, n, 0, 0); }
-ssize_t pwrite64(int fd, const void *buf, size_t n, off_t off) { return write_common(fd, buf, n, off, 1); }
-ssize_t pwrite(int fd, const void *buf, size_t n, off_t off) { return write_common(fd, buf, n, off, 1); }
+ssize_t QBF(write)(int fd, const void *buf, size_t n) { return write_common(fd, buf, n, 0, 0); }
+ssize_t QBF(pwrite64)(int fd, const void *buf, size_t n, off_t off) { return write_common(fd, buf, n, off, 1); }
+ssize_t QBF(pwrite)(int fd, const void *buf, size_t n, off_t off) { return write_common(fd, buf, n, off, 1); }
 
-int fsync(int fd)
+int QBF(fsync)(int fd)
 {
     resolve();
     int i = find_rule(OP_FSYNC, path_of_fd(fd));
     return i >= 0 ? fire(i, path_of_fd(fd)) : real_fsync(fd);
 }
-int fdatasync(int fd)
+int QBF(fdatasync)(int fd)
 {
     resolve();
     int i = find_rule(OP_FSYNC, path_of_fd(fd));
@@ -390,7 +414,7 @@ static void copy_path(int from, int to)
     fdpath[to] = fdpath[from] ? strdup(fdpath[from]) : NULL;
     pthread_mutex_unlock(&lock);
 }
-int dup(int fd)
+int QBF(dup)(int fd)
 {
     resolve();
     int r = real_dup(fd);
@@ -398,7 +422,7 @@ int dup(int fd)
         copy_path(fd, r);
     return r;
 }
-int dup2(int fd, int to)
+int QBF(dup2)(int fd, int to)
 {
     resolve();
     int r = real_dup2(fd, to);
@@ -406,7 +430,7 @@ int dup2(int fd, int to)
         copy_path(fd, r);
     return r;
 }
-int dup3(int fd, int to, int flags)
+int QBF(dup3)(int fd, int to, int flags)
 {
     resolve();
     int r = real_dup3(fd, to, flags);
@@ -415,7 +439,7 @@ int dup3(int fd, int to, int flags)
     return r;
 }
 
-int close(int fd)
+int QBF(close)(int fd)
 {
     resolve();
     const char *path = path_of_fd(fd);
@@ -437,19 +461,19 @@ static int rename_rule(const char *from, const char *to)
     int i = find_rule(OP_RENAME, to);
     return i >= 0 ? i : find_rule(OP_RENAME, from);
 }
-int rename(const char *from, const char *to)
+int QBF(rename)(const char *from, const char *to)
 {
     resolve();
     int i = rename_rule(from, to);
     return i >= 0 ? fire(i, to) : real_rename(from, to);
 }
-int renameat(int fd1, const char *from, int fd2, const char *to)
+int QBF(renameat)(int fd1, const char *from, int fd2, const char *to)
 {
     resolve();
     int i = rename_rule(from, to);
     return i >= 0 ? fire(i, to) : real_renameat(fd1, from, fd2, to);
 }
-int renameat2(int fd1, const char *from, int fd2, const char *to, unsigned int flags)
+int QBF(renameat2)(int fd1, const char *from, int fd2, const char *to, unsigned int flags)
 {
     resolve();
     int i = rename_rule(from, to);
@@ -461,30 +485,30 @@ int renameat2(int fd1, const char *from, int fd2, const char *to, unsigned int f
     }
     return real_renameat2(fd1, from, fd2, to, flags);
 }
-int linkat(int fd1, const char *from, int fd2, const char *to, int flags)
+int QBF(linkat)(int fd1, const char *from, int fd2, const char *to, int flags)
 {
     resolve();
     int i = find_rule(OP_LINK, to);
     return i >= 0 ? fire(i, to) : real_linkat(fd1, from, fd2, to, flags);
 }
-int mkdir(const char *path, mode_t mode)
+int QBF(mkdir)(const char *path, mode_t mode)
 {
     resolve();
     int i = find_rule(OP_MKDIR, path);
     return i >= 0 ? fire(i, path) : real_mkdir(path, mode);
 }
-int unlink(const char *path)
+int QBF(unlink)(const char *path)
 {
     resolve();
     int i = find_rule(OP_UNLINK, path);
     return i >= 0 ? fire(i, path) : real_unlink(path);
 }
-int ftruncate64(int fd, off_t len)
+int QBF(ftruncate64)(int fd, off_t len)
 {
     resolve();
     int i = find_rule(OP_TRUNCATE, path_of_fd(fd));
     return i >= 0 ? fire(i, path_of_fd(fd)) : real_ftruncate64(fd, len);
 }
-int ftruncate(int fd, off_t len) { return ftruncate64(fd, len); }
+int QBF(ftruncate)(int fd, off_t len) { return QBF(ftruncate64)(fd, len); }
 
 } // extern "C"

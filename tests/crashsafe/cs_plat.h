@@ -21,6 +21,13 @@ constexpr bool isWindows =
 #else
     false;
 #endif
+// (Android 0.106.0) the system test's app on a tablet
+constexpr bool isAndroid =
+#ifdef Q_OS_ANDROID
+    true;
+#else
+    false;
+#endif
 
 // the program under test: <build dir>/quillbinder (Windows: quillbinder.exe in the build dir, or in bin/ or Release/ of it;
 // QB_CS_PROGRAM names it outright)
