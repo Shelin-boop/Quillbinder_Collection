@@ -1501,6 +1501,10 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   or the data folder was followed when the program deleted a folder: Empty Trash, removing an add-on or model, and the uninstall
   deleted the files the junction pointed to, outside the project. Now the junction itself is removed and the folder it points
   to is left as it is, as with symbolic links on Linux.
+- **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open
+  (the program itself reading it, a virus scanner looking at a new file). A save then stopped with "could not be put in place",
+  and Live Sync stopped for a project on the computer that took over a document. Now the save tries again for up to three
+  seconds.
 - **A drive that cannot sync no longer makes saving fail.** Some network and virtual drives answer that they cannot bring a file
   to the disk at once; Quillbinder took that as a failed save on Windows. Now, as on Linux, only a real error (a full disk, an
   I/O error) fails the save.

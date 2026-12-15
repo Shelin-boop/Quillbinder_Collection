@@ -1181,51 +1181,82 @@ IUIAutomationElement *findElement(IUIAutomation *a, IUIAutomationElement *root, 
     return nullptr;
 }
 
-// the value of a field: of its edit when it is a combo box (empty when it has none)
-IUIAutomationValuePattern *valuePattern(IUIAutomation *a, IUIAutomationElement *e)
+// the edit of a field: the field itself when it is one, else the first edit inside it (a combo box's own value is its chosen
+// item, not what is typed); null when it has none. The caller releases it.
+IUIAutomationElement *editOf(IUIAutomation *a, IUIAutomationElement *e)
 {
-    IUIAutomationValuePattern *vp = nullptr;
-    e->GetCurrentPatternAs(UIA_ValuePatternId, __uuidof(IUIAutomationValuePattern), reinterpret_cast<void **>(&vp));
-    if (!vp) {
-        // (a combo box: the edit inside it)
-        IUIAutomationCondition *isEdit = nullptr;
-        VARIANT tv;
-        VariantInit(&tv);
-        tv.vt = VT_I4;
-        tv.lVal = UIA_EditControlTypeId;
-        a->CreatePropertyCondition(UIA_ControlTypePropertyId, tv, &isEdit);
-        IUIAutomationElement *edit = nullptr;
-        if (isEdit)
-            e->FindFirst(TreeScope_Descendants, isEdit, &edit);
-        release(isEdit);
-        if (edit) {
-            edit->GetCurrentPatternAs(UIA_ValuePatternId, __uuidof(IUIAutomationValuePattern), reinterpret_cast<void **>(&vp));
-            release(edit);
-        }
+    CONTROLTYPEID type = 0;
+    e->get_CurrentControlType(&type);
+    if (type == UIA_EditControlTypeId) {
+        e->AddRef();
+        return e;
     }
-    return vp;
+    IUIAutomationCondition *isEdit = nullptr;
+    VARIANT tv;
+    VariantInit(&tv);
+    tv.vt = VT_I4;
+    tv.lVal = UIA_EditControlTypeId;
+    a->CreatePropertyCondition(UIA_ControlTypePropertyId, tv, &isEdit);
+    IUIAutomationElement *edit = nullptr;
+    if (isEdit)
+        e->FindFirst(TreeScope_Descendants, isEdit, &edit);
+    release(isEdit);
+    return edit;
 }
 
 // (Windows 0.106.0, W-O01, W-O02) Windows' Open and Save windows fill their name field once they are shown, which can come
-// after a value set at once: the value is set, then read back after a moment, and it counts only when it stayed
-bool setValue(IUIAutomation *a, IUIAutomationElement *e, const QString &text)
+// after a value set at once: the value is set (UI Automation's value; else the edit's own window text), read back after a
+// moment, and it counts only when it stayed; *read gets what was read
+bool setValue(IUIAutomation *a, IUIAutomationElement *e, const QString &text, QString *read = nullptr)
 {
-    IUIAutomationValuePattern *vp = valuePattern(a, e);
-    if (!vp)
-        return false;
-    BSTR b = SysAllocString(reinterpret_cast<const OLECHAR *>(text.utf16()));
-    const HRESULT hr = vp->SetValue(b);
-    SysFreeString(b);
+    IUIAutomationElement *edit = editOf(a, e);
+    IUIAutomationElement *target = edit ? edit : e;
+    IUIAutomationValuePattern *vp = nullptr;
+    target->GetCurrentPatternAs(UIA_ValuePatternId, __uuidof(IUIAutomationValuePattern), reinterpret_cast<void **>(&vp));
+    UIA_HWND native = nullptr;
+    target->get_CurrentNativeWindowHandle(&native);
+    const HWND hw = static_cast<HWND>(native);
+    auto readNow = [&]() -> QString {
+        if (vp) {
+            BSTR now = nullptr;
+            if (SUCCEEDED(vp->get_CurrentValue(&now)) && now) {
+                const QString got = QString::fromWCharArray(now);
+                SysFreeString(now);
+                return got;
+            }
+        }
+        if (hw) {
+            wchar_t buf[2048] = {0};
+            SendMessageTimeoutW(hw, WM_GETTEXT, 2048, reinterpret_cast<LPARAM>(buf), SMTO_ABORTIFHUNG, 2000, nullptr);
+            return QString::fromWCharArray(buf);
+        }
+        return QString();
+    };
     bool stayed = false;
-    if (SUCCEEDED(hr)) {
-        QThread::msleep(600);
-        BSTR now = nullptr;
-        if (SUCCEEDED(vp->get_CurrentValue(&now)) && now) {
-            stayed = QString::fromWCharArray(now) == text;
-            SysFreeString(now);
+    QString got;
+    if (vp) {
+        BSTR b = SysAllocString(reinterpret_cast<const OLECHAR *>(text.utf16()));
+        const HRESULT hr = vp->SetValue(b);
+        SysFreeString(b);
+        if (SUCCEEDED(hr)) {
+            QThread::msleep(600);
+            got = readNow();
+            stayed = got == text;
+        } else {
+            got = QStringLiteral("(SetValue: 0x%1)").arg(quint32(hr), 8, 16, QLatin1Char('0'));
         }
     }
+    if (!stayed && hw) {   // the edit's own window text
+        SendMessageTimeoutW(hw, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(reinterpret_cast<const wchar_t *>(text.utf16())), SMTO_ABORTIFHUNG,
+                            2000, nullptr);
+        QThread::msleep(600);
+        got = readNow();
+        stayed = got == text;
+    }
+    if (read)
+        *read = got;
     release(vp);
+    release(edit);
     return stayed;
 }
 
@@ -1295,6 +1326,7 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
             continue;
         }
         bool done = false;
+        QString lastRead;
         QElapsedTimer t;
         t.start();
         while (!done && t.elapsed() < 8000) {
@@ -1304,7 +1336,9 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
                 if (kind == QLatin1String("edit")) {
                     const int eq = arg.indexOf(QLatin1Char('='));
                     IUIAutomationElement *e = findElement(a, root, arg.left(eq));
-                    done = e && setValue(a, e, arg.mid(eq + 1));
+                    done = e && setValue(a, e, arg.mid(eq + 1), &lastRead);
+                    if (!e)
+                        lastRead = QStringLiteral("(no such field)");
                     release(e);
                 } else if (kind == QLatin1String("invoke")) {
                     IUIAutomationElement *e = findElement(a, root, arg, UIA_ButtonControlTypeId);
@@ -1322,7 +1356,7 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
             if (!done)
                 QThread::msleep(250);
         }
-        say(QStringLiteral("%1: %2").arg(step.left(300), done ? QStringLiteral("done") : QStringLiteral("NOT done")));
+        say(QStringLiteral("%1: %2").arg(step.left(300), done ? QStringLiteral("done") : QStringLiteral("NOT done") + (lastRead.isNull() ? QString() : QStringLiteral(" (it reads \"%1\")").arg(lastRead.left(200)))));
         if (!done) {
             stop(QStringLiteral("the step \"%1\" could not be done").arg(step.left(80)));
             all = false;

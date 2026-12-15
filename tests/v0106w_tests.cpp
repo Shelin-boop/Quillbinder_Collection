@@ -10,10 +10,13 @@
 //   - 312 (Windows): the link folder of the writing tools: a junction is refused, a folder open to everyone is closed to the
 //     user and SYSTEM, the user's own closed folder is kept
 //   - 319: the uninstall takes a link in the data folder (a junction on Windows) as a link: the files it points to stay
+//   - S-F02 (Windows): a save puts a file in place that a reader holds open for a moment (Windows refuses the replacement while
+//     it is open), once the reader has let it go
 #include "AppInfo.h"
 #include "compile/CompileFormat.h"
 #include "core/PathSafety.h"
 #include "core/Project.h"
+#include "core/SaveBatch.h"
 #include "core/Uninstall.h"
 #include "core/ProjectTypes.h"
 #include "text/DisplayFormat.h"
@@ -41,8 +44,10 @@
 #include <QTest>
 #include <QTranslator>
 
+#include <chrono>
 #include <cstdio>
 #include <memory>
+#include <thread>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -390,6 +395,35 @@ static void uninstallLinks(const QString &tmp)
 #endif
 }
 
+static void replaceWhileRead(const QString &tmp)
+{
+    const QString folder = tmp + QStringLiteral("/sf02-batch");
+    QDir().mkpath(folder);
+    const QString a = folder + QStringLiteral("/a.md"), b = folder + QStringLiteral("/b.md");
+    for (const QString &f : {a, b}) {
+        QFile w(f);
+        if (w.open(QIODevice::WriteOnly))
+            w.write("old");
+    }
+    auto *reader = new QFile(a);   // (a reader of the program: QFile shares reading and writing, not deleting)
+    check(reader->open(QIODevice::ReadOnly), QStringLiteral("(a reader holds the file open)"));
+    std::thread closer([reader] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(700));
+        reader->close();
+    });
+    savebatch::Batch batch(folder, folder + QStringLiteral("/save-journal.json"));
+    QString err;
+    const bool staged = batch.stage(a, "new a", QStringLiteral("A"), QString(), &err) && batch.stage(b, "new b", QStringLiteral("B"), QString(), &err);
+    const bool done = staged && batch.commit(&err);
+    closer.join();
+    delete reader;
+    QFile ra(a), rb(b);
+    const QByteArray ta = ra.open(QIODevice::ReadOnly) ? ra.readAll() : QByteArray();
+    const QByteArray tb = rb.open(QIODevice::ReadOnly) ? rb.readAll() : QByteArray();
+    check(done && ta == "new a" && tb == "new b",
+          QStringLiteral("S-F02: a save puts a file in place that a reader held open for a moment"), err + QLatin1Char(' ') + QString::fromUtf8(ta));
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_WIN
@@ -425,6 +459,7 @@ int main(int argc, char **argv)
     ctrlAltKeys();
     linkFolder(tmp.path());
     uninstallLinks(tmp.path());
+    replaceWhileRead(tmp.path());
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }

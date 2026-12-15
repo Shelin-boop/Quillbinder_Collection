@@ -312,10 +312,22 @@ int removeSaveLeftovers(const QString &folder, int minAge)
 bool replace(const QString &from, const QString &to)
 {
 #ifdef Q_OS_WIN
-    return ::MoveFileExW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(from).utf16()),
-                         reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(to).utf16()),
-                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)
-           != 0;
+    // Windows 0.106.0 (the system test's S-F02): a file that a reader holds open for a moment (a QFile reading it, which shares
+    // no deleting; the virus scanner looking at a new file) cannot be replaced then (ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION):
+    // a Live Sync follower's save stopped there. Tried again for up to 3 s; what still fails is noted with Windows' error.
+    const QString f = QDir::toNativeSeparators(from), t = QDir::toNativeSeparators(to);
+    DWORD e = 0;
+    for (int n = 0; n < 60; ++n) {
+        if (::MoveFileExW(reinterpret_cast<const wchar_t *>(f.utf16()), reinterpret_cast<const wchar_t *>(t.utf16()),
+                          MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return true;
+        e = ::GetLastError();
+        if (e != ERROR_ACCESS_DENIED && e != ERROR_SHARING_VIOLATION && e != ERROR_LOCK_VIOLATION)
+            break;
+        ::Sleep(50);
+    }
+    qWarning("SaveBatch: %s was not put in place (Windows error %lu)", qPrintable(t), static_cast<unsigned long>(e));
+    return false;
 #else
     return ::rename(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0;
 #endif

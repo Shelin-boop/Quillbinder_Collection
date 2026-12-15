@@ -59,6 +59,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   program decides whether to go into a folder (the uninstall's plan, models, backups' zip). The uninstall's PowerShell helper
   deletes a reparse point with `.Delete()`: Windows PowerShell's `Remove-Item -Recurse` goes into it. Checks: `audit1` S-1 and
   319 (a junction made with `mklink /J`; `QFile::link` makes a shortcut file on Windows), `v0106w` 319 (the uninstall).
+- **Putting a file in place** (the system test's S-F02 on Windows: Laptop, after its takeover, showed STORAGE_FAILED for a
+  snapshot file of its replica and Live Sync stopped): MoveFileEx refuses to replace a file that a reader holds open without
+  FILE_SHARE_DELETE (Qt's QFile shares no deleting) with ERROR_ACCESS_DENIED or ERROR_SHARING_VIOLATION. `savebatch`'s
+  `replace` tries again every 50 ms for up to 3 s and notes Windows' error when it still fails. Check: `v0106w` S-F02.
 - **Syncing a file** (C-34 on Windows): `_commit` counted every answer of FlushFileBuffers as an error; `platform::commitFile`
   (core/Platform) takes ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER and ERROR_CALL_NOT_IMPLEMENTED as
   "this file system cannot sync", as EINVAL, ENOTSUP and ENOSYS from fsync on Linux (safesave::commit, SaveBatch, Backup, Zip).
