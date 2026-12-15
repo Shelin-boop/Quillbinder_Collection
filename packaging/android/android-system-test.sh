@@ -264,6 +264,38 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 "$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
 "$ADB" root > /dev/null 2>&1; sleep 4; "$ADB" wait-for-device > /dev/null 2>&1; sleep 2
 say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r') (API $("$ADB" shell getprop ro.build.version.sdk | tr -d '\r')), screen $("$ADB" shell wm size | tr -d '\r' | tr '\n' ' ')"
+# (Android 0.106.0, S-W17's German half) the emulator's AT keyboard with Android's German layout: its own key character map
+# (Android's generic map with the German overlay of InputDevices.apk laid over it, packaging/android/kcm-keys.py), which Android
+# reads from /data/system/devices/keychars when the framework starts; the case's keys go into that keyboard's device node
+# (outside step "evkeys de"). TestInput's keys use the virtual keyboard's own map, so no other case sees the change.
+KBD_DE=0
+if [ -z "$ONLY" ] || [[ " $ONLY " == *" S-W17 "* ]]; then
+  d=/tmp/qb-kbd; rm -rf "$d"; mkdir -p "$d"
+  "$ADB" pull "$("$ADB" shell pm path com.android.inputdevices | head -1 | cut -d: -f2 | tr -d '\r')" "$d/InputDevices.apk" > /dev/null 2>&1
+  "$ADB" pull /system/usr/keychars/Generic.kcm "$d/" > /dev/null 2>&1
+  "$ADB" pull /system/usr/keylayout/Generic.kl "$d/" > /dev/null 2>&1
+  unzip -o -q -j "$d/InputDevices.apk" res/raw/keyboard_layout_german.kcm -d "$d" 2>/dev/null
+  node=$("$ADB" shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {n=$4} /name:/ && /AT Translated Set 2 keyboard/ {print n; exit}')
+  ident=$("$ADB" shell dumpsys input | tr -d '\r' | grep -A6 'AT Translated Set 2 keyboard' | grep -m1 -oE 'vendor=0x[0-9a-f]+, product=0x[0-9a-f]+')
+  if [ -f "$d/keyboard_layout_german.kcm" ] && [ -n "$node" ] \
+     && python3 -I packaging/android/kcm-keys.py merge "$d/Generic.kcm" "$d/keyboard_layout_german.kcm" "$d/de.kcm" \
+     && python3 -I packaging/android/kcm-keys.py plan "$d/de.kcm" "$d/Generic.kl" "$d/keys-de.sh" "$d/keys-de.expected" "$node" > "$d/plan.txt"; then
+    "$ADB" shell mkdir -p /data/system/devices/keychars > /dev/null 2>&1
+    "$ADB" push "$d/de.kcm" /data/system/devices/keychars/AT_Translated_Set_2_keyboard.kcm > /dev/null 2>&1
+    v=$(echo "$ident" | sed -E 's/vendor=0x([0-9a-f]+), product=0x([0-9a-f]+)/\1 \2/')
+    [ -n "$v" ] && "$ADB" push "$d/de.kcm" "/data/system/devices/keychars/$(printf 'Vendor_%04x_Product_%04x' "0x${v% *}" "0x${v#* }").kcm" > /dev/null 2>&1
+    "$ADB" shell "chmod 644 /data/system/devices/keychars/*.kcm; restorecon -R /data/system/devices" > /dev/null 2>&1
+    "$ADB" shell stop > /dev/null 2>&1; sleep 3; "$ADB" shell start > /dev/null 2>&1
+    for _ in $(seq 1 60); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+    sleep 15
+    "$ADB" shell input keyevent 82 > /dev/null 2>&1
+    kcm=$("$ADB" shell dumpsys input | tr -d '\r' | grep -A25 'AT Translated Set 2 keyboard' | grep -m1 'KeyCharacterMapFile' | sed 's/^ *//')
+    case "$kcm" in *"/data/system/devices/keychars/"*) KBD_DE=1 ;; esac
+    say "the AT keyboard ($node, $ident) in German: $([ $KBD_DE = 1 ] && echo yes || echo NO), $kcm; $(cat "$d/plan.txt")"
+  else
+    say "the AT keyboard in German: not made (layout file $([ -f "$d/keyboard_layout_german.kcm" ] && echo there || echo missing), node '${node}')"
+  fi
+fi
 "$ADB" install -r /tmp/qb-system-test.apk > "$OUT/st-install.txt" 2>&1
 say "install: rc=$?, $(tail -1 "$OUT/st-install.txt" | tr -d '\r')"
 # (Android 0.106.0) the launcher of the second processes must be a file of the app's library folder (Android runs no program from
@@ -427,6 +459,13 @@ outside_steps() {
       "size "*) if [[ "${step#size }" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || [ "${step#size }" = reset ]; then
                   "$ADB" shell wm size "${step#size }" < /dev/null > /dev/null 2>&1; sleep 3
                 fi ;;
+      # (S-W17's German half) every key of the plan through the AT keyboard in German (set up after the boot), then the text the
+      # editor must show into the case's folder
+      "evkeys de") if [ "$KBD_DE" = 1 ]; then
+                     "$ADB" push /tmp/qb-kbd/keys-de.sh "$DEV/build/keys-de.sh" < /dev/null > /dev/null 2>&1
+                     "$ADB" shell sh "$DEV/build/keys-de.sh" < /dev/null > "$OUT/st-evkeys.log" 2>&1
+                     "$ADB" push /tmp/qb-kbd/keys-de.expected "$WATCH_DIR/keys-de.expected" < /dev/null > /dev/null 2>&1
+                   fi ;;
       wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
             "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
       crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1; sleep 4

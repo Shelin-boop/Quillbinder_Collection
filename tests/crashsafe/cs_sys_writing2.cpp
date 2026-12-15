@@ -1014,9 +1014,46 @@ void caseSW17()
         check(got.trimmed() == expected.trimmed(), QStringLiteral("us: every key gives the character of Android's keyboard map"),
               firstDifference(expected.trimmed(), got.trimmed(), 40));
     }
-    note(QStringLiteral("S-W17: Android gives the German layout only to a physical keyboard, chosen in Android's settings: the German half is not run"));
-    fact(QStringLiteral("S-W17 German half"), QStringLiteral("not run: Android's German layout belongs to a physical keyboard's settings"));
-    findings << QStringLiteral("de: not run (a physical keyboard's layout in Android's settings)");
+    // (Android 0.106.0) the German half: the emulator's AT keyboard with Android's German layout (its own key character map, set up
+    // by the script after the boot: packaging/android/kcm-keys.py), every key typed through its device node from outside ("evkeys
+    // de"); the script writes what the map gives into keys-de.expected
+    if (TextEditor *de = sceneWith(w, QStringLiteral("Keys de"), {})) {
+        w->activateWindow();
+        de->setFocus(Qt::OtherFocusReason);
+        de->moveCursor(QTextCursor::End);
+        settle(300);
+        const QString expFile = ctx().dir + QStringLiteral("/keys-de.expected");
+        QFile::remove(expFile);
+        outsideSteps({QStringLiteral("evkeys de")}, 300000);
+        settle(1500);
+        const QString expected = readText(expFile);
+        if (expected.isEmpty()) {
+            note(QStringLiteral("S-W17: the tablet has no AT keyboard in German (the script's set-up): the German half is not run"));
+            fact(QStringLiteral("S-W17 German half"), QStringLiteral("not run: no keyboard in German on this tablet"));
+            findings << QStringLiteral("de: not run (no keyboard in German)");
+        } else {
+            QString got = de->toPlainText();
+            got.replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+            writeText(ctx().dir + QStringLiteral("/keys-de.got"), got.toUtf8());
+            // the lines of the dead keys: what Android composes is Android's; a difference is a fact (as on Linux), the rest is checked
+            QStringList exLines = expected.split(QLatin1Char('\n')), gotLines = got.split(QLatin1Char('\n'));
+            QStringList deadDiffs;
+            if (exLines.size() == gotLines.size() && exLines.size() >= 3)
+                for (int i = 1; i < exLines.size() - 2; ++i)
+                    if (exLines.at(i) != gotLines.at(i)) {
+                        deadDiffs << firstDifference(exLines.at(i), gotLines.at(i), 10);
+                        gotLines[i] = exLines.at(i);
+                    }
+            if (!deadDiffs.isEmpty()) {
+                fact(QStringLiteral("S-W17 de dead keys"), deadDiffs.join(QLatin1String(" ; ")));
+                findings << QStringLiteral("de: dead-key lines differ from the map's prediction");
+            }
+            const QString gotCompared = gotLines.join(QLatin1Char('\n'));
+            check(gotCompared.trimmed() == expected.trimmed(), QStringLiteral("de: every key of the German keyboard gives the character of Android's German layout"),
+                  firstDifference(expected.trimmed(), gotCompared.trimmed(), 40));
+            fact(QStringLiteral("S-W17 German half"), QStringLiteral("%1 characters expected, %2 typed").arg(expected.size()).arg(got.size()));
+        }
+    }
     fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
     finishProject(w);
     dropWindow(w);
