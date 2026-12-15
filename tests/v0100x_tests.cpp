@@ -85,7 +85,11 @@ int main(int argc, char **argv)
     check(addressSpaceLimit(0) >= (8LL << 30) && addressSpaceLimit(3LL << 30) >= 3 * (3LL << 30) + (6LL << 30),
           QStringLiteral("TRANSCRIPTION-13: the address space allowed follows the model's size"));
     check(cpuSecondsLimit(60) >= 60 && cpuSecondsLimit(300) > cpuSecondsLimit(60), QStringLiteral("... the processor time follows the time allowed"));
-#ifdef Q_OS_UNIX
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) an app starts no program on Android: the check runs in the app's own service process (item 161, checked
+    // below), at the lowest priority and first to be stopped when memory runs short (ai::runAsrCheckService)
+    std::printf("SKIP  TRANSCRIPTION-13: the limits of a started check program: Android starts none; the check runs in the app's service (161, below)\n");
+#elif defined(Q_OS_UNIX)
     {
         // a program that reports its limits instead of loading a model
         const QString script = tmp.path() + QStringLiteral("/fake-check.sh");

@@ -53,6 +53,13 @@ using namespace qb;
 static int failures = 0;
 static QString outDir;
 
+// (Android 0.106.0) the system a check of Windows' and Android's ways names
+#ifdef Q_OS_ANDROID
+#define QB_V0940B_SYSTEM "Android"
+#else
+#define QB_V0940B_SYSTEM "Windows"
+#endif
+
 static void check(bool ok, const QString &what, const QString &detail = QString())
 {
     std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
@@ -331,6 +338,17 @@ static void findCommand(MainWindow &w, Project *p)
 static void appMenu(MainWindow &w, const QString &home)
 {
     std::printf("== the entry in the application menu (items 60, 69 and 70)\n");
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) a tablet has no application menu of a desktop and runs no AppImage: the command is hidden there
+    {
+        QAction *integrate = w.findChild<QAction *>(QStringLiteral("integrate"));
+        check(integrate && !integrate->isVisible() && !integrate->isEnabled(), QStringLiteral("Android: Help shows no \"Add to Application Menu\""));
+        qputenv("APPIMAGE", (home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage")).toUtf8());
+        check(!appmenu::runsFromAppImage() && !appmenu::canMove(), QStringLiteral("Android: $APPIMAGE set makes no AppImage of the program and offers no move"));
+        qunsetenv("APPIMAGE");
+        return;
+    }
+#endif
 #ifdef Q_OS_WIN
     // Windows 0.94.0: no AppImage and no application menu of the Linux desktop; the command is hidden (the setup program
     // and the portable program's guide make the Start menu entry)
@@ -461,8 +479,9 @@ static void firstStart(MainWindow &w, const QString &home)
     const QString dl = home + QLatin1String("/Downloads/First.AppImage");
     writeFile(dl, QByteArray(20000, 'f'));
     qputenv("APPIMAGE", dl.toUtf8());
-#ifdef Q_OS_WIN
-    // Windows 0.94.0 (item 69): the page has no question about the application menu, even with $APPIMAGE set
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
+    // Windows 0.94.0 (item 69): the page has no question about the application menu, even with $APPIMAGE set (Android 0.106.0, item 340:
+    // the same on a tablet)
     {
         FirstStartDialog dlg(&w);
         dlg.show();
@@ -471,7 +490,7 @@ static void firstStart(MainWindow &w, const QString &home)
         auto *backup = dlg.findChild<QCheckBox *>(QStringLiteral("firstBackup"));
         check(!dlg.findChild<QCheckBox *>(QStringLiteral("firstMenuAdd")) && !dlg.findChild<QCheckBox *>(QStringLiteral("firstMenuMove"))
                   && !dlg.findChild<QLabel *>(QStringLiteral("firstMenuHint")) && upd && backup && upd->isChecked() && !dlg.hasMenuQuestion(),
-              QStringLiteral("Windows: the page holds the backups and the check for updates, nothing of the application menu"));
+              QStringLiteral(QB_V0940B_SYSTEM ": the page holds the backups and the check for updates, nothing of the application menu"));
         check(dlg.findChildren<QDialogButtonBox *>().size() == 1 && dlg.findChildren<QDialogButtonBox *>().first()->buttons().size() == 1,
               QStringLiteral("one OK"));
         shot(&dlg, QStringLiteral("first-start-page"));
@@ -529,10 +548,10 @@ static void firstStart(MainWindow &w, const QString &home)
     qputenv("QB_NO_UPDATE_CHECK", "1");
     // declined at the first start: not asked again at the next start
     qputenv("APPIMAGE", dl.toUtf8());
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     w.applyFirstStartMenuChoice(true, true);
     check(QSettings().value(QStringLiteral("app/integrated")).toString().isEmpty() && !appmenu::hasEntry() && QFile::exists(dl),
-          QStringLiteral("Windows: the first start's menu choice makes no entry and moves nothing"));
+          QStringLiteral(QB_V0940B_SYSTEM ": the first start's menu choice makes no entry and moves nothing"));
 #else
     w.applyFirstStartMenuChoice(false, false);
     check(QSettings().value(QStringLiteral("app/integrationDeclined")).toString() == dl && !appmenu::hasEntry(),
@@ -641,7 +660,13 @@ static void fullInstall(const QString &work)
         for (const char *id : {"check-v0940b-one", "check-v0940b-two", "check-v0940b-three"})
             QDir(addons::addonsRoot() + QLatin1Char('/') + QLatin1String(id)).removeRecursively();
     } else {
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) the full version (a folder of packages that its start script has the program install) is Linux's and
+        // Windows'; the APK installs its parts from its own assets at a version's first start (core/Addons.cpp, builtinFolders)
+        std::printf("SKIP  the program's call for the full version's folder: Linux's and Windows'; the APK installs its parts from its assets\n");
+#else
         check(false, QStringLiteral("(the program file is needed for the call: %1)").arg(program));
+#endif
     }
 
     // the start script of the full AppImage calls the program once for the folder

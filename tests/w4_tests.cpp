@@ -250,10 +250,19 @@ static void coreChecks(const QString &W)
     check(!winshell::available() && winshell::state(winshell::Item::StartMenu) == winshell::State::Absent
               && !winshell::add(winshell::Item::Desktop, &err) && err.contains(QLatin1String("Windows")),
           QStringLiteral("Linux: the Windows shell items are not offered"), err);
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, item 340) the tablet's folders: the program's data in the app's own folder on its storage (Android/data, core/Paths.h)
+    // and the fonts it installs beside it (Android's own folders do not follow XDG_DATA_HOME)
+    check(dataDir().endsWith(QStringLiteral("/files/" QB_APP_NAME)) && dataDir().contains(QLatin1String("/Android/data/")),
+          QStringLiteral("Android: the data folder is the app's own (Android/data/<app>/files/Quillbinder)"), dataDir());
+    check(fontinstall::userFontDir().contains(QLatin1String("/Android/data/")) && fontinstall::userFontDir().endsWith(QLatin1String("/fonts")),
+          QStringLiteral("Android: installed fonts go into the app's own folder"), fontinstall::userFontDir());
+#else
     check(dataDir() == QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")) + QStringLiteral("/" QB_APP_NAME),
           QStringLiteral("Linux: the data folder is as before (~/.local/share/Quillbinder)"), dataDir());
     check(fontinstall::userFontDir() == QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")) + QStringLiteral("/fonts"),
           QStringLiteral("Linux: installed fonts go into ~/.local/share/fonts as before"), fontinstall::userFontDir());
+#endif
 #endif
 }
 

@@ -72,6 +72,8 @@ static QString makeAddon(const QString &dir, const QString &id, const QMap<QStri
     QStringList args{QStringLiteral(QB_TEST_SOURCE_DIR "/../tools/make-package.py"), QStringLiteral("addon")};
     if (!platform.isEmpty())
         args << QStringLiteral("--platform") << platform;
+    if (platform.startsWith(QLatin1String("android-")))   // (Android 0.106.0: an Android package with a library names its runtime)
+        args << QStringLiteral("--runtime") << QStringLiteral(QB_RUNTIME_ID);
     args << folder << out;
     qbtest::ToolProcess p;   // (Android: the tool on the test machine)
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -106,7 +108,11 @@ int main(int argc, char **argv)
     check(platform::isLibraryFile(QStringLiteral("/x/libqb-scratch-pad.so")) && !platform::isLibraryFile(QStringLiteral("/x/qb.dll")),
           QStringLiteral("a .so is a plugin library here, a .dll is not"));
     check(platform::programFileName() == QLatin1String(QB_APP_ID), QStringLiteral("program file name without .exe"));
+#ifdef Q_OS_ANDROID
+    check(platform::packagePlatform() == QLatin1String("android-x86_64"), QStringLiteral("Android: this system's package platform: android-x86_64"));
+#else
     check(platform::packagePlatform() == QLatin1String("linux-x86_64"), QStringLiteral("this system's package platform: linux-x86_64"));
+#endif
 #endif
 
     // ---- processAlive: this process, an ended one, impossible ids
@@ -136,6 +142,10 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
     check(!a.isValid() && a.error.contains(QLatin1String("made for Linux")), QStringLiteral("a Linux add-on with a .so and no platform field is refused here"),
           a.error + QLatin1Char(' ') + log);
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340) a package with a library and no platform is a Linux one: refused on the tablet, with what to use instead
+    check(!a.isValid() && a.error.contains(QLatin1String("linux-x86_64")) && a.error.contains(QLatin1String("Android version")),
+          QStringLiteral("Android: a Linux add-on with a .so and no platform field is refused here, with what to use"), a.error + QLatin1Char(' ') + log);
 #else
     check(a.isValid() && a.manifest.platform.isEmpty(), QStringLiteral("a Linux add-on with a .so and no platform field is accepted"),
           a.error + QLatin1Char(' ') + log);
@@ -144,6 +154,14 @@ int main(int argc, char **argv)
 #ifndef Q_OS_WIN
     // ---- 0.80.0: add-ons with Linux libraries are tied to the runtime (Qt 6.12 since 0.80.0)
     {
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) the same rules for the tablet's own packages (their platform and the APK's runtime)
+        const QString ownId = QStringLiteral("check-android-old");
+        const QString linuxOld = makeAddon(dir, ownId, {{QStringLiteral("plugins/libqb-check.so"), QByteArray("x")}}, platform::packagePlatform(), &log);
+        const addons::PackageInfo a = addons::inspect(linuxOld);
+#else
+        const QString ownId = QStringLiteral("check-linux-old");
+#endif
         check(a.manifest.runtime == QLatin1String(QB_RUNTIME_ID) && a.manifest.minApp == QLatin1String(QB_RUNTIME_SINCE),
               QStringLiteral("make-package.py names the runtime of an add-on with a library and raises its minApp to %1")
                   .arg(QStringLiteral(QB_RUNTIME_SINCE)),
@@ -182,9 +200,9 @@ int main(int argc, char **argv)
         QString err;
         bool restart = false;
         const bool inst = addons::install(linuxOld, &ilog, &err, &restart);
-        const QString plugins = addons::addonsRoot() + QLatin1String("/check-linux-old/plugins");
+        const QString plugins = addons::addonsRoot() + QLatin1Char('/') + ownId + QLatin1String("/plugins");
         const bool loadedNow = addons::contentDirs(QStringLiteral("plugins")).contains(plugins);
-        QFile mf(addons::addonsRoot() + QLatin1String("/check-linux-old/manifest.json"));
+        QFile mf(addons::addonsRoot() + QLatin1Char('/') + ownId + QLatin1String("/manifest.json"));
         mf.open(QIODevice::ReadOnly);
         QJsonObject m = QJsonDocument::fromJson(mf.readAll()).object();
         mf.close();
@@ -194,19 +212,19 @@ int main(int argc, char **argv)
         mf.close();
         bool marked = false;
         for (const addons::Installed &in : addons::installedAddons())
-            if (in.manifest.id == QLatin1String("check-linux-old"))
+            if (in.manifest.id == ownId)
                 marked = in.otherRuntime;
         check(inst && loadedNow && marked && !addons::contentDirs(QStringLiteral("plugins")).contains(plugins),
               QStringLiteral("an installed add-on of the old runtime stays installed, marked, and its plugins are not loaded"),
               QStringLiteral("installed %1, loaded before %2, marked %3; %4").arg(inst).arg(loadedNow).arg(marked).arg(err));
-        addons::removeAddon(QStringLiteral("check-linux-old"), &err);
+        addons::removeAddon(ownId, &err);
     }
 #endif
 
     const QString linuxNew = makeAddon(dir, QStringLiteral("check-linux-new"),
                                        {{QStringLiteral("plugins/libqb-check.so"), QByteArray("x")}}, QStringLiteral("linux-x86_64"), &log);
     const addons::PackageInfo b = addons::inspect(linuxNew);
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     check(!b.isValid() && b.manifest.platform == QLatin1String("linux-x86_64"),
           QStringLiteral("make-package.py --platform writes the field; a linux-x86_64 add-on is refused here"), b.error + QLatin1Char(' ') + log);
 #else
@@ -220,6 +238,10 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
     check(c.isValid(), QStringLiteral("a Windows add-on is accepted here"), c.error + QLatin1Char(' ') + log);
     if (false) {
+#elif defined(Q_OS_ANDROID)
+    check(!c.isValid() && c.error.contains(QLatin1String("windows-x64")), QStringLiteral("a Windows add-on is refused here"),
+          c.error + QLatin1Char(' ') + log);
+    {
 #else
     check(!c.isValid() && c.error.contains(QLatin1String("made for Windows")), QStringLiteral("a Windows add-on is refused here"),
           c.error + QLatin1Char(' ') + log);

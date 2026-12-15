@@ -32,6 +32,7 @@
 #include "ui/LinkOpen.h"
 #include "ui/MediaView.h"
 #include "qbtest_host.h"
+#include "qbtest_child.h"
 
 #include <QApplication>
 #include <QBuffer>
@@ -355,7 +356,8 @@ static void sessionFolder()
     // a child run makes its folder, puts a file into it and ends: the folder is gone
     QProcess child;
     child.setProcessChannelMode(QProcess::MergedChannels);
-    child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child-session")});
+    // (Android 0.106.0, item 340: a second process of the app there, tests/qbtest_child.h)
+    child.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-session")}));
     const bool ran = child.waitForFinished(60000) && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0;
     const QString printed = QString::fromLocal8Bit(child.readAll());
     QString childDir;

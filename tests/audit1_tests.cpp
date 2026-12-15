@@ -30,6 +30,7 @@
 #include "core/Snapshots.h"
 #include "core/SyncSafety.h"
 #include "core/Zip.h"
+#include "core/Platform.h"
 #include "compile/PluginManager.h"
 #include "import/MiniXml.h"
 #include "import/ScrivenerFormat.h"
@@ -48,6 +49,7 @@
 #include "AppInfo.h"
 
 #include "faultshim.h"
+#include "qbtest_host.h"
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDialog>
@@ -635,6 +637,15 @@ int main(int argc, char **argv)
             QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
                                                           QStringLiteral("addon"), QStringLiteral("--platform"),
                                                           QStringLiteral("windows-x64"), dir, out});
+#elif defined(Q_OS_ANDROID)
+            // (Android 0.106.0, item 340) make-package.py on the test machine (tests/qbtest_host.h); a package with a library names the tablet
+            // and the runtime it was built for, as Android's packages do (one for another system is refused before the window)
+            QStringList args = {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"), QStringLiteral("addon")};
+            if (withCode) {
+                writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));
+                args << QStringLiteral("--platform") << platform::packagePlatform() << QStringLiteral("--runtime") << QStringLiteral(QB_RUNTIME_ID);
+            }
+            qbtest::hostRun(QStringLiteral("python3"), args << dir << out);
 #else
             if (withCode)
                 writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));

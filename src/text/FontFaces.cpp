@@ -15,8 +15,10 @@
 
 // Qt's own font list (Qt 6.4.2, the version of the AppImage's runtime; see FontFaces.h)
 // Linux only: on Windows Qt does not list fonts through FreeType, and separate() does nothing (W1).
-// Android (A0, 2026-11-14): nothing either for now (Qt defines Q_OS_LINUX there too; not tried on Android's fonts).
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+// Android (Android 0.106.0, found by v0401's Android form): Qt's font list on Android is FreeType's too (QAndroidPlatformFontDatabase is a
+// QFreeTypeFontDatabase), and a font of several designs that the writer installs is listed there as one family, as on Linux: the separation
+// runs there as well (before 0.106.0 it did nothing on Android, and the bold of one design could draw another design's face).
+#if defined(Q_OS_LINUX)
 #include <private/qfont_p.h>
 #include <private/qfontdatabase_p.h>
 #include <private/qfreetypefontdatabase_p.h>
@@ -253,7 +255,7 @@ StyleParts parseStyle(const QString &styleName)
 
 int separate()
 {
-#if !defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
+#if !defined(Q_OS_LINUX)
     return 0;
 #else
     if (!qGuiApp)

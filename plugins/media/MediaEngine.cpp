@@ -142,6 +142,20 @@ QString MediaEngine::mediaDir() const
 
 QList<qb::media::Backend> MediaEngine::backends() const
 {
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0, found by m11's Android form) the tablet's one way: FFmpeg inside the APK for the free formats and the tablet's
+    // own decoders (Android's MediaCodec) for H.264, H.265, AAC and the like; there is no add-on with extra formats and no GStreamer on
+    // Android. Before, File > Options > Behaviors > Playback named both on a tablet.
+    {
+        qb::media::Backend ff;
+        ff.id = QStringLiteral("ffmpeg");
+        ff.name = tr("Built in (FFmpeg and the tablet's own decoders)");
+        ff.available = true;
+        ff.note = tr("Plays common audio and video files without other apps: the free formats (MP3, Ogg, Opus, FLAC, WAV, WebM ...) "
+                     "through FFmpeg, H.264, H.265, AAC and the like through the tablet's own decoders.");
+        return {ff};
+    }
+#endif
     const QString lib = ffmpegLibDir();
     const bool extra = !extraDir().isEmpty();
     QList<qb::media::Backend> out;

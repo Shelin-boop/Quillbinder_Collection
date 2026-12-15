@@ -2328,8 +2328,10 @@ void MainWindow::createActions()
             addToApplicationMenu(false, false);
         }
     });
-#ifdef Q_OS_WIN
-    // Linux desktop files mean nothing on Windows; the installer registers the program there (port, W4)
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
+    // Linux desktop files mean nothing on Windows; the installer registers the program there (port, W4). (Android 0.106.0, found by
+    // v0940b's Android form: Help offered "Add to Application Menu" on a tablet, which has no application menu of a desktop; the app is
+    // in Android's own list of apps)
     integrate->setVisible(false);
     integrate->setEnabled(false);
 #endif
@@ -2682,6 +2684,9 @@ QString MainWindow::aboutText()
               "built anew from the source.</li>"
               "<li>Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.</li>"
               "<li>OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.</li>"
+              "<li>FFmpeg (audio and video in the editor, through Qt Multimedia): the project's own build without GPL or "
+              "non-free parts, licensed under the GNU LGPL 2.1 or later; its libraries are separate files inside the "
+              "APK.</li>"
               "<li>The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under "
               "the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL "
               "license.</li>"

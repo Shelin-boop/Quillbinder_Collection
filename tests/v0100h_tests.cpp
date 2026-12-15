@@ -33,6 +33,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QAbstractButton>
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
@@ -350,8 +351,14 @@ int main(int argc, char **argv)
         check(!dictionaries::installed(QStringLiteral("dictionary-fr")) && !addons::removeAddon(QStringLiteral("dictionary-fr"), &err),
               QStringLiteral("a downloaded dictionary can be removed (and then is gone)"));
         const QString homepage = QStringLiteral(QB_APP_HOMEPAGE);
-        check(ai::engineAddress(QStringLiteral("dictionary-fr")) == homepage + QStringLiteral("/releases/download/") + ai::releaseTag() + QStringLiteral("/dictionary-fr.qbpkg"),
-              QStringLiteral("the address is built from the version's release tag: the release's file dictionary-fr.qbpkg"), ai::engineAddress(QStringLiteral("dictionary-fr")));
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) the Android release names its dictionaries <id>-android.qbpkg (release-android.yml)
+        const QString frFile = QStringLiteral("dictionary-fr-android.qbpkg");
+#else
+        const QString frFile = QStringLiteral("dictionary-fr.qbpkg");
+#endif
+        check(ai::engineAddress(QStringLiteral("dictionary-fr")) == homepage + QStringLiteral("/releases/download/") + ai::releaseTag() + QLatin1Char('/') + frFile,
+              QStringLiteral("the address is built from the version's release tag: the release's file %1").arg(frFile), ai::engineAddress(QStringLiteral("dictionary-fr")));
 
         // a local server: one request, the package
         struct Server {
@@ -363,11 +370,11 @@ int main(int argc, char **argv)
         const QByteArray pkg = readAll(dictSource + QStringLiteral("/dictionary-fr.qbpkg"));
         QObject::connect(&server.s, &QTcpServer::newConnection, [&] {
             while (QTcpSocket *c = server.s.nextPendingConnection()) {
-                QObject::connect(c, &QTcpSocket::readyRead, c, [&server, c, pkg] {
+                QObject::connect(c, &QTcpSocket::readyRead, c, [&server, c, pkg, frFile] {
                     const QByteArray req = c->readAll();
                     ++server.requests;
                     server.path = QString::fromLatin1(req.split(' ').value(1));
-                    if (server.path.endsWith(QLatin1String("/dictionary-fr.qbpkg"))) {
+                    if (server.path.endsWith(QLatin1Char('/') + frFile)) {
                         c->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(pkg.size()) + "\r\nConnection: close\r\n\r\n" + pkg);
                     } else {
                         c->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
@@ -398,9 +405,19 @@ int main(int argc, char **argv)
         // test builds take an unsigned one
         qunsetenv("QB_REQUIRE_SIGNED");
         answerModal(QMessageBox::Yes);
+        // (Android 0.106.0: a failed download's message waited for ever on the tablet: it is closed and noted, as the refusal's above)
+        QTimer::singleShot(1500, [] {
+            for (int i = 0; i < 200 && !qobject_cast<QMessageBox *>(QApplication::activeModalWidget()); ++i)
+                QTest::qWait(20);
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                std::printf("      (a message after Yes: %s)\n", qPrintable(box->text()));
+                if (QAbstractButton *b = box->button(QMessageBox::Ok))
+                    b->click();
+            }
+        });
         const bool got = dictoffer::offer(nullptr, fr);
-        check(got && server.requests == 2 && dictionaries::installed(fr.id) && server.path.endsWith(QLatin1String("/dictionary-fr.qbpkg")),
-              QStringLiteral("Yes: downloaded, checked and installed"));
+        check(got && server.requests == 2 && dictionaries::installed(fr.id) && server.path.endsWith(QLatin1Char('/') + frFile),
+              QStringLiteral("Yes: downloaded, checked and installed"), server.path);
         bool listed = false;
         QStringList dirs = addons::contentDirs(QStringLiteral("dictionaries"));
         for (const QString &d : dirs)

@@ -334,8 +334,9 @@ int main(int argc, char **argv)
         const QString tag = QStringLiteral("v%1%2").arg(QStringLiteral(QB_APP_VERSION), dashLabel);
         const QString dl = QStringLiteral("https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/") + tag + QLatin1Char('/');
         const int download = readme.indexOf(QLatin1String("## Download"));
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0) the links at the top are Linux's version and label; Windows' download part is v0930e's check
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
+        // (Windows 0.100.0) the links at the top are Linux's version and label; Windows' download part is v0930e's check (Android 0.106.0,
+        // item 340: and Android's, the same way: the tablet's build has Android's version and label)
         Q_UNUSED(dl);
         Q_UNUSED(download);
         if (false)
@@ -423,6 +424,10 @@ int main(int argc, char **argv)
         check(QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/test-release.yml"))
 #ifdef Q_OS_WIN
                   && QFileInfo::exists(kSource + QStringLiteral("/tools/test-release.sh")),   // (Windows 0.100.0: no execute bit there)
+#elif defined(Q_OS_ANDROID)
+                  // (Android 0.106.0, item 340: the source on the tablet's shared storage keeps no modes: the checkout's file, on the test machine)
+                  && qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
+                                                                 kSource + QStringLiteral("/tools/test-release.sh")}).trimmed() == QLatin1String("True"),
 #else
                   && QFileInfo(kSource + QStringLiteral("/tools/test-release.sh")).isExecutable(),
 #endif

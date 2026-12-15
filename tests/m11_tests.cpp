@@ -506,10 +506,17 @@ int main(int argc, char **argv)
         QDir(conf.path()).removeRecursively();
         audiobackend::avoidUnconfiguredPipeWire();
         const QByteArray chosen = qgetenv("QT_AUDIO_BACKEND");
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) Android's own sound: nothing is ever chosen for Qt there (before, the Linux rule set PulseAudio)
+        check(without.isEmpty() && withConf && chosen == "pipewire",
+              QStringLiteral("Android: no sound system is chosen for Qt (Android's own sound; the PipeWire rule is Linux's)"),
+              QString::fromLatin1(without + " / " + (withConf ? "kept" : "set") + " / " + chosen));
+#else
         check(without == "pulseaudio" && withConf && chosen == "pipewire",
               QStringLiteral("PipeWire without its client configuration: Qt is told to use PulseAudio; with it, or with a "
                              "choice in the environment, nothing is changed"),
               QString::fromLatin1(without + " / " + (withConf ? "kept" : "set") + " / " + chosen));
+#endif
         hadBackend ? qputenv("QT_AUDIO_BACKEND", keepBackend) : qunsetenv("QT_AUDIO_BACKEND");
         hadDir ? qputenv("PIPEWIRE_CONFIG_DIR", keepDir) : qunsetenv("PIPEWIRE_CONFIG_DIR");
     }
@@ -538,6 +545,15 @@ int main(int argc, char **argv)
               QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with its Windows backend and the licences, "
                              "and names its system (Windows' add-ons name no runtime: design W2)"),
               files.join(QLatin1String(", ")));
+#elif defined(Q_OS_ANDROID)
+        // (Android 0.106.0, item 340) the Android part (packaging/android/android-media.sh): the plug-in and its player; Qt Multimedia,
+        // its FFmpeg backend and FFmpeg are the APK's own
+        check(files.contains(QStringLiteral("plugins/libqb-media.so")) && files.contains(QStringLiteral("media/libqb-media-impl.so"))
+                  && files.contains(QStringLiteral("media/licenses/README.txt")) && !files.contains(QStringLiteral("media/lib/libavcodec.so"))
+                  && info.manifest.platform == QLatin1String("android-x86_64") && info.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
+              QStringLiteral("Android: the part brings its plug-in, the player and the licences (Qt Multimedia and FFmpeg are the APK's), and names "
+                             "the tablet and the runtime it was built for"),
+              files.join(QLatin1String(", ")) + QLatin1String(" / ") + info.manifest.platform + QLatin1String(" / ") + info.manifest.runtime);
 #else
         check(files.contains(QStringLiteral("plugins/libqb-media.so")) && files.contains(QStringLiteral("media/libqb-media-impl.so"))
                   && files.contains(QStringLiteral("media/lib/libavcodec.so.63")) && files.contains(QStringLiteral("media/lib/libQt6Multimedia.so.6"))
@@ -550,12 +566,16 @@ int main(int argc, char **argv)
 #endif
         // 0.50: Media Playback decodes free formats only; this suite plays H.264, AAC and MPEG-4 too, so it
         // installs the separate add-on with the full FFmpeg as well (qb_v050_tests checks the free set alone)
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) no add-on with extra formats on Android: the tablet's own decoders play H.264, AAC and the like
+#else
 #ifdef Q_OS_WIN
         const QString extra = addonsDir + QStringLiteral("/media-extra-formats-windows.qbpkg");
 #else
         const QString extra = buildDir + QStringLiteral("/addons-dist/media-extra-formats.qbpkg");
 #endif
         check(addons::install(extra, &log, &err, &restart), QStringLiteral("the add-on \"Extra Video and Audio Formats\" installs"), err);
+#endif
     }
     compile::PluginManager::instance().load();
     media::EngineInterface *engine = playback::engine();
@@ -568,13 +588,24 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
         check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("windows"),
               QStringLiteral("two ways of decoding listed: the extra formats' FFmpeg (available, first) and Windows' own codecs"));
+#elif defined(Q_OS_ANDROID)
+        check(b.size() == 1 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[0].note.contains(QLatin1String("tablet's own decoders"))
+                  && !b[0].note.contains(QLatin1String("Extra Video")),
+              QStringLiteral("Android: one way of decoding: FFmpeg and the tablet's own decoders (no extra formats' add-on, no GStreamer)"),
+              b.isEmpty() ? QString() : b[0].name + QLatin1String(": ") + b[0].note);
 #else
         check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("gstreamer")
                   && !b[1].available,
               QStringLiteral("two ways of decoding listed: the built-in FFmpeg (available) and GStreamer (no longer available, 0.80.0)"));
 #endif
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) the APK links Qt Multimedia (an add-on cannot bring Qt's libraries there), so Android loads it with the
+        // app: the engine itself is not started before the first audio or video file
+        check(!engine->isStarted(), QStringLiteral("Android: the media engine is not started before the first audio or video file"));
+#else
         check(!engine->isStarted() && !mapsContain(kQtMultimedia),
               QStringLiteral("Qt Multimedia is not loaded before the first audio or video file"));
+#endif
     }
 
     Fixture f;
@@ -665,6 +696,10 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
     check(engine->description().contains(QLatin1String("FFmpeg")) && mapsContain(QStringLiteral("/media-extra/lib/avcodec-"))
               && mapsContain(QStringLiteral("/media/qt6multimedia.dll")) && engine->description().contains(QLatin1String("extra formats")),
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340) the APK's own Qt Multimedia and FFmpeg (and the tablet's decoders), no add-on's
+    check(engine->description().contains(QLatin1String("FFmpeg")) && mapsContain(QStringLiteral("libavcodec.so"))
+              && !mapsContain(QStringLiteral("/media-extra/")),
 #else
     check(engine->description().contains(QLatin1String("FFmpeg 9.1")) && mapsContain(QStringLiteral("/media-extra/lib/libavcodec.so.63"))
               && !mapsContain(QStringLiteral("/media/lib/libavcodec.so.63")) && mapsContain(QStringLiteral("/media/lib/libQt6Multimedia.so.6"))

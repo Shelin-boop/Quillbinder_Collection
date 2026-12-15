@@ -489,6 +489,22 @@ int main(int argc, char **argv)
               QStringLiteral("Windows' license list: every entry says where its source is (Microsoft's C++ runtime aside)"),
               QStringLiteral("%1 entries, %2 with a source file in the release, without a source: %3").arg(comps.size()).arg(withFile).arg(bad.join(QLatin1String(", "))));
     }
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340, as on Windows) the APK's list (resources/licenses-android): no Ubuntu libraries and no AppImage runtime;
+    // every entry names where its source is
+    {
+        QStringList bad;
+        int withFile = 0;
+        for (const QJsonValue &v : comps) {
+            const QJsonObject c = v.toObject();
+            if (!c.value(QStringLiteral("sourceFile")).toString().isEmpty())
+                ++withFile;
+            if (c.value(QStringLiteral("source")).toString().trimmed().isEmpty())
+                bad << c.value(QStringLiteral("name")).toString();
+        }
+        check(comps.size() >= 40 && withFile >= 30 && bad.isEmpty(), QStringLiteral("Android's license list: every entry says where its source is"),
+              QStringLiteral("%1 entries, %2 with a source file in the release, without a source: %3").arg(comps.size()).arg(withFile).arg(bad.join(QLatin1String(", "))));
+    }
 #else
     {
         int ubuntu = 0, runtimeParts = 0;
@@ -577,7 +593,9 @@ int main(int argc, char **argv)
 
     // ================================================================ the scripts behind it
     const QString tools = kSource + QStringLiteral("/tools/");
-#ifndef Q_OS_WIN // (the AppImage's sources and this Ubuntu system's versions: Linux's; Windows' list is made by collect-licenses-windows.py)
+// (the AppImage's sources and this Ubuntu system's versions: Linux's; Windows' list is made by collect-licenses-windows.py, Android's by
+// packaging/android/collect-licenses-android.py, and release-android.yml gathers its sources)
+#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
     {
         int rc = 0;
         const QString list = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("collect-sources.py"), QStringLiteral("--list")}, &rc);
@@ -691,6 +709,29 @@ int main(int argc, char **argv)
               QStringLiteral("the extra formats can be removed in the Add-on Manager"), err);
         qputenv("QB_DATA_DIR", old);
     }
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.106.0, item 340) Android's part Media Playback (packaging/android/android-media.sh, which the APK carries): its plug-in and
+    // player; Qt Multimedia, its FFmpeg backend and FFmpeg are the APK's own, and the tablet's own decoders play H.264, AAC and the like, so
+    // there is no add-on with extra formats on Android. Playing is m11's and the system test's (A-M01) there.
+    {
+        const QString base = kBuild + QStringLiteral("/addons-dist/media-playback.qbpkg");
+        const addons::PackageInfo b = addons::inspect(base);
+        QStringList bf;
+        for (const addons::FileEntry &fe : b.manifest.files)
+            bf << fe.path;
+        check(b.isValid() && b.manifest.version == QLatin1String("2.1") && b.manifest.platform == QLatin1String("android-x86_64")
+                  && QFileInfo(base).size() < 30LL * 1024 * 1024,
+              QStringLiteral("Android: Media Playback 2.1 is a valid package for the tablet below the 30 MiB delivery limit"),
+              QStringLiteral("%1 %2 %3, %4 bytes").arg(b.manifest.version, b.manifest.platform, b.error).arg(QFileInfo(base).size()));
+        bool noFFmpeg = true;
+        for (const QString &f : std::as_const(bf))
+            noFFmpeg = noFFmpeg && !f.contains(QLatin1String("libav"));
+        check(bf.contains(QStringLiteral("plugins/libqb-media.so")) && bf.contains(QStringLiteral("media/libqb-media-impl.so")) && noFFmpeg,
+              QStringLiteral("Android: the part holds its plug-in and player only (FFmpeg and Qt Multimedia are the APK's)"), bf.join(QLatin1String(", ")));
+        const QString bReadme = zipEntry(base, QStringLiteral("payload/media/licenses/README.txt"));
+        check(!bReadme.isEmpty() && bReadme.contains(QLatin1String("Qt Multimedia")),
+              QStringLiteral("Android: the part's licence note says what it holds and where Qt Multimedia comes from"), bReadme.left(500));
+    }
 #else
     const QString base = kBuild + QStringLiteral("/addons-dist/media-playback.qbpkg");
     const QString extra = kBuild + QStringLiteral("/addons-dist/media-extra-formats.qbpkg");
@@ -798,6 +839,22 @@ int main(int argc, char **argv)
                   && readme.contains(QLatin1String("releases/tag/third-party-sources")) && third.contains(QLatin1String("releases/tag/third-party-sources"))
                   && third.contains(QLatin1String("Windows")),
               QStringLiteral("README names the Windows download (%1) and where the sources are; THIRD-PARTY.md names Windows' parts").arg(label));
+    }
+#elif defined(Q_OS_ANDROID)
+    {
+        // (Android 0.106.0, item 340, as on Windows) Android's release: release-android.yml (started by hand, from main, with the gate of a
+        // clean system test and suites run of the same source) and the README's Android line; the AppImage's text, its AppStream description
+        // and release.yml are Linux's
+        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
+        check(wf.contains(QLatin1String("workflow_dispatch")) && wf.contains(QLatin1String("gate android-st kind=system profile=full all=yes"))
+                  && wf.contains(QLatin1String("contents: read")) && wf.contains(QLatin1String("start-apk")),
+              QStringLiteral("Android: the release workflow builds, needs a clean system test of the same source, starts its signed APK and publishes"));
+        const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
+        const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
+        check(readme.contains(QLatin1String("## Download"))
+                  && readme.contains(QStringLiteral("Quillbinder-%1%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label.isEmpty() ? QString() : QLatin1Char('-') + label))
+                  && readme.contains(QLatin1String("releases/tag/third-party-sources")),
+              QStringLiteral("Android: README names this version's APK (%1) and where the sources are").arg(label));
     }
 #else
     {

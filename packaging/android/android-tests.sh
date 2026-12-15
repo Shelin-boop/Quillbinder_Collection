@@ -168,7 +168,12 @@ if [ $rc -ne 0 ]; then
 fi
 # (Android 0.106.0, item 340) the libraries of the parts Speech Transcription and Media Playback for the suites' packages (packed after
 # the APK), before the objects go
-cmake --build "$B" --target qb-speech qb-speech-impl qb-media qb-media-impl -- -k 0 > "$OUT/st-addons-build.log" 2>&1
+cmake --build "$B" --target qb-speech qb-speech-impl qb-media qb-media-impl qb-test-old-tool qb-test-tool12 qb-test-tool13 -- -k 0 \
+  > "$OUT/st-addons-build.log" 2>&1
+# the suites' test tools of the older tool interfaces (v061, v0990b: <build>/tests/tool10-plugins, tool12-plugins, tool13-plugins)
+for d in tool10-plugins tool12-plugins tool13-plugins; do
+  if [ -d "$B/tests/$d" ]; then mkdir -p "$OUT/test-plugins/tests/$d"; cp "$B/tests/$d"/*.so "$OUT/test-plugins/tests/$d/" 2>/dev/null; fi
+done
 # the libraries without their symbol tables, and the objects gone, before Gradle copies the libraries around
 STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 find "$B" -name '*.so' -not -path '*/android-build/*' -exec "$STRIP" --strip-unneeded {} + 2>/dev/null
@@ -259,6 +264,23 @@ if [ -d "$(dirname "$APKIN")/addons-dist" ]; then
   for f in "$(dirname "$APKIN")"/addons-dist/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/" > /dev/null 2>&1; done
 fi
 say "add-on packages on the tablet: $("$ADB" shell "ls $DEV/build/addons-dist 2>/dev/null | wc -l" | tr -d '\r')"
+# (Android 0.106.0, item 340) the test tools of the older tool interfaces, where the suites look for them (<build>/tests/tool1x-plugins)
+if [ -d "$(dirname "$APKIN")/test-plugins/tests" ]; then
+  "$ADB" shell mkdir -p "$DEV/build/tests" > /dev/null 2>&1
+  "$ADB" push "$(dirname "$APKIN")/test-plugins/tests/." "$DEV/build/tests/" > /dev/null 2>&1
+fi
+say "test tools on the tablet: $("$ADB" shell "ls $DEV/build/tests/*-plugins 2>/dev/null | grep -c '\.so$'" | tr -d '\r')"
+# (Android 0.106.0, item 340) whisper.cpp's empty test models of the engine's version (v061's model headers), as the Windows runner fetches
+# them (win-tests.sh): where the suites look for them (<build>/../build/whisper/test-models: the tablet's build folder)
+WCOMMIT=$(sed -n 's/^WHISPER_COMMIT=//p' tools/get-ai-engine.sh | head -1)
+mkdir -p "$OUT/whisper-test-models"
+for m in tiny small medium; do
+  curl -fsSL --retry 3 -o "$OUT/whisper-test-models/for-tests-ggml-$m.bin" \
+    "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$WCOMMIT/models/for-tests-ggml-$m.bin" || rm -f "$OUT/whisper-test-models/for-tests-ggml-$m.bin"
+done
+"$ADB" shell mkdir -p "$DEV/build/whisper/test-models" > /dev/null 2>&1
+"$ADB" push "$OUT/whisper-test-models/." "$DEV/build/whisper/test-models/" > /dev/null 2>&1
+say "whisper.cpp's test models on the tablet: $("$ADB" shell "ls $DEV/build/whisper/test-models 2>/dev/null | wc -l" | tr -d '\r') ($WCOMMIT)"
 # the fonts of Linux's test machines (tools/cloud-setup.sh), which the suites' font checks name; the suites' app adds them
 # (tests/android/suites/suite_entry.cpp)
 sudo apt-get install -y -q fonts-dejavu fonts-crosextra-caladea fonts-crosextra-carlito fonts-freefont-ttf fonts-liberation \

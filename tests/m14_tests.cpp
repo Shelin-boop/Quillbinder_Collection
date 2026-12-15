@@ -493,8 +493,17 @@ int main(int argc, char **argv)
             if (!l.simplified().isEmpty())
                 lines << l;
         const QString firstLine = lines.value(0), lastLine = lines.isEmpty() ? QString() : lines.last();
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) Qt PDF gives the page's text without its layout: the header's two titles come as words of their own,
+        // before the text's heading
+        const qsizetype head = text.indexOf(QLatin1String("Night Watch"));
+        check(head > 0 && text.indexOf(QLatin1String("The Storm")) >= 0 && text.indexOf(QLatin1String("The Storm")) < head
+                  && text.indexOf(QLatin1String("The Lighthouse")) >= 0 && text.indexOf(QLatin1String("The Lighthouse")) < head,
+              QStringLiteral("... the header: the document's title and the project's title"), text.left(300));
+#else
         check(firstLine.contains(QLatin1String("The Storm")) && firstLine.contains(QLatin1String("The Lighthouse")),
               QStringLiteral("... the header: the document's title and the project's title"), firstLine);
+#endif
         check(squeeze(lastLine) == QLatin1String("1"), QStringLiteral("... the footer: the page number"), lastLine);
         // the footnote at the bottom of the page, after the text
         const int fnAt = int(text.indexOf(QLatin1String("The lamp was lit at dusk")));

@@ -673,7 +673,11 @@ int main(int argc, char **argv)
         const QString outXyz = outTmp.filePath(QStringLiteral("book.xyz"));
         CompileDialog dlg(p, &w);
         auto *exporter = dlg.findChild<QComboBox *>(QStringLiteral("compileExporter"));
-#ifdef Q_OS_UNIX
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, item 340) an app starts no other program on Android: a format through another program is not offered there
+        check(exporter && exporter->findData(QStringLiteral("docx")) >= 0 && exporter->findData(QStringLiteral("fakeconv")) < 0,
+              QStringLiteral("Android: the Word format is offered, a format through another program is not (no other program can run)"));
+#elif defined(Q_OS_UNIX)
         check(exporter && exporter->findData(QStringLiteral("docx")) >= 0 && exporter->findData(QStringLiteral("fakeconv")) >= 0,
               QStringLiteral("(the Word format and the test converter are offered)"));
 #else
@@ -769,8 +773,8 @@ int main(int argc, char **argv)
             check(!compile::progress::cancelled(), which + QStringLiteral(": the next compile starts without the flag"));
         }
 
-        // an outside converter: stopped by Cancel (the program and what it started)
-#ifdef Q_OS_UNIX
+        // an outside converter: stopped by Cancel (the program and what it started; not on Android, above)
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
         exporter->setCurrentIndex(exporter->findData(QStringLiteral("fakeconv")));
         {
             QFile f(outXyz);
