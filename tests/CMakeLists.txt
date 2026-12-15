@@ -66,6 +66,10 @@ target_compile_definitions(qb_fixes_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # (QT_QPA_PLATFORM=offscreen ./qb_m14_tests /tmp/shots)
 add_executable(qb_m14_tests m14_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_m14_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+if(ANDROID)
+  # (Android 0.106.0, item 340) Qt PDF reads the printed files on the tablet (no poppler there)
+  target_link_libraries(qb_m14_tests PRIVATE Qt6::Pdf)
+endif()
 
 # Version 0.17: binder, fonts, color buttons, icons, icon bar, folder comments, mind maps, developer guide
 # (QT_QPA_PLATFORM=offscreen ./qb_v017_tests /tmp/shots)

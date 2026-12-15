@@ -51,6 +51,10 @@
 #include <QPrintPreviewWidget>
 #include <QPrinter>
 #include <QProcess>
+#ifdef Q_OS_ANDROID
+#include <QPdfDocument>
+#include <QPdfSelection>
+#endif
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
@@ -119,6 +123,7 @@ static void withModal(int delayMs, std::function<void(T *)> fn)
 
 // ---------------------------------------------------------------- PDF tools (poppler-utils)
 
+#ifndef Q_OS_ANDROID
 static QString run(const QString &program, const QStringList &args)
 {
     QProcess p;
@@ -131,6 +136,58 @@ static QString run(const QString &program, const QStringList &args)
                     qPrintable(QString::fromLocal8Bit(p.readAllStandardError()).left(300).simplified()));
     return QString::fromUtf8(p.readAllStandardOutput());
 }
+#endif
+#ifdef Q_OS_ANDROID
+// (Android 0.106.0, item 340) no poppler on the tablet: Qt PDF (in the app, as in the program's APK) reads the files; the fonts and
+// pictures from the file's own objects
+static QString pdfText(const QString &pdf, int page = 0, bool layout = false)
+{
+    Q_UNUSED(layout);
+    QPdfDocument d;
+    if (d.load(pdf) != QPdfDocument::Error::None)
+        return QString();
+    QString all;
+    for (int i = 0; i < d.pageCount(); ++i)
+        if (page == 0 || i == page - 1)
+            all += d.getAllText(i).text() + QLatin1Char('\n');
+    return all;
+}
+static int pdfPages(const QString &pdf)
+{
+    QPdfDocument d;
+    return d.load(pdf) == QPdfDocument::Error::None ? d.pageCount() : 0;
+}
+static QSizeF pdfPageSize(const QString &pdf)
+{
+    QPdfDocument d;
+    return d.load(pdf) == QPdfDocument::Error::None && d.pageCount() > 0 ? d.pagePointSize(0) : QSizeF();
+}
+static QByteArray pdfBytes(const QString &pdf)
+{
+    QFile f(pdf);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+// (Qt's PDF writer keeps the objects uncompressed apart from their streams: a picture is an XObject of the subtype Image, a font
+// names its PostScript name after /BaseFont, with a subset's six letters and '+' before it)
+static int pdfImageCount(const QString &pdf)
+{
+    static const QRegularExpression re(QStringLiteral("/Subtype\\s*/Image\\b"));
+    int n = 0;
+    for (auto it = re.globalMatch(QString::fromLatin1(pdfBytes(pdf))); it.hasNext(); it.next())
+        ++n;
+    return n;
+}
+static QString pdfFonts(const QString &pdf)
+{
+    QStringList names;
+    static const QRegularExpression re(QStringLiteral("/BaseFont\\s*/([A-Za-z0-9+_-]+)"));
+    for (auto it = re.globalMatch(QString::fromLatin1(pdfBytes(pdf))); it.hasNext();)
+        names << it.next().captured(1);
+    names.removeDuplicates();
+    return names.join(QLatin1Char('\n'));
+}
+static void pdfShots(const QString &, const QString &, int = 2) {}
+#else
 static QString pdfText(const QString &pdf, int page = 0, bool layout = false)
 {
     QStringList a;
@@ -164,6 +221,7 @@ static void pdfShots(const QString &pdf, const QString &name, int pages = 2)
                                     QStringLiteral("1"), QStringLiteral("-l"), QString::number(pages), pdf,
                                     outDir + QLatin1Char('/') + name});
 }
+#endif
 static QString squeeze(const QString &s) { return QString(s).simplified(); }
 
 // ---------------------------------------------------------------- helpers
