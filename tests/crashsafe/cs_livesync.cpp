@@ -3811,6 +3811,21 @@ void caseSF14()
     check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
+#ifdef Q_OS_ANDROID
+    // (Android 0.106.0) an app leaves no program behind on Android: "Keep hosting" is not offered there, and File > Quit with the
+    // hosting on ends at once, without a word about a background program
+    step(QStringLiteral("Android: no Keep hosting; the program quits at once while it hosts"));
+    trigger(a, QStringLiteral("options"));
+    waitWindow(a, QStringLiteral("qb::OptionsDialog"));
+    op(a, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
+    settle(500);
+    check(!op(a, "find", {{"name", "liveSyncKeep"}}).value(QStringLiteral("visible")).toBool(), QStringLiteral("Android: Keep hosting is not offered"));
+    op(a, "close", {{"in", "qb::OptionsDialog"}});
+    QElapsedTimer quitClock;
+    quitClock.start();
+    check(quit(a) && quitClock.elapsed() < 10000, QStringLiteral("the program quits at once while it hosts (%1 ms)").arg(quitClock.elapsed()));
+    return;
+#endif
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
     trigger(a, QStringLiteral("options"));
     waitWindow(a, QStringLiteral("qb::OptionsDialog"));
