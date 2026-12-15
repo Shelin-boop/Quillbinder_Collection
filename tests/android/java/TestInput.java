@@ -311,20 +311,18 @@ public class TestInput {
                         case "move":
                             x = Float.parseFloat(w[1]);
                             y = Float.parseFloat(w[2]);
-                            ok &= pointer(buttons != 0 ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_HOVER_MOVE, x, y, buttons, down, 0);
+                            ok &= pointer(buttons != 0 ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_HOVER_MOVE, x, y, buttons, down);
                             break;
                         case "down": case "up": case "click": {
                             int b = buttonOf(Integer.parseInt(w.length > 1 ? w[1] : "1"));
                             if (!w[0].equals("up")) {
                                 down = SystemClock.uptimeMillis();
                                 buttons |= b;
-                                ok &= pointer(MotionEvent.ACTION_DOWN, x, y, buttons, down, 0);
-                                ok &= pointer(MotionEvent.ACTION_BUTTON_PRESS, x, y, buttons, down, b);
+                                ok &= pointer(MotionEvent.ACTION_DOWN, x, y, buttons, down);
                             }
                             if (!w[0].equals("down")) {
                                 buttons &= ~b;
-                                ok &= pointer(MotionEvent.ACTION_BUTTON_RELEASE, x, y, buttons, down, b);
-                                ok &= pointer(MotionEvent.ACTION_UP, x, y, buttons, down, 0);
+                                ok &= pointer(MotionEvent.ACTION_UP, x, y, buttons, down);
                             }
                             break;
                         }
@@ -357,7 +355,9 @@ public class TestInput {
         return n == 3 ? MotionEvent.BUTTON_SECONDARY : n == 2 ? MotionEvent.BUTTON_TERTIARY : MotionEvent.BUTTON_PRIMARY;
     }
 
-    private static boolean pointer(int action, float x, float y, int buttons, long down, int actionButton) {
+    // (the buttons that are down go with every event, as a mouse's do: MotionEvent's button press and release events need its action
+    // button, which apps cannot set)
+    private static boolean pointer(int action, float x, float y, int buttons, long down) {
         MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()};
         pp[0].id = 0;
         pp[0].toolType = MotionEvent.TOOL_TYPE_MOUSE;
@@ -369,8 +369,6 @@ public class TestInput {
         MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, 0, buttons, 1f, 1f, 0, 0,
                 InputDevice.SOURCE_MOUSE, 0);
         try {
-            if (actionButton != 0)
-                e.setActionButton(actionButton);
             inst.sendPointerSync(e);
             return true;
         } catch (Exception ex) {
