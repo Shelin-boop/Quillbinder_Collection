@@ -31,6 +31,7 @@
 #include <QCursor>
 #include <QDialog>
 #include <QDir>
+#include <QFontDatabase>
 #include <QFileDialog>
 #include <QProgressDialog>
 #include <QHash>
@@ -1066,6 +1067,10 @@ void setUpProgram()
     if (ctx().encrypted)
         encryptionSetUp();
     crash::install();
+    // (Windows 0.106.0's third proof: S-B11's process wrote a freeze report 10 s after its start, inside DirectWrite's first look
+    // at the system's fonts on a busy machine; the program itself starts its watchdog only when its window is up, after that
+    // first look. The fonts are looked at first here too, so the 10 s count the cases, not that once-only start)
+    (void)QFontDatabase::families();
     crash::startWatchdog(10);
     installMessageCounter();
     // The first opening of a .scriv on a computer asks how to work on it ("Work in Scrivener

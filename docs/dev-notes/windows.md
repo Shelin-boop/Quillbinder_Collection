@@ -97,6 +97,16 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **An error at close in C-34 on Windows** is judged as any other fault (a success must be on the disk): the program closes a
   file only after FlushFileBuffers brought it to the disk, and CloseHandle writes nothing. On Linux a network file system can
   report a failed write only at close, so a success there stays a false success.
+- **The first release run (49527149330)** did not publish: its test job counted 136 suites without a failure, but `audit1` (still
+  an explore suite on Windows, and a release counts those) waited 900 s at Load Options from File's question: the suite looked for
+  the box once, 0.4 s after the start, and on the release's machine the box came later. Its boxes are now looked for every 100 ms
+  for up to 15 s (`lookEvery`), and each step stops its look when it is done. A new proof and a second release run followed.
+- **Before the second release**: `windows.yml`'s results job uploaded `ls results/*`, which lists the folder of MSYS2's tools that
+  `win-tests.sh` leaves there (since cbc7449), so the job failed although every test passed (the run red, `windows/full` green);
+  it uploads files only. **The update from a published version**: `packaging/windows/win-update-check.sh` and
+  `.github/workflows/windows-update-check.yml` (a push to `win-upd/**` with the lines `[update-from: <tag>]` and
+  `[update-to: <tag>]`): the older release's zip takes the newer release's update bundle with `--install`, then the loader, the
+  version, the update's folder with `qt.conf` and `qbwan.dll`, a start of 30 s and no crash report are checked.
 - **The first proof (3b2ffa2)**, two checks that depended on chance: S-Z01's README check looked for each passphrase word as a
   part of the README's text, and an ordinary word of the six stood in it; it takes whole words now and counts a leak from two
   words (or the passphrase) on. Android's `wan3` checked the guest's step ASKING right after the host was asked; on an emulated

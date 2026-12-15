@@ -337,7 +337,8 @@ jobs:
           gh release edit win-ci --repo "$GITHUB_REPOSITORY" --title "Windows build machine: raw output, not for downloading ($result)" \
             --notes "sha=$GITHUB_SHA status=done result=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           failed=0
-          for f in results/summary.txt $(ls results/* | grep -v '/summary.txt$'); do
+          # (Windows 0.106.0: files only; the folder of MSYS2's tools that win-tests.sh leaves in results/ failed the upload and the job)
+          for f in results/summary.txt $(find results -maxdepth 1 -type f ! -name summary.txt | sort); do
             gh release upload win-ci --repo "$GITHUB_REPOSITORY" "$f" --clobber || { echo "upload failed: $f"; failed=1; }
           done
           # (audit WINwinflow-7) only a full run that ends "result: ok" marks the commit "windows/full" as passed; a shortened
