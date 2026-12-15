@@ -1506,12 +1506,11 @@ The functions of 0.105.0 to 0.106.2 for Windows (Windows goes from 0.104.0 to 0.
   letter a guest typed). A request for a lock that is already yours is now answered at once. (Shared code: Linux and Android
   get this with their next version.)
 - **Deep folders save.** A project whose files' paths are longer than 260 characters (a long folder path, a Scrivener project's
-  working copy in a deep data folder) could not be saved on Windows: "could not be put in place". Quillbinder now uses Windows'
-  long paths there, as it already did everywhere else.
-- **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open
-  (the program itself reading it, a virus scanner looking at a new file). A save then stopped with "could not be put in place",
-  and Live Sync stopped for a project on the computer that took over a document. Now the save tries again for up to three
-  seconds.
+  working copy or a shared project's copy in a deep data folder) could not be saved on Windows: "could not be put in place",
+  and Live Sync stopped for a shared project. Quillbinder now uses Windows' long paths there, as it already did everywhere else.
+- **A save waits for a file that is open for a moment.** Windows does not replace a file while another reader has it open (a
+  virus scanner looking at a new file, the program itself reading it); the save then stopped with "could not be put in place".
+  Now it tries again for up to three seconds.
 - **A drive that cannot sync no longer makes saving fail.** Some network and virtual drives answer that they cannot bring a file
   to the disk at once; Quillbinder took that as a failed save on Windows. Now, as on Linux, only a real error (a full disk, an
   I/O error) fails the save.
