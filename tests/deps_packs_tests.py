@@ -385,6 +385,12 @@ check("release-android.yml (349): the gate needs a clean suites run and a clean 
       and "for need in status=done \"$@\" failed=0; do" in rel_a and '[ -n "$got" ] && [ "$got" = "$want" ]' in rel_a)
 for sc in ("packaging/android/android-system-test.sh", "packaging/android/android-tests.sh"):
     check(f"{sc} (349): each tablet's summary says how many ran to their end", 'say "ended=$ran"' in read(sc))
+# Android 0.106.0 (item 351): the published, signed APK starts on an emulated tablet (ARM translation) before its checksums are signed
+start_job = rel_a.split("\n  start-apk:\n", 1)[1].split("\n  sources:\n", 1)[0] if "\n  start-apk:\n" in rel_a else ""
+check("release-android.yml (351): the signed APK is started on a tablet, without a key, before the checksums are signed and published",
+      "needs: [version, sign-apk]" in start_job and "android-release-start.sh" in start_job and "environment:" not in start_job
+      and "permissions:" not in start_job and "needs: [version, sign-apk, sources, start-apk]" in rel_a
+      and "IMAGE='system-images;android-36;google_apis;x86_64'" in read("packaging/android/android-release-start.sh"))
 
 # linux.yml: only its small job "status" may write (the commit status); the job that builds and tests reads only
 lin_tests = lin.split("\n  tests:\n", 1)[1].split("\n  status:\n", 1)[0]

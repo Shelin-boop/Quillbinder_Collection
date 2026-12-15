@@ -506,6 +506,38 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+  start-apk:
+    # Android 0.106.0 (item 351): the signed APK that is published, installed and started on an emulated Android 16 tablet through
+    # Google's ARM translation (packaging/android/android-release-start.sh), before anything is published; no key, no write permission
+    needs: [version, sign-apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-files
+          path: signed
+
+      - name: Start the signed APK on an emulated tablet (ARM translation)
+        run: |
+          apk=$(ls signed/Quillbinder-*-android-arm64.apk | head -1)
+          bash packaging/android/android-release-start.sh "$apk" start-results
+
+      - name: The start check's pictures and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-start-check
+          path: start-results
+          retention-days: 14
+
   sources:
     # the source code of the third-party parts the APK carries, under the names its license list gives
     # (Help > Third-Party Licenses, resources/licenses-android/index.json): those that third-party-sources lacks
@@ -597,7 +629,8 @@ jobs:
 
   sign-checksums:
     # the release key, without third-party code: the checksum list of the Android files and its signature
-    needs: [version, sign-apk, sources]
+    # (Android 0.106.0, item 351: only after the signed APK has started on a tablet)
+    needs: [version, sign-apk, sources, start-apk]
     runs-on: ubuntu-24.04
     # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
     # (GitHub's settings), as in the Windows workflows
