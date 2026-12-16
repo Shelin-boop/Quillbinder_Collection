@@ -212,8 +212,17 @@ void caseU32()
     check(status && labels && edgeOfBar(status) == barplaces::EditorRight && edgeOfBar(labels) == barplaces::InspectorLeft && qAbs(status->y() - top) <= 2,
           QStringLiteral("both are where they were, Status at its height"), status ? QString::number(status->y()) : QString());
     const QString kept = QSettings().value(BarDock::computerKey()).toStringList().join(QLatin1Char(' '));
+    // (Android 0.106.0, the Android phase: empty on the tablet in the full run of 2026-12-16) which keys of places there are, and
+    // the computer's id, when the check fails
+    QStringList placeKeys;
+    if (!(kept.contains(QLatin1String("editorRight|statusesBar:")) && kept.contains(QLatin1String("inspectorLeft|labelsBar:"))))
+        for (const QString &k : QSettings().allKeys())
+            if (k.contains(QLatin1String("barPlacesOf")) || k == QLatin1String("window/barRows") || k == QLatin1String("profile/computerId"))
+                placeKeys << k + QLatin1Char('=') + QSettings().value(k).toStringList().join(QLatin1Char(' ')).left(80);
     check(kept.contains(QLatin1String("editorRight|statusesBar:")) && kept.contains(QLatin1String("inspectorLeft|labelsBar:")),
-          QStringLiteral("... kept for this computer"), kept);
+          QStringLiteral("... kept for this computer"),
+          kept + (placeKeys.isEmpty() ? QString() : QStringLiteral(" | key %1; %2; settings file %3").arg(BarDock::computerKey(),
+                                                                                                         placeKeys.join(QLatin1String("; ")), QSettings().fileName())));
 
     step(QStringLiteral("View > Toolbars > Reset Toolbar Places"));
     check(chooseByMenu(w, QStringLiteral("resetToolbarPlaces")), QStringLiteral("Reset Toolbar Places is chosen by mouse"));

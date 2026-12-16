@@ -363,6 +363,7 @@ public:
     bool identities()
     {
         bool all = true;
+        QStringList why;   // (Android 0.106.0, the Android phase: S-F03 failed here on the tablet without a word) each device's state
         for (auto &dp : devs) {
             Dev &d = *dp;
             QProcess p;
@@ -379,7 +380,10 @@ public:
             p.setStandardOutputFile(d.log, QIODevice::Append);
             p.start(plat::programPath(ctx().buildDir), {QStringLiteral("--live-sync-service")});
             waitFor([&] { return p.state() == QProcess::NotRunning; }, 30000);
-            if (p.state() != QProcess::NotRunning) {
+            const bool ended = p.state() == QProcess::NotRunning;
+            if (!ended) {
+                if (plat::isAndroid)
+                    outsideSteps({QStringLiteral("stacks")}, 90000);
                 p.kill();
                 p.waitForFinished(3000);
             }
@@ -390,8 +394,12 @@ public:
             if (!d.spki.isEmpty())
                 d.id = col::net::DeviceIdentity::deviceIdOfPin(col::net::DeviceIdentity::pinOfPublicKey(d.spki));
             all = all && !d.id.isEmpty();
+            if (d.id.isEmpty())
+                why << QStringLiteral("%1: %2, %3 (%4); its log: %5").arg(d.name, ended ? QStringLiteral("the service ended") : QStringLiteral("the service did not end in 30 s"),
+                                                                      o.isEmpty() ? QStringLiteral("no device.json") : QStringLiteral("device.json without a key"),
+                                                                      d.lsdir, readText(d.log).right(300).simplified());
         }
-        check(all, QStringLiteral("every device has its key and its id (a data folder of its own each)"));
+        check(all, QStringLiteral("every device has its key and its id (a data folder of its own each)"), why.join(QLatin1String(" | ")));
         return all;
     }
 

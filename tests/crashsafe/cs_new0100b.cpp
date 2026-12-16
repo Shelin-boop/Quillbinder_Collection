@@ -988,7 +988,9 @@ void caseSA10()
     check(s.combo && s.listed, QStringLiteral("the spelling languages list French as not downloaded"), s.entry);
     check(s.question.contains(QLatin1String("French")) && s.question.contains(QLatin1String("Download")), QStringLiteral("choosing it asks before anything is fetched"), s.question);
     check(s.backAfterNo && s.requestsAfterNo == 0, QStringLiteral("No: the choice goes back and nothing is fetched"), QString::number(s.requestsAfterNo));
-    check(dictionaries::installed(QStringLiteral("dictionary-fr")) && requests == 1 && lastPath.endsWith(QLatin1String("/dictionary-fr.qbpkg")) && s.chosen,
+    // (Android 0.106.0, the Android phase) the tablet asks for its own package of the dictionary (dictionary-<x>-android.qbpkg)
+    const QString frFile = plat::isAndroid ? QStringLiteral("/dictionary-fr-android.qbpkg") : QStringLiteral("/dictionary-fr.qbpkg");
+    check(dictionaries::installed(QStringLiteral("dictionary-fr")) && requests == 1 && lastPath.endsWith(frFile) && s.chosen,
           QStringLiteral("Yes: downloaded from the server, installed, French stays chosen"), QStringLiteral("%1 request(s), %2, %3").arg(requests).arg(lastPath, s.after));
     bool listedPart = false, removable = false, removed = false;
     step(QStringLiteral("Help > Add-on Manager: Remove"));

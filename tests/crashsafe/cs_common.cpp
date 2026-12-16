@@ -1914,9 +1914,17 @@ bool buildFixtures(const QString &dir)
         } else
             ok = false;
     }
+    // (Android 0.106.0, the Android phase) the temporary projects in a folder beside the fixtures: on a tablet the system's temporary
+    // folder (the app's cache) could not be used once (shard 4 of the full run of 2026-12-16: "Could not create the project folder:
+    // ./Novel.quillbinder", and every case on the fixtures in Scrivener format failed)
+    auto tempDir = [&dir](QTemporaryDir &tmp) {
+        if (!tmp.isValid())
+            note(QStringLiteral("a temporary folder for the fixtures could not be made: %1").arg(tmp.errorString()));
+        return tmp.path();
+    };
     {
-        QTemporaryDir tmp;
-        auto p = newProject(tmp.path(), QStringLiteral("Novel"), QStringLiteral("novel"));
+        QTemporaryDir tmp(dir + QStringLiteral("/.make-XXXXXX"));
+        auto p = newProject(tempDir(tmp), QStringLiteral("Novel"), QStringLiteral("novel"));
         if (p) {
             fillNovel(p.get(), false);
             const QString scriv = dir + QStringLiteral("/fx1-scriv/Novel.scriv");
@@ -1932,8 +1940,8 @@ bool buildFixtures(const QString &dir)
     if (!qEnvironmentVariableIsSet("QB_CS_NO_FX2")) {
         t.restart();
         {   // the writer's size in Scrivener format: 500,000 words in 1,000 documents (as qb_v0605_tests)
-            QTemporaryDir tmp;
-            auto p = newProject(tmp.path(), QStringLiteral("Big"), QStringLiteral("blank"));
+            QTemporaryDir tmp(dir + QStringLiteral("/.make-XXXXXX"));
+            auto p = newProject(tempDir(tmp), QStringLiteral("Big"), QStringLiteral("blank"));
             if (p) {
                 fillBig(p.get(), 30, 10, 500, 10, 70);
                 const QString scriv = dir + QStringLiteral("/fx2-scriv/Big.scriv");

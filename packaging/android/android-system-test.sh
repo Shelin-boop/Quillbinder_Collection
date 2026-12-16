@@ -444,6 +444,24 @@ fresh() { # the app as never started: no data, the access to the shared folders 
 # O (F1, tests/crashsafe/cs_android2.cpp): the steps a case wrote into outside-<n>.txt, done in order, answered with
 # outside-<n>.done: "input <arguments>" (Android's input command: letters, digits and spaces only), "sleep <seconds>" (at
 # most 60), "wake" (the screen on, its lock away), "crash" (Android's own crash of the app, am crash). Every adb call
+# (Android 0.106.0, the Android phase) where every process of the app stands: Android's Java and native stacks of each, its own log
+# lines, and the activities Android holds for the app (a second process that started but never came up, X-03 and X-09 of the full
+# run of 2026-12-16; an app that stood with an empty log and no thread of Qt's, C-33's check, U-28, S-R07)
+dump_stacks() { # <file>
+  local pp pn
+  { echo "-- activities"
+    "$ADB" shell dumpsys activity activities < /dev/null 2>/dev/null | tr -d '\r' | grep -E "$PKG|mResumedActivity|mFocusedApp" | head -30 | cut -c1-300
+  } >> "$1" 2>/dev/null
+  "$ADB" shell ps -A -o PID,NAME < /dev/null 2>/dev/null | tr -d '\r' | grep -F "$PKG" | while read -r pp pn; do
+    { echo "== $pn ($pp)"
+      "$ADB" shell debuggerd -j "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|^  at |^  - |state=' | head -160
+      echo "-- native"
+      "$ADB" shell debuggerd -b "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|#[0-9]+ pc' | head -160 | cut -c1-240
+      echo "-- log"
+      "$ADB" shell logcat -d -v time --pid "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -v s_glBind | tail -40 | cut -c1-300
+    } >> "$1" 2>/dev/null
+  done
+}
 # reads no input: the steps are read from a variable that adb would swallow otherwise.
 outside_steps() {
   local f="$WATCH_DIR/outside-$onext.txt" steps step
@@ -473,6 +491,10 @@ outside_steps() {
                      "$ADB" shell sh "$DEV/build/keys-de.sh" < /dev/null > "$OUT/st-evkeys.log" 2>&1
                      "$ADB" push /tmp/qb-kbd/keys-de.expected "$WATCH_DIR/keys-de.expected" < /dev/null > /dev/null 2>&1
                    fi ;;
+      # (Android 0.106.0, the Android phase) where every process of the app stands (a second process that started but never came up,
+      # X-03 and X-09 of the full run of 2026-12-16): Android's Java and native stacks of each, and its own log lines
+      stacks) mkdir -p "$OUT/st-logs/$(basename "$WATCH_DIR")"
+              dump_stacks "$OUT/st-logs/$(basename "$WATCH_DIR")/stacks-$onext.txt" ;;
       wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
             "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
       crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1; sleep 4
@@ -577,6 +599,8 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   fi
   if [ -n "$(alive)" ]; then
     "$ADB" exec-out screencap -p > "$OUT/st-shots/timeout-$(basename "$(dirname "$log")").png" 2>/dev/null
+    mkdir -p "$OUT/st-logs/$(basename "$(dirname "$log")")"
+    dump_stacks "$OUT/st-logs/$(basename "$(dirname "$log")")/stacks-timeout-$(basename "$log" .log).txt"
     "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
     echo timeout
   elif [ $acted -eq 1 ]; then echo killed

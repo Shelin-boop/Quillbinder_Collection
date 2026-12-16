@@ -81,10 +81,19 @@ QProcess *startProgram(const QStringList &args)
     return proc;
 }
 
+// (Android 0.106.0, the Android phase) a program that runs but did not come up on the tablet (X-03 and X-09 of the full run of
+// 2026-12-16: its activity shown, no line of the program): where its processes stand, from outside, before the case ends it
+static void stacksWhenNotUp(bool up, QProcess *proc)
+{
+    if (plat::isAndroid && !up && proc->state() == QProcess::Running)
+        outsideSteps({QStringLiteral("stacks")}, 90000);
+}
+
 bool waitUp(QProcess *proc, int ms = 60000)
 {
     const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
     const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, ms);
+    stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
 }
@@ -1404,6 +1413,7 @@ bool waitUpOn(QProcess *proc, const Computer &c)
     const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
     plat::setDataHome(keep);
     const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, 60000);
+    stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
 }

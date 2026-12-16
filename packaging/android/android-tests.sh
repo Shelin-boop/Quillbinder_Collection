@@ -364,7 +364,11 @@ for s in $list; do
         # (Android 0.106.0, item 340: two suites stood with an empty log and no thread of Qt's in the app, run of 71aeb97) Android's log of the
         # app's start and of its processes, and what "am start" answered
         { cat /tmp/qbsuite-start.txt; echo "----"; "$ADB" logcat -d -t 2000 2>/dev/null \
-            | grep -E -i "qt|quillbinder|libqb|launcher|AndroidRuntime|ActivityManager|ActivityTaskManager|linker|DEBUG" | tail -150 | cut -c1-300; } \
+            | grep -E -i "qt|quillbinder|libqb|launcher|AndroidRuntime|ActivityManager|ActivityTaskManager|linker|DEBUG" | tail -150 | cut -c1-300
+          # (the Android phase) whether Android holds an activity for the process (a suite stood in a process with no activity and no
+          # thread of Qt's), and the Java stack of its main thread
+          echo "---- activities"; "$ADB" shell dumpsys activity activities 2>/dev/null | grep -E "$PKG|mResumedActivity|mFocusedApp" | head -30 | cut -c1-300
+          echo "---- Java stacks"; "$ADB" shell debuggerd -j "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|^  at |state=' | head -80; } \
           > "$OUT/st-logs/$s-logcat.txt"
         "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
       else
