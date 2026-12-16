@@ -369,7 +369,9 @@ for s in $list; do
           # (the Android phase) whether Android holds an activity for the process (a suite stood in a process with no activity and no
           # thread of Qt's), and the Java stack of its main thread
           echo "---- activities"; "$ADB" shell dumpsys activity activities 2>/dev/null | grep -E "$PKG|mResumedActivity|mFocusedApp" | head -30 | cut -c1-300
-          echo "---- Java stacks"; "$ADB" shell debuggerd -j "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|^  at |state=' | head -80; } \
+          echo "---- Java stacks"; "$ADB" shell debuggerd -j "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|^  at |state=' | head -80
+          # (the Android phase) every line the process itself wrote (Qt's loader says there why it did not start the program)
+          echo "---- the process's own log"; "$ADB" logcat -d -v time --pid "$(alive | awk '{print $1}')" 2>/dev/null | grep -v s_glBind | head -120 | cut -c1-300; } \
           > "$OUT/st-logs/$s-logcat.txt"
         "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
       else

@@ -6,7 +6,12 @@
 package io.github.shelin_boop.quillbinder;
 
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.view.MotionEvent;
+import android.view.View;
 
 public class PenActivity extends org.qtproject.qt.android.bindings.QtActivity {
     private static native void penSample(boolean inRange, boolean tipDown, boolean sideButton, boolean eraser, float pressure);
@@ -42,6 +47,54 @@ public class PenActivity extends org.qtproject.qt.android.bindings.QtActivity {
                 ready = false;
             }
         }
+    }
+
+    // (Android 0.106.0, the Android phase) Qt starts the program on its thread "qtMainLoopThread", which loads the libraries and
+    // then waits for the first layout of the window. On the emulated Android 16 tablets of the system test an app now and then
+    // stood with its window shown and resumed but no such thread and no line of the program. The activity says in Android's log
+    // whether the thread is there after Qt's onCreate, and when it is still missing 5 s after the window came it asks for the
+    // layout again (Qt starts the program from that layout's callback), six times at most.
+    private boolean startWatched = false;
+
+    private static boolean qtThreadRunning() {
+        for (Thread t : Thread.getAllStackTraces().keySet())
+            if ("qtMainLoopThread".equals(t.getName()))
+                return true;
+        return false;
+    }
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Log.i("Quillbinder", "activity created (" + getClass().getSimpleName() + "): Qt's thread "
+                + (qtThreadRunning() ? "runs" : "is missing"));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (startWatched)
+            return;
+        startWatched = true;
+        final Handler handler = new Handler(Looper.getMainLooper());
+        handler.postDelayed(new Runnable() {
+            private int tries = 0;
+
+            @Override
+            public void run() {
+                if (qtThreadRunning() || isFinishing())
+                    return;
+                ++tries;
+                Log.w("Quillbinder", "the program has not started " + (5 * tries)
+                        + " s after the window came (no Qt thread): the layout is asked again");
+                View content = findViewById(android.R.id.content);
+                if (content != null)
+                    content.requestLayout();
+                getWindow().getDecorView().requestLayout();
+                if (tries < 6)
+                    handler.postDelayed(this, 5000);
+            }
+        }, 5000);
     }
 
     /** src/android/MobilePen.cpp calls this when its two functions are registered. */
