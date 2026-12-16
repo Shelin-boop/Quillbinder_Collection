@@ -756,7 +756,9 @@ if [ -d "$APKDIR/tool-plugins" ]; then
   for f in "$APKDIR"/tool-plugins/gpg-keys/*.asc; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/gpg-keys/" > /dev/null 2>&1; done
   [ -d "$APKDIR/tool-plugins/tp-st" ] && "$ADB" push "$APKDIR/tool-plugins/tp-st" "$DEV/build/" > /dev/null 2>&1
 fi
-"$ADB" shell mkdir -p "$DEV/source/tests/crashsafe" > /dev/null 2>&1
+"$ADB" shell mkdir -p "$DEV/source/tests/crashsafe/tp-standin" > /dev/null 2>&1
+# (the Android phase, S-A08) the stand-in models' catalog of Translation Helper's case
+"$ADB" push tests/crashsafe/tp-standin/catalog.json "$DEV/source/tests/crashsafe/tp-standin/" > /dev/null 2>&1
 fresh
 r=$(run_app 120 "$DEV/list.txt" --list)
 "$ADB" pull "$DEV/list.txt" "$OUT/st-list.txt" > /dev/null 2>&1

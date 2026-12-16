@@ -261,7 +261,14 @@ static int csMain(int argc, char **argv)
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins") + QDir::listSeparator() + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
         qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
 #endif
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, the Android phase: S-A08 found "No model is downloaded yet" on the tablet) the catalog from the repository's
+        // files on the tablet (QB_CS_SOURCE, put there by android-system-test.sh); the build machine's path does not exist there
+        qputenv("TP_TEST_CATALOG", (cs_android::folder("QB_CS_SOURCE", QStringLiteral(QB_TEST_SOURCE_DIR))
+                                    + QStringLiteral("/tests/crashsafe/tp-standin/catalog.json")).toUtf8());
+#else
         qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
+#endif
     }
     if (caseId == QLatin1String("S-R06") || caseId == QLatin1String("S-R07")) {   // 0.100.0: Speech Transcription 1.11 of the build, the fake engine
         const QString b = buildDirOf();

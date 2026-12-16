@@ -1092,8 +1092,9 @@ void caseX15()   // killed while a handwriting insert is saved: the text has the
         note(QStringLiteral("the save ended without the kill"));
         return;
     }
-    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll)
-    if (!QFileInfo::exists(faultLibrary())) {
+    // (Windows 0.106.0, item 303: on Windows too, with the fault hooks of qbfault.dll; Android 0.106.0, the Android phase: X-15 failed
+    // here on the tablet, where the fault rules are part of the app, as in the other fault cases)
+    if (!plat::isAndroid && !QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
     }
