@@ -1548,8 +1548,13 @@ bool rightClickChoose(TextEditor *e, int position, const QString &entry, QString
         m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
         return m && m->isVisible();
     }, 1500);
-    if (!m)
+    if (!m) {
+        // (Android 0.106.0, the Android phase: S-T03's picture menu did not come on the tablet) where the click went
+        note(QStringLiteral("(right click: no menu came; the click at %1,%2 of the editor's viewport %3x%4, shown %5, at the visible part %6)")
+                 .arg(pos.x()).arg(pos.y()).arg(e->viewport()->width()).arg(e->viewport()->height()).arg(e->isVisible())
+                 .arg(e->viewport()->visibleRegion().contains(pos)));
         return false;
+    }
     return chooseInPopup(m, entry, entries);
 }
 

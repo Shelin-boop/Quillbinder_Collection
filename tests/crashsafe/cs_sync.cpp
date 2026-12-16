@@ -657,6 +657,11 @@ void caseSR05()
 // the app, whose package keeps it under speech/samples: Android 0.106.0, U-23)
 QString jfkSample()
 {
+    // (Android 0.106.0, the Android phase: A-R02 found none) the installed part's speech data where the program itself looks (on the
+    // tablet the data of a part lies apart from its code, which is in the app's own folder)
+    for (const QString &d : addons::contentDirs(QStringLiteral("speech")))
+        if (QFileInfo::exists(d + QStringLiteral("/samples/jfk.wav")))
+            return d + QStringLiteral("/samples/jfk.wav");
     for (const QString &c : {ctx().buildDir + QStringLiteral("/tool-plugins/speech/samples/jfk.wav"), addons::addonsRoot() + QStringLiteral("/speech-transcription/samples/jfk.wav"),
                              addons::addonsRoot() + QStringLiteral("/speech-transcription/speech/samples/jfk.wav"),
                              ctx().buildDir + QStringLiteral("/whisper-src/whisper.cpp/samples/jfk.wav")})
