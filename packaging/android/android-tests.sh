@@ -56,6 +56,8 @@ t0=$(date +%s)
 mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
 PKG=io.github.shelin_boop.quillbinder.suites
 ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"
+# (the Android phase) qb_start_app: the app's start, asked again while Android has not registered it (both phases use it)
+. packaging/android/android-start-app.sh
 DEV=/sdcard/Download/qbsuites
 MAXMIN=${QB_ST_MAX_MIN:-300}
 LIMIT=${QB_SUITE_SECONDS:-600}
@@ -132,7 +134,6 @@ rm -rf "$ASSETS"; mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)($(mins))"
 . packaging/android/android-trial-key.sh
-. packaging/android/android-start-app.sh
 cmake -S . -B "$B" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" \

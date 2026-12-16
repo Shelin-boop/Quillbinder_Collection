@@ -52,6 +52,8 @@ API=${QB_EMU_API:-36}
 IMAGE="system-images;android-$([ "$API" = 37 ] && echo 37.0 || echo "$API");${QB_EMU_TAG:-default};x86_64"
 PKG=io.github.shelin_boop.quillbinder.systemtest
 ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"   # (Android 0.100.0: Qt's activity with the pen's facts)
+# (the Android phase) qb_start_app: the app's start, asked again while Android has not registered it (both phases use it)
+. packaging/android/android-start-app.sh
 DEV=/sdcard/Download/qbst
 PROFILE=${QB_CS_PROFILE:-quick}
 FACTOR=${QB_ST_TIME_FACTOR:-4}
@@ -104,7 +106,6 @@ mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)args: ${HUNARGS:+hunspell }${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
 . packaging/android/android-trial-key.sh
-. packaging/android/android-start-app.sh
 B="build-android-st-$ABI"
 cmake -S . -B "$B" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
