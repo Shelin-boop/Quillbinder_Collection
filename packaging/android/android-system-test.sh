@@ -104,6 +104,7 @@ mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)args: ${HUNARGS:+hunspell }${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
 . packaging/android/android-trial-key.sh
+. packaging/android/android-start-app.sh
 B="build-android-st-$ABI"
 cmake -S . -B "$B" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
@@ -407,7 +408,7 @@ start_partner() {
     echo "--remote-agent"; echo "47700"; echo "$DEV/agent"
   } > /tmp/qbst-agent-args.txt
   "$ADBB" push /tmp/qbst-agent-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
-  "$ADBB" shell am start -W -n "$ACT" > /dev/null 2>&1
+  qb_start_app "$ADBB" "$ACT" /tmp/qbst-start2.txt
   sleep 20
   ipa=$("$ADB" shell ip -4 addr show wlan0 | grep -oE 'inet [0-9.]+' | head -1 | cut -d' ' -f2)
   ipb=$("$ADBB" shell ip -4 addr show wlan0 | grep -oE 'inet [0-9.]+' | head -1 | cut -d' ' -f2)
@@ -510,7 +511,7 @@ run_app() { # <seconds> <log file on the device> <arguments...>
     for a in "$@"; do echo "$a"; done
   } > /tmp/qbst-args.txt
   "$ADB" push /tmp/qbst-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
-  "$ADB" shell am start -W -n "$ACT" > /tmp/qbst-start.txt 2>&1
+  qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
   local t=0 seen=0 acted=0 planned=0 onext=1
   local invite=""
   while [ $t -lt "$limit" ]; do

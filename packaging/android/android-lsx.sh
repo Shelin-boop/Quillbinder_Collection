@@ -46,6 +46,7 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
   echo "hw.keyboard=yes"; echo "hw.ramSize=4096"; echo "disk.dataPartition.size=4G"; echo "hw.gpu.enabled=yes"
   echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"; } >> "$CFG"
 ADB="$SDK/platform-tools/adb"
+. packaging/android/android-start-app.sh
 "$ADB" start-server > /dev/null 2>&1
 "$SDK/emulator/emulator" -avd qblsx -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$OUT/lsx-emulator.log" 2>&1 &
 EMU=$!
@@ -99,7 +100,7 @@ sleep 2
   echo "--env"; echo "QB_LSX_CONTROL=10.0.2.2:$CONTROL"
   echo "$DEV/results/shots-lsx"; } > /tmp/qblsx-args.txt
 "$ADB" push /tmp/qblsx-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
-"$ADB" shell am start -W -n "$ACT" > /tmp/qblsx-start.txt 2>&1
+qb_start_app "$ADB" "$ACT" /tmp/qblsx-start.txt
 echo "far device started on the tablet ($(mins))"
 wait $COND
 rc=$?

@@ -132,6 +132,7 @@ rm -rf "$ASSETS"; mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)($(mins))"
 . packaging/android/android-trial-key.sh
+. packaging/android/android-start-app.sh
 cmake -S . -B "$B" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" \
@@ -338,7 +339,7 @@ for s in $list; do
       [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
     "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
     start=$(date +%s)
-    "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
+    qb_start_app "$ADB" "$ACT" /tmp/qbsuite-start.txt
     t=0; seen=0; misses=0
     # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
     # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
