@@ -85,8 +85,13 @@ QProcess *startProgram(const QStringList &args)
 // 2026-12-16: its activity shown, no line of the program): where its processes stand, from outside, before the case ends it
 static void stacksWhenNotUp(bool up, QProcess *proc)
 {
-    if (plat::isAndroid && !up && proc->state() == QProcess::Running)
+#ifdef Q_OS_ANDROID
+    if (!up && proc->state() == QProcess::Running)
         outsideSteps({QStringLiteral("stacks")}, 90000);
+#else
+    Q_UNUSED(up);
+    Q_UNUSED(proc);
+#endif
 }
 
 bool waitUp(QProcess *proc, int ms = 60000)

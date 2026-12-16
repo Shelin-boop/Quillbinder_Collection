@@ -382,8 +382,9 @@ public:
             waitFor([&] { return p.state() == QProcess::NotRunning; }, 30000);
             const bool ended = p.state() == QProcess::NotRunning;
             if (!ended) {
-                if (plat::isAndroid)
-                    outsideSteps({QStringLiteral("stacks")}, 90000);
+#ifdef Q_OS_ANDROID
+                outsideSteps({QStringLiteral("stacks")}, 90000);
+#endif
                 p.kill();
                 p.waitForFinished(3000);
             }
