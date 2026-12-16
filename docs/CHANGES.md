@@ -1504,6 +1504,20 @@ Windows 0.106.0 changed in the shared program. What is Android's own, or new in 
 - **Format > Bibliography/Citations... opens your citation manager's app**: File > Options > General > Citations takes an app of the
   tablet (Choose... lists Android's apps), which the command opens beside Quillbinder (before, the tablet tried to start a
   program, which Android does not allow).
+- **The Name Generator has its name lists on the tablet**: the APK now carries the 62 lists (and their license); before, the tool
+  opened with no names to choose from.
+- **Old Word files (Word 6.0 and 95) say what to do on a tablet**: save them as .docx on a computer and add that file (before, the
+  message named a Linux install command). Export formats that need an outside program are no longer offered on a tablet.
+- **Audio and video playback names what it uses on a tablet**: File > Options shows one way of playing, built in (FFmpeg for the free
+  formats, the tablet's own decoders for H.264, H.265, AAC and the like); Help > About names FFmpeg among the parts of the program.
+- **The welcome project's fresh copy** says what happens on a tablet: the copy you changed is kept beside the new one, with the
+  date in its name (the text spoke of a desktop's trash). Help has no command to add the program to a desktop's menu on a tablet.
+- **Fonts with several designs on the tablet**: a font you install there that keeps several designs under one name (such as the
+  optical sizes of Sitka) is listed as one font per design, as on Linux and Windows, so that bold and italic stay within the design
+  you chose (before, bold text could come out in another design).
+- After a save that failed, the keys go back to your text, not to the notice.
+- The texts new in this version are translated into all ten languages; the About text of Windows uses the program's own words
+  in every language (it named snapshots and credits differently from the rest of the program in some of them).
 
 For developers: the test tablets run Android 16 (the app's target; Android 14 before), and a short run of the run file's
 `apis:` checks the start, the window and the memory on Android 9, 14 and 17; the suites and the system test on the tablets each
