@@ -33,6 +33,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QTest>
 #include <QTextCursor>
@@ -147,10 +148,53 @@ QWidget *topLevelNamed(const QString &name)
 // ================================================================ C-40 names and archives from outside
 // (Windows 0.106.0, item 304) an absolute place outside every folder of the case: /tmp on Linux, the drive's temporary folder with its
 // letter on Windows
-static QString escapeAbs() { return plat::isWindows ? QDir::tempPath() + QStringLiteral("/qb-escape") : QStringLiteral("/tmp/escape"); }
+// (Android 0.106.0, the Android phase) on the tablet the app's own cache folder: Android has no /tmp, so a write there could never
+// happen and the checks below could not see one
+static QString outsideDir()
+{
+    if (plat::isAndroid)
+        return QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    return plat::isWindows ? QDir::tempPath() : QString();
+}
+static QString escapeAbs() { return plat::isWindows || plat::isAndroid ? outsideDir() + QStringLiteral("/qb-escape") : QStringLiteral("/tmp/escape"); }
 static QString plantedAbs(const QString &what)
 {
-    return plat::isWindows ? QDir::tempPath() + QStringLiteral("/qb-planted-%1.txt").arg(what) : QStringLiteral("/tmp/planted-%1.txt").arg(what);
+    return plat::isWindows || plat::isAndroid ? outsideDir() + QStringLiteral("/qb-planted-%1.txt").arg(what)
+                                              : QStringLiteral("/tmp/planted-%1.txt").arg(what);
+}
+
+// (Android 0.106.0, the Android phase: C-40 failed there, "a link to the guard is made inside the project") the case's folder lies on
+// the tablet's shared storage, where Android makes no links at all. A project in the app's own storage (where projects live without the
+// access to all files) can hold one: the step runs there on a fresh copy, with a guard of its own beside it
+static void linkStepInAppStorage(const QString &projectFile)
+{
+    const QString base = outsideDir() + QStringLiteral("/c40-own");
+    QDir(base).removeRecursively();
+    const QString guard = base + QStringLiteral("/guard");
+    const QString guardTree = makeGuard(guard);
+    const QString from = ctx().work + QStringLiteral("/fx1-qb");
+    const QString copy = base + QStringLiteral("/fx1-qb");
+    check(copyTree(from, copy), QStringLiteral("(a copy of the project in the app's own storage)"));
+    QString err;
+    auto p = Project::open(copy + QLatin1Char('/') + QDir(from).relativeFilePath(projectFile), &err);
+    check(p != nullptr, QStringLiteral("(the copy in the app's own storage opens)"), err);
+    if (!p)
+        return;
+    const QList<BinderItem *> docs = textItems(p.get());
+    if (docs.isEmpty())
+        return;
+    const QString linked = p->contentDir(docs.first()->id);
+    QDir(linked).removeRecursively();
+    QDir().mkpath(QFileInfo(linked).absolutePath());
+    check(plat::makeDirLink(guard, linked), QStringLiteral("(a link to the guard is made inside the project)"), linked);
+    p->model()->moveToTrash(docs.mid(0, qMin(int(docs.size()), 12)));
+    p->model()->emptyTrash();
+    p->save(&err);
+    check(!QFileInfo(linked).exists() || !plat::isDirLink(linked), QStringLiteral("Empty Trash removes a link inside the project, not what it points to"));
+    check(treeOf(guard) == guardTree, QStringLiteral("after Empty Trash and saving in the app's own storage: the guard beside the project is unchanged"),
+          firstDifference(guardTree, treeOf(guard)));
+    p.reset();
+    QDir(base).removeRecursively();
 }
 
 void caseC40()
@@ -195,7 +239,9 @@ void caseC40()
             fact(QStringLiteral("C-40 texts of the renamed items"), texts.join(QLatin1String(" | ")));
             // every item of the project into the Trash, then Empty Trash; and a link inside the project to the guard
             const QList<BinderItem *> docs = textItems(p.get());
-            if (!docs.isEmpty()) {
+            if (plat::isAndroid) {
+                linkStepInAppStorage(path);
+            } else if (!docs.isEmpty()) {
                 const QString linked = p->contentDir(docs.first()->id);
                 QDir(linked).removeRecursively();
                 QDir().mkpath(QFileInfo(linked).absolutePath());

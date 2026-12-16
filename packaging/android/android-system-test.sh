@@ -512,10 +512,16 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   } > /tmp/qbst-args.txt
   "$ADB" push /tmp/qbst-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
-  local t=0 seen=0 acted=0 planned=0 onext=1
+  local t=0 seen=0 acted=0 planned=0 onext=1 misses=0
   local invite=""
+  # (Android 0.106.0, the Android phase) on Android 16 "am start -W" answers only when the activity is drawn: a short run (the
+  # check after a case, the list) could end before the first look at the app, and counted as "no start" though its log ended
+  # with "END verify" (~5 cases a shard in the full run of 2026-12-16). Android's "Status: ok" counts as the start; the app
+  # counts as ended after two empty answers of pidof in a row (an answer adb lost does not end a running case)
+  grep -q '^Status: ok' /tmp/qbst-start.txt && seen=1
   while [ $t -lt "$limit" ]; do
-    if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then break; fi
+    if [ -n "$(alive)" ]; then seen=1; misses=0
+    elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
     # (Android 0.106.0, item 341) S-F12's host: its join code goes onto the pre-release wan-peer as invite-<word>.txt while the case
     # runs, as wan-peer.yml does on Linux; the guest (the Linux program on a computer elsewhere) reads it there
     if [ -n "${QB_ST_WAN_NONCE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ "$(basename "$WATCH_DIR")" = S-F12 ]; then

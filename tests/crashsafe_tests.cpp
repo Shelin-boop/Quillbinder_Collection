@@ -225,8 +225,10 @@ static int csMain(int argc, char **argv)
         const QString b = buildDirOf();
         qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000;Card B,2048,1500");
+#ifndef Q_OS_ANDROID
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
         qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
+#endif
         qputenv("QB_SPEECH_FAST", "1");
     }
     if (caseId.startsWith(QLatin1String("S-J"))) {   // 0.99.0: Read Aloud through the fake AI engine and a catalog of the case
@@ -265,8 +267,14 @@ static int csMain(int argc, char **argv)
         const QString b = buildDirOf();
         qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000");
+#ifndef Q_OS_ANDROID
         qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
         qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
+#else
+        // (Android 0.106.0, the Android phase: S-R06 found "the speech engine is missing") the tool and its engine are the part of
+        // this build that the case installs into the app's own folder (Speech Transcription 1.11, packaging/android/android-speech.sh):
+        // the build folder lies on the shared storage, which has neither of them and cannot load a library
+#endif
         qputenv("QB_SPEECH_FAST", "1");
     }
 #ifdef Q_OS_ANDROID
