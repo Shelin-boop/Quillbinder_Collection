@@ -3389,7 +3389,19 @@ void caseSF12()
         op(a, "close", {{"in", "hostedDialog"}});
 
         step(QStringLiteral("Invite over the Internet...; the code goes to the other side"));
-        check(trigger(a, QStringLiteral("lsInvite")) && waitWindow(a, QStringLiteral("inviteDialog")), QStringLiteral("item 273: Invite over the Internet... opens"));
+        {
+            // (Android 0.106.0, the Android phase: it failed on the tablet without a word) the command's state and the windows open
+            const QJsonObject inv = op(a, "trigger", {{"name", QStringLiteral("lsInvite")}});
+            const bool opened = ok(inv) && waitWindow(a, QStringLiteral("inviteDialog"));
+            QStringList wins;
+            if (!opened)
+                for (const QJsonValue &v : op(a, "windows").value(QStringLiteral("windows")).toArray())
+                    wins << v.toObject().value(QStringLiteral("name")).toString() + QLatin1Char('/') + v.toObject().value(QStringLiteral("title")).toString();
+            check(opened, QStringLiteral("item 273: Invite over the Internet... opens"),
+                  opened ? QString() : QStringLiteral("the command: found %1, enabled %2; the windows: %3; the state: %4")
+                                           .arg(inv.value(QStringLiteral("found")).toBool()).arg(inv.value(QStringLiteral("enabled")).toBool())
+                                           .arg(wins.join(QLatin1String(", ")), buttonText(a)));
+        }
         QString code;
         waitFor([&] { return !(code = op(a, "find", {{"name", "inviteCode"}}).value(QStringLiteral("text")).toString()).isEmpty(); }, 30000);
         check(!code.isEmpty(), QStringLiteral("item 273: the invitation shows a join code"), op(a, "find", {{"name", "inviteTime"}}).value(QStringLiteral("text")).toString());
