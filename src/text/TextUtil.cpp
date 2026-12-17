@@ -14,12 +14,6 @@
 namespace qb {
 namespace text {
 
-QString &pluralLanguage()
-{
-    static QString code = QStringLiteral("en");
-    return code;
-}
-
 // Backgrounds are drawn translucent so that they work on light and dark
 // editor backgrounds alike (the stored colours stay opaque).
 static QColor tint(QColor c, int alpha)

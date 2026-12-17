@@ -334,21 +334,18 @@ int main(int argc, char **argv)
     qputenv("QB_AI_MODEL_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort()).toUtf8());
 
     // ---------------------------------------------------------------- the release of this system's parts
-    // (the engines and dictionaries of each system are in its own release: release.yml, release-windows.yml and
-    // release-android.yml name their tags so; a tablet's must end in -android, its engine files in -android-<processor>)
+    // (the engines are in the program's own release: release.yml names its tag so)
     {
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         const QString want = QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
         const QString asset = QStringLiteral("ai-engine.qbpkg");
-        const QString dict = QStringLiteral("dictionary-fr.qbpkg");
         const QByteArray source = qgetenv("QB_AI_ENGINE_SOURCE");
         qunsetenv("QB_AI_ENGINE_SOURCE");
         const QString address = ai::engineAddress(ai::aiEngineId());
         if (!source.isEmpty())
             qputenv("QB_AI_ENGINE_SOURCE", source);
-        check(ai::releaseTag() == want && address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + want + QLatin1Char('/') + asset
-                  && ai::engineAsset(QStringLiteral("dictionary-fr")) == dict,
-              QStringLiteral("this system's engines and dictionaries come from its own release (the release workflow's tag)"), address);
+        check(ai::releaseTag() == want && address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + want + QLatin1Char('/') + asset,
+              QStringLiteral("the engines come from the program's own release (the release workflow's tag)"), address);
     }
 
     // ---------------------------------------------------------------- the figures

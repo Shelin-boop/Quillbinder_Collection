@@ -94,8 +94,12 @@ check("Handwriting: no ru, the other nine and en", "ru" not in hw and hw == {"en
 check("word lists: en de es fr pt it pl nl id tr, not ru", wl == sorted("en de es fr pt it pl nl id tr".split()), wl)
 check("Pocket TTS: en fr es pt it, one model each", sorted(m["languages"][0] for m in models if m["engine"] == "pocket-tts") == sorted("en fr es pt it".split()))
 rec = module("convert_ppocr", "convert-ppocr.py")
-check("the program's Handwriting languages (Recognizer.cpp) are the model's",
-      set(re.findall(r'QStringLiteral\("([a-z]{2})"\)', read(os.path.join(ROOT, "src/ui/handwriting/Recognizer.cpp")).split("modelLanguages()")[1].split("}")[0])) == hw)
+hw_program = set(re.findall(r'QStringLiteral\("([a-z]{2})"\)', read(os.path.join(ROOT, "src/ui/handwriting/Recognizer.cpp")).split("modelLanguages()")[1].split("}")[0]))
+check("the program's Handwriting languages (Recognizer.cpp) are English and German, both the model's (0.108.0)",
+      hw_program == {"en", "de"} and hw_program <= hw, hw_program)
+check("the program's catalog lists English and German only (0.108.0; the release models-5 keeps the others)",
+      all(set(m["languages"]) <= {"en", "de", "*"} for m in built_in["models"]) and all(set(m.get("voiceGains", {})) <= {k for k in m.get("voiceGains", {}) if k.split("-")[0] in ("en", "de")} for m in built_in["models"]),
+      sorted({l for m in built_in["models"] for l in m["languages"]}))
 
 # ---- the voices
 v = voices_doc["voices"]
@@ -130,12 +134,12 @@ check("the published release's catalog (models-5-catalog.json) lists the same id
       [(m["id"], [f["asset"] for f in m["files"]]) for m in published["models"] if "voicepack" not in m["kinds"]] == [(m["id"], [f["asset"] for f in m["files"]]) for m in models if "voicepack" not in m["kinds"]])
 check("models.json: every file has its size and a 64-hex SHA-256 from the published release",
       all(len(f.get("sha256", "")) == 64 and f.get("size", 0) > 0 for m in built_in["models"] if "voicepack" not in m["kinds"] and own5(m) for f in m["files"]))
-# THE PLACEHOLDER CHECK: it fails until the lead has run the job "voices" and put the measured size and SHA-256 of the seven
-# packs into resources/ai/models.json (python3 tools/models/make-catalog.py models-json resources/ai/models.json --catalog <catalog.json of the release>)
+# THE PLACEHOLDER CHECK: it fails until the lead has run the job "voices" and put the measured size and SHA-256 of the
+# packs (English and German since 0.108.0) into resources/ai/models.json (python3 tools/models/make-catalog.py models-json resources/ai/models.json --catalog <catalog.json of the release>)
 packs = [m for m in built_in["models"] if "voicepack" in m["kinds"]]
 unfilled = [m["id"] for m in packs if not all(len(f.get("sha256", "")) == 64 and f.get("size", 0) > 0 for f in m["files"])]
-check("voice packs: seven of them, and none with a placeholder for its size or SHA-256 (fill them after the run of the job voices: " + ", ".join(unfilled) + ")",
-      len(packs) == 7 and sorted(m["languages"][0] for m in packs) == ["de", "en", "es", "fr", "it", "pt", "ru"] and not unfilled)
+check("voice packs: English and German, none with a placeholder for its size or SHA-256 (fill them after the run of the job voices: " + ", ".join(unfilled) + ")",
+      len(packs) == 2 and sorted(m["languages"][0] for m in packs) == ["de", "en"] and not unfilled)
 
 # ---- the workflow
 check("workflow: release models-5, llama.cpp b12808 with its commit", "RELEASE_TAG: models-5" in wf_text and "LLAMA_TAG: b12808" in wf_text and "ed2153e708de813c35559102aed43b3085179c27" in wf_text)
@@ -156,9 +160,9 @@ check("workflow voices-publish: only adds zip files and replaces catalog.json (n
       "gh release upload" in vp and "gh release delete" not in vp and "gh release edit" not in vp and "actions/checkout" not in vp and "out/catalog.json" in vp)
 check("workflow: every action is pinned by a commit", all(re.fullmatch(r"[0-9a-f]{40}", m) for m in re.findall(r"uses: [^@\s]+@(\S+)", wf_text)))
 check("workflow: marked a pre-release 'not for downloading'", "--prerelease" in wf_text and "not for downloading" in wf_text)
-translator = read(os.path.join(ROOT, ".github/workflows/translator-data-4.yml"))
 pinned_actions = set(re.findall(r"uses: (actions/[a-z-]+@[0-9a-f]{40})", wf_text))
-check("workflow: every action is pinned to a commit that translator-data-4.yml uses too", pinned_actions and all(a in translator for a in pinned_actions), pinned_actions)
+check("workflow: every action is pinned to a commit (0.108.0: the commits of the program's own workflows, or kept from the release's run)",
+      pinned_actions and all(re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", a) for a in pinned_actions), pinned_actions)
 check("workflow: the publish job runs no repository script (no checkout)", "actions/checkout" not in wf_text.split("\n  publish:\n", 1)[1])
 check("workflow: wordfreq 3.1.1, kraken 7.2 without dependencies, the converter's requirements", 'wordfreq==3.1.1' in wf_text and 'kraken==7.2' in wf_text and "--no-deps" in wf_text and "requirements-convert_hf_to_gguf.txt" in wf_text)
 arts = set(re.findall(r"name: (m5-[a-z${}. -]+)", wf_text))
@@ -268,8 +272,9 @@ try:
           r2.returncode == 0 and all("sha256" in f for x in merged["models"] for f in x["files"]) and all(f["size"] == 0 and f["sha256"] == "" for x in merged["models"] if "voicepack" in x["kinds"] for f in x["files"]))
     r2b = subprocess.run([sys.executable, "-I", os.path.join(M, "make-catalog.py"), "models-json", os.path.join(tmp, "m4.json"), "--catalog", os.path.join(tmp, "withvoices.json")], capture_output=True, text=True)
     m4 = {x["id"]: x for x in jload(os.path.join(tmp, "m4.json"))["models"]} if r2b.returncode == 0 else {}
-    check("models-json with the voices run's catalog: the measured packs are filled in, the others stay placeholders",
-          m4.get("voices-de", {}).get("files", [{}])[0].get("size", 0) > 0 and len(m4["voices-de"]["files"][0]["sha256"]) == 64 and m4["voices-fr"]["files"][0]["sha256"] == "")
+    check("models-json with the voices run's catalog: the measured packs are filled in; packs of other languages are not in the program's catalog (0.108.0)",
+          m4.get("voices-de", {}).get("files", [{}])[0].get("size", 0) > 0 and len(m4["voices-de"]["files"][0]["sha256"]) == 64 and "voices-fr" not in m4
+          and all(set(x["languages"]) <= {"en", "de", "*"} for x in m4.values()))
 
     # ---- the designing script: texts, descriptions, and the clip check on made-up WAV files
     dv = module("design_voices", "design-voices.py")

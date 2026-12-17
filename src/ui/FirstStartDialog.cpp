@@ -58,7 +58,7 @@ FirstStartDialog::FirstStartDialog(QWidget *parent, bool again) : QDialog(parent
         m_language = new QComboBox(lang);
         m_language->setObjectName(QStringLiteral("firstLanguage"));
         for (const QString &code : language::available())
-            m_language->addItem(language::listLabel(code), code);
+            m_language->addItem(language::displayName(code), code);
         m_language->setCurrentIndex(qMax(0, m_language->findData(s.language)));
         lf->addRow(tr("Language of the program:"), m_language);
         auto *langHint = new QLabel(tr("A language you choose here is used from the next start of the program."), lang);

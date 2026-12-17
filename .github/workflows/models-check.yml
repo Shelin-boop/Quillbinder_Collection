@@ -28,8 +28,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for tag in models-1 models-2 models-3 models-4; do
-            # models-4 exists after the run of translator-data-4.yml (a missing release is an empty list)
+          for tag in models-1 models-2 models-3; do   # (0.108.0: the catalog names files of models-2 and models-3 only)
             { gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | "\(.name) \(.size)"' 2>/dev/null || true; } | sort > "here-$tag.txt"
             echo "$tag: $(wc -l < "here-$tag.txt") file(s), $(awk '{s+=$2} END {printf "%.0f", s/1048576}' "here-$tag.txt") MB"
           done
@@ -37,7 +36,7 @@ jobs:
           import json, sys
           catalog = json.load(open(sys.argv[1], encoding="utf-8"))
           have = {}
-          for tag in ("models-1", "models-2", "models-3", "models-4"):
+          for tag in ("models-1", "models-2", "models-3"):
               for line in open("here-%s.txt" % tag, encoding="utf-8"):
                   name, size = line.rsplit(" ", 1)
                   have[(tag, name)] = int(size)
@@ -46,7 +45,7 @@ jobs:
               tag = model.get("release") or catalog["release"]
               for f in model["files"]:
                   if f["sha256"].startswith("PLACEHOLDER"):
-                      continue   # the files of models-4 before the run of translator-data-4.yml
+                      continue   # a file not published yet
                   for part in (f.get("parts") or [f]):
                       if have.get((tag, part["asset"])) != part["size"]:
                           bad.append("%s: %s (%d bytes) is not on %s" % (model["id"], part["asset"], part["size"], tag))

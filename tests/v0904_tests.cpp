@@ -15,7 +15,6 @@
 #include "import/FileImporter.h"
 #include "import/ImporterApi.h"
 #include "ui/AppSettings.h"
-#include "ui/WinKeys.h"
 #include "ui/LinkOpen.h"
 #include "ui/MediaView.h"
 

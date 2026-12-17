@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Builds the dictionary extract of one language that the add-on downloads (German since 1.3, the other ten of the
-Translation Helper's languages since 1.5), from the English Wiktionary's entries of that language as extracted by
+"""Builds the German dictionary extract that the add-on downloads (since 1.3), from the English Wiktionary's entries of that language as extracted by
 wiktextract (kaikki.org: one JSON object per line).
 
     python3 tools/make-dictionary.py <code> <kaikki .jsonl> <legal code text> <out dir> [--source-url URL]
     python3 tools/make-dictionary.py --selftest [<file to write the sample extract of German to>]
 
-<code> is the language: de, es, fr, pt, it, ru, id, tr, pl or nl. Writes into <out dir>: <code>-dictionary.qz (the
+<code> is the language: de (since 0.108.0 the only one; the program speaks English and German). Writes into <out dir>: <code>-dictionary.qz (the
 extract, compressed as Qt's qCompress writes it), DICTIONARY-LICENSE.txt (source and license) and
 LICENSE-CC-BY-SA-4.0.txt (the license text as given). The extract's form is described in src/Dictionary.h: a header
 line "#qb-<code>-dictionary 1", then lines sorted by their first field, the key (the word in lower case):
@@ -27,11 +26,9 @@ import sys
 import unicodedata
 import zlib
 
-# the languages and the names kaikki.org (and the English Wiktionary) give them
-LANGUAGES = {
-    "de": "German", "es": "Spanish", "fr": "French", "pt": "Portuguese", "it": "Italian", "ru": "Russian",
-    "id": "Indonesian", "tr": "Turkish", "pl": "Polish", "nl": "Dutch",
-}
+# the language and the name kaikki.org (and the English Wiktionary) give it (0.108.0: German only, the program's other
+# language beside English)
+LANGUAGES = {"de": "German"}
 
 POS = {
     "noun": "noun", "verb": "verb", "adj": "adjective", "adv": "adverb", "prep": "preposition", "pron": "pronoun",
@@ -167,12 +164,6 @@ def selftest(path=None):
     keys = [l.split("\t")[0].encode() for l in lines[1:] if l]
     assert keys == sorted(keys), "not sorted"
     assert struct.unpack(">I", compress(text)[:4])[0] == len(text.encode())
-    # another language: the header names it, a Russian form with a stress mark leads to its word
-    ru = build([{"word": "стол", "pos": "noun", "head_templates": [{"expansion": "стол m inan"}],
-                 "senses": [{"glosses": ["table"]}], "forms": [{"form": "стола\u0301", "tags": ["genitive"]}]}], "ru")
-    assert ru.startswith("#qb-ru-dictionary 1\n") and "\u0441\u0442\u043e\u043b\u0430\tF\t\u0441\u0442\u043e\u043b\tnoun" in ru, ru
-    es = build([{"word": "casa", "pos": "noun", "senses": [{"glosses": ["house"]}]}], "es")
-    assert es.startswith("#qb-es-dictionary 1\n") and "casa\tL\tcasa\tnoun\t\thouse^house" in es, es
     if path:   # the form the download has, for the add-on's own check of its reader (tests/logic_tests.cpp)
         with open(path, "wb") as f:
             f.write(compress(text))

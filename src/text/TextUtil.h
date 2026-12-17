@@ -15,10 +15,6 @@ namespace text {
 
 // "1 theme" / "3 themes": English and German (the program's languages since 0.108.0) call only 1 singular. A translation of
 // the plural word may carry "few|many" from the time of eleven languages: the last form is used.
-// the language code of the program ("en", "de"), set by ui/Language.cpp
-// (defined once in TextUtil.cpp: an inline function's object was each library's own on Android, where the suites are libraries)
-QString &pluralLanguage();
-
 inline QString pluralForm(int n, const QString &one, const QString &many)
 {
     return n == 1 ? one : many.section(QLatin1Char('|'), -1);

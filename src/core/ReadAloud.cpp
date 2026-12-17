@@ -257,7 +257,8 @@ bool languageHasModel(const QString &code)
 
 QString effectiveLanguage(const Settings &s)
 {
-    if (!s.language.isEmpty())
+    // (0.108.0: a language of an earlier version that is not English or German counts as not chosen)
+    if (!s.language.isEmpty() && languageHasModel(s.language))
         return s.language;
     const QString own = QLocale().name().left(2);
     return languageHasModel(own) && languageHasVoice(own) ? own : QStringLiteral("en");
@@ -872,7 +873,7 @@ static bool installPackInto(const QString &zipFile, const QString &target, const
 
 bool installStylePack(const QString &zipFile, const QString &language, QString *error)
 {
-    if (!plainLanguage(language)) {
+    if (!plainLanguage(language) || !languageHasModel(language)) { // (0.108.0: English and German only)
         if (error)
             *error = tr("The language of the style pack is not valid.");
         return false;
@@ -907,7 +908,7 @@ bool installVoicePack(const QString &zipFile, const QString &language, QString *
             *error = why;
         return false;
     };
-    if (!plainLanguage(language))
+    if (!plainLanguage(language) || !languageHasModel(language)) // (0.108.0: English and German only)
         return fail(tr("The language of the voice pack is not valid."));
     const ZipReader zip(zipFile);
     if (!zip.isValid())

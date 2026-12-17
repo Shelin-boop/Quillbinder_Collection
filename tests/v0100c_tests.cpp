@@ -388,11 +388,21 @@ static void catalogTests(const QString &sourceDir)
           QStringLiteral("the table of the models: the biggest first"));
     const ai::CatalogModel *m = cat.model(modelId());
     check(m && m->engineKind() == QBAI_TTS_QWEN && m->memoryMB == 5800 && m->sizeMB == 2261, QStringLiteral("... the 2,261 MB model that needs about 5,800 MB"));
-    check(!languageHasModel(QStringLiteral("id")) && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")), QStringLiteral("id, tr and pl stay unavailable"));
-    int seven = 0;
-    for (const QString &l : {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
-        seven += languageHasModel(l) && m && m->languages.contains(l) ? 1 : 0;
-    check(seven == 7, QStringLiteral("the seven languages with designed voices (en, de, es, fr, pt, it, ru) are available"));
+    // 0.108.0 (the user, 2026-12-17): English and German only
+    QStringList other;
+    for (const QString &l : {QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"),
+                             QStringLiteral("id"), QStringLiteral("tr"), QStringLiteral("pl"), QStringLiteral("nl")})
+        if (languageHasModel(l))
+            other << l;
+    check(other.isEmpty() && languageHasModel(QStringLiteral("en")) && languageHasModel(QStringLiteral("de"))
+              && m && m->languages == QStringList({QStringLiteral("en"), QStringLiteral("de")}),
+          QStringLiteral("Read Aloud speaks English and German, no other language"), other.join(QLatin1Char(' ')));
+    {
+        Settings fr;
+        fr.language = QStringLiteral("fr");
+        check(effectiveLanguage(fr) == QLatin1String("en") || effectiveLanguage(fr) == QLatin1String("de"),
+              QStringLiteral("a stored French reading language of an earlier version reads English or German"), effectiveLanguage(fr));
+    }
     {
         QStringList ids;
         for (const ai::CatalogModel *x : modelsFor(QStringLiteral("de"), cat))

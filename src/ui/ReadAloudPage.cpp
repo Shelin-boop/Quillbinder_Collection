@@ -22,21 +22,12 @@
 #include <QLocale>
 #include <QPushButton>
 #include <QSlider>
-#include <QStandardItemModel>
 #include <QMessageBox>
 #include <QVBoxLayout>
 #include <cmath>
 
 namespace qb {
 namespace readaloud {
-
-QString ReadAloudPage::languageLabel(const QString &code)
-{
-    QString name = language::displayName(code);
-    if (!languageHasModel(code))
-        name += QStringLiteral(" (") + tr("no model for this language yet") + QLatin1Char(')');
-    return name;
-}
 
 const QList<double> &ReadAloudPage::livelySteps()
 {
@@ -49,14 +40,6 @@ const QList<double> &ReadAloudPage::innerPauseSteps()
 {
     static const QList<double> v = {0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0};
     return v;
-}
-
-static void enableItem(QComboBox *c, int index, bool on, const QString &tip = QString())
-{
-    if (auto *m = qobject_cast<QStandardItemModel *>(c->model())) {
-        m->item(index)->setEnabled(on);
-        m->item(index)->setToolTip(tip);
-    }
 }
 
 static int nearestIndex(const QList<double> &steps, double v)
@@ -349,11 +332,8 @@ void ReadAloudPage::fill()
     const QList<ai::Device> devices = engine.knownDevices();
 
     m_language->clear();
-    for (const QString &code : language::available()) {
-        m_language->addItem(languageLabel(code), code);
-        if (!languageHasModel(code))
-            enableItem(m_language, m_language->count() - 1, false);
-    }
+    for (const QString &code : language::available()) // English and German, both with voices (0.108.0)
+        m_language->addItem(language::displayName(code), code);
     m_language->setCurrentIndex(qMax(0, m_language->findData(effectiveLanguage(m_keep))));
 
     m_device->clear();

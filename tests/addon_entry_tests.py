@@ -33,13 +33,10 @@ def check(name, ok, detail=""):
         FAILS += 1
 
 
-def cmake(name, android=False):
+def cmake(name):
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         text = f.read()
-    if android:  # Android's line, inside if(ANDROID)
-        m = re.search(r'^\s+set\(%s "(android-[^"]+)"\)' % re.escape(name), text, re.M)
-    else:
-        m = re.search(r'^set\(%s "([^"]+)"\)' % re.escape(name), text, re.M)
+    m = re.search(r'^set\(%s "([^"]+)"\)' % re.escape(name), text, re.M)
     return m.group(1) if m else ""
 
 
@@ -75,8 +72,6 @@ with tempfile.TemporaryDirectory() as tmp:
         "summary": "For the checks.",
         "build": {"cachePaths": ["deps/install"], "cacheKeyFiles": ["packaging/deps.sh"],
                   "setup": ["pwd > setup-ran.txt"], "steps": ["test -f README.md && echo steps > steps-ran.txt"]},
-        "windows": {"commit": commit, "folder": "addons/sample/source/packaging",
-                    "build": {"steps": ["pwd > windows-ran.txt"]}},
     }
     path = os.path.join(tmp, "sample-addon.json")
     with open(path, "w") as f:
@@ -105,9 +100,13 @@ with tempfile.TemporaryDirectory() as tmp:
           and not any("TOP-LEVEL" in n or "addons/" in n for n in names), "%s %s" % (names, out))
     sources_txt = open(os.path.join(files, "SOURCES.txt")).read() if os.path.exists(os.path.join(files, "SOURCES.txt")) else ""
     check("sources: SOURCES.txt names the folder beside the commit", ("its folder %s" % folder) in sources_txt, sources_txt[:400])
-    rc, out = tool("run", path, "steps", repo, "--windows")
-    wran = os.path.join(src, "packaging", "windows-ran.txt")
-    check("a Windows block's own folder wins over the entry's", rc == 0 and os.path.exists(wran), out)
+    for other in ("windows", "android"):
+        with open(path, "w") as f:
+            json.dump(dict(entry, **{other: {"commit": commit, "build": {"steps": ["true"]}}}), f)
+        rc, out = tool("check", path)
+        check("an entry with a %s block is refused (the Linux line, 0.108.0)" % other, rc != 0 and other in out, out)
+    with open(path, "w") as f:
+        json.dump(entry, f)
     for bad in ("../outside", "/abs/path", "addons/../../x"):
         e2 = dict(entry, folder=bad)
         with open(path, "w") as f:
@@ -153,13 +152,11 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     entry = {"format": 1, "id": "sample-addon", "name": "Sample Add-on", "version": "1.0", "repository": "someone/sample",
              "commit": "0" * 40, "author": "Someone", "license": "MIT", "reviewed": "2026-11-24", "summary": "For the checks.",
-             "build": {"steps": ["true"]}, "windows": {"commit": "0" * 40, "build": {"steps": ["true"]}}}
+             "build": {"steps": ["true"]}}
     path = os.path.join(tmp, "sample-addon.json")
     with open(path, "w") as f:
         json.dump(entry, f)
-    for min_app, flag, want, warn in (("0.93.0", None, "Linux 0.93.0 or later", False), ("0.80.0", None, "Linux 0.91.3 or later", True),
-                                      ("0.93.0", "--windows", "Windows 0.93.0 or later", False),
-                                      ("0.91.1", "--windows", "Windows 0.91.3 or later", True)):
+    for min_app, flag, want, warn in (("0.93.0", None, "Linux 0.93.0 or later", False), ("0.80.0", None, "Linux 0.91.3 or later", True)):
         files = os.path.join(tmp, "files-%s%s" % (min_app, flag or ""))
         os.makedirs(files)
         pkg = os.path.join(files, "sample-addon.qbpkg")
@@ -184,11 +181,12 @@ check("the official entry names the add-on's folder in this repository", real.ge
       and os.path.isdir(tp), real.get("folder", ""))
 rc, out = tool("check", real_path)
 check("addon-entry.py accepts the real entry (Linux)", rc == 0 and ("version=%s" % real["version"]) in out, out)
-for flag in ("--windows", "--android"):
-    rc, out = tool("check", real_path, flag)
-    check("addon-entry.py accepts the real entry (%s)" % flag[2:], rc == 0 and "folder=addons/translation-proofreading/source" in out, out)
+check("the real entries have no Windows or Android block (0.108.0)",
+      all("windows" not in json.load(open(os.path.join(ROOT, "official-addons", f), encoding="utf-8"))
+          and "android" not in json.load(open(os.path.join(ROOT, "official-addons", f), encoding="utf-8"))
+          for f in os.listdir(os.path.join(ROOT, "official-addons")) if f.endswith(".json")))
 missing = []
-for system, block in (("linux", real), ("windows", real.get("windows", {})), ("android", real.get("android", {}))):
+for system, block in (("linux", real),):
     b = block.get("build", {})
     for p in b.get("cacheKeyFiles", []):
         if not os.path.isfile(os.path.join(tp, p)):
@@ -202,14 +200,13 @@ downloads = real["build"].get("testData", {}).get("downloads", [])
 check("the test data come from models-1, models-2 and (1.3) models-3, models-3 last (its catalog names every model)",
       [d["release"] for d in downloads] == ["models-1", "models-2", "models-3"]
       and "catalog.json" in downloads[-1].get("patterns", []), json.dumps(downloads))
-commits = {real["commit"], real.get("windows", {}).get("commit"), real.get("android", {}).get("commit")}
-check("each system's block names a full commit id", all(c and re.match(r"^[0-9a-f]{40}$", c) for c in commits), str(commits))
+check("the entry names a full commit id", bool(re.match(r"^[0-9a-f]{40}$", real["commit"])), real["commit"])
 
 # ---------------------------------------------------------------- item 52: the add-on's own packaging names the runtime
 mp = os.path.join(ROOT, "addons", "translation-proofreading", "source", "packaging", "make-package.py")
-want_linux, want_since, want_android = cmake("APP_RUNTIME"), cmake("APP_RUNTIME_SINCE"), cmake("APP_RUNTIME", True)
+want_linux, want_since = cmake("APP_RUNTIME"), cmake("APP_RUNTIME_SINCE")
 with tempfile.TemporaryDirectory() as tmp:
-    for platform, want in (("", want_linux), ("android-arm64", "android-")):
+    for platform, want in (("", want_linux),):
         stage = os.path.join(tmp, "stage" + platform)
         os.makedirs(os.path.join(stage, "payload", "lib"))
         m = {"id": "translation-proofreading", "name": "T", "version": "1.3", "description": "d", "author": "a",
@@ -226,10 +223,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if r.returncode == 0:
             with zipfile.ZipFile(out) as z:
                 got = json.loads(z.read("manifest.json"))
-        if platform:
-            check("make-package.py: an Android package names Quillbinder for Android's runtime (%s)" % want_android,
-                  got.get("runtime") == want_android and want_android.startswith("android-"), "%s %s" % (got.get("runtime"), r.stderr))
-        else:
+        if True:
             check("make-package.py: a Linux package names the program's runtime (%s), not an older one" % want_linux,
                   got.get("runtime") == want_linux and want_linux.endswith("-r2"), "%s %s" % (got.get("runtime"), r.stderr))
             check("make-package.py: and needs the first version of that runtime (%s)" % want_since,

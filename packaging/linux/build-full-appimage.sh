@@ -26,8 +26,7 @@ for t in appimagetool-x86_64.AppImage runtime-x86_64; do
     [ -f "$TOOLS/$t" ] || { echo "missing $TOOLS/$t (packaging/linux/build-appimage.sh fetches it)" >&2; exit 1; }
 done
 # every add-on of the source that is not a part of the program (packaging/builtin-addons.txt: those are in the AppImage
-# already, packaging/linux/build-builtin-appimage.sh) and not a spelling dictionary (downloaded when its language is chosen),
-# nothing else (not the program update, not the media bundle, which holds two of these packages again): since 0.100.0 these
+# already, packaging/linux/build-builtin-appimage.sh), nothing else (not the program update, not the media bundle, which holds two of these packages again): since 0.100.0 these
 # are the extra video and audio formats and the two engine packages
 packages=()
 BUILTIN=$(grep -v '^#' "$ROOT/packaging/builtin-addons.txt" | tr -s ' \n' '  ')
@@ -36,7 +35,6 @@ BUILTIN=$(grep -v '^#' "$ROOT/packaging/builtin-addons.txt" | tr -s ' \n' '  ')
 for d in "$ROOT"/addons/*/; do
     id=$(basename "$d")
     case " $BUILTIN " in *" $id "*) continue ;; esac
-    case "$id" in dictionary-*) continue ;; esac
     if [ ! -f "$ADDONS/$id.qbpkg" ] && [ -f "$d/may-be-missing" ]; then
         echo "left out: $id ($(head -1 "$d/may-be-missing"))"
         continue
