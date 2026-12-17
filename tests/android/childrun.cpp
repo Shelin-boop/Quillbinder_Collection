@@ -15,6 +15,7 @@
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
+#include <filesystem>
 #include <fstream>
 #include <sys/stat.h>
 #include <thread>
@@ -139,8 +140,11 @@ void startServer()
     if (started.exchange(true))
         return;
     const std::string ctl = controlDir();
-    // a fresh folder: the slots of an earlier start of the app are over
-    std::system(("rm -rf '" + ctl + "'").c_str());
+    // a fresh folder: the slots of an earlier start of the app are over. (Android 0.106.0, the Android phase) without std::system: its
+    // fork of the whole app (bionic's posix_spawn, with ART's signal chain logging in the child) now and then stood or killed the app
+    // at its start on Android 16 (the system test's runs stood with an empty log, or gave no list of cases)
+    std::error_code ec;
+    std::filesystem::remove_all(ctl, ec);
     ::mkdir((ctl.substr(0, ctl.rfind('/'))).c_str(), 0700);
     ::mkdir(ctl.c_str(), 0700);
     const QJniObject context(QNativeInterface::QAndroidApplication::context());

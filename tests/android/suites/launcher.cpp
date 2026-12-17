@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -31,10 +32,16 @@ void fillBuildFolder()
     const std::string own = qbchild::controlDir().substr(0, qbchild::controlDir().rfind('/')) + "/build";
     const std::string libs = qbchild::launcherPath().toStdString();
     const std::string libDir = libs.substr(0, libs.rfind('/'));
-    std::system(("mkdir -p '" + own + "/tests/fake-ai-engine' '" + own + "/tests/fake-voice-engine'").c_str());
-    std::system(("[ -d '" + std::string(kDir) + "/build' ] && cp -r '" + std::string(kDir) + "/build/.' '" + own + "/' 2>/dev/null").c_str());
-    std::system(("cp '" + libDir + "/libqbai.so' '" + own + "/tests/fake-ai-engine/libqbai.so.1' 2>/dev/null").c_str());
-    std::system(("cp '" + libDir + "/libqbvoice.so' '" + own + "/tests/fake-voice-engine/libqbvoice.so.1' 2>/dev/null").c_str());
+    // (Android 0.106.0, the Android phase) file operations of the app itself, no std::system: its fork of the whole app now and then
+    // stood or killed the app at its start on Android 16 (a suite stood 600 s with an empty log)
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::create_directories(own + "/tests/fake-ai-engine", ec);
+    fs::create_directories(own + "/tests/fake-voice-engine", ec);
+    if (fs::is_directory(std::string(kDir) + "/build", ec))
+        fs::copy(std::string(kDir) + "/build", own, fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(libDir + "/libqbai.so", own + "/tests/fake-ai-engine/libqbai.so.1", fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(libDir + "/libqbvoice.so", own + "/tests/fake-voice-engine/libqbvoice.so.1", fs::copy_options::overwrite_existing, ec);
 }
 }
 
