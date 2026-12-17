@@ -1,6 +1,6 @@
 #pragma once
-// 0.70.0 (the writer's decision of 2026-11-10, audit A S-06): the program speaks English or German; since 0.95.0 eleven
-// languages (item 102).
+// 0.70.0 (the writer's decision of 2026-11-10, audit A S-06): the program speaks English or German; 0.95.0 to 0.107.0 eleven
+// languages (item 102); since 0.108.0 (the user, 2026-12-17) English and German again, nothing of any other language.
 // The language is a program-wide setting (app/language: "en" or "de"; File > Options > General > Startup) and
 // takes effect at the next start; QB_LANGUAGE overrides it (the checks). The German texts are
 // translations/quillbinder_de.ts (made with lupdate; compiled with lrelease into quillbinder_de.qm, a resource).
@@ -13,14 +13,14 @@
 namespace qb {
 namespace language {
 
-QStringList available();                 // "en", "de", "es", "fr", "pt", "it", "ru", "id", "tr", "pl", "nl"
-QString displayName(const QString &code); // each language's own name: "English", "Deutsch", "Português (Brasil)" ...
-// 0.95.0 (item 102): the nine new languages are machine translations until a speaker has checked them. This flag is the
-// one place: take the code out of the table in Language.cpp when its translation has been checked.
+QStringList available();                 // "en", "de"
+QString displayName(const QString &code); // each language's own name: "English", "Deutsch"
+// 0.95.0 (item 102): a language made by a machine translation until a speaker has checked it (none since 0.108.0); the
+// flag in the table of Language.cpp is the one place.
 bool machineTranslated(const QString &code);
 // the name for a list: the name, with "(machine translation)" (in the program's language) while it is not checked
 QString listLabel(const QString &code);
-// the system's language when it is one of the 11, else "en" (QB_SYSTEM_LANGUAGE names it in the checks)
+// the system's language when it is English or German, else "en" (QB_SYSTEM_LANGUAGE names it in the checks)
 QString fromSystem();
 // a true first start: no settings of the program yet (an installation that updates is not one)
 bool isFirstStart();

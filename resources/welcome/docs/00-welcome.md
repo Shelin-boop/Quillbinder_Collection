@@ -19,7 +19,7 @@ A click on a title opens the page. A click on a folder in the binder shows its p
 - [Read Aloud](qb-title:Read Aloud): hear your text
 - [Speech Transcription](qb-title:Speech Transcription): speak it
 - [Handwriting](qb-title:Handwriting): write it with a pen
-- [Translation Helper](qb-title:Translation Helper): eleven languages
+- [Translation Helper](qb-title:Translation Helper): English and German
 **In and Out**
 - [Compare and Transfer](qb-title:Compare and Transfer): a manuscript back from Word
 - [Scrivener Projects](qb-title:Scrivener Projects): import them, or work in them

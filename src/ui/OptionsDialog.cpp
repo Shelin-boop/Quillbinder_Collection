@@ -37,7 +37,6 @@
 #include "ui/MediaPlayback.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
-#include "ui/DictionaryOffer.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
 #include "core/ModelMemory.h"
@@ -2306,23 +2305,8 @@ QWidget *OptionsDialog::correctionsSection()
     m_spellLang = new QComboBox(spell);
     m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
     fillSpellLanguages(s.spellLanguage);
-    connect(m_spellLang, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
-        // 0.100.0 (item 145): a dictionary that is not downloaded yet is offered; without it the choice goes back
-        if (i < 0 || !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
-            return;
-        const QString code = m_spellLang->itemData(i).toString();
-        if (dictoffer::offerForSpell(this, code))
-            fillSpellLanguages(code);
-        else
-            m_spellLang->setCurrentIndex(m_spellLangBefore);
-    });
-    connect(m_spellLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
-        if (i >= 0 && !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
-            m_spellLangBefore = i;
-    });
     f->addRow(tr("Dictionary:"), m_spellLang);
-    f->addRow(hint(tr("Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); "
-                      "the dictionaries of the other languages of the program are downloaded when you choose one."), spell));
+    f->addRow(hint(tr("The dictionaries for English and German come from your system (for German, install the package hunspell-de-de)."), spell));
     auto *words = new QPushButton(tr("View Personal Word List..."), spell);
     words->setObjectName(QStringLiteral("optPersonalWords"));
     f->addRow(words);
@@ -3294,26 +3278,12 @@ void OptionsDialog::apply()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible())
                 QMessageBox::information(this, tr("Language"),
                                          tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
-            // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
-            // has one that is not here yet). REST-11: the language the texts are checked in changes only when the writer says so
-            // in a question of its own (the download alone does not decide it); the running editors are told then
-            if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
-                if (as.spellCheck && (!dictionaries::installed(e->id) || dictionaries::switchedOff(e->id)) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
-                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))
-                    && dictoffer::offerSwitchSpelling(this, *e, as.spellLanguage)) {
-                    as.spellLanguage = e->spell;
-                    as.save();
-                    as.notifyChanged();
-                    if (m_spellLang)
-                        fillSpellLanguages(e->spell);
-                }
-            }
         }
     }
     updateScopeInfo();
 }
 
-// 0.100.0 (item 145): the spelling languages whose dictionary is here, then the nine that can be downloaded ("not downloaded")
+// the spelling languages whose dictionary is here (English and German only since 0.108.0)
 void OptionsDialog::fillSpellLanguages(const QString &current)
 {
     const QSignalBlocker block(m_spellLang);
@@ -3321,15 +3291,6 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
     const QStringList langs = SpellChecker::instance().availableLanguages();
     for (const QString &l : langs)
         m_spellLang->addItem(l, l);
-    for (const dictionaries::Entry &e : dictionaries::all()) {
-        if (langs.contains(e.spell))
-            continue;
-        m_spellLang->addItem(dictionaries::switchedOff(e.id)
-                                 ? tr("%1 (%2), switched off in the Add-on Manager").arg(dictionaries::languageName(e), e.spell)
-                                 : tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)),
-                             e.spell);
-        m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
-    }
     int at = m_spellLang->findData(current);
     if (at < 0 && !current.isEmpty()) {
         // the language in use has no dictionary on this device (a tablet without the English one): it stays chosen, named as
@@ -3338,7 +3299,6 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
         at = 0;
     }
     m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
-    m_spellLangBefore = m_spellLang->currentIndex();
     if (m_spellLang->count() == 0) {
         m_spellLang->addItem(tr("No dictionaries found"));
         m_spellLang->setEnabled(false);

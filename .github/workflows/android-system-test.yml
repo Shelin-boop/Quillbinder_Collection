@@ -16,8 +16,7 @@
 name: Android system test
 
 on:
-  push:
-    branches: ['android-st/**', 'linux/**', 'win/**', 'android/**', 'all/**']
+  # 2026-12-17 (the user): Linux only until the Linux release is done; no build on a push, only by hand
   workflow_dispatch:
 
 permissions:

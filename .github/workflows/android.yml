@@ -15,8 +15,7 @@
 name: Android build
 
 on:
-  push:
-    branches: ['android/**', 'linux/**', 'win/**', 'all/**', 'main']
+  # 2026-12-17 (the user): Linux only until the Linux release is done; no build on a push, only by hand
   workflow_dispatch:
 
 permissions:

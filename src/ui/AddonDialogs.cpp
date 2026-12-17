@@ -1,6 +1,5 @@
 #include "ui/AddonDialogs.h"
 #include "ui/Ask.h"
-#include "core/Dictionaries.h"
 #include "AppInfo.h"
 #include "core/ItemIcons.h"
 #include "core/Launcher.h"
@@ -499,7 +498,7 @@ void AddonManagerDialog::refresh()
     m_addons->clear();
     m_parts->clear();
     for (const Installed &in : installedAddons()) {
-        const bool part = in.builtIn || dictionaries::forId(in.manifest.id);
+        const bool part = in.builtIn;
         auto *it = new QTreeWidgetItem(part ? m_parts : m_addons);
         it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
         it->setCheckState(0, in.enabled ? Qt::Checked : Qt::Unchecked);

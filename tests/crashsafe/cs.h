@@ -328,7 +328,6 @@ void caseU33();
 void caseU34();
 void caseU35();
 void caseSA09();
-void caseSA10();
 // 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0
 void caseSA08();
 // 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window

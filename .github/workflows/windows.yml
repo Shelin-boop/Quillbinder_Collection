@@ -29,8 +29,7 @@
 name: Windows build
 
 on:
-  push:
-    branches: ['win/**', 'linux/**', 'android/**', 'all/**', 'main']
+  # 2026-12-17 (the user): Linux only until the Linux release is done; no build on a push, only by hand
   workflow_dispatch:
 
 # (Windows 0.100.0, audit WINwinflow-4) read-only by default: only the small jobs "announce" and "results", which run no build

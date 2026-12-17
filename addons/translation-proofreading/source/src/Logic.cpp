@@ -213,13 +213,6 @@ QString toLocalQuotes(const QString &plainText, const QString &lang)
     if (lang == QLatin1String("de")) {
         open = QChar(0x201e);
         close = QChar(0x201c);
-    } else if (lang == QLatin1String("pl")) {
-        open = QChar(0x201e);
-        close = QChar(0x201d);
-    } else if (lang == QLatin1String("es") || lang == QLatin1String("fr") || lang == QLatin1String("it")
-               || lang == QLatin1String("pt") || lang == QLatin1String("ru")) {
-        open = QChar(0x00ab);
-        close = QChar(0x00bb);
     } else {
         open = QChar(0x201c);
         close = QChar(0x201d);

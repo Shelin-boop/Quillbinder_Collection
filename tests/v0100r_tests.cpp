@@ -2,12 +2,10 @@
 // BUILTIN-12). Each block names the finding it checks; the checks fail without the fix.
 //   xvfb-run -a ./qb_v0100r_tests /tmp/shots
 #include "core/Addons.h"
-#include "core/Dictionaries.h"
 #include "core/Launcher.h"
 #include "core/Paths.h"
 #include "ui/AddonDialogs.h"
 #include "ui/AiDownloads.h"
-#include "ui/DictionaryOffer.h"
 #include "ui/Language.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
@@ -279,73 +277,6 @@ int main(int argc, char **argv)
               QStringLiteral("the notice names the parts that came back, switched on"), n);
         addons::addStartNotice(n);
         check(addons::takeStartNotice() == n && addons::takeStartNotice().isEmpty(), QStringLiteral("it is shown once, at the next window"));
-    }
-
-    // ---------------------------------------------------------------- BUILTIN-7 and BUILTIN-6: dictionaries
-    std::printf("---- BUILTIN-7 and BUILTIN-6: dictionaries\n");
-    {
-        const QString dictSource = work + QStringLiteral("/release");
-        QDir().mkpath(dictSource);
-        makePackage(work, QStringLiteral("dictionary-fr"), QStringLiteral("French spelling dictionary"), QStringLiteral("1.0"), QStringLiteral("dictionaries/fr_FR.dic"),
-                    "1\nbonjour\n", dictSource + QStringLiteral("/dictionary-fr.qbpkg"), QStringLiteral("dictionaries/fr_FR.aff"));
-        const dictionaries::Entry &fr = *dictionaries::forSpell(QStringLiteral("fr_FR"));
-        bool restart = false;
-        addons::install(dictSource + QStringLiteral("/dictionary-fr.qbpkg"), &log, &err, &restart, addons::Unsigned::AllowAll);
-        addons::setEnabled(fr.id, false);
-        check(dictionaries::installed(fr.id) && dictionaries::switchedOff(fr.id), QStringLiteral("a switched-off dictionary is told apart from a missing one"));
-        QSettings().setValue(QStringLiteral("editing/spellLanguage"), QStringLiteral("en_US"));
-        OptionsDialog od(nullptr, OptionsDialog::Editing);
-        od.show();
-        auto *combo = od.findChild<QComboBox *>(QStringLiteral("optSpellLanguage"));
-        const int at = combo ? combo->findData(QStringLiteral("fr_FR")) : -1;
-        check(at >= 0 && combo->itemText(at).contains(QLatin1String("switched off")) && !combo->itemText(at).contains(QLatin1String("not downloaded")),
-              QStringLiteral("Options > Editing says \"switched off\" and not \"not downloaded\""), at >= 0 ? combo->itemText(at) : QString());
-        qunsetenv("QB_NO_DIALOGS");   // the question is shown (answered below)
-        answerModal(QMessageBox::Yes);
-        check(dictoffer::offer(nullptr, fr) && !dictionaries::switchedOff(fr.id), QStringLiteral("choosing it asks to switch it on, and does"));
-        qputenv("QB_NO_DIALOGS", "1");
-        addons::removeAddon(fr.id, &err);
-
-        // BUILTIN-6: a local server answers with far more than the dictionary's size
-        struct Server {
-            QTcpServer s;
-            qint64 bytes = 0;
-            bool announce = true;
-        } server;
-        server.bytes = 4 * 1024 * 1024;
-        server.s.listen(QHostAddress::LocalHost);
-        QObject::connect(&server.s, &QTcpServer::newConnection, [&] {
-            while (QTcpSocket *c = server.s.nextPendingConnection()) {
-                QObject::connect(c, &QTcpSocket::readyRead, c, [&server, c] {
-                    c->readAll();
-                    const QByteArray body(int(server.bytes), 'x');
-                    c->write("HTTP/1.1 200 OK\r\n" + (server.announce ? "Content-Length: " + QByteArray::number(body.size()) + "\r\n" : QByteArray()) + "Connection: close\r\n\r\n" + body);
-                    c->disconnectFromHost();
-                });
-            }
-        });
-        qputenv("QB_AI_ENGINE_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.s.serverPort()).toUtf8());
-        for (const bool announce : {true, false}) {
-            server.announce = announce;
-            QString message;
-            bool good = true;
-            QEventLoop loop;
-            AiDownloads &d = AiDownloads::instance();
-            QMetaObject::Connection c = QObject::connect(&d, &AiDownloads::finished, &loop, [&](const QString &what, bool ok, const QString &text) {
-                if (what != fr.id)
-                    return;
-                good = ok;
-                message = text;
-                loop.quit();
-            });
-            d.installEngine(fr.id);
-            QTimer::singleShot(30000, &loop, &QEventLoop::quit);
-            if (message.isEmpty() && good)
-                loop.exec();
-            QObject::disconnect(c);
-            check(!good && message.contains(QLatin1String("larger than announced")) && !dictionaries::installed(fr.id),
-                  QStringLiteral("a dictionary of 0.3 MB is not taken as a 4 MB answer (%1)").arg(announce ? QStringLiteral("announced size") : QStringLiteral("no size")), message);
-        }
     }
 
     std::printf("%d failure(s)\n", failures);
