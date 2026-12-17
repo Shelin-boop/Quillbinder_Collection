@@ -334,6 +334,7 @@ runx v0106a $B/tests/qb_v0106a_tests $B/tests/qb_v0106a_tests "$OUT/shots-v0106a
 # (Android 0.106.0, item 331) the loudness measure and the sentence level without a model (the real voices: tools/real-model-checks.sh)
 runx v0106c $B/tests/qb_v0106c_tests $B/tests/qb_v0106c_tests "$OUT/shots-v0106c"
 runx v0108a $B/tests/qb_v0108a_tests $B/tests/qb_v0108a_tests "$OUT/shots-v0108a"
+runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"
 runx v0106d $B/tests/qb_v0106d_tests $B/tests/qb_v0106d_tests "$OUT/shots-v0106d"

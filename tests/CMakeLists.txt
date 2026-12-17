@@ -790,6 +790,13 @@ target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 # (364 to 366) (xvfb-run -a ./qb_v0108a_tests /tmp/shots)
 add_executable(qb_v0108a_tests v0108a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108a_tests PRIVATE qbui Qt6::Test)
+# 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
+# <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
+add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+  ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/Analysis.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/ArcData.cpp)
+target_include_directories(qb_storyarc_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_storyarc_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_storyarc_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)

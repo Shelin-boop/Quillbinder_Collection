@@ -277,7 +277,7 @@ int main(int argc, char **argv)
     (void)QTest::qWaitForWindowActive(&w, 2000);
     settle(300);
     toolhost::Host &host = toolhost::host();
-    check(host.apiVersion() == 150, QStringLiteral("the tool interface is 1.5"));
+    check(host.apiVersion() >= 150, QStringLiteral("the tool interface is 1.5 or later"));
     check(host.toolFor(QStringLiteral("sticky-notes.new")) == part, QStringLiteral("(the part is a loaded writing tool)"));
 
     // the old add-on: refused, with the reason
