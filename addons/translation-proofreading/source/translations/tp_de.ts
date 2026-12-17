@@ -93,42 +93,6 @@
         <source>German</source>
         <translation>Deutsch</translation>
     </message>
-    <message>
-        <source>Spanish</source>
-        <translation>Spanisch</translation>
-    </message>
-    <message>
-        <source>French</source>
-        <translation>Französisch</translation>
-    </message>
-    <message>
-        <source>Portuguese (Brazil)</source>
-        <translation>Portugiesisch (Brasilien)</translation>
-    </message>
-    <message>
-        <source>Italian</source>
-        <translation>Italienisch</translation>
-    </message>
-    <message>
-        <source>Russian</source>
-        <translation>Russisch</translation>
-    </message>
-    <message>
-        <source>Indonesian</source>
-        <translation>Indonesisch</translation>
-    </message>
-    <message>
-        <source>Turkish</source>
-        <translation>Türkisch</translation>
-    </message>
-    <message>
-        <source>Polish</source>
-        <translation>Polnisch</translation>
-    </message>
-    <message>
-        <source>Dutch</source>
-        <translation>Niederländisch</translation>
-    </message>
 </context>
 <context>
     <name>tp::ModelStore</name>
@@ -740,6 +704,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>&amp;Übersetzungshelfer...</translation>
     </message>
     <message>
+        <source>Suggestions for translating between English and German and for proofreading, in the inspector</source>
+        <translation>Vorschläge zum Übersetzen zwischen Englisch und Deutsch und zum Korrekturlesen, im Inspektor</translation>
+    </message>
+    <message>
         <source>Translation Helper</source>
         <translation>Übersetzungshelfer</translation>
     </message>
@@ -764,10 +732,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Modell entladen, minimaler Speicherverbrauch</translation>
     </message>
     <message>
-        <source>Suggestions for translating between eleven languages and for proofreading, in the inspector</source>
-        <translation>Vorschläge zum Übersetzen zwischen elf Sprachen und zum Korrigieren, im Inspektor</translation>
-    </message>
-    <message>
         <source>Open in a Separate Window</source>
         <translation>In einem eigenen Fenster öffnen</translation>
     </message>
@@ -790,6 +754,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Translation Helper %1</source>
         <translation>Übersetzungshelfer %1</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between English and German and proofreads text in both, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen Englisch und Deutsch und liest Text in beiden Sprachen Korrektur, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede, wofür gute Kenntnisse beider Sprachen nötig sind. Laden Sie einmal ein Modell herunter (es wird geprüft und dann ohne Verbindung verwendet).</translation>
     </message>
     <message>
         <source>Models</source>
@@ -822,10 +790,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Waiting for the model to finish loading...</source>
         <translation>Warte, bis das Modell fertig geladen ist ...</translation>
-    </message>
-    <message>
-        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
-        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen elf Sprachen und korrigiert Texte in allen, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede einzelne, was gute Kenntnisse beider Sprachen erfordert. Laden Sie ein Modell einmal herunter (es wird geprüft und danach ohne Verbindung benutzt).</translation>
     </message>
 </context>
 </TS>
