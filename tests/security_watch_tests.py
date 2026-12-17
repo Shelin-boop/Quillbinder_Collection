@@ -601,12 +601,20 @@ hd = {h["key"]: h for h in real.get("handled", [])}
 check("the real list: RNP's two CVEs and PCRE2's two JIT advisories are handled, each with its reason",
       all(k in hd and hd[k].get("reason") for k in ("CVE-2026-144690", "CVE-2026-144689", "GHSA-46fg-xrp3-pq67",
                                                         "GHSA-xp6h-2mfg-88g9")), list(hd))
-check("the real list: OpenSSL follows its 3.5 line, PDFium follows no Chromium tags, PCRE2 names its security notes",
-      byname["OpenSSL"].get("line") == "3.5" and byname["PDFium (in Qt PDF)"].get("newer") is False
+check("the real list: PDFium follows no Chromium tags, PCRE2 names its security notes",
+      byname["PDFium (in Qt PDF)"].get("newer") is False
       and byname["PCRE2 (in Qt)"].get("security_notes", "").endswith("SECURITY.md"))
-check("the real list: RNP's note names the Windows patch, ONNX Runtime's use names the handwriting engine on all three systems",
-      "since 0.104.0 the Windows build" in byname["RNP"]["note"]
-      and "handwriting engine on Linux, Windows and Android" in byname["ONNX Runtime"]["uses"])
+check("the real list: RNP's note names its patch (tools/crypto-patches), ONNX Runtime's use names the handwriting engine",
+      "tools/crypto-patches" in byname["RNP"]["note"] and "the handwriting engine" in byname["ONNX Runtime"]["uses"])
+# 0.108.0 (the Linux line alone): no part of the Windows or Android programs, and none that is gone (espeak-ng with Kokoro)
+pins = [c.get("pin") for c in real["components"] + [real["qt"]]]
+pin_files = [p["file"] for p in pins if isinstance(p, dict) and p.get("file")]
+check("the real list: only parts of the Linux program, each pin file there",
+      not any(n in byname for n in ("FFmpeg (Windows)", "OpenSSL", "Hunspell", "zlib (vcpkg, Windows)", "espeak-ng"))
+      and all(os.path.exists(os.path.join(ROOT, f)) for f in pin_files)
+      and not any(w in json.dumps({k: v for k, v in real.items() if not k.startswith("crates")})
+                  for w in ("Windows", "Android", "packaging/windows", "packaging/android")),
+      [f for f in pin_files if not os.path.exists(os.path.join(ROOT, f))])
 with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
     wf = fh.read()
 check("the workflow starts twice a day, and a later start does nothing once the day's run succeeded",
