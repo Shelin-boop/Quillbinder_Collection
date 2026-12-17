@@ -33,6 +33,10 @@ changed and what was checked. Preferences:
   every suite ends with "0 failure(s)". Look at the screenshots of what you changed. Every menu command works and is
   enabled only when it can act (`tests/m13_tests.cpp` walks them all).
 - Keep `docs/manual.md` and `docs/CHANGES.md` in step with every change.
+- **Every change adds one entry file in `handover/`** (kind, areas, the program files, the suites that test it, finished or
+  unfinished, one to three sentences; the format: `handover/README.md`; check: `tools/release-handover.py --check-entries`).
+  A release writes RELEASE_HANDOVER.md from them and takes them out of `main`: start a work branch from `main` after that
+  commit.
 - **Branches and pull requests** (`linux/...`, `win/...`, `android/...`, `all/...`); `main` gets a merge only when the
   user says so, and a version on `main` releases by itself (`release.yml`). **Every push to a work branch builds and
   tests all three systems on GitHub** (`linux.yml`, `windows.yml`, `android.yml`, `android-system-test.yml`; the commit

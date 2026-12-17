@@ -417,7 +417,9 @@ int main(int argc, char **argv)
         wf.remove(QLatin1Char('\r'));   // (Windows 0.100.0: the checkout there has CR LF)
 #endif
         const qsizetype job = wf.indexOf(QLatin1String("\n  download-page:\n"));
-        const QString pageJob = job > 0 ? wf.mid(job) : QString();
+        // (0.108.0: up to the next job, the job handover of item 367, which may write)
+        const qsizetype nextJob = job > 0 ? wf.indexOf(QRegularExpression(QStringLiteral("\n  [a-z-]+:\n")), job + 1) : -1;
+        const QString pageJob = job > 0 ? wf.mid(job, nextJob > job ? nextJob - job : -1) : QString();
         check(pageJob.contains(QLatin1String("needs: [version, publish]")) && pageJob.contains(QLatin1String("pages: write"))
                   && pageJob.contains(QLatin1String("tools/download-page.py")) && pageJob.contains(QLatin1String("actions/deploy-pages@"))
                   && !pageJob.contains(QLatin1String("contents: write")) && !pageJob.contains(QLatin1String("QB_SIGNING_KEY")),

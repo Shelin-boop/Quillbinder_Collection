@@ -641,6 +641,18 @@ jobs:
             build/test-results-again/*.log
           if-no-files-found: ignore
 
+      # 0.108.0 (item 367): the runner's lines of every suite, for RELEASE_HANDOVER.md (job "handover")
+      - name: The suites' results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-results
+          path: |
+            /tmp/tests.log
+            /tmp/tests-again.log
+          if-no-files-found: ignore
+          retention-days: 7
+
   code-check:
     # 0.81.0 (audit of 0.80.0, S-11): a second look at the saving, backup and update code by another tool (cppcheck,
     # tools/code-check.sh); nothing is published before it passes
@@ -1057,3 +1069,43 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+  # 0.108.0 (item 367): RELEASE_HANDOVER.md of this release (tools/release-handover.py, with this run's suite results):
+  # put on the release beside its files (not in the signed checksum list) and into the root of main, where the entry
+  # files it used leave handover/ in the same commit (tools/handover-commit.sh, with this workflow's own token, so the
+  # commit starts no workflow). A failure here leaves the release as it is and shows in the run.
+  handover:
+    needs: [version, tests, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !inputs.untested_build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      issues: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: suite-results
+          path: suite-results
+
+      - name: RELEASE_HANDOVER.md
+        run: |
+          git fetch -q --tags origin
+          python3 -I tools/release-handover.py --tag "$TAG" --commit "$GITHUB_SHA" --kind tested \
+            --results suite-results/tests.log --results suite-results/tests-again.log \
+            --out RELEASE_HANDOVER.md --used-entries "$RUNNER_TEMP/used-entries.txt"
+
+      - name: RELEASE_HANDOVER.md on the release
+        run: gh release upload "$TAG" RELEASE_HANDOVER.md --clobber
+
+      - name: RELEASE_HANDOVER.md on main
+        run: tools/handover-commit.sh RELEASE_HANDOVER.md "$RUNNER_TEMP/used-entries.txt" "$TAG"
