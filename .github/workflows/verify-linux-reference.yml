@@ -1,0 +1,57 @@
+name: Linux RC9 reference verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-linux-reference.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact published handover
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 120 'https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.108.0-rc9/RELEASE_HANDOVER.md' -o "$RUNNER_TEMP/RELEASE_HANDOVER.md"
+          echo "20aeaac3c42702f40598f7df2d36851a88a913f6c3be3780a4b80a3f2d663725  $RUNNER_TEMP/RELEASE_HANDOVER.md" | sha256sum --check
+          python3 - "$RUNNER_TEMP/RELEASE_HANDOVER.md" <<'PY'
+          import collections, pathlib, re, sys
+          raw=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          required=["## 1 Functionality","## 2 UI, behavior, file formats, interfaces, protocols","## 3 Dependencies","## 4 Test cases","## 5 Test results","## 6 Coverage gaps","## 7 Known defects","## 8 Changes without description"]
+          assert all(x in raw for x in required), "Handover lacks required sections"
+          assert re.search(r'^\| Source commit \| 015726757457d0ceabebe79823e593765fd86510[, ]',raw,re.M), "Handover reference mismatch"
+          assert re.search(r'^\| Tag \| v0\.108\.0-rc9 \|',raw,re.M), "Release tag mismatch"
+          kind=re.search(r'^\| Release \| (tested|untested) \|',raw,re.M)
+          assert kind, "Release type missing"
+          print("Handover commit and tag match. Release type:",kind.group(1))
+          parts=re.split(r'^## [1-8] .*$',raw,flags=re.M)
+          entries=re.findall(r'^- \*\*([a-z0-9-]+)\*\* \((verified|untested|unfinished|failed)\):',parts[1],re.M)
+          print("Feature entries:",len(entries))
+          for name,state in entries:
+              print("ENTRY",name,state)
+          states=collections.Counter()
+          for line in parts[5].splitlines():
+              m=re.match(r'^\| ([a-zA-Z0-9_-]+) \| (passed|failed|skipped|not run|untested|error) \|',line)
+              if m:
+                  states[m.group(2)]+=1
+                  if m.group(2)!="passed": print("NONPASS",m.group(1),m.group(2))
+          print("Suite results:",dict(states))
+          print("Coverage gap rows:",sum(x.startswith("- ") for x in parts[6].splitlines()))
+          print("Known defect rows:",sum(x.startswith("- ") for x in parts[7].splitlines()))
+          for line in parts[6].splitlines():
+              m=re.match(r'^- Entry ([a-z0-9-]+): ([a-z-]+)$',line)
+              if m: print("GAP",m.group(1),m.group(2))
+          for line in parts[7].splitlines():
+              m=re.match(r'^- Issue #(\d+):',line)
+              if m: print("ISSUE",m.group(1))
+          print("Unclassified change rows:",sum(x.startswith("- ") for x in parts[8].splitlines()))
+          PY
+      - name: Read-only source delta
+        shell: bash
+        run: python3 tools/windows-readiness.py --linux-sha 015726757457d0ceabebe79823e593765fd86510 --output "$RUNNER_TEMP/readiness.json"
