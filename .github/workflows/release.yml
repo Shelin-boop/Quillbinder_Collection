@@ -41,10 +41,29 @@
 name: Release
 
 on:
+  # 2026-12-17 (the user): releases only on the user's word; a new version on main no longer releases by itself
   push:
-    branches: [main]
     tags: ['v*']
-    paths: ['CMakeLists.txt', '.github/workflows/release.yml']
+  # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
+  # the packages and checks the files end to end, then hands the full version on; no release check, no system test gate,
+  # no test suites, nothing published here
+  workflow_call:
+    inputs:
+      untested_build:
+        type: boolean
+        default: false
+      fresh:
+        type: boolean
+        default: false
+      page_only:
+        type: boolean
+        default: false
+      from_run:
+        type: string
+        default: ''
+      untested:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       fresh:
@@ -91,6 +110,7 @@ jobs:
           FRESH_INPUT: ${{ inputs.fresh }}
           PAGE_ONLY: ${{ inputs.page_only }}
           UNTESTED: ${{ inputs.untested }}
+          UNTESTED_BUILD: ${{ inputs.untested_build }}
         run: |
           VERSION=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
           LABEL=$(sed -n 's/^set(APP_VERSION_LABEL *"\(.*\)")/\1/p' CMakeLists.txt)
@@ -103,6 +123,12 @@ jobs:
           fi
           if [ "$GITHUB_REF_TYPE" = tag ]; then TAG=$GITHUB_REF_NAME; else TAG="v$VERSION${LABEL:+-$LABEL}"; fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # 2026-12-17: the untested release of all three systems (untested-release.yml) builds whatever is on main
+          if [ "$UNTESTED_BUILD" = true ]; then
+            echo "Untested build of $TAG for the untested release: no release check, no system test gate."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # 2026-11-24: page_only: no build; the release of this version must exist, the job download-page does the rest
           if [ "$PAGE_ONLY" = true ]; then
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
@@ -445,6 +471,16 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+      - name: The third-party source code for the untested release (untested-release.yml adds what third-party-sources lacks)
+        if: inputs.untested_build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: untested-linux-sources
+          path: sources
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
       - name: The debug information of this release (for crash reports; never a download)
         # 0.104.0 (item 229): the program's and its plugins' debug information (packaging/linux/build-appimage.sh), kept with the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -476,7 +512,7 @@ jobs:
     # it again (from 2026-11-11 08:00 to 0.81.0 it did not): a build that fails its own tests is never published or
     # signed as a release
     needs: version
-    if: needs.version.outputs.build == 'true'
+    if: needs.version.outputs.build == 'true' && !inputs.untested_build
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 330
@@ -648,7 +684,7 @@ jobs:
     # 0.81.0 (audit of 0.80.0, S-11): a second look at the saving, backup and update code by another tool (cppcheck,
     # tools/code-check.sh); nothing is published before it passes
     needs: version
-    if: needs.version.outputs.build == 'true'
+    if: needs.version.outputs.build == 'true' && !inputs.untested_build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -798,6 +834,16 @@ jobs:
       - name: Check the full version
         run: tools/ci-step.sh e2e-full packaging/linux/e2e-appimage.sh "$(ls dist/*-full-*-x86_64.AppImage)" - /tmp/e2e-full
 
+      - name: The full version for the untested release (untested-release.yml)
+        if: inputs.untested_build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: untested-linux
+          path: dist/*-full-*-x86_64.AppImage
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Hand the files to the job "sign-checksums"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -823,6 +869,7 @@ jobs:
     # (the writer's decision of 2026-11-11: the release is published as soon as it is built, signed and checked end to
     # end; the job "tests" runs beside it and reports)
     needs: [version, assemble]
+    if: ${{ !inputs.untested_build }}
     runs-on: ubuntu-24.04
     # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
     # (GitHub's settings), as in the Windows workflows
@@ -906,6 +953,7 @@ jobs:
     # the only job with write permission: it publishes what the jobs before it built, signed and checked, once the
     # full test suite has passed (0.81.0, audit of 0.80.0, S-02)
     needs: [version, sign-checksums, tests, code-check]
+    if: ${{ !inputs.untested_build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -952,7 +1000,7 @@ jobs:
     needs: [version, publish]
     # (2026-11-24: also alone, with the input page_only, when the release is published and its page is not; publish is
     # skipped then. Without page_only the condition is the one of before: publish has succeeded.)
-    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
+    if: ${{ !cancelled() && !inputs.untested_build && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

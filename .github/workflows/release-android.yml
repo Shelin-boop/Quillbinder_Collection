@@ -33,6 +33,25 @@
 name: Android release
 
 on:
+  # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
+  # the packages and the APK and checks them, then hands the APK on; no Linux check, no test gate, nothing published here
+  workflow_call:
+    inputs:
+      untested_build:
+        type: boolean
+        default: false
+      publish:
+        type: boolean
+        default: false
+      page_only:
+        type: boolean
+        default: false
+      replace:
+        type: boolean
+        default: false
+      untested:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       publish:
@@ -90,6 +109,11 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "label=$LABEL" >> "$GITHUB_OUTPUT"
           echo "shown=$SHOWN" >> "$GITHUB_OUTPUT"
+          # 2026-12-17: the untested release of all three systems (untested-release.yml): Linux is built beside it
+          if [ "${{ inputs.untested_build }}" = true ]; then
+            echo "Untested build of Android $VERSION for the untested release: no Linux check, no test gate."
+            exit 0
+          fi
           # Linux leads: a Linux release at the same functional level (the same first two numbers), with its full version
           LEVEL=$(echo "$VERSION" | cut -d. -f1,2)
           linux=""
@@ -485,6 +509,16 @@ jobs:
           [ "$fails" -eq 0 ] || exit 1
           echo "the signed APK: ok"
 
+      - name: The signed APK for the untested release (untested-release.yml)
+        if: inputs.untested_build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: untested-android
+          path: signed/*.apk
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Hand the signed APK on
         run: cp packages/*.qbpkg signed/
 
@@ -588,6 +622,7 @@ jobs:
   sign-checksums:
     # the release key, without third-party code: the checksum list of the Android files and its signature
     needs: [version, sign-apk, sources]
+    if: ${{ !inputs.untested_build }}
     runs-on: ubuntu-24.04
     # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
     # (GitHub's settings), as in the Windows workflows
@@ -726,7 +761,7 @@ jobs:
   publish:
     # the only job with write permission: it adds what the jobs before it built, signed and checked to the release
     needs: [version, sign-checksums]
-    if: inputs.publish
+    if: inputs.publish && !inputs.untested_build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -838,7 +873,7 @@ jobs:
   download-page:
     # the download page again, now with the Android files (the same steps as in release-windows.yml)
     needs: [version, publish]
-    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
+    if: ${{ !cancelled() && !inputs.untested_build && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
