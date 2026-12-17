@@ -250,6 +250,7 @@ public:
     bool toolInsertText(const QString &text);
     QString toolSelectedText() const;
     QList<tools::TextDocument> toolDocuments(tools::Scope scope) const;
+    tools::TextDocument toolDocument(const QString &id) const;
     void toolShowDocument(const QString &id);
     void toolSearch(const QString &text);
     QJsonObject toolProjectInfo() const;     // title, file, binder (instance link "info")

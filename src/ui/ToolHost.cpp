@@ -230,6 +230,19 @@ QList<tools::TextDocument> Host::documents(tools::Scope scope) const
     return m_window ? m_window->toolDocuments(scope) : QList<tools::TextDocument>();
 }
 
+// Tool API 1.6: the current project's binder and one document.
+QJsonArray Host::binder() const
+{
+    if (!m_window || !m_window->project())
+        return {};
+    return m_window->toolProjectInfo().value(QStringLiteral("binder")).toArray();
+}
+
+tools::TextDocument Host::document(const QString &id) const
+{
+    return m_window ? m_window->toolDocument(id) : tools::TextDocument();
+}
+
 int Host::countWords(const QString &text) const { return text::countWords(text); }
 
 void Host::showDocument(const QString &id)

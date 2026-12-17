@@ -977,6 +977,14 @@ target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_D
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
+# RC9 Story Arc Analyzer: analysis and actual tool UI.
+add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+    ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/Analysis.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/ArcData.cpp)
+target_include_directories(qb_storyarc_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_storyarc_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_storyarc_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_storyarc_tests qb-story-arc)
+
 get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(t IN LISTS QB_TEST_TARGETS)
   get_target_property(QB_T_TYPE ${t} TYPE)

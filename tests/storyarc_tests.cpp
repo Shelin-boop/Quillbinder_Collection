@@ -183,7 +183,11 @@ static QObject *arcTool()
 static void window(const QString &tmp)
 {
     std::printf("== the window\n");
+#ifdef Q_OS_WIN
+    const QString pkg = QDir(qEnvironmentVariable("QB_TEST_ADDONS_DIR")).filePath(QStringLiteral("tool-story-arc-windows.qbpkg"));
+#else
     const QString pkg = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/addons-dist/tool-story-arc.qbpkg");
+#endif
     QStringList log;
     QString err;
     bool restart = false;
