@@ -44,3 +44,7 @@ A compatibility-approved Windows release requires evidence of complete parity, n
 ## 5. Scope
 
 Prefer clean, modern, readable Windows code and the single full Windows installer. Windows implementation details may differ from Linux; the observable product must not. The master baseline defines the product, while the owner defines the current task. Historical notes are not an active backlog.
+
+## Public release presentation
+
+Follow [docs/release-presentation.md](docs/release-presentation.md). The public download page and release body must prioritize one prominent full Windows installer, provide a readable comprehensive author-facing function overview in English and German, and only advertise verified functionality. Developer materials must remain secondary.

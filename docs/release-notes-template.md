@@ -1,0 +1,122 @@
+<!-- INTERNAL TEMPLATE: do not publish until all listed functions are verified and placeholders replaced. -->
+# Quillbinder for Windows — VERSION
+
+**Your story. Your writing studio.** A free, open-source writing studio for novels and other long-form texts.
+
+## [⬇ Download Quillbinder for Windows — full installer (.exe)](FULL_INSTALLER_URL)
+
+Windows 11 · 64-bit · English / German · INSTALLER_SIZE
+
+Download the single setup file, open it and follow the installation instructions. AI models and voices can be downloaded separately in the program if you want to use them. No account or mandatory online activation.
+
+[Deutsch](#deutsch) · [Download page](https://shelin-boop.github.io/Quillbinder_Windows/) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Windows/blob/main/docs/quick-start.md)
+
+## Everything for your book
+
+### Plan your story
+
+- **Organize your book:** Use the Binder to arrange chapters and scenes, with icons, labels, status, collections and control over what goes into the finished book.
+- **See the big picture:** Switch between the Corkboard, Outliner and Combined Text, with filters to focus on what matters.
+- **Build your story world:** Create mind maps for individual documents and object sheets for characters, places and things. Automatically map your Binder, link notes to documents and model story logic with AND, OR, XOR and NOT conditions.
+- **Explore your story arc:** Visualize tension across your manuscript with the Story Arc Analyzer's two analysis methods. Use the results as guidance, not as instructions for writing your story.
+- **Give your project structure:** Use keywords, custom metadata, section types and reusable document and project templates.
+
+### Write and revise
+
+- **Make the text your own:** Format text with styles, rulers, visible formatting marks, tables, pictures with captions and links. Documents are stored as Markdown or RTF.
+- **Keep ideas at hand:** Add comments, footnotes, annotations, sticky notes and bookmarks. Use the Scratch Pad and Name Generator for ideas and references.
+- **Work the way you like:** Use page view, zoom, typewriter scrolling, focus mode and full screen. Split the editor, add copyholders to see up to four documents, or open Quick Reference panels. Use the compact touch-friendly interface where applicable.
+- **Find and improve your writing:** Check spelling while typing, search quickly or across your project, replace text, find formatting, and move between highlighted search hits.
+- **Track progress and write scripts:** Set word targets, view text statistics, keep snapshots and use scriptwriting layouts for film, stage and comics. Play audio and video references in the Binder.
+
+### Bring your book to life
+
+- **Create a finished manuscript:** Compile your work to Word, PDF, EPUB, ODT or Markdown, using compile formats to control the result. Export and print your work.
+- **Bring existing work with you:** Import modern and older Word documents, LibreOffice files, Markdown and web pages. Import Scrivener 3 projects or work directly in Scrivener format.
+- **Work with your editor:** Use Compare and Transfer to review a returned manuscript and choose which revisions to bring into your own work.
+
+### Protect your work
+
+- **Save and recover:** Autosave, snapshots and backups when closing a project help protect your work. The last 25 closing backups are retained with the project ID in their names.
+- **Keep private writing private:** Choose encryption for projects and backups, generate keys and protect passwords and keys in the key store with a Quillbinder PIN or wallet.
+- **Stay in control:** Work offline without mandatory accounts or online activation. Enable internet functions only when you want them.
+
+### Optional AI, on your own computer
+
+- **Listen to your manuscript:** Read Aloud offers Qwen3-TTS, Pocket TTS and Phonon, voice settings and presets, with sentence loudness normalization.
+- **Speak or write by hand:** Record speech and transcribe it afterwards. Use handwriting recognition in the editor, inspector or both; it can learn your handwriting.
+- **Get language assistance:** Translation Helper supports translations and spelling and grammar checks in supported text languages.
+- **Control resources:** Download AI models separately when wanted. Set memory limits, unload unused models and use energy-saving mode and battery warnings. The core writing studio works without AI.
+
+### Write together, or on your own devices
+
+- **Live Sync:** Pair devices on your local network or invite them over the internet through quillbinder.net or your own server. Connections are encrypted.
+- **Collaborate without losing track:** Use document editing locks, Ask to Edit and Co-Op for live writing together. Host failover and recovery drafts help if a device disconnects.
+- **Host it yourself:** An installation script is available for running your own sync server.
+
+### Make Quillbinder yours
+
+- **Personalize the workspace:** English and German interface, themes, profiles, layouts, custom and movable horizontal or vertical toolbars, keyboard shortcuts and per-device toolbar positions. Compile formats and themes are localized.
+- **Learn as you go:** Get started with the Welcome project, Quick Start Guide and user manual. Use the Add-on Manager, update checks with separate security updates, crash reports and Windows uninstaller.
+
+## Deutsch
+
+**Deine Geschichte. Dein Schreibstudio.** Kostenloses, quelloffenes Schreibstudio für Romane und andere lange Texte.
+
+## [⬇ Quillbinder für Windows herunterladen — Vollversion (.exe)](FULL_INSTALLER_URL)
+
+Windows 11 · 64 Bit · Deutsch / Englisch · INSTALLER_SIZE
+
+Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen. KI-Modelle und Stimmen kannst du bei Bedarf separat im Programm herunterladen. Kein Konto und keine verpflichtende Online-Aktivierung.
+
+### Plane deine Geschichte
+
+- **Organisiere dein Buch:** Ordne Kapitel und Szenen im Binder, mit Symbolen, Markierungen, Status, Sammlungen und Auswahl der Inhalte für das fertige Buch.
+- **Behalte den Überblick:** Wechsle zwischen Pinnwand, Gliederung und kombiniertem Text. Filter helfen dir, dich auf das Wesentliche zu konzentrieren.
+- **Entwickle deine Geschichtenwelt:** Erstelle Mindmaps für einzelne Dokumente und Objektblätter für Figuren, Orte und Dinge. Bilde den Binder automatisch ab, verknüpfe Notizen mit Dokumenten und modelliere Handlungslogik mit UND, ODER, XOR und NICHT.
+- **Untersuche den Spannungsbogen:** Visualisiere die Spannung deines Manuskripts mit den zwei Analysemethoden des Story Arc Analyzer. Nutze die Ergebnisse als Orientierung, nicht als Vorgabe für deine Geschichte.
+- **Gib deinem Projekt Struktur:** Nutze Stichwörter, eigene Metadaten, Abschnittstypen und wiederverwendbare Dokument- und Projektvorlagen.
+
+### Schreiben und überarbeiten
+
+- **Gestalte deinen Text:** Formatiere Texte mit Stilen, Linealen, sichtbaren Formatierungszeichen, Tabellen, Bildern mit Beschriftungen und Links. Dokumente werden als Markdown oder RTF gespeichert.
+- **Halte Ideen fest:** Ergänze Kommentare, Fußnoten, Anmerkungen, Haftnotizen und Lesezeichen. Nutze Notizblock und Namensgenerator für Ideen und Referenzen.
+- **Arbeite auf deine Weise:** Nutze Seitenansicht, Zoom, Schreibmaschinenmodus, Fokusmodus und Vollbild. Teile den Editor, zeige mit zusätzlichen Ansichten bis zu vier Dokumente an oder öffne Schnellreferenzen. Nutze bei Bedarf die kompakte, touchfreundliche Oberfläche.
+- **Finde und verbessere deinen Text:** Prüfe die Rechtschreibung beim Schreiben, suche schnell oder im gesamten Projekt, ersetze Text, suche nach Formatierungen und wechsle zwischen hervorgehobenen Treffern.
+- **Verfolge deinen Fortschritt und schreibe Skripte:** Setze Wortziele, sieh Textstatistiken ein, speichere Schnappschüsse und nutze Skriptformate für Film, Bühne und Comics. Spiele Audio- und Videoreferenzen im Binder ab.
+
+### Mach ein Buch daraus
+
+- **Erstelle ein fertiges Manuskript:** Kompiliere dein Werk als Word-, PDF-, EPUB-, ODT- oder Markdown-Datei. Bestimme das Ergebnis mit Ausgabeformaten. Exportiere und drucke dein Werk.
+- **Übernimm vorhandene Texte:** Importiere moderne und ältere Word-Dokumente, LibreOffice-Dateien, Markdown und Webseiten. Importiere Scrivener-3-Projekte oder arbeite direkt im Scrivener-Format.
+- **Arbeite mit deinem Lektorat:** Vergleiche ein zurückgesendetes Manuskript mit deinem Projekt und entscheide mit Compare and Transfer, welche Änderungen du übernehmen möchtest.
+
+### Schütze dein Werk
+
+- **Speichern und wiederherstellen:** Automatisches Speichern, Schnappschüsse und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die letzten 25 Schließsicherungen werden mit der Projekt-ID im Namen aufbewahrt.
+- **Halte private Texte privat:** Verschlüssele auf Wunsch Projekte und Sicherungen, erzeuge Schlüssel und schütze Passwörter und Schlüssel im Schlüsselspeicher mit Quillbinder-PIN oder Wallet.
+- **Behalte die Kontrolle:** Arbeite offline ohne verpflichtende Konten oder Online-Aktivierung. Aktiviere Internetfunktionen nur, wenn du sie nutzen möchtest.
+
+### Optionale KI auf deinem eigenen Rechner
+
+- **Höre dein Manuskript:** Die Vorlesefunktion bietet Qwen3-TTS, Pocket TTS und Phonon, Stimmeinstellungen und Vorlagen sowie einen Lautstärkeausgleich zwischen Sätzen.
+- **Sprich oder schreibe von Hand:** Nimm Sprache auf und transkribiere sie anschließend. Nutze Handschrifterkennung im Editor, Inspektor oder in beiden; sie kann deine Handschrift lernen.
+- **Erhalte Sprachunterstützung:** Die Übersetzungshilfe unterstützt Übersetzungen sowie Rechtschreib- und Grammatikprüfungen in den unterstützten Textsprachen.
+- **Kontrolliere den Ressourcenverbrauch:** Lade KI-Modelle bei Bedarf separat herunter. Begrenze den Speicherverbrauch, entlade ungenutzte Modelle und nutze Energiesparmodus und Akkuwarnungen. Das Schreibstudio funktioniert auch ohne KI.
+
+### Schreibe gemeinsam oder auf deinen eigenen Geräten
+
+- **Live Sync:** Kopple Geräte im lokalen Netzwerk oder lade sie über das Internet via quillbinder.net oder eigenen Server ein. Verbindungen sind verschlüsselt.
+- **Zusammenarbeiten ohne den Überblick zu verlieren:** Nutze Dokumentsperren, Bearbeitungsanfragen und Co-Op zum gemeinsamen Schreiben. Host-Übernahme und Wiederherstellungsentwürfe helfen bei Verbindungsabbrüchen.
+- **Betreibe deinen eigenen Server:** Ein Installationsskript steht für den Betrieb eines eigenen Sync-Servers zur Verfügung.
+
+### Mach Quillbinder zu deinem Schreibstudio
+
+- **Gestalte deinen Arbeitsplatz:** Englische und deutsche Oberfläche, Designs, Profile, Layouts, eigene verschiebbare horizontale oder vertikale Werkzeugleisten, Tastenkürzel und gerätespezifische Positionen. Ausgabeformate und Designs sind lokalisiert.
+- **Lerne beim Schreiben:** Starte mit dem Willkommensprojekt, der Kurzanleitung und dem Handbuch. Nutze Add-on-Verwaltung, Update-Prüfung mit separaten Sicherheitsupdates, Absturzberichte und Windows-Deinstallation.
+
+---
+
+[Signed checksums / Signierte Prüfsummen](CHECKSUM_URL) · [Source / Quellcode](https://github.com/Shelin-boop/Quillbinder_Windows) · [Report a problem / Problem melden](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=bug-report.yml)
+
+Keep backups of your manuscripts. / Bewahre Sicherungskopien deiner Manuskripte auf.

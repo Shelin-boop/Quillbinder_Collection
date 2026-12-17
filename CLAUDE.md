@@ -12,3 +12,5 @@
 - Test affected code on Windows first. Run focused regression checks for changes, including data loss or security regressions when relevant. Run full Windows system acceptance on authorized release-candidate builds. The owner has authorized independent Windows builds and development decisions. Keep public release/signing actions subject to the project acceptance requirements and do not publish elsewhere.
 - Use a single full Windows installer as the release goal; do not remove functioning add-ons or change delivery behavior until verified. Never commit secrets, signing private keys, credentials, manuscript files or build artifacts.
 - Treat inherited code and tests as implementation/reference, not a backlog. Record concrete failures and avoid unrelated refactors. Do not claim tests passed unless run.
+
+- Prepare author-facing releases and download pages according to [docs/release-presentation.md](docs/release-presentation.md). One full .exe link first; one complete verified feature overview, in English and German; technical information secondary. Do not publish unverified claims.

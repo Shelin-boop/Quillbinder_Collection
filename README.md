@@ -2,6 +2,10 @@
 
 **A writing studio for authors of novels and other long-form texts.** Quillbinder aims to provide every tool that supports authors in planning, organizing, writing, revising and completing their work, without writing the story for them. AI is optional and serves only to support the author. The studio can be used entirely offline and without AI, although AI-dependent functions will then be unavailable. Free and open source.
 
+## Download for Windows
+
+**The first independent Windows release is not yet available.** When approved, one complete setup.exe will be linked here and on the [releases page](https://github.com/Shelin-boop/Quillbinder_Windows/releases). No developer knowledge is required.
+
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
 
@@ -16,6 +20,8 @@ Linux Quillbinder is the master version. Matching main and sub-version numbers r
 Independent Windows development repository, imported from Quillbinder Collection 0.108.0 RC9. This snapshot is not a verified Windows release. Existing public releases remain at [Quillbinder Collection](https://github.com/Shelin-boop/Quillbinder_Collection/releases). Keep backups. See [migration notes](MIGRATION.md) for known limitations.
 
 ## What it can do
+
+The complete author-oriented feature overview is being prepared in the [English download page source](docs/index.html) and [German download page source](docs/de/index.html). These are target descriptions pending release verification.
 
 **Plan**
 - **Binder, corkboard, and outliner**: your book in as many pieces as you like, moved around with the mouse
