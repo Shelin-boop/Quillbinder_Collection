@@ -1,8 +1,8 @@
-state: running
+state: free
 system: Android
 job: A-0.106.0 the Android phase, 0.106.0 rc2
 branch: android/0.106.0
 chat: 2026-12-15 20:36
 started: 2026-12-15 20:38
 paused:
-note: the board's card "the Android phase, 0.106.0 rc2"
+note: stopped by the user's word, 2026-12-17 02:37
