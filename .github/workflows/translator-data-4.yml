@@ -20,12 +20,7 @@
 name: Translator data (models-4)
 
 on:
-  push:
-    branches: ['linux/0.95.0*']
-    paths:
-      - '.github/workflows/translator-data-4.yml'
-      - 'addons/translation-proofreading/source/models/convert.py'
-      - 'addons/translation-proofreading/source/tools/make-dictionary.py'
+  # 2026-12-17 (the user): the Windows line, a code base of its own; nothing runs by itself until Windows is called
   workflow_dispatch:
 
 permissions:

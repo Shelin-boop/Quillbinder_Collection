@@ -8,9 +8,8 @@
 name: Live Sync over the internet (host side)
 
 on:
-  push:
-    branches: ['wan-peer/**']
-
+  # 2026-12-17 (the user): the Windows line, a code base of its own; nothing runs by itself until Windows is called
+  workflow_dispatch:
 permissions:
   contents: write
 

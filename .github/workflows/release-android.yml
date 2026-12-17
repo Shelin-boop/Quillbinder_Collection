@@ -33,6 +33,7 @@
 name: Android release
 
 on:
+  # 2026-12-17 (the user): the Windows line, a code base of its own; nothing runs by itself until Windows is called
   # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
   # the packages and the APK and checks them, then hands the APK on; no Linux check, no test gate, nothing published here
   workflow_call:

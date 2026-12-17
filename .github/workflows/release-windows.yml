@@ -39,6 +39,7 @@
 name: Windows release
 
 on:
+  # 2026-12-17 (the user): the Windows line, a code base of its own; nothing runs by itself until Windows is called
   # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
   # the packages and checks the files, then hands the full setup on; no Linux check, no system test gate, no test suites,
   # nothing published here

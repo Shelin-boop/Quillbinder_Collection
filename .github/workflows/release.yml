@@ -41,12 +41,8 @@
 name: Release
 
 on:
+  # 2026-12-17 (the user): the Windows line, a code base of its own; nothing runs by itself until Windows is called
   # 2026-12-17 (the user): releases only on the user's word; a new version on main no longer releases by itself
-  push:
-    tags: ['v*']
-  # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
-  # the packages and checks the files end to end, then hands the full version on; no release check, no system test gate,
-  # no test suites, nothing published here
   workflow_call:
     inputs:
       untested_build:
