@@ -15,11 +15,6 @@ namespace language {
 
 QStringList available();                 // "en", "de"
 QString displayName(const QString &code); // each language's own name: "English", "Deutsch"
-// 0.95.0 (item 102): a language made by a machine translation until a speaker has checked it (none since 0.108.0); the
-// flag in the table of Language.cpp is the one place.
-bool machineTranslated(const QString &code);
-// the name for a list: the name, with "(machine translation)" (in the program's language) while it is not checked
-QString listLabel(const QString &code);
 // the system's language when it is English or German, else "en" (QB_SYSTEM_LANGUAGE names it in the checks)
 QString fromSystem();
 // a true first start: no settings of the program yet (an installation that updates is not one)

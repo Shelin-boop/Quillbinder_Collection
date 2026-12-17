@@ -48,7 +48,6 @@ public:
     bool controlsMatchPreset(const Settings &shownValues) const;          // what the widgets show now
     // the speed test of the model shown (also started when the choice changes)
     void measure();
-    static QString languageLabel(const QString &code);
 
     // the presets list
     QString currentPresetId() const { return m_presetId; }

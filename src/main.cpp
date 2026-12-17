@@ -442,6 +442,7 @@ int main(int argc, char **argv)
                                                                            "Add-ons and Updates > Add-on Manager > Repair Parts tries again.")
                                            .arg(problems.join(QLatin1Char('\n'))));
         qb::addons::pruneOldPartCopies();
+        qb::addons::pruneLanguageAddons();
     }
     qb::compile::PluginManager::instance().load();
 

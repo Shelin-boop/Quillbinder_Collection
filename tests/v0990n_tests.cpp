@@ -220,9 +220,9 @@ int main(int argc, char **argv)
               QStringLiteral("speed: Medium is the model's own pace, Slow and Fast about 15 % slower and faster"));
         check(modelOrder().value(0) == QLatin1String("qwen3-tts-1.7b-q8") && modelOrder().size() == 4 && modelId() == QLatin1String("qwen3-tts-1.7b-q8"),
               QStringLiteral("the table of the models: the big one first, four kinds since 0.102.0"));
-        check(languageHasModel(QStringLiteral("de")) && languageHasModel(QStringLiteral("ru")) && !languageHasModel(QStringLiteral("id"))
-                  && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")) && languageHasModel(QStringLiteral("nl")),
-              QStringLiteral("id, tr and pl have no model yet, nl has one since 0.102.0"));
+        check(languageHasModel(QStringLiteral("en")) && languageHasModel(QStringLiteral("de")) && !languageHasModel(QStringLiteral("ru"))
+                  && !languageHasModel(QStringLiteral("nl")) && !languageHasModel(QStringLiteral("fr")),
+              QStringLiteral("English and German have a model, no other language (0.108.0)"));
 
         const QString text = QStringLiteral("First one. Second one here! Is the third? \"Yes,\" he said. Dr. Smith agreed.\nNew line");
         const QList<Span> sp = splitSentences(text);
@@ -508,6 +508,9 @@ int main(int argc, char **argv)
                                                                      {QStringLiteral("voices.json"), "{}"}});
             check(installVoicePack(good, QStringLiteral("de"), &why) && voicePackInstalled(QStringLiteral("de")) && !voicePackInstalled(QStringLiteral("ru")),
                   QStringLiteral("a good pack is unpacked into read-aloud-voices/de/"), why);
+            check(!installVoicePack(good, QStringLiteral("ru"), &why) && !voicePackInstalled(QStringLiteral("ru"))
+                      && !installStylePack(good, QStringLiteral("fr"), &why),
+                  QStringLiteral("a pack of a language other than English and German is refused (0.108.0)"));
             check(QFileInfo::exists(root + QStringLiteral("/de/female1-neutral.wav")) && QFileInfo::exists(root + QStringLiteral("/de/voices.json")),
                   QStringLiteral("its files are there under their names"));
             check(voiceAvailability(qwen, QStringLiteral("de"), QStringLiteral("female1"), QStringLiteral("neutral")).ok
@@ -522,7 +525,7 @@ int main(int argc, char **argv)
                       && qwenClipFile(QStringLiteral("de"), QStringLiteral("female1"), QStringLiteral("neutral")).contains(QLatin1String("/read-aloud-voices/de/")),
                   QStringLiteral("the clip and the words of the right language are used"), why);
 
-            // the program's own catalog (the resource; the checks above use a made-up one): seven packs, each of its language,
+            // the program's own catalog (the resource; the checks above use a made-up one): two packs, each of its language,
             // a kind of its own (so they are in no model list)
             QFile resCat(QStringLiteral(":/ai/models.json"));
             const ai::Catalog own = resCat.open(QIODevice::ReadOnly) ? ai::Catalog::fromJson(resCat.readAll()) : ai::Catalog();
@@ -536,9 +539,9 @@ int main(int argc, char **argv)
                         packs += 100;
                 }
             langs.sort();
-            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && [&] { int n = 0; for (const ai::CatalogModel &m : own.ofKinds({QStringLiteral("tts")})) n += m.engine == QLatin1String("qwen3-tts"); return n; }() == 2
-                      && own.ofKinds({QStringLiteral("voicepack")}).size() == 7,
-                  QStringLiteral("the catalog has seven voice packs, one per Qwen language, and they are no \"tts\" models"), QString::number(packs));
+            check(packs == 2 && langs == QStringList({"de", "en"}) && [&] { int n = 0; for (const ai::CatalogModel &m : own.ofKinds({QStringLiteral("tts")})) n += m.engine == QLatin1String("qwen3-tts"); return n; }() == 2
+                      && own.ofKinds({QStringLiteral("voicepack")}).size() == 2,
+                  QStringLiteral("the catalog has two voice packs, English and German, and they are no \"tts\" models"), QString::number(packs));
 
             // the default language: the system language when a model and a voice are there for it, else English
             const QLocale keepLocale = QLocale();
@@ -549,27 +552,24 @@ int main(int argc, char **argv)
             QDir(root + QStringLiteral("/de")).removeRecursively();
             QLocale::setDefault(QLocale(QLocale::Russian, QLocale::Russia));
             check(!languageHasVoice(QStringLiteral("ru")) && effectiveLanguage(none) == QLatin1String("en"),
-                  QStringLiteral("a Russian system without a voice for Russian: English"));
-            QLocale::setDefault(QLocale(QLocale::French, QLocale::France));
-            check(!languageHasVoice(QStringLiteral("fr")) && effectiveLanguage(none) == QLatin1String("en"),
-                  QStringLiteral("(no French pack in this catalog) French has no voice: English"));
+                  QStringLiteral("a Russian system: English"));
             const ai::Catalog withPack = ai::Catalog::fromJson(QJsonDocument(QJsonObject{
                 {"format", 1}, {"release", "models-5"},
                 {"models", QJsonArray{QJsonObject{{"id", "qwen3-tts-0.6b-q8"}, {"engine", "qwen3-tts"}, {"kinds", QJsonArray{"tts"}}, {"languages", QJsonArray{"ru"}},
                                                   {"files", QJsonArray{QJsonObject{{"name", "a"}, {"asset", "a"}, {"size", 1}, {"sha256", QString(64, QLatin1Char('a'))}}}}},
                                       QJsonObject{{"id", "voices-ru"}, {"kinds", QJsonArray{"voicepack"}}, {"languages", QJsonArray{"ru"}},
                                                   {"files", QJsonArray{QJsonObject{{"name", "read-aloud-voices-ru.zip"}, {"asset", "read-aloud-voices-ru.zip"}, {"size", 5}, {"sha256", QString(64, QLatin1Char('b'))}}}}}}}}).toJson());
-            check(languageHasVoice(QStringLiteral("ru"), withPack), QStringLiteral("Russian with a published pack in the catalog: a voice can be had"));
+            check(!languageHasVoice(QStringLiteral("ru"), withPack), QStringLiteral("Russian with a published pack in a catalog: still no voice (English and German only)"));
             QLocale::setDefault(keepLocale);
 
             // removing the last Qwen model removes the packs (no Qwen model is installed in this check)
             const QStringList qwenIds = {QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("qwen3-tts-1.7b-q4")};
             const bool qwenWas = ai::isInstalled(*qwen);
-            check(installVoicePack(good, QStringLiteral("ru"), &why) && (!qwenWas || (!removeVoicePacksIfNoQwen() && voicePackInstalled(QStringLiteral("ru")))),
+            check(installVoicePack(good, QStringLiteral("en"), &why) && (!qwenWas || (!removeVoicePacksIfNoQwen() && voicePackInstalled(QStringLiteral("en")))),
                   QStringLiteral("a Qwen model is still installed: the packs stay"));
             for (const QString &id : qwenIds)
                 QDir(ai::modelDir(id)).removeRecursively();
-            check(removeVoicePacksIfNoQwen() && !voicePackInstalled(QStringLiteral("ru")),
+            check(removeVoicePacksIfNoQwen() && !voicePackInstalled(QStringLiteral("en")),
                   QStringLiteral("no Qwen model left: the packs are removed"));
             if (qwenWas)
                 for (const QString &id : qwenIds) {
@@ -1010,8 +1010,11 @@ int main(int argc, char **argv)
         for (int i = 0; i < lang->count(); ++i)
             if (greyed.contains(lang->itemData(i).toString()))
                 says = says && lang->itemText(i).contains(QLatin1String("no model for this language yet"));
-        check(greyed == QStringList({QStringLiteral("id"), QStringLiteral("pl"), QStringLiteral("tr")}) && says,
-              QStringLiteral("languages: id, tr and pl are greyed with \"no model for this language yet\""), greyed.join(QLatin1Char(' ')));
+        QStringList listed;
+        for (int i = 0; i < lang->count(); ++i)
+            listed << lang->itemData(i).toString();
+        check(greyed.isEmpty() && says && listed == QStringList({QStringLiteral("en"), QStringLiteral("de")}),
+              QStringLiteral("languages: English and German, none greyed (0.108.0)"), listed.join(QLatin1Char(' ')));
         // the speed test of the model in use
         qputenv("QBAI_FAKE_SLOW_MS", "80");   // (a piece of 50 ms of sound takes 80 ms)
         page->measure();

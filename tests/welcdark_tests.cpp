@@ -48,9 +48,7 @@ int main(int argc, char **argv)
     QDir().mkpath(outDir);
     const QString src = QStringLiteral(QB_TEST_SOURCE_DIR);
 
-    const QStringList codes = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                               QStringLiteral("id"), QStringLiteral("it"), QStringLiteral("nl"), QStringLiteral("pl"),
-                               QStringLiteral("pt"), QStringLiteral("ru"), QStringLiteral("tr")};
+    const QStringList codes = {QStringLiteral("en"), QStringLiteral("de")}; // 0.108.0: English and German only
     const QColor light(253, 251, 240), dark(46, 46, 43);   // the boards of light and dark themes (MindMapPrefs)
     QTemporaryDir work;
     for (const QString &code : codes) {

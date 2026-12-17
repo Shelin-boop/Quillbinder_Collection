@@ -1,6 +1,5 @@
 #include "ui/Language.h"
 #include "core/TestSwitches.h"
-#include "text/TextUtil.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -54,15 +53,12 @@ struct Entry
 {
     const char *code;
     const char *name; // in the language itself
-    bool machine;     // made by a machine translation, not yet checked by a speaker (the one place of this flag)
-    QLocale::Language lang;
-    QLocale::Country country;
 };
 const Entry &entry(int i)
 {
     static const Entry list[] = {
-        {"en", "English", false, QLocale::English, QLocale::AnyCountry},
-        {"de", "Deutsch", false, QLocale::German, QLocale::Germany},
+        {"en", "English"},
+        {"de", "Deutsch"},
     };
     return list[i];
 }
@@ -88,19 +84,6 @@ QString displayName(const QString &code)
 {
     const int i = indexOf(code);
     return QString::fromUtf8(entry(i < 0 ? 0 : i).name);
-}
-
-bool machineTranslated(const QString &code)
-{
-    const int i = indexOf(code);
-    return i >= 0 && entry(i).machine;
-}
-
-QString listLabel(const QString &code)
-{
-    if (!machineTranslated(code))
-        return displayName(code);
-    return QCoreApplication::translate("qb::language", "%1 (machine translation)").arg(displayName(code));
 }
 
 QString fromSystem()
@@ -170,15 +153,8 @@ bool &grouped()
 
 QLocale localeFor(const QString &code)
 {
-    const int i = indexOf(code);
-    if (i <= 0)
-        return QLocale::system(); // English: the system's
-    if (code == QLatin1String("de"))
-        return QLocale(QLocale::German);
-    const Entry &e = entry(i);
-    // another language: its own numbers, dates and units; a system that speaks it keeps its territory (pt_PT, es_MX ...)
-    const QLocale sys = QLocale::system();
-    return sys.language() == e.lang ? sys : QLocale(e.lang, e.country);
+    // German: Germany's; English (and any other code): the system's
+    return code == QLatin1String("de") ? QLocale(QLocale::German) : QLocale::system();
 }
 
 void applyNumbers(bool groupDigits)
@@ -222,7 +198,6 @@ void install()
     if (t->load(QStringLiteral(":/translations/quillbinder_%1.qm").arg(code))) {
         QCoreApplication::installTranslator(t);
         activeCode() = code;
-        text::pluralLanguage() = code;
         applyNumbers(grouped());
         // the texts of Qt's own buttons and dialogs that the program shows (translations/qt_de.ts)
         auto *q = new QTranslator(QCoreApplication::instance());

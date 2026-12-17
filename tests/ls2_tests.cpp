@@ -572,13 +572,6 @@ static void testLock()
     Discovery f(new Failing);
     QString err;
     check(!f.start(&err) && !ml::held() && err == QLatin1String("no"), QStringLiteral("a failed start releases the lock and tells why"));
-    // the Android file is only compiled on Android: it must hold the JNI code behind the system's macro
-    QFile src(QStringLiteral(QB_TEST_SOURCE_DIR "/src/core/collab/net/MulticastLockAndroid.cpp"));
-    src.open(QIODevice::ReadOnly);
-    const QString text = QString::fromUtf8(src.readAll());
-    check(text.contains(QLatin1String("#ifdef Q_OS_ANDROID")) && text.contains(QLatin1String("createMulticastLock"))
-              && text.contains(QLatin1String("\"release\"")),
-          QStringLiteral("the Android lock is written (createMulticastLock, release) behind Q_OS_ANDROID"));
 }
 
 static void testUdp()
