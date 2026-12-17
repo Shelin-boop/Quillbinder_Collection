@@ -877,7 +877,9 @@ int main(int argc, char **argv)
         QFile out(outDir + QStringLiteral("/v050_release_notes.md"));
         if (out.open(QIODevice::WriteOnly))
             out.write(notes.toUtf8());
-        const QString article = QStringLiteral("aeiou").contains(label.left(1)) ? QStringLiteral("an") : QStringLiteral("a");
+        // 0.108.0: "an rc9", as the release text and the download page say it ("ar-see")
+        const QString article = QStringLiteral("aeiou").contains(label.left(1).toLower()) || label.startsWith(QLatin1String("rc"), Qt::CaseInsensitive)
+                                    ? QStringLiteral("an") : QStringLiteral("a");
         check(rc == 0 && (label.isEmpty() ? !notes.contains(QLatin1String("**This is a"))
                                                                    : notes.contains(QStringLiteral("**This is %1 %2 version.**").arg(article, label)))
                   && (label.isEmpty() || notes.contains(QLatin1String("Back Up Now")))
