@@ -341,7 +341,8 @@ runx audit1 $B/tests/qb_audit1_tests $B/tests/qb_audit1_tests "$OUT/shots-audit1
 runx fuzz $B/tests/qb_fuzz_tests $B/tests/qb_fuzz_tests "$OUT/shots-fuzz"
 runx w2 $B/tests/qb_w2_tests $B/tests/qb_w2_tests "$OUT/shots-w2"
 runx w3 $B/tests/qb_w3_tests $B/tests/qb_w3_tests "$OUT/shots-w3"
-runx w4 $B/tests/qb_w4_tests $B/tests/qb_w4_tests "$OUT/shots-w4"
+# w4 (the Windows portable program, shown on Linux with QB_TEST_PORTABLE) is not run on Linux since 0.108.0 (the user,
+# 2026-12-17: Linux only; Windows is checked again when it is called)
 runx w4c $B/tests/qb_w4c_tests $B/tests/qb_w4c_tests "$OUT/shots-w4c"
 # the security watch (2026-11-21): offline, Python only (its network is made up inside the suite)
 run secwatch python3 -I tests/security_watch_tests.py

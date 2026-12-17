@@ -41,8 +41,13 @@
 name: Release
 
 on:
-  # 2026-12-17 (the user): releases only on the user's word; a new version on main no longer releases by itself
+  # 2026-12-17 (the user): releases only on the user's word. 0.108.0 (the user, 2026-12-17: Linux only, published by itself
+  # once every check has passed): a new version on main releases by itself again, as up to 0.106 (the merge of the version's
+  # pull request); the job "version" builds only when that version has no release yet and the Linux system test passed on
+  # the same source, and nothing is published unless the full Linux suite and the code check pass in this run
   push:
+    branches: [main]
+    paths: ['CMakeLists.txt']
     tags: ['v*']
   # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
   # the packages and checks the files end to end, then hands the full version on; no release check, no system test gate,

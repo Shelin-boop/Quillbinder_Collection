@@ -2,11 +2,10 @@
 # release publishes the tested files, no new build).
 #
 # Started by hand on main (Actions > Publish release > Run workflow, with the tag of a release that untested-release.yml
-# made). It checks that a commit with the same source tree as the release's has all four test statuses green
-# ("linux/full", "windows/full", "android/build", "android/suites": every suite of the three systems, run on GitHub on the
-# work branch before the merge), then, with the same files:
-#  - the update file gets each system's block (its full file: the full AppImage, the full setup, the APK; the program
-#    offers it as a new version), signed with the release key;
+# made). It checks that a commit with the same source tree as the release's has the test status "linux/full" green (every
+# Linux suite, run on GitHub on the work branch before the merge; since 0.108.0 Linux only), then, with the same files:
+#  - the update file gets the Linux block (the full AppImage; the program offers it as a new version), signed with the
+#    release key;
 #  - the release loses its "untested" mark and becomes "Latest";
 #  - the download page is made again from the newest published release of each system.
 # Nothing is built again.
@@ -65,16 +64,16 @@ jobs:
             st=$(gh api "repos/$GH_REPO/commits/$c/status" --jq '.statuses[] | "\(.context)=\(.state)"')
             echo "$c: $(echo $st)"
             ok=1
-            for need in linux/full windows/full android/build android/suites; do
+            for need in linux/full; do
               grep -qx "$need=success" <<< "$st" || ok=0
             done
             if [ "$ok" = 1 ]; then echo "every suite passed on $c (the same source as $TAG)"; exit 0; fi
           done
-          echo "::error title=Not tested::no commit with the source of $TAG has all four test statuses green (linux/full, windows/full, android/build, android/suites)"
+          echo "::error title=Not tested::no commit with the source of $TAG has the test status linux/full green"
           exit 1
 
   feed:
-    # the release key, without third-party code: the update file with the three systems' blocks
+    # the release key, without third-party code: the update file with the Linux block
     needs: check
     runs-on: ubuntu-24.04
     environment: release
@@ -93,13 +92,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p files
-          gh release download "$TAG" --dir files --pattern '*.AppImage' --pattern '*-setup.exe' --pattern '*.apk' \
-            --pattern 'SHA256SUMS.txt' --pattern 'SHA256SUMS.txt.sig'
+          gh release download "$TAG" --dir files --pattern '*.AppImage' --pattern 'SHA256SUMS.txt' --pattern 'SHA256SUMS.txt.sig'
           openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in files/SHA256SUMS.txt \
             -sigfile files/SHA256SUMS.txt.sig
           (cd files && sha256sum -c --ignore-missing SHA256SUMS.txt)
-          mkdir -p dist-linux dist-windows dist-android
-          mv files/*.AppImage dist-linux/; mv files/*-setup.exe dist-windows/; mv files/*.apk dist-android/
+          mkdir -p dist-linux
+          mv files/*.AppImage dist-linux/
           ls -la dist-*
 
       - name: The update file published so far
@@ -126,13 +124,7 @@ jobs:
           prev=()
           [ -f previous/updates-1.json ] && prev=(--previous previous/updates-1.json)
           python3 -I tools/update-feed.py --dist dist-linux --tag "$TAG" --repo "$GH_REPO" --system linux-x86_64 \
-            --out /tmp/u1.json "${prev[@]}"
-          wr=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
-          python3 -I tools/update-feed.py --dist dist-windows --tag "$TAG" --repo "$GH_REPO" --system windows-x64 \
-            --runtime "$wr" --out /tmp/u2.json --previous /tmp/u1.json
-          ar=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
-          python3 -I tools/update-feed.py --dist dist-android --tag "$TAG" --repo "$GH_REPO" --system android-arm64 \
-            --runtime "$ar" --out updates/updates-1.json --previous /tmp/u2.json
+            --out updates/updates-1.json "${prev[@]}"
           mkdir -p /tmp/qb-signing && chmod 700 /tmp/qb-signing
           ( umask 077; printf '%s\n' "$QB_SIGNING_KEY" > /tmp/qb-signing/key.pem )
           openssl pkeyutl -sign -rawin -inkey /tmp/qb-signing/key.pem -in updates/updates-1.json -out updates/updates-1.json.sig
@@ -171,7 +163,7 @@ jobs:
           gh release view "$TAG" --json body --jq .body > notes.md
           # the untested release's text, without its first paragraph (the untested mark)
           awk 'BEGIN{skip=1} skip && /^$/ {skip=0; next} !skip' notes.md > body.md
-          { echo "Quillbinder $VERSION for Linux, Windows and Android, built from one commit and tested: every test suite of the three systems passed on this source."; echo; cat body.md; } > notes-final.md
+          { echo "Quillbinder $VERSION for Linux, tested: every Linux test suite passed on this source."; echo; cat body.md; } > notes-final.md
           shown=${TAG#v}; shown=${shown/-/ }
           gh release edit "$TAG" --title "Quillbinder $shown" --notes-file notes-final.md --prerelease=false --latest
           echo "published $TAG: https://github.com/$GH_REPO/releases/tag/$TAG"

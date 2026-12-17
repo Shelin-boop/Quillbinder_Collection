@@ -244,6 +244,19 @@ void Host::searchProject(const QString &text)
         m_window->toolSearch(text);
 }
 
+// 1.6 (0.108.0, item 360): this window's binder and one document, without asking the other instances
+QJsonArray Host::binder() const
+{
+    if (!m_window || !m_window->project())
+        return {};
+    return m_window->toolProjectInfo().value(QStringLiteral("binder")).toArray();
+}
+
+tools::TextDocument Host::document(const QString &id) const
+{
+    return m_window ? m_window->toolDocument(id) : tools::TextDocument();
+}
+
 QList<tools::ProjectInfo> Host::openProjects()
 {
     QList<tools::ProjectInfo> out;
