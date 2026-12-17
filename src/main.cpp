@@ -76,6 +76,11 @@ static bool isKde()
 
 int main(int argc, char **argv)
 {
+    // 0.108.0 (item 358, security issue #59): PCRE2 10.49 inside Qt 6.12.1 has two out-of-bounds writes in its JIT compiler
+    // (GHSA-46fg-xrp3-pq67, GHSA-xp6h-2mfg-88g9; fixed in PCRE2 10.50). Qt reads this variable once, at the first regular
+    // expression it optimizes, so it is set before anything else; regular expressions then run in PCRE2's interpreter.
+    // Back to Qt's default with the Qt release that brings PCRE2 10.50 or later.
+    qputenv("QT_ENABLE_REGEXP_JIT", "0");
     // Windows 0.106.0 (items 302, 303): a test build loads the system test's driver and fault hooks that QB_TEST_PRELOAD names,
     // before anything else (and before the search for libraries is narrowed below: they find Qt where the test program does);
     // nothing in a release build or on Linux and Android
@@ -570,6 +575,11 @@ int main(int argc, char **argv)
                 std::printf("selftest failed: fonts (%s)\n", qPrintable(any));
                 return 3;
             }
+        }
+        // 0.108.0 (item 358): the regular expressions run without PCRE2's JIT
+        if (qgetenv("QT_ENABLE_REGEXP_JIT") != "0") {
+            std::printf("selftest failed: the JIT of regular expressions is on\n");
+            return 3;
         }
         std::printf("selftest ok %s\n", QB_APP_VERSION);
         std::fflush(stdout);

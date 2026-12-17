@@ -2,7 +2,10 @@
 # sources (tools/security-watch.py; the parts and their versions: tools/security-watch.json). Only a finding that a
 # source rates High or Critical (or CISA marks as actively exploited) for a version we ship becomes an issue, labeled
 # "security" and assigned to the repository's owner, once; everything else stays in the run's summary. A source that
-# cannot be read fails the run, so that GitHub's notice of a failed run tells that the watch needs a look.
+# cannot be read marks its part "not checked" and fails the run at its end (0.108.0, item 359), so that GitHub's notice of
+# a failed run tells that the watch needs a look. GitHub starts scheduled runs late, sometimes not at all (8 to 20 h late in
+# December 2026; none on 2026-12-02 and 12-15): a second start time later in the day does nothing when the day's run
+# already succeeded.
 # It checks out only those two files and changes nothing in the repository. A push to all/security-watch* is a dry
 # run (no issue is written).
 name: Security watch
@@ -13,6 +16,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: read
 
 concurrency:
   group: security-watch
@@ -24,7 +28,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Has the watch already succeeded today?
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          done=false
+          if [ "$EVENT" = schedule ]; then
+            day=$(date -u +%Y-%m-%d)
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security-watch.yml/runs?status=success&event=schedule&created=>=$day&per_page=5" \
+                  --jq '.total_count' 2>/dev/null || echo 0)
+            if [ "${n:-0}" -ge 1 ]; then
+              done=true
+              echo "The watch already succeeded today ($day, UTC): this later start does nothing."
+            fi
+          fi
+          echo "done=$done" >> "$GITHUB_OUTPUT"
+
+      - if: steps.today.outputs.done != 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           sparse-checkout: |
             tools/security-watch.py
@@ -33,6 +56,7 @@ jobs:
           persist-credentials: false
 
       - name: Check the third-party parts
+        if: steps.today.outputs.done != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           DRY: ${{ github.event_name == 'push' && '--dry-run' || '' }}
