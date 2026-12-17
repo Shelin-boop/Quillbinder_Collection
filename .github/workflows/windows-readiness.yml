@@ -7,6 +7,9 @@ on:
       - '.github/workflows/windows-readiness.yml'
       - 'tests/CMakeLists.txt'
       - 'packaging/windows/win-tests.sh'
+      - 'packaging/windows/win-deps-pack.sh'
+      - 'tools/windows-dev-build.sh'
+      - '.github/workflows/windows-dev.yml'
   workflow_dispatch:
     inputs:
       linux_sha:
@@ -29,7 +32,8 @@ jobs:
           LINUX_SHA: ${{ inputs.linux_sha }}
         run: |
           set -euo pipefail
-          bash -n tools/windows-dev-build.sh packaging/windows/win-deps-pack.sh
+          bash -n tools/windows-dev-build.sh
+          bash -n packaging/windows/win-deps-pack.sh
           args=()
           if [[ -n "$LINUX_SHA" ]]; then args=(--linux-sha "$LINUX_SHA"); fi
           python3 tools/windows-readiness.py "${args[@]}" --output readiness.json

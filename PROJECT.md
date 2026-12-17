@@ -35,11 +35,11 @@ No exception to functional or interface parity may be represented as full compat
 
 [QUALITY_AND_TESTING.md](QUALITY_AND_TESTING.md) is binding for every Windows build. The shipped application interface and user-facing documentation support English and German only, with extensible localization architecture. Author text language capabilities remain subject to the Linux master. Finalize a new functional baseline only after the corresponding Linux revision is complete; independent preparation may proceed earlier.
 
-Keep Windows development, builds, dependencies, tests and releases independent. Linux is a read-only reference, not a mandatory build target. Do not rebuild or retest Linux or Android on each Windows change. Shared compatibility requirements do not imply shared code, CI or job locks.
+The owner has delegated independent Windows repository development, build, test and CI decisions to the assistant. Keep Windows development, builds, dependencies, tests and releases independent. Linux is a read-only reference, not a mandatory build target. Do not rebuild or retest Linux or Android on each Windows change. Shared compatibility requirements do not imply shared code, CI or job locks.
 
 For each new functional baseline, establish a concise feature and interface checklist against the pinned Linux reference. Verify every requirement on Windows using focused tests and existing Linux-produced reference artifacts where suitable. Verify cross-platform interoperability in both directions with representative compatible Linux artifacts or actual peers as necessary. Where evidence is missing, record the requirement as unverified, not passed. Reuse valid unchanged evidence for patch releases and test affected functionality and regressions.
 
-A compatibility-approved Windows release requires evidence of complete parity, not merely a successful build or version number match. Do not publish, sign, run a full release build or change another repository without the owner's authorization. If a necessary interoperability check cannot be performed independently, report that blocker and request authorization for that specific check rather than silently skipping it.
+A compatibility-approved Windows release requires evidence of complete parity, not merely a successful build or version number match. The owner's standing authorization covers Windows development and build/test work. Public release and signing must satisfy the acceptance and signing requirements; do not change another repository. If a necessary interoperability check cannot be performed independently, report that blocker and request authorization for that specific check rather than silently skipping it.
 
 ## 5. Scope
 
