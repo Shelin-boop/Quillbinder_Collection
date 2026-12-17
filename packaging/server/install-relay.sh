@@ -439,9 +439,10 @@ open_firewall() {
 ports_free() {
     local own="" busy
     own=$(systemctl show -p MainPID --value "$NAME" 2>/dev/null || true)
+    # (0.108.0: the message names the address and the program that holds the port: ss's columns 4 and 6)
     busy=$( { ss -Hltnp 'sport = :80'; ss -Hltnp 'sport = :443'; ss -Hlunp "sport = :$QUIC_PORT"; } 2>/dev/null \
             | grep -v "pid=${own:-x}," || true)
-    [ -z "$busy" ] || die "another program already uses port 80, 443 or $QUIC_PORT, which the relay needs: $(echo "$busy" | awk '{print $1, $5}' | sort -u | tr '\n' ';')"
+    [ -z "$busy" ] || die "another program already uses port 80, 443 or $QUIC_PORT, which the relay needs: $(echo "$busy" | awk '{print $4, $6}' | sort -u | tr '\n' ';')"
 }
 
 server_code() {
