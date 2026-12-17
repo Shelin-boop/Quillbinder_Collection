@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Development/test build only, never a release or publication.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+remote=$(git remote get-url origin)
+if [[ "$remote" != "https://github.com/Shelin-boop/Quillbinder_Windows" && "$remote" != "https://github.com/Shelin-boop/Quillbinder_Windows.git" && "$remote" != "git@github.com:Shelin-boop/Quillbinder_Windows.git" ]]; then
+    echo "Refusing to build outside Quillbinder_Windows." >&2; exit 2
+fi
+out=${1:-results}
+selection=${2:-${QB_SELECTED_SUITES:-}}
+if [[ -e "$out/summary.txt" ]]; then
+    echo "Choose a fresh results directory; refusing stale results." >&2; exit 2
+fi
+for command in cmake ninja cl.exe cygpath gh; do
+    command -v "$command" >/dev/null || { echo "Missing command: $command" >&2; exit 2; }
+done
+: "${QT_ROOT_DIR:?Qt path required}" "${VCPKG_INSTALLATION_ROOT:?vcpkg path required}"
+export VCPKG_TRIPLET=x64-windows-static-md
+unset QB_WIN_ONLY QB_WIN_SHARD QB_WIN_SUITES QB_WIN_SWITCHES
+export QB_WIN_STAGE=test
+if [[ -n "$selection" ]]; then
+    [[ "$selection" =~ ^[a-zA-Z0-9_,\ ]+$ ]] || { echo "Invalid suite names" >&2; exit 2; }
+    export QB_WIN_SWITCHES="[suites: $selection]"
+fi
+bash packaging/windows/win-ci.sh "$out"
+# The inherited runner intentionally exits zero even when configure/build/tests fail.
+# Validate its summary instead. A partial run never qualifies for release.
+test -f "$out/summary.txt"
+tr -d '\r' < "$out/summary.txt" | tail -35
+if [[ -n "$selection" ]]; then
+    grep -q '^result: partial ok (' "$out/summary.txt"
+    ! grep -Eq '^result: .*explore suites with failures:|: no pack:' "$out/summary.txt"
+else
+    grep -qx 'result: ok' "$out/summary.txt"
+fi

@@ -1,0 +1,40 @@
+name: Windows readiness (static only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/windows-readiness.py'
+      - '.github/workflows/windows-readiness.yml'
+      - 'tests/CMakeLists.txt'
+      - 'packaging/windows/win-tests.sh'
+  workflow_dispatch:
+    inputs:
+      linux_sha:
+        description: "Optional exact Linux commit for read-only comparison"
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  readiness:
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify static tooling and enumerate suites/resources
+        env:
+          LINUX_SHA: ${{ inputs.linux_sha }}
+        run: |
+          set -euo pipefail
+          bash -n tools/windows-dev-build.sh packaging/windows/win-deps-pack.sh
+          args=()
+          if [[ -n "$LINUX_SHA" ]]; then args=(--linux-sha "$LINUX_SHA"); fi
+          python3 tools/windows-readiness.py "${args[@]}" --output readiness.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: readiness
+          path: readiness.json
+          retention-days: 7
