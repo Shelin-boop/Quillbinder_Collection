@@ -2,7 +2,7 @@
 
 Source: owner-supplied "QB Functions.odt", received 2026-12-17, a Claude-generated inventory and RC9 handover. This is a starting checklist, not proof that any function works. The exact Linux master revision for the target release remains authoritative (PROJECT.md). Reconcile this inventory against it before approving a release. Windows development is independent; do not run Linux or Android build pipelines.
 
-Initial source review: Windows commit b193848a73e4e2de526cc0cbf7290a93a8022c8b, imported from Collection 18216578f092a197d4f65c881e2d075d1a483730 (0.108.0 RC9). No Windows build or runtime tests were performed in this review. All acceptance boxes are intentionally unchecked. Split grouped requirements into individual cases as needed; tick a box only when each covered function has evidence. Existing applicable evidence may be reused, but source presence alone is insufficient.
+Initial source review: Windows commit b193848a73e4e2de526cc0cbf7290a93a8022c8b, imported from Collection 18216578f092a197d4f65c881e2d075d1a483730 (0.108.0 RC9). No Windows build or runtime tests were performed in this review. All acceptance boxes are intentionally unchecked. Follow [QUALITY_AND_TESTING.md](QUALITY_AND_TESTING.md); maintain traceable function-to-test coverage on every build, including author-facing system tests and usability. Split grouped requirements into individual cases as needed; tick a box only when each covered function has evidence. Existing applicable evidence may be reused, but source presence alone is insufficient.
 
 ## Existing functionality (reported by the inventory)
 
@@ -50,7 +50,7 @@ All on-device, off until set up, models downloaded separately.
 - [ ] Own sync server installation script remains available and compatible. Do not treat the Linux relay as a Windows desktop build target.
 
 ### Make it yours and maintenance
-- [ ] 11 UI languages; themes, profiles, layouts, shortcuts.
+- [ ] English and German UI and user-facing documentation; extensible localization architecture; themes, profiles, layouts, shortcuts. (The original inventory listed 11 UI languages; owner scope supersedes that.)
 - [ ] Freely moved toolbars, vertical beside panes, custom toolbars, positions stored per computer.
 - [ ] Update check, separate security updates, Add-on Manager.
 - [ ] Windows uninstaller, crash reports, manual, Quick Start Guide, Welcome project.
@@ -60,7 +60,7 @@ All on-device, off until set up, models downloaded separately.
 All entries remain unverified at runtime. Initial source review findings:
 | Item | Requirement | Initial finding |
 |---|---|---|
-| 360–362 | Story Arc Analyzer: tension graph, two methods, built in, all 11 languages | Reported open/discarded in the supplied handover; no dedicated implementation identified in imported tree or RC9 changelog. Reconcile with Linux master and implement if required. |
+| 360–362 | Story Arc Analyzer: tension graph, two methods, built in, English and German UI (original inventory: 11 languages) | Reported open/discarded in the supplied handover; no dedicated implementation identified in imported tree or RC9 changelog. Reconcile with Linux master and implement if required. |
 | 363 | Previous/Next search hit, opening each result and highlighting matching text | Code present: src/ui/MainWindowSearch.cpp (stepSearchHit), tests/v0108a_tests.cpp (searchHits). Handover reports a crash on all platforms at 1821657; treat as a known release blocker until reproduced or disproved and regression verified on Windows. |
 | 364 | Auto-map follows binder | Code present: src/ui/MindMapDoc.cpp, src/ui/MindMapController.cpp, tests/v0108a_tests.cpp. |
 | 365 | Linked objects show document label color, icon and name | Code and test present: src/ui/MindMapDoc.cpp, src/ui/MindMapScene.cpp, tests/v0108a_tests.cpp. |
@@ -75,6 +75,9 @@ All entries remain unverified at runtime. Initial source review findings:
 | 353–356 | Only full Windows setup.exe publicly distributed, signed checksum list; updates download full file | Not established. packaging/windows/win-release.sh and win-setup.sh retain separate plain/full builds and update packages; src/core/UpdateCheck.cpp retains incremental update selection and old Collection feed. Verify and adapt independent release/update path without bypassing signing. Do not publish partial installer variants. |
 
 ## Next Windows build acceptance
+
+- [ ] Review the existing Linux/shared test coverage for every function; identify missing system/usability cases and add or adapt tests for new and changed functions. Execute the full applicable Windows acceptance suite for each authorized release candidate, as defined in QUALITY_AND_TESTING.md.
+- [ ] Verify EN/DE localization, extensibility and author-text language compatibility; no inherited third-language UI requirement.
 
 - [ ] Pin the authoritative Linux MAJOR.MINOR reference and compare its full feature list, visual behavior and interfaces to this inventory. Include shared requirements omitted by this export.
 - [ ] Resolve the Story Arc Analyzer status with the Linux master; do not omit a master feature or add Windows-only functionality unilaterally.

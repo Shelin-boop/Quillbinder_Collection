@@ -39,7 +39,7 @@ Independent Windows development repository, imported from Quillbinder Collection
 - **Plain files**: your texts can be read without Quillbinder, unless you encrypt them
 
 **Make it yours**
-- **Eleven languages**, for the program and its spelling check
+- **English and German** for the program interface; extensible localization and spelling support according to the Linux functional baseline
 - **Themes, profiles, toolbars, and shortcuts**, and a zoom for every part of the window
 - **Live Sync**: the same project on your PC, your laptop, and your tablet
 
