@@ -224,6 +224,7 @@ static void window(const QString &tmp)
     p->docs()->text(research->id)->setPlainText(repeat(QStringLiteral("Research text that never counts."), 10));
     p->save(&err);
     const QString path = p->displayFile();
+    const QString calmId = calm->id;   // (the items belong to this project object, which goes now)
     p.reset();
 
     MainWindow w;
@@ -266,7 +267,7 @@ static void window(const QString &tmp)
 
     // an editor change: only the document shown, and only when its text changed
     QMetaObject::invokeMethod(win, "setAutomatic", Q_ARG(bool, true));
-    toolhost::host().showDocument(calm->id);
+    toolhost::host().showDocument(calmId);
     settle(300);
     const int measured = call<int>(win, "measuredTexts");
     QMetaObject::invokeMethod(win, "editorChanged");
@@ -275,7 +276,7 @@ static void window(const QString &tmp)
           QStringLiteral("%1 -> %2").arg(measured).arg(call<int>(win, "measuredTexts")));
     // a correction, then an edit of that text
     check(call<bool>(win, "saveCorrection", iCalm, int(storyarc::Climax), 90, false), QStringLiteral("a correction is saved in the project"));
-    w.project()->docs()->text(calm->id)->setPlainText(repeat(QStringLiteral("Das Licht war warm und der Abend still. Sie las lange."), 12));
+    w.project()->docs()->text(calmId)->setPlainText(repeat(QStringLiteral("Das Licht war warm und der Abend still. Sie las lange."), 12));
     settle(200);
     QMetaObject::invokeMethod(win, "editorChanged");
     call<bool>(win, "waitIdle", 20000);
