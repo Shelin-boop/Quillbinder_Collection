@@ -14,6 +14,16 @@
 //
 //   xvfb-run -a ./qb_v0990h_tests /tmp/shots
 #include "engine_names.h"
+// (Android 0.106.0, the Android phase: v0990h found no engine library on the tablet) the names of the libraries inside an engine package
+// are the ones the program loads on the system (QBAI_LIBRARY_ANDROID, the ONNX Runtime of the AAR); the fake engine's own file keeps
+// its build name
+#ifdef Q_OS_ANDROID
+#define V0990H_IN_PKG_QBAI "libqbai.so"
+#define V0990H_IN_PKG_ORT "libonnxruntime.so"
+#else
+#define V0990H_IN_PKG_QBAI QB_TEST_QBAI
+#define V0990H_IN_PKG_ORT QB_TEST_ORT
+#endif
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
@@ -910,14 +920,14 @@ int main(int argc, char **argv)
         const QString pkg = work + QStringLiteral("/ai-engine.qbpkg");
         const QJsonObject manifest{{"id", "ai-engine"}, {"name", "AI Engine"}, {"version", "1.0"}, {"description", "The fake engine of the checks."},
                                    {"author", "Quillbinder"}, {"minApp", "0.93.0"}};
-        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" QB_TEST_QBAI ""), fakeLib}}, pkg, &log),
+        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" V0990H_IN_PKG_QBAI ""), fakeLib}}, pkg, &log),
               QStringLiteral("a package of the fake engine (tools/make-package.py)"), log);
         const QString other = work + QStringLiteral("/handwriting-engine.qbpkg");
         writeFile(work + QStringLiteral("/" QB_TEST_ORT ""), QByteArray("not really ONNX Runtime"));
         QJsonObject hm = manifest;
         hm[QStringLiteral("id")] = QStringLiteral("handwriting-engine");
         hm[QStringLiteral("name")] = QStringLiteral("Handwriting Engine");
-        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/" QB_TEST_ORT ""), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
+        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/" V0990H_IN_PKG_ORT ""), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
               QStringLiteral("a package of a fake handwriting engine"), log);
         QString why;
         check(!AiDownloads::installEngineFile(ai::aiEngineId(), other, true, &why) && why.contains(QLatin1String("not a package of the AI Engine")),
@@ -930,13 +940,13 @@ int main(int argc, char **argv)
                   && ai::package(ai::aiEngineId()).version == QLatin1String("1.0"),
               QStringLiteral("... and installed with it, as an add-on (from a file: a computer without a connection)"), why);
         const QString lib = e.libraryPath();
-        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QB_TEST_QBAI "") && e.ensureLoaded(&why)
+        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" V0990H_IN_PKG_QBAI "") && e.ensureLoaded(&why)
                   && e.loadedFrom() == lib && !e.restartNeeded(),
               QStringLiteral("the program finds the installed engine's libqbai and loads it"), lib + QLatin1Char(' ') + why);
         check(AiDownloads::installEngineFile(ai::aiEngineId(), pkg, true, &why) && e.restartNeeded(),
               QStringLiteral("installed again while it is loaded: the new one is used after a restart"), why);
         check(AiDownloads::installEngineFile(ai::handwritingEngineId(), other, true, &why)
-                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
+                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" V0990H_IN_PKG_ORT ""),
               QStringLiteral("the handwriting engine: onnxRuntimeLibrary() names its ONNX Runtime"), ai::onnxRuntimeLibrary());
 
         auto *panel = new AiInstallPanel(ai::aiEngineId(), {QStringLiteral("tts")});
@@ -1033,9 +1043,11 @@ int main(int argc, char **argv)
                       && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/may-be-missing")),
                   QStringLiteral("addons/%1: its manifest (for 0.99.0 and later, the AI engine for 0.100.0), its stage script, left out of a build without its libraries").arg(id));
         }
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
         // (Windows 0.100.0) these are Linux's package recipes (addons/<id>/stage.sh, .so files, ldd); Windows makes its engine packages
-        // with packaging/windows/win-addons.sh, and its layout checks open them
+        // with packaging/windows/win-addons.sh, and its layout checks open them. (Android 0.106.0, the Android phase: the section ran
+        // bash on the tablet and stood until its time ran out) Android makes them with packaging/android/android-engines.sh, which
+        // android.yml's APK check and the system test's A-R02 install
         info(QStringLiteral("(the Linux recipes of the engine packages are Linux's checks)"));
         (void)qbai;
 #else

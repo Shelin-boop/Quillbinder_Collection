@@ -263,7 +263,10 @@ static void fontListChecks()
     check(fontfaces::separate() == 0, QStringLiteral("separating again changes nothing"));
     check(QFontDatabase::styles(QStringLiteral("DejaVu Sans")) == dejaVuBefore && !made.values().contains(QStringLiteral("DejaVu Sans")),
           QStringLiteral("a family with one design (DejaVu Sans: Book, Bold, Oblique ...) stays as it was"),
-          QFontDatabase::styles(QStringLiteral("DejaVu Sans")).join(QLatin1String(", ")));
+          // (Android 0.106.0, the Android phase: it failed on the tablet, where the separation runs since 0.106.0) before and after
+          QStringLiteral("after: %1; before: %2; separated: %3").arg(QFontDatabase::styles(QStringLiteral("DejaVu Sans")).join(QLatin1String(", ")),
+                                                                     dejaVuBefore.join(QLatin1String(", ")),
+                                                                     made.values().contains(QStringLiteral("DejaVu Sans")) ? QStringLiteral("yes") : QStringLiteral("no")));
 
     // Fonts added and removed while the program runs (Format > Font > Add Fonts): Qt 6.4 adds a
     // font to its list, and reads all fonts anew when one is removed; the families are made again

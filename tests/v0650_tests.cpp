@@ -801,16 +801,26 @@ int main(int argc, char **argv)
         check(addons::trustProblem(u, addons::Unsigned::AllowAddons).isEmpty() && !addons::trustProblem(u, addons::Unsigned::Refuse).isEmpty()
                   && addons::trustProblem(u, addons::Unsigned::AllowAll).isEmpty(),
               QStringLiteral("an unsigned add-on: after the window's warning yes, on the command line only with --allow-unsigned"));
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, the Android phase) the tablet takes no program update at all, signed or not: a new version is a new APK
+        check(!sc.isValid() && sc.error.contains(QLatin1String("new APK")) && !uc.isValid() && uc.error.contains(QLatin1String("new APK")),
+              QStringLiteral("Android: a program update is refused, signed or not (a new version comes as a new APK)"), sc.error);
+#else
         check(sc.isValid() && sc.trusted() && addons::trustProblem(sc, addons::Unsigned::Refuse).isEmpty() && uc.isValid()
                   && addons::trustProblem(uc, addons::Unsigned::AllowAddons).contains(QLatin1String("program update")),
               QStringLiteral("a program update is installed only with the project's signature"),
               addons::trustProblem(uc, addons::Unsigned::AllowAddons));
+#endif
         QString e;
         QStringList log;
         bool restart = false;
         const bool refused = !addons::install(plainCore, &log, &e, &restart, addons::Unsigned::AllowAddons);
         qunsetenv("QB_REQUIRE_SIGNED");
+#ifdef Q_OS_ANDROID
+        check(refused && e.contains(QLatin1String("new APK")), QStringLiteral("installing an unsigned program update is refused (Android: a new APK)"), e);
+#else
         check(refused && e.contains(QLatin1String("not signed")), QStringLiteral("installing an unsigned program update is refused"), e);
+#endif
         // bundles: as trusted as their parts; installed all or nothing (F18)
         const QString signedBundle = W + QStringLiteral("/signed-bundle.qbpkg"), mixed = W + QStringLiteral("/mixed-bundle.qbpkg"),
                       twoAddons = W + QStringLiteral("/two-addons.qbpkg");
@@ -819,7 +829,12 @@ int main(int argc, char **argv)
         run(py, {makePkg, QStringLiteral("bundle"), QStringLiteral("--id"), QStringLiteral("check-bundle"), QStringLiteral("--name"),
                  QStringLiteral("Check Bundle"), QStringLiteral("--version"), QStringLiteral("1.0"), plainAddon, plainCore, mixed});
         const addons::PackageInfo sb = addons::inspect(signedBundle), mb = addons::inspect(mixed);
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0) a bundle with a program update in it is refused whole on the tablet (w3 checks the same with its own bundle)
+        check(!sb.isValid() && !mb.isValid(), QStringLiteral("Android: a bundle with a program update in it is refused whole"), sb.error);
+#else
         check(sb.isValid() && sb.trusted() && mb.isValid() && !mb.trusted(), QStringLiteral("a bundle is signed when every part is"));
+#endif
         // a bundle of two add-ons whose second one cannot be written
         const QString addon2 = W + QStringLiteral("/addon2");
         writeAll(addon2 + QStringLiteral("/manifest.json"),
@@ -881,7 +896,16 @@ int main(int argc, char **argv)
     // ================================================================ the window: scratch pad, Scrivener, notices
     {
         QStringList problems;
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, the Android phase) on the tablet the writing tools are libraries of the APK (no package of them): Scratch Pad
+        // is there when the program has loaded it
+        compile::PluginManager::instance().load();
+        if (!compile::PluginManager::instance().tool(QStringLiteral("scratch-pad")))
+            problems << QStringLiteral("scratch-pad: not loaded from the APK (%1)").arg(compile::PluginManager::instance().messages().join(QLatin1String("; ")));
+        for (const QString &id : QStringList()) {
+#else
         for (const QString &id : {QStringLiteral("tool-scratch-pad")}) {
+#endif
             // W4c: on the Windows runner the add-ons of the run (QB_TEST_ADDONS_DIR, <id>-windows.qbpkg)
             const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR", buildDir + QStringLiteral("/addons-dist"));
 #ifdef Q_OS_WIN

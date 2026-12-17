@@ -68,7 +68,13 @@ static QObject *speechTool()
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("speech-transcription"))
+#ifdef Q_OS_ANDROID
+            // (Android 0.106.0, the Android phase: v0100p found no tool though it was loaded) a cast across the plug-in's library
+            // does not hold on the tablet: the program's own record of the tool's object, as the system test has it (cs_common.cpp)
+            return compile::PluginManager::instance().toolObject(t);
+#else
             return dynamic_cast<QObject *>(t);
+#endif
     return nullptr;
 }
 

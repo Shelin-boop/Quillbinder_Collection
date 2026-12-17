@@ -898,7 +898,15 @@ static void backups(const QString &W)
         for (QWidget *tl : QApplication::topLevelWidgets())
             if (auto *b = qobject_cast<QMessageBox *>(tl); b && b->objectName() == QLatin1String("backupCleanupNotice"))
                 notice = b;
-        check(notice && notice->isVisible() && !notice->isModal() && !QApplication::activeModalWidget(),
+        bool keysElsewhere = true;
+#ifdef Q_OS_ANDROID
+        // (Android 0.106.0, the Android phase) on the tablet the notice lies inside the main window (MainWindow::showWithoutTakingKeys),
+        // and the keyboard stays outside it
+        if (!notice)
+            notice = wp->findChild<QMessageBox *>(QStringLiteral("backupCleanupNotice"));
+        keysElsewhere = !(notice && QApplication::focusWidget() && (QApplication::focusWidget() == notice || notice->isAncestorOf(QApplication::focusWidget())));
+#endif
+        check(notice && notice->isVisible() && !notice->isModal() && !QApplication::activeModalWidget() && keysElsewhere,
               QStringLiteral("the note about a backup that cannot be deleted (manual save, opening) is not modal and takes no keys"));
         shot(notice, QStringLiteral("v0930-backup-cleanup-notice"));
         if (notice)

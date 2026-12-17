@@ -495,11 +495,15 @@ int main(int argc, char **argv)
         const QString firstLine = lines.value(0), lastLine = lines.isEmpty() ? QString() : lines.last();
 #ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) Qt PDF gives the page's text without its layout: the header's two titles come as words of their own,
-        // before the text's heading
+        // the document's title before the text's heading; the project's title (drawn at the right) where Qt PDF puts it (the run of
+        // 2026-12-16: not before the heading), and only once: the text itself does not name the project
         const qsizetype head = text.indexOf(QLatin1String("Night Watch"));
         check(head > 0 && text.indexOf(QLatin1String("The Storm")) >= 0 && text.indexOf(QLatin1String("The Storm")) < head
-                  && text.indexOf(QLatin1String("The Lighthouse")) >= 0 && text.indexOf(QLatin1String("The Lighthouse")) < head,
-              QStringLiteral("... the header: the document's title and the project's title"), text.left(300));
+                  && text.count(QLatin1String("The Lighthouse")) == 1,
+              QStringLiteral("... the header: the document's title and the project's title"),
+              QStringLiteral("The Storm at %1, Night Watch at %2, The Lighthouse at %3 (%4 time(s)); %5").arg(text.indexOf(QLatin1String("The Storm")))
+                  .arg(head).arg(text.indexOf(QLatin1String("The Lighthouse"))).arg(text.count(QLatin1String("The Lighthouse")))
+                  .arg(QString(text.left(200)).replace(QLatin1Char('\n'), QLatin1Char('|'))));
 #else
         check(firstLine.contains(QLatin1String("The Storm")) && firstLine.contains(QLatin1String("The Lighthouse")),
               QStringLiteral("... the header: the document's title and the project's title"), firstLine);
