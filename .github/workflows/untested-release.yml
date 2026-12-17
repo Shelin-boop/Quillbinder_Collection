@@ -6,13 +6,13 @@
 # APK's signature and contents are checked), and hands the full version on. No test suites run, no system test gate is
 # asked, and the update file and the download page are not touched: installed programs are not offered this release.
 #
-# Then one release "v<version>-untested" on the Releases page, marked as a pre-release and never "Latest", with one file
+# Then one release "v<version>-<label>" on the Releases page, marked as a pre-release and never "Latest", with one file
 # per system (Linux the full AppImage, Windows the full setup without admin rights, Android the APK) and one checksum
 # list signed with the release key. The third-party source code it needs goes into "third-party-sources" when it is not
 # there yet, as for every release.
 #
 # The three versions in CMakeLists.txt (APP_VERSION, APP_VERSION_WINDOWS, APP_VERSION_ANDROID) must be the same number,
-# and their labels "untested".
+# with the same label. Once every test suite has passed on its source, publish-release.yml publishes the same files.
 name: Untested release
 
 on:
@@ -33,11 +33,12 @@ jobs:
     outputs:
       tag: ${{ steps.v.outputs.tag }}
       version: ${{ steps.v.outputs.version }}
+      shown: ${{ steps.v.outputs.shown }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: One version, labelled "untested", on all three systems
+      - name: One version, with one label, on all three systems
         id: v
         run: |
           set -euo pipefail
@@ -46,11 +47,10 @@ jobs:
           LL=$(get APP_VERSION_LABEL); WL=$(get APP_VERSION_LABEL_WINDOWS); AL=$(get APP_VERSION_LABEL_ANDROID)
           echo "Linux $L $LL, Windows $W $WL, Android $A $AL"
           [ "$L" = "$W" ] && [ "$L" = "$A" ] || { echo "::error::the three version lines differ: $L, $W, $A"; exit 1; }
-          for l in "$LL" "$WL" "$AL"; do
-            [ "$l" = untested ] || { echo "::error::every label must be \"untested\" (found \"$l\")"; exit 1; }
-          done
+          [ "$LL" = "$WL" ] && [ "$LL" = "$AL" ] || { echo "::error::the three labels differ: $LL, $WL, $AL"; exit 1; }
           echo "version=$L" >> "$GITHUB_OUTPUT"
-          echo "tag=v$L-untested" >> "$GITHUB_OUTPUT"
+          echo "shown=$L${LL:+ $LL}" >> "$GITHUB_OUTPUT"
+          echo "tag=v$L${LL:+-$LL}" >> "$GITHUB_OUTPUT"
 
   linux:
     needs: check
@@ -165,6 +165,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ needs.check.outputs.tag }}
       VERSION: ${{ needs.check.outputs.version }}
+      SHOWN: ${{ needs.check.outputs.shown }}
     defaults:
       run:
         shell: bash
@@ -232,13 +233,15 @@ jobs:
           release key (\`quillbinder-signing-public.pem\`). Check it with
           \`openssl pkeyutl -verify -pubin -inkey quillbinder-signing-public.pem -rawin -in SHA256SUMS.txt -sigfile SHA256SUMS.txt.sig\`.
 
-          What is new: \`docs/CHANGES.md\`, section $VERSION untested. The third-party source code is in the release
+          What is new: \`docs/CHANGES.md\`, section $SHOWN. The third-party source code is in the release
           "Third-party source code" (third-party-sources).
           TEXT
           if gh release view "$TAG" > /dev/null 2>&1; then
             # a second untested build of the same version replaces the first, with its tag moved to this commit
             gh release delete "$TAG" --cleanup-tag --yes
           fi
-          gh release create "$TAG" --title "Quillbinder $VERSION (untested)" --notes-file "$RUNNER_TEMP/notes.md" \
+          title="Quillbinder $SHOWN"
+          case "$SHOWN" in *untested) ;; *) title="$title (untested)" ;; esac
+          gh release create "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" \
             --target "$GITHUB_SHA" --prerelease --latest=false files/*
           echo "published $TAG: https://github.com/$GH_REPO/releases/tag/$TAG"

@@ -1,0 +1,258 @@
+# Publishes an untested release once its source has passed every test suite (2026-12-17, the user's decision: the
+# release publishes the tested files, no new build).
+#
+# Started by hand on main (Actions > Publish release > Run workflow, with the tag of a release that untested-release.yml
+# made). It checks that a commit with the same source tree as the release's has all four test statuses green
+# ("linux/full", "windows/full", "android/build", "android/suites": every suite of the three systems, run on GitHub on the
+# work branch before the merge), then, with the same files:
+#  - the update file gets each system's block (its full file: the full AppImage, the full setup, the APK; the program
+#    offers it as a new version), signed with the release key;
+#  - the release loses its "untested" mark and becomes "Latest";
+#  - the download page is made again from the newest published release of each system.
+# Nothing is built again.
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The untested release to publish (its tag, e.g. v0.107.1-rc9)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.c.outputs.sha }}
+      version: ${{ steps.c.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: The release and its tests
+        id: c
+        run: |
+          set -euo pipefail
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::not a release tag: $TAG"; exit 1 ;; esac
+          pre=$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease) || { echo "::error::no release $TAG"; exit 1; }
+          [ "$pre" = true ] || { echo "::error::$TAG is published already (not marked untested)"; exit 1; }
+          sha=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)
+          [ "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.type)" = commit ] || sha=$(gh api "repos/$GH_REPO/git/tags/$sha" --jq .object.sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          git fetch -q --depth=1 origin "$sha"
+          want=$(git rev-parse "$sha^{tree}")
+          v=${TAG#v}; echo "version=${v%%-*}" >> "$GITHUB_OUTPUT"
+          # the commits to look at: the release's own, and the head of the pull request merged as it
+          candidates=("$sha")
+          while IFS= read -r h; do [ -n "$h" ] && candidates+=("$h"); done < <(gh api "repos/$GH_REPO/commits/$sha/pulls" --jq '.[].head.sha' 2>/dev/null || true)
+          for c in "${candidates[@]}"; do
+            git fetch -q --depth=1 origin "$c" 2>/dev/null || continue
+            [ "$(git rev-parse "$c^{tree}")" = "$want" ] || { echo "$c: another source tree"; continue; }
+            st=$(gh api "repos/$GH_REPO/commits/$c/status" --jq '.statuses[] | "\(.context)=\(.state)"')
+            echo "$c: $(echo $st)"
+            ok=1
+            for need in linux/full windows/full android/build android/suites; do
+              grep -qx "$need=success" <<< "$st" || ok=0
+            done
+            if [ "$ok" = 1 ]; then echo "every suite passed on $c (the same source as $TAG)"; exit 0; fi
+          done
+          echo "::error title=Not tested::no commit with the source of $TAG has all four test statuses green (linux/full, windows/full, android/build, android/suites)"
+          exit 1
+
+  feed:
+    # the release key, without third-party code: the update file with the three systems' blocks
+    needs: check
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ needs.check.outputs.sha }}
+
+      - name: The release's files, checked against their signed list
+        run: |
+          set -euo pipefail
+          mkdir -p files
+          gh release download "$TAG" --dir files --pattern '*.AppImage' --pattern '*-setup.exe' --pattern '*.apk' \
+            --pattern 'SHA256SUMS.txt' --pattern 'SHA256SUMS.txt.sig'
+          openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in files/SHA256SUMS.txt \
+            -sigfile files/SHA256SUMS.txt.sig
+          (cd files && sha256sum -c --ignore-missing SHA256SUMS.txt)
+          mkdir -p dist-linux dist-windows dist-android
+          mv files/*.AppImage dist-linux/; mv files/*-setup.exe dist-windows/; mv files/*.apk dist-android/
+          ls -la dist-*
+
+      - name: The update file published so far
+        run: |
+          mkdir -p previous
+          page=https://shelin-boop.github.io/Quillbinder_Collection
+          if curl -fsSL --max-time 30 -o previous/updates-1.json "$page/updates-1.json" \
+             && curl -fsSL --max-time 30 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
+             && openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \
+                  -sigfile previous/updates-1.json.sig; then
+            echo "the published file is taken as the start"
+          else
+            rm -f previous/updates-1.json previous/updates-1.json.sig
+            echo "no published file (or its signature is not the release key's): the new one starts empty"
+          fi
+
+      - name: The update file and its signature
+        env:
+          QB_SIGNING_KEY: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$QB_SIGNING_KEY" ] || { echo "::error::the secret QB_SIGNING_KEY is not set"; exit 1; }
+          mkdir -p updates
+          prev=()
+          [ -f previous/updates-1.json ] && prev=(--previous previous/updates-1.json)
+          python3 -I tools/update-feed.py --dist dist-linux --tag "$TAG" --repo "$GH_REPO" --system linux-x86_64 \
+            --out /tmp/u1.json "${prev[@]}"
+          wr=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
+          python3 -I tools/update-feed.py --dist dist-windows --tag "$TAG" --repo "$GH_REPO" --system windows-x64 \
+            --runtime "$wr" --out /tmp/u2.json --previous /tmp/u1.json
+          ar=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
+          python3 -I tools/update-feed.py --dist dist-android --tag "$TAG" --repo "$GH_REPO" --system android-arm64 \
+            --runtime "$ar" --out updates/updates-1.json --previous /tmp/u2.json
+          mkdir -p /tmp/qb-signing && chmod 700 /tmp/qb-signing
+          ( umask 077; printf '%s\n' "$QB_SIGNING_KEY" > /tmp/qb-signing/key.pem )
+          openssl pkeyutl -sign -rawin -inkey /tmp/qb-signing/key.pem -in updates/updates-1.json -out updates/updates-1.json.sig
+          rm -rf /tmp/qb-signing
+          openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in updates/updates-1.json \
+            -sigfile updates/updates-1.json.sig
+          python3 -c 'import json,sys; d=json.load(open("updates/updates-1.json")); [print(k, v["program"]["version"], sorted(x for x in v["program"] if x in ("update","appimage","appimageFull","setup","setupFull","apk"))) for k,v in d["systems"].items()]'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: updates
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: The key is gone
+        if: always()
+        run: rm -rf /tmp/qb-signing
+
+  publish:
+    # the only job that writes the release: its mark, its title and its text
+    needs: [check, feed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - name: Published
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json body --jq .body > notes.md
+          # the untested release's text, without its first paragraph (the untested mark)
+          awk 'BEGIN{skip=1} skip && /^$/ {skip=0; next} !skip' notes.md > body.md
+          { echo "Quillbinder $VERSION for Linux, Windows and Android, built from one commit and tested: every test suite of the three systems passed on this source."; echo; cat body.md; } > notes-final.md
+          shown=${TAG#v}; shown=${shown/-/ }
+          gh release edit "$TAG" --title "Quillbinder $shown" --notes-file notes-final.md --prerelease=false --latest
+          echo "published $TAG: https://github.com/$GH_REPO/releases/tag/$TAG"
+
+  download-page:
+    # the download page and the update file on GitHub Pages, as release.yml makes them
+    needs: [check, feed, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release-files/updates
+
+      - name: The page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-names site
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)\t\(.size)"' | while IFS=$'\t' read -r n sz; do printf '%s\n' "$sz" > "release-names/$n"; done
+          ls release-names
+          # the newest published release of each system for the systems this one has no files for (never an untested one)
+          also=()
+          i=0
+          while IFS= read -r t; do
+            [ -n "$t" ] && [ "$t" != "$TAG" ] || continue
+            i=$((i + 1)); mkdir -p "older-$i"
+            gh release view "$t" --json assets --jq '.assets[] | "\(.name)\t\(.size)"' | while IFS=$'\t' read -r n sz; do printf '%s\n' "$sz" > "older-$i/$n"; done
+            also+=(--also "older-$i" "$t")
+          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
+          python3 -I tools/download-page.py release-names "$TAG" site "${also[@]}"
+          grep -o 'releases/download/[^/]*/[^"]*' site/index.html | sort -u
+          tools/keep-update-feed.sh site release-files/updates
+          ls -la site
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+          name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait until the page artifact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 18); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages-$ATTEMPT" --jq .total_count || echo 0)
+            if [ "${n:-0}" -ge 1 ]; then echo "github-pages-$ATTEMPT is listed."; exit 0; fi
+            echo "github-pages-$ATTEMPT not listed yet ($i of 18)"
+            sleep 10
+          done
+          echo "::warning title=Page artifact not listed::going on to the deploy anyway"
+
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Pause before the second try
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
