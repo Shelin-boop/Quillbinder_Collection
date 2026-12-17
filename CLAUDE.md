@@ -1,0 +1,8 @@
+# Quillbinder Windows development
+
+- This repository is Windows-only. Do not modify, push to, run CI in, or coordinate jobs with Quillbinder_Collection or Linux/Android repositories unless the owner explicitly requests it.
+- The current request is authoritative. Do not revive historical requirements or cross-platform test gates. Keep changes small, readable and scoped to the request.
+- Preserve project formats, data integrity, encryption, safe saving, recovery and signed-package verification. Do not reduce protection to make a build pass. Keep public API and file-format compatibility unless the owner approves a change.
+- Test affected code on Windows first. Run focused regression checks for changes, including data loss or security regressions when relevant. Do not trigger full builds, full system tests, public releases, signing or external publication without explicit request.
+- Use a single full Windows installer as the release goal; do not remove functioning add-ons or change delivery behavior until verified. Never commit secrets, signing private keys, credentials, manuscript files or build artifacts.
+- Treat inherited code and tests as implementation/reference, not a backlog. Record concrete failures and avoid unrelated refactors. Do not claim tests passed unless run.
