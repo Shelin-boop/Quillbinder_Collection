@@ -1,0 +1,11 @@
+{
+  "id": "tool-story-arc",
+  "name": "Story Arc Analyzer",
+  "version": "1.0",
+  "description": "Writing tool: Project > Story Arc Analyzer measures the tension of every text document of the Draft, on this computer and without AI, and shows it as a graph with the folders above it and a list of the documents with the role each one most likely plays (introduction, build-up, conflict, climax, resolution ...). Method A uses rules and word lists (English and German); method B also learns from the corrections you mark as examples. Schematic reference curves, CSV and PNG export.",
+  "author": "Quillbinder",
+  "minApp": "0.108.0",
+  "whatsNew": [
+    "A part of the program since 0.108.0"
+  ]
+}
