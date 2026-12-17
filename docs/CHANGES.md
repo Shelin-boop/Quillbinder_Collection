@@ -3,6 +3,25 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.108.0 rc9
+
+One version for Linux, Windows and Android, built from one commit; one file per system, the full version.
+
+- **The project search goes from hit to hit.** **Previous Hit** and **Next Hit** in the header of the results (and **F3** /
+  **Shift+F3** while the editor's find bar is closed) open each result at its hit, one after the other through all results,
+  with the hit marked stronger than the other matches; after the last one it goes on from the first.
+- **Auto-map:** **Notes > Auto-Map of the Binder** in a mind map lays out the binder below the board's folder as linked notes
+  and follows it: new documents appear, moved ones move to their new parent, renamed ones change their name, deleted ones go.
+- **Notes linked to documents** show the document's title, label color and icon, and follow them when they change.
+- **Story logic in mind maps:** an event note gets a function (AND, OR, XOR, NOT) over the notes that point at it; you tick
+  those inputs on the board, a reached event turns green and can itself be the input of the next event.
+- **Handwriting:** putting **Handwriting** on a toolbar switches **View > Toolbars > Handwriting Button** on, taking it off
+  every toolbar switches it off.
+- **Read Aloud:** every sentence is brought to the same loudness while it is read (-21 LUFS, at most 6 dB either way), so that
+  the voices no longer differ by 2 to 3 dB from run to run.
+- **Security:** the program switches off the just-in-time compiler of regular expressions, which has two known flaws in the
+  version inside Qt 6.12.1 (fixed in PCRE2 10.50, not yet in a Qt release); searches work as before.
+
 ## 0.107.0 untested
 
 One version for Linux, Windows and Android, built from one commit. **Untested**: built, signed and checked to start; the test

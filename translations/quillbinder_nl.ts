@@ -7158,6 +7158,14 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
         <translation>Terug naar de Binder</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Vorig resultaat (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Volgend resultaat (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Losmaken</translation>
     </message>
@@ -15210,6 +15218,22 @@ Er bestaat geen element van dezelfde soort voor: %1. Hun alinea&apos;s worden al
         <translation>Ze nemen %1 in beslag. De teksten blijven zoals ze nu zijn; alleen hun eerdere versies verdwijnen, ook die van documenten in de Prullenbak. Dit kan niet ongedaan worden gemaakt: een back-up vooraf (Bestand &gt; Back-up) is een goed idee.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Geen resultaten.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Bij dit resultaat staat de treffer buiten de tekst (in de titel, de samenvatting, de notities of een trefwoord).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Verder vanaf het laatste resultaat.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Verder vanaf het eerste resultaat.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Momentopnamen verwijderen</translation>
     </message>
@@ -16530,6 +16554,34 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Notities aan de Binder &amp;toevoegen</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Geen functie</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: alle ingangen</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: minstens één ingang</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: precies één ingang</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: geen van de ingangen</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Afgevinkt</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>A&amp;uto-map van de binder</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Nieuwe notitiestijl uit selectie…</translation>
     </message>
@@ -16700,6 +16752,22 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>&amp;Distribute</source>
         <translation>Ver&amp;delen</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>Verhaall&amp;ogica</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Verhaallogica</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Vinkje weghalen</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Afvinken</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17340,6 +17408,18 @@ Met Nee worden ze aan de stijlen van dit bord toegevoegd.</numerusform>
         <translation>het bestand is beschadigd</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Naamloos</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Auto-map aan</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Auto-map uit</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>mindmap van %1</translation>
     </message>
@@ -17888,6 +17968,17 @@ Hij wordt getoond voor zover hij kon worden gelezen en kan niet worden gewijzigd
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Dit is de mindmap van &quot;%1&quot;, niet van het geselecteerde item. De knop Vastzetten maakt hem los.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Afvinken</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Vinkje weghalen</translation>
     </message>
 </context>
 <context>
@@ -19803,7 +19894,7 @@ Doorgaan?</translation>
     </message>
     <message>
         <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Elk project bewaart zijn eigen uiterlijk: het thema, de kleuren en lettertypen van de Binder, editor, prikbord, overzicht, Inspector en focusmodus, de breedte van de tekstkolom en de rand naast de tekst, wat "Instellingen voor" bovenaan ook zegt. Menu's en panelen (Algemeen) en het interfacelettertype zijn in elk project hetzelfde.</translation>
+        <translation>Elk project bewaart zijn eigen uiterlijk: het thema, de kleuren en lettertypen van de Binder, editor, prikbord, overzicht, Inspector en focusmodus, de breedte van de tekstkolom en de rand naast de tekst, wat &quot;Instellingen voor&quot; bovenaan ook zegt. Menu&apos;s en panelen (Algemeen) en het interfacelettertype zijn in elk project hetzelfde.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -28909,10 +29000,6 @@ Status: %3</translation>
     <message>
         <source> with the codecs of Windows (Media Foundation)</source>
         <translation> met de codecs van Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source> with the FFmpeg of Qt</source>
-        <translation> met de FFmpeg van Qt</translation>
     </message>
     <message>
         <source> with FFmpeg %1</source>

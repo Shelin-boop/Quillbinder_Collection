@@ -13,6 +13,7 @@
 #include "core/ProjectTemplates.h"
 #include "core/crypto/Vault.h"
 #include "ui/AppSettings.h"
+#include "ui/ToolbarConfig.h"
 #include "ui/BinderPanel.h"
 #include "ui/EditorPane.h"
 #include "ui/Inspector.h"
@@ -443,6 +444,35 @@ int main(int argc, char **argv)
     settle(300);
     check(button && button->isVisible() && hw->buttonShown(), QStringLiteral("switched on in View > Toolbars: the button shows"));
     check(button && !button->icon().pixmap(22, 22).isNull(), QStringLiteral("the button has an icon"));
+    // 0.108.0 (item 329): the place on a bar and the switch go together: taken off every bar, the button is switched off;
+    // put on a bar again, it is switched on
+    {
+        AppSettings &st = AppSettings::instance();
+        QList<QStringList> before;
+        for (toolbars::Bar b : toolbars::allBars()) {
+            before << st.toolbarList(int(b));
+            QStringList l = toolbars::configured(b);
+            l.removeAll(QStringLiteral("handwriting"));
+            st.toolbarList(int(b)) = l.isEmpty() ? QStringList{toolbars::Separator} : l;
+        }
+        st.notifyChanged();
+        settle(300);
+        check(show && !show->isChecked() && !hw->buttonShown() && button && !button->isVisible(),
+              QStringLiteral("Handwriting taken off every bar: View > Toolbars > Handwriting Button is switched off"));
+        QStringList tools = toolbars::configured(toolbars::Bar::Tools);
+        tools << QStringLiteral("handwriting");
+        st.toolbarList(int(toolbars::Bar::Tools)) = tools;
+        st.notifyChanged();
+        settle(300);
+        check(show && show->isChecked() && hw->buttonShown() && button && button->isVisible(),
+              QStringLiteral("Handwriting put on a bar again: the button is switched on and shows"));
+        int i = 0;
+        for (toolbars::Bar b : toolbars::allBars())
+            st.toolbarList(int(b)) = before.value(i++);
+        st.notifyChanged();
+        settle(300);
+        check(show && show->isChecked(), QStringLiteral("back to the bars as they were: the button stays on (it was on a bar before)"));
+    }
     {
         QSet<QByteArray> looks;
         bool all = true;

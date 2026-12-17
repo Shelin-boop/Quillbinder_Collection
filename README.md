@@ -15,13 +15,13 @@
 
 | System | What you need | Download |
 |---|---|---|
-| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-full-rc8-x86_64.AppImage), [the program alone](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-rc8-x86_64.AppImage) |
-| **Windows** (experimental) | Windows 11, 64-bit | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-windows-experimental/Quillbinder-0.106.0-full-experimental-windows-x64-setup.exe) |
-| **Android** (experimental) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/Quillbinder-0.101.0-rc1-android-arm64.apk) |
+| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.108.0-rc9/Quillbinder-0.108.0-full-rc9-x86_64.AppImage) |
+| **Windows** (rc9) | Windows 11, 64-bit; no admin rights needed | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.108.0-rc9/Quillbinder-0.108.0-full-rc9-windows-x64-setup.exe) |
+| **Android** (rc9) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.108.0-rc9/Quillbinder-0.108.0-rc9-android-arm64.apk) |
 
-**The full version** adds the extra audio and video formats and the engines of the AI functions. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
+**The full version** is the one file for each system: it has the extra audio and video formats and the engines of the AI functions; the AI models and voices are downloaded in the program when you choose them. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
 
-**Quillbinder is rc8 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
+**Quillbinder is rc9 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
 
 ## What it can do
 

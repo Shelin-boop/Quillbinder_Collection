@@ -7158,6 +7158,14 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Zurück zum Binder</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Vorheriger Treffer (Umschalt+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Nächster Treffer (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Lösen</translation>
     </message>
@@ -14859,6 +14867,22 @@ Für %1 gibt es kein Element derselben Art. Deren Absätze werden zu allgemeinem
         <translation>Sie belegen %1. Die Texte bleiben, wie sie jetzt sind; nur ihre früheren Versionen verschwinden, auch die von Dokumenten im Papierkorb. Das lässt sich nicht rückgängig machen: Eine vorherige Sicherung (Datei &gt; Sichern) ist empfehlenswert.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Keine Treffer.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Bei diesem Ergebnis liegt der Treffer außerhalb des Texts (im Titel, in der Zusammenfassung, in den Notizen oder in einem Stichwort).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Beim letzten Treffer weitergemacht.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Beim ersten Treffer weitergemacht.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Momentaufnahmen löschen</translation>
     </message>
@@ -16530,6 +16554,34 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>N&amp;otizen zum Binder hinzufügen</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Keine Funktion</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: alle Eingänge</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: mindestens ein Eingang</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: genau ein Eingang</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: keiner der Eingänge</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Abgehakt</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>A&amp;uto-Map des Binders</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Neue Notizformatvorlage aus Auswahl…</translation>
     </message>
@@ -16700,6 +16752,22 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>&amp;Distribute</source>
         <translation>Ve&amp;rteilen</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>Story-L&amp;ogik</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Story-Logik</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Haken entfernen</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Abhaken</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17340,6 +17408,18 @@ Mit „Nein“ werden sie zu den Formatvorlagen dieser Tafel hinzugefügt.</nume
         <translation>die Datei ist beschädigt</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Unbenannt</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Auto-Map ein</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Auto-Map aus</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>Mindmap von %1</translation>
     </message>
@@ -17888,6 +17968,17 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Das ist die Mindmap von „%1“, nicht die des ausgewählten Elements. Der Knopf mit der Nadel löst sie.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Abhaken</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Haken entfernen</translation>
     </message>
 </context>
 <context>
@@ -28909,10 +29000,6 @@ Zustand: %3</translation>
     <message>
         <source> with the codecs of Windows (Media Foundation)</source>
         <translation> mit den Codecs von Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source> with the FFmpeg of Qt</source>
-        <translation> mit dem FFmpeg von Qt</translation>
     </message>
     <message>
         <source> with FFmpeg %1</source>

@@ -1706,6 +1706,49 @@ bool EditorPane::revealFirstMatch()
     return false;
 }
 
+bool EditorPane::revealLastMatch()
+{
+    if (!m_searchRe.isValid() || m_mode == ViewMode::Corkboard || m_mode == ViewMode::Outliner)
+        return false;
+    const QList<TextEditor *> eds = m_text->editors();
+    for (int i = int(eds.size()) - 1; i >= 0; --i) {
+        TextEditor *e = eds[i];
+        QTextCursor c = e->textCursor();
+        c.movePosition(QTextCursor::End);
+        e->setTextCursor(c);
+        if (e->findNext(m_searchRe, true, false)) {
+            m_text->ensureCursorVisible(e);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool EditorPane::stepMatch(bool backward)
+{
+    if (!m_searchRe.isValid() || m_searchRe.pattern().isEmpty() || m_mode == ViewMode::Corkboard || m_mode == ViewMode::Outliner)
+        return false;
+    const QList<TextEditor *> eds = m_text->editors();
+    if (eds.isEmpty())
+        return false;
+    int idx = int(eds.indexOf(currentEditor()));
+    if (idx < 0)
+        idx = backward ? int(eds.size()) - 1 : 0;
+    for (int i = idx; i >= 0 && i < eds.size(); i += backward ? -1 : 1) {
+        TextEditor *e = eds[i];
+        if (i != idx) {
+            QTextCursor c = e->textCursor();
+            c.movePosition(backward ? QTextCursor::End : QTextCursor::Start);
+            e->setTextCursor(c);
+        }
+        if (e->findNext(m_searchRe, backward, false)) {
+            m_text->ensureCursorVisible(e);
+            return true;
+        }
+    }
+    return false;
+}
+
 void EditorPane::setSearchHighlight(const QString &term)
 {
     setSearchPattern(search::pattern(term, false, false, false), term);

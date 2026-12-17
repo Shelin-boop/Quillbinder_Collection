@@ -63,6 +63,97 @@ void gain(QVector<float> &pcm, double db)
     }
 }
 
+namespace {
+constexpr double kPi = 3.14159265358979323846, kSqrt1_2 = 0.70710678118654752440; // (M_PI is not standard: MSVC lacks it)
+// one stage of a filter (direct form II transposed)
+struct Biquad {
+    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+    double run(double x)
+    {
+        const double y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        return y;
+    }
+};
+// the K-weighting's two stages for a sample rate (the Audio EQ Cookbook's forms with the values the reference implementation
+// pyloudnorm uses: a shelf of +4 dB above 1500 Hz, Q 1/sqrt(2); a high-pass at 38 Hz, Q 0.5)
+Biquad kShelf(double fs)
+{
+    const double A = std::pow(10.0, 4.0 / 40.0), w = 2 * kPi * 1500.0 / fs, al = std::sin(w) / (2 * kSqrt1_2), c = std::cos(w),
+                 s = std::sqrt(A);
+    const double a0 = (A + 1) - (A - 1) * c + 2 * s * al;
+    Biquad q;
+    q.b0 = A * ((A + 1) + (A - 1) * c + 2 * s * al) / a0;
+    q.b1 = -2 * A * ((A - 1) + (A + 1) * c) / a0;
+    q.b2 = A * ((A + 1) + (A - 1) * c - 2 * s * al) / a0;
+    q.a1 = 2 * ((A - 1) - (A + 1) * c) / a0;
+    q.a2 = ((A + 1) - (A - 1) * c - 2 * s * al) / a0;
+    return q;
+}
+Biquad kHighPass(double fs)
+{
+    const double w = 2 * kPi * 38.0 / fs, al = std::sin(w) / (2 * 0.5), c = std::cos(w), a0 = 1 + al;
+    Biquad q;
+    q.b0 = (1 + c) / 2 / a0;
+    q.b1 = -(1 + c) / a0;
+    q.b2 = (1 + c) / 2 / a0;
+    q.a1 = -2 * c / a0;
+    q.a2 = (1 - al) / a0;
+    return q;
+}
+} // namespace
+
+double integratedLoudness(const QVector<float> &pcm, int rate)
+{
+    if (rate <= 0)
+        return -100;
+    Biquad s = kShelf(rate), h = kHighPass(rate);
+    QVector<double> y(pcm.size());
+    for (int i = 0; i < pcm.size(); ++i)
+        y[i] = h.run(s.run(pcm[i]));
+    const int block = int(0.4 * rate), stepLen = int(0.1 * rate);
+    if (block <= 0 || stepLen <= 0)
+        return -100;
+    QVector<double> z;
+    for (int start = 0; start + block <= y.size(); start += stepLen) {
+        double sum = 0;
+        for (int i = start; i < start + block; ++i)
+            sum += y[i] * y[i];
+        z << sum / block;
+    }
+    auto loud = [](double ms) { return -0.691 + 10 * std::log10(std::max(ms, 1e-12)); };
+    QVector<double> above;
+    for (double v : z)
+        if (loud(v) > -70)
+            above << v;
+    if (above.isEmpty())
+        return -100;
+    double mean = 0;
+    for (double v : above)
+        mean += v;
+    mean /= above.size();
+    const double rel = loud(mean) - 10;
+    double sum = 0;
+    int n = 0;
+    for (double v : above)
+        if (loud(v) > rel) {
+            sum += v;
+            ++n;
+        }
+    return n ? loud(sum / n) : -100;
+}
+
+double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs, double maxDb)
+{
+    const double now = integratedLoudness(pcm, rate);
+    if (now <= -70)
+        return 0;
+    const double db = std::clamp(targetLufs - now, -maxDb, maxDb);
+    gain(pcm, db);
+    return std::fabs(db) < 0.05 ? 0 : db;
+}
+
 int sanitize(QVector<float> &pcm)
 {
     int changed = 0;
