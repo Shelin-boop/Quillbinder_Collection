@@ -11,6 +11,8 @@
 
 ## Development status
 
+Linux Quillbinder is the master version. Matching main and sub-version numbers require complete functional, look-and-feel and interoperability parity. Windows bugfix numbers are independent. See the [project mandate](PROJECT.md).
+
 Independent Windows development repository, imported from Quillbinder Collection 0.108.0 RC9. This snapshot is not a verified Windows release. Existing public releases remain at [Quillbinder Collection](https://github.com/Shelin-boop/Quillbinder_Collection/releases). Keep backups. See [migration notes](MIGRATION.md) for known limitations.
 
 ## What it can do
