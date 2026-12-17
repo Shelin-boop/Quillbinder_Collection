@@ -54,6 +54,8 @@ apt_install \
 apt_install gnupg gnome-keyring
 # 0.100.0 (the system test S-F06 reads the sockets of the programs; it needs `ss`)
 apt_install iproute2
+# 0.108.0: gdb, for the stack of a suite that crashes (tools/run-all-tests.sh)
+apt_install gdb
 # optional, large: epubcheck (EPUB check) and LibreOffice (Word files) for the compile checks
 if [ "${QB_FULL_SETUP:-0}" = 1 ]; then
     apt_install default-jre-headless epubcheck libreoffice-writer-nogui

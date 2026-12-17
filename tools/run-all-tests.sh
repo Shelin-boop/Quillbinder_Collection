@@ -167,6 +167,20 @@ run() {
         HOME=$h XDG_RUNTIME_DIR=$h QT_QPA_PLATFORM=offscreen timeout 1800 "$@" > "$log" 2>&1
     fi
     local rc=$?
+    # 0.108.0: a suite that crashed (abort, arithmetic fault, segmentation fault) runs once more under gdb; the stack of the
+    # crash goes into <suite>.<mode>.backtrace and its first frames into this output, so the place is known without a rerun
+    if [ "$PYONLY" != 1 ] && { [ "$rc" = 134 ] || [ "$rc" = 136 ] || [ "$rc" = 139 ]; } && command -v gdb > /dev/null && [ -x "$1" ]; then
+        local h2 bt="$OUT/$name.$MODE.backtrace"
+        h2=$(mktemp -d /tmp/qbhome.XXXX)
+        local gdbcmd=(gdb -q -batch -ex "set pagination off" -ex run -ex "bt 30" --args "$@")
+        if [ "$MODE" = x11 ]; then
+            HOME=$h2 XDG_RUNTIME_DIR=$h2 timeout 1800 xvfb-run -a -s "-screen 0 1920x1080x24" "${gdbcmd[@]}" > "$bt" 2>&1
+        else
+            HOME=$h2 XDG_RUNTIME_DIR=$h2 QT_QPA_PLATFORM=offscreen timeout 1800 "${gdbcmd[@]}" > "$bt" 2>&1
+        fi
+        rm -rf "$h2"
+        grep -A30 "received signal" "$bt" | grep -E "received signal|^#" | head -31 | cut -c1-300 | sed 's/^/    | /'
+    fi
     # checks of child runs carry a prefix: "[GStreamer] PASS ..."
     local pass=$(grep -c "^PASS\|\] PASS \|^  ok\|^ok \|\[ok\]" "$log")
     local fail=$(grep -c "^FAIL\|\] FAIL \|\[fail\]\|^  FAIL" "$log")
