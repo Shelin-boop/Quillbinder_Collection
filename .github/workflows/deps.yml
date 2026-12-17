@@ -16,24 +16,7 @@
 name: Dependency packs
 
 on:
-  push:
-    branches: [main, 'linux/**']
-    paths:
-      - 'tools/get-ffmpeg.sh'
-      - 'tools/build-ffmpeg.sh'
-      - 'tools/verify-ffmpeg-source.sh'
-      - 'tools/ffmpeg-patches/**'
-      - 'tools/get-whisper.sh'
-      - 'tools/get-translator-deps.sh'
-      - 'tools/get-crypto.sh'
-      - 'tools/get-onnxruntime.sh'
-      - 'tools/get-ai-engine.sh'
-      - 'tools/get-espeak.sh'
-      - 'tools/ai-engine/**'
-      - 'addons/translation-proofreading/source/packaging/build-deps.sh'
-      - 'tools/deps-pack.sh'
-      - 'tools/cloud-setup.sh'
-      - '.github/workflows/deps.yml'
+  # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
 
 permissions:

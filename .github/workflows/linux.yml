@@ -17,8 +17,7 @@
 name: Linux build
 
 on:
-  push:
-    branches: ['linux/**', 'win/**', 'android/**', 'all/**', 'main']
+  # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
 
 permissions:

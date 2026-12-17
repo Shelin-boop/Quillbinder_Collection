@@ -10,21 +10,7 @@
 name: Compiled files for the sessions
 
 on:
-  push:
-    branches: [main, 'linux/**']
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'plugins/**'
-      - 'addons/**'
-      - 'resources/**'
-      - 'translations/**'
-      - 'docs/manual.md'
-      - 'docs/quick-start.md'
-      - 'CMakeLists.txt'
-      - 'tools/get-ccache.sh'
-      - 'tools/get-qt.sh'
-      - '.github/workflows/ccache.yml'
+  # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
 
 permissions:

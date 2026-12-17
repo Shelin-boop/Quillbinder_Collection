@@ -41,10 +41,7 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths: ['CMakeLists.txt', '.github/workflows/release.yml']
+  # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
     inputs:
       fresh:

@@ -8,8 +8,7 @@
 # packaging/windows/win-packs.txt, from where windows.yml and release-windows.yml take the pack.
 name: Windows packs
 on:
-  push:
-    branches: ['win-packs/**']
+  # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
     inputs:
       packs:

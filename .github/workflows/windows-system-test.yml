@@ -9,8 +9,7 @@
 # (tests/crashsafe/cs_plat.cpp). The run ends red when a case failed or never ended (item 247), and release-windows.yml reads its notes.
 name: Windows system test
 on:
-  push:
-    branches: ['win-st/**', 'win-wan-peer/**']
+  # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
 permissions:
   contents: write
