@@ -53,10 +53,6 @@ struct Incoming {
 
 UpdateChecker::UpdateChecker(MainWindow *window) : QObject(window), m_window(window)
 {
-#ifdef Q_OS_WIN
-    // a setup program downloaded before (the update ran, or "Later" was chosen) is not kept
-    updates::clearSetupDownload();
-#endif
 }
 
 bool UpdateChecker::isEnabled() const { return updates::State::load().enabled; }
@@ -138,22 +134,10 @@ bool UpdateChecker::startSetup(const QString &setup, const QString &folder, QStr
         f.write((QDir::toNativeSeparators(setup) + QLatin1Char('\n') + arguments + QLatin1Char('\n')).toUtf8());
         return true;
     }
-#ifdef Q_OS_WIN
-    QProcess p;
-    p.setProgram(setup);
-    p.setNativeArguments(arguments);
-    p.setWorkingDirectory(QFileInfo(setup).absolutePath());
-    if (p.startDetached())
-        return true;
-    if (error)
-        *error = p.errorString();
-    return false;
-#else
     Q_UNUSED(setup);
     if (error)
         *error = QStringLiteral("setup programs are for Windows only");
     return false;
-#endif
 }
 
 // ---------------------------------------------------------------- looking

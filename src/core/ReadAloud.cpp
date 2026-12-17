@@ -214,11 +214,7 @@ bool Config::isAndroid()
 {
     if (androidForce >= 0)
         return androidForce != 0;
-#ifdef Q_OS_ANDROID
-    return true;
-#else
     return false;
-#endif
 }
 void Config::forceAndroid(int on) { androidForce = on; }
 

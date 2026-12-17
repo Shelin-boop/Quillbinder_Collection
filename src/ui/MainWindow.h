@@ -745,7 +745,6 @@ private:
     QString m_lastEmergencyCopyText;
     QString m_lastSaveRecovery;
     QString m_lastChangeKeptAside;
-    bool m_backupFolderAsked = false;
     QTimer *m_saveStateTimer = nullptr;
     QTimer *m_windowPlaceTimer = nullptr; // saves the window's place and state a moment after it changed (0.94.0)
     void saveWindowPlace();

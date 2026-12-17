@@ -34,11 +34,7 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QUuid>
-#ifdef Q_OS_UNIX
 #include <unistd.h>
-#elif defined(Q_OS_WIN)
-#include <io.h>
-#endif
 
 #include "core/TestSwitches.h"
 #include <QSet>
@@ -176,14 +172,7 @@ QByteArray sha1Of(const QString &file, qint64 *size)
 
 bool syncFile(QFile &f)
 {
-#ifdef Q_OS_UNIX
     return ::fsync(f.handle()) == 0 || errno == EINVAL || errno == ENOTSUP || errno == EOPNOTSUPP || errno == ENOSYS;
-#elif defined(Q_OS_WIN)
-    return platform::commitFile(f.handle());
-#else
-    Q_UNUSED(f);
-    return true;
-#endif
 }
 
 enum class Put { Done, Failed, Cancelled };
@@ -369,19 +358,6 @@ void tellPlainLeft()
 std::unique_ptr<QLockFile> lockPlain(const QString &path)
 {
     auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
-#ifdef Q_OS_WIN
-    // Windows 0.106.0 (v0903, the second round): when Qt's lock cannot write its file (a full drive), Qt keeps the file open and
-    // never closes it, so it can be removed neither here nor later, and it stays behind empty. A few bytes are tried first: no room
-    // for them, no lock (the work that follows fails on the same drive and says so; nothing of it is left to be told apart)
-    {
-        QFile probe(path + QLatin1String(".lock.probe"));
-        const bool room = probe.open(QIODevice::WriteOnly) && probe.write(QByteArray(64, ' ')) == 64 && probe.flush();
-        probe.close();
-        QFile::remove(probe.fileName());
-        if (!room)
-            return l;
-    }
-#endif
     l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
     // (without it the file is kept by its age alone)
     if (!l->tryLock(0) && l->error() == QLockFile::UnknownError) {
@@ -396,11 +372,7 @@ std::unique_ptr<QLockFile> lockPlain(const QString &path)
 
 void ownerOnly(const QString &dir)
 {
-#ifdef Q_OS_UNIX
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#else
-    Q_UNUSED(dir); // (Windows: the folder is inside the writer's own data folder, which only the writer may read)
-#endif
 }
 
 bool makeWorkFolder(const QString &work)
@@ -635,7 +607,6 @@ QStringList formerBackupsFor(const Project *p, const QString &dir)
 namespace {
 bool moveOne(const QString &from, const QString &to, QString *why)
 {
-#ifdef Q_OS_UNIX
     if (::link(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0) {
         if (!QFile::remove(from)) {
             *why = QObject::tr("it is in the backup folder now, but the original could not be removed");
@@ -647,7 +618,6 @@ bool moveOne(const QString &from, const QString &to, QString *why)
         *why = QObject::tr("a backup of this name is already in the backup folder");
         return false;
     }
-#endif
     if (QFileInfo::exists(to)) {
         *why = QObject::tr("a backup of this name is already in the backup folder");
         return false;

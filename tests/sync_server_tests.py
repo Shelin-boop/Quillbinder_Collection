@@ -211,7 +211,7 @@ finally:
     shutil.rmtree(site, ignore_errors=True)
 
 # ---------------------------------------------------------------- the workflows
-for wf in ("release.yml", "release-windows.yml", "release-android.yml"):
+for wf in ("release.yml",):
     t = read(".github/workflows/" + wf)
     job = t[t.find("\n  sign-checksums:"):t.find("Hand the files", t.find("\n  sign-checksums:"))]
     a, k, s = job.find('tools/sync-server-archive.sh "${v%%-*}" release/dist'), job.find("printf '%s\\n' \"$QB_SIGNING_KEY\""), job.find("sha256sum -- *")

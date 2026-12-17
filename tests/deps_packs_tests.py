@@ -3,8 +3,8 @@
 tools/get-whisper.sh, tools/get-translator-deps.sh, tools/deps-packs.txt, .github/workflows/deps.yml), offline: the
 recipes, the packs' texts (what is inside, its license, its source), the workflow's matrix and push filter, and a pack
 of the translator's libraries made and put back from a made-up folder. Since S0 (2026-12-05) also the workflows that
-build and test the three systems on every push to a work branch (linux.yml, windows.yml, android.yml,
-android-system-test.yml): their triggers, commit statuses and rights, and linux.yml's copy of release.yml's job tests.
+build and test Linux on every push to a work branch (linux.yml): its triggers, commit status and rights, and linux.yml's copy
+of release.yml's job tests.
 
   python3 -I tests/deps_packs_tests.py
 """
@@ -317,24 +317,16 @@ check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)
 check("no other workflow configures the program on Linux without the packs",
-      sorted(other) == ["android-system-test.yml", "ccache.yml", "linux.yml", "release.yml", "system-test.yml", "wan-peer.yml"], other)
+      sorted(other) == ["ccache.yml", "linux.yml", "release.yml", "system-test.yml", "wan-peer.yml"], other)
 # rc8 (items 272, 273): wan-peer.yml builds the program and the system test for Live Sync over the internet (the encryption pack only)
 wp_text = read(".github/workflows/wan-peer.yml")
 check("wan-peer.yml: the encryption pack is fetched before its configure",
       0 < wp_text.find("tools/get-crypto.sh") < wp_text.find("cmake -S . -B build -G Ninja"))
-# 1.0 (card L): android-system-test.yml's job lsx builds the suite lsx alone for Linux (Live Sync needs the encryption pack only)
-ast_text = read(".github/workflows/android-system-test.yml")
-check("android-system-test.yml: its job lsx builds only the suite lsx, with the encryption pack fetched before its configure",
-      0 < ast_text.find("tools/get-crypto.sh") < ast_text.find("cmake -S . -B build -G Ninja")
-      and "--target qb_lsx_tests" in ast_text and ast_text.count("cmake --build") == 1)
 
 # ---------------------------------------------------------------------------------------------------- every push (S0, 2026-12-05)
-# every push to a work branch builds and tests Linux, Windows and Android on GitHub; each system sets one commit status
-WORK = ("'linux/**'", "'win/**'", "'android/**'", "'all/**'")
+# every push to a Linux work branch builds and tests Linux on GitHub and sets the commit status linux/full (since 0.108.0
+# Windows and Android are code bases of their own, windows/main and android/main, with workflows of their own)
 lin = read(".github/workflows/linux.yml")
-win = read(".github/workflows/windows.yml")
-andr = read(".github/workflows/android.yml")
-ast_ = read(".github/workflows/android-system-test.yml")
 
 
 def push_branches(text):
@@ -342,24 +334,12 @@ def push_branches(text):
     return m.group(1) if m else ""
 
 
-for name, text, with_main in (("linux.yml", lin, True), ("windows.yml", win, True), ("android.yml", andr, True),
-                              ("android-system-test.yml", ast_, False)):
-    b = push_branches(text)
-    check(f"{name}: a push to every work branch starts it" + (" (and to main)" if with_main else " (not main)"),
-          all(w in b for w in WORK) and (("'main'" in b) == with_main), b)
-check("windows.yml and android.yml: every merge into main builds (no condition on the merged branch's name)",
-      "contains(github.event.head_commit.message, '/win/')" not in win
-      and "contains(github.event.head_commit.message, '/android/')" not in andr)
-check("android-system-test.yml: still started by an android-st/ branch, which alone reads the run file",
-      "'android-st/**'" in push_branches(ast_)
-      and ast_.count("if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')") == 3
-      and ast_.count("printf 'kind: suites\\nshards: 6\\n") == 3)
-for name, text, ctx in (("linux.yml", lin, "linux/full"), ("windows.yml", win, "windows/full"),
-                        ("android.yml", andr, "android/build"), ("android-system-test.yml", ast_, "android/suites")):
-    check(f"{name}: sets the commit status {ctx}",
-          f'context="{ctx}"' in text or f"ctx={ctx}" in text or f"ctx=android/system-test; [ \"$kind\" = suites ] && ctx={ctx}" in text)
-check("android-system-test.yml: a cancelled run sets \"cancelled\" and leaves the pre-release android-st to the next run",
-      0 < ast_.find('"$CASES" = cancelled') < ast_.find("gh release edit android-st --title \"Android system test: raw output, not for downloading (done, $n failed)\""))
+check("linux.yml: a push to a Linux work branch and to main starts it, and no Windows or Android branch",
+      "'linux/**'" in push_branches(lin) and "'main'" in push_branches(lin)
+      and "win/" not in push_branches(lin) and "android" not in push_branches(lin), push_branches(lin))
+check("linux.yml: sets the commit status linux/full", 'context="linux/full"' in lin or "ctx=linux/full" in lin)
+for gone in ("windows.yml", "android.yml", "android-system-test.yml", "release-windows.yml", "release-android.yml"):
+    check(f"{gone}: not in the Linux line", not os.path.exists(os.path.join(ROOT, ".github/workflows", gone)))
 
 # linux.yml: only its small job "status" may write (the commit status); the job that builds and tests reads only
 lin_tests = lin.split("\n  tests:\n", 1)[1].split("\n  status:\n", 1)[0]

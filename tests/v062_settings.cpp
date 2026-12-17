@@ -1,7 +1,6 @@
 // qb_v062_tests, part A: settings per project and the first start.
 #include "v062_common.h"
 #include "ui/KeyboardPage.h"
-#include "core/Portable.h"
 
 static QComboBox *combo(QWidget *w, const char *name) { return w->findChild<QComboBox *>(QLatin1String(name)); }
 
@@ -21,7 +20,7 @@ void settingsChecks()
         // 0.81.0 (audit of 0.80.0, S-09): only the backups; which settings come first is no longer asked
         // (Windows 0.106.0, item 301: the portable program of Windows has no standard backup folder, W4b: the field waits for the
         // writer's folder)
-        const bool folderAsDue = folder && (portable::active() ? folder->text().isEmpty() : !folder->text().isEmpty());
+        const bool folderAsDue = folder && !folder->text().isEmpty();
         check(backup && keep && folder && keep->value() == as.backupKeep && folderAsDue
                   && !d.findChild<QRadioButton *>(QStringLiteral("firstProjectFirst")),
               QStringLiteral("first start: the backups, filled in with the values in use (which settings come first is not asked; "

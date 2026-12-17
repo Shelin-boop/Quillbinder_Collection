@@ -448,10 +448,6 @@ static QStringList runChild(const QString &home, const QString &layout, const QS
     env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/config"));
     env.insert(QStringLiteral("XDG_DATA_HOME"), home + QStringLiteral("/data"));
     env.insert(QStringLiteral("QB_KEYBOARD_LAYOUT"), layout);
-#ifdef Q_OS_WIN
-    // Windows: the data folder (QB_DATA_DIR; the runner sets one for the whole suite) is the child's own too
-    env.insert(QStringLiteral("QB_DATA_DIR"), home + QStringLiteral("/data"));
-#endif
     env.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
     env.insert(QStringLiteral("QB_NO_DIALOGS"), QStringLiteral("1"));
     p.setProcessEnvironment(env);
@@ -569,11 +565,6 @@ static void layoutSets(MainWindow &w)
     (void)w;
 
     // ---- whole starts in a program of their own, each with its own settings
-#ifdef Q_OS_ANDROID
-    // (Android: an app cannot start its own program as a second process; the first starts are checked on Linux and Windows)
-    std::printf("SKIP  first starts with a keyboard layout: each is a start of the program in a process of its own (checked on Linux "
-                "and Windows)\n");
-#else
     QTemporaryDir root;
     auto fresh = [&](const QString &name) {
         const QString h = root.path() + QLatin1Char('/') + name;
@@ -627,7 +618,6 @@ static void layoutSets(MainWindow &w)
     check(val(chg, QStringLiteral("set")) == QLatin1String("de") && val(chg, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+Shift+Q")
               && val(chg, QStringLiteral("alignRight")) == QLatin1String("Alt+Shift+R"),
           QStringLiteral("in a profile with the German set a stored shortcut is never replaced"), chg.join(QStringLiteral(" ")));
-#endif
     // the mind map's keys follow the same set
     check(kl::standardFor(QStringLiteral("mm_front"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_BraceRight), QStringLiteral("de"))
               == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_PageUp),
@@ -646,11 +636,6 @@ int main(int argc, char **argv)
         qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
         qputenv("QB_KEYBOARD_LAYOUT", "us");
     }
-#ifdef Q_OS_WIN
-    // Windows: Qt keeps the settings file in the user's roaming application data, whatever XDG_CONFIG_HOME says; here it
-    // follows XDG_CONFIG_HOME as on Linux, so that every child run has settings of its own
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, qEnvironmentVariable("XDG_CONFIG_HOME"));
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0940cTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0940cTest"));

@@ -266,10 +266,8 @@ bool Service::start(QString *error)
         m_cfg.dir = net::DeviceIdentity::standardDir();
     m_cfg.dir = clean(m_cfg.dir);
     QDir().mkpath(m_cfg.dir);
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
     // the pairings' secrets and the copies of projects: for this user alone (item 176)
     QFile::setPermissions(m_cfg.dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#endif
     if (m_cfg.replicasDir.isEmpty())
         m_cfg.replicasDir = m_cfg.dir + QStringLiteral("/replicas");
     if (m_cfg.identity) {

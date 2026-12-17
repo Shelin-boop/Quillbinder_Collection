@@ -21,11 +21,9 @@
 #include <QJsonDocument>
 #include <QPluginLoader>
 #include <QProcess>
-#ifdef Q_OS_UNIX
 #include <csignal>
 #include <sys/types.h>
 #include <unistd.h>
-#endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
@@ -64,10 +62,8 @@ namespace {
 // 0.99.0 (UR-09): the program and what it started
 void killTree(QProcess &proc)
 {
-#ifdef Q_OS_UNIX
     if (proc.processId() > 0)
         ::kill(-pid_t(proc.processId()), SIGKILL);
-#endif
     proc.kill();
 }
 } // namespace
@@ -140,10 +136,8 @@ bool CommandExporter::exportManuscript(const Manuscript &m, const QString &path,
         env.remove(QStringLiteral("QT_QPA_PLATFORMTHEME"));
         proc.setProcessEnvironment(env);
     }
-#ifdef Q_OS_UNIX
     // 0.99.0 (UR-09): a group of its own, so that Cancel can stop the program's helpers too (soffice starts soffice.bin)
     proc.setChildProcessModifier([] { ::setsid(); });
-#endif
     proc.start(m_program, args);
     if (!proc.waitForStarted(10000)) {
         if (error)
@@ -220,22 +214,10 @@ QStringList PluginManager::searchDirs() const
                         QDir::cleanPath(appDir + QLatin1String("/../lib/" QB_APP_ID "/plugins")),
                         QDir::cleanPath(appDir + QLatin1String("/../share/" QB_APP_ID "/plugins"))};
     const QString image = launcher::appDir();
-#ifdef Q_OS_WIN
-    // the program folder's plugins (the Markdown exporter), also when a program update runs (W3)
-    dirs << QDir::cleanPath(image + QLatin1String("/plugins"));
-#else
     if (!image.isEmpty())
         dirs << QDir::cleanPath(image + QLatin1String("/usr/lib/" QB_APP_ID "/plugins"))
              << QDir::cleanPath(image + QLatin1String("/usr/share/" QB_APP_ID "/plugins"));
-#endif
     dirs << addons::contentDirs(QStringLiteral("plugins")) << userPluginDir();
-#ifdef Q_OS_ANDROID
-    // Android (2026-11-14): an APK keeps every library in one folder, which Qt's loader names in QT_PLUGIN_PATH
-    // (inside the APK itself, or where Android unpacked it). The writing tools, importers and the Markdown exporter
-    // are there among Qt's own libraries; load() takes them by their names.
-    for (const QString &d : qEnvironmentVariable("QT_PLUGIN_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts))
-        dirs << QDir::cleanPath(d);
-#endif
 #ifdef QB_TEST_SWITCHES
     // extra folders for the tests and developers (colon separated; Windows: semicolon); only in
     // builds with the tests (0.64.1, audit X-10)
@@ -312,18 +294,7 @@ void PluginManager::load()
         if (!d.exists())
             continue;
         // C++ plugins
-#ifdef Q_OS_ANDROID
-        // (the APK's library folder: only the program's own plug-ins, not Qt's libraries and plug-ins beside them)
-        QStringList apkFolders;
-        for (const QString &apk : qEnvironmentVariable("QT_PLUGIN_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts))
-            apkFolders << QDir::cleanPath(apk);
-        const QStringList patterns = apkFolders.contains(dir)
-                                         ? QStringList{QStringLiteral("libqb-*.so"), QStringLiteral("libmarkdown-exporter*.so")}
-                                         : platform::libraryPatterns();
-        for (const QFileInfo &fi : d.entryInfoList(patterns, QDir::Files)) {
-#else
         for (const QFileInfo &fi : d.entryInfoList(platform::libraryPatterns(), QDir::Files)) {
-#endif
             QPluginLoader loader(fi.absoluteFilePath());
             QObject *obj = loader.instance();
             if (!obj) {
@@ -334,9 +305,6 @@ void PluginManager::load()
                 if (this->tool(tool->id()))
                     continue;
                 m_tools << tool;
-#ifdef Q_OS_ANDROID
-                m_toolObjects.insert(tool, obj);
-#endif
                 m_messages << QObject::tr("Loaded writing tool %1 %2 (%3)").arg(tool->name(), tool->version(), fi.fileName());
                 continue;
             }

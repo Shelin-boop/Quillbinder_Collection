@@ -40,16 +40,8 @@ static QHash<QString, QStringList> s_suggested;
 
 static QStringList dictionaryDirs()
 {
-#ifdef Q_OS_WIN
-    // Windows has no system dictionaries: they come with the program (port, W3: English and German),
-    // in the program folder (also when a program update runs) and beside a test program
-    QStringList dirs = {launcher::appDir() + QLatin1String("/dictionaries"),
-                        QCoreApplication::applicationDirPath() + QLatin1String("/dictionaries")};
-    dirs.removeDuplicates();
-#else
     QStringList dirs = {QStringLiteral("/usr/share/hunspell"), QStringLiteral("/usr/share/myspell/dicts"),
                         QStringLiteral("/usr/share/myspell"), QStringLiteral("/usr/local/share/hunspell")};
-#endif
     dirs << addons::contentDirs(QStringLiteral("dictionaries"));
     dirs << dataDir() + QLatin1String("/dictionaries");
     return dirs;
@@ -59,15 +51,7 @@ static QStringList dictionaryDirs()
 // unless it starts with \\?\ and is UTF-8 (Hunspell then opens it with the wide-character call)
 static QByteArray hunspellPath(const QString &file)
 {
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0, audit WINwincode-6) a share's path \\server\share becomes \\?\UNC\server\share
-    const QString native = QDir::toNativeSeparators(QFileInfo(file).absoluteFilePath());
-    if (native.startsWith(QLatin1String("\\\\")) && !native.startsWith(QLatin1String("\\\\?\\")))
-        return QByteArray("\\\\?\\UNC\\") + native.mid(2).toUtf8();
-    return QByteArray("\\\\?\\") + native.toUtf8();
-#else
     return QFile::encodeName(file);
-#endif
 }
 
 // ISO 8859-2 (the Polish dictionary of LibreOffice): the characters 0xA0 to 0xFF (0.95.0)

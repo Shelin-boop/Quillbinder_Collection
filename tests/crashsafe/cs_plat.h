@@ -16,11 +16,7 @@ namespace cs {
 namespace plat {
 
 constexpr bool isWindows =
-#ifdef Q_OS_WIN
-    true;
-#else
     false;
-#endif
 
 // the program under test: <build dir>/quillbinder (Windows: quillbinder.exe in the build dir, or in bin/ or Release/ of it;
 // QB_CS_PROGRAM names it outright)

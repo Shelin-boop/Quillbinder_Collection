@@ -3,7 +3,6 @@
 // the list of reports and their headers: core/CrashGuardCommon.cpp.
 // Android (A0, 2026-11-14) counts as "other" for now: Qt defines Q_OS_LINUX there too, but its C library has no
 // <execinfo.h> before Android 13.
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include "AppInfo.h"
 #include "core/Paths.h"
 
@@ -809,4 +808,3 @@ QString readable(const QString &text)
 
 } // namespace crash
 } // namespace qb
-#endif // Q_OS_LINUX

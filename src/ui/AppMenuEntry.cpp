@@ -24,12 +24,8 @@ QString appImagePath()
 
 bool runsFromAppImage()
 {
-#ifdef Q_OS_LINUX
     const QString p = appImagePath();
     return !p.isEmpty() && QFileInfo(p).isFile();
-#else
-    return false;
-#endif
 }
 
 QString applicationsFolder() { return QDir::cleanPath(QDir::homePath() + QStringLiteral("/Applications")); }

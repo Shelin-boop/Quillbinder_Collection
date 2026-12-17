@@ -3,11 +3,7 @@
 #include <QtGlobal>
 #include <cerrno>
 #include <cstring>
-#ifdef Q_OS_UNIX
 #include <unistd.h>
-#elif defined(Q_OS_WIN)
-#include <io.h>
-#endif
 #include "core/SaveBatch.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
@@ -324,15 +320,6 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
             for (const QFileInfo &fi : list) {
                 if (fi.isDir()) {
                     QString canon = fi.canonicalFilePath();
-#ifdef Q_OS_WIN
-                    // (Windows 0.106.0, v0810 F-05: Qt's canonical path does not go through a junction, so a junction back into the
-                    // project was walked again and again until the path was too long, and one to a folder that is not there was
-                    // taken for an empty folder; the junction's own target is resolved instead, empty when it is not there)
-                    if (fi.isJunction()) {
-                        const QString target = fi.junctionTarget();
-                        canon = target.isEmpty() ? QString() : QFileInfo(target).canonicalFilePath();
-                    }
-#endif
                     if (pathsafety::isLink(fi)) { // (Windows 0.106.0, item 319: a junction too)
                         const bool loop = canon.isEmpty() || visited.contains(canon) || rootCanon == canon
                                           || rootCanon.startsWith(canon + QLatin1Char('/'));
@@ -479,16 +466,11 @@ bool ZipWriter::close()
     if (!ok)
         m_error = m_file.errorString();
     ok = m_file.flush() && ok;
-#ifdef Q_OS_UNIX
     // 0.70.0 (audit A F-11): the archive is on the disk before older backups are deleted
     if (ok && ::fsync(m_file.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         ok = false;
         m_error = QString::fromLocal8Bit(std::strerror(errno));
     }
-#elif defined(Q_OS_WIN)
-    if (ok && !platform::commitFile(m_file.handle()))
-        ok = false;
-#endif
     m_file.close();
     return ok;
 }

@@ -577,32 +577,6 @@ void caseSC05()
     settle(1500);
     BinderItem *it = textItems(p).value(4);
     showDoc(w, it);
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 305) File > Print opens Windows' own print window there (Qt's print dialog on Windows is always the
-    // system's): driven through UI Automation as a writer uses it: the printer "Microsoft Print to PDF" chosen, Print; then that
-    // printer's own Save window, the file's name typed, Save (until 0.104.0 not driven on Windows)
-    {
-        const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
-        // (the print window is titled "Print" on an English Windows; Microsoft Print to PDF's own window "Save Print Output As")
-        plat::UiaRun *run = plat::uiaStart(QStringLiteral("^Print"), {QStringLiteral("select:Microsoft Print to PDF"), QStringLiteral("invoke:1"),
-                                                                   QStringLiteral("window:^Save Print Output"), QStringLiteral("edit:1148|FileNameControlHost=") + QDir::toNativeSeparators(pdf),
-                                                                   QStringLiteral("invoke:1")},
-                                           30000);
-        chooseByMenu(w, QStringLiteral("print"));
-        settle(1000);
-        QStringList seen;
-        QString why;
-        const bool driven = plat::uiaFinish(run, &seen, &why);
-        fact(QStringLiteral("S-C05 Windows' print window"), seen.join(QLatin1String(" | ")));
-        check(driven, QStringLiteral("item 305: File > Print: Windows' own print window prints to Microsoft Print to PDF, whose Save window takes the name"), why);
-        waitFor([&] { return QFileInfo(pdf).size() > 0; }, 90000);
-        const QString t = pdfToText(pdf);
-        check(t.contains(docText(p, it).simplified().left(25).left(15)), QStringLiteral("Print Current Document into a PDF file holds the text"), t.left(120));
-        finishProject(w);
-        dropWindow(w);
-        return;
-    }
-#endif
     const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
     withModal<QDialog>(500, [pdf](QDialog *d) {
         for (QComboBox *cb : d->findChildren<QComboBox *>())

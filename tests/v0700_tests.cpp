@@ -21,7 +21,6 @@
 #include "core/DocumentStore.h"
 #include "core/Launcher.h"
 #include "core/MindMap.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "core/SettingsLayer.h"
 #include "core/Addons.h"
@@ -1338,12 +1337,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
-    // W4c: the settings in the suite's own data folder, as the portable program keeps them (HOME and XDG_* above mean
-    // nothing on Windows; the runner's AppData file held what other suites had saved, such as no closing backup)
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    portable::useProgramFolder();
-#endif
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     QApplication app(argc, argv);

@@ -61,11 +61,9 @@
 #include <QTimer>
 #include <cstdio>
 #include <functional>
-#ifdef Q_OS_UNIX
 #include <csignal>
 #include <sys/types.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -673,13 +671,8 @@ int main(int argc, char **argv)
         const QString outXyz = outTmp.filePath(QStringLiteral("book.xyz"));
         CompileDialog dlg(p, &w);
         auto *exporter = dlg.findChild<QComboBox *>(QStringLiteral("compileExporter"));
-#ifdef Q_OS_UNIX
         check(exporter && exporter->findData(QStringLiteral("docx")) >= 0 && exporter->findData(QStringLiteral("fakeconv")) >= 0,
               QStringLiteral("(the Word format and the test converter are offered)"));
-#else
-        // (Windows 0.100.0) the test converter is a shell script, which only the Unix part below uses
-        check(exporter && exporter->findData(QStringLiteral("docx")) >= 0, QStringLiteral("(the Word format is offered)"));
-#endif
         auto filesIn = [&] { return QDir(outTmp.path()).entryList(QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot); };
 
         // a compile that is not cancelled: written, "n of N" shown up to the end, no temporary file left
@@ -770,7 +763,6 @@ int main(int argc, char **argv)
         }
 
         // an outside converter: stopped by Cancel (the program and what it started)
-#ifdef Q_OS_UNIX
         exporter->setCurrentIndex(exporter->findData(QStringLiteral("fakeconv")));
         {
             QFile f(outXyz);
@@ -810,7 +802,6 @@ int main(int argc, char **argv)
             ::kill(pid_t(shell), SIGKILL);
         if (helper > 0 && alive(helper))
             ::kill(pid_t(helper), SIGKILL);
-#endif
         // the same without Cancel for the built-in exporter once more: the old file is replaced (the flag does not stay)
         exporter->setCurrentIndex(exporter->findData(QStringLiteral("docx")));
         const CompileDialog::CompileResult again = dlg.compileTo(outDocx, &err);

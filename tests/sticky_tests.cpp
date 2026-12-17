@@ -868,7 +868,6 @@ int main(int argc, char **argv)
     }
 
     // ---- the plug-in file itself (Linux and Windows build it; the Android app carries it inside the APK)
-#ifndef Q_OS_ANDROID
     {
         const QString dir = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tool-plugins");
         QString lib;
@@ -876,7 +875,6 @@ int main(int argc, char **argv)
             lib = dir + QLatin1Char('/') + f;
         check(!lib.isEmpty(), QStringLiteral("the plug-in is built (tool-plugins)"), dir);
     }
-#endif
 
     delete wp;
     std::printf("%d failure(s)\n", failures);

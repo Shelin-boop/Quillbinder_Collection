@@ -220,12 +220,6 @@ static void testPathClasses()
     check(symlinkOnTheWay(t.path(), QStringLiteral("link/f.txt")) && !symlinkOnTheWay(t.path(), QStringLiteral("real/f.txt"))
               && !symlinkOnTheWay(t.path(), QStringLiteral("real/new/f.txt")),
           QStringLiteral("a symbolic link on the way is found; none on a plain way or a way that does not exist yet"));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) a junction leads elsewhere too
-    check(qbtest::makeJunction(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/junction"))
-              && symlinkOnTheWay(t.path(), QStringLiteral("junction/f.txt")),
-          QStringLiteral("a junction on the way is found as well"));
-#endif
 }
 
 // ---------------------------------------------------------------- 2. Live Sync off
@@ -925,9 +919,7 @@ struct AuditEntry {
 // "pending <package>": writes into a project's folder on its own and must be routed through safesave or the gate by the
 // package that owns the file, before sharing can be switched on.
 static const AuditEntry kAudit[] = {
-    {"src/android/MobileStart.cpp", "outside", "the Android program's own files"},
     {"src/main.cpp", "outside", "Windows 0.106.0 (item 316): the writing tools' link marker in the temporary folder, removed when the session ends"},
-    {"src/android/MobileFiles.cpp", "outside", "the speech tool's recordings and texts into its new folder, the data folder of Android 9 and 10 into the private one (no project file)"},
     {"src/core/collab/Blobs.cpp", "outside", "partial blob files in Live Sync's own folder, renamed when whole"},
     {"src/core/collab/HostBackup.cpp", "outside", "the host's own copies for a backup in livesync/freeze-<seq>/ (hard links or copies, removed afterwards) and its job marks in livesync/; the host is no follower"},
     {"src/core/collab/Drafts.cpp", "outside", "recovery drafts in the device-local folder (writes through safesave)"},

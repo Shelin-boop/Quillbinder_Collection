@@ -28,13 +28,7 @@ QString feedAddress()
 
 QString systemName()
 {
-#if defined(Q_OS_ANDROID)
-    return QStringLiteral("android-arm64");
-#elif defined(Q_OS_WIN)
-    return QStringLiteral("windows-x64");
-#else
     return QStringLiteral("linux-x86_64");
-#endif
 }
 
 QDateTime now()
@@ -82,13 +76,8 @@ Installed installedHere()
     Installed here;
     here.appVersion = QStringLiteral(QB_APP_VERSION);
     here.runtime = QStringLiteral(QB_RUNTIME_ID);
-#ifdef Q_OS_WIN
-    // the full version's folder carries its add-ons in full-addons\ beside the program (main.cpp)
-    here.fullAppImage = QDir(launcher::appDir() + QLatin1String("/full-addons")).exists();
-#else
     const QString appDir = qEnvironmentVariable("APPDIR");
     here.fullAppImage = !appDir.isEmpty() && QDir(appDir + QLatin1String("/usr/share/quillbinder/full-addons")).exists();
-#endif
     for (const addons::Installed &a : addons::installedAddons())
         here.addons.insert(a.manifest.id, a.manifest.version);
     return here;

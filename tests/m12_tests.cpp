@@ -72,11 +72,7 @@
 
 using namespace qb;
 
-#ifdef Q_OS_WIN
-static const char plat_libreOfficeAdvice[] = "With LibreOffice installed (libreoffice.org)";
-#else
 static const char plat_libreOfficeAdvice[] = "sudo apt install libreoffice-writer";
-#endif
 
 static int failures = 0;
 static QString outDir;
@@ -417,13 +413,7 @@ int main(int argc, char **argv)
         // ================================================================ the add-ons
         QStringList problems;
         for (const QString &id : {QStringLiteral("import-word97"), QStringLiteral("import-web")}) {
-#ifdef Q_OS_WIN
-            // (Windows 0.106.0, item 301, as m10) the packages of the Windows build (packaging/windows/win-addons.sh; the runner names
-            // their folder)
-            const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#else
             const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
-#endif
             const addons::PackageInfo info = addons::inspect(pkg);
             QStringList log;
             QString e;
@@ -434,19 +424,10 @@ int main(int argc, char **argv)
                 problems << id + QLatin1String(" is larger than 30 MiB");
         }
         check(problems.isEmpty(), QStringLiteral("the two add-on packages are valid, need " QB_RUNTIME_SINCE " (their runtime's first version) and install"), problems.join(QLatin1String("; ")));
-#ifdef Q_OS_WIN
-        // (Windows: secure pages through Qt's TLS plugin for Windows, Schannel, which comes with the program: win-addons.sh)
-        bool tlsPlugin = false;
-        for (const QString &d : QCoreApplication::libraryPaths())
-            tlsPlugin = tlsPlugin || QFileInfo::exists(d + QStringLiteral("/tls/qschannelbackend.dll"));
-        check(tlsPlugin, QStringLiteral("secure pages: Qt's TLS plugin for Windows (tls/qschannelbackend.dll) comes with the program"),
-              QCoreApplication::libraryPaths().join(QLatin1String(", ")));
-#else
         bool tlsPlugin = false;
         for (const QString &d : addons::contentDirs(QStringLiteral("qtplugins")))
             tlsPlugin = tlsPlugin || QFileInfo::exists(d + QStringLiteral("/tls/libqopensslbackend.so"));
         check(tlsPlugin, QStringLiteral("the web add-on brings Qt's TLS plugin (qtplugins/tls/libqopensslbackend.so)"));
-#endif
         compile::PluginManager::instance().load();
     }
 
@@ -617,17 +598,6 @@ int main(int argc, char **argv)
               QStringLiteral("a .doc dropped on the binder becomes a text document"));
         // a Word 6 file: LibreOffice when there is one
         QTemporaryDir fake;
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0, item 301) the stand-in as a .cmd file: a shell script is no program there
-        const QString script = fake.path() + QStringLiteral("/soffice.cmd");
-        QFile sf(script);
-        sf.open(QIODevice::WriteOnly);
-        sf.write(QStringLiteral("@echo off\r\nset out=\r\n:loop\r\nif \"%~1\"==\"\" goto done\r\nif \"%~1\"==\"--outdir\" set out=%~2\r\nshift\r\n"
-                                "goto loop\r\n:done\r\ncopy /y \"%1\" \"%out%\\document.docx\" >nul\r\n")
-                     .arg(QDir::toNativeSeparators(data + QStringLiteral("/docx-saved-as.doc")))
-                     .toUtf8());
-        sf.close();
-#else
         const QString script = fake.path() + QStringLiteral("/soffice");
         QFile sf(script);
         sf.open(QIODevice::WriteOnly);
@@ -637,7 +607,6 @@ int main(int argc, char **argv)
                      .arg(data + QStringLiteral("/docx-saved-as.doc"))
                      .toUtf8());
         sf.close();
-#endif
         sf.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         qputenv("QB_SOFFICE", script.toUtf8());
         warnings.clear();

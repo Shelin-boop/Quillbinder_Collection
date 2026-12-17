@@ -369,12 +369,7 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the add-on package
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 301, as m10) the package of the Windows build (packaging/windows/win-addons.sh)
-    const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/speech-transcription-windows.qbpkg");
-#else
     const QString pkg = buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
-#endif
     {
     if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
         qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
@@ -389,12 +384,8 @@ int main(int argc, char **argv)
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
-#ifdef Q_OS_WIN
-        for (const char *f : {"qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
-#else
         for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                               "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
-#endif
             if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
                 missing << QLatin1String(f);
         check(!dir.isEmpty() && missing.isEmpty(),
@@ -424,11 +415,6 @@ int main(int argc, char **argv)
     theme::apply();
     compile::PluginManager::instance().load();
     QObject *tool = speechTool();
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0) the default folder is the user's real Documents there (HOME does not move it): the suite's own folder is
-    // set as the tool's folder, so that nothing of the machine's Documents is read or written
-    setSpeechSetting(QStringLiteral("folder"), home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"));
-#endif
     check(tool != nullptr, QStringLiteral("the writing tool \"Speech Transcription\" is loaded"),
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     check(toolhost::host().apiVersion() >= 120 && tool && toolhost::Host::extension(dynamic_cast<tools::ToolInterface *>(tool)),

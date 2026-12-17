@@ -21,20 +21,11 @@
 #include <QVBoxLayout>
 #include <QtEndian>
 
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
-#ifdef Q_OS_UNIX
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
 #include <sys/resource.h>
 #include <unistd.h>
-#endif
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
 
 using namespace qb::tools;
 
@@ -170,53 +161,10 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
     if (isRunning())
         return;
     m_cancelled = m_timedOut = false;
-#ifdef Q_OS_ANDROID
-    // Android (1.0): an app cannot start its own program again: the check runs in the program's service of a process of its
-    // own (ModelCheckService in AndroidManifest.xml, core/AsrCheck.h). The request goes into the app's folder "asr-check"; the
-    // service's process writes its process id ("pid") there, then the result ("result.json"), and ends.
-    Q_UNUSED(program)
-    m_service = true;
-    m_waited = 0;
-    m_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/asr-check");
-    QDir(m_dir).removeRecursively();
-    QSaveFile req(m_dir + QStringLiteral("/request.json"));
-    const QByteArray bytes = QJsonDocument(QJsonObject{{QStringLiteral("model"), modelFile}, {QStringLiteral("wav"), wavFile}}).toJson();
-    if (!QDir().mkpath(m_dir) || !req.open(QIODevice::WriteOnly) || req.write(bytes) != bytes.size() || !req.commit()) {
-        Outcome o;
-        o.error = tr("The test transcription could not be started: its request could not be written into %1.").arg(m_dir);
-        QTimer::singleShot(0, this, [this, o] { end(o); });
-        return;
-    }
-    // (an older program for Android, without the service, has no such class: the call answers false)
-    const jboolean started = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ModelCheckService", "start",
-                                                                    "(Landroid/content/Context;)Z",
-                                                                    QNativeInterface::QAndroidApplication::context().object());
-    if (!started) {
-        m_service = false;
-        Outcome o;
-        o.error = tr("The test transcription could not be started: it needs a newer version of %1 for Android.")
-                      .arg(QCoreApplication::applicationName());
-        QTimer::singleShot(0, this, [this, o] { end(o); });
-        return;
-    }
-    m_poll = new QTimer(this);
-    m_poll->setInterval(300);
-    connect(m_poll, &QTimer::timeout, this, [this] { pollService(); });
-    m_poll->start();
-    QTimer::singleShot(timeoutSeconds * 1000, m_poll, [this] {
-        if (m_service) {
-            m_timedOut = true;
-            stopService();
-            finishService(QString(), true);
-        }
-    });
-    return;
-#endif
     m_process = new QProcess(this);
     m_process->setProcessChannelMode(QProcess::SeparateChannels);
     // TRANSCRIPTION-13: what the engine writes to the error output is of no use here (a crafted file can make it very long)
     m_process->setStandardErrorFile(QProcess::nullDevice());
-#ifdef Q_OS_UNIX
     // low priority, and the first to be stopped when memory runs out: the program and the writer's text come first
     // TRANSCRIPTION-13: the limits are worked out here (the modifier runs between fork and exec and may only make plain system
     // calls): the address space (the model, the engine's buffers and the program's libraries, with room to spare) and the
@@ -237,10 +185,6 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
             ::close(fd);
         }
     });
-#endif
-#ifdef Q_OS_WIN
-    m_process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= BELOW_NORMAL_PRIORITY_CLASS; });
-#endif
     connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
         const QString out = QString::fromUtf8(m_process->readAllStandardOutput());
         QString line;
@@ -296,13 +240,9 @@ Check::ServiceState Check::serviceState(const QString &dir, qint64 waitedMs, QSt
     if (!pidFile.open(QIODevice::ReadOnly))
         return waitedMs > 60000 ? ServiceState::NotStarted : ServiceState::Running;
     const qint64 pid = pidFile.readAll().trimmed().toLongLong();
-#ifdef Q_OS_UNIX
     if (pid > 0 && ::kill(pid_t(pid), 0) != 0 && errno == ESRCH)
         // (a result written in the last moment is taken all the same)
         return result() ? ServiceState::Result : ServiceState::Ended;
-#else
-    Q_UNUSED(pid)
-#endif
     return ServiceState::Running;
 }
 
@@ -333,16 +273,6 @@ void Check::pollService()
 
 void Check::stopService()
 {
-#ifdef Q_OS_ANDROID
-    QFile pidFile(m_dir + QStringLiteral("/pid"));
-    if (pidFile.open(QIODevice::ReadOnly)) {
-        const qint64 pid = pidFile.readAll().trimmed().toLongLong();
-        if (pid > 0 && pid != QCoreApplication::applicationPid())
-            ::kill(pid_t(pid), SIGKILL);   // (a process of the same app: allowed)
-    }
-    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/ModelCheckService", "stop",
-                                       "(Landroid/content/Context;)V", QNativeInterface::QAndroidApplication::context().object());
-#endif
 }
 
 void Check::finishService(const QString &line, bool ended)
