@@ -429,6 +429,7 @@ MainWindow::MainWindow()
             [this](const QPoint &pos) { showItemContextMenu(pos, int(lookmenu::Part::Binder)); });
     connect(m_binder, &BinderPanel::backgroundMenuRequested, this, &MainWindow::showBinderBackgroundMenu);
     connect(m_binder, &BinderPanel::newDocumentRequested, this, [this] { a[QStringLiteral("newText")]->trigger(); });
+    connect(m_binder, &BinderPanel::searchHitRequested, this, &MainWindow::stepSearchHit); // 0.108.0 (item 363)
     connect(m_binder, &BinderPanel::openRequested, this, [this] {
         if (!m_project)
             return;
@@ -1532,10 +1533,21 @@ void MainWindow::createActions()
     connect(act(QStringLiteral("replace"), tr("Find &and Replace…"), QStringLiteral("edit-find-replace"),
                 QKeySequence(Qt::CTRL | Qt::Key_H)),
             &QAction::triggered, this, [this] { m_active->showFindBar(true); });
-    connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this,
-            [this] { m_active->findNext(false); });
+    // 0.108.0 (item 363): while the binder shows the results of a project search and the editor's find bar is closed, F3 and
+    // Shift+F3 go through the hits of all results, not only of the document shown
+    connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this, [this] {
+        if (!m_active->findBarVisible() && m_binder->showsSearchResults())
+            stepSearchHit(false);
+        else
+            m_active->findNext(false);
+    });
     connect(act(QStringLiteral("findPrev"), tr("Find Pre&vious"), QString(), QKeySequence(Qt::SHIFT | Qt::Key_F3)),
-            &QAction::triggered, this, [this] { m_active->findNext(true); });
+            &QAction::triggered, this, [this] {
+                if (!m_active->findBarVisible() && m_binder->showsSearchResults())
+                    stepSearchHit(true);
+                else
+                    m_active->findNext(true);
+            });
     connect(act(QStringLiteral("useSelectionForFind"), tr("Use &Selection for Find"), QString(), QKeySequence(Qt::CTRL | Qt::Key_E)),
             &QAction::triggered, this, [this] { m_active->useSelectionForFind(); });
     connect(act(QStringLiteral("projectReplace"), tr("Project &Replace…"), QStringLiteral("edit-find-replace")),

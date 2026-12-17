@@ -50,9 +50,22 @@ const float kMinLevel = 0.01f;
 
 } // namespace
 
+void gain(QVector<float> &pcm, double db)
+{
+    if (std::fabs(db) < 0.05)
+        return;
+    const float factor = float(std::pow(10.0, db / 20.0)), knee = 0.85f, room = 1.0f - knee;
+    for (float &v : pcm) {
+        v *= factor;
+        const float a = std::fabs(v);
+        if (a > knee)
+            v = std::copysign(knee + room * std::tanh((a - knee) / room), v);
+    }
+}
+
 namespace {
-constexpr double kPi = 3.14159265358979323846, kSqrtHalf = 0.70710678118654752440;   // (MSVC has no M_PI without a define)
-// one stage of the K-weighting: a biquad in direct form II transposed
+constexpr double kPi = 3.14159265358979323846, kSqrt1_2 = 0.70710678118654752440; // (M_PI is not standard: MSVC lacks it)
+// one stage of a filter (direct form II transposed)
 struct Biquad {
     double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
     double run(double x)
@@ -65,9 +78,9 @@ struct Biquad {
 };
 // the K-weighting's two stages for a sample rate (the Audio EQ Cookbook's forms with the values the reference implementation
 // pyloudnorm uses: a shelf of +4 dB above 1500 Hz, Q 1/sqrt(2); a high-pass at 38 Hz, Q 0.5)
-Biquad shelfStage(double fs)
+Biquad kShelf(double fs)
 {
-    const double A = std::pow(10.0, 4.0 / 40.0), w = 2 * kPi * 1500.0 / fs, al = std::sin(w) / (2 * kSqrtHalf), c = std::cos(w),
+    const double A = std::pow(10.0, 4.0 / 40.0), w = 2 * kPi * 1500.0 / fs, al = std::sin(w) / (2 * kSqrt1_2), c = std::cos(w),
                  s = std::sqrt(A);
     const double a0 = (A + 1) - (A - 1) * c + 2 * s * al;
     Biquad q;
@@ -78,7 +91,7 @@ Biquad shelfStage(double fs)
     q.a2 = ((A + 1) - (A - 1) * c - 2 * s * al) / a0;
     return q;
 }
-Biquad highPassStage(double fs)
+Biquad kHighPass(double fs)
 {
     const double w = 2 * kPi * 38.0 / fs, al = std::sin(w) / (2 * 0.5), c = std::cos(w), a0 = 1 + al;
     Biquad q;
@@ -91,18 +104,19 @@ Biquad highPassStage(double fs)
 }
 } // namespace
 
-double loudness(const QVector<float> &pcm, int rate)
+double integratedLoudness(const QVector<float> &pcm, int rate)
 {
-    if (pcm.isEmpty() || rate <= 0)
+    if (rate <= 0)
         return -100;
-    const double fs = rate;
-    Biquad sh = shelfStage(fs), hp = highPassStage(fs);
+    Biquad s = kShelf(rate), h = kHighPass(rate);
     QVector<double> y(pcm.size());
     for (int i = 0; i < pcm.size(); ++i)
-        y[i] = hp.run(sh.run(std::isfinite(pcm[i]) ? pcm[i] : 0.0f));
-    const int block = qMin(int(0.4 * fs), int(y.size())), step = qMax(1, qMin(int(0.1 * fs), block));
+        y[i] = h.run(s.run(pcm[i]));
+    const int block = int(0.4 * rate), stepLen = int(0.1 * rate);
+    if (block <= 0 || stepLen <= 0)
+        return -100;
     QVector<double> z;
-    for (int start = 0; start + block <= y.size(); start += step) {
+    for (int start = 0; start + block <= y.size(); start += stepLen) {
         double sum = 0;
         for (int i = start; i < start + block; ++i)
             sum += y[i] * y[i];
@@ -130,28 +144,14 @@ double loudness(const QVector<float> &pcm, int rate)
     return n ? loud(sum / n) : -100;
 }
 
-double level(QVector<float> &pcm, int rate, double gainDb, double maxDb)
+double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs, double maxDb)
 {
-    gain(pcm, gainDb);
-    const double now = loudness(pcm, rate);
+    const double now = integratedLoudness(pcm, rate);
     if (now <= -70)
-        return 0;   // (no speech: a gain would only lift the noise)
-    const double fix = qBound(-maxDb, kTargetLufs - now, maxDb);
-    gain(pcm, fix);
-    return std::fabs(fix) < 0.05 ? 0 : fix;
-}
-
-void gain(QVector<float> &pcm, double db)
-{
-    if (std::fabs(db) < 0.05)
-        return;
-    const float factor = float(std::pow(10.0, db / 20.0)), knee = 0.85f, room = 1.0f - knee;
-    for (float &v : pcm) {
-        v *= factor;
-        const float a = std::fabs(v);
-        if (a > knee)
-            v = std::copysign(knee + room * std::tanh((a - knee) / room), v);
-    }
+        return 0;
+    const double db = std::clamp(targetLufs - now, -maxDb, maxDb);
+    gain(pcm, db);
+    return std::fabs(db) < 0.05 ? 0 : db;
 }
 
 int sanitize(QVector<float> &pcm)

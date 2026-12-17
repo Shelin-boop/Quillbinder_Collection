@@ -7203,6 +7203,14 @@ They cannot be downloaded again if you made them yourself.</source>
         <translation>Назад в биндер</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Предыдущее совпадение (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Следующее совпадение (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Освободить</translation>
     </message>
@@ -15308,6 +15316,22 @@ No element of the same kind exists for: %1. Their paragraphs become general text
         <translation>Они занимают %1. Тексты остаются такими, какие они сейчас; уходят только их прежние версии, в том числе у документов в корзине. Это нельзя отменить: резервная копия (Файл &gt; Резервная копия) заранее не помешает.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Совпадений нет.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>В этом результате совпадение находится вне текста (в названии, синопсисе, заметках или ключевом слове).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Продолжено с последнего совпадения.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Продолжено с первого совпадения.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Удалить снимки</translation>
     </message>
@@ -16650,6 +16674,34 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
         <translation>Добавить заметки в &amp;биндер</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Без функции</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: все входы</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: хотя бы один вход</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: ровно один вход</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: ни один из входов</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Отмечено</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>&amp;Автокарта биндера</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Новый стиль заметки из выделения…</translation>
     </message>
@@ -16820,6 +16872,22 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Распределение</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>Л&amp;огика сюжета</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Логика сюжета</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Снять отметку</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Отметить</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17465,6 +17533,18 @@ No adds them to the styles of this board.</source>
         <translation>файл повреждён</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Без названия</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Автокарта включена</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Автокарта выключена</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>интеллект-карта %1</translation>
     </message>
@@ -18016,6 +18096,17 @@ It is shown as far as it could be read, and it cannot be changed, so that its fi
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Это интеллект-карта «%1», а не выбранного элемента. Кнопка с булавкой освобождает её.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Отметить</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Снять отметку</translation>
     </message>
 </context>
 <context>

@@ -313,6 +313,23 @@ void MindMapController::createActions()
     });
     on(add(QStringLiteral("mm_toBinder"), tr("Add Notes to the B&inder"), QKeySequence(), QStringLiteral("document-new")),
        [this] { addToBinder(); });
+    // 0.108.0 (item 366): story logic (Notes > Story Logic and the notes' context menu)
+    {
+        const char *texts[] = {QT_TR_NOOP("&No Function"), QT_TR_NOOP("&AND: All Inputs"), QT_TR_NOOP("&OR: At Least One Input"),
+                               QT_TR_NOOP("&XOR: Exactly One Input"), QT_TR_NOOP("NO&T: None of the Inputs")};
+        for (int i = 0; i < 5; ++i) {
+            QAction *a = add(QStringLiteral("mm_logic%1").arg(i), tr(texts[i]));
+            a->setCheckable(true);
+            on(a, [this, i] { setLogic(Logic(i)); });
+        }
+        QAction *tick = add(QStringLiteral("mm_tick"), tr("Tic&ked"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_T));
+        tick->setCheckable(true);
+        on(tick, [this] { toggleTick(); });
+    }
+    // 0.108.0 (item 364): the auto-map of the binder below the board's item
+    QAction *autoMap = add(QStringLiteral("mm_autoMap"), tr("A&uto-Map of the Binder"));
+    autoMap->setCheckable(true);
+    on(autoMap, [this](bool b) { m_doc->setAutoMap(b); });
 
     // ---- format
     on(add(QStringLiteral("mm_newStyle"), tr("&New Note Style From Selection…")), [this] { newStyleFromSelection(); });
@@ -505,6 +522,50 @@ void MindMapController::fillNotesMenu(QMenu *m)
         else
             m->addAction(m_a[QLatin1String(k)]);
     }
+    // 0.108.0 (items 364, 366)
+    m->addSeparator();
+    fillLogicMenu(m->addMenu(tr("Story L&ogic")));
+    m->addAction(m_a[QStringLiteral("mm_autoMap")]);
+}
+
+void MindMapController::fillLogicMenu(QMenu *m)
+{
+    m->setObjectName(QStringLiteral("mm_menuLogic"));
+    for (const char *k : {"mm_logic0", "mm_logic1", "mm_logic2", "mm_logic3", "mm_logic4", "", "mm_tick"}) {
+        if (!*k)
+            m->addSeparator();
+        else
+            m->addAction(m_a[QLatin1String(k)]);
+    }
+}
+
+void MindMapController::setLogic(Logic logic)
+{
+    const QList<int> notes = scene()->selectedNotes();
+    if (notes.isEmpty() || m_doc->locked())
+        return;
+    m_doc->change(tr("Story Logic"), [&] {
+        for (int id : notes)
+            if (Note *n = board().note(id))
+                n->logic = logic;
+    });
+}
+
+void MindMapController::toggleTick()
+{
+    QList<int> inputs;
+    bool all = true;
+    for (int id : scene()->selectedNotes())
+        if (board().isLogicInput(id)) {
+            inputs << id;
+            all = all && board().note(id)->ticked;
+        }
+    if (inputs.isEmpty() || m_doc->locked())
+        return;
+    m_doc->change(all ? tr("Untick") : tr("Tick"), [&] {
+        for (int id : inputs)
+            board().note(id)->ticked = !all;
+    });
 }
 
 void MindMapController::fillStyleMenus(QMenu *apply, QMenu *redefine, QMenu *remove)
@@ -692,6 +753,8 @@ void MindMapController::fillContextMenu(QMenu *m)
     fillIconsMenu(icons, m_view->contextIconPlace());
     for (QMenu *sub : {fill, ink, edge, shape, bor, icons})
         sub->setEnabled(!locked);
+    if (!scene()->selectedNotes().isEmpty()) // 0.108.0 (item 366)
+        fillLogicMenu(m->addMenu(tr("Story L&ogic")));
     for (const char *k : {"", "mm_connect", "mm_connectArrow", "mm_disconnect", "mm_label", "", "mm_stack",
                           "mm_magnetic", "mm_fade", "", "mm_front", "mm_back"}) {
         if (!*k)
@@ -955,6 +1018,31 @@ void MindMapController::updateActions()
     en("mm_front", !locked && any);
     en("mm_back", !locked && any);
     en("mm_toBinder", !locked && hasItems && m_doc->project());
+    // 0.108.0 (item 366): the function of the selected notes (checked when they all have the same), their ticks
+    {
+        int same = -1;
+        for (int id : notes)
+            if (const Note *n = board().note(id)) {
+                const int l = int(n->logic);
+                same = (same == -1 || same == l) ? l : -2;
+            }
+        for (int i = 0; i < 5; ++i) {
+            QAction *a = m_a[QStringLiteral("mm_logic%1").arg(i)];
+            a->setEnabled(!locked && !notes.isEmpty());
+            a->setChecked(same == i);
+        }
+        bool anyInput = false, allTicked = true;
+        for (int id : notes)
+            if (board().isLogicInput(id)) {
+                anyInput = true;
+                allTicked = allTicked && board().note(id)->ticked;
+            }
+        en("mm_tick", !locked && anyInput);
+        m_a[QStringLiteral("mm_tick")]->setChecked(anyInput && allTicked);
+    }
+    // 0.108.0 (item 364)
+    en("mm_autoMap", m_doc->canAutoMap());
+    m_a[QStringLiteral("mm_autoMap")]->setChecked(board().settings.autoMap);
     en("mm_selStacked", notes.size() >= 1);
     en("mm_selOverlap", !shapes.isEmpty());
     en("mm_selConnected", any);
@@ -1305,6 +1393,8 @@ void MindMapController::duplicate(const QList<int> &ids, const QPointF &offset)
                 c.pos += offset;
                 c.connected.clear();
                 c.pointsTo.clear();
+                c.autoNode = false; // 0.108.0 (item 364): a copy is the writer's, not the auto-map's
+                c.autoParent.clear();
                 map.insert(id, c.id);
                 board().notes << c;
                 created << c.id;
@@ -2464,6 +2554,8 @@ void MindMapController::dropData(const QMimeData *md, const QPointF &sp, Qt::Key
                 c.pos += offset;
                 c.connected.clear();
                 c.pointsTo.clear();
+                c.autoNode = false; // 0.108.0 (item 364)
+                c.autoParent.clear();
                 if (stackUnder) {
                     c.pos = QPointF(board().rectOf(stackUnder).left(), y);
                     c.width = board().rectOf(stackUnder).width();
@@ -2522,6 +2614,7 @@ void MindMapController::dropData(const QMimeData *md, const QPointF &sp, Qt::Key
                 link.link = QStringLiteral("qb://") + it->id;
                 link.bold = !it->synopsis.trimmed().isEmpty();
                 n.ranges = {link};
+                n.item = it->id; // 0.108.0 (item 365): the note follows the document's title, label color and icon
                 board().notes << n;
                 at.ry() += board().rectOf(n.id).height();
                 created << n.id;

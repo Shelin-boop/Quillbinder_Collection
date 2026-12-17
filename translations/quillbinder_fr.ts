@@ -7177,6 +7177,14 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
         <translation>Retour au classeur</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Résultat précédent (Maj+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Résultat suivant (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Libérer</translation>
     </message>
@@ -15225,6 +15233,22 @@ Aucun élément du même type n&apos;existe pour&#xa0;: %1. Leurs paragraphes de
         <translation>Ils occupent %1. Les textes restent tels qu&apos;ils sont maintenant&#xa0;; seules leurs versions antérieures disparaissent, y compris celles des documents de la corbeille. Cette action est irréversible&#xa0;: une sauvegarde préalable (Fichier &gt; Sauvegarde) est une bonne idée.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Aucun résultat.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Ce résultat a sa correspondance hors du texte (dans le titre, le synopsis, les notes ou un mot-clé).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Reprise à partir du dernier résultat.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Reprise à partir du premier résultat.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Supprimer les instantanés</translation>
     </message>
@@ -16557,6 +16581,34 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
         <translation>A&amp;jouter les notes au classeur</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Aucune fonction</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND : toutes les entrées</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR : au moins une entrée</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR : exactement une entrée</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T : aucune des entrées</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Coché</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>Carte a&amp;utomatique du classeur</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Nouveau style de note d&apos;après la sélection…</translation>
     </message>
@@ -16727,6 +16779,22 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Répartir</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>L&amp;ogique de l&apos;histoire</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Logique de l&apos;histoire</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Décocher</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Cocher</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17367,6 +17435,18 @@ Non les ajoute aux styles de ce tableau.</numerusform>
         <translation>le fichier est endommagé</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Sans titre</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Carte automatique activée</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Carte automatique désactivée</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>carte mentale de %1</translation>
     </message>
@@ -17915,6 +17995,17 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Ceci est la carte mentale de «&#xa0;%1&#xa0;», et non celle de l&apos;élément sélectionné. Le bouton en forme d&apos;épingle la libère.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Cocher</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Décocher</translation>
     </message>
 </context>
 <context>

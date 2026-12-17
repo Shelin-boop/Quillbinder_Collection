@@ -3026,6 +3026,8 @@ void TextEditor::setSearchHighlights(const QString &term, bool caseSensitive)
 
 void TextEditor::setSearchPattern(const QRegularExpression &re)
 {
+    if (re.pattern() != m_searchRe.pattern())
+        m_hit = QTextCursor();   // (0.108.0, item 363: a new search has no current hit yet)
     m_searchRe = re;
     m_searchOn = re.isValid() && !re.pattern().isEmpty();
     updateSearchSelections();
@@ -3055,6 +3057,17 @@ void TextEditor::updateSearchSelections()
             }
         }
         m_searchCount = int(sels.size());
+        // 0.108.0 (item 363): the hit the writer was taken to, in the full color and with the text dark on it, on top of the
+        // others: it shows also while the keyboard stays in the list of results
+        if (m_hit.hasSelection() && m_hit.document() == document()) {
+            QTextEdit::ExtraSelection s;
+            s.cursor = m_hit;
+            QColor strong = theme::color(theme::Role::SearchHit);
+            strong.setAlpha(255);
+            s.format.setBackground(strong);
+            s.format.setForeground(QColor(20, 20, 20));
+            sels << s;
+        }
     }
     if (m_readLength > 0 && m_readStart >= 0) {   // 0.99.0: the sentence that is read aloud
         QTextEdit::ExtraSelection s;
@@ -3154,7 +3167,19 @@ bool TextEditor::findNext(const QRegularExpression &re, bool backward, bool wrap
         return false;
     setTextCursor(c);
     ensureCursorVisible();
+    m_hit = c; // 0.108.0 (item 363): marked as the current hit
+    updateSearchSelections();
     return true;
+}
+
+bool TextEditor::hasCurrentHit() const
+{
+    return m_hit.hasSelection() && m_hit.document() == document();
+}
+
+QString TextEditor::currentHitText() const
+{
+    return hasCurrentHit() ? m_hit.selectedText() : QString();
 }
 
 int TextEditor::replaceAll(const QString &term, const QString &with, bool caseSensitive, bool wholeWord)

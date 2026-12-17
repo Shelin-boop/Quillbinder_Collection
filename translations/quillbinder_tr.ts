@@ -7151,6 +7151,14 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
         <translation>Binder&apos;a dön</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Önceki sonuç (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Sonraki sonuç (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Bırak</translation>
     </message>
@@ -15142,6 +15150,22 @@ No element of the same kind exists for: %1. Their paragraphs become general text
         <translation>Bunlar %1 yer kaplıyor. Metinler şimdiki hâliyle kalır; yalnızca önceki sürümleri gider, Çöp Kutusundaki belgelerinkiler de. Bu işlem geri alınamaz: önceden bir yedek almak (Dosya &gt; Yedekle) iyi bir fikirdir.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Sonuç yok.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Bu sonuçta eşleşme metnin dışında (başlıkta, özette, notlarda ya da bir anahtar sözcükte).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Son sonuçtan devam edildi.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>İlk sonuçtan devam edildi.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Anlık Görüntüleri Sil</translation>
     </message>
@@ -16464,6 +16488,34 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>&amp;Notları Binder&apos;a Ekle</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;İşlev Yok</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: tüm girdiler</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: en az bir girdi</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: tam olarak bir girdi</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: girdilerin hiçbiri</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>İşa&amp;retli</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>Binder&apos;ın Otomatik &amp;Haritası</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>S&amp;eçimden Yeni Not Stili…</translation>
     </message>
@@ -16634,6 +16686,22 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Dağıt</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>Hikâye M&amp;antığı</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Hikâye Mantığı</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>İşareti kaldır</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>İşaretle</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17269,6 +17337,18 @@ Hayır, bunları bu panonun stillerine ekler.</numerusform>
         <translation>dosya hasarlı</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Adsız</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Otomatik harita açık</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Otomatik harita kapalı</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>%1 zihin haritası</translation>
     </message>
@@ -17814,6 +17894,17 @@ Okunabildiği kadarıyla gösteriliyor ve dosyasının üzerine yazılmaması i�
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Bu, seçili öğenin değil &quot;%1&quot; öğesinin zihin haritası. Raptiye düğmesi onu bırakır.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>İşaretle</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>İşareti kaldır</translation>
     </message>
 </context>
 <context>

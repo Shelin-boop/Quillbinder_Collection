@@ -48,16 +48,15 @@ QVector<float> trimSilence(const QVector<float> &pcm, int rate, double leadMs = 
 // The loudness (RMS) that frames of speech reach in this piece (its 90th percentile): what the thresholds are relative to
 double speechLevel(const QVector<float> &pcm, int rate);
 
-// 0.106.0 (item 331): the integrated loudness of a piece after ITU-R BS.1770 (K-weighting, blocks of 400 ms with 75 % overlap, the
-// absolute gate at -70 LUFS and the relative gate 10 LU below), in LUFS; a piece shorter than a block is one block. -100 for a piece
-// with nothing above the absolute gate.
-double loudness(const QVector<float> &pcm, int rate);
-// The loudness all voices are read at (item 204): -21 LUFS.
-constexpr double kTargetLufs = -21.0;
-// 0.106.0 (item 331): the voice's gain (item 204, 275), then the sentence brought to kTargetLufs, by at most `maxDb` either way (a
-// Qwen3-TTS voice read 2 to 3 dB louder on Windows than on Linux, and not the same from run to run, so no fixed gain held it). A
-// sentence without speech is left as it is. Returns the correction made after the gain, in dB.
-double level(QVector<float> &pcm, int rate, double gainDb, double maxDb = 6.0);
+// 0.108.0 (item 331): the integrated loudness of a piece after ITU-R BS.1770 (K-weighting, 400 ms blocks with 75 % overlap, the
+// absolute gate at -70 LUFS and the relative gate 10 LU below), in LUFS; -100 when no block passes the absolute gate (a piece
+// shorter than 400 ms, or silence).
+double integratedLoudness(const QVector<float> &pcm, int rate);
+
+// 0.108.0 (item 331): each sentence brought to `targetLufs` while it is read (some Qwen3-TTS voices read 2 to 3 dB louder from
+// run to run, which no fixed gain of a voice holds), by at most `maxDb` either way; a piece that cannot be measured stays as it
+// is. Returns the gain applied in dB.
+double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs = -21.0, double maxDb = 6.0);
 
 } // namespace audio
 } // namespace readaloud

@@ -7177,6 +7177,14 @@ Non possono essere scaricati di nuovo se li hai creati tu.</translation>
         <translation>Torna al raccoglitore</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Risultato precedente (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Risultato successivo (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Rilascia</translation>
     </message>
@@ -15225,6 +15233,22 @@ Non esiste un elemento dello stesso tipo per: %1. I loro paragrafi diventano tes
         <translation>Occupano %1. I testi restano come sono ora; vanno via solo le loro versioni precedenti, anche quelle dei documenti nel cestino. Questa operazione non può essere annullata: un backup (File &gt; Backup) prima è una buona idea.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Nessun risultato.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>In questo risultato la corrispondenza è fuori dal testo (nel titolo, nella sinossi, nelle note o in una parola chiave).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Si riprende dall&apos;ultimo risultato.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Si riprende dal primo risultato.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Elimina istantanee</translation>
     </message>
@@ -16557,6 +16581,34 @@ Un&apos;istantanea può essere confrontata con il testo nella scheda Istantanee 
         <translation>Aggiungi le note al &amp;raccoglitore</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Nessuna funzione</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: tutti gli ingressi</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: almeno un ingresso</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: esattamente un ingresso</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: nessuno degli ingressi</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Spuntato</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>Mappa a&amp;utomatica del raccoglitore</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Nuovo stile di nota dalla selezione…</translation>
     </message>
@@ -16727,6 +16779,22 @@ Un&apos;istantanea può essere confrontata con il testo nella scheda Istantanee 
     <message>
         <source>&amp;Distribute</source>
         <translation>Distri&amp;buisci</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>L&amp;ogica della storia</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Logica della storia</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Togli spunta</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Spunta</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17367,6 +17435,18 @@ No li aggiunge agli stili di questa lavagna.</numerusform>
         <translation>il file è danneggiato</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Senza titolo</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Mappa automatica attivata</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Mappa automatica disattivata</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>mappa mentale di %1</translation>
     </message>
@@ -17915,6 +17995,17 @@ Viene mostrata per quanto è stato possibile leggerla e non può essere modifica
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Questa è la mappa mentale di “%1”, non dell&apos;elemento selezionato. Il pulsante puntina la rilascia.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Spunta</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Togli spunta</translation>
     </message>
 </context>
 <context>

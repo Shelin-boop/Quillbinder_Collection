@@ -7203,6 +7203,14 @@ Nie można ich pobrać ponownie, jeśli zostały utworzone przez ciebie.</transl
         <translation>Wróć do segregatora</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Poprzednie trafienie (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Następne trafienie (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Zwolnij</translation>
     </message>
@@ -15308,6 +15316,22 @@ Brak elementu tego samego rodzaju dla: %1. Ich akapity stają się tekstem zwyk�
         <translation>Zajmują %1. Teksty pozostają takie, jakie są teraz; znikają tylko ich wcześniejsze wersje, także dokumentów w koszu. Tej operacji nie można cofnąć: warto wcześniej wykonać kopię zapasową (Plik &gt; Kopia zapasowa).</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Brak trafień.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>W tym wyniku trafienie jest poza tekstem (w tytule, streszczeniu, notatkach lub słowie kluczowym).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Kontynuacja od ostatniego trafienia.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Kontynuacja od pierwszego trafienia.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Usuń migawki</translation>
     </message>
@@ -16650,6 +16674,34 @@ Migawkę można porównać z tekstem na karcie Migawki w inspektorze. Aby tego u
         <translation>Dodaj notatki do se&amp;gregatora</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Brak funkcji</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: wszystkie wejścia</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: co najmniej jedno wejście</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: dokładnie jedno wejście</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: żadne z wejść</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Zaznaczone</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>A&amp;utomapa segregatora</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Nowy styl notatki z zaznaczenia…</translation>
     </message>
@@ -16820,6 +16872,22 @@ Migawkę można porównać z tekstem na karcie Migawki w inspektorze. Aby tego u
     <message>
         <source>&amp;Distribute</source>
         <translation>Rozm&amp;ieść</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>L&amp;ogika fabuły</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Logika fabuły</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Odznacz</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Zaznacz</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17465,6 +17533,18 @@ Nie dodaje je do stylów tej tablicy.</numerusform>
         <translation>plik jest uszkodzony</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Bez tytułu</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Automapa włączona</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Automapa wyłączona</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>mapa myśli dokumentu %1</translation>
     </message>
@@ -18016,6 +18096,17 @@ Jest pokazywana tak, jak dało się ją odczytać, i nie można jej zmieniać, a
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>To jest mapa myśli „%1”, nie zaznaczonej pozycji. Przycisk pinezki ją zwalnia.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Zaznacz</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Odznacz</translation>
     </message>
 </context>
 <context>

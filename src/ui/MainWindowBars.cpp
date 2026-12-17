@@ -1208,6 +1208,20 @@ void MainWindow::rebuildToolBars()
         signature += lists[int(b)].join(QLatin1Char(',')) + QLatin1Char('#');
     }
     signature += QString::number(s.toolbarIconSize) + s.toolbarStyle;
+    // 0.108.0 (item 329): putting Handwriting on a bar (the editor for the buttons) switches its button on, taking it off
+    // every bar switches it off. Only a change of the bars counts: the standard Tools bar holds it while the button is off.
+    {
+        bool onBar = false;
+        for (toolbars::Bar b : all)
+            onBar = onBar || lists[int(b)].contains(QStringLiteral("handwriting"));
+        if (m_handwriting && m_handwritingBarKnown && onBar != m_handwritingOnBar) {
+            QAction *show = m_handwriting->showButtonAction();
+            if (show->isChecked() != onBar)
+                show->setChecked(onBar);
+        }
+        m_handwritingOnBar = onBar;
+        m_handwritingBarKnown = m_handwriting != nullptr;
+    }
     applyBarVisibility(); // (the editor for the buttons switches a bar off when it is left empty)
     applyToolbarSize();   // (also for a changed size alone, and for the bars made after the first call)
     if (signature == m_builtBars)

@@ -19,9 +19,9 @@
 | **Windows** (experimental) | Windows 11, 64-bit | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-windows-experimental/Quillbinder-0.106.0-full-experimental-windows-x64-setup.exe) |
 | **Android** (experimental) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-android-rc2/Quillbinder-0.106.0-rc2-android-arm64.apk) |
 
-**The full version** adds the extra audio and video formats and the engines of the AI functions. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
+**The full version** is the one file for each system: it has the extra audio and video formats and the engines of the AI functions; the AI models and voices are downloaded in the program when you choose them. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
 
-**Quillbinder is rc8 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
+**Quillbinder is rc9 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
 
 ## What it can do
 
