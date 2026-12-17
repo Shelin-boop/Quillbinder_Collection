@@ -118,6 +118,20 @@ if [ -n "${QB_WIN_SUITES:-}" ]; then
         exit 1
     fi
 fi
+# 2026-12-17 (the user: the suites spread over several GitHub machines): QB_WIN_SHARD="<i>/<n>" (windows.yml) keeps every
+# n-th suite, from the i-th (0-based), so that n machines share them; every suite runs on exactly one of them
+if [ -n "${QB_WIN_SHARD:-}" ]; then
+    si=${QB_WIN_SHARD%/*}
+    sn=${QB_WIN_SHARD#*/}
+    keep=""
+    keepx=""
+    k=0
+    for s in $SUITES; do [ $((k % sn)) -eq "$si" ] && keep="$keep $s"; k=$((k + 1)); done
+    for s in $EXPLORE; do [ $((k % sn)) -eq "$si" ] && keepx="$keepx $s"; k=$((k + 1)); done
+    SUITES=$(echo $keep)
+    EXPLORE=$(echo $keepx)
+    echo "shard $QB_WIN_SHARD: $SUITES $EXPLORE"
+fi
 # the restore of a sparse 2.3 GB file (v0810) and the 4.3 GB backup (v020): not on the runner's disk
 export QB_SKIP_BIG_BACKUP=1
 
