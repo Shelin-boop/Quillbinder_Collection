@@ -75,8 +75,8 @@ os.makedirs(repo)
 
 def git(*args):
     r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
-                       env=dict(os.environ, GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="T",
-                                GIT_COMMITTER_EMAIL="t@example.invalid", GIT_AUTHOR_DATE="2026-01-01T10:00:00Z",
+                       env=dict(os.environ, GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@example.org", GIT_COMMITTER_NAME="T",
+                                GIT_COMMITTER_EMAIL="t@example.org", GIT_AUTHOR_DATE="2026-01-01T10:00:00Z",
                                 GIT_COMMITTER_DATE="2026-01-01T10:00:00Z"))
     if r.returncode != 0:
         raise SystemExit("git %s: %s" % (args, r.stderr))
