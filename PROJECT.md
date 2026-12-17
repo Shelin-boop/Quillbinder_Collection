@@ -1,5 +1,11 @@
 # Quillbinder Windows — project mandate
 
+## Product purpose
+
+Quillbinder is a writing studio for authors of long-form texts, particularly novels. Its purpose is to provide every tool that can meaningfully support authors in planning, organizing, writing, revising and completing their work, without writing the story for them. The author remains in control of the creative process. AI-assisted tools are permitted solely to support the author, not to take over authorship. Quillbinder must be capable of operating entirely offline and must remain usable without AI, even if AI-dependent functions are then unavailable.
+
+Offline and AI-free operation are independent requirements: optional online services and optional AI must not be prerequisites for the core writing workflow. No mandatory account, online activation, remote AI service or network connection may be required to use the core studio. Authors must be able to disable network-dependent functions and use locally available resources. New supporting features follow the Linux master roadmap; this product purpose does not authorize unilateral Windows feature additions.
+
 ## 1. Product authority
 
 Linux Quillbinder is the master version and functional reference. Windows is an independently developed Windows implementation of that product, not an independent product or feature roadmap. The Windows implementation follows the corresponding Linux version. Obtain the exact Linux reference revision read-only before starting a compatibility delivery; never infer its behavior from stale Windows documentation. Do not modify the master repository, trigger its workflows, or impose Windows development requirements on it.

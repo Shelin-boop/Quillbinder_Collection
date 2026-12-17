@@ -1,6 +1,6 @@
 # Quillbinder for Windows
 
-**A writing studio for novels and other long texts.** Plan, write, revise, and make a book of it, all in one program. Free and open source.
+**A writing studio for authors of novels and other long-form texts.** Quillbinder aims to provide every tool that supports authors in planning, organizing, writing, revising and completing their work, without writing the story for them. AI is optional and serves only to support the author. The studio can be used entirely offline and without AI, although AI-dependent functions will then be unavailable. Free and open source.
 
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
