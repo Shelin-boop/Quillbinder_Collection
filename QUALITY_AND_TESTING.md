@@ -37,3 +37,7 @@ Every build must review coverage against current changes and all newly added or 
 4. Report exact Linux/Windows commits, installer hash, test/coverage results, defects, exclusions and usability findings. No false pass claims. No publishing or signing without owner authorization.
 
 A complete quality review is mandatory; the test strategy must not create needless repeated cross-platform builds or historic requirements. The owner has delegated Windows development, build and test decisions; this document does not itself start a build. Public signing and distribution remain gated by release acceptance. Implementation and actual test execution remain to be done.
+
+## Owner privacy gate
+
+Follow OWNER_PRIVACY.md before any public commit and for every release candidate. Inspect imported source and assets, Git identity, public logs, metadata and actual distributed installer/files. No personal identifiers in public test configuration or output. Any unresolved privacy concern blocks release; verify legal third-party attribution separately.

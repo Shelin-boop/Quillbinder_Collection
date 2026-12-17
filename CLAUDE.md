@@ -14,3 +14,5 @@
 - Treat inherited code and tests as implementation/reference, not a backlog. Record concrete failures and avoid unrelated refactors. Do not claim tests passed unless run.
 
 - Prepare author-facing releases and download pages according to [docs/release-presentation.md](docs/release-presentation.md). One full .exe link first; one complete verified feature overview, in English and German; technical information secondary. Do not publish unverified claims.
+
+- Follow [OWNER_PRIVACY.md](OWNER_PRIVACY.md) for all public changes and releases. Keep owner identity and private information out of source, Git metadata, documentation, fixtures, logs and distributed files. Only the fictional Shelin profile/theme name is permitted in product content; do not publish personal identifiers as credits or contact information.

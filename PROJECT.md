@@ -48,3 +48,7 @@ Prefer clean, modern, readable Windows code and the single full Windows installe
 ## Public release presentation
 
 Follow [docs/release-presentation.md](docs/release-presentation.md). The public download page and release body must prioritize one prominent full Windows installer, provide a readable comprehensive author-facing function overview in English and German, and only advertise verified functionality. Developer materials must remain secondary.
+
+## Owner privacy
+
+[OWNER_PRIVACY.md](OWNER_PRIVACY.md) is binding. No private owner information may appear in public source, history, documentation, builds, metadata or releases. The fictional profile/theme name Shelin is the only permitted owner-related persona name in product content. Review imported changes before publishing and treat possible disclosure as a release blocker.

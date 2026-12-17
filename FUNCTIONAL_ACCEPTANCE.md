@@ -79,6 +79,8 @@ All entries remain unverified at runtime. Initial source review findings:
 
 ## Next Windows build acceptance
 
+- [ ] Owner privacy: review public source, imports, commit metadata, screenshots, logs and actual release assets according to OWNER_PRIVACY.md; no unresolved personal-information disclosure.
+
 - [ ] Review the existing Linux/shared test coverage for every function; identify missing system/usability cases and add or adapt tests for new and changed functions. Execute the full applicable Windows acceptance suite for each authorized release candidate, as defined in QUALITY_AND_TESTING.md.
 - [ ] Verify EN/DE localization, extensibility and author-text language compatibility; no inherited third-language UI requirement.
 
