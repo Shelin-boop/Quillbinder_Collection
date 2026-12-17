@@ -1,0 +1,6 @@
+{{APP}} cerca una nuova versione una volta al giorno, all'avvio. Non invia nulla su di te. **Aiuto > Componenti aggiuntivi e aggiornamenti > Cerca aggiornamenti all'avvio** disattiva il controllo; **Aiuto > Componenti aggiuntivi e aggiornamenti > Cerca aggiornamenti ora** cerca subito.
+- Quando c'è una nuova versione, una finestra dice cosa c'è di nuovo e propone di installarla; su Android apre il download nel browser. Un aggiornamento di sicurezza è contrassegnato come consigliato.
+- **Aiuto > Componenti aggiuntivi e aggiornamenti > Gestione componenti aggiuntivi...** elenca le parti del programma, come Note adesive, Generatore di nomi, Blocco appunti, Statistiche del testo e l'importazione di pagine web e di vecchi file Word. Disattiva ciò che non ti serve.
+- Non su Android: **Usa questa versione**, nella stessa finestra, torna a una versione precedente, e un aggiornamento che non si avvia due volte di seguito viene annullato da solo.
+- I modelli di IA, i loro motori e altri dizionari ortografici sono download a parte. Arrivano solo quando li richiedi.
+- Un componente aggiuntivo di altri è un piccolo file che termina con *.qbpkg*: **Aiuto > Componenti aggiuntivi e aggiornamenti > Installa aggiornamento o componente aggiuntivo...**.

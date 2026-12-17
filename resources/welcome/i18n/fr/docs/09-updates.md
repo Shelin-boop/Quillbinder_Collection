@@ -1,0 +1,6 @@
+{{APP}} recherche une nouvelle version une fois par jour au démarrage. Il n'envoie aucune information vous concernant. **Aide > Modules et mises à jour > Rechercher des mises à jour au démarrage** désactive cette recherche ; **Aide > Modules et mises à jour > Rechercher des mises à jour maintenant** la lance tout de suite.
+- Quand une nouvelle version existe, une fenêtre indique les nouveautés et propose de l'installer ; sous Android, elle ouvre le téléchargement dans votre navigateur. Une mise à jour de sécurité est signalée comme recommandée.
+- **Aide > Modules et mises à jour > Gestionnaire de modules...** liste les parties du programme, comme Notes adhésives, Générateur de noms, Bloc-notes, Statistiques du texte, et l'import de pages web et d'anciens fichiers Word. Désactivez ce dont vous n'avez pas besoin.
+- Non disponible sous Android : **Utiliser cette version**, dans la même fenêtre, revient à une version antérieure, et une mise à jour qui ne démarre pas deux fois de suite est annulée d'elle-même.
+- Les modèles d'IA, leurs moteurs et d'autres dictionnaires orthographiques sont des téléchargements à part. Ils ne sont téléchargés que si vous le demandez.
+- Un module venant de quelqu'un d'autre est un petit fichier dont le nom se termine par *.qbpkg* : **Aide > Modules et mises à jour > Installer une mise à jour ou un module...**.

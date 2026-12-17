@@ -1,0 +1,1 @@
+the engine's library is built by tools/build-qbvoice.sh (Rust); a build without it leaves this package out

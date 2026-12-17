@@ -1,0 +1,15 @@
+{
+  "id": "wan-sync",
+  "name": "Live Sync over the Internet",
+  "version": "1.0",
+  "description": "The network library that lets Live Sync reach devices outside your local network, through a sync server you run yourself. It is loaded only while you have switched WAN sync on in the settings of Live Sync; until then nothing of it runs and nothing is sent anywhere. Your project's data travels only on a direct connection between your devices, encrypted twice; the sync server only helps the devices find each other.",
+  "author": "Quillbinder",
+  "minApp": "0.100.1",
+  "whatsNew": [
+    "The first version"
+  ],
+  "details": [
+    "libqbwan, Quillbinder's own library over iroh 1.x (n0's connection library, written in Rust); the program itself links none of it.",
+    "It talks only to the one sync server you name (no public servers, no name lookups of its own), and asks your router for an open port (UPnP, PCP, NAT-PMP) for direct connections."
+  ]
+}

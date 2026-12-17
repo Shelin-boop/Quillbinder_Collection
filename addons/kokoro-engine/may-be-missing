@@ -1,0 +1,1 @@
+the engine's libraries are built by tools/get-espeak.sh (espeak-ng, static, into libqbkokoro) and tools/get-onnxruntime.sh; a build without them leaves this package out

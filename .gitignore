@@ -1,0 +1,9 @@
+build*/
+dist/
+packaging/tools/
+.whisper/
+.models/
+__pycache__/
+engines/qbwan/target/
+engines/qbvoice/target/
+.qbwan/

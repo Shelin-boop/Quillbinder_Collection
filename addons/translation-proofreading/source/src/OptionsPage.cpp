@@ -1,0 +1,447 @@
+#include "OptionsPage.h"
+
+#include "Languages.h"
+#include "TranslateTool.h"
+
+#include <QButtonGroup>
+#include <QCheckBox>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QLabel>
+#include <QRegularExpression>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSpinBox>
+#include <QThread>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace tp {
+
+namespace {
+// 0.100.0 (item 143): a note of one line: the first sentence of a longer text, else the text cut at a word (the whole text is
+// the tool tip)
+QString oneLine(const QString &text, int max = 100)
+{
+    const QString plain = QString(text).remove(QRegularExpression(QStringLiteral("<[^>]*>"))).simplified();
+    if (plain.size() <= max)
+        return plain;
+    const int dot = plain.indexOf(QRegularExpression(QStringLiteral("[.!?](\\s|$)")));
+    if (dot > 0 && dot + 1 <= max)
+        return plain.left(dot + 1);
+    const int paren = plain.lastIndexOf(QStringLiteral(" ("), max);
+    if (paren >= 30)
+        return plain.left(paren);
+    QString cut = plain.left(max - 3);
+    const int space = cut.lastIndexOf(QLatin1Char(' '));
+    if (space > max / 2)
+        cut = cut.left(space);
+    return cut + QStringLiteral("...");
+}
+} // namespace
+
+OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
+    : m_tool(tool)
+{
+    m_w = new QWidget(parent);
+    m_w->setObjectName(QStringLiteral("tpOptions"));
+    auto *l = new QVBoxLayout(m_w);
+    // 0.100.0 (item 143): the explanation and the licenses are in Help > About, tab AI models; the page keeps the AI note and a
+    // "Details..." link
+    {
+        auto *row = new QWidget(m_w);
+        row->setObjectName(QStringLiteral("aiNoteRow"));
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *aiNote = new QLabel(tr("Made by an AI model on this computer."), row);
+        aiNote->setObjectName(QStringLiteral("aiNote"));
+        h->addWidget(aiNote);
+        auto *details = new QPushButton(tr("Details..."), row);
+        details->setObjectName(QStringLiteral("detailsLink"));
+        details->setProperty("aboutPart", QStringLiteral("translation"));
+        details->setFlat(true);
+        details->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        details->setCursor(Qt::PointingHandCursor);
+        QFont df = details->font();
+        df.setUnderline(true);
+        details->setFont(df);
+        details->setToolTip(tr("More about this in Help > About, tab AI models"));
+        connect(details, &QPushButton::clicked, details, [this] {
+            // (the main window's own slot; a program without it shows nothing)
+            if (m_tool->host() && m_tool->host()->window())
+                QMetaObject::invokeMethod(m_tool->host()->window(), "showAboutPart", Q_ARG(QString, QStringLiteral("translation")));
+        });
+        h->addWidget(details);
+        h->addStretch(1);
+        l->addWidget(row);
+    }
+    const Machine machine = Machine::now();
+    const QString computerText = machine.totalMB > 0
+        ? tr("This computer has %1 GB of memory, %2 GB free now. A model that needs more "
+             "than it can give is not offered for download, and is not loaded when too "
+             "little memory is free.")
+              .arg(machine.totalMB / 1024.0, 0, 'f', 1)
+              .arg(machine.availableMB / 1024.0, 0, 'f', 1)
+        : QString();
+    auto *computer = new QLabel(oneLine(computerText), m_w);
+    computer->setToolTip(computerText);
+    computer->setObjectName(QStringLiteral("tpMachine"));
+    computer->setWordWrap(true);
+    computer->setVisible(machine.totalMB > 0);
+    l->addWidget(computer);
+    l->addWidget(modelGroup(QStringLiteral("model"), tr("Model"),
+                            tr("One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one "
+                               "you choose is loaded."),
+                            {QStringLiteral("qwen3-1.7b"), QStringLiteral("qwen3-4b")}, true));
+    QStringList dictionaries;
+    for (const Language &lang : languages())
+        if (lang.code != QLatin1String("en") && m_tool->store()->model(dictionaryIdFor(lang.code)))
+            dictionaries << dictionaryIdFor(lang.code);
+    auto *dict = modelGroup(QStringLiteral("dictionaries"), tr("Dictionaries"),
+                            tr("What a single word means in each language: its word classes and meanings. English needs no download "
+                               "(WordNet is built in). Each is a separate download under its own license, which is shown first."),
+                            dictionaries, false);
+    dict->setObjectName(QStringLiteral("tpDictionaries"));
+    l->addWidget(dict);
+    // models of the earlier versions: offered for removal (the update from 1.6)
+    m_removedBox = new QGroupBox(tr("Models of earlier versions"), m_w);
+    m_removedBox->setObjectName(QStringLiteral("tpRemovedModels"));
+    auto *rb = new QVBoxLayout(m_removedBox);
+    m_removedText = new QLabel(m_removedBox);
+    m_removedText->setWordWrap(true);
+    rb->addWidget(m_removedText);
+    m_removedButton = new QPushButton(tr("Remove These Files"), m_removedBox);
+    m_removedButton->setObjectName(QStringLiteral("tpRemoveOld"));
+    rb->addWidget(m_removedButton);
+    connect(m_removedButton, &QPushButton::clicked, this, [this] {
+        // (TRANSLATION-10) one question, with what goes
+        QStringList list;
+        for (const auto &r : m_tool->removedModels()) {
+            list << (r.isLink ? tr("- %1 (a link: only the link is removed)").arg(r.id)
+                              : tr("- %1 (%2 MB)").arg(r.id).arg(r.bytes / 1000000));
+        }
+        if (list.isEmpty())
+            return;
+        QMessageBox box(QMessageBox::Question, m_tool->name(), tr("Remove these folders from the disk?"),
+                        QMessageBox::Cancel, m_w);
+        box.setInformativeText(list.join(QLatin1Char('\n')));
+        QPushButton *remove = box.addButton(tr("Remove These Files"), QMessageBox::DestructiveRole);
+        box.setDefaultButton(QMessageBox::Cancel);
+        box.exec();
+        if (box.clickedButton() != remove)
+            return;
+        QString error;
+        if (!m_tool->removeRemovedModels(&error))
+            QMessageBox::warning(m_w, m_tool->name(), error);
+        refresh();
+    });
+    l->addWidget(m_removedBox);
+
+    auto *rules = new QGroupBox(tr("Rules for the result"), m_w);
+    auto *rl = new QVBoxLayout(rules);
+    m_noDash = new QCheckBox(tr("No em-dashes (a dash between words becomes a comma; the models may not write one)"), rules);
+    m_american = new QCheckBox(tr("American spelling (colour → color, realise → realize, towards → toward ...)"), rules);
+    m_curly = new QCheckBox(tr("Curly quotes and apostrophes (“don’t”)"), rules);
+    m_ellipsis = new QCheckBox(tr("Three periods (...) instead of the ellipsis character"), rules);
+    for (QCheckBox *c : {m_noDash, m_american, m_curly, m_ellipsis}) {
+        c->setChecked(true);
+        rl->addWidget(c);
+    }
+    // 0.100.0 (item 143, the release's check with this part built): one line on the page, the whole text as the tool tip
+    const QString ownText = tr("Your own replacements, one per line, as <i>old =&gt; new</i> (whole words; the case of "
+                               "the first letter is kept):");
+    auto *own = new QLabel(oneLine(ownText) + QLatin1Char(':'), rules);
+    own->setToolTip(ownText);
+    own->setWordWrap(true);
+    rl->addWidget(own);
+    m_replacements = new QPlainTextEdit(rules);
+    m_replacements->setObjectName(QStringLiteral("tpReplacements"));
+    m_replacements->setPlaceholderText(QStringLiteral("OK => okay\nalright => all right"));
+    m_replacements->setMaximumHeight(90);
+    rl->addWidget(m_replacements);
+    m_replacementErrors = new QLabel(rules);
+    m_replacementErrors->setVisible(false);
+    rl->addWidget(m_replacementErrors);
+    connect(m_replacements, &QPlainTextEdit::textChanged, this, [this] {
+        QStringList errors;
+        parseReplacements(m_replacements->toPlainText(), &errors);
+        m_replacementErrors->setText(errors.join(QLatin1Char('\n')));
+        m_replacementErrors->setVisible(!errors.isEmpty());
+    });
+    l->addWidget(rules);
+
+    auto *speed = new QGroupBox(tr("Speed"), m_w);
+    auto *sf = new QFormLayout(speed);
+    if (m_tool->hostHasRegistry()) {
+        // 1.6 (program 0.99.0): the cores and the time after which unused models are unloaded are the program's one setting for
+        // all AI functions; there is no call to open its page from here, so the text names the place
+        auto *shared = new QLabel(tr("Processor cores and unloading: File > Options > General > AI Models."), speed);
+        shared->setToolTip(tr("The number of processor cores and the time after which a model that is not used is "
+                              "unloaded are set for all AI functions together, in File > Options > General > AI Models."));
+        shared->setObjectName(QStringLiteral("tpSharedSettings"));
+        shared->setWordWrap(true);
+        sf->addRow(shared);
+    } else {
+        m_threads = new QSpinBox(speed);
+        m_threads->setRange(1, qMax(1, QThread::idealThreadCount()));
+        m_threads->setToolTip(tr("One core is left free by default, so that the computer stays responsive; the work runs "
+                                 "at a low priority."));
+        sf->addRow(tr("Processor threads:"), m_threads);
+        m_unload = new QSpinBox(speed);
+        m_unload->setRange(0, 24 * 60);
+        m_unload->setSuffix(tr(" minutes"));
+        m_unload->setSpecialValueText(tr("never"));
+        m_unload->setToolTip(tr("A model that was not used for this long is unloaded, so that it takes no memory. The next work "
+                                "loads it again."));
+        sf->addRow(tr("Unload models after:"), m_unload);
+    }
+    m_pause = new QSpinBox(speed);
+    m_pause->setObjectName(QStringLiteral("tpTypingPause"));
+    m_pause->setRange(100, 5000);
+    m_pause->setSingleStep(100);
+    m_pause->setSuffix(tr(" ms"));
+    m_pause->setToolTip(tr("The pause in typing after which the text is translated or proofread again."));
+    sf->addRow(tr("Pause in typing:"), m_pause);
+    m_rest = new QSpinBox(speed);
+    m_rest->setObjectName(QStringLiteral("tpRest"));
+    m_rest->setRange(300, 5000);
+    m_rest->setSingleStep(100);
+    m_rest->setSuffix(tr(" ms"));
+    m_rest->setToolTip(tr("How long the pointer rests on a clicked word of the input before words of a similar meaning appear."));
+    sf->addRow(tr("Rest on a word:"), m_rest);
+    l->addWidget(speed);
+
+    l->addStretch(1);
+
+    // the settings
+    m_noDash->setChecked(m_tool->setting(QStringLiteral("noEmDash"), true).toBool());
+    m_american->setChecked(m_tool->setting(QStringLiteral("american"), true).toBool());
+    m_curly->setChecked(m_tool->setting(QStringLiteral("curlyQuotes"), true).toBool());
+    m_ellipsis->setChecked(m_tool->setting(QStringLiteral("plainEllipsis"), true).toBool());
+    m_replacements->setPlainText(m_tool->setting(QStringLiteral("replacements")).toString());
+    if (m_threads)
+        m_threads->setValue(m_tool->threads());
+    m_pause->setValue(m_tool->setting(QStringLiteral("typingPause"), 700).toInt());
+    m_rest->setValue(m_tool->setting(QStringLiteral("restMs"), 1000).toInt());
+    if (m_unload)
+        m_unload->setValue(m_tool->unloadMinutes());
+
+    connect(m_tool->store(), &ModelStore::progress, this, [this](const QString &id, qint64 done, qint64 total) {
+        for (const Row &r : m_rows.values(id)) {
+            r.bar->setVisible(true);
+            r.bar->setRange(0, 1000);
+            r.bar->setValue(total > 0 ? int(1000 * done / total) : 0);
+            r.state->setText(tr("Downloading: %1 of %2 MB").arg(done / 1000000).arg(total / 1000000));
+        }
+    });
+    connect(m_tool->store(), &ModelStore::finished, this, [this](const QString &id, bool ok, const QString &message) {
+        refresh();
+        if (!ok)
+            for (const Row &r : m_rows.values(id))
+                r.state->setText(message);
+    });
+    refresh();
+}
+
+QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const QString &intro, const QStringList &ids, bool choosable)
+{
+    auto *box = new QGroupBox(title, m_w);
+    auto *g = new QGridLayout(box);
+    int row = 0;
+    box->setToolTip(intro);   // (0.100.0, item 143: the explanation is the tool tip, not a paragraph of the page)
+    auto *group = new QButtonGroup(box);
+    if (choosable)
+        m_groups.insert(key, group);
+    const QString chosen = choosable ? m_tool->setting(key, QStringLiteral("qwen3-1.7b")).toString() : QString();
+    QList<CatalogModel> list;
+    for (const QString &id : ids)
+        if (const CatalogModel *c = m_tool->store()->model(id))
+            list << *c;
+    QLabel *plainTitle = nullptr;
+    for (const CatalogModel &m : list) {
+        Row r;
+        QWidget *titleWidget = nullptr;
+        if (choosable) {
+            r.choose = new QRadioButton(m.title, box);
+            r.choose->setObjectName(QStringLiteral("tpChoose:") + m.id);
+            r.choose->setProperty("modelId", m.id);
+            group->addButton(r.choose);
+            r.choose->setChecked(m.id == chosen);
+            titleWidget = r.choose;
+        } else {
+            plainTitle = new QLabel(QStringLiteral("<b>%1</b>").arg(m.title.toHtmlEscaped()), box);
+            plainTitle->setObjectName(QStringLiteral("tpTitle:") + m.id);
+            titleWidget = plainTitle;
+        }
+        // (a model without a memory need has no %3: the numbering skips it, so the arguments are given by number)
+        QString infoText = m.memoryMB > 0 ? tr("%1<br>%2 MB to download, about %3 MB of memory while working. License: "
+                                               "<a href=\"%4\">%5</a>%6.")
+                                          : tr("%1<br>%2 MB to download. License: <a href=\"%4\">%5</a>%6.");
+        const QStringList values{m.summary.toHtmlEscaped(), QString::number(m.sizeMB), QString::number(m.memoryMB),
+                                 m.licenseUrl.toHtmlEscaped(), m.license.toHtmlEscaped(),
+                                 m.nonCommercial ? tr(" (non-commercial use only)") : QString()};
+        QString filled;   // one pass: what was put in is not looked at again
+        for (int i = 0; i < infoText.size(); ++i) {
+            const QChar c = infoText.at(i);
+            if (c == QLatin1Char('%') && i + 1 < infoText.size() && infoText.at(i + 1) >= QLatin1Char('1') && infoText.at(i + 1) <= QLatin1Char('6')) {
+                filled += values.at(infoText.at(i + 1).unicode() - '1');
+                ++i;
+            } else {
+                filled += c;
+            }
+        }
+        // one line: what the model does; the sizes, the maker and the license are the tool tip and are listed in Help > About
+        auto *info = new QLabel(oneLine(m.summary), box);
+        info->setObjectName(QStringLiteral("tpInfo:") + m.id);
+        info->setToolTip(filled);
+        info->setTextFormat(Qt::PlainText);
+        info->setContentsMargins(22, 0, 0, 0);
+        r.state = new QLabel(box);
+        r.state->setObjectName(QStringLiteral("tpState:") + m.id);
+        r.state->setContentsMargins(22, 0, 0, 0);
+        r.bar = new QProgressBar(box);
+        r.bar->setVisible(false);
+        r.bar->setTextVisible(false);
+        r.bar->setMaximumHeight(8);
+        r.download = new QPushButton(tr("Download"), box);
+        r.download->setObjectName(QStringLiteral("tpDownload:") + m.id);
+        r.remove = new QPushButton(tr("Remove"), box);
+        r.folder = new QPushButton(tr("From Folder..."), box);
+        r.folder->setToolTip(tr("Use the model's files from a folder (for a computer without internet): the files of "
+                                "the release \"%1\" of Quillbinder's repository.")
+                                 .arg(m.release));
+        const QString id = m.id;
+        QRadioButton *choose = r.choose;
+        connect(r.download, &QPushButton::clicked, this, [this, id, choose] {
+            if (m_tool->store()->busyWith() == id) {
+                m_tool->store()->cancel();
+            } else {
+                startDownload(id);
+                if (choose && m_tool->store()->busyWith() == id)
+                    choose->setChecked(true);   // chosen in the group where the writer clicked
+            }
+        });
+        connect(r.remove, &QPushButton::clicked, this, [this, id] {
+            QString error;
+            if (!m_tool->store()->remove(id, &error))
+                QMessageBox::warning(m_w, m_tool->name(), error);
+            refresh();
+        });
+        connect(r.folder, &QPushButton::clicked, this, [this, id] { fromFolder(id); });
+        g->addWidget(titleWidget, row, 0, 1, 1);
+        g->addWidget(r.download, row, 1);
+        g->addWidget(r.folder, row, 2);
+        g->addWidget(r.remove, row, 3);
+        ++row;
+        g->addWidget(info, row++, 0, 1, 4);
+        g->addWidget(r.bar, row++, 0, 1, 4);
+        g->addWidget(r.state, row++, 0, 1, 4);
+        m_rows.insert(m.id, r);
+    }
+    g->setColumnStretch(0, 1);
+    return box;
+}
+
+void OptionsPage::refresh()
+{
+    ModelStore *store = m_tool->store();
+    for (auto it = m_rows.begin(); it != m_rows.end(); ++it) {
+        const Row &r = it.value();
+        const bool installed = store->isInstalled(it.key());
+        const bool loading = store->busyWith() == it.key();
+        // 1.1: a model too large for this computer (or for the free disk space) is not offered
+        const QString problem = installed || loading ? QString() : store->downloadProblem(it.key());
+        r.state->setText(loading ? tr("Downloading ...")
+                         : installed ? tr("Downloaded and checked.")
+                         : !problem.isEmpty() ? problem
+                                              : tr("Not downloaded."));
+        r.bar->setVisible(loading);
+        r.download->setText(loading ? tr("Stop") : tr("Download"));
+        r.download->setEnabled(!installed && problem.isEmpty() && (loading || !store->busy()));
+        r.remove->setEnabled(installed && !loading);
+        r.folder->setEnabled(!installed && problem.isEmpty() && !store->busy());
+    }
+    // the models of earlier versions that are still on the disk
+    const auto removed = m_tool->removedModels();
+    qint64 bytes = 0;
+    for (const auto &r : removed)
+        bytes += r.bytes;
+    m_removedBox->setVisible(!removed.isEmpty());
+    const QString removedText = tr("%n model(s) of earlier versions (CoEdIT and OPUS-MT) are not used any more and take %1 MB on the "
+                                   "disk.", nullptr, int(removed.size()))
+                                    .arg(bytes / 1000000);
+    m_removedText->setText(oneLine(removedText));
+    m_removedText->setToolTip(removedText);
+}
+
+void OptionsPage::startDownload(const QString &id)
+{
+    const CatalogModel *m = m_tool->store()->model(id);
+    if (!m)
+        return;
+    const QString key = QStringLiteral("accepted/") + id;
+    if ((m->nonCommercial || m->askLicense) && !m_tool->setting(key, false).toBool()) {
+        QMessageBox box(QMessageBox::Question, m_tool->name(),
+                        m->nonCommercial ? tr("%1 may be used for non-commercial purposes only (license %2).").arg(m->title, m->license)
+                                         : tr("%1 comes under the license %2.").arg(m->title, m->license),
+                        QMessageBox::Cancel, m_w);
+        box.setInformativeText(tr("%1\n\nBy downloading it you accept its license: %2").arg(m->credit, m->licenseUrl));
+        QPushButton *accept = box.addButton(tr("Accept and Download"), QMessageBox::AcceptRole);
+        box.setDefaultButton(QMessageBox::Cancel);
+#ifdef TP_TEST_SWITCHES
+        const bool ask = !qEnvironmentVariableIsSet("QB_TP_ACCEPT_LICENSES"); // test builds only
+#else
+        const bool ask = true;
+#endif
+        if (ask) {
+            box.exec();
+            if (box.clickedButton() != accept)
+                return;
+        }
+        m_tool->setSetting(key, true);
+    }
+    m_tool->store()->download(id);
+    refresh();
+    // a group without a choice yet takes it (a chat model is in both)
+    for (const Row &r : m_rows.values(id))
+        if (r.choose && r.choose->group() && !r.choose->group()->checkedButton())
+            r.choose->setChecked(true);
+}
+
+void OptionsPage::fromFolder(const QString &id)
+{
+    const QString dir = QFileDialog::getExistingDirectory(m_w, tr("Folder with the model's files"));
+    if (dir.isEmpty())
+        return;
+    QString error;
+    if (!m_tool->store()->importFolder(id, dir, &error))
+        QMessageBox::warning(m_w, m_tool->name(), tr("The model could not be taken from the folder: %1").arg(error));
+    refresh();
+}
+
+void OptionsPage::apply()
+{
+    for (auto it = m_groups.begin(); it != m_groups.end(); ++it)
+        if (QAbstractButton *b = it.value()->checkedButton())
+            m_tool->setSetting(it.key(), b->property("modelId").toString());
+    m_tool->setSetting(QStringLiteral("noEmDash"), m_noDash->isChecked());
+    m_tool->setSetting(QStringLiteral("american"), m_american->isChecked());
+    m_tool->setSetting(QStringLiteral("curlyQuotes"), m_curly->isChecked());
+    m_tool->setSetting(QStringLiteral("plainEllipsis"), m_ellipsis->isChecked());
+    m_tool->setSetting(QStringLiteral("replacements"), m_replacements->toPlainText());
+    if (m_threads)
+        m_tool->setSetting(QStringLiteral("threads"), m_threads->value());
+    m_tool->setSetting(QStringLiteral("typingPause"), m_pause->value());
+    m_tool->setSetting(QStringLiteral("restMs"), m_rest->value());
+    if (m_unload)
+        m_tool->setSetting(QStringLiteral("unloadMinutes"), m_unload->value());
+    m_tool->settingsApplied();
+}
+
+} // namespace tp

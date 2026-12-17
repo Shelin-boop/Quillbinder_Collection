@@ -1,0 +1,19 @@
+Third-party parts of libqbvoice
+=============================
+
+libqbvoice (the engine of Read Aloud's small voices, engines/qbvoice of the Quillbinder source; GPL-3.0-or-later) is built from the Rust
+crates below, each under the license named with it. The list and the texts are made by cargo-about from the crates'
+own files at build time.
+
+{{#each overview}}
+{{{name}}} ({{id}}): {{count}} crate(s)
+{{/each}}
+
+{{#each licenses}}
+------------------------------------------------------------------------------------------------------------------------
+{{{name}}} ({{id}})
+Used by: {{#each used_by}}{{crate.name}} {{crate.version}}{{#unless @last}}, {{/unless}}{{/each}}
+
+{{{text}}}
+
+{{/each}}

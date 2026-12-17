@@ -1,0 +1,738 @@
+{
+ "note": "Made by packaging/windows/collect-licenses-windows.py from Qt 6.12.1's attribution files, the license files of Qt PDF 6.140.0's parts, Hunspell 1.7.6, the encryption's libraries, zlib 1.4 and LibreOffice's dictionaries (sources pinned in the script).",
+ "components": [
+  {
+   "name": "Quillbinder",
+   "version": "",
+   "license": "GPL-3.0-or-later (GNU General Public License version 3 or later)",
+   "where": "the program itself",
+   "text": "quillbinder-GPL-3.0.txt",
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection"
+  },
+  {
+   "name": "Breeze icons (a subset)",
+   "version": "",
+   "license": "LGPL-3.0-or-later",
+   "where": "icons of the menus and toolbars",
+   "text": "breeze-icons.txt",
+   "source": "the SVG files themselves, in resources/icons of the Quillbinder source (https://github.com/Shelin-boop/Quillbinder_Collection); upstream: https://invent.kde.org/frameworks/breeze-icons"
+  },
+  {
+   "name": "Qt 6.12.1",
+   "version": "6.12.1",
+   "license": "LGPL-3.0-only",
+   "where": "Qt6Core, Qt6Gui, Qt6Widgets, Qt6Network, Qt6Xml, Qt6Svg, Qt6PrintSupport (DLLs beside the program) and Qt's plugins (platforms, styles, imageformats, iconengines, tls, networkinformation, generic). The DLLs are The Qt Company's own build for Windows (MSVC 2022, 64 bit), unchanged; each can be replaced by another build of the same version.",
+   "text": "qt.txt",
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file qt-everywhere-src-6.12.1.tar.xz (the Qt Project's source release; also https://download.qt.io/official_releases/qt/6.12/6.12.1/single/ and the tag v6.12.1 of https://code.qt.io)",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Qt PDF",
+   "version": "6.140.0",
+   "license": "LGPL-3.0-only",
+   "where": "Qt6Pdf.dll, Qt6PdfWidgets.dll (beside the program) and the image plugin qpdf.dll",
+   "text": "qt-pdf.txt",
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file qtwebengine-everywhere-src-6.140.0.tar.xz (the Qt Project's source release of Qt WebEngine and Qt PDF; also https://download.qt.io/official_releases/qtwebengine/6.140/6.140.0/src/ and the tag v6.140.0 of https://code.qt.io/qt/qtwebengine)",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "BLAKE2 (reference implementation) (in Qt)",
+   "version": "ed1974ea83433eba7b2d95c5dcd9ac33cb847913",
+   "license": "Creative Commons Zero v1.0 Universal or Apache License 2.0",
+   "where": "Qt6Core.dll",
+   "text": "qt-blake2.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Efficient Binary-Decimal and Decimal-Binary Conversion Routines for IEEE Doubles (in Qt)",
+   "version": "3.4.0",
+   "license": "BSD 3-clause \"New\" or \"Revised\" License",
+   "where": "Qt6Core.dll",
+   "text": "qt-doubleconversion.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Easing Equations by Robert Penner (in Qt)",
+   "version": "",
+   "license": "BSD 3-clause \"New\" or \"Revised\" License",
+   "where": "Qt6Core.dll",
+   "text": "qt-easing.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "MD4 (in Qt)",
+   "version": "",
+   "license": "Public Domain",
+   "where": "Qt6Core.dll",
+   "text": "qt-md4.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "MD5 (in Qt)",
+   "version": "",
+   "license": "Public Domain",
+   "where": "Qt6Core.dll",
+   "text": "qt-md5.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "PCRE2 (in Qt)",
+   "version": "10.49",
+   "license": "BSD 3-clause \"New\" or \"Revised\" License with PCRE2 binary-like Packages Exception",
+   "where": "Qt6Core.dll",
+   "text": "qt-pcre2.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "PCRE2 - Stack-less Just-In-Time Compiler (in Qt)",
+   "version": "10.49",
+   "license": "BSD 2-clause \"Simplified\" License",
+   "where": "Qt6Core.dll",
+   "text": "qt-pcre2-sljit.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Secure Hash Algorithms SHA-384 and SHA-512 (in Qt)",
+   "version": "",
+   "license": "BSD 3-clause \"New\" or \"Revised\" License",
+   "where": "Qt6Core.dll",
+   "text": "qt-rfc6234.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Secure Hash Algorithm SHA-1 (in Qt)",
+   "version": "",
+   "license": "Public Domain",
+   "where": "Qt6Core.dll",
+   "text": "qt-sha1.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Secure Hash Algorithm SHA-3 - brg_endian (in Qt)",
+   "version": "1.0.0",
+   "license": "BSD 2-clause \"Simplified\" License",
+   "where": "Qt6Core.dll",
+   "text": "qt-sha3_endian.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Secure Hash Algorithm SHA-3 - Keccak (in Qt)",
+   "version": "3.2",
+   "license": "Creative Commons Zero v1.0 Universal",
+   "where": "Qt6Core.dll",
+   "text": "qt-sha3_keccak.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "SipHash Algorithm (in Qt)",
+   "version": "",
+   "license": "Creative Commons Zero v1.0 Universal",
+   "where": "Qt6Core.dll",
+   "text": "qt-siphash.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "TinyCBOR (in Qt)",
+   "version": "7.1",
+   "license": "MIT License",
+   "where": "Qt6Core.dll",
+   "text": "qt-tinycbor.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Data Compression Library (zlib) (in Qt)",
+   "version": "1.4",
+   "license": "zlib License",
+   "where": "Qt6Core.dll",
+   "text": "qt-zlib.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Apache Tika MimeType Definitions (in Qt)",
+   "version": "c29724782854bb5a319f4a1940d0828a58ace3f9",
+   "license": "Apache License 2.0",
+   "where": "Qt6Core.dll",
+   "text": "qt-tika-mimetypes.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Unicode Character Database (UCD) (in Qt)",
+   "version": "36",
+   "license": "Unicode License Agreement - Data Files and Software (2016)",
+   "where": "Qt6Core.dll",
+   "text": "qt-unicode-character-database.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Unicode Common Locale Data Repository (CLDR) (in Qt)",
+   "version": "v48.2",
+   "license": "Unicode License v3",
+   "where": "Qt6Core.dll",
+   "text": "qt-unicode-cldr.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "D3D12 Memory Allocator (in Qt)",
+   "version": "v3.1.0",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-d3d12memoryallocator.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Vulkan Memory Allocator (in Qt)",
+   "version": "3.3.0",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-vulkanmemoryallocator.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Freetype 2 (in Qt)",
+   "version": "2.15.0",
+   "license": "Freetype Project License or GNU General Public License v2.0 only",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-freetype.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Freetype 2 - zlib (in Qt)",
+   "version": "",
+   "license": "zlib License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-freetype-zlib.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Freetype 2 - Bitmap Distribution Format (BDF) support (in Qt)",
+   "version": "",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-freetype-bdf.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Freetype 2 - Portable Compiled Format (PCF) support (in Qt)",
+   "version": "",
+   "license": "MIT License and MIT Open Group variant",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-freetype-pcf.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "HarfBuzz-NG (in Qt)",
+   "version": "15.1.0",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-harfbuzz-ng.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "sRGB color profile icc file (in Qt)",
+   "version": "",
+   "license": "International Color Consortium License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-icc-srgb-color-profile.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "LibJPEG-turbo (in Qt)",
+   "version": "3.2.1",
+   "license": "Independent JPEG Group License and BSD 3-Clause \"New\" or \"Revised\" License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-libjpeg.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "LibPNG (in Qt)",
+   "version": "1.6.59",
+   "license": "libpng License and PNG Reference Library version 2",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-libpng.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "MD4C (in Qt)",
+   "version": "0.6.0",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-md4c.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "OpenGL Headers (in Qt)",
+   "version": "Revision 27684",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-opengl-headers.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "OpenGL ES 2 Headers (in Qt)",
+   "version": "Revision 27673",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-opengl-es2-headers.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Anti-aliasing rasterizer from FreeType 2 (in Qt)",
+   "version": "",
+   "license": "Freetype Project License or GNU General Public License v2.0 only",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-grayraster.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Smooth Scaling Algorithm (in Qt)",
+   "version": "",
+   "license": "BSD 2-clause \"Simplified\" License and Imlib2 License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-smooth-scaling-algorithm.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "X Server helper (in Qt)",
+   "version": "",
+   "license": "X11 License and Historical Permission Notice and Disclaimer",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-xserverhelper.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Mipmap generator for D3D12 (in Qt)",
+   "version": "0aa79bad78992da0b6a8279ddb9002c1753cb849",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-rhi-miniengine-d3d12-mipmap.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Adobe Glyph List For New Fonts (in Qt)",
+   "version": "1.7",
+   "license": "BSD 3-Clause \"New\" or \"Revised\" License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-aglfn.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Vulkan API Registry (in Qt)",
+   "version": "1.4.308",
+   "license": "Apache License 2.0 or MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-vulkan-xml-spec.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "WebGradients (in Qt)",
+   "version": "",
+   "license": "MIT License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-webgradients.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Wintab API (in Qt)",
+   "version": "",
+   "license": "LCS-Telegraphics License",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-wintab.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "The Public Suffix List (in Qt)",
+   "version": "2026-05-14_08-35-31_UTC",
+   "license": "Mozilla Public License 2.0",
+   "where": "Qt6Network.dll",
+   "text": "qt-psl-data.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "libpsl - C library to handle the Public Suffix List (in Qt)",
+   "version": "664f3dc85259ec65e30248a61fa1c45b7b0e4c3f",
+   "license": "BSD 3-clause \"New\" or \"Revised\" License",
+   "where": "Qt6Network.dll",
+   "text": "qt-libpsl.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "XSVG (in Qt)",
+   "version": "0.2.1",
+   "license": "Historical Permission Notice and Disclaimer - sell variant",
+   "where": "Qt6Svg.dll, qsvg.dll, qsvgicon.dll",
+   "text": "qt-xsvg.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Emoji Segmenter (in Qt)",
+   "version": "0.4.0",
+   "license": "Apache License 2.0",
+   "where": "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)",
+   "text": "qt-emoji-segmenter.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "tl::expected (in Qt)",
+   "version": "41d3e1f48d682992a2230b2a715bca38b848b269",
+   "license": "Creative Commons Zero v1.0 Universal",
+   "where": "Qt6Core.dll",
+   "text": "qt-tlexpected.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "WebP (libwebp) (in Qt)",
+   "version": "1.6.0",
+   "license": "BSD 3-clause \"New\" or \"Revised\" License",
+   "where": "the image plugin qwebp.dll",
+   "text": "qt-libwebp.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "PDFium (in Qt PDF)",
+   "version": "",
+   "license": "BSD-3-Clause",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-pdfium.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "The Chromium Project (in Qt PDF)",
+   "version": "",
+   "license": "BSD-3-Clause",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-the-chromium-project.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "Abseil (in Qt PDF)",
+   "version": "",
+   "license": "Apache-2.0",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-abseil.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "FreeType (in Qt PDF)",
+   "version": "",
+   "license": "FTL (FreeType License)",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-freetype.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "ICU (in Qt PDF)",
+   "version": "",
+   "license": "Unicode-3.0 (ICU License)",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-icu.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "libjpeg-turbo (in Qt PDF)",
+   "version": "",
+   "license": "IJG, BSD-3-Clause, Zlib",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-libjpeg-turbo.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "libpng (in Qt PDF)",
+   "version": "",
+   "license": "Libpng-2.0, Libpng",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-libpng.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "zlib (in Qt PDF)",
+   "version": "",
+   "license": "Zlib",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-zlib.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "OpenJPEG (in Qt PDF)",
+   "version": "2.5.3",
+   "license": "BSD-2-Clause",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-openjpeg.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "Little CMS (in Qt PDF)",
+   "version": "2.15",
+   "license": "MIT",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-little-cms.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "Anti-Grain Geometry (in Qt PDF)",
+   "version": "2.3",
+   "license": "MIT-like (permission notice below)",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-anti-grain-geometry.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "BigInt (in Qt PDF)",
+   "version": "",
+   "license": "Public domain (notice below)",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-bigint.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "FP16 (in Qt PDF)",
+   "version": "",
+   "license": "MIT",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-fp16.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "fast_float (in Qt PDF)",
+   "version": "",
+   "license": "MIT",
+   "where": "Qt6Pdf.dll (showing PDF files)",
+   "text": "qtpdf-fast-float.txt",
+   "source": "the source of Qt WebEngine and Qt PDF, file qtwebengine-everywhere-src-6.140.0.tar.xz",
+   "sourceFile": "qtwebengine-everywhere-src-6.140.0.tar.xz"
+  },
+  {
+   "name": "Hunspell",
+   "version": "1.7.6",
+   "license": "MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later (used under MPL-1.1)",
+   "where": "spelling (linked into quillbinder.exe)",
+   "text": "hunspell.txt",
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file hunspell-1.7.6.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.6)",
+   "sourceFile": "hunspell-1.7.6.tar.gz"
+  },
+  {
+   "name": "zlib",
+   "version": "1.4",
+   "license": "Zlib",
+   "where": "reading and writing packed files (linked into quillbinder.exe)",
+   "text": "zlib.txt",
+   "source": "https://github.com/madler/zlib, tag v1.4"
+  },
+  {
+   "name": "Monocypher",
+   "version": "4.0.3",
+   "license": "BSD-2-Clause (dual-licensed: BSD-2-Clause or CC0-1.0)",
+   "where": "the check of package signatures (Ed25519), compiled into quillbinder.exe",
+   "text": "monocypher.txt",
+   "source": "src/core/third_party/monocypher of the Quillbinder source; upstream: https://github.com/LoupVaillant/Monocypher, tag 4.0.3"
+  },
+  {
+   "name": "Botan",
+   "version": "3.14.1",
+   "license": "BSD-2-Clause",
+   "where": "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into quillbinder.exe (0.99.0)",
+   "text": "botan.txt",
+   "source": "https://github.com/randombit/botan, tag 3.14.1 (commit 01af88c039fcfaedc418b1af4d6d3a139674e591); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "RNP (with sexpp)",
+   "version": "0.18.1",
+   "license": "BSD-2-Clause, BSD-3-Clause, Apache-2.0 and MIT parts",
+   "where": "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into quillbinder.exe (0.99.0)",
+   "text": "rnp.txt",
+   "source": "https://github.com/rnpgp/rnp, tag v0.18.1 (commit aad1892e4d8423398a0b973bd0a7e4544c359afc), and https://github.com/rnpgp/sexpp (commit c641a2f36520bab783657a58650d9fda548b9dec); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "json-c",
+   "version": "0.19",
+   "license": "MIT",
+   "where": "reading and writing JSON for RNP, compiled into quillbinder.exe (0.99.0)",
+   "text": "json-c.txt",
+   "source": "https://github.com/json-c/json-c, tag json-c-0.19-20260627 (commit aa716cd8d663c976b99b0f30f102ee1d8ef63146); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "bzip2",
+   "version": "1.0.8",
+   "license": "bzip2 and libbzip2 license (BSD-style)",
+   "where": "reading bzip2-compressed OpenPGP data for RNP, compiled into quillbinder.exe (0.99.0)",
+   "text": "bzip2.txt",
+   "source": "https://sourceware.org/bzip2/ (the sources as the libarchive project mirrors them: https://github.com/libarchive/bzip2, tag bzip2-1.0.8, commit 6a8690fc8d26c815e798c588f796eabe9d684cf0); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "QtKeychain",
+   "version": "0.18.0",
+   "license": "BSD-3-Clause (Modified BSD License)",
+   "where": "keeping the passwords of the built-in encryption in the system's key store, linked into quillbinder.exe (Windows: Credential Manager) (0.99.0)",
+   "text": "qtkeychain.txt",
+   "source": "https://github.com/frankosterfeld/qtkeychain, tag 0.18.0 (commit e86bc3cbb50b172be61ed857803a372412b6ad85); vendored in src/third_party/qtkeychain (README.txt there names its one change)"
+  },
+  {
+   "name": "EFF large word list",
+   "version": "2016",
+   "license": "CC-BY-3.0",
+   "where": "the words of the passphrases the built-in encryption suggests (7,776 English words), inside the program (0.99.0)",
+   "text": "eff-wordlist.txt",
+   "source": "https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt (Electronic Frontier Foundation), unchanged"
+  },
+  {
+   "name": "ZXing-C++",
+   "version": "3.1.1",
+   "license": "Apache-2.0 (Apache License 2.0); its part libzueci BSD-3-Clause",
+   "where": "the QR code of Live Sync's invitations, compiled into quillbinder.exe (1.0)",
+   "text": "zxing-cpp.txt",
+   "source": "https://github.com/zxing-cpp/zxing-cpp, release v3.1.1 (file zxing-cpp-3.1.1.tar.gz); vendored in src/third_party/zxing-cpp (README.txt there says what of it is there)"
+  },
+  {
+   "name": "dirent for Windows",
+   "version": "1.26",
+   "license": "MIT",
+   "where": "a header with which RNP's file code compiles with Microsoft's compiler (packaging/windows/win-crypto.sh)",
+   "text": "dirent.txt",
+   "source": "https://github.com/tronkko/dirent, tag 1.26 (commit 31db6474b5231c180bd4618c8c90e43af50c86d0)"
+  },
+  {
+   "name": "libqbwan's Rust crates (iroh and others)",
+   "version": "",
+   "license": "MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, Zlib, BSD-2-Clause, CDLA-Permissive-2.0 (each crate's own)",
+   "where": "Live Sync over the internet: qbwan.dll beside the program, loaded only while sync over the internet is on (1.0)",
+   "text": "qbwan.txt",
+   "external": "licenses/THIRD-PARTY-qbwan.txt",
+   "source": "crates.io, at the versions of engines/qbwan/Cargo.lock of the Quillbinder source"
+  },
+  {
+   "name": "Microsoft Visual C++ Runtime",
+   "version": "14.x",
+   "license": "Microsoft Software License Terms (redistributable code of Visual Studio)",
+   "where": "msvcp140*.dll, vcruntime140*.dll, concrt140.dll, vccorlib140.dll beside the program",
+   "text": "msvc-runtime.txt"
+  },
+  {
+   "name": "English (United States) spelling dictionary",
+   "version": "2020.12.07",
+   "license": "SCOWL license (BSD-like, permissive)",
+   "where": "dictionaries/en_US.aff, en_US.dic",
+   "text": "dict-en_US.txt",
+   "source": "the files themselves (Hunspell dictionaries are their own source); https://github.com/LibreOffice/dictionaries, tag libreoffice-25.8.7.3, folder en"
+  },
+  {
+   "name": "English (United Kingdom) spelling dictionary",
+   "version": "",
+   "license": "GNU LGPL (as stated by its authors, below)",
+   "where": "dictionaries/en_GB.aff, en_GB.dic",
+   "text": "dict-en_GB.txt",
+   "source": "the files themselves; https://github.com/LibreOffice/dictionaries, tag libreoffice-25.8.7.3, folder en",
+   "sourceFile": "libreoffice-dictionaries-25.8.7.3-en.tar"
+  },
+  {
+   "name": "German (Germany, Austria, Switzerland) spelling dictionaries (frami)",
+   "version": "",
+   "license": "GPL-2.0 or GPL-3.0",
+   "where": "dictionaries/de_DE, de_AT, de_CH (.aff, .dic)",
+   "text": "dict-de-frami.txt",
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file libreoffice-dictionaries-25.8.7.3-de.tar (the dictionaries in the form LibreOffice and Ubuntu distribute and maintain them; https://github.com/LibreOffice/dictionaries, tag libreoffice-25.8.7.3, folder de)",
+   "sourceFile": "libreoffice-dictionaries-25.8.7.3-de.tar"
+  },
+  {
+   "name": "Noto Serif",
+   "version": "2020-12-25 (Ubuntu 24.04's fonts-noto-core 20201225-2)",
+   "license": "OFL-1.1",
+   "where": "fonts/NotoSerif-Regular.ttf, -Bold.ttf, -Italic.ttf, -BoldItalic.ttf",
+   "text": "font-noto-serif.txt",
+   "source": "the font files themselves (fonts are their own source); https://github.com/notofonts"
+  }
+ ],
+ "commonLicenses": [
+  {
+   "name": "LGPL-3.0",
+   "text": "common-LGPL-3.0.txt"
+  },
+  {
+   "name": "GPL-3.0",
+   "text": "common-GPL-3.0.txt"
+  },
+  {
+   "name": "GPL-2.0",
+   "text": "common-GPL-2.0.txt"
+  },
+  {
+   "name": "MPL-2.0",
+   "text": "common-MPL-2.0.txt"
+  },
+  {
+   "name": "Apache-2.0",
+   "text": "common-Apache-2.0.txt"
+  },
+  {
+   "name": "Unicode-3.0",
+   "text": "common-Unicode-3.0.txt"
+  },
+  {
+   "name": "LGPL-2.1",
+   "text": "common-LGPL-2.1.txt"
+  },
+  {
+   "name": "LGPL-2.0",
+   "text": "common-LGPL-2.0.txt"
+  },
+  {
+   "name": "GPL-2.0 (as shipped with the English dictionaries)",
+   "text": "common-en-license.txt"
+  }
+ ]
+}

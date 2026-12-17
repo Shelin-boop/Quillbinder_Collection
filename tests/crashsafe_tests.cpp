@@ -1,0 +1,255 @@
+// The system test (crash safety and usability): every case of the procedure in one list
+// (crashsafe/cs_list.cpp; stages 1 and 2 merged 2026-11-09). Runs only when the writer asks for it:
+// not part of tools/run-all-tests.sh, not in tests/check-counts.txt, never in the 10 % sample.
+// Specification: the project document claude/quillbinder-test-procedure-crashsafe.md.
+// Started by tools/run-crashsafe.sh:
+//
+//   qb_crashsafe_tests --list                  the cases: id, quick and full estimate (s), needs, title
+//   qb_crashsafe_tests --fixtures <dir>        builds the golden fixtures (FX-1, FX-2)
+//   qb_crashsafe_tests --case <id> <dir>       runs one case (a child process of its own)
+//   qb_crashsafe_tests --verify <dir>          a fresh process: G1, G2 (reports), G3, G4 (the project left)
+//
+// Environment: QB_CS_FIXTURES (the fixtures), QB_CS_PROFILE=quick|full|smoke, QB_CS_SEED=<n>.
+// smoke (2026-11-09): the quick profile with the shortest typing runs and loops, for a shakedown of the harness.
+#include "core/TestPreload.h"
+#include "core/Platform.h"
+#include "engine_names.h"
+#include "crashsafe/cs.h"
+
+#include "AppInfo.h"
+#include "core/Addons.h"
+#include "core/AsrCheck.h"
+#include "core/CrashGuard.h"
+#include "core/Portable.h"
+#include "ui/MainWindow.h"
+
+#include <QDir>
+#include <QMenu>
+#include <QMenuBar>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QSettings>
+
+#include <cstdio>
+
+#ifdef Q_OS_ANDROID
+// (one harness since Android 0.100.0) the test program is an app there, started once per case by
+// packaging/android/android-system-test.sh (tests/android)
+#include "st_android.h"
+#include "ui/ToolHost.h"
+#endif
+
+using namespace cs;
+
+static void common(const QString &dir)
+{
+    Ctx &c = ctx();
+    c.dir = dir;
+    c.work = dir + QStringLiteral("/work");
+    QDir().mkpath(c.work);
+    c.fixtures = QString::fromLocal8Bit(qgetenv("QB_CS_FIXTURES"));
+    c.buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
+    c.sourceDir = QStringLiteral(QB_TEST_SOURCE_DIR);
+#ifdef Q_OS_ANDROID
+    // (the tablet's folders that stand in for the build machine's)
+    c.buildDir = cs_android::folder("QB_CS_BUILD", c.buildDir);
+    c.sourceDir = cs_android::folder("QB_CS_SOURCE", c.sourceDir);
+#endif
+    c.quick = qgetenv("QB_CS_PROFILE") != "full";
+    c.smoke = qgetenv("QB_CS_PROFILE") == "smoke";
+}
+
+int main(int argc, char **argv)
+{
+    // Windows 0.106.0 (item 303): the fault hooks of a sub-run (QB_TEST_PRELOAD, as LD_PRELOAD on Linux), first thing
+    qb::testpreload::load();
+    // 0.100.0 (S-R07): this program stands in for the program in the test transcription of the add-on "Transcription Model"
+    // (`<program> --check-asr-model <model> <wav>`, core/AsrCheck.h), as src/main.cpp answers it: before anything else
+    if (argc >= 4 && QByteArray(argv[1]) == "--check-asr-model") {
+        QCoreApplication core(argc, argv);
+        return qb::ai::runCheckAsrModelCommand(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
+    }
+#ifdef Q_OS_ANDROID
+    cs_android::arguments(argc, argv); // the arguments and the environment from the script's file; the output into a file
+#endif
+    const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
+    if (mode == QLatin1String("--list")) {
+        for (const Case &k : cases())
+            std::printf("%s %d %d %s %s\n", qPrintable(k.id), k.estQuickSec, k.estFullSec, k.needs.isEmpty() ? "-" : qPrintable(k.needs),
+                        qPrintable(k.title));
+        return 0;
+    }
+    const QString caseId = mode == QLatin1String("--case") && argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
+    // (0.100.0, STF2: also the encrypted variant S-D01e, whose "saves while typing" fact was empty, so a stall of its typing
+    // gate could not be matched to a save)
+    if (caseId == QLatin1String("S-D01") || caseId == QLatin1String("S-D01e"))
+        qputenv("QB_TIMING", "1");   // the save times while typing (read before the first save)
+    // 0.100.0 (STF4): S-R02 records the steps of the model's load and the window thread's late moments (QB_TIMING lines)
+    if (caseId == QLatin1String("S-R02"))
+        qputenv("QB_TIMING", "1");
+    QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
+    QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
+    qputenv("QB_NO_DIALOGS", "1");
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) Qt's own file dialogs, as the Linux runs have them: Windows' own are no Qt windows, so the cases could not
+    // answer them (the first Windows system test: S-C01, S-P02 "the expected window did not open")
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    // (Windows 0.100.0) the settings where the program keeps them, <data folder>\settings (src/main.cpp: portable): the
+    // cases' settings (corrections off, first start done ...) reach the programs they start, and the programs' settings
+    // reach the cases (system test round 5: the started programs had smart quotes on, X-07 read another file)
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    qb::portable::useProgramFolder();
+    // (Windows 0.106.0, items 304, 310) the keyboard as the program has it (src/main.cpp): AltGr is AltGr, not Ctrl+Alt
+    {
+        const QByteArray withAltGr = qb::platform::qpaWithAltGr(qgetenv("QT_QPA_PLATFORM"));
+        if (!withAltGr.isEmpty())
+            qputenv("QT_QPA_PLATFORM", withAltGr);
+    }
+#endif
+#ifdef Q_OS_ANDROID
+    // as the program's main() on Android: Qt's own dialogs, and the menu bar as a part of the window (the first
+    // shakedown had neither: no menu opened, and a case stood still at a window of Android's own)
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+#endif
+    CsApp app(argc, argv);
+
+    if (mode == QLatin1String("--fixtures") && argc > 2) {
+        common(QString::fromLocal8Bit(argv[2]));
+        setUpProgram();
+        const bool ok = buildFixtures(QString::fromLocal8Bit(argv[2]));
+        std::printf("fixtures %s\n", ok ? "made" : "FAILED");
+        return ok ? 0 : 1;
+    }
+    if (mode == QLatin1String("--menus") && argc > 2) {
+        // every entry of the menu bar with its command name: the coverage check of the procedure
+        common(QString::fromLocal8Bit(argv[2]));
+        setUpProgram();
+        MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+        std::function<void(QMenu *, const QString &)> walk = [&](QMenu *m, const QString &path) {
+            emit m->aboutToShow();
+            for (QAction *a : m->actions()) {
+                if (a->isSeparator())
+                    continue;
+                const QString label = a->text().remove(QLatin1Char('&'));
+                const QString here = path + QStringLiteral(" > ") + label;
+                if (a->menu())
+                    walk(a->menu(), here);
+                else {
+                    QObject *target = a->property("qbAliasOf").value<QObject *>();
+                    std::printf("%s\t%s\n", qPrintable(here.mid(3)), qPrintable(target ? target->objectName() : a->objectName()));
+                }
+            }
+        };
+        for (QAction *top : w->menuBar()->actions())
+            if (top->menu())
+                walk(top->menu(), QStringLiteral(" > ") + top->text().remove(QLatin1Char('&')));
+        dropWindow(w);
+        return 0;
+    }
+    if (mode == QLatin1String("--verify") && argc > 2) {
+        common(QString::fromLocal8Bit(argv[2]));
+        const int f = verifyCase(ctx().dir);
+        std::printf("\n%d failure(s)\nEND verify\n", f);
+        return f;
+    }
+    if (mode == QLatin1String("--remote-agent") && argc > 3) {
+        // rc8 (items 272 to 274): this computer's device for a case that runs on another computer (tools/run-two-computers.sh)
+        common(QString::fromLocal8Bit(argv[3]));
+        ctx().id = QStringLiteral("agent");
+        return remoteAgent(quint16(QString::fromLocal8Bit(argv[2]).toUInt()));
+    }
+    if (caseId.isEmpty() || argc < 4) {
+        std::printf("usage: %s --list | --fixtures <dir> | --menus <dir> | --case <id> <dir> | --verify <dir>\n", argv[0]);
+        return 2;
+    }
+    const Case *k = nullptr;
+    for (const Case &c : cases())
+        if (c.id == caseId)
+            k = &c;
+    if (!k) {
+        std::printf("no case %s\n", qPrintable(caseId));
+        return 2;
+    }
+    if (caseId == QLatin1String("U-23")) {   // 0.99.0: the speech add-on of the build with the fake AI engine
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000;Card B,2048,1500");
+        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
+        qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
+        qputenv("QB_SPEECH_FAST", "1");
+    }
+    if (caseId.startsWith(QLatin1String("S-J"))) {   // 0.99.0: Read Aloud through the fake AI engine and a catalog of the case
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        qputenv("QBAI_FAKE_CARDS", "Big Card,8192,8000;Small Card,1024,40");
+        qputenv("QB_AI_CATALOG", (QString::fromLocal8Bit(argv[3]) + QStringLiteral("/work/catalog.json")).toUtf8());
+    }
+    if (caseId == QLatin1String("S-G05")) {   // 0.100.0: the download window with the fake AI engine (its cards) and a catalog of the case
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        qputenv("QBAI_FAKE_CARDS", "Big Card,8192,8000;Small Card,1024,40");
+        qputenv("QB_AI_CATALOG", (QString::fromLocal8Bit(argv[3]) + QStringLiteral("/work/catalog.json")).toUtf8());
+    }
+    if (caseId == QLatin1String("S-A08")) {   // 0.100.0: the Translation Helper's plug-in and its stand-in engine (tests/crashsafe/tp-standin)
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins") + QDir::listSeparator() + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
+        qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
+        qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
+    }
+    if (caseId == QLatin1String("S-R06") || caseId == QLatin1String("S-R07")) {   // 0.100.0: Speech Transcription 1.11 of the build, the fake engine
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
+        qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000");
+        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
+        qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
+        qputenv("QB_SPEECH_FAST", "1");
+    }
+    common(QString::fromLocal8Bit(argv[3]));
+    ctx().id = caseId;
+    ctx().encrypted = caseId.endsWith(QLatin1Char('e'));
+    // 0.99.0: a case that rests on something only Linux has says so on Windows (cs_plat.cpp; none on Linux)
+    if (const QString why = plat::notOnThisPlatform(caseId); !why.isEmpty()) {
+        std::printf("SKIP  [platform] %s\n%d failure(s)\nEND %s\n", qPrintable(why), 0, qPrintable(caseId));
+        return 0;
+    }
+    ctx().seed = qEnvironmentVariableIsSet("QB_CS_SEED") ? quint32(qEnvironmentVariableIntValue("QB_CS_SEED")) : quint32(qHash(caseId)) % 1000000u;
+    std::printf("case %s: %s (seed %u, profile %s)\n", qPrintable(caseId), qPrintable(k->title), ctx().seed, ctx().smoke ? "smoke" : ctx().quick ? "quick" : "full");
+    if (k->needs.contains(QLatin1Char('S'))) {
+        // the add-on Speech Transcription, installed as the writer installs it
+        const QString pkg = ctx().buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
+        QStringList log;
+        QString err;
+        bool restart = false;
+        const bool ok = QFileInfo::exists(pkg) && addons::install(pkg, &log, &err, &restart);
+        if (!ok) {
+            std::printf("SKIP  [S] the add-on Speech Transcription is not built (%s)\n%d failure(s)\nEND %s\n", qPrintable(err.isEmpty() ? pkg : err), 0,
+                        qPrintable(caseId));
+            return 0;
+        }
+    }
+    // 0.100.0 (S-A09): the program's own parts are installed once per version before the plug-ins load, as src/main.cpp does
+    // (the folders of builtinFolders(): QB_BUILTIN_ADDONS in the cases)
+    if (qEnvironmentVariableIsSet("QB_BUILTIN_ADDONS"))
+        for (const QString &dir : addons::builtinFolders()) {
+            QStringList log;
+            QString error;
+            if (!addons::installBuiltin(dir, &log, &error))
+                std::printf("NOTE  built-in parts: %s\n", qPrintable(error));
+            for (const QString &l : log)
+                std::printf("NOTE  built-in parts: %s\n", qPrintable(l));
+        }
+    setUpProgram();
+    crash::note(QStringLiteral("case %1").arg(caseId));
+    k->run();
+#ifdef Q_OS_ANDROID
+    // (from the Android copy) the writing tools end as in the program when it quits (main.cpp: shutdownTools on aboutToQuit);
+    // without it a tool's threads ran on into the end of the process (A-A01 on the desktop, 2026-11-16)
+    toolhost::host().shutdownTools();
+#endif
+    finishMessages();
+    writeText(ctx().dir + QStringLiteral("/facts.json"), QJsonDocument(ctx().facts).toJson(QJsonDocument::Indented));
+    std::printf("\n%d failure(s)\nEND %s\n", ctx().failures, qPrintable(caseId));
+    std::fflush(stdout);
+    return ctx().failures;
+}

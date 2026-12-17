@@ -1,0 +1,18 @@
+{
+  "name": "hunspell",
+  "version": "1.7.6",
+  "description": "The most popular spellchecking library (the project's overlay port: vcpkg's port is at 1.7.5).",
+  "homepage": "https://github.com/hunspell/hunspell",
+  "license": "MPL-1.1 OR LGPL-2.1-or-later OR GPL-2.0-or-later",
+  "supports": "!uwp & !xbox",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

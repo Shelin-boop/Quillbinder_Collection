@@ -1,0 +1,3348 @@
+#include "ui/OptionsDialog.h"
+#include "core/Power.h"
+#include "ui/handwriting/HandwritingPage.h"
+#include "ui/PronunciationPage.h"
+#include "ui/ReadAloudPage.h"
+#include "ui/AboutDialog.h"
+#include "ui/AiModelWindow.h"
+#include "core/AiCatalog.h"
+#include "ui/EncryptionPage.h"
+#include "ui/LiveSyncPage.h"
+#include "ui/ProfileDialogs.h"
+#include "ui/Profiles.h"
+#include "ui/OptionStorage.h"
+#include "core/TestSwitches.h"
+#include "ui/HintLabel.h"
+#include "ui/ToolbarConfig.h"
+#include "ui/Language.h"
+#include "ui/Ask.h"
+#include "compile/PluginManager.h"
+#include "core/Backup.h"
+#include "core/Paths.h"
+#include "core/Portable.h"
+#include "core/SafeSave.h"
+#include "ui/PortableSetup.h"
+#include "core/CrashGuard.h"
+#include "core/ItemIcons.h"
+#include "core/Objects.h"
+#include "core/Project.h"
+#include "media/MediaApi.h"
+#include "text/DirectFormat.h"
+#include "text/TextUtil.h"
+#include "ui/AppSettings.h"
+#include "ui/ColorPalette.h"
+#include "ui/CrashDialogs.h"
+#include "ui/FormatDialogs.h"
+#include "ui/KeyboardPage.h"
+#include "ui/MediaPlayback.h"
+#include "ui/MindMapDoc.h"
+#include "ui/SpellChecker.h"
+#include "ui/DictionaryOffer.h"
+#include "ui/ThemeDialogs.h"
+#include "ui/ToolHost.h"
+#include "core/ModelMemory.h"
+#include "ui/MainWindow.h"
+#include "core/SettingsLayer.h"
+#include "ui/Zoom.h"
+
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QCheckBox>
+#include <QRadioButton>
+#include <QColorDialog>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QDoubleSpinBox>
+#include <QFile>
+#include <QFileDialog>
+#include <QFontComboBox>
+#include <QFontDialog>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QJsonDocument>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QLocale>
+#include <QThread>
+#include <QTimer>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPainter>
+#include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QSettings>
+#include <QSysInfo>
+#include <QStandardItemModel>
+#include <QSignalBlocker>
+#include <QSpinBox>
+#include <QStackedWidget>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QTextBrowser>
+#include <QTimer>
+#include <QToolButton>
+#include <QUrl>
+#include <QVBoxLayout>
+
+namespace qb {
+
+namespace {
+
+void setButtonColor(QPushButton *b, const QColor &c)
+{
+    QPixmap pm(36, 16);
+    pm.fill(c.isValid() ? c : QColor(Qt::white));
+    if (!c.isValid()) {
+        QPainter p(&pm);
+        p.setPen(QPen(QColor(200, 40, 40), 1.5));
+        p.drawLine(2, 14, 34, 2);
+    }
+    b->setIcon(QIcon(pm));
+    b->setIconSize(pm.size());
+}
+
+// A line of explanation under an option (0.81.0, audit of 0.80.0, S-01: readable, see ui/HintLabel.h; gray before).
+QLabel *hint(const QString &text, QWidget *parent)
+{
+    auto *l = new QLabel(text, parent);
+    hintlabel::style(l);
+    return l;
+}
+
+
+// 0.100.0 (item 143): a page keeps controls and at most one short line where a control needs it. A line of explanation
+// (the labels made by hint()) longer than this goes into the tool tip of the control it explains: the one before it in its layout,
+// else the one after it.
+constexpr int kShortLine = 100;
+
+QWidget *firstControlOf(QLayoutItem *item)
+{
+    if (!item)
+        return nullptr;
+    if (QWidget *w = item->widget())
+        return w;
+    QWidget *fallback = nullptr;
+    if (QLayout *l = item->layout())
+        for (int i = 0; i < l->count(); ++i)
+            if (QWidget *w = firstControlOf(l->itemAt(i))) {
+                if (!qobject_cast<QLabel *>(w))
+                    return w;
+                if (!fallback)
+                    fallback = w;
+            }
+    return fallback;
+}
+
+// the layout (and the index in it) that holds the widget, searching the nested layouts
+bool findInLayout(QLayout *l, QWidget *w, QLayout **in, int *index)
+{
+    for (int i = 0; i < l->count(); ++i) {
+        QLayoutItem *it = l->itemAt(i);
+        if (it->widget() == w) {
+            *in = l;
+            *index = i;
+            return true;
+        }
+        if (it->layout() && findInLayout(it->layout(), w, in, index))
+            return true;
+    }
+    return false;
+}
+
+void addTip(QWidget *w, const QString &text)
+{
+    if (!w)
+        return;
+    w->setToolTip(w->toolTip().isEmpty() ? text : w->toolTip() + QStringLiteral("\n\n") + text);
+}
+
+void condenseHints(QWidget *root)
+{
+    // a choice whose own text is long: the first part stays, the whole text is the tool tip
+    for (QAbstractButton *b : root->findChildren<QAbstractButton *>())
+        if ((qobject_cast<QCheckBox *>(b) || qobject_cast<QRadioButton *>(b)) && b->text().simplified().size() > kShortLine) {
+            addTip(b, b->text());
+            b->setText(aboutdialog::oneLine(b->text(), kShortLine));
+        }
+    const QList<QLabel *> labels = root->findChildren<QLabel *>();
+    for (QLabel *l : labels) {
+        if (!l->property("qbHint").toBool() || l->property("qbHintMoved").toBool() || l->text().simplified().size() <= kShortLine)
+            continue;
+        if (l->property("qbGuide").toBool())
+            continue; // (0.102.0) a short line that must be seen (Live Sync: what to do first), also where a language needs more room
+        QWidget *parent = l->parentWidget();
+        QLayout *in = nullptr;
+        int index = -1;
+        if (!parent || !parent->layout() || !findInLayout(parent->layout(), l, &in, &index))
+            continue;
+        QWidget *anchor = nullptr, *anchorLabel = nullptr;
+        if (auto *form = qobject_cast<QFormLayout *>(in)) {
+            int row = -1;
+            QFormLayout::ItemRole role;
+            form->getWidgetPosition(l, &row, &role);
+            if (row > 0) {
+                anchor = firstControlOf(form->itemAt(row - 1, QFormLayout::FieldRole));
+                if (QLayoutItem *li = form->itemAt(row - 1, QFormLayout::LabelRole))
+                    anchorLabel = li->widget();
+                if (!anchor)
+                    anchor = firstControlOf(form->itemAt(row - 1, QFormLayout::SpanningRole));
+            }
+            if (!anchor && row >= 0 && row + 1 < form->rowCount())
+                anchor = firstControlOf(form->itemAt(row + 1, QFormLayout::FieldRole));
+        } else {
+            if (index > 0)
+                anchor = firstControlOf(in->itemAt(index - 1));
+            if (!anchor && index + 1 < in->count())
+                anchor = firstControlOf(in->itemAt(index + 1));
+        }
+        if (!anchor)
+            anchor = parent;
+        addTip(anchor, l->text());
+        if (anchorLabel && anchorLabel != anchor)
+            addTip(anchorLabel, l->text());
+        l->setProperty("qbHintMoved", true);
+        l->hide();
+    }
+}
+
+// The parts of the window on the Appearance pages (Scrivener's list), with the
+// keys of the theme's colors and fonts that belong to each (see ui/Theme.cpp).
+struct LookPage {
+    const char *name;
+    QStringList colors;
+    QStringList fonts;
+};
+enum LookPageId { LGeneral, LBinder, LComposition, LCorkboard, LCards, LInspector, LEditor, LOutliner, LCombined, LTargets, LMarks, LStandard };
+
+QList<LookPage> lookPages()
+{
+    auto l = [](std::initializer_list<const char *> keys) {
+        QStringList out;
+        for (const char *k : keys)
+            out << QLatin1String(k);
+        return out;
+    };
+    return {{QT_TRANSLATE_NOOP("OptionsDialog", "General Interface"),
+             l({"window", "windowText", "inspectorFields", "alternateBase", "text", "button", "buttonText", "highlight", "highlightedText", "link",
+                "toolTipBase", "toolTipText", "mid", "dark", "light", "disabledText"}),
+             l({"interface"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Binder"), l({"binderBackground", "binderText"}), l({"binder"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Focus Mode"), l({"compositionBackground", "compositionPaper", "compositionText"}), {}},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Corkboard"), l({"corkboardBackground", "statusStamp"}), {}},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Index Cards"), l({"cardPaper", "cardTitle", "cardText", "cardTitleLine", "cardLines"}),
+             l({"cardTitle", "cardText"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Inspector & Notes"),
+             l({"inspectorBackground", "inspectorText", "synopsisPaper", "synopsisText", "notesPaper", "notesText"}), l({"synopsis"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Main Editor"),
+             l({"editorPaper", "editorText", "editorMargin", "editorPageSurround", "headerBar", "headerBarText", "headerBarActive",
+                "headerBarLocked"}),
+             l({"headerTitle"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Outliner"), l({"outlinerBackground", "outlinerAlternate", "outlinerText"}), l({"outliner"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Combined Text"), {}, l({"combinedTitle"})},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Target Progress Bars"), l({"targetSession", "targetDraft", "targetReached"}), {}},
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Textual Marks"), l({"editorLink", "searchHit", "spellingError", "invisibles"}), {}},
+            // 0.95.0 (item 98): the labels of new projects and the swatches of the color popups (no theme colors)
+            {QT_TRANSLATE_NOOP("OptionsDialog", "Standard Colors"), {}, {}}};
+}
+
+const theme::RoleInfo *lookRoleInfo(const QString &key)
+{
+    for (const theme::RoleInfo &ri : theme::roles())
+        if (QLatin1String(ri.key) == key)
+            return &ri;
+    return nullptr;
+}
+
+const theme::FontInfo *lookFontInfo(const QString &key)
+{
+    for (const theme::FontInfo &fi : theme::fontRoles())
+        if (QLatin1String(fi.key) == key)
+            return &fi;
+    return nullptr;
+}
+
+// The separators of Options > General > Separators.
+void fillSeparators(QComboBox *c, bool pageBreak)
+{
+    c->addItem(QObject::tr("Single Return"), QStringLiteral("return"));
+    c->addItem(QObject::tr("Empty Line"), QStringLiteral("empty"));
+    if (pageBreak)
+        c->addItem(QObject::tr("Page Break"), QStringLiteral("page"));
+    c->addItem(QObject::tr("None"), QStringLiteral("none"));
+    c->addItem(QObject::tr("Custom"), QStringLiteral("custom"));
+}
+
+} // namespace
+
+// ==================================================================== frame
+
+namespace {
+int s_nextScope = -1;
+} // namespace
+
+void OptionsDialog::setNextScope(int scope) { s_nextScope = scope; }
+
+int OptionsDialog::projectValueCount() { return int(settingslayer::projectValues().size()); }
+
+int OptionsDialog::run(QWidget *parent, const std::function<void(OptionsDialog &)> &setup, int page)
+{
+    int section = -1;
+    int result = QDialog::Rejected;
+    for (int round = 0; round < 10; ++round) {
+        OptionsDialog dlg(parent, page);
+        if (setup)
+            setup(dlg);
+        if (section >= 0)
+            dlg.showSection(section);
+        result = dlg.exec();
+        if (result != SwitchScope)
+            break;
+        section = dlg.m_stack->currentIndex();
+    }
+    return result;
+}
+
+OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
+{
+    setWindowTitle(tr("Options"));
+    resize(1080, 760);
+    auto *lay = new QVBoxLayout(this);
+
+    // 0.62: whose options: the program's (all projects) or the open project's
+    {
+        const bool canProject = look::project() && !settingslayer::projectFile().isEmpty() && settingslayer::projectFirst();
+        // 0.70.0 (audit A S-05, the writer's decision of 2026-11-10): the window opens for the program (all
+        // projects), as Options do in other programs; "This project" is the deliberate choice
+        m_optScope = s_nextScope >= 0 ? s_nextScope : AllProjects;
+        if (!canProject)
+            m_optScope = AllProjects;
+        s_nextScope = -1;
+        if (m_optScope == ThisProject) {
+            settingslayer::beginProjectEdit();
+            setWindowTitle(tr("Options: This Project (%1)").arg(look::project()->title()));
+        } else if (settingslayer::active()) {
+            settingslayer::suspend(); // the pages show the program's own values
+            m_suspendedLayer = true;
+        }
+        auto *row = new QHBoxLayout;
+        row->addWidget(new QLabel(tr("Settings for:"), this));
+        m_scopeCombo = new QComboBox(this);
+        m_scopeCombo->setObjectName(QStringLiteral("optScope"));
+        m_scopeCombo->addItem(tr("All projects (the program)"), int(AllProjects));
+        m_scopeCombo->addItem(look::project() ? tr("This project (%1)").arg(look::project()->title()) : tr("This project (none open)"),
+                              int(ThisProject));
+        if (!canProject)
+            if (auto *model = qobject_cast<QStandardItemModel *>(m_scopeCombo->model()))
+                if (QStandardItem *item = model->item(int(ThisProject)))
+                    item->setEnabled(false);
+        m_scopeCombo->setCurrentIndex(m_optScope);
+        m_scopeCombo->setToolTip(!look::project() ? tr("Open a project to give it settings of its own.")
+                                 : !settingslayer::projectFirst()
+                                     ? tr("Projects' own settings are not used: File > Options > General, \"Which settings come "
+                                          "first\".")
+                                     : tr("Changing this applies the changes made so far and shows the other settings."));
+        row->addWidget(m_scopeCombo);
+        m_scopeInfo = new QLabel(this);
+        m_scopeInfo->setObjectName(QStringLiteral("optScopeInfo"));
+        m_scopeInfo->setTextFormat(Qt::RichText);
+        m_scopeInfo->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
+        connect(m_scopeInfo, &QLabel::linkActivated, this, [this](const QString &) { showProjectValues(); });
+        row->addWidget(m_scopeInfo, 1);
+        m_scopeReset = new QPushButton(tr("Use Program Settings"), this);
+        m_scopeReset->setObjectName(QStringLiteral("optScopeReset"));
+        m_scopeReset->setToolTip(tr("This project keeps no settings of its own: the program's settings apply again."));
+        row->addWidget(m_scopeReset);
+        lay->addLayout(row);
+        connect(m_scopeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int i) {
+            if (i == m_optScope)
+                return;
+            apply();
+            s_nextScope = i;
+            done(SwitchScope);
+        });
+        connect(m_scopeReset, &QPushButton::clicked, this, [this] {
+            if (ask::question(this, tr("Use Program Settings"),
+                                      tr("This project's own settings are removed; the program's settings apply to it "
+                                         "again. Its look (Appearance) stays as it is.\n\nGo on?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Use Program Settings"))
+                != QMessageBox::Yes)
+                return;
+            settingslayer::endProjectEdit();
+            settingslayer::clearProjectValues();
+            s_nextScope = ThisProject;
+            done(SwitchScope); // shown again with the program's values
+        });
+    }
+
+    // the icon row: one large icon per section, as at the top of Scrivener's Options
+    m_pages = new QListWidget(this);
+    m_pages->setObjectName(QStringLiteral("optionPages"));
+    m_pages->setViewMode(QListView::IconMode);
+    m_pages->setFlow(QListView::LeftToRight);
+    m_pages->setWrapping(false);
+    m_pages->setMovement(QListView::Static);
+    m_pages->setResizeMode(QListView::Adjust);
+    m_pages->setIconSize(QSize(26, 26)); // 0.100.0: a little smaller (32 px before) so that the twelve points fit the small interface and the tablets
+    // 0.103.0 (item 209): each point is as wide as its own name needs (until 0.102.0 all were as wide as the longest name, and the last
+    // points were cut off), the names a little closer or smaller where they would not fit otherwise: fitPages(). Only a row that
+    // is wider than the window even so (the small interface, a tablet) scrolls.
+    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_pages->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_pages->setFrameShape(QFrame::NoFrame);
+    m_pages->setBackgroundRole(QPalette::Window);
+    theme::panelFields(m_pages); // the color of the window, as the menus (0.60.3)
+    const QList<std::pair<QString, QString>> sections = {
+        {tr("General"), QStringLiteral("configure")},          {tr("Editing"), QStringLiteral("document-edit")},
+        {tr("Behaviors"), QStringLiteral("view-choose")},       {tr("Appearance"), QStringLiteral("format-text-color")},
+        {tr("Corrections"), QStringLiteral("edit-find-replace")}, {tr("Keyboard"), QStringLiteral("configure-shortcuts")},
+        {tr("Sharing"), QStringLiteral("document-export")},     {tr("Backup"), QStringLiteral("backup")},
+        {tr("Encryption"), QStringLiteral("lock")},
+        {tr("Live Sync"), QStringLiteral("view-refresh")},
+        {tr("Read Aloud"), QStringLiteral("player-volume")},
+        {tr("Extras"), QStringLiteral("qb-mindmap")}};
+    m_pagesFont = m_pages->font();
+    for (const auto &s : sections) {
+        auto *li = new QListWidgetItem(icons::action(s.second), s.first, m_pages);
+        li->setTextAlignment(Qt::AlignHCenter | Qt::AlignBottom);
+    }
+    m_pages->setMinimumWidth(640);
+    lay->addWidget(m_pages);
+
+    m_stack = new QStackedWidget(this);
+    auto addSection = [this](QWidget *section) {
+        auto *scroll = new QScrollArea(m_stack);
+        scroll->setObjectName(QStringLiteral("optionsScroll"));
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        scroll->setWidget(section);
+        m_stack->addWidget(scroll);
+    };
+    addSection(generalSection());
+    addSection(editingSection());
+    addSection(behaviorsSection());
+    addSection(appearanceSection());
+    addSection(correctionsSection());
+    m_keyboard = new KeyboardPage(this);
+    addSection(m_keyboard);
+    addSection(sharingSection());
+    addSection(backupSection());
+    addSection(encryptionSection());
+    addSection(new livesync::LiveSyncPage(this)); // 0.99.0 (Live Sync)
+    addSection(readAloudSection()); // 0.100.0: Read Aloud's own point (it was a page of General)
+    addSection(extrasSection());
+    // writing tools with a section of their own (0.61): an icon after Extras each
+    toolhost::host().attachTools();
+    for (tools::ToolInterface *t : compile::PluginManager::instance().tools()) {
+        tools::ToolExtension *ext = toolhost::Host::extension(t);
+        if (!ext || t->optionsPage() != QLatin1String("Section"))
+            continue;
+        auto *pw = new QWidget;
+        tools::OptionsSection *sec = t->createOptions(pw);
+        if (!sec || !sec->widget()) {
+            delete pw;
+            continue;
+        }
+        m_toolSections.emplace_back(sec);
+        auto *v = new QVBoxLayout(pw);
+        v->setContentsMargins(0, 0, 0, 0);
+        auto *scroll = new QScrollArea(pw);
+        scroll->setObjectName(QStringLiteral("toolSection:") + t->id());
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setWidget(sec->widget());
+        v->addWidget(scroll);
+        m_stack->addWidget(pw);
+        const QString title = ext->optionsTitle().isEmpty() ? t->name() : ext->optionsTitle();
+        auto *li = new QListWidgetItem(MainWindow::toolIcon(ext->optionsIcon()), title, m_pages);
+        li->setTextAlignment(Qt::AlignHCenter | Qt::AlignBottom);
+        li->setToolTip(t->name());
+        m_toolSectionIds << t->id();
+    }
+    fitPages();
+    // 0.90.1 (the usability review of 0.90.0, UR-02): on a screen lower than the window (a 1366 x 768 laptop) the pages
+    // scroll; before, OK and Cancel could lie under the desktop's panel. 0.103.0 (item 210): each point scrolls for itself (until
+    // 0.102.0 one tall point gave all of them a second scroll bar beside their own).
+    lay->addWidget(m_stack, 1);
+    // number fields and lists as wide as their contents (a form would stretch them over the page)
+    for (QWidget *w : m_stack->findChildren<QWidget *>()) {
+        if (m_keyboard->isAncestorOf(w) || w->objectName() == QLatin1String("themeCombo"))
+            continue;
+        if (qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QComboBox *>(w))
+            w->setSizePolicy(QSizePolicy::Fixed, w->sizePolicy().verticalPolicy());
+    }
+    connect(m_pages, &QListWidget::currentRowChanged, m_stack, &QStackedWidget::setCurrentIndex);
+
+    // Manage, Defaults on the left; OK, Cancel, Apply on the right (as in Scrivener)
+    auto *bottom = new QHBoxLayout;
+    auto *manage = new QPushButton(tr("Manage"), this);
+    manage->setObjectName(QStringLiteral("optionsManage"));
+    m_manageMenu = new QMenu(manage);
+    manage->setMenu(m_manageMenu);
+    connect(m_manageMenu, &QMenu::aboutToShow, this, &OptionsDialog::fillManageMenu);
+    auto *defaults = new QPushButton(tr("Defaults"), this);
+    defaults->setObjectName(QStringLiteral("optionsDefaults"));
+    defaults->setToolTip(tr("Set every option back to the program's standard"));
+    connect(defaults, &QPushButton::clicked, this, [this] { restoreDefaults(true); });
+    if (m_optScope == ThisProject) {
+        // the program's standard is for all projects; this project goes back with Use Program Settings
+        defaults->setEnabled(false);
+        defaults->setToolTip(tr("Choose \"All projects\" at the top to set the program's options back to the standard"));
+    }
+    bottom->addWidget(manage);
+    bottom->addWidget(defaults);
+    bottom->addStretch(1);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply, this);
+    bottom->addWidget(bb);
+    lay->addLayout(bottom);
+    connect(bb->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &OptionsDialog::apply);
+    connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    // the pages of 0.20 -> the sections
+    const int map[] = {SGeneral, SAppearance, SEditing, SBehaviors, SKeyboard, SBackup, SExtras};
+    const int section = map[qBound(0, page, 6)];
+    showSection(section, page == Plugins ? tr("Add-ons and Plugins") : QString());
+    markStorage();
+    updateScopeInfo();
+    condenseHints(m_stack);
+}
+
+void OptionsDialog::resizeEvent(QResizeEvent *e)
+{
+    QDialog::resizeEvent(e);
+    fitPages();
+}
+
+// The row of points in one line without a scroll bar: the names side by side, closer and then smaller where the window is too narrow
+void OptionsDialog::fitPages()
+{
+    if (!m_pages || !layout())
+        return;
+    const QMargins around = layout()->contentsMargins();
+    const int room = qMax(width(), minimumWidth()) - around.left() - around.right() - 2 * m_pages->frameWidth() - 2;
+    struct Try {
+        int points;    // the font smaller by this
+        int beside;    // room beside the names
+        int least;     // the narrowest point
+    };
+    QList<int> widths;
+    int total = 0;
+    QFont font = m_pagesFont;
+    for (const Try &t : {Try{0, 24, 70}, Try{0, 16, 60}, Try{0, 10, 46}, Try{1, 10, 44}, Try{2, 10, 42}}) {
+        font = m_pagesFont;
+        if (t.points > 0 && font.pointSizeF() > 0)
+            font.setPointSizeF(qMax(6.0, font.pointSizeF() - t.points));
+        else if (t.points > 0)
+            font.setPixelSize(qMax(9, font.pixelSize() - t.points));
+        const QFontMetrics fm(font);
+        widths.clear();
+        total = 0;
+        for (int i = 0; i < m_pages->count(); ++i) {
+            widths << qMax(t.least, fm.horizontalAdvance(m_pages->item(i)->text()) + t.beside);
+            total += widths.last();
+        }
+        if (total <= room)
+            break;
+    }
+    const bool fits = total <= room;
+    m_pages->setFont(font);
+    const int high = m_pages->iconSize().height() + QFontMetrics(font).height() + 12;
+    for (int i = 0; i < m_pages->count(); ++i)
+        m_pages->item(i)->setSizeHint(QSize(widths[i], high));
+    m_pages->setHorizontalScrollBarPolicy(fits ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
+    m_pages->setFixedHeight(high + 8 + (fits ? 0 : 14));
+}
+
+OptionsDialog::~OptionsDialog()
+{
+    if (m_optScope == ThisProject)
+        settingslayer::endProjectEdit();
+    if (m_suspendedLayer)
+        settingslayer::resume(); // the project's values on top again
+}
+
+void OptionsDialog::updateScopeInfo()
+{
+    refreshStorage(); // 0.90.1: the badges follow what the project keeps
+    if (!m_scopeInfo)
+        return;
+    const int n = projectValueCount();
+    m_scopeReset->setVisible(m_optScope == ThisProject);
+    m_scopeReset->setEnabled(n > 0);
+    if (m_optScope == ThisProject)
+        m_scopeInfo->setText(n ? tr("What you change here is kept with this project. Its own settings: <a href=\"show\">%Ln setting(s)</a>.", "", n)
+                               : tr("What you change here is kept with this project; it has no settings of its own yet."));
+    else if (look::project() && n > 0 && settingslayer::projectFirst())
+        m_scopeInfo->setText(tr("The open project has <a href=\"show\">%Ln setting(s)</a> of its own, which it keeps.", "", n));
+    else
+        m_scopeInfo->setText(look::project() && !settingslayer::projectFirst()
+                                 ? tr("Projects' own settings are not used (General > Which settings come first).")
+                                 : QString());
+}
+
+void OptionsDialog::showProjectValues()
+{
+    const QVariantMap own = settingslayer::projectValues();
+    const QVariantMap prog = settingslayer::programValues();
+    QStringList lines;
+    for (auto it = own.cbegin(); it != own.cend(); ++it) {
+        auto shown = [](const QVariant &v) {
+            QString t = v.typeId() == QMetaType::QStringList ? v.toStringList().join(QLatin1String(", ")) : v.toString();
+            if (t.size() > 60)
+                t = t.left(57) + QLatin1String("...");
+            return t.isEmpty() ? tr("(empty)") : t;
+        };
+        lines << tr("%1: %2 (program: %3)").arg(it.key(), shown(it.value()),
+                                                  prog.contains(it.key()) ? shown(prog.value(it.key())) : tr("standard"));
+    }
+    QMessageBox box(QMessageBox::Information, tr("This Project's Own Settings"),
+                    tr("The project %1 keeps these settings of its own; all others come from the program.")
+                        .arg(look::project() ? look::project()->title() : QString()),
+                    QMessageBox::Close, this);
+    box.setObjectName(QStringLiteral("optProjectValues"));
+    box.setDetailedText(lines.join(QLatin1Char('\n')));
+    box.setInformativeText(lines.mid(0, 12).join(QLatin1Char('\n')) + (lines.size() > 12 ? QStringLiteral("\n...") : QString()));
+    box.exec();
+}
+
+QWidget *OptionsDialog::page(QFormLayout **form)
+{
+    auto *w = new QWidget;
+    auto *f = new QFormLayout(w);
+    f->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    f->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    *form = f;
+    return w;
+}
+
+QWidget *OptionsDialog::subPages(int section, const QList<std::pair<QString, QWidget *>> &pages, const QString &listName)
+{
+    auto *w = new QWidget;
+    auto *h = new QHBoxLayout(w);
+    h->setContentsMargins(0, 0, 0, 0);
+    auto *list = new QListWidget(w);
+    list->setObjectName(listName);
+    list->setFixedWidth(190);
+    theme::panelFields(list);
+    auto *stack = new QStackedWidget(w);
+    for (const auto &p : pages) {
+        list->addItem(p.first);
+        auto *scroll = new QScrollArea(stack);
+        scroll->setFrameShape(QFrame::StyledPanel);
+        scroll->setWidgetResizable(true);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded); // REST-9: a page wider than the window can be reached
+        scroll->setWidget(p.second);
+        stack->addWidget(scroll);
+    }
+    h->addWidget(list);
+    h->addWidget(stack, 1);
+    connect(list, &QListWidget::currentRowChanged, stack, &QStackedWidget::setCurrentIndex);
+    list->setCurrentRow(0);
+    m_subLists.insert(section, list);
+    return w;
+}
+
+QWidget *OptionsDialog::tabbed(int section, const QList<std::pair<QString, QWidget *>> &pages, const QString &tabsName)
+{
+    auto *tabs = new QTabWidget;
+    tabs->setObjectName(tabsName);
+    for (const auto &p : pages) {
+        auto *scroll = new QScrollArea(tabs);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setWidget(p.second);
+        tabs->addTab(scroll, p.first);
+    }
+    m_tabs.insert(section, tabs);
+    return tabs;
+}
+
+bool OptionsDialog::showToolSection(const QString &toolId)
+{
+    const int i = int(m_toolSectionIds.indexOf(toolId));
+    if (i < 0)
+        return false;
+    m_pages->setCurrentRow(int(SectionCount) + i);
+    m_stack->setCurrentIndex(int(SectionCount) + i);
+    return true;
+}
+
+void OptionsDialog::showSection(int section, const QString &pageName)
+{
+    section = qBound(0, section, int(SectionCount) - 1);
+    m_pages->setCurrentRow(section);
+    m_stack->setCurrentIndex(section);
+    if (pageName.isEmpty())
+        return;
+    if (QListWidget *l = m_subLists.value(section)) {
+        const QList<QListWidgetItem *> hit = l->findItems(pageName, Qt::MatchFixedString);
+        if (!hit.isEmpty())
+            l->setCurrentItem(hit.first());
+    } else if (QTabWidget *t = m_tabs.value(section)) {
+        for (int i = 0; i < t->count(); ++i)
+            if (t->tabText(i).compare(pageName, Qt::CaseInsensitive) == 0)
+                t->setCurrentIndex(i);
+    }
+}
+
+QStringList OptionsDialog::pageNames(int section) const
+{
+    QStringList out;
+    if (QListWidget *l = m_subLists.value(section))
+        for (int i = 0; i < l->count(); ++i)
+            out << l->item(i)->text();
+    else if (QTabWidget *t = m_tabs.value(section))
+        for (int i = 0; i < t->count(); ++i)
+            out << t->tabText(i);
+    return out;
+}
+
+// ==================================================================== Read Aloud (0.100.0)
+
+QWidget *OptionsDialog::readAloudSection()
+{
+    // 0.99.0 (item 114) had the page under General; since 0.100.0 (items 136, 138) the top point Read Aloud has the voice page and,
+    // under it, the pronunciation list of the open project
+    m_readAloud = new readaloud::ReadAloudPage;
+    m_pronunciation = new PronunciationPage(look::project());
+    return subPages(SReadAloud, {{tr("Voice"), m_readAloud}, {tr("Pronunciation"), m_pronunciation}}, QStringLiteral("optReadAloudPages"));
+}
+
+// ==================================================================== General
+
+QWidget *OptionsDialog::generalSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QList<std::pair<QString, QWidget *>> pages;
+    QFormLayout *f = nullptr;
+
+    // Startup
+    QWidget *startup = page(&f);
+    m_openLast = new QCheckBox(tr("Reopen the project that was open when the program was closed"), startup);
+    m_openLast->setChecked(s.openLastProject);
+    f->addRow(m_openLast);
+    m_reopenFullScreen = new QCheckBox(tr("Start in full screen when the program was closed in full screen"), startup);
+    m_reopenFullScreen->setObjectName(QStringLiteral("optReopenFullScreen"));
+    m_reopenFullScreen->setChecked(s.reopenFullScreen);
+    f->addRow(m_reopenFullScreen);
+    m_portal = new QCheckBox(tr("Use the desktop's file dialogs (KDE/GNOME portal; needs a restart)"), startup);
+    m_portal->setChecked(s.useDesktopPortal);
+    f->addRow(m_portal);
+    f->addRow(hint(tr("Without a project to open, the start window offers the templates and the recent projects."), startup));
+    // 0.62: which settings come first (program-wide)
+    m_projectFirst = new QCheckBox(tr("Which settings come first: a project's own settings (what a project does not set "
+                                      "comes from the program)"),
+                                   startup);
+    m_projectFirst->setObjectName(QStringLiteral("optProjectFirst"));
+    m_projectFirst->setChecked(settingslayer::projectFirst());
+    m_projectFirst->setEnabled(m_optScope == AllProjects);
+    f->addRow(m_projectFirst);
+    f->addRow(hint(tr("Ticked, a project can keep settings of its own (choose \"This project\" at the top of this window); "
+                      "they apply while it is open. Unticked, the program's settings apply to every project, also its look; "
+                      "what projects keep stays in them for later."),
+                   startup));
+    // 0.70.0: the program's language (0.95.0: one of the eleven; the ones made by machine are marked)
+    m_language = new QComboBox(startup);
+    m_language->setObjectName(QStringLiteral("optLanguage"));
+    for (const QString &code : language::available())
+        m_language->addItem(language::listLabel(code), code);
+    m_language->setCurrentIndex(qMax(0, m_language->findData(s.language)));
+    m_language->setEnabled(m_optScope == AllProjects);
+    f->addRow(tr("Language:"), m_language);
+    f->addRow(hint(tr("The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; "
+                      "it changes at the next start of the program. A language marked as a machine translation has not "
+                      "been checked by a speaker yet. Spelling dictionaries for other languages are add-ons "
+                      "(Help > Add-ons and Updates)."),
+                   startup));
+    // 0.90.1 (UR-18): large numbers with their digits grouped, as the language writes them
+    m_groupDigits = new QCheckBox(tr("Group the digits of large numbers (%1)").arg(language::numberExample()), startup);
+    m_groupDigits->setObjectName(QStringLiteral("optGroupDigits"));
+    m_groupDigits->setChecked(s.groupDigits);
+    m_groupDigits->setToolTip(tr("Word and character counts, targets and statistics with a separator between the thousands, "
+                                 "as your system writes numbers (44,825 or 44.825); unticked 44825"));
+    f->addRow(m_groupDigits);
+    pages.append({tr("Startup"), startup});
+
+    // Saving
+    QWidget *saving = page(&f);
+    m_recentCount = new QSpinBox(saving);
+    m_recentCount->setObjectName(QStringLiteral("optRecentCount"));
+    m_recentCount->setRange(3, 50);
+    m_recentCount->setSuffix(tr(" projects"));
+    m_recentCount->setValue(s.recentCount);
+    f->addRow(tr("Number of recent projects:"), m_recentCount);
+    m_autosave = new QSpinBox(saving);
+    m_autosave->setRange(1, 300);
+    m_autosave->setSuffix(tr(" seconds of inactivity"));
+    m_autosave->setValue(s.autosaveSeconds);
+    f->addRow(tr("Save automatically after:"), m_autosave);
+    m_snapOnSave = new QCheckBox(tr("Take snapshots of changed text documents on manual save (File > Save)"), saving);
+    m_snapOnSave->setObjectName(QStringLiteral("optSnapshotOnSave"));
+    m_snapOnSave->setChecked(s.snapshotOnManualSave);
+    f->addRow(m_snapOnSave);
+    // 0.64.1 (audit D-3): what other computers see of this one in a shared folder
+    m_deviceName = new QLineEdit(s.deviceName, saving);
+    m_deviceName->setObjectName(QStringLiteral("optDeviceName"));
+    m_deviceName->setMaxLength(64);
+    m_deviceName->setPlaceholderText(QSysInfo::machineHostName());
+    f->addRow(tr("Name of this computer in shared folders:"), m_deviceName);
+    f->addRow(hint(tr("A project in a synced folder (Dropbox, Nextcloud, Syncthing ...) holds a lock while it is open "
+                      "here, and the copies of versions changed elsewhere are named after the computer. Empty: the "
+                      "computer's own name and your user name on it. A name of your own (\"Laptop\") is written "
+                      "instead, and the user name is left out."),
+                   saving));
+    pages.append({tr("Saving"), saving});
+
+    // W4b: the portable program (Windows): where it keeps its files, notes and transcriptions, Start menu, file types
+    if (portable::active()) {
+        QWidget *computer = page(&f);
+        auto *where = hint(tr("The program keeps its settings, add-ons, updates, fonts and crash reports in %1. The backup "
+                              "folder is on the page Backup.")
+                               .arg(PortableSetup::shownPath(dataDir())),
+                           computer);
+        where->setObjectName(QStringLiteral("optThisComputerWhere"));
+        f->addRow(where);
+        m_portableSetup = new PortableSetup(computer);
+        f->addRow(m_portableSetup);
+        pages.append({tr("This Computer"), computer});
+    }
+
+    // Author Information
+    QWidget *author = page(&f);
+    auto line = [&](QLineEdit *&e, const QString &value, const char *name) {
+        e = new QLineEdit(value, author);
+        e->setObjectName(QLatin1String(name));
+        return e;
+    };
+    auto *nameRow = new QHBoxLayout;
+    nameRow->addWidget(line(m_forename, s.forename, "optForename"));
+    nameRow->addWidget(line(m_surname, s.surname, "optSurname"));
+    m_forename->setPlaceholderText(tr("First name"));
+    m_surname->setPlaceholderText(tr("Last name"));
+    f->addRow(tr("Name:"), nameRow);
+    f->addRow(tr("Street:"), line(m_street, s.street, "optStreet"));
+    f->addRow(tr("City:"), line(m_city, s.city, "optCity"));
+    f->addRow(tr("State/County:"), line(m_state, s.state, "optState"));
+    f->addRow(tr("ZIP/Postcode:"), line(m_zip, s.zip, "optZip"));
+    f->addRow(tr("Country:"), line(m_country, s.country, "optCountry"));
+    f->addRow(tr("Phone Number:"), line(m_phone, s.phone, "optPhone"));
+    f->addRow(tr("Email:"), line(m_email, s.email, "optEmail"));
+    f->addRow(hint(tr("Used for title pages and manuscript headers when compiling and printing: <$author>, "
+                      "<$firstname>, <$surname>, <$street>, <$city>, <$state>, <$zip>, <$country>, <$phone>, "
+                      "<$email>, and <$address> (street, ZIP and city, state, country on lines of their own). "
+                      "Help > List of All Placeholders shows them all."),
+                   author));
+    pages.append({tr("Author Information"), author});
+
+    // 0.99.0: AI Models: one place for the cores and the time unused of every AI function, and the memory in use
+    {
+        QWidget *ai = page(&f);
+        const int cores = qMax(1, QThread::idealThreadCount());
+        const int defThreads = modelmem::ModelMemory::defaultThreads(cores);
+        m_aiThreads = new QSpinBox(ai);
+        m_aiThreads->setObjectName(QStringLiteral("optAiThreads"));
+        m_aiThreads->setRange(1, cores);
+        m_aiThreads->setValue(s.aiThreads > 0 ? qMin(s.aiThreads, cores) : defThreads);
+        m_aiThreads->setToolTip(tr("The processor cores that Speech Transcription, Translation Helper, Read Aloud and "
+                                   "Handwriting use. Default for this computer: %1 of %2.").arg(defThreads).arg(cores));
+        auto *threadsRow = new QHBoxLayout;
+        threadsRow->addWidget(m_aiThreads);
+        auto *defBtn = new QPushButton(tr("Default (%1)").arg(defThreads), ai);
+        defBtn->setObjectName(QStringLiteral("optAiThreadsDefault"));
+        connect(defBtn, &QPushButton::clicked, m_aiThreads, [this, defThreads] { m_aiThreads->setValue(defThreads); });
+        threadsRow->addWidget(defBtn);
+        threadsRow->addStretch(1);
+        f->addRow(tr("CPU cores for the AI:"), threadsRow);
+        m_aiUnload = new QSpinBox(ai);
+        m_aiUnload->setObjectName(QStringLiteral("optAiUnload"));
+        m_aiUnload->setRange(1, 24 * 60);
+        m_aiUnload->setValue(s.aiUnloadMinutes);
+        auto *unloadRow = new QHBoxLayout;
+        unloadRow->addWidget(new QLabel(tr("Unload a model after"), ai));
+        unloadRow->addWidget(m_aiUnload);
+        unloadRow->addWidget(new QLabel(tr("minutes unused"), ai));
+        unloadRow->addStretch(1);
+        f->addRow(unloadRow);
+        m_aiUnload->setToolTip(tr("A model that is not used is unloaded after this time."));
+        // 0.104.0 (item 233): the energy-saving mode (core/Power.h): on until the computer is plugged in again, never kept between starts
+        m_aiSaving = new QCheckBox(tr("Energy-saving mode: the smallest models and no graphics card"), ai);
+        m_aiSaving->setObjectName(QStringLiteral("optAiSaving"));
+        m_aiSavingWas = power::Monitor::instance().saving();
+        m_aiSaving->setChecked(m_aiSavingWas);
+        m_aiSaving->setToolTip(tr("For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. "
+                                  "The mode ends by itself when the computer is plugged in again, and it is off at every start. On "
+                                  "battery the program offers it when an AI function starts."));
+        f->addRow(m_aiSaving);
+        // 0.100.0 (item 143): the memory rules and the cores' default are in Help > About, tab AI models
+        f->addRow(QString(), aboutdialog::detailsLink(aboutdialog::partGeneral(), ai));
+        // 0.100.0 (item 135): the models of every function in one window (size, memory, whether each fits this computer,
+        // download and removal); the pages of the functions choose a model with drop-down lists
+        auto *modelsLabel = new QLabel(ai);
+        modelsLabel->setObjectName(QStringLiteral("optAiModelsSummary"));
+        modelsLabel->setWordWrap(true);
+        auto summary = [modelsLabel] {
+            int have = 0, all = 0;
+            for (const ai::CatalogModel &m : ai::Catalog::builtIn().models) {
+                if (m.is(QStringLiteral("voicepack")) || m.is(QStringLiteral("stylepack")))
+                    continue;
+                ++all;
+                have += ai::isInstalled(m) ? 1 : 0;
+            }
+            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(have).arg(all));
+        };
+        summary();
+        auto *allModels = new QPushButton(tr("All Models..."), ai);
+        allModels->setObjectName(QStringLiteral("optAiAllModels"));
+        allModels->setToolTip(tr("Opens the window with the models of all functions: size on disk, memory, whether they fit "
+                                 "this computer, download and removal"));
+        connect(allModels, &QPushButton::clicked, ai, [ai, summary] {
+            AiModelWindow *w = AiModelWindow::open({}, ai);
+            QObject::disconnect(w, &AiModelWindow::changed, ai, nullptr);
+            connect(w, &AiModelWindow::changed, ai, summary);
+        });
+        auto *modelsRow = new QHBoxLayout;
+        modelsRow->addWidget(modelsLabel, 1);
+        modelsRow->addWidget(allModels);
+        f->addRow(tr("Models:"), modelsRow);
+        m_aiMemory = new QLabel(ai);
+        m_aiMemory->setObjectName(QStringLiteral("optAiMemory"));
+        m_aiMemory->setTextFormat(Qt::PlainText);
+        m_aiMemory->setWordWrap(true);
+        m_aiMemory->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        f->addRow(tr("Memory in use:"), m_aiMemory);
+        auto refresh = [this] {
+            auto &mm = modelmem::ModelMemory::instance();
+            auto size = [](qint64 b) { return QLocale().formattedDataSize(b, 1, QLocale::DataSizeSIFormat); };
+            QStringList lines;
+            for (const QString &w : mm.devices()) {
+                const modelmem::DeviceFigures d = mm.device(w);
+                const QString label = w == QLatin1String("ram") ? tr("RAM") : tr("Graphics card %1").arg(w.mid(4));
+                if (!d.valid()) {
+                    lines << tr("%1: not known").arg(label);
+                    continue;
+                }
+                lines << tr("%1: %2 of %3 in use (%4 %)")
+                             .arg(label, size(d.total - d.available), size(d.total))
+                             .arg(int(100.0 * double(d.total - d.available) / double(d.total) + 0.5));
+            }
+            const QList<modelmem::LoadedModel> loaded = mm.models();
+            if (loaded.isEmpty()) {
+                lines << tr("No model is loaded.");
+            } else {
+                lines << tr("Loaded models:");
+                for (const modelmem::LoadedModel &m : loaded)
+                    lines << QStringLiteral("  %1, %2, %3").arg(m.name, size(m.bytes),
+                                                               m.where == QLatin1String("ram") ? tr("RAM") : m.where.mid(4));
+            }
+            m_aiMemory->setText(lines.join(QLatin1Char('\n')));
+        };
+        refresh();
+        auto *timer = new QTimer(ai);
+        timer->setInterval(2000);
+        connect(timer, &QTimer::timeout, ai, refresh);
+        timer->start();
+        connect(&modelmem::ModelMemory::instance(), &modelmem::ModelMemory::modelsChanged, ai, refresh);
+        pages.append({tr("AI Models"), ai});
+    }
+    // 0.99.0 (item 112): File > Options > Handwriting, a page of its own in the list (like AI Models); kept per device
+    m_handwriting = new handwriting::HandwritingPage;
+    pages.append({tr("Handwriting"), m_handwriting});
+
+    // the writing tools' sections (the scratch pad's folder and the like): a page each
+    toolhost::host().attachTools();
+    bool scratch = false;
+    for (tools::ToolInterface *t : compile::PluginManager::instance().tools()) {
+        if (t->optionsPage() != QLatin1String("General"))
+            continue;
+        auto *pw = new QWidget;
+        tools::OptionsSection *sec = t->createOptions(pw);
+        if (!sec || !sec->widget()) {
+            delete pw;
+            continue;
+        }
+        m_toolSections.emplace_back(sec);
+        auto *v = new QVBoxLayout(pw);
+        auto *box = new QGroupBox(t->name(), pw);
+        box->setObjectName(QStringLiteral("toolOptions:") + t->id());
+        auto *bl = new QVBoxLayout(box);
+        bl->addWidget(sec->widget());
+        v->addWidget(box);
+        v->addStretch(1);
+        scratch |= t->id() == QLatin1String("scratch-pad");
+        pages.append({t->id() == QLatin1String("scratch-pad") ? tr("Scratch Pad") : t->name(), pw});
+    }
+    if (!scratch) {
+        QWidget *sp = page(&f);
+        f->addRow(hint(tr("The Scratch Pad (Window > Scratch Pad) is a part of the program; once it is "
+                          "switched on (Help > Add-ons and Updates > Add-on Manager), its folder and the kind of new notes are set here."),
+                       sp));
+        pages.append({tr("Scratch Pad"), sp});
+    }
+
+    // Shared Templates
+    QWidget *shared = page(&f);
+    {
+        auto *row = new QHBoxLayout;
+        m_sharedTemplates = new QLineEdit(s.sharedTemplatesDir, shared);
+        m_sharedTemplates->setObjectName(QStringLiteral("optSharedTemplates"));
+        m_sharedTemplates->setPlaceholderText(tr("No folder chosen"));
+        auto *choose = new QPushButton(tr("Choose..."), shared);
+        auto *open = new QPushButton(tr("Open"), shared);
+        auto *clear = new QPushButton(tr("Clear"), shared);
+        row->addWidget(m_sharedTemplates, 1);
+        row->addWidget(choose);
+        row->addWidget(open);
+        row->addWidget(clear);
+        f->addRow(tr("Shared project templates folder:"), row);
+        f->addRow(hint(tr("The project templates in this folder (for example a folder synchronized between your computers) "
+                          "appear in File > New Project next to your own. Copy a template there from your templates folder "
+                          "to share it."),
+                       shared));
+        connect(choose, &QPushButton::clicked, this, [this] {
+            const QString d = QFileDialog::getExistingDirectory(this, tr("Shared Templates Folder"), m_sharedTemplates->text());
+            if (!d.isEmpty())
+                m_sharedTemplates->setText(d);
+        });
+        connect(open, &QPushButton::clicked, this, [this] {
+            if (!m_sharedTemplates->text().isEmpty()) {
+                QDir().mkpath(m_sharedTemplates->text());
+                QDesktopServices::openUrl(QUrl::fromLocalFile(m_sharedTemplates->text()));
+            }
+        });
+        connect(clear, &QPushButton::clicked, m_sharedTemplates, &QLineEdit::clear);
+    }
+    pages.append({tr("Shared Templates"), shared});
+
+    // Citations
+    QWidget *cites = page(&f);
+    {
+        auto *row = new QHBoxLayout;
+        m_citations = new QLineEdit(s.citationsApp, cites);
+        m_citations->setObjectName(QStringLiteral("optCitations"));
+        m_citations->setPlaceholderText(tr("None (for example zotero or jabref)"));
+        auto *choose = new QPushButton(tr("Choose..."), cites);
+        auto *reset = new QPushButton(tr("Reset"), cites);
+        row->addWidget(m_citations, 1);
+        row->addWidget(choose);
+        row->addWidget(reset);
+        f->addRow(tr("Bibliography/Citations manager:"), row);
+        f->addRow(hint(tr("Format > Bibliography/Citations... starts this program (a program name or a full command), so "
+                          "that you can copy a citation from it into your text."),
+                       cites));
+        connect(choose, &QPushButton::clicked, this, [this] {
+#ifdef Q_OS_WIN
+            // 0.90.4 (Windows requirement W-07): where Windows keeps programs
+            QString programs = qEnvironmentVariable("ProgramFiles");
+            if (programs.isEmpty() || !QDir(programs).exists())
+                programs = QDir::rootPath();
+#else
+            const QString programs = QStringLiteral("/usr/bin");
+#endif
+            const QString file = QFileDialog::getOpenFileName(this, tr("Bibliography/Citations Manager"), programs);
+            if (!file.isEmpty())
+                m_citations->setText(file);
+        });
+        connect(reset, &QPushButton::clicked, m_citations, &QLineEdit::clear);
+    }
+    pages.append({tr("Citations"), cites});
+
+    // Separators
+    QWidget *seps = page(&f);
+    {
+        auto row = [&](QComboBox *&combo, QLineEdit *&custom, const QString &value, const QString &customText, bool pageBreak,
+                       const char *name) {
+            auto *h = new QHBoxLayout;
+            combo = new QComboBox(seps);
+            combo->setObjectName(QLatin1String(name));
+            fillSeparators(combo, pageBreak);
+            combo->setCurrentIndex(qMax(0, combo->findData(value)));
+            custom = new QLineEdit(customText, seps);
+            custom->setObjectName(QLatin1String(name) + QStringLiteral("Custom"));
+            custom->setEnabled(value == QLatin1String("custom"));
+            h->addWidget(combo);
+            h->addWidget(custom, 1);
+            connect(combo, &QComboBox::currentIndexChanged, custom,
+                    [combo, custom] { custom->setEnabled(combo->currentData().toString() == QLatin1String("custom")); });
+            return h;
+        };
+        f->addRow(tr("Merged documents:"), row(m_sepMerge, m_sepMergeCustom, s.sepMerge, s.sepMergeCustom, true, "optSepMerge"));
+        f->addRow(tr("Scratch pad notes added to a document:"),
+                  row(m_sepScratch, m_sepScratchCustom, s.sepScratch, s.sepScratchCustom, false, "optSepScratch"));
+        f->addRow(hint(tr("What goes between the texts when documents are merged (Documents > Merge) and when a scratch pad "
+                          "note is added to the end of a text document. A custom separator is a line of its own."),
+                       seps));
+    }
+    pages.append({tr("Separators"), seps});
+
+    // Automatic Quit
+    QWidget *quit = page(&f);
+    m_autoQuit = new QCheckBox(tr("Automatically quit after a period of inactivity"), quit);
+    m_autoQuit->setObjectName(QStringLiteral("optAutoQuit"));
+    m_autoQuit->setChecked(s.autoQuit);
+    f->addRow(m_autoQuit);
+    m_autoQuitMinutes = new QSpinBox(quit);
+    m_autoQuitMinutes->setObjectName(QStringLiteral("optAutoQuitMinutes"));
+    m_autoQuitMinutes->setRange(1, 600);
+    m_autoQuitMinutes->setSuffix(tr(" minute(s)").replace(QStringLiteral("(s)"), QStringLiteral("s")));
+    m_autoQuitMinutes->setValue(s.autoQuitMinutes);
+    m_autoQuitMinutes->setEnabled(s.autoQuit);
+    connect(m_autoQuit, &QCheckBox::toggled, m_autoQuitMinutes, &QWidget::setEnabled);
+    f->addRow(tr("Quit after inactive for:"), m_autoQuitMinutes);
+    f->addRow(hint(tr("The project is saved and backed up as on a normal exit."), quit));
+    pages.append({tr("Automatic Quit"), quit});
+
+    // Warnings
+    QWidget *warn = page(&f);
+    {
+        auto *log = new QPushButton(tr("Show Internal Log Console"), warn);
+        log->setObjectName(QStringLiteral("optShowLog"));
+        connect(log, &QPushButton::clicked, this, [this] { showLogConsole(this); });
+        f->addRow(log);
+        f->addRow(hint(tr("The messages of the program and of Qt while it runs (the same as the last lines of a crash report)."), warn));
+        auto *reset = new QPushButton(tr("Reset All Warnings"), warn);
+        reset->setObjectName(QStringLiteral("optResetWarnings"));
+        connect(reset, &QPushButton::clicked, this, [this, reset] {
+            // the questions answered with "Don't ask again" come back
+            QSettings st;
+            st.remove(QStringLiteral("dontAsk"));
+            emit AppSettings::instance().warningsReset();
+            reset->setText(tr("Warnings Reset"));
+            reset->setEnabled(false);
+        });
+        f->addRow(reset);
+        f->addRow(hint(tr("Questions you answered with \"Don't ask again\" are asked again (for example the folder of new "
+                          "bookmarked documents)."),
+                       warn));
+    }
+    pages.append({tr("Warnings"), warn});
+    return subPages(SGeneral, pages, QStringLiteral("optGeneralPages"));
+}
+
+// ==================================================================== Editing
+
+QWidget *OptionsDialog::editingSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QFormLayout *f = nullptr;
+
+    // ---- Options tab
+    QWidget *opts = page(&f);
+    m_reloadZoom = new QCheckBox(tr("Reload the main editors' last selected zoom on startup"), opts);
+    m_reloadZoom->setObjectName(QStringLiteral("optReloadZoom"));
+    m_reloadZoom->setChecked(s.reloadZoom);
+    f->addRow(m_reloadZoom);
+    {
+        auto *row = new QHBoxLayout;
+        m_zoomArea = new QComboBox(opts);
+        m_zoomArea->setObjectName(QStringLiteral("optZoomArea"));
+        for (const QString &k : zoom::areas()) {
+            m_zoomArea->addItem(zoom::areaName(k), k);
+            m_zoomDefaults.insert(k, k == QLatin1String(zoom::kComposition) ? s.compositionZoomPercent / 100.0 : zoom::defaultFactor(k));
+        }
+        m_zoomPercent = new QSpinBox(opts);
+        m_zoomPercent->setObjectName(QStringLiteral("optZoomPercent"));
+        m_zoomPercent->setRange(50, 300);
+        m_zoomPercent->setSingleStep(10);
+        m_zoomPercent->setSuffix(QStringLiteral("%"));
+        auto show = [this] {
+            const QSignalBlocker b(m_zoomPercent);
+            m_zoomPercent->setValue(qRound(m_zoomDefaults.value(m_zoomArea->currentData().toString(), 1.0) * 100));
+        };
+        show();
+        connect(m_zoomArea, &QComboBox::currentIndexChanged, this, show);
+        connect(m_zoomPercent, &QSpinBox::valueChanged, this,
+                [this](int v) { m_zoomDefaults[m_zoomArea->currentData().toString()] = v / 100.0; });
+        row->addWidget(m_zoomArea, 1);
+        row->addWidget(m_zoomPercent);
+        f->addRow(tr("Default text zoom:"), row);
+        f->addRow(hint(tr("Ctrl + mouse wheel changes the zoom of the area under the mouse; View > Reset Zoom (Ctrl+0) "
+                          "brings the editors back to this."),
+                       opts));
+    }
+    {
+        auto *row = new QHBoxLayout;
+        m_rulerUnit = new QComboBox(opts);
+        m_rulerUnit->addItem(tr("As in the system settings"), QString());
+        m_rulerUnit->addItem(tr("Centimeters"), QStringLiteral("cm"));
+        m_rulerUnit->addItem(tr("Inches"), QStringLiteral("in"));
+        m_rulerUnit->setCurrentIndex(qMax(0, m_rulerUnit->findData(s.rulerUnit)));
+        m_rulerSnap = new QDoubleSpinBox(opts);
+        m_rulerSnap->setObjectName(QStringLiteral("optRulerSnap"));
+        m_rulerSnap->setRange(0, 20);
+        m_rulerSnap->setDecimals(1);
+        m_rulerSnap->setSingleStep(0.5);
+        m_rulerSnap->setSuffix(tr(" mm"));
+        m_rulerSnap->setSpecialValueText(tr("Standard"));
+        m_rulerSnap->setValue(s.rulerSnapMm);
+        row->addWidget(m_rulerUnit, 1);
+        row->addWidget(new QLabel(tr("Ruler snap every:"), opts));
+        row->addWidget(m_rulerSnap);
+        f->addRow(tr("Ruler units:"), row);
+    }
+    m_overtype = new QCheckBox(tr("Use the Insert key to switch overtype mode on and off"), opts);
+    m_overtype->setObjectName(QStringLiteral("optOvertype"));
+    m_overtype->setChecked(s.overtypeKey);
+    f->addRow(m_overtype);
+    {
+        auto *row = new QHBoxLayout;
+        m_dateCustom = new QCheckBox(tr("Insert the date using a custom format:"), opts);
+        m_dateCustom->setObjectName(QStringLiteral("optDateCustom"));
+        m_dateCustom->setChecked(!s.customDateFormat.isEmpty());
+        m_dateFormat = new QLineEdit(s.customDateFormat.isEmpty() ? QStringLiteral("yyyy-MM-dd 'at' HH:mm:ss") : s.customDateFormat, opts);
+        m_dateFormat->setObjectName(QStringLiteral("optDateFormat"));
+        m_dateFormat->setEnabled(m_dateCustom->isChecked());
+        auto *preview = new QLabel(opts);
+        preview->setEnabled(false);
+        auto refresh = [this, preview] { preview->setText(QDateTime::currentDateTime().toString(m_dateFormat->text())); };
+        refresh();
+        connect(m_dateFormat, &QLineEdit::textChanged, preview, refresh);
+        connect(m_dateCustom, &QCheckBox::toggled, m_dateFormat, &QWidget::setEnabled);
+        row->addWidget(m_dateCustom);
+        row->addWidget(m_dateFormat, 1);
+        f->addRow(row);
+        f->addRow(tr("Insert > Current Date gives:"), preview);
+    }
+    m_liveCounts = new QComboBox(opts);
+    m_liveCounts->setObjectName(QStringLiteral("optLiveCounts"));
+    m_liveCounts->addItem(tr("Words"), false);
+    m_liveCounts->addItem(tr("Characters"), true);
+    m_liveCounts->setCurrentIndex(s.countCharacters ? 1 : 0);
+    f->addRow(tr("Live counts show:"), m_liveCounts);
+    {
+        auto *box = new QGroupBox(tr("Footnotes and Comments"), opts);
+        auto *bl = new QVBoxLayout(box);
+        m_noColorAnnotations = new QCheckBox(tr("Do not color the text of inline annotations"), box);
+        m_noColorAnnotations->setObjectName(QStringLiteral("optNoColorAnnotations"));
+        m_noColorAnnotations->setChecked(s.noColorInlineAnnotations);
+        m_notesBeforePunct = new QCheckBox(tr("Terminate footnotes and comments before punctuation"), box);
+        m_notesBeforePunct->setObjectName(QStringLiteral("optNotesBeforePunct"));
+        m_notesBeforePunct->setChecked(s.notesBeforePunctuation);
+        bl->addWidget(m_noColorAnnotations);
+        bl->addWidget(m_notesBeforePunct);
+        bl->addWidget(hint(tr("A comment or footnote made on a selection that ends with a period, comma, question mark ... "
+                              "stops before it, so the mark stands before the punctuation."),
+                           box));
+        f->addRow(box);
+    }
+    {
+        auto *row = new QHBoxLayout;
+        m_blockCursor = new QCheckBox(tr("Use a block insertion point, width:"), opts);
+        m_blockCursor->setObjectName(QStringLiteral("optBlockCursor"));
+        m_blockCursor->setChecked(s.blockCursor);
+        m_blockWidth = new QSpinBox(opts);
+        m_blockWidth->setRange(2, 20);
+        m_blockWidth->setSuffix(tr(" pixels"));
+        m_blockWidth->setValue(s.blockCursorWidth);
+        m_blockWidth->setEnabled(s.blockCursor);
+        connect(m_blockCursor, &QCheckBox::toggled, m_blockWidth, &QWidget::setEnabled);
+        row->addWidget(m_blockCursor);
+        row->addWidget(m_blockWidth);
+        row->addStretch(1);
+        f->addRow(row);
+    }
+
+    // ---- Formatting tab (formatting of new projects, since 0.3)
+    QWidget *fmt = page(&f);
+    {
+        auto *box = new QGroupBox(tr("Main text style for new projects"), fmt);
+        box->setObjectName(QStringLiteral("newFormatting"));
+        auto *bv = new QVBoxLayout(box);
+        auto *bf = new QFormLayout;
+        bv->addLayout(bf);
+        m_newAutoFont = new QCheckBox(tr("Automatic serif font"), box);
+        m_newAutoFont->setChecked(s.newFontFamily.isEmpty());
+        m_newFont = new QFontComboBox(box);
+        if (!s.newFontFamily.isEmpty())
+            m_newFont->setCurrentFont(QFont(s.newFontFamily));
+        m_newFont->setEnabled(!s.newFontFamily.isEmpty());
+        connect(m_newAutoFont, &QCheckBox::toggled, m_newFont, &QWidget::setDisabled);
+        m_newSize = new QDoubleSpinBox(box);
+        m_newSize->setObjectName(QStringLiteral("optNewSize"));
+        m_newSize->setRange(6, 48);
+        m_newSize->setDecimals(1);
+        m_newSize->setSuffix(tr(" pt"));
+        m_newSize->setValue(s.newFontSize);
+        m_newSpacing = new QDoubleSpinBox(box);
+        m_newSpacing->setObjectName(QStringLiteral("optNewSpacing"));
+        m_newSpacing->setRange(0.8, 3.0);
+        m_newSpacing->setSingleStep(0.1);
+        m_newSpacing->setValue(s.newLineSpacing);
+        m_newIndent = new QDoubleSpinBox(box);
+        m_newIndent->setObjectName(QStringLiteral("optNewIndent"));
+        m_newIndent->setDecimals(2);
+        m_newIndent->setRange(0, units::fromPx(400));
+        m_newIndent->setSingleStep(units::metric() ? 0.25 : 0.125);
+        m_newIndent->setSuffix(units::suffix());
+        m_newIndent->setValue(units::fromPx(s.newFirstLineIndent));
+        m_newParaSpacing = new QDoubleSpinBox(box);
+        m_newParaSpacing->setObjectName(QStringLiteral("optNewParaSpacing"));
+        m_newParaSpacing->setDecimals(1);
+        m_newParaSpacing->setRange(0, 72);
+        m_newParaSpacing->setSuffix(tr(" pt"));
+        m_newParaSpacing->setValue(direct::pxToPt(s.newParagraphSpacing));
+        m_newAlign = new qb::AlignButtons(box);
+        m_newAlign->setObjectName(QStringLiteral("optNewAlign"));
+        m_newAlign->setAlignment(s.newAlign);
+        auto *useCurrent = new QPushButton(tr("Use Formatting in Current Editor"), box);
+        useCurrent->setObjectName(QStringLiteral("useCurrentFormatting"));
+        qb::Formatting probe;
+        useCurrent->setEnabled(currentFormatting::get(&probe));
+        connect(useCurrent, &QPushButton::clicked, this, [this] {
+            qb::Formatting cur;
+            if (!currentFormatting::get(&cur))
+                return;
+            m_newAutoFont->setChecked(cur.fontFamily.isEmpty());
+            if (!cur.fontFamily.isEmpty())
+                m_newFont->setCurrentFont(QFont(cur.fontFamily));
+            m_newSize->setValue(cur.fontSize);
+            m_newSpacing->setValue(cur.lineSpacing);
+            m_newIndent->setValue(units::fromPx(cur.firstLineIndent));
+            m_newParaSpacing->setValue(direct::pxToPt(cur.paragraphSpacing));
+            m_newAlign->setAlignment(cur.align);
+        });
+        bf->addRow(QString(), m_newAutoFont);
+        bf->addRow(tr("Font:"), m_newFont);
+        bf->addRow(tr("Size:"), m_newSize);
+        bf->addRow(tr("Line spacing:"), m_newSpacing);
+        bf->addRow(tr("First line indent:"), m_newIndent);
+        bf->addRow(tr("Space after paragraphs:"), m_newParaSpacing);
+        bf->addRow(tr("Alignment:"), m_newAlign);
+        bf->addRow(QString(), useCurrent);
+        auto *row = new QHBoxLayout;
+        auto *state = new QLabel(s.newStylesXml.isEmpty() ? tr("Built-in styles") : tr("Styles saved from a project"), box);
+        state->setObjectName(QStringLiteral("newStylesState"));
+        auto *builtin = new QPushButton(tr("Use Built-in Styles"), box);
+        builtin->setObjectName(QStringLiteral("newStylesBuiltin"));
+        builtin->setEnabled(!s.newStylesXml.isEmpty());
+        builtin->setToolTip(tr("To use the styles of a project in new projects, open it and choose "
+                               "Format > Style > Use These Styles in New Projects."));
+        connect(builtin, &QPushButton::clicked, this, [this, state, builtin] {
+            m_clearNewStyles = true;
+            state->setText(tr("Built-in styles"));
+            builtin->setEnabled(false);
+        });
+        row->addWidget(state);
+        row->addWidget(builtin);
+        row->addStretch(1);
+        bf->addRow(tr("Styles:"), row);
+        bv->addWidget(hint(tr("Existing projects keep their formatting; change it under Project > Project Settings > Formatting."), box));
+        f->addRow(box);
+    }
+
+    // ---- Revisions tab
+    QWidget *rev = page(&f);
+    {
+        m_revColors = s.revisionColors.size() == 5 ? s.revisionColors : text::standardRevisionColors();
+        const QStringList names = {tr("First revision:"), tr("Second revision:"), tr("Third revision:"), tr("Fourth revision:"),
+                                   tr("Fifth revision:")};
+        for (int i = 0; i < 5; ++i) {
+            auto *b = new QPushButton(rev);
+            b->setObjectName(QStringLiteral("optRevision%1").arg(i + 1));
+            setButtonColor(b, m_revColors[i]);
+            m_revButtons << b;
+            connect(b, &QPushButton::clicked, this, [this, b, i] {
+                QMenu menu;
+                palette::fillMenu(&menu, nullptr, m_revColors[i], [this, b, i](const QColor &c) {
+                    if (!c.isValid())
+                        return;
+                    m_revColors[i] = c;
+                    setButtonColor(b, c);
+                }, this, QString(), tr("Revision Color"));
+                menu.exec(b->mapToGlobal(QPoint(0, b->height())));
+            });
+            f->addRow(names[i], b);
+        }
+        auto *def = new QPushButton(tr("Load Default Revision Colors"), rev);
+        def->setObjectName(QStringLiteral("optRevisionDefaults"));
+        connect(def, &QPushButton::clicked, this, [this] {
+            m_revColors = text::standardRevisionColors();
+            for (int i = 0; i < 5; ++i)
+                setButtonColor(m_revButtons[i], m_revColors[i]);
+        });
+        f->addRow(def);
+        f->addRow(hint(tr("Format > Revision Mode marks new text in the color of the revision. Text marked before keeps "
+                          "its color in RTF projects; Markdown projects show it in the new color."),
+                       rev));
+    }
+    return tabbed(SEditing, {{tr("Options"), opts}, {tr("Formatting"), fmt}, {tr("Revisions"), rev}}, QStringLiteral("optEditingTabs"));
+}
+
+// ==================================================================== Behaviors
+
+QWidget *OptionsDialog::behaviorsSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QList<std::pair<QString, QWidget *>> pages;
+    QFormLayout *f = nullptr;
+
+    // Focus Mode (its page goes into the list after Dragging & Dropping)
+    QWidget *comp = page(&f);
+    m_compScreen = new QComboBox(comp);
+    m_compScreen->setObjectName(QStringLiteral("optCompScreen"));
+    m_compScreen->addItem(tr("Current Screen"), QStringLiteral("current"));
+    m_compScreen->addItem(tr("Primary Screen"), QStringLiteral("primary"));
+    for (QScreen *sc : QGuiApplication::screens())
+        m_compScreen->addItem(sc->name(), sc->name());
+    if (m_compScreen->findData(s.compositionScreen) < 0)
+        m_compScreen->addItem(s.compositionScreen, s.compositionScreen); // a screen not connected now
+    m_compScreen->setCurrentIndex(qMax(0, m_compScreen->findData(s.compositionScreen)));
+    f->addRow(tr("Open focus mode on:"), m_compScreen);
+    m_compHideMain = new QCheckBox(tr("Hide the main window in focus mode"), comp);
+    m_compHideMain->setObjectName(QStringLiteral("optCompHideMain"));
+    m_compHideMain->setChecked(s.compositionHideMain);
+    f->addRow(m_compHideMain);
+    m_compEsc = new QCheckBox(tr("The Escape key closes focus mode"), comp);
+    m_compEsc->setObjectName(QStringLiteral("optCompEsc"));
+    m_compEsc->setChecked(s.compositionEscCloses);
+    f->addRow(m_compEsc);
+    f->addRow(hint(tr("F11 and the Exit button in the bar at the bottom always close it."), comp));
+
+    // Document Links
+    QWidget *links = page(&f);
+    m_backLinks = new QCheckBox(tr("Document links create back-link bookmarks"), links);
+    m_backLinks->setObjectName(QStringLiteral("optBackLinks"));
+    m_backLinks->setChecked(s.backLinks);
+    f->addRow(m_backLinks);
+    f->addRow(hint(tr("A link to another document adds a bookmark to that document that leads back to the document "
+                      "the link is in (Inspector > Bookmarks)."),
+                   links));
+    m_linkOpens = new QComboBox(links);
+    m_linkOpens->setObjectName(QStringLiteral("linkOpens"));
+    m_linkOpens->addItem(tr("In the other editor (split if needed)"), QStringLiteral("other"));
+    m_linkOpens->addItem(tr("In the current editor"), QStringLiteral("current"));
+    m_linkOpens->addItem(tr("In the copyholder of the current editor"), QStringLiteral("copyholder"));
+    m_linkOpens->addItem(tr("In a Quick Reference panel"), QStringLiteral("window"));
+    m_linkOpens->setCurrentIndex(qMax(0, m_linkOpens->findData(s.linkOpens)));
+    f->addRow(tr("Open clicked document links:"), m_linkOpens);
+    pages.append({tr("Document Links"), links});
+
+    // Double-Clicking
+    QWidget *dbl = page(&f);
+    m_corkDoubleClick = new QCheckBox(tr("Double-clicking the corkboard background creates a new card"), dbl);
+    m_corkDoubleClick->setObjectName(QStringLiteral("optCorkDoubleClick"));
+    m_corkDoubleClick->setChecked(s.corkDoubleClickNew);
+    f->addRow(m_corkDoubleClick);
+    f->addRow(hint(tr("On a freeform corkboard the new card lies where you double-clicked."), dbl));
+    pages.append({tr("Double-Clicking"), dbl});
+
+    // Dragging & Dropping
+    QWidget *drag = page(&f);
+    m_dropOnText = new QCheckBox(tr("Documents can be dropped onto text documents (they become subdocuments)"), drag);
+    m_dropOnText->setObjectName(QStringLiteral("dropOnText"));
+    m_dropOnText->setChecked(s.dropOnTextDocuments);
+    f->addRow(m_dropOnText);
+    f->addRow(hint(tr("Switched off, documents can still be dropped between other documents and onto folders."), drag));
+    m_dragFormat = new QComboBox(drag);
+    m_dragFormat->setObjectName(QStringLiteral("dragFormat"));
+    m_dragFormat->addItem(tr("Rich Text (.rtf)"), QStringLiteral("rtf"));
+    m_dragFormat->addItem(tr("Word (.docx)"), QStringLiteral("docx"));
+    m_dragFormat->addItem(tr("Markdown (.md)"), QStringLiteral("md"));
+    m_dragFormat->addItem(tr("Plain text (.txt)"), QStringLiteral("txt"));
+    m_dragFormat->setCurrentIndex(qMax(0, m_dragFormat->findData(s.dragExportFormat)));
+    f->addRow(tr("Text dragged to the file manager or the desktop is saved as:"), m_dragFormat);
+    m_dragChildren = new QCheckBox(tr("With the subdocuments (folders become folders)"), drag);
+    m_dragChildren->setChecked(s.dragExportChildren);
+    f->addRow(m_dragChildren);
+    f->addRow(hint(tr("Inside the program: drag a document onto text to link it, with Alt to insert its text, onto an "
+                      "editor's header bar to open it there (with Alt: in the copyholder), onto the Quick Reference "
+                      "or Bookmarks button of the toolbar, or onto a collection."),
+                   drag));
+    pages.append({tr("Dragging & Dropping"), drag});
+    pages.append({tr("Focus Mode"), comp}); // (rc8: called Composition Mode before, first in the list; in the order of the names)
+
+    // Folders & Files
+    QWidget *folders = page(&f);
+    m_folderCork = new QCheckBox(tr("Folders open in corkboard view by default"), folders);
+    m_folderCork->setChecked(s.startWithCorkboard);
+    f->addRow(m_folderCork);
+    m_subdocsAsFolders = new QCheckBox(tr("Treat all documents with subdocuments as folders"), folders);
+    m_subdocsAsFolders->setObjectName(QStringLiteral("optSubdocsAsFolders"));
+    m_subdocsAsFolders->setChecked(s.subdocsAsFolders);
+    f->addRow(m_subdocsAsFolders);
+    f->addRow(hint(tr("A text document with documents inside it then opens like a folder (corkboard, outliner or "
+                      "combined text), not as its own text."),
+                   folders));
+    pages.append({tr("Folders & Files"), folders});
+
+    // Playback (add-on "Media Playback")
+    QWidget *pb = page(&f);
+    pb->setObjectName(QStringLiteral("playbackGroup"));
+    m_mediaRewind = new QDoubleSpinBox(pb);
+    m_mediaRewind->setObjectName(QStringLiteral("mediaRewindSeconds"));
+    m_mediaRewind->setRange(0.5, 30);
+    m_mediaRewind->setSingleStep(0.5);
+    m_mediaRewind->setDecimals(1);
+    m_mediaRewind->setSuffix(tr(" s"));
+    m_mediaRewind->setValue(s.mediaRewindSeconds);
+    f->addRow(tr("Rewind when paused by:"), m_mediaRewind);
+    m_mediaSkip = new QSpinBox(pb);
+    m_mediaSkip->setObjectName(QStringLiteral("mediaSkipSeconds"));
+    m_mediaSkip->setRange(1, 300);
+    m_mediaSkip->setSuffix(tr(" s"));
+    m_mediaSkip->setValue(s.mediaSkipSeconds);
+    f->addRow(tr("Skip back / forward by:"), m_mediaSkip);
+    m_mediaRemember = new QCheckBox(tr("Audio and video files continue where they were paused"), pb);
+    m_mediaRemember->setObjectName(QStringLiteral("mediaRemember"));
+    m_mediaRemember->setChecked(s.mediaRememberPosition);
+    f->addRow(m_mediaRemember);
+    m_mediaBackend = new QComboBox(pb);
+    m_mediaBackend->setObjectName(QStringLiteral("mediaBackend"));
+    auto *engineNote = hint(QString(), pb);
+    if (media::EngineInterface *e = playback::engine()) {
+        for (const media::Backend &b : e->backends()) {
+            m_mediaBackend->addItem(b.name, b.id);
+            const int i = m_mediaBackend->count() - 1;
+            m_mediaBackend->setItemData(i, b.note, Qt::ToolTipRole);
+            if (!b.available)
+                m_mediaBackend->setItemData(i, false, Qt::UserRole - 1); // greyed out
+        }
+        m_mediaBackend->setCurrentIndex(qMax(0, m_mediaBackend->findData(s.mediaBackend)));
+        auto showNote = [this, engineNote, e] {
+            QString note;
+            for (const media::Backend &b : e->backends())
+                if (b.id == m_mediaBackend->currentData().toString())
+                    note = b.note;
+            const QString running = e->isStarted() ? e->startedBackend() : QString();
+            if (!running.isEmpty() && running != m_mediaBackend->currentData().toString())
+                note += QLatin1Char(' ') + tr("Takes effect when the program is started again.");
+            engineNote->setText(playback::status() + QStringLiteral("\n") + note);
+        };
+        connect(m_mediaBackend, &QComboBox::currentIndexChanged, this, showNote);
+        showNote();
+    } else {
+        m_mediaBackend->addItem(tr("Not installed"));
+        m_mediaBackend->setEnabled(false);
+        engineNote->setText(playback::status());
+    }
+    f->addRow(tr("Decoding:"), m_mediaBackend);
+    f->addRow(engineNote);
+    f->addRow(hint(tr("\"Pause and rewind\" must be switched on in the footer bar of the player."), pb));
+    pages.append({tr("Playback"), pb});
+
+    // Quick Reference
+    QWidget *qr = page(&f);
+    m_reopenQuickRefs = new QCheckBox(tr("Reopen the Quick Reference panels of a project when it is opened"), qr);
+    m_reopenQuickRefs->setChecked(s.reopenQuickRefs);
+    f->addRow(m_reopenQuickRefs);
+    pages.append({tr("Quick Reference"), qr});
+
+    // Return Key
+    QWidget *ret = page(&f);
+    m_returnEndsSynopsis = new QCheckBox(tr("Return ends editing the synopsis in corkboard and outliner views"), ret);
+    m_returnEndsSynopsis->setObjectName(QStringLiteral("optReturnEndsSynopsis"));
+    m_returnEndsSynopsis->setChecked(s.returnEndsSynopsis);
+    f->addRow(m_returnEndsSynopsis);
+    f->addRow(hint(tr("Shift+Return then starts a new line in the synopsis."), ret));
+    m_returnCreates = new QCheckBox(tr("Return creates a new item in corkboard and outliner views"), ret);
+    m_returnCreates->setObjectName(QStringLiteral("optReturnCreates"));
+    m_returnCreates->setChecked(s.returnCreatesItem);
+    f->addRow(m_returnCreates);
+    f->addRow(hint(tr("Off, Return on a selected card or row edits its title (in the binder Return always makes a new item)."), ret));
+    pages.append({tr("Return Key"), ret});
+
+    // Snapshots
+    QWidget *snap = page(&f);
+    m_snapNotify = new QCheckBox(tr("Show a notification when snapshots are taken"), snap);
+    m_snapNotify->setObjectName(QStringLiteral("optSnapNotify"));
+    m_snapNotify->setChecked(s.snapshotNotify);
+    f->addRow(m_snapNotify);
+    f->addRow(hint(tr("A message in the status bar names the documents."), snap));
+    pages.append({tr("Snapshots"), snap});
+    return subPages(SBehaviors, pages, QStringLiteral("optBehaviorPages"));
+}
+
+// ==================================================================== Appearance
+
+QWidget *OptionsDialog::appearanceSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    m_ownColors = s.ownColors;
+    m_ownFonts = s.ownFonts;
+    // whose look: the open project's or the one for new projects (0.40.2)
+    m_hasProject = look::project() != nullptr;
+    m_scopeLooks[ScopeNew] = look::forNewProjects();
+    m_scopeLooks[ScopeProject] = m_hasProject ? look::active() : look::forNewProjects();
+    m_scope = m_hasProject ? ScopeProject : ScopeNew;
+    auto *w = new QWidget;
+    auto *v = new QVBoxLayout(w);
+    v->setContentsMargins(0, 0, 0, 0);
+    {
+        auto *scopeRow = new QHBoxLayout;
+        scopeRow->addWidget(new QLabel(tr("Show and change the look of:"), w));
+        m_lookScope = new QComboBox(w);
+        m_lookScope->setObjectName(QStringLiteral("optLookScope"));
+        m_lookScope->addItem(m_hasProject ? tr("This project (%1)").arg(look::project()->title()) : tr("This project (none open)"),
+                             int(ScopeProject));
+        m_lookScope->addItem(tr("New projects"), int(ScopeNew));
+        if (!m_hasProject) {
+            // the entry stays in the list (its index is the scope), but cannot be chosen
+            if (auto *model = qobject_cast<QStandardItemModel *>(m_lookScope->model()))
+                if (QStandardItem *item = model->item(int(ScopeProject)))
+                    item->setEnabled(false);
+        }
+        m_lookScope->setCurrentIndex(m_scope);
+        scopeRow->addWidget(m_lookScope);
+        scopeRow->addStretch(1);
+        v->addLayout(scopeRow);
+        // 0.62: with "This project" at the top of the window, this page is the project's look only
+        if (m_optScope == ThisProject)
+            for (int i = 0; i < scopeRow->count(); ++i)
+                if (QWidget *x = scopeRow->itemAt(i)->widget())
+                    x->hide();
+        auto *scopeHint = hint(tr("Every project keeps its own look: the theme, colors and fonts of the binder, editor, "
+                                  "corkboard, outliner, inspector and focus mode, the text column width and the border "
+                                  "beside the text, whatever \"Settings for\" says at the top. Menus and panels (General) "
+                                  "and the interface font are the same in every project."),
+                               w);
+        scopeHint->setObjectName(QStringLiteral("optLookScopeHint"));
+        v->addWidget(scopeHint);
+    }
+
+    // theme, own changes, preview (the themes are also in Manage below, as in Scrivener)
+    auto *top = new QHBoxLayout;
+    auto *left = new QVBoxLayout;
+    auto *themeRow = new QHBoxLayout;
+    themeRow->addWidget(new QLabel(tr("Theme:"), w));
+    m_theme = new QComboBox(w);
+    m_theme->setObjectName(QStringLiteral("themeCombo"));
+    themeRow->addWidget(m_theme, 1);
+    left->addLayout(themeRow);
+    auto *buttons = new QHBoxLayout;
+    auto *save = new QPushButton(tr("Save as Theme..."), w);
+    save->setObjectName(QStringLiteral("saveTheme"));
+    save->setToolTip(tr("Save the theme with your changes as a new theme of your own"));
+    auto *manage = new QPushButton(tr("Manage Themes..."), w);
+    manage->setObjectName(QStringLiteral("manageThemes"));
+    buttons->addWidget(save);
+    buttons->addWidget(manage);
+    buttons->addStretch(1);
+    left->addLayout(buttons);
+    m_ownInfo = new QLabel(w);
+    m_ownInfo->setObjectName(QStringLiteral("ownInfo"));
+    m_ownInfo->setWordWrap(true);
+    left->addWidget(m_ownInfo);
+    // 0.99.0 (UR-17): a note (it blocks nothing) when colors of the writer's own fall below 4.5 : 1
+    m_contrastNote = new QLabel(w);
+    m_contrastNote->setObjectName(QStringLiteral("contrastNote"));
+    m_contrastNote->setWordWrap(true);
+    m_contrastNote->hide();
+    left->addWidget(m_contrastNote);
+    m_resetLook = new QPushButton(tr("Reset Colors and Fonts to the Theme"), w);
+    m_resetLook->setObjectName(QStringLiteral("resetLook"));
+    left->addWidget(m_resetLook, 0, Qt::AlignLeft);
+    left->addStretch(1);
+    top->addLayout(left, 1);
+    m_preview = new ThemePreview(w);
+    m_preview->setFixedSize(300, 150);
+    top->addWidget(m_preview);
+    v->addLayout(top);
+
+    // the parts of the window, in Scrivener's list
+    auto *areas = new QHBoxLayout;
+    m_areas = new QListWidget(w);
+    m_areas->setObjectName(QStringLiteral("appearanceAreas"));
+    m_areas->setFixedWidth(190);
+    theme::panelFields(m_areas);
+    m_areaStack = new QStackedWidget(w);
+    const QList<LookPage> pages = lookPages();
+    for (int i = 0; i < pages.size(); ++i) {
+        m_areas->addItem(tr(pages[i].name));
+        auto *scroll = new QScrollArea(m_areaStack);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setWidget(appearancePage(i));
+        m_areaStack->addWidget(scroll);
+    }
+    areas->addWidget(m_areas);
+    areas->addWidget(m_areaStack, 1);
+    // 0.103.0 (item 210): its pages scroll for themselves: their height is no reason for the point to scroll as well
+    m_areaStack->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+    m_areaStack->setMinimumHeight(200);
+    v->addLayout(areas, 1);
+    connect(m_areas, &QListWidget::currentRowChanged, m_areaStack, &QStackedWidget::setCurrentIndex);
+    m_areas->setCurrentRow(0);
+    m_subLists.insert(SAppearance, m_areas);
+
+    reloadThemes(m_scopeLooks[m_scope].theme);
+    loadScope();
+    connect(m_lookScope, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int i) {
+        if (i == m_scope || (i == ScopeProject && !m_hasProject))
+            return;
+        storeScope();
+        m_scope = i;
+        loadScope();
+        refreshStorage();
+    });
+    connect(m_theme, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { refreshLook(); });
+    connect(m_resetLook, &QPushButton::clicked, this, &OptionsDialog::resetLook);
+    connect(save, &QPushButton::clicked, this, [this] {
+        const QString name = themeui::askName(this, tr("Save as Theme"), tr("%1 (My Version)").arg(m_theme->currentText()));
+        if (name.isEmpty())
+            return;
+        QString error;
+        if (saveLookAsTheme(name, &error).isEmpty())
+            QMessageBox::warning(this, tr("Save as Theme"), error);
+    });
+    connect(manage, &QPushButton::clicked, this, [this] {
+        const QString before = AppSettings::instance().theme;
+        ThemeManagerDialog dlg(this);
+        dlg.select(m_theme->currentData().toString());
+        dlg.exec();
+        // "Use This Theme" in that window takes effect at once (for the program and the open project)
+        const QString now = AppSettings::instance().theme;
+        if (now != before) {
+            m_ownColors = AppSettings::instance().ownColors;
+            m_ownFonts = AppSettings::instance().ownFonts;
+            m_scopeLooks[ScopeNew] = look::forNewProjects();
+            if (m_hasProject)
+                m_scopeLooks[ScopeProject] = look::active();
+            loadScope();
+            return;
+        }
+        reloadThemes(m_theme->currentData().toString());
+    });
+    refreshLook();
+    return w;
+}
+
+// One part of the window: its options, fonts and colors.
+QWidget *OptionsDialog::appearancePage(int which)
+{
+    if (which == LStandard)
+        return standardColorsPage();
+    const AppSettings &s = AppSettings::instance();
+    const LookPage lp = lookPages().value(which);
+    auto *page = new QWidget;
+    auto *v = new QVBoxLayout(page);
+    v->setContentsMargins(8, 0, 4, 0);
+
+    auto *options = new QVBoxLayout;
+    auto check = [&](QCheckBox *&box, const QString &text, bool on, const char *name = nullptr) {
+        box = new QCheckBox(text, page);
+        box->setChecked(on);
+        if (name)
+            box->setObjectName(QLatin1String(name));
+        options->addWidget(box);
+    };
+    auto spinRow = [&](QSpinBox *&spin, const QString &label, int lo, int hi, int value, const QString &suffix, const char *name) {
+        auto *row = new QHBoxLayout;
+        row->addWidget(new QLabel(label, page));
+        spin = new QSpinBox(page);
+        spin->setObjectName(QLatin1String(name));
+        spin->setRange(lo, hi);
+        spin->setSuffix(suffix);
+        spin->setValue(value);
+        row->addWidget(spin);
+        row->addStretch(1);
+        options->addLayout(row);
+    };
+    switch (which) {
+    case LGeneral: {
+        options->addWidget(hint(tr("A theme sets the colors and fonts of every area. Changes you make here sit on top "
+                                   "of the theme; \"Save as Theme\" turns the result into a theme of your own."),
+                                page));
+        check(m_fullPath, tr("Show the full project path in the title bar"), s.showFullPath, "optFullPath");
+        check(m_progressLines, tr("Show the draft and session progress as two thin lines under the quick search field (the footer shows it as well)"),
+              s.progressUnderSearch, "optProgressLines");
+        auto *row = new QHBoxLayout;
+        row->addWidget(new QLabel(tr("Main toolbar icon size:"), page));
+        m_toolbarIcons = new QComboBox(page);
+        m_toolbarIcons->setObjectName(QStringLiteral("optToolbarIcons"));
+        m_toolbarIcons->addItem(tr("Small (16 px)"), 16);
+        m_toolbarIcons->addItem(tr("Normal (22 px)"), 22);
+        m_toolbarIcons->addItem(tr("Large (32 px)"), 32);
+        m_toolbarIcons->setCurrentIndex(qMax(0, m_toolbarIcons->findData(toolbars::nearestSize(s.toolbarIconSize))));
+        row->addWidget(m_toolbarIcons);
+        row->addStretch(1);
+        options->addLayout(row);
+        break;
+    }
+    case LBinder:
+        check(m_labelBinder, tr("Show label colors in the binder"), s.labelColorInBinder);
+        check(m_labelIcons, tr("Let the label color shine through the icons"), s.labelColorInIcons, "optLabelIcons");
+        spinRow(m_binderIndent, tr("Binder items extra indent:"), 4, 40, s.binderIndent, tr(" px"), "optBinderIndent");
+        m_binderIndent->setToolTip(tr("Qt's standard is 20 px; the program uses 12 px"));
+        break;
+    case LComposition:
+        options->addWidget(hint(tr("Paper width, zoom and background fade are set in the bar at the bottom of "
+                                   "focus mode; a background picture under Project > Project Settings."),
+                                page));
+        break;
+    case LCorkboard:
+        check(m_stamps, tr("Show status stamps on index cards"), s.showStatusStamps);
+        check(m_tint, tr("Tint index cards with the label color"), s.tintCardsWithLabel);
+        spinRow(m_cardWidth, tr("Card width:"), 120, 480, s.cardWidth, tr(" px"), "optCardWidth");
+        break;
+    case LEditor:
+        check(m_fixedWidth, tr("Use fixed width editor (text as a centered column)"), s.fixedWidth);
+        spinRow(m_editorWidth, tr("Text column width:"), 300, 2000, s.editorWidth, tr(" px"), "optEditorWidth");
+        spinRow(m_textBorder, tr("Border beside the text:"), 0, 100, s.textBorder, tr(" px"), "optTextBorder");
+        m_textBorder->setToolTip(tr("Paper left and right of the text, in the paper's color (at 100 % zoom)"));
+        check(m_typewriter, tr("Typewriter scrolling in the main editor"), s.typewriterScrolling);
+        // the color around the pages is among this page's colors since 0.90.2 (it had a page of its own)
+        options->addWidget(hint(tr("View > Text Editing > Page View shows the text on pages; their size and margins are set "
+                                   "under View > Text Editing > Page Size and Margins."),
+                                page));
+        break;
+    case LCombined:
+        check(m_titles, tr("Show document titles in Combined Text"), s.showTitlesInCombined);
+        break;
+    default: break;
+    }
+    if (options->count())
+        v->addLayout(options);
+    else
+        delete options;
+
+    auto resetButton = [&](QWidget *parent, const QString &tip) {
+        auto *b = new QToolButton(parent);
+        b->setText(QStringLiteral("↺"));
+        b->setAutoRaise(true);
+        b->setToolTip(tip);
+        return b;
+    };
+
+    // fonts
+    if (!lp.fonts.isEmpty()) {
+        auto *fontBox = new QGroupBox(tr("Fonts"), page);
+        auto *fg = new QGridLayout(fontBox);
+        fg->setColumnStretch(1, 1);
+        for (const QString &key : lp.fonts) {
+            const theme::FontInfo *fi = lookFontInfo(key);
+            if (!fi)
+                continue;
+            const int row = fg->rowCount();
+            auto *label = new QLabel(fi->label + QLatin1Char(':'), fontBox);
+            auto *button = new QPushButton(fontBox);
+            button->setObjectName(QStringLiteral("font_") + key);
+            auto *reset = resetButton(fontBox, tr("Back to the theme's font"));
+            reset->setObjectName(QStringLiteral("fontReset_") + key);
+            fg->addWidget(label, row, 0);
+            fg->addWidget(button, row, 1);
+            fg->addWidget(reset, row, 2);
+            m_fontButtons.insert(key, button);
+            m_fontResets.insert(key, reset);
+            m_lookLabels.insert(QStringLiteral("f:") + key, label);
+            const theme::FontRole role = fi->role;
+            connect(button, &QPushButton::clicked, this, [this, key, role] {
+                const theme::Theme t = shownTheme();
+                const theme::FontSpec spec = m_ownFonts.contains(key) ? theme::FontSpec::fromString(m_ownFonts.value(key))
+                                                                      : t.fonts.value(role);
+                bool ok = false;
+                const QFont chosen = QFontDialog::getFont(&ok, spec.applied(theme::baseFont(role)), this, tr("Font"));
+                if (ok)
+                    setOwnFont(key, theme::FontSpec::fromFont(chosen, theme::baseFont(role)));
+            });
+            connect(reset, &QToolButton::clicked, this, [this, key] { setOwnFont(key, theme::FontSpec()); });
+        }
+        v->addWidget(fontBox);
+    }
+
+    // colors, in two columns; a click shows the shared palette (0.21) and "Other..."
+    if (!lp.colors.isEmpty()) {
+        auto *colorBox = new QGroupBox(tr("Colors"), page);
+        auto *cg = new QGridLayout(colorBox);
+        cg->setColumnStretch(3, 1);
+        cg->setColumnMinimumWidth(3, 16);
+        const int perColumn = (int(lp.colors.size()) + 1) / 2;
+        int n = 0;
+        for (const QString &key : lp.colors) {
+            const theme::RoleInfo *ri = lookRoleInfo(key);
+            if (!ri)
+                continue;
+            const int row = n % perColumn, col = (n / perColumn) * 4;
+            ++n;
+            auto *label = new QLabel(ri->label + QLatin1Char(':'), colorBox);
+            auto *button = new QPushButton(colorBox);
+            button->setObjectName(QStringLiteral("color_") + key);
+            button->setFixedWidth(52);
+            auto *reset = resetButton(colorBox, tr("Back to the theme's color"));
+            reset->setObjectName(QStringLiteral("colorReset_") + key);
+            cg->addWidget(label, row, col);
+            cg->addWidget(button, row, col + 1);
+            cg->addWidget(reset, row, col + 2);
+            m_colorButtons.insert(key, button);
+            m_colorResets.insert(key, reset);
+            m_lookLabels.insert(QStringLiteral("c:") + key, label);
+            const QString title = tr(lp.name) + QStringLiteral(": ") + ri->label;
+            connect(button, &QPushButton::clicked, this, [this, key, title, button] {
+                QMenu menu;
+                palette::fillMenu(&menu, nullptr, shownColor(key), [this, key](const QColor &c) {
+                    if (c.isValid())
+                        setOwnColor(key, c);
+                }, this, QString(), title);
+                menu.exec(button->mapToGlobal(QPoint(0, button->height())));
+            });
+            connect(reset, &QToolButton::clicked, this, [this, key] { setOwnColor(key, QColor()); });
+        }
+        v->addWidget(colorBox);
+    }
+    v->addStretch(1);
+    return page;
+}
+
+theme::Theme OptionsDialog::shownTheme() const
+{
+    theme::Theme t;
+    if (!theme::load(m_theme->currentData().toString(), &t))
+        theme::load(QStringLiteral("system"), &t);
+    return t;
+}
+
+void OptionsDialog::reloadThemes(const QString &selectId)
+{
+    const QSignalBlocker block(m_theme);
+    m_theme->clear();
+    for (const theme::Entry &te : theme::available())
+        m_theme->addItem(te.name, te.id);
+    m_theme->setCurrentIndex(qMax(0, m_theme->findData(selectId)));
+    if (m_preview)
+        refreshLook();
+}
+
+QColor OptionsDialog::shownColor(const QString &key) const
+{
+    theme::Role r;
+    return theme::roleFromKey(key, &r) ? m_shown.value(r) : QColor();
+}
+
+void OptionsDialog::storeScope()
+{
+    look::Values &lv = m_scopeLooks[m_scope];
+    lv.theme = m_theme->currentData().toString();
+    lv.colors.clear();
+    for (auto it = m_ownColors.constBegin(); it != m_ownColors.constEnd(); ++it)
+        if (theme::isAreaColor(it.key()))
+            lv.colors.insert(it.key(), it.value());
+    lv.fonts.clear();
+    for (auto it = m_ownFonts.constBegin(); it != m_ownFonts.constEnd(); ++it)
+        if (theme::isAreaFont(it.key()))
+            lv.fonts.insert(it.key(), it.value());
+    if (m_editorWidth)
+        lv.editorWidth = m_editorWidth->value();
+    if (m_textBorder)
+        lv.border = m_textBorder->value();
+}
+
+void OptionsDialog::loadScope()
+{
+    const look::Values &lv = m_scopeLooks[m_scope];
+    for (auto it = m_ownColors.begin(); it != m_ownColors.end();)
+        it = theme::isAreaColor(it.key()) ? m_ownColors.erase(it) : std::next(it);
+    for (auto it = lv.colors.constBegin(); it != lv.colors.constEnd(); ++it)
+        m_ownColors.insert(it.key(), it.value());
+    for (auto it = m_ownFonts.begin(); it != m_ownFonts.end();)
+        it = theme::isAreaFont(it.key()) ? m_ownFonts.erase(it) : std::next(it);
+    for (auto it = lv.fonts.constBegin(); it != lv.fonts.constEnd(); ++it)
+        m_ownFonts.insert(it.key(), it.value());
+    if (m_editorWidth)
+        m_editorWidth->setValue(lv.editorWidth);
+    if (m_textBorder)
+        m_textBorder->setValue(lv.border);
+    if (m_lookScope && m_lookScope->currentIndex() != m_scope) {
+        const QSignalBlocker block(m_lookScope);
+        m_lookScope->setCurrentIndex(m_scope);
+    }
+    reloadThemes(lv.theme); // also refreshLook()
+}
+
+void OptionsDialog::setLookScope(int scope)
+{
+    if (m_lookScope && (scope == ScopeNew || m_hasProject))
+        m_lookScope->setCurrentIndex(scope);
+}
+
+// Swatches, font buttons and the preview for the chosen theme and the changes made here.
+void OptionsDialog::refreshLook()
+{
+    const theme::Theme t = shownTheme();
+    m_shown = theme::resolvedColors(t, m_ownColors);
+    if (m_scope == ScopeProject) {
+        // menus and panels keep the theme of the program (the one for new projects)
+        theme::Theme gt;
+        if (!theme::load(m_scopeLooks[ScopeNew].theme, &gt))
+            theme::load(QStringLiteral("system"), &gt);
+        const QMap<theme::Role, QColor> general = theme::resolvedColors(gt, m_ownColors);
+        for (const theme::RoleInfo &ri : theme::roles())
+            if (ri.area == theme::Area::General)
+                m_shown.insert(ri.role, general.value(ri.role));
+    }
+    auto mark = [this](const QString &labelKey, bool own) {
+        if (QLabel *l = m_lookLabels.value(labelKey)) {
+            QFont f = l->font();
+            f.setBold(own);
+            l->setFont(f);
+        }
+    };
+    for (const theme::RoleInfo &ri : theme::roles()) {
+        const QString key = QLatin1String(ri.key);
+        QPushButton *b = m_colorButtons.value(key);
+        if (!b)
+            continue;
+        const bool own = m_ownColors.contains(key);
+        const QColor c = m_shown.value(ri.role);
+        setButtonColor(b, c);
+        optstore::setToolTip(b, own ? tr("%1 (your own color)").arg(c.name())
+                          : t.colors.contains(ri.role) ? tr("%1 (from the theme)").arg(c.name())
+                                                       : tr("%1 (automatic: follows the other colors)").arg(c.name()));
+        m_colorResets.value(key)->setEnabled(own);
+        mark(QStringLiteral("c:") + key, own);
+    }
+    QMap<theme::FontRole, theme::FontSpec> fonts = t.fonts;
+    for (const theme::FontInfo &fi : theme::fontRoles()) {
+        const QString key = QLatin1String(fi.key);
+        const bool own = m_ownFonts.contains(key);
+        if (own)
+            fonts.insert(fi.role, theme::FontSpec::fromString(m_ownFonts.value(key)));
+        QPushButton *b = m_fontButtons.value(key);
+        if (!b)
+            continue;
+        const theme::FontSpec spec = fonts.value(fi.role);
+        const QFont f = spec.applied(theme::baseFont(fi.role));
+        QString text = QStringLiteral("%1, %2 pt").arg(f.family(), QLocale().toString(f.pointSizeF(), 'g', 3));
+        if (f.bold())
+            text += tr(", bold");
+        if (f.italic())
+            text += tr(", italic");
+        if (!spec.isSet())
+            text = tr("Standard (%1)").arg(text);
+        b->setText(text);
+        m_fontResets.value(key)->setEnabled(own);
+        mark(QStringLiteral("f:") + key, own);
+    }
+    m_preview->setColors(m_shown);
+    m_preview->setFonts(fonts);
+    const int own = ownChanges();
+    m_ownInfo->setText(own == 0 ? tr("Colors and fonts are those of the theme.")
+                                : tr("%Ln change(s) of your own on top of the theme (shown in bold below).", "", own));
+    m_resetLook->setEnabled(own > 0);
+    // 0.99.0 (UR-17): the worst pair below 4.5 : 1 that has a color of the writer's own (WCAG 2.x); only a note
+    QSet<theme::Role> ownRoles;
+    for (auto it = m_ownColors.constBegin(); it != m_ownColors.constEnd(); ++it) {
+        theme::Role r;
+        if (theme::roleFromKey(it.key(), &r) && it.value().isValid())
+            ownRoles.insert(r);
+    }
+    const QList<theme::ContrastIssue> issues = theme::contrastIssues(m_shown, ownRoles);
+    if (issues.isEmpty()) {
+        m_contrastNote->clear();
+        m_contrastNote->hide();
+    } else {
+        const theme::ContrastIssue &w = issues.first();
+        QString note = tr("Note: your colors %1 on %2 have a contrast of %3 : 1. Text is easier to read from 4.5 : 1.")
+                           .arg(theme::roleLabel(w.fg), theme::roleLabel(w.bg), QLocale().toString(w.ratio, 'f', 2));
+        if (issues.size() > 1)
+            note += QLatin1Char(' ') + tr("%Ln more pair(s) below it too.", "", int(issues.size()) - 1);
+        m_contrastNote->setText(note);
+        m_contrastNote->show();
+    }
+}
+
+void OptionsDialog::selectTheme(const QString &id)
+{
+    const int i = m_theme->findData(id);
+    if (i >= 0)
+        m_theme->setCurrentIndex(i);
+}
+
+void OptionsDialog::setOwnColor(const QString &key, const QColor &color)
+{
+    theme::Role r;
+    if (!theme::roleFromKey(key, &r))
+        return;
+    if (color.isValid())
+        m_ownColors.insert(key, QColor(color.red(), color.green(), color.blue()));
+    else
+        m_ownColors.remove(key);
+    refreshLook();
+}
+
+void OptionsDialog::setOwnFont(const QString &key, const theme::FontSpec &font)
+{
+    theme::FontRole r;
+    if (!theme::fontRoleFromKey(key, &r))
+        return;
+    if (font.isSet())
+        m_ownFonts.insert(key, font.toString());
+    else
+        m_ownFonts.remove(key);
+    refreshLook();
+}
+
+void OptionsDialog::resetLook()
+{
+    m_ownColors.clear();
+    m_ownFonts.clear();
+    refreshLook();
+}
+
+QString OptionsDialog::saveLookAsTheme(const QString &name, QString *error)
+{
+    theme::Theme look = shownTheme();
+    for (auto it = m_ownColors.constBegin(); it != m_ownColors.constEnd(); ++it) {
+        theme::Role r;
+        if (theme::roleFromKey(it.key(), &r))
+            look.colors.insert(r, it.value());
+    }
+    for (auto it = m_ownFonts.constBegin(); it != m_ownFonts.constEnd(); ++it) {
+        theme::FontRole r;
+        if (theme::fontRoleFromKey(it.key(), &r))
+            look.fonts.insert(r, theme::FontSpec::fromString(it.value()));
+    }
+    if (look.followDesktop && look.colors.contains(theme::Role::Window) && look.colors.contains(theme::Role::Text))
+        look.followDesktop = false;
+    const QString id = themeui::saveLookAs(look, name, error);
+    if (id.isEmpty())
+        return id;
+    // the changes are part of the new theme now
+    m_ownColors.clear();
+    m_ownFonts.clear();
+    reloadThemes(id);
+    return id;
+}
+
+// ==================================================================== Corrections
+
+QWidget *OptionsDialog::correctionsSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QFormLayout *f = nullptr;
+
+    QWidget *corr = page(&f);
+    {
+        auto *box = new QGroupBox(tr("Auto-Correction"), corr);
+        auto *bl = new QVBoxLayout(box);
+        m_capSentences = new QCheckBox(tr("Fix capitalization of sentences"), box);
+        m_capSentences->setObjectName(QStringLiteral("optCapSentences"));
+        m_capSentences->setChecked(s.capitalizeSentences);
+        m_capI = new QCheckBox(tr("Capitalize \"i\""), box);
+        m_capI->setObjectName(QStringLiteral("optCapI"));
+        m_capI->setChecked(s.capitalizeI);
+        bl->addWidget(m_capSentences);
+        bl->addWidget(m_capI);
+        f->addRow(box);
+    }
+    {
+        auto *box = new QGroupBox(tr("Punctuation"), corr);
+        auto *bl = new QVBoxLayout(box);
+        auto *row = new QHBoxLayout;
+        m_quotes = new QCheckBox(tr("Use smart quotes"), box);
+        m_quotes->setObjectName(QStringLiteral("optSmartQuotes"));
+        m_quotes->setChecked(s.smartQuotes);
+        m_quoteStyle = new QComboBox(box);
+        m_quoteStyle->setObjectName(QStringLiteral("optQuoteStyle"));
+        m_quoteStyle->addItem(QStringLiteral("“abc” ‘abc’"), QStringLiteral("en"));
+        m_quoteStyle->addItem(QStringLiteral("„abc“ ‚abc‘"), QStringLiteral("de"));
+        m_quoteStyle->addItem(QStringLiteral("»abc« ›abc‹"), QStringLiteral("de2"));
+        m_quoteStyle->addItem(QStringLiteral("«abc» ‹abc›"), QStringLiteral("fr"));
+        m_quoteStyle->addItem(QStringLiteral("”abc” ’abc’"), QStringLiteral("sv"));
+        m_quoteStyle->setCurrentIndex(qMax(0, m_quoteStyle->findData(s.quoteStyle)));
+        row->addWidget(m_quotes);
+        row->addWidget(m_quoteStyle);
+        row->addStretch(1);
+        bl->addLayout(row);
+        // the quote marks already in the project (0.61.1), in the style chosen above
+        auto *convertRow = new QHBoxLayout;
+        auto *toSmart = new QPushButton(tr("Convert to Typographic Quotes…"), box);
+        toSmart->setObjectName(QStringLiteral("optConvertQuotesSmart"));
+        auto *toStraight = new QPushButton(tr("Convert to Straight Quotes…"), box);
+        toStraight->setObjectName(QStringLiteral("optConvertQuotesStraight"));
+        auto *mw = qobject_cast<MainWindow *>(parentWidget());
+        const bool open = mw && mw->project();
+        for (QPushButton *b : {toSmart, toStraight}) {
+            b->setEnabled(open);
+            b->setToolTip(open ? tr("The quote marks already in this project's texts, titles, synopses and notes")
+                               : tr("Open a project first"));
+            convertRow->addWidget(b);
+        }
+        convertRow->addStretch(1);
+        bl->addLayout(convertRow);
+        connect(toSmart, &QPushButton::clicked, this, [this, mw] {
+            if (mw)
+                mw->convertQuotes(true, m_quoteStyle->currentData().toString(), this);
+        });
+        connect(toStraight, &QPushButton::clicked, this, [this, mw] {
+            if (mw)
+                mw->convertQuotes(false, m_quoteStyle->currentData().toString(), this);
+        });
+        m_dashes = new QCheckBox(tr("Replace double hyphens with em dashes (—)"), box);
+        m_dashes->setChecked(s.smartDashes);
+        m_ellipsis = new QCheckBox(tr("Replace triple periods with ellipses (…)"), box);
+        m_ellipsis->setObjectName(QStringLiteral("optEllipsis"));
+        m_ellipsis->setChecked(s.ellipsis);
+        m_scriptNoSmart = new QCheckBox(tr("Disable smart quotes, em dash and ellipsis substitution in script mode"), box);
+        m_scriptNoSmart->setObjectName(QStringLiteral("optScriptNoSmart"));
+        m_scriptNoSmart->setChecked(s.scriptNoSmart);
+        bl->addWidget(m_dashes);
+        bl->addWidget(m_ellipsis);
+        bl->addWidget(m_scriptNoSmart);
+        f->addRow(box);
+    }
+    {
+        auto *box = new QGroupBox(tr("Data Detection"), corr);
+        auto *bl = new QVBoxLayout(box);
+        m_detectUrls = new QCheckBox(tr("Automatically detect web addresses"), box);
+        m_detectUrls->setObjectName(QStringLiteral("optDetectUrls"));
+        m_detectUrls->setChecked(s.detectUrls);
+        m_detectLinks = new QCheckBox(tr("Automatically detect [[document links]]"), box);
+        m_detectLinks->setObjectName(QStringLiteral("optDetectLinks"));
+        m_detectLinks->setChecked(s.detectDocLinks);
+        bl->addWidget(m_detectUrls);
+        bl->addWidget(m_detectLinks);
+        bl->addWidget(hint(tr("A web address becomes a link when you type a space after it. [[Title]] becomes a link to the "
+                              "document of that title, which is made in the folder of the text when there is none yet."),
+                           box));
+        f->addRow(box);
+    }
+    {
+        auto *box = new QGroupBox(tr("Auto-Completion"), corr);
+        auto *bl = new QVBoxLayout(box);
+        m_completions = new QCheckBox(tr("Suggest completions as you type (in script mode)"), box);
+        m_completions->setObjectName(QStringLiteral("optCompletions"));
+        m_completions->setChecked(s.completions);
+        bl->addWidget(m_completions);
+        f->addRow(box);
+    }
+    {
+        auto *row = new QHBoxLayout;
+        m_substitutionsOn = new QCheckBox(tr("Enable additional substitutions"), corr);
+        m_substitutionsOn->setObjectName(QStringLiteral("optSubstitutions"));
+        m_substitutionsOn->setChecked(s.substitutionsOn);
+        m_substitutions = s.substitutions;
+        auto *edit = new QPushButton(tr("Edit Substitutions..."), corr);
+        edit->setObjectName(QStringLiteral("optEditSubstitutions"));
+        row->addWidget(m_substitutionsOn);
+        row->addWidget(edit);
+        row->addStretch(1);
+        f->addRow(row);
+        connect(edit, &QPushButton::clicked, this, [this] {
+            // a table of "what you type" and "what it becomes"
+            QDialog dlg(this);
+            dlg.setObjectName(QStringLiteral("substitutionsDialog"));
+            dlg.setWindowTitle(tr("Substitutions"));
+            dlg.resize(460, 420);
+            auto *l = new QVBoxLayout(&dlg);
+            auto *table = new QTableWidget(0, 2, &dlg);
+            table->setObjectName(QStringLiteral("substitutionsTable"));
+            table->setHorizontalHeaderLabels({tr("Replace"), tr("With")});
+            table->horizontalHeader()->setStretchLastSection(true);
+            table->verticalHeader()->hide();
+            for (const auto &p : m_substitutions) {
+                const int r = table->rowCount();
+                table->insertRow(r);
+                table->setItem(r, 0, new QTableWidgetItem(p.first));
+                table->setItem(r, 1, new QTableWidgetItem(p.second));
+            }
+            l->addWidget(table, 1);
+            auto *row2 = new QHBoxLayout;
+            auto *add = new QPushButton(tr("Add"), &dlg);
+            auto *rem = new QPushButton(tr("Remove"), &dlg);
+            auto *std = new QPushButton(tr("Standard Substitutions"), &dlg);
+            row2->addWidget(add);
+            row2->addWidget(rem);
+            row2->addWidget(std);
+            row2->addStretch(1);
+            l->addLayout(row2);
+            l->addWidget(hint(tr("A substitution is made when the typed text is followed by a space or punctuation."), &dlg));
+            auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+            l->addWidget(bb);
+            connect(add, &QPushButton::clicked, &dlg, [table] {
+                table->insertRow(table->rowCount());
+                table->setItem(table->rowCount() - 1, 0, new QTableWidgetItem);
+                table->setItem(table->rowCount() - 1, 1, new QTableWidgetItem);
+                table->editItem(table->item(table->rowCount() - 1, 0));
+            });
+            connect(rem, &QPushButton::clicked, &dlg, [table] {
+                if (table->currentRow() >= 0)
+                    table->removeRow(table->currentRow());
+            });
+            connect(std, &QPushButton::clicked, &dlg, [table] {
+                table->setRowCount(0);
+                for (const auto &p : AppSettings::standardSubstitutions()) {
+                    const int r = table->rowCount();
+                    table->insertRow(r);
+                    table->setItem(r, 0, new QTableWidgetItem(p.first));
+                    table->setItem(r, 1, new QTableWidgetItem(p.second));
+                }
+            });
+            connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+            connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+            if (dlg.exec() != QDialog::Accepted)
+                return;
+            m_substitutions.clear();
+            for (int r = 0; r < table->rowCount(); ++r) {
+                const QString a = table->item(r, 0) ? table->item(r, 0)->text() : QString();
+                if (!a.isEmpty())
+                    m_substitutions.append({a, table->item(r, 1) ? table->item(r, 1)->text() : QString()});
+            }
+        });
+    }
+
+    QWidget *spell = page(&f);
+    m_spell = new QCheckBox(tr("Check spelling as you type"), spell);
+    m_spell->setChecked(s.spellCheck);
+    f->addRow(m_spell);
+    m_spellNumbers = new QCheckBox(tr("Ignore words with numbers"), spell);
+    m_spellNumbers->setObjectName(QStringLiteral("optSpellNumbers"));
+    m_spellNumbers->setChecked(s.spellIgnoreNumbers);
+    f->addRow(m_spellNumbers);
+    m_spellUnderline = new QComboBox(spell);
+    m_spellUnderline->setObjectName(QStringLiteral("optSpellUnderline"));
+    m_spellUnderline->addItem(tr("Waves"), QStringLiteral("waves"));
+    m_spellUnderline->addItem(tr("Dots"), QStringLiteral("dots"));
+    m_spellUnderline->addItem(tr("Straight line"), QStringLiteral("line"));
+    m_spellUnderline->setCurrentIndex(qMax(0, m_spellUnderline->findData(s.spellUnderline)));
+    f->addRow(tr("Underline style:"), m_spellUnderline);
+    m_spellLang = new QComboBox(spell);
+    m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
+    fillSpellLanguages(s.spellLanguage);
+    connect(m_spellLang, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
+        // 0.100.0 (item 145): a dictionary that is not downloaded yet is offered; without it the choice goes back
+        if (i < 0 || !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
+            return;
+        const QString code = m_spellLang->itemData(i).toString();
+        if (dictoffer::offerForSpell(this, code))
+            fillSpellLanguages(code);
+        else
+            m_spellLang->setCurrentIndex(m_spellLangBefore);
+    });
+    connect(m_spellLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
+        if (i >= 0 && !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
+            m_spellLangBefore = i;
+    });
+    f->addRow(tr("Dictionary:"), m_spellLang);
+    f->addRow(hint(tr("Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); "
+                      "the dictionaries of the other languages of the program are downloaded when you choose one."), spell));
+    auto *words = new QPushButton(tr("View Personal Word List..."), spell);
+    words->setObjectName(QStringLiteral("optPersonalWords"));
+    f->addRow(words);
+    connect(words, &QPushButton::clicked, this, [this] {
+        QDialog dlg(this);
+        dlg.setObjectName(QStringLiteral("personalWordsDialog"));
+        dlg.setWindowTitle(tr("Personal Word List"));
+        dlg.resize(360, 420);
+        auto *l = new QVBoxLayout(&dlg);
+        l->addWidget(hint(tr("Words added with \"Learn Spelling\" in the right-click menu of the text."), &dlg));
+        auto *list = new QListWidget(&dlg);
+        list->addItems(SpellChecker::instance().personalWords());
+        list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+        l->addWidget(list, 1);
+        auto *rem = new QPushButton(tr("Remove"), &dlg);
+        l->addWidget(rem, 0, Qt::AlignLeft);
+        auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        l->addWidget(bb);
+        connect(rem, &QPushButton::clicked, &dlg, [list] { qDeleteAll(list->selectedItems()); });
+        connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        if (dlg.exec() != QDialog::Accepted)
+            return;
+        QStringList keep;
+        for (int i = 0; i < list->count(); ++i)
+            keep << list->item(i)->text();
+        SpellChecker::instance().setPersonalWords(keep);
+    });
+    return subPages(SCorrections, {{tr("Corrections"), corr}, {tr("Spelling"), spell}}, QStringLiteral("optCorrectionPages"));
+}
+
+// ==================================================================== Sharing
+
+QWidget *OptionsDialog::sharingSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QFormLayout *f = nullptr;
+
+    QWidget *imp = page(&f);
+    {
+        auto *box = new QGroupBox(tr("Rich Text (RTF, Word, LibreOffice)"), imp);
+        auto *bl = new QVBoxLayout(box);
+        m_importComments = new QCheckBox(tr("Import comments as inline annotations"), box);
+        m_importComments->setObjectName(QStringLiteral("optImportComments"));
+        m_importComments->setChecked(s.importCommentsInline);
+        m_importFootnotes = new QCheckBox(tr("Import footnotes and endnotes as inline footnotes"), box);
+        m_importFootnotes->setObjectName(QStringLiteral("optImportFootnotes"));
+        m_importFootnotes->setChecked(s.importFootnotesInline);
+        m_importIgnoreStyles = new QCheckBox(tr("Ignore stylesheet information in imported documents"), box);
+        m_importIgnoreStyles->setObjectName(QStringLiteral("optImportIgnoreStyles"));
+        m_importIgnoreStyles->setChecked(s.importIgnoreStyles);
+        bl->addWidget(m_importComments);
+        bl->addWidget(m_importFootnotes);
+        bl->addWidget(m_importIgnoreStyles);
+        f->addRow(box);
+    }
+    m_encoding = new QComboBox(imp);
+    m_encoding->setObjectName(QStringLiteral("optEncoding"));
+    m_encoding->addItem(tr("Automatic (UTF-8, else Windows Western)"), QStringLiteral("auto"));
+    for (const char *e : {"UTF-8", "UTF-16", "windows-1252", "ISO-8859-1", "ISO-8859-15"})
+        m_encoding->addItem(QLatin1String(e), QLatin1String(e));
+    m_encoding->setCurrentIndex(qMax(0, m_encoding->findData(s.plainTextEncoding)));
+    f->addRow(tr("Encoding for plain text:"), m_encoding);
+    m_htmlAsText = new QCheckBox(tr("Convert HTML files to text"), imp);
+    m_htmlAsText->setObjectName(QStringLiteral("optHtmlAsText"));
+    m_htmlAsText->setChecked(s.htmlAsText);
+    f->addRow(m_htmlAsText);
+    f->addRow(hint(tr("Off, an imported .html file becomes a web page document (read-only, with its pictures); on, a text "
+                      "document you can edit."),
+                   imp));
+
+    QWidget *exp = page(&f);
+    {
+        QSettings st;
+        m_exportFormat = new QComboBox(exp);
+        m_exportFormat->setObjectName(QStringLiteral("optExportFormat"));
+        m_exportFormat->addItem(tr("Rich Text (.rtf)"), QStringLiteral("rtf"));
+        m_exportFormat->addItem(tr("Word (.docx)"), QStringLiteral("docx"));
+        m_exportFormat->addItem(tr("Markdown (.md)"), QStringLiteral("md"));
+        m_exportFormat->addItem(tr("Plain text (.txt)"), QStringLiteral("txt"));
+        m_exportFormat->setCurrentIndex(qMax(0, m_exportFormat->findData(st.value(QStringLiteral("export/format"), QStringLiteral("rtf")))));
+        f->addRow(tr("File > Export > Files writes texts as:"), m_exportFormat);
+        m_exportComments = new QCheckBox(tr("Comments and inline annotations in exported texts"), exp);
+        m_exportComments->setChecked(st.value(QStringLiteral("export/comments"), true).toBool());
+        m_exportNotes = new QCheckBox(tr("Document notes as files of their own"), exp);
+        m_exportNotes->setChecked(st.value(QStringLiteral("export/notes"), true).toBool());
+        f->addRow(m_exportComments);
+        f->addRow(m_exportNotes);
+        f->addRow(hint(tr("The same choices as in the File > Export > Files window, which remembers what you chose last."), exp));
+    }
+
+    QWidget *conv = page(&f);
+    m_docConverter = new QComboBox(conv);
+    m_docConverter->setObjectName(QStringLiteral("optDocConverter"));
+    m_docConverter->addItem(tr("The program's own reader (add-on \"Word 97-2003 Import\")"), QStringLiteral("builtin"));
+    m_docConverter->addItem(tr("LibreOffice (when installed)"), QStringLiteral("libreoffice"));
+    m_docConverter->setCurrentIndex(qMax(0, m_docConverter->findData(s.docConverter)));
+    f->addRow(tr("Import .doc files (Word 97-2003) via:"), m_docConverter);
+    f->addRow(hint(tr("The own reader needs no other program; LibreOffice also reads headers, drawings and Word 6/95 files. "
+                      "When the chosen way fails, the other one is tried."),
+                   conv));
+    return tabbed(SSharing, {{tr("Import"), imp}, {tr("Export"), exp}, {tr("Conversion"), conv}}, QStringLiteral("optSharingTabs"));
+}
+
+// ==================================================================== Backup
+
+QWidget *OptionsDialog::backupSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QFormLayout *f = nullptr;
+    QWidget *w = page(&f);
+    m_backupOpen = new QCheckBox(tr("Back up on project open"), w);
+    m_backupOpen->setChecked(s.backupOnOpen);
+    m_backupClose = new QCheckBox(tr("Back up on project close"), w);
+    m_backupClose->setChecked(s.backupOnClose);
+    m_backupManual = new QCheckBox(tr("Back up with each manual save (File > Save)"), w);
+    m_backupManual->setObjectName(QStringLiteral("optBackupManual"));
+    m_backupManual->setChecked(s.backupOnManualSave);
+    f->addRow(m_backupOpen);
+    f->addRow(m_backupClose);
+    f->addRow(m_backupManual);
+    m_backupKeep = new QSpinBox(w);
+    m_backupKeep->setRange(0, 100);
+    m_backupKeep->setSpecialValueText(tr("all"));
+    m_backupKeep->setValue(s.backupKeep);
+    m_backupKeep->setObjectName(QStringLiteral("optBackupKeep"));
+    {
+        // 0.95.0: the field holds only the number; the words stand before and after it (as on the first-start page)
+        auto *keepRow = new QWidget(w);
+        auto *kl = new QHBoxLayout(keepRow);
+        kl->setContentsMargins(0, 0, 0, 0);
+        auto *keepBefore = new QLabel(tr("Keep the newest"), keepRow);
+        keepBefore->setBuddy(m_backupKeep);
+        kl->addWidget(keepBefore);
+        kl->addWidget(m_backupKeep);
+        kl->addWidget(new QLabel(tr("backups of each project"), keepRow));
+        kl->addStretch(1);
+        f->addRow(keepRow);
+    }
+    auto *row = new QHBoxLayout;
+    // W4b: the portable program (Windows) shows an empty field until a folder is chosen (no automatic backups then)
+    m_backupDir = new QLineEdit(s.backupDir.isEmpty() && !portable::active() ? backup::defaultDirectory() : s.backupDir, w);
+    m_backupDir->setObjectName(QStringLiteral("optBackupDir"));
+    if (portable::active())
+        m_backupDir->setPlaceholderText(tr("No folder chosen: no automatic backups"));
+    auto *choose = new QPushButton(tr("Choose..."), w);
+    auto *open = new QPushButton(tr("Open Backup Folder..."), w);
+    row->addWidget(m_backupDir, 1);
+    row->addWidget(choose);
+    row->addWidget(open);
+    f->addRow(tr("Backup location:"), row);
+    connect(choose, &QPushButton::clicked, this, [this] {
+        const QString d = QFileDialog::getExistingDirectory(this, tr("Backup Folder"), m_backupDir->text());
+        if (!d.isEmpty())
+            m_backupDir->setText(d);
+    });
+    connect(open, &QPushButton::clicked, this, [this] {
+        if (m_backupDir->text().trimmed().isEmpty())
+            return;
+        QDir().mkpath(m_backupDir->text());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(m_backupDir->text()));
+    });
+    // 0.91.0: says where the backups are (they are straight in this folder again, for every project)
+    f->addRow(hint(tr("Backups are ZIP files of the whole project folder. The backups of all projects are in this folder, "
+                      "each named after its project with the date and time. To restore one, use File > Back Up > Restore "
+                      "From Backup, or unpack it and open the project inside."),
+                   w));
+    return w;
+}
+
+// ==================================================================== Encryption (0.99.0)
+
+QWidget *OptionsDialog::encryptionSection()
+{
+    m_encryption = new EncryptionPage;
+    return m_encryption;
+}
+
+// ==================================================================== Extras
+
+QWidget *OptionsDialog::extrasSection()
+{
+    const AppSettings &s = AppSettings::instance();
+    QList<std::pair<QString, QWidget *>> pages;
+    QFormLayout *f = nullptr;
+
+    // Mind Map (also in the board's own Options window)
+    const MindMapPrefs &mp = MindMapPrefs::instance();
+    QWidget *mm = page(&f);
+    auto mcheck = [&](QCheckBox *&b, const QString &text, bool on, const char *name) {
+        b = new QCheckBox(text, mm);
+        b->setObjectName(QLatin1String(name));
+        b->setChecked(on);
+        f->addRow(b);
+    };
+    mcheck(m_mmEnterEnds, tr("Enter ends editing a note (Shift+Enter: new line)"), mp.enterEndsEditing, "optMmEnterEnds");
+    mcheck(m_mmEnterCreates, tr("Enter on a selected note makes a new note"), mp.enterCreatesNotes, "optMmEnterCreates");
+    mcheck(m_mmUseSelected, tr("A new note takes the look of the selected note"), mp.useSelectedStyle, "optMmUseSelected");
+    mcheck(m_mmDashed, tr("Lines without arrows are dashed"), mp.dashedLines, "optMmDashed");
+    mcheck(m_mmAutoSize, tr("A short note becomes as narrow as its text"), mp.autoSize, "optMmAutoSize");
+    m_mmFaded = new QSpinBox(mm);
+    m_mmFaded->setRange(10, 95);
+    m_mmFaded->setSuffix(QStringLiteral(" %"));
+    m_mmFaded->setValue(mp.fadedPercent);
+    f->addRow(tr("Faded notes fade by:"), m_mmFaded);
+    auto *box = new QGroupBox(tr("New notes"), mm);
+    auto *bf = new QFormLayout(box);
+    m_mmNoteSize = new QDoubleSpinBox(box);
+    m_mmNoteSize->setRange(6, 72);
+    m_mmNoteSize->setSuffix(tr(" pt"));
+    m_mmNoteSize->setValue(mp.newNoteSize);
+    m_mmNoteWidth = new QDoubleSpinBox(box);
+    m_mmNoteWidth->setRange(40, 800);
+    m_mmNoteWidth->setDecimals(0);
+    m_mmNoteWidth->setSuffix(tr(" px"));
+    m_mmNoteWidth->setValue(mp.newNoteWidth);
+    m_mmNoteShape = new QComboBox(box);
+    m_mmNoteShape->setObjectName(QStringLiteral("optMmNoteShape"));
+    m_mmNoteShape->addItem(tr("Rounded Rectangle"), 0);
+    m_mmNoteShape->addItem(tr("Rectangle"), 1);
+    m_mmNoteShape->addItem(tr("Jagged"), 2);
+    m_mmNoteShape->addItem(tr("Cloud"), 3);
+    m_mmNoteShape->setCurrentIndex(qMax(0, m_mmNoteShape->findData(mp.newNoteShape)));
+    m_mmNoteBorder = new QSpinBox(box);
+    m_mmNoteBorder->setRange(0, 5);
+    m_mmNoteBorder->setSuffix(tr(" px"));
+    m_mmNoteBorder->setSpecialValueText(tr("No border"));
+    m_mmNoteBorder->setValue(mp.newNoteBorder);
+    m_mmFill = mp.newNoteFill;
+    m_mmNoteFill = new QPushButton(box);
+    m_mmNoteFill->setObjectName(QStringLiteral("optMmNoteFill"));
+    m_mmNoteFill->setFixedWidth(52);
+    setButtonColor(m_mmNoteFill, m_mmFill);
+    connect(m_mmNoteFill, &QPushButton::clicked, this, [this] {
+        QMenu menu;
+        palette::fillMenu(&menu, nullptr, m_mmFill, [this](const QColor &c) {
+            m_mmFill = c;
+            setButtonColor(m_mmNoteFill, c);
+        }, this, tr("No Fill"), tr("Fill of New Notes"));
+        menu.exec(m_mmNoteFill->mapToGlobal(QPoint(0, m_mmNoteFill->height())));
+    });
+    bf->addRow(tr("Font size:"), m_mmNoteSize);
+    bf->addRow(tr("Width:"), m_mmNoteWidth);
+    bf->addRow(tr("Shape:"), m_mmNoteShape);
+    bf->addRow(tr("Border:"), m_mmNoteBorder);
+    bf->addRow(tr("Fill:"), m_mmNoteFill);
+    f->addRow(box);
+    {
+        // the background of every board that has no color of its own (0.21.1): one for
+        // light themes, one for dark themes; such boards follow a change at once
+        auto *bg = new QGroupBox(tr("Background of boards (when a board has no color of its own)"), mm);
+        auto *gf = new QFormLayout(bg);
+        m_mmBgLight = mp.boardBackground;
+        m_mmBgDark = mp.boardBackgroundDark;
+        auto colorButton = [this, bg](QPushButton *&b, QColor *color, const char *name, const QString &title) {
+            b = new QPushButton(bg);
+            b->setObjectName(QLatin1String(name));
+            b->setFixedWidth(52);
+            setButtonColor(b, *color);
+            QPushButton *btn = b;
+            connect(b, &QPushButton::clicked, this, [this, btn, color, title] {
+                QMenu menu;
+                menu.setObjectName(QStringLiteral("optMmBackgroundMenu"));
+                palette::fillMenu(&menu, nullptr, *color, [btn, color](const QColor &c) {
+                    if (!c.isValid())
+                        return;
+                    *color = c;
+                    setButtonColor(btn, c);
+                }, this, QString(), title);
+                menu.exec(btn->mapToGlobal(QPoint(0, btn->height())));
+            });
+        };
+        colorButton(m_mmBgLightBtn, &m_mmBgLight, "optMmBackgroundLight", tr("Background in Light Themes"));
+        colorButton(m_mmBgDarkBtn, &m_mmBgDark, "optMmBackgroundDark", tr("Background in Dark Themes"));
+        gf->addRow(tr("Light themes:"), m_mmBgLightBtn);
+        gf->addRow(tr("Dark themes:"), m_mmBgDarkBtn);
+        gf->addRow(hint(tr("A board's own color is chosen by right-clicking an empty place of the board > Background Color; "
+                           "it is kept for the kind of theme in use (light or dark), the other kind keeps its own."),
+                        bg));
+        f->addRow(bg);
+    }
+    m_mmIconSize = new QSpinBox(mm);
+    m_mmIconSize->setObjectName(QStringLiteral("optMmIconSize"));
+    m_mmIconSize->setRange(10, 48);
+    m_mmIconSize->setSuffix(tr(" px"));
+    m_mmIconSize->setValue(mp.iconSize);
+    f->addRow(tr("Size of icons on notes and lines:"), m_mmIconSize);
+    f->addRow(hint(tr("Right-click a note for its colors, shape and icons; right-click a line for its arrows, color and "
+                      "icon. Help > Mind Map Help shows how lines and arrows are drawn."),
+                   mm));
+    pages.append({tr("Mind Map"), mm});
+
+    // Objects
+    QWidget *obj = page(&f);
+    m_objectsTemplates = new QLabel(objects::hasOwnSchemaForNewProjects() ? tr("Your own templates (saved with \"Use for New Projects\")")
+                                                                         : tr("The standard templates"),
+                                    obj);
+    m_objectsTemplates->setObjectName(QStringLiteral("optObjectsTemplates"));
+    f->addRow(tr("Templates and colors of new projects:"), m_objectsTemplates);
+    auto *std = new QPushButton(tr("Use the Standard Templates for New Projects"), obj);
+    std->setObjectName(QStringLiteral("optObjectsStandard"));
+    std->setEnabled(objects::hasOwnSchemaForNewProjects());
+    connect(std, &QPushButton::clicked, this, [this, std] {
+        m_resetObjectTemplates = true;
+        m_objectsTemplates->setText(tr("The standard templates"));
+        std->setEnabled(false);
+    });
+    f->addRow(std);
+    f->addRow(hint(tr("The categories, fields and colors of a project are changed under Project > Object Templates and "
+                      "Colors; \"Use for New Projects\" there makes them the templates of new projects."),
+                   obj));
+    pages.append({tr("Objects"), obj});
+
+    // Add-ons and Plugins (the Plugins page of 0.20)
+    {
+        auto *w = new QWidget;
+        auto *l = new QVBoxLayout(w);
+        auto *view = new QTextBrowser(w);
+        auto &pm = compile::PluginManager::instance();
+        QString html = QStringLiteral("<h3>%1</h3><ul>").arg(tr("Compile formats"));
+        for (ExporterInterface *e : pm.exporters())
+            html += QStringLiteral("<li>%1 <i>(.%2)</i></li>").arg(e->name().toHtmlEscaped(), e->fileExtension());
+        html += QStringLiteral("</ul>");
+        if (!pm.tools().isEmpty()) {
+            html += QStringLiteral("<h3>%1</h3><ul>").arg(tr("Writing tools (Edit > Writing Tools)"));
+            for (tools::ToolInterface *t : pm.tools())
+                html += QStringLiteral("<li>%1</li>").arg(t->name().toHtmlEscaped());
+            html += QStringLiteral("</ul>");
+        }
+        if (!pm.unavailable().isEmpty()) {
+            html += QStringLiteral("<h3>%1</h3><ul>").arg(tr("Installed but not usable"));
+            for (const QString &u : pm.unavailable())
+                html += QStringLiteral("<li>%1</li>").arg(u.toHtmlEscaped());
+            html += QStringLiteral("</ul>");
+        }
+        html += QStringLiteral("<h3>%1</h3><p>%2</p><ul>").arg(tr("Adding formats"),
+                                                               tr("Put plugin files (.so libraries or .json command "
+                                                                  "descriptions) into one of these folders and restart:"));
+        for (const QString &d : pm.searchDirs())
+            html += QStringLiteral("<li><code>%1</code></li>").arg(d.toHtmlEscaped());
+        html += QStringLiteral("</ul>");
+        if (!pm.messages().isEmpty()) {
+            html += QStringLiteral("<h3>%1</h3><pre>").arg(tr("Log"));
+            html += pm.messages().join(QLatin1Char('\n')).toHtmlEscaped();
+            html += QStringLiteral("</pre>");
+        }
+        view->setHtml(html);
+        l->addWidget(view, 1);
+        auto *row = new QHBoxLayout;
+        auto *open = new QPushButton(tr("Open My Plugin Folder"), w);
+        row->addWidget(open);
+        row->addStretch(1);
+        l->addLayout(row);
+        l->addWidget(hint(tr("Add-ons are installed with Help > Add-ons and Updates > Install Update or Add-on and switched on and off in Help > Add-ons and Updates > Add-on Manager."), w));
+        connect(open, &QPushButton::clicked, this, [] {
+            const QString d = compile::PluginManager::instance().userPluginDir();
+            QDir().mkpath(d);
+            QDesktopServices::openUrl(QUrl::fromLocalFile(d));
+        });
+        pages.append({tr("Add-ons and Plugins"), w});
+    }
+
+    // Crash Reports
+    QWidget *cr = page(&f);
+    m_freezeSeconds = new QSpinBox(cr);
+    m_freezeSeconds->setObjectName(QStringLiteral("optFreezeSeconds"));
+    m_freezeSeconds->setRange(10, 600);
+    m_freezeSeconds->setSuffix(tr(" s"));
+    m_freezeSeconds->setValue(s.freezeSeconds);
+    f->addRow(tr("Write a freeze report when the program does not answer for:"), m_freezeSeconds);
+    m_keepReports = new QSpinBox(cr);
+    m_keepReports->setObjectName(QStringLiteral("optKeepReports"));
+    m_keepReports->setRange(1, 200);
+    m_keepReports->setValue(s.keepReports);
+    f->addRow(tr("Keep the newest reports:"), m_keepReports);
+    auto *openReports = new QPushButton(tr("Open the Folder of the Reports"), cr);
+    connect(openReports, &QPushButton::clicked, this, [] {
+        QDir().mkpath(crash::reportDir());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(crash::reportDir()));
+    });
+    f->addRow(openReports);
+    f->addRow(hint(tr("Reports stay on this computer; Help > Troubleshooting and Development > Crash Reports shows them. Fewer reports to keep take effect at the next start."), cr));
+    pages.append({tr("Crash Reports"), cr});
+    return subPages(SExtras, pages, QStringLiteral("optExtrasPages"));
+}
+
+// ---- Appearance > Standard Colors (0.95.0, item 98)
+
+namespace {
+QIcon colorIcon(const QColor &c) { return palette::swatch(c, 18); }
+}
+
+QWidget *OptionsDialog::standardColorsPage()
+{
+    const AppSettings &s = AppSettings::instance();
+    m_stdLabels = s.standardLabels.isEmpty() ? Project::builtInLabels() : s.standardLabels;
+    m_stdText = s.textSwatchColors();
+    m_stdHighlight = s.highlightSwatchColors();
+    m_stdTextStart = s.barTextColor;
+    m_stdHighlightStart = s.barHighlightColor;
+    m_stdButtons.clear();
+    m_stdLabelNames.clear();
+    auto *page = new QWidget;
+    auto *v = new QVBoxLayout(page);
+    v->setContentsMargins(8, 0, 4, 0);
+    v->addWidget(hint(tr("The colors new things start with. They belong to your profile. Projects that exist keep their own labels."), page));
+    auto button = [&](const QString &key, const QString &tip) {
+        auto *b = new QPushButton(page);
+        b->setObjectName(QStringLiteral("std_") + key);
+        b->setIconSize(QSize(18, 18));
+        b->setFixedWidth(44);
+        b->setToolTip(tip);
+        m_stdButtons.insert(key, b);
+        connect(b, &QPushButton::clicked, this, [this, key, b] {
+            const QColor now = standardColor(key);
+            const QColor c = QColorDialog::getColor(now.isValid() ? now : QColor(Qt::white), this, tr("Standard Color"));
+            if (c.isValid())
+                setStandardColor(key, c);
+            Q_UNUSED(b);
+        });
+        optstore::mark(b, QStringLiteral("standardColors/*"));
+        return b;
+    };
+    auto *labels = new QGroupBox(tr("Labels of new projects"), page);
+    auto *lg = new QGridLayout(labels);
+    for (int i = 0; i < 6; ++i) {
+        auto *name = new QLineEdit(m_stdLabels.value(i).name, labels);
+        name->setObjectName(QStringLiteral("std_labelName%1").arg(i));
+        m_stdLabelNames << name;
+        optstore::mark(name, QStringLiteral("standardColors/*"));
+        connect(name, &QLineEdit::textEdited, this, [this, i](const QString &t) {
+            if (i < m_stdLabels.size())
+                m_stdLabels[i].name = t;
+        });
+        lg->addWidget(button(QStringLiteral("label%1").arg(i), tr("Color of this label")), i, 0);
+        lg->addWidget(name, i, 1);
+    }
+    lg->setColumnStretch(1, 1);
+    v->addWidget(labels);
+    auto *swatches = new QGroupBox(tr("Colors of the popups"), page);
+    auto *sg = new QGridLayout(swatches);
+    sg->addWidget(new QLabel(tr("Text color:"), swatches), 0, 0);
+    sg->addWidget(new QLabel(tr("Highlight:"), swatches), 1, 0);
+    for (int i = 0; i < 6; ++i) {
+        sg->addWidget(button(QStringLiteral("text%1").arg(i), tr("A color of the text color popup")), 0, i + 1);
+        sg->addWidget(button(QStringLiteral("highlight%1").arg(i), tr("A color of the highlight popup")), 1, i + 1);
+    }
+    sg->setColumnStretch(7, 1);
+    v->addWidget(swatches);
+    auto *starts = new QGroupBox(tr("The color each button starts with"), page);
+    auto *tg = new QGridLayout(starts);
+    tg->addWidget(new QLabel(tr("Text color button:"), starts), 0, 0);
+    tg->addWidget(button(QStringLiteral("textStart"), tr("The color of the text color button when the program starts")), 0, 1);
+    tg->addWidget(new QLabel(tr("Highlight button:"), starts), 1, 0);
+    tg->addWidget(button(QStringLiteral("highlightStart"), tr("The color of the highlight button when the program starts")), 1, 1);
+    tg->setColumnStretch(2, 1);
+    v->addWidget(starts);
+    auto *defaults = new QPushButton(tr("Defaults"), page);
+    defaults->setObjectName(QStringLiteral("stdDefaults"));
+    defaults->setToolTip(tr("Back to the program's standard labels and colors"));
+    connect(defaults, &QPushButton::clicked, this, [this] { resetStandardColors(); });
+    v->addWidget(defaults, 0, Qt::AlignLeft);
+    v->addStretch(1);
+    refreshStandardColors();
+    return page;
+}
+
+void OptionsDialog::refreshStandardColors()
+{
+    for (auto it = m_stdButtons.cbegin(); it != m_stdButtons.cend(); ++it)
+        it.value()->setIcon(colorIcon(standardColor(it.key())));
+    for (int i = 0; i < m_stdLabelNames.size(); ++i)
+        if (i < m_stdLabels.size() && m_stdLabelNames[i]->text() != m_stdLabels[i].name)
+            m_stdLabelNames[i]->setText(m_stdLabels[i].name);
+}
+
+QColor OptionsDialog::standardColor(const QString &which) const
+{
+    auto index = [&which](const QString &prefix) { return which.startsWith(prefix) ? which.mid(prefix.size()).toInt() : -1; };
+    if (which == QLatin1String("textStart"))
+        return m_stdTextStart;
+    if (which == QLatin1String("highlightStart"))
+        return m_stdHighlightStart;
+    if (const int i = index(QStringLiteral("label")); i >= 0 && i < m_stdLabels.size())
+        return m_stdLabels[i].color;
+    if (const int i = index(QStringLiteral("text")); i >= 0 && i < m_stdText.size())
+        return m_stdText[i];
+    if (const int i = index(QStringLiteral("highlight")); i >= 0 && i < m_stdHighlight.size())
+        return m_stdHighlight[i];
+    return QColor();
+}
+
+void OptionsDialog::setStandardColor(const QString &which, const QColor &color)
+{
+    auto index = [&which](const QString &prefix) { return which.startsWith(prefix) ? which.mid(prefix.size()).toInt() : -1; };
+    if (which == QLatin1String("textStart"))
+        m_stdTextStart = color;
+    else if (which == QLatin1String("highlightStart"))
+        m_stdHighlightStart = color;
+    else if (const int i = index(QStringLiteral("label")); i >= 0 && i < m_stdLabels.size())
+        m_stdLabels[i].color = color;
+    else if (const int i = index(QStringLiteral("text")); i >= 0 && i < m_stdText.size())
+        m_stdText[i] = color;
+    else if (const int i = index(QStringLiteral("highlight")); i >= 0 && i < m_stdHighlight.size())
+        m_stdHighlight[i] = color;
+    refreshStandardColors();
+}
+
+void OptionsDialog::setStandardLabelName(int index, const QString &name)
+{
+    if (index >= 0 && index < m_stdLabels.size())
+        m_stdLabels[index].name = name;
+    refreshStandardColors();
+}
+
+void OptionsDialog::resetStandardColors()
+{
+    m_stdLabels = Project::builtInLabels();
+    m_stdText = AppSettings::standardSwatches();
+    m_stdHighlight = AppSettings::standardSwatches();
+    m_stdTextStart = QColor(200, 30, 30);
+    m_stdHighlightStart = QColor(255, 230, 0);
+    refreshStandardColors();
+}
+
+bool OptionsDialog::exportProfileToFile(const QString &file, QString *error)
+{
+    apply();
+    return profiles::exportTo(profiles::active(), file, error);
+}
+
+// ==================================================================== Manage, Defaults
+
+void OptionsDialog::fillManageMenu()
+{
+    m_manageMenu->clear();
+    // 0.95.0 (item 95): profiles replace the files of options (Save Options to File, Load Options from File)
+    auto *window = qobject_cast<MainWindow *>(parentWidget());
+    m_manageMenu->addAction(tr("Export Profile..."), this, [this] {
+        apply();
+        const QString name = profiles::active();
+        QString file = QFileDialog::getSaveFileName(this, tr("Export Profile"), QDir::homePath() + QLatin1Char('/') + name + QLatin1String(".qbprofile"),
+                                                    tr("Profiles (*.qbprofile)"));
+        if (file.isEmpty())
+            return;
+        if (QFileInfo(file).suffix().isEmpty())
+            file += QLatin1String(".qbprofile");
+        QString err;
+        if (!profiles::exportTo(name, file, &err))
+            QMessageBox::warning(this, tr("Export Profile"), err);
+    })->setObjectName(QStringLiteral("manageSave"));
+    QAction *load = m_manageMenu->addAction(tr("Import Profile..."), this, [this] {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Import Profile"), QDir::homePath(),
+                                                          tr("Profiles and options (*.qbprofile *.qboptions)"));
+        if (file.isEmpty())
+            return;
+        QString err;
+        const QString name = profileui::importWithQuestion(this, file, &err);
+        if (name.isEmpty())
+            QMessageBox::warning(this, tr("Import Profile"), err);
+        else
+            QMessageBox::information(this, tr("Import Profile"),
+                                     tr("The profile “%1” was imported. Switch to it under View > Profiles.").arg(name));
+    });
+    load->setObjectName(QStringLiteral("manageLoad"));
+    load->setEnabled(m_optScope == AllProjects); // a profile is the program's (0.62)
+    if (window)
+        m_manageMenu->addAction(tr("Manage Profiles..."), this, [this, window] {
+            reject();
+            QTimer::singleShot(0, window, [window] { window->manageProfiles(); });
+        })->setObjectName(QStringLiteral("manageProfiles"));
+    m_manageMenu->addAction(tr("Save Theme Options to File..."), this, [this] {
+        // the theme as shown here, with the changes made on top of it
+        theme::Theme look = shownTheme();
+        for (auto it = m_ownColors.constBegin(); it != m_ownColors.constEnd(); ++it) {
+            theme::Role r;
+            if (theme::roleFromKey(it.key(), &r))
+                look.colors.insert(r, it.value());
+        }
+        for (auto it = m_ownFonts.constBegin(); it != m_ownFonts.constEnd(); ++it) {
+            theme::FontRole r;
+            if (theme::fontRoleFromKey(it.key(), &r))
+                look.fonts.insert(r, theme::FontSpec::fromString(it.value()));
+        }
+        const QString file = QFileDialog::getSaveFileName(this, tr("Save Theme Options"),
+                                                          QDir::home().filePath(text::safeFileName(m_theme->currentText()) + QStringLiteral(".qbtheme")),
+                                                          tr("Themes (*.qbtheme)"));
+        if (file.isEmpty())
+            return;
+        // a temporary file beside the target, checked, then put in place: a failure leaves the old file as it was (0.93.0)
+        QString why;
+        if (!saveThemeToFile(file, look, &why))
+            QMessageBox::warning(this, tr("Save Theme Options"), why);
+    })->setObjectName(QStringLiteral("manageSaveTheme"));
+    m_manageMenu->addSeparator();
+    // the themes: a click shows one here (OK or Apply uses it)
+    for (const theme::Entry &te : theme::available()) {
+        QAction *a = m_manageMenu->addAction(te.name, this, [this, id = te.id] {
+            selectTheme(id);
+            showSection(SAppearance);
+        });
+        a->setCheckable(true);
+        a->setChecked(te.id == m_theme->currentData().toString());
+    }
+    m_manageMenu->addSeparator();
+    m_manageMenu->addAction(tr("Load Theme from File..."), this, [this] {
+        const QString id = themeui::importFromFile(this);
+        if (!id.isEmpty()) {
+            reloadThemes(id);
+            showSection(SAppearance);
+        }
+    });
+    m_manageMenu->addAction(tr("Reveal Themes Folder..."), this, [] {
+        QDir().mkpath(theme::userThemeDir());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(theme::userThemeDir()));
+    });
+}
+
+bool OptionsDialog::saveThemeToFile(const QString &file, const theme::Theme &look, QString *error)
+{
+    QString why;
+    if (!qb::safesave::writeFile(file, QJsonDocument(look.toJson()).toJson(), &why)) {
+        if (error)
+            *error = tr("The file could not be written (%1). The file that was there is unchanged.").arg(why);
+        return false;
+    }
+    return true;
+}
+
+bool OptionsDialog::saveOptionsToFile(const QString &file, QString *error)
+{
+    // a copy of the program's settings (INI text), without what belongs to this
+    // computer only: recent projects, window places, the desktop integration
+    QSettings from;
+    from.sync();
+    // 0.93.0: into a fresh temporary file beside the target (QSettings would mix an old file's entries with the new),
+    // checked, then put in place: a failure leaves the file that was there as it was
+    const QString tmp = file + QStringLiteral(".qbtmp");
+    QFile::remove(tmp);
+    QByteArray bytes;
+    {
+    QSettings to(tmp, QSettings::IniFormat);
+    for (const QString &k : from.allKeys()) {
+        if (k.startsWith(QLatin1String("window/")) || k == QLatin1String("app/recent") || k == QLatin1String("app/lastDir")
+            || k == QLatin1String("app/integrated") || k == QLatin1String("app/welcomeFolder") || k == QLatin1String("app/welcomeShown"))
+            continue;
+        to.setValue(k, from.value(k));
+    }
+    to.setValue(QStringLiteral("quillbinderOptions/version"), 1);
+    to.sync();
+    if (to.status() != QSettings::NoError) {
+        QFile::remove(tmp);
+        if (error)
+            *error = tr("The file could not be written. The file that was there is unchanged.");
+        return false;
+    }
+    }
+    QFile in(tmp);
+    if (in.open(QIODevice::ReadOnly))
+        bytes = in.readAll();
+    in.close();
+    QFile::remove(tmp);
+    QString why;
+    if (bytes.isEmpty() || !qb::safesave::writeFile(file, bytes, &why)) {
+        if (error)
+            *error = tr("The file could not be written (%1). The file that was there is unchanged.").arg(bytes.isEmpty() ? tr("nothing to write") : why);
+        return false;
+    }
+    return true;
+}
+
+bool OptionsDialog::loadOptionsFromFile(const QString &file, QString *error)
+{
+    QSettings from(file, QSettings::IniFormat);
+    if (from.status() != QSettings::NoError || !from.contains(QStringLiteral("quillbinderOptions/version"))) {
+        if (error)
+            *error = tr("This is not a file of options saved by Quillbinder.");
+        return false;
+    }
+    // 0.64.1 (audit X-2): programs the program starts, folders, files and addresses in the file are
+    // taken only when the writer has seen them and agreed (an options file may come from someone else)
+    QStringList shown;
+    for (const QString &k : from.allKeys())
+        if (settingslayer::namesProgramOrPlace(k) && !from.value(k).toString().trimmed().isEmpty())
+            shown << QStringLiteral("%1 = %2").arg(k, from.value(k).toString().left(200));
+    bool takePlaces = shown.isEmpty();
+    if (!shown.isEmpty()) {
+        QMessageBox ask(QMessageBox::Question, tr("Load Options"),
+                        tr("The file also sets programs the program starts, folders, files or addresses:\n\n%1\n\nTake these "
+                           "too? Take them only if you made the file yourself or trust where it comes from.")
+                            .arg(shown.join(QLatin1Char('\n'))),
+                        QMessageBox::Yes | QMessageBox::No, this);
+        ask.setObjectName(QStringLiteral("loadOptionsPlaces"));
+        ask.setDefaultButton(QMessageBox::No);
+        takePlaces = ask.exec() == QMessageBox::Yes;
+    }
+    QSettings to;
+    for (const QString &k : from.allKeys())
+        if (!k.startsWith(QLatin1String("quillbinderOptions/")) && (takePlaces || !settingslayer::namesProgramOrPlace(k)))
+            to.setValue(k, from.value(k));
+    to.sync();
+    AppSettings::instance().load();
+    MindMapPrefs::instance().load();
+    AppSettings::instance().notifyChanged();
+    QMessageBox::information(this, tr("Load Options"),
+                             tr("The options were loaded. Keyboard shortcuts and toolbars from the file take effect when the "
+                                "program is started again."));
+    // the window shows the new values when it is opened again
+    reject();
+    return true;
+}
+
+bool OptionsDialog::restoreDefaults(bool ask)
+{
+    if (ask && ask::question(this, tr("Defaults"),
+                                     tr("Set every option back to the program's standard?\n\nYour recent projects, themes of your "
+                                        "own, layouts, toolbars and keyboard shortcuts stay as they are."), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Restore Defaults"))
+                   != QMessageBox::Yes)
+        return false;
+    AppSettings::instance().resetToDefaults();
+    MindMapPrefs::instance() = MindMapPrefs();
+    MindMapPrefs::instance().save();
+    if (ask)
+        QMessageBox::information(this, tr("Defaults"), tr("The options are back to the standard."));
+    reject(); // the fields of this window show the old values
+    return true;
+}
+
+// ==================================================================== OK, Apply
+
+void OptionsDialog::accept()
+{
+    apply();
+    QDialog::accept();
+}
+
+void OptionsDialog::apply()
+{
+    if (m_handwriting)
+        m_handwriting->apply();
+    if (m_readAloud)
+        m_readAloud->apply();
+    if (m_pronunciation)
+        m_pronunciation->apply();
+    if (m_encryption) {
+        QStringList errors;
+        if (!m_encryption->apply(&errors))
+            QMessageBox::warning(this, tr("Encryption"), errors.join(QLatin1Char('\n')));
+    }
+    for (const auto &sec : m_toolSections)
+        sec->apply();
+    QTimer::singleShot(0, &toolhost::host(), [] { toolhost::host().notifySettingsChanged(); });
+    AppSettings &s = AppSettings::instance();
+    // Appearance > Standard Colors (0.95.0)
+    if (!m_stdLabels.isEmpty()) {
+        s.standardLabels = m_stdLabels;
+        for (int i = 0; i < s.standardLabels.size(); ++i) {
+            s.standardLabels[i].id = i;
+            if (s.standardLabels[i].name.trimmed().isEmpty())
+                s.standardLabels[i].name = Project::builtInLabels().value(i).name;
+        }
+        s.textSwatches = m_stdText;
+        s.highlightSwatches = m_stdHighlight;
+        s.barTextColor = m_stdTextStart;
+        s.barHighlightColor = m_stdHighlightStart;
+    }
+    // General
+    s.openLastProject = m_openLast->isChecked();
+    s.reopenFullScreen = m_reopenFullScreen->isChecked();
+    s.groupDigits = m_groupDigits->isChecked();
+    // 0.99.0: the default is stored as 0, so that it follows the computer
+    s.aiThreads = m_aiThreads->value() == modelmem::ModelMemory::defaultThreads() ? 0 : m_aiThreads->value();
+    if (m_aiSaving && m_aiSaving->isChecked() != m_aiSavingWas) {   // (0.104.0, item 233: only a change made here)
+        power::Monitor::instance().setSaving(m_aiSaving->isChecked());
+        m_aiSavingWas = m_aiSaving->isChecked();
+    }
+    s.aiUnloadMinutes = m_aiUnload->value();
+    s.useDesktopPortal = m_portal->isChecked();
+    s.recentCount = m_recentCount->value();
+    while (s.recentProjects.size() > s.recentCount)
+        s.recentProjects.removeLast();
+    s.autosaveSeconds = m_autosave->value();
+    s.snapshotOnManualSave = m_snapOnSave->isChecked();
+    s.forename = m_forename->text().trimmed();
+    s.surname = m_surname->text().trimmed();
+    s.street = m_street->text().trimmed();
+    s.city = m_city->text().trimmed();
+    s.state = m_state->text().trimmed();
+    s.zip = m_zip->text().trimmed();
+    s.country = m_country->text().trimmed();
+    s.phone = m_phone->text().trimmed();
+    s.email = m_email->text().trimmed();
+    s.deviceName = m_deviceName->text().simplified();
+    if (m_portableSetup)
+        m_portableSetup->apply();
+    s.sharedTemplatesDir = m_sharedTemplates->text().trimmed();
+    s.citationsApp = m_citations->text().trimmed();
+    s.sepMerge = m_sepMerge->currentData().toString();
+    s.sepMergeCustom = m_sepMergeCustom->text();
+    s.sepScratch = m_sepScratch->currentData().toString();
+    s.sepScratchCustom = m_sepScratchCustom->text();
+    s.autoQuit = m_autoQuit->isChecked();
+    s.autoQuitMinutes = m_autoQuitMinutes->value();
+    // Editing
+    s.reloadZoom = m_reloadZoom->isChecked();
+    for (auto it = m_zoomDefaults.cbegin(); it != m_zoomDefaults.cend(); ++it) {
+        if (it.key() == QLatin1String(zoom::kComposition)) {
+            s.compositionZoomPercent = qRound(it.value() * 100);
+            continue;
+        }
+        if (qFuzzyCompare(zoom::defaultFactor(it.key()), it.value()))
+            continue;
+        // a new default: the area takes it at once (the editors through the main window)
+        zoom::setDefaultFactor(it.key(), it.value());
+        zoom::setFactor(it.key(), it.value());
+    }
+    s.rulerUnit = m_rulerUnit->currentData().toString();
+    s.rulerSnapMm = m_rulerSnap->value();
+    s.overtypeKey = m_overtype->isChecked();
+    s.customDateFormat = m_dateCustom->isChecked() ? m_dateFormat->text().trimmed() : QString();
+    s.countCharacters = m_liveCounts->currentData().toBool();
+    s.noColorInlineAnnotations = m_noColorAnnotations->isChecked();
+    s.notesBeforePunctuation = m_notesBeforePunct->isChecked();
+    s.blockCursor = m_blockCursor->isChecked();
+    s.blockCursorWidth = m_blockWidth->value();
+    s.revisionColors = m_revColors == text::standardRevisionColors() ? QList<QColor>() : m_revColors;
+    s.newFontFamily = m_newAutoFont->isChecked() ? QString() : m_newFont->currentFont().family();
+    s.newFontSize = m_newSize->value();
+    s.newLineSpacing = m_newSpacing->value();
+    if (qAbs(m_newIndent->value() - units::fromPx(s.newFirstLineIndent)) > 0.006)
+        s.newFirstLineIndent = units::toPx(m_newIndent->value());
+    if (qAbs(m_newParaSpacing->value() - direct::pxToPt(s.newParagraphSpacing)) > 0.06)
+        s.newParagraphSpacing = direct::ptToPx(m_newParaSpacing->value());
+    s.newAlign = m_newAlign->alignment();
+    if (m_clearNewStyles)
+        s.newStylesXml.clear();
+    // Behaviors
+    s.compositionScreen = m_compScreen->currentData().toString();
+    s.compositionHideMain = m_compHideMain->isChecked();
+    s.compositionEscCloses = m_compEsc->isChecked();
+    s.backLinks = m_backLinks->isChecked();
+    s.linkOpens = m_linkOpens->currentData().toString();
+    s.corkDoubleClickNew = m_corkDoubleClick->isChecked();
+    s.dropOnTextDocuments = m_dropOnText->isChecked();
+    s.dragExportFormat = m_dragFormat->currentData().toString();
+    s.dragExportChildren = m_dragChildren->isChecked();
+    s.startWithCorkboard = m_folderCork->isChecked();
+    s.subdocsAsFolders = m_subdocsAsFolders->isChecked();
+    s.mediaRewindSeconds = m_mediaRewind->value();
+    s.mediaSkipSeconds = m_mediaSkip->value();
+    s.mediaRememberPosition = m_mediaRemember->isChecked();
+    if (m_mediaBackend->isEnabled())
+        s.mediaBackend = m_mediaBackend->currentData().toString();
+    QTimer::singleShot(0, &playback::hub(), [] { playback::hub().notifySettings(); });
+    s.reopenQuickRefs = m_reopenQuickRefs->isChecked();
+    s.returnEndsSynopsis = m_returnEndsSynopsis->isChecked();
+    s.returnCreatesItem = m_returnCreates->isChecked();
+    s.snapshotNotify = m_snapNotify->isChecked();
+    // Appearance: the program's menus and panels, the look for new projects, and the open
+    // project's look (0.40.2; written after the settings, at the end)
+    storeScope();
+    {
+        const look::Values &nv = m_scopeLooks[ScopeNew];
+        QMap<QString, QColor> colors;
+        for (auto it = m_ownColors.constBegin(); it != m_ownColors.constEnd(); ++it)
+            if (!theme::isAreaColor(it.key()))
+                colors.insert(it.key(), it.value());
+        QMap<QString, QString> fonts;
+        for (auto it = m_ownFonts.constBegin(); it != m_ownFonts.constEnd(); ++it)
+            if (!theme::isAreaFont(it.key()))
+                fonts.insert(it.key(), it.value());
+        s.ownColors = colors;
+        s.ownFonts = fonts;
+        look::setForNewProjects(nv); // theme, the areas' colors and fonts, width, border
+    }
+    s.showFullPath = m_fullPath->isChecked();
+    s.progressUnderSearch = m_progressLines->isChecked();
+    s.toolbarIconSize = m_toolbarIcons->currentData().toInt();
+    s.labelColorInBinder = m_labelBinder->isChecked();
+    s.labelColorInIcons = m_labelIcons->isChecked();
+    s.binderIndent = m_binderIndent->value();
+    s.showStatusStamps = m_stamps->isChecked();
+    s.tintCardsWithLabel = m_tint->isChecked();
+    s.cardWidth = m_cardWidth->value();
+    s.fixedWidth = m_fixedWidth->isChecked();
+    s.typewriterScrolling = m_typewriter->isChecked();
+    s.showTitlesInCombined = m_titles->isChecked();
+    // Corrections
+    s.capitalizeSentences = m_capSentences->isChecked();
+    s.capitalizeI = m_capI->isChecked();
+    s.smartQuotes = m_quotes->isChecked();
+    s.quoteStyle = m_quoteStyle->currentData().toString();
+    s.smartDashes = m_dashes->isChecked();
+    s.ellipsis = m_ellipsis->isChecked();
+    s.scriptNoSmart = m_scriptNoSmart->isChecked();
+    s.detectUrls = m_detectUrls->isChecked();
+    s.detectDocLinks = m_detectLinks->isChecked();
+    s.completions = m_completions->isChecked();
+    s.substitutionsOn = m_substitutionsOn->isChecked();
+    s.substitutions = m_substitutions;
+    s.spellCheck = m_spell->isChecked();
+    s.spellIgnoreNumbers = m_spellNumbers->isChecked();
+    s.spellUnderline = m_spellUnderline->currentData().toString();
+    if (m_spellLang->isEnabled())
+        s.spellLanguage = m_spellLang->currentData().toString().isEmpty() ? m_spellLang->currentText()
+                                                                           : m_spellLang->currentData().toString();
+    // Sharing
+    s.importCommentsInline = m_importComments->isChecked();
+    s.importFootnotesInline = m_importFootnotes->isChecked();
+    s.importIgnoreStyles = m_importIgnoreStyles->isChecked();
+    s.plainTextEncoding = m_encoding->currentData().toString();
+    s.htmlAsText = m_htmlAsText->isChecked();
+    s.docConverter = m_docConverter->currentData().toString();
+    {
+        QSettings st;
+        st.setValue(QStringLiteral("export/format"), m_exportFormat->currentData().toString());
+        st.setValue(QStringLiteral("export/comments"), m_exportComments->isChecked());
+        st.setValue(QStringLiteral("export/notes"), m_exportNotes->isChecked());
+    }
+    // Backup
+    s.backupOnClose = m_backupClose->isChecked();
+    s.backupOnOpen = m_backupOpen->isChecked();
+    s.backupOnManualSave = m_backupManual->isChecked();
+    s.backupKeep = m_backupKeep->value();
+    s.backupDir = portable::active() ? QDir::fromNativeSeparators(m_backupDir->text().trimmed()) : m_backupDir->text();
+    // Extras
+    MindMapPrefs &mp = MindMapPrefs::instance();
+    mp.enterEndsEditing = m_mmEnterEnds->isChecked();
+    mp.enterCreatesNotes = m_mmEnterCreates->isChecked();
+    mp.useSelectedStyle = m_mmUseSelected->isChecked();
+    mp.dashedLines = m_mmDashed->isChecked();
+    mp.autoSize = m_mmAutoSize->isChecked();
+    mp.fadedPercent = m_mmFaded->value();
+    mp.newNoteSize = m_mmNoteSize->value();
+    mp.newNoteWidth = m_mmNoteWidth->value();
+    mp.newNoteShape = m_mmNoteShape->currentData().toInt();
+    mp.newNoteBorder = m_mmNoteBorder->value();
+    mp.newNoteFill = m_mmFill;
+    mp.iconSize = m_mmIconSize->value();
+    mp.boardBackground = m_mmBgLight;
+    mp.boardBackgroundDark = m_mmBgDark;
+    mp.save();
+    mindmaps::refreshAll();
+    if (m_resetObjectTemplates) {
+        objects::resetSchemaForNewProjects();
+        m_resetObjectTemplates = false;
+    }
+    s.freezeSeconds = m_freezeSeconds->value();
+    s.keepReports = m_keepReports->value();
+    m_keyboard->apply();
+    s.notifyChanged();
+    if (m_hasProject && look::project() && m_scopeLooks[ScopeProject] != look::active()) {
+        QString err;
+        if (!look::change(m_scopeLooks[ScopeProject], &err))
+            QMessageBox::warning(this, tr("Options"), tr("The look of the project could not be saved:\n%1").arg(err));
+    }
+    // 0.62: in "This project" the options that now differ from the program's are the project's
+    if (m_optScope == ThisProject)
+        settingslayer::takeProjectValues();
+    if (m_projectFirst && m_optScope == AllProjects && m_projectFirst->isChecked() != settingslayer::projectFirst())
+        settingslayer::setProjectFirst(m_projectFirst->isChecked());
+    // 0.70.0: the language, program-wide, for the next start
+    if (m_language && m_optScope == AllProjects) {
+        const QString code = m_language->currentData().toString();
+        AppSettings &as = AppSettings::instance();
+        if (code != as.language) {
+            as.language = code;
+            as.save();
+            if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible())
+                QMessageBox::information(this, tr("Language"),
+                                         tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
+            // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
+            // has one that is not here yet). REST-11: the language the texts are checked in changes only when the writer says so
+            // in a question of its own (the download alone does not decide it); the running editors are told then
+            if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
+                if (as.spellCheck && (!dictionaries::installed(e->id) || dictionaries::switchedOff(e->id)) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
+                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))
+                    && dictoffer::offerSwitchSpelling(this, *e, as.spellLanguage)) {
+                    as.spellLanguage = e->spell;
+                    as.save();
+                    as.notifyChanged();
+                    if (m_spellLang)
+                        fillSpellLanguages(e->spell);
+                }
+            }
+        }
+    }
+    updateScopeInfo();
+}
+
+// 0.100.0 (item 145): the spelling languages whose dictionary is here, then the nine that can be downloaded ("not downloaded")
+void OptionsDialog::fillSpellLanguages(const QString &current)
+{
+    const QSignalBlocker block(m_spellLang);
+    m_spellLang->clear();
+    const QStringList langs = SpellChecker::instance().availableLanguages();
+    for (const QString &l : langs)
+        m_spellLang->addItem(l, l);
+    for (const dictionaries::Entry &e : dictionaries::all()) {
+        if (langs.contains(e.spell))
+            continue;
+        m_spellLang->addItem(dictionaries::switchedOff(e.id)
+                                 ? tr("%1 (%2), switched off in the Add-on Manager").arg(dictionaries::languageName(e), e.spell)
+                                 : tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)),
+                             e.spell);
+        m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
+    }
+    int at = m_spellLang->findData(current);
+    if (at < 0 && !current.isEmpty()) {
+        // the language in use has no dictionary on this device (a tablet without the English one): it stays chosen, named as
+        // such; before, the first language of the list was shown, and OK switched the spelling to it
+        m_spellLang->insertItem(0, tr("%1, no dictionary on this device").arg(current), current);
+        at = 0;
+    }
+    m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
+    m_spellLangBefore = m_spellLang->currentIndex();
+    if (m_spellLang->count() == 0) {
+        m_spellLang->addItem(tr("No dictionaries found"));
+        m_spellLang->setEnabled(false);
+    }
+}
+
+} // namespace qb

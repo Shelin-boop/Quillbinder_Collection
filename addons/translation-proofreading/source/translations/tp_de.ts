@@ -1,0 +1,831 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="de_DE">
+<context>
+    <name>tp</name>
+    <message>
+        <source>The text is in the output language already: it is proofread instead.</source>
+        <translation>Der Text liegt bereits in der Ausgabesprache vor: Er wird stattdessen korrigiert.</translation>
+    </message>
+    <message>
+        <source>The engine cannot be used.</source>
+        <translation>Die Engine kann nicht verwendet werden.</translation>
+    </message>
+    <message>
+        <source>Loading %1...</source>
+        <translation>%1 wird geladen...</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is not downloaded (File &gt; Options &gt; Translation Helper).</source>
+        <translation>Das Wörterbuch %1 ist nicht heruntergeladen (Datei &gt; Einstellungen &gt; Übersetzungshelfer).</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary cannot be read: %2</source>
+        <translation>Das Wörterbuch %1 kann nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+        <source>Translating needs the model: download it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Zum Übersetzen wird das Modell benötigt: Laden Sie es unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+    <message>
+        <source>Working...</source>
+        <translation>Wird bearbeitet...</translation>
+    </message>
+    <message>
+        <source>Looking the word up...</source>
+        <translation>Das Wort wird nachgeschlagen...</translation>
+    </message>
+    <message>
+        <source>%1 is not a word; %2 may be what you meant.</source>
+        <translation>%1 ist kein Wort; vielleicht meinten Sie %2.</translation>
+    </message>
+    <message>
+        <source>The model rewrote this sentence too much; your sentence was kept. (It wrote: %1)</source>
+        <translation>Das Modell hat diesen Satz zu stark umgeschrieben; Ihr Satz wurde beibehalten. (Es schrieb: %1)</translation>
+    </message>
+    <message>
+        <source>The model repeated a word; your sentence was kept. (It wrote: %1)</source>
+        <translation>Das Modell hat ein Wort wiederholt; Ihr Satz wurde beibehalten. (Es schrieb: %1)</translation>
+    </message>
+    <message>
+        <source>1 dash replaced by a comma (rule: no em-dashes).</source>
+        <translation>1 Gedankenstrich durch ein Komma ersetzt (Regel: keine Gedankenstriche).</translation>
+    </message>
+    <message>
+        <source>%1 dashes replaced (rule: no em-dashes).</source>
+        <translation>%1 Gedankenstriche ersetzt (Regel: keine Gedankenstriche).</translation>
+    </message>
+    <message>
+        <source>Working: %1 of %2 sentences...</source>
+        <translation>Wird bearbeitet: %1 von %2 Sätzen...</translation>
+    </message>
+    <message>
+        <source>no result</source>
+        <translation>kein Ergebnis</translation>
+    </message>
+    <message>
+        <source>1 sentence kept as you wrote it: the model&apos;s version did not look right (point at the sentence to see what it wrote).</source>
+        <translation>1 Satz so beibehalten, wie Sie ihn geschrieben haben: Die Version des Modells sah nicht richtig aus (zeigen Sie auf den Satz, um zu sehen, was es geschrieben hat).</translation>
+    </message>
+    <message>
+        <source>%1 sentences kept as you wrote them: the model&apos;s versions did not look right (point at a sentence to see what it wrote).</source>
+        <translation>%1 Sätze so beibehalten, wie Sie sie geschrieben haben: Die Versionen des Modells sahen nicht richtig aus (zeigen Sie auf einen Satz, um zu sehen, was es geschrieben hat).</translation>
+    </message>
+    <message>
+        <source>Looking for other words...</source>
+        <translation>Andere Wörter werden gesucht...</translation>
+    </message>
+</context>
+<context>
+    <name>tp::InputEdit</name>
+    <message>
+        <source>Type or paste your text here. It is translated or proofread while you type: choose the languages and the style above. One word gets its meanings, similar and related words.</source>
+        <translation>Geben Sie Ihren Text hier ein oder fügen Sie ihn ein. Er wird beim Tippen übersetzt oder korrigiert: Wählen Sie oben die Sprachen und den Stil. Ein einzelnes Wort zeigt seine Bedeutungen sowie ähnliche und verwandte Wörter.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::Languages</name>
+    <message>
+        <source>English</source>
+        <translation>Englisch</translation>
+    </message>
+    <message>
+        <source>German</source>
+        <translation>Deutsch</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <translation>Spanisch</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <translation>Französisch</translation>
+    </message>
+    <message>
+        <source>Portuguese (Brazil)</source>
+        <translation>Portugiesisch (Brasilien)</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <translation>Italienisch</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <translation>Russisch</translation>
+    </message>
+    <message>
+        <source>Indonesian</source>
+        <translation>Indonesisch</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <translation>Türkisch</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <translation>Polnisch</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <translation>Niederländisch</translation>
+    </message>
+</context>
+<context>
+    <name>tp::ModelStore</name>
+    <message>
+        <source>%1 needs about %2 GB of memory; this computer has %3 GB, too little for it.</source>
+        <translation>%1 braucht etwa %2 GB Arbeitsspeicher; dieser Computer hat %3 GB, zu wenig dafür.</translation>
+    </message>
+    <message>
+        <source>%1 needs about %2 GB of free memory, and %3 GB are free now. Close other programs or choose a smaller model.</source>
+        <translation>%1 braucht etwa %2 GB freien Arbeitsspeicher, und es sind jetzt %3 GB frei. Schließen Sie andere Programme oder wählen Sie ein kleineres Modell.</translation>
+    </message>
+    <message>
+        <source>The model is being downloaded.</source>
+        <translation>Das Modell wird heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be removed.</source>
+        <translation>Der Ordner %1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>Unknown model.</source>
+        <translation>Unbekanntes Modell.</translation>
+    </message>
+    <message>
+        <source>%1 is not published yet.</source>
+        <translation>%1 ist noch nicht veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 GB on the disk, and %3 GB are free in %4.</source>
+        <translation>%1 braucht %2 GB Speicherplatz, und in %4 sind %3 GB frei.</translation>
+    </message>
+    <message>
+        <source>%1 has the wrong size (%2 instead of %3 bytes).</source>
+        <translation>%1 hat die falsche Größe (%2 statt %3 Bytes).</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>%1 is not the expected file (its checksum differs).</source>
+        <translation>%1 ist nicht die erwartete Datei (die Prüfsumme weicht ab).</translation>
+    </message>
+    <message>
+        <source>The downloaded file was not right and was deleted: %1</source>
+        <translation>Die heruntergeladene Datei war nicht in Ordnung und wurde gelöscht: %1</translation>
+    </message>
+    <message>
+        <source>%1 is ready.</source>
+        <translation>%1 ist bereit.</translation>
+    </message>
+    <message>
+        <source>The model cannot be saved in %1.</source>
+        <translation>Das Modell kann nicht in %1 gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>Download stopped. Downloading again goes on where it stopped.</source>
+        <translation>Der Download wurde angehalten. Beim erneuten Herunterladen geht es dort weiter, wo er aufgehört hat.</translation>
+    </message>
+    <message>
+        <source>The download failed: %1. Try again: it goes on where it stopped.</source>
+        <translation>Der Download ist fehlgeschlagen: %1. Versuchen Sie es erneut: Es geht dort weiter, wo es aufgehört hat.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be written.</source>
+        <translation>%1 kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be written (is the disk full?).</source>
+        <translation>%1 kann nicht geschrieben werden (ist der Datenträger voll?).</translation>
+    </message>
+    <message>
+        <source>Not possible now.</source>
+        <translation>Jetzt nicht möglich.</translation>
+    </message>
+    <message>
+        <source>%1 is missing in %2.</source>
+        <translation>%1 fehlt in %2.</translation>
+    </message>
+    <message>
+        <source>%1 could not be copied to %2.</source>
+        <translation>%1 konnte nicht nach %2 kopiert werden.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::OptionsPage</name>
+    <message>
+        <source>This computer has %1 GB of memory, %2 GB free now. A model that needs more than it can give is not offered for download, and is not loaded when too little memory is free.</source>
+        <translation>Dieser Computer hat %1 GB Arbeitsspeicher, davon sind jetzt %2 GB frei. Ein Modell, das mehr braucht, als der Computer geben kann, wird nicht zum Herunterladen angeboten und nicht geladen, wenn zu wenig Speicher frei ist.</translation>
+    </message>
+    <message>
+        <source>Rules for the result</source>
+        <translation>Regeln für das Ergebnis</translation>
+    </message>
+    <message>
+        <source>No em-dashes (a dash between words becomes a comma; the models may not write one)</source>
+        <translation>Keine Geviertstriche (ein Strich zwischen Wörtern wird zu einem Komma; die Modelle schreiben vielleicht keinen)</translation>
+    </message>
+    <message>
+        <source>American spelling (colour → color, realise → realize, towards → toward ...)</source>
+        <translation>Amerikanische Schreibweise (colour → color, realise → realize, towards → toward ...)</translation>
+    </message>
+    <message>
+        <source>Curly quotes and apostrophes (“don’t”)</source>
+        <translation>Typografische Anführungszeichen und Apostrophe (“don’t”)</translation>
+    </message>
+    <message>
+        <source>Three periods (...) instead of the ellipsis character</source>
+        <translation>Drei Punkte (...) statt des Auslassungszeichens</translation>
+    </message>
+    <message>
+        <source>Your own replacements, one per line, as &lt;i&gt;old =&amp;gt; new&lt;/i&gt; (whole words; the case of the first letter is kept):</source>
+        <translation>Ihre eigenen Ersetzungen, eine pro Zeile, als &lt;i&gt;alt =&amp;gt; neu&lt;/i&gt; (ganze Wörter; der Anfangsbuchstabe behält seine Groß- oder Kleinschreibung):</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Geschwindigkeit</translation>
+    </message>
+    <message>
+        <source>One core is left free by default, so that the computer stays responsive; the work runs at a low priority.</source>
+        <translation>Standardmäßig bleibt ein Kern frei, damit der Computer reaktionsfähig bleibt; die Arbeit läuft mit niedriger Priorität.</translation>
+    </message>
+    <message>
+        <source>Processor threads:</source>
+        <translation>Prozessor-Threads:</translation>
+    </message>
+    <message>
+        <source> minutes</source>
+        <translation> Minuten</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation>nie</translation>
+    </message>
+    <message>
+        <source>A model that was not used for this long is unloaded, so that it takes no memory. The next work loads it again.</source>
+        <translation>Ein Modell, das so lange nicht benutzt wurde, wird entladen und belegt dann keinen Speicher. Die nächste Arbeit lädt es wieder.</translation>
+    </message>
+    <message>
+        <source>Unload models after:</source>
+        <translation>Modelle entladen nach:</translation>
+    </message>
+    <message>
+        <source>The number of processor cores and the time after which a model that is not used is unloaded are set for all AI functions together, in File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Die Anzahl der Prozessorkerne und die Zeit, nach der ein nicht benutztes Modell entladen wird, gelten für alle KI-Funktionen gemeinsam und werden unter Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle eingestellt.</translation>
+    </message>
+    <message>
+        <source>Downloading: %1 of %2 MB</source>
+        <translation>Wird heruntergeladen: %1 von %2 MB</translation>
+    </message>
+    <message>
+        <source>%1&lt;br&gt;%2 MB to download, about %3 MB of memory while working. License: &lt;a href=&quot;%4&quot;&gt;%5&lt;/a&gt;%6.</source>
+        <translation>%1&lt;br&gt;%2 MB herunterzuladen, etwa %3 MB Arbeitsspeicher bei der Arbeit. Lizenz: &lt;a href=&quot;%4&quot;&gt;%5&lt;/a&gt;%6.</translation>
+    </message>
+    <message>
+        <source>%1&lt;br&gt;%2 MB to download. License: &lt;a href=&quot;%4&quot;&gt;%5&lt;/a&gt;%6.</source>
+        <translation>%1&lt;br&gt;%2 MB herunterzuladen. Lizenz: &lt;a href=&quot;%4&quot;&gt;%5&lt;/a&gt;%6.</translation>
+    </message>
+    <message>
+        <source> (non-commercial use only)</source>
+        <translation> (nur nichtkommerzielle Nutzung)</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Herunterladen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>From Folder...</source>
+        <translation>Aus Ordner...</translation>
+    </message>
+    <message>
+        <source>Use the model&apos;s files from a folder (for a computer without internet): the files of the release &quot;%1&quot; of Quillbinder&apos;s repository.</source>
+        <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): die Dateien des Releases „%1“ im Repository von Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Downloading ...</source>
+        <translation>Wird heruntergeladen ...</translation>
+    </message>
+    <message>
+        <source>Downloaded and checked.</source>
+        <translation>Heruntergeladen und geprüft.</translation>
+    </message>
+    <message>
+        <source>Not downloaded.</source>
+        <translation>Nicht heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (license %2).</source>
+        <translation>%1 darf nur für nichtkommerzielle Zwecke verwendet werden (Lizenz %2).</translation>
+    </message>
+    <message>
+        <source>%1 comes under the license %2.</source>
+        <translation>%1 steht unter der Lizenz %2.</translation>
+    </message>
+    <message>
+        <source>%1
+
+By downloading it you accept its license: %2</source>
+        <translation>%1
+
+Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
+    </message>
+    <message>
+        <source>Accept and Download</source>
+        <translation>Akzeptieren und herunterladen</translation>
+    </message>
+    <message>
+        <source>Folder with the model&apos;s files</source>
+        <translation>Ordner mit den Dateien des Modells</translation>
+    </message>
+    <message>
+        <source>The model could not be taken from the folder: %1</source>
+        <translation>Das Modell konnte nicht aus dem Ordner übernommen werden: %1</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <source>One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one you choose is loaded.</source>
+        <translation>Ein Modell erledigt die ganze Arbeit: Qwen3 1.7B ist die Voreinstellung; Qwen3 4B ist besser und langsamer. Nur das gewählte wird geladen.</translation>
+    </message>
+    <message>
+        <source>Dictionaries</source>
+        <translation>Wörterbücher</translation>
+    </message>
+    <message>
+        <source>What a single word means in each language: its word classes and meanings. English needs no download (WordNet is built in). Each is a separate download under its own license, which is shown first.</source>
+        <translation>Was ein einzelnes Wort in der jeweiligen Sprache bedeutet: seine Wortarten und Bedeutungen. Englisch braucht keinen Download (WordNet ist eingebaut). Jedes ist ein eigener Download unter eigener Lizenz, die zuerst angezeigt wird.</translation>
+    </message>
+    <message>
+        <source>Models of earlier versions</source>
+        <translation>Modelle früherer Versionen</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Diese Dateien entfernen</translation>
+    </message>
+    <message>
+        <source> ms</source>
+        <translation> ms</translation>
+    </message>
+    <message>
+        <source>The pause in typing after which the text is translated or proofread again.</source>
+        <translation>Die Tipppause, nach der der Text erneut übersetzt oder korrigiert wird.</translation>
+    </message>
+    <message>
+        <source>Pause in typing:</source>
+        <translation>Tipppause:</translation>
+    </message>
+    <message>
+        <source>How long the pointer rests on a clicked word of the input before words of a similar meaning appear.</source>
+        <translation>Wie lange der Zeiger auf einem angeklickten Wort der Eingabe ruht, bevor Wörter ähnlicher Bedeutung erscheinen.</translation>
+    </message>
+    <message>
+        <source>Rest on a word:</source>
+        <translation>Ruhen auf einem Wort:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n model(s) of earlier versions (CoEdIT and OPUS-MT) are not used any more and take %1 MB on the disk.</source>
+        <translation>
+            <numerusform>%n Modell einer früheren Version (CoEdIT und OPUS-MT) wird nicht mehr benutzt und belegt %1 MB auf der Festplatte.</numerusform>
+            <numerusform>%n Modelle früherer Versionen (CoEdIT und OPUS-MT) werden nicht mehr benutzt und belegen %1 MB auf der Festplatte.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>- %1 (a link: only the link is removed)</source>
+        <translation>- %1 (eine Verknüpfung: nur die Verknüpfung wird entfernt)</translation>
+    </message>
+    <message>
+        <source>- %1 (%2 MB)</source>
+        <translation>- %1 (%2 MB)</translation>
+    </message>
+    <message>
+        <source>Remove these folders from the disk?</source>
+        <translation>Diese Ordner von der Festplatte entfernen?</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::OutputView</name>
+    <message>
+        <source>The result appears here. A click on a word offers other words; a double click shows what the dictionary says about it, below.</source>
+        <translation>Das Ergebnis erscheint hier. Ein Klick auf ein Wort bietet andere Wörter an; ein Doppelklick zeigt unten, was das Wörterbuch dazu sagt.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::Panel</name>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>Correct</source>
+        <translation>Korrigieren</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>Into Editor</source>
+        <translation>In den Editor</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Ready.</source>
+        <translation>Bereit.</translation>
+    </message>
+    <message>
+        <source>The engine cannot be used: %1</source>
+        <translation>Die Engine kann nicht verwendet werden: %1</translation>
+    </message>
+    <message>
+        <source>Working...</source>
+        <translation>Wird bearbeitet...</translation>
+    </message>
+    <message>
+        <source>Loading %1...</source>
+        <translation>%1 wird geladen...</translation>
+    </message>
+    <message>
+        <source>The work failed: %1</source>
+        <translation>Die Arbeit ist fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+        <source>Done in %1 s</source>
+        <translation>Fertig in %1 s</translation>
+    </message>
+    <message>
+        <source>Stopped. The sentences done so far are shown; the rest is as you wrote it.</source>
+        <translation>Angehalten. Die bisher bearbeiteten Sätze werden angezeigt; der Rest ist so, wie Sie ihn geschrieben haben.</translation>
+    </message>
+    <message>
+        <source>%1: no changes.</source>
+        <translation>%1: keine Änderungen.</translation>
+    </message>
+    <message>
+        <source>Added. Click to leave it out.</source>
+        <translation>Hinzugefügt. Klicken Sie, um es wegzulassen.</translation>
+    </message>
+    <message>
+        <source>Was: %1</source>
+        <translation>War: %1</translation>
+    </message>
+    <message>
+        <source>Suggested: %1</source>
+        <translation>Vorgeschlagen: %1</translation>
+    </message>
+    <message>
+        <source>(leave out)</source>
+        <translation>(weglassen)</translation>
+    </message>
+    <message>
+        <source>Use: %1</source>
+        <translation>Verwenden: %1</translation>
+    </message>
+    <message>
+        <source>Looking for other words...</source>
+        <translation>Andere Wörter werden gesucht...</translation>
+    </message>
+    <message>
+        <source>No other words found.</source>
+        <translation>Keine anderen Wörter gefunden.</translation>
+    </message>
+    <message>
+        <source>Spelling:</source>
+        <translation>Rechtschreibung:</translation>
+    </message>
+    <message>
+        <source>Noun</source>
+        <translation>Nomen</translation>
+    </message>
+    <message>
+        <source>Verb</source>
+        <translation>Verb</translation>
+    </message>
+    <message>
+        <source>Adjective</source>
+        <translation>Adjektiv</translation>
+    </message>
+    <message>
+        <source>Adverb</source>
+        <translation>Adverb</translation>
+    </message>
+    <message>
+        <source>Double-click a word in the text or in the result: what the dictionary says about it appears here, with the status of the work above.</source>
+        <translation>Doppelklicken Sie auf ein Wort im Text oder im Ergebnis: Was das Wörterbuch dazu sagt, erscheint hier, darüber der Stand der Arbeit.</translation>
+    </message>
+    <message>
+        <source>This tool only suggests: every suggestion needs someone who knows both languages to check it.</source>
+        <translation>Dieses Werkzeug macht nur Vorschläge: Jeder Vorschlag muss von jemandem geprüft werden, der beide Sprachen kennt.</translation>
+    </message>
+    <message>
+        <source>Options...</source>
+        <translation>Einstellungen...</translation>
+    </message>
+    <message>
+        <source>Input language</source>
+        <translation>Eingabesprache</translation>
+    </message>
+    <message>
+        <source>The language of your text; Automatic finds it.</source>
+        <translation>Die Sprache Ihres Textes; „Automatisch“ erkennt sie.</translation>
+    </message>
+    <message>
+        <source>Output language</source>
+        <translation>Ausgabesprache</translation>
+    </message>
+    <message>
+        <source>The language of the translation.</source>
+        <translation>Die Sprache der Übersetzung.</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Stil</translation>
+    </message>
+    <message>
+        <source>Correct stays close to the text; By meaning is free and natural.</source>
+        <translation>„Korrekt“ bleibt nah am Text; „Nach Sinn“ ist frei und natürlich.</translation>
+    </message>
+    <message>
+        <source>Tone</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <source>For translating and for proofreading.</source>
+        <translation>Für das Übersetzen und für das Korrigieren.</translation>
+    </message>
+    <message>
+        <source>Task</source>
+        <translation>Aufgabe</translation>
+    </message>
+    <message>
+        <source>Automatic proofreads when the text is in the output language, and translates otherwise.</source>
+        <translation>„Automatisch“ korrigiert, wenn der Text in der Ausgabesprache vorliegt, und übersetzt sonst.</translation>
+    </message>
+    <message>
+        <source>By meaning</source>
+        <translation>Nach Sinn</translation>
+    </message>
+    <message>
+        <source>Formal</source>
+        <translation>Förmlich</translation>
+    </message>
+    <message>
+        <source>Informal</source>
+        <translation>Locker</translation>
+    </message>
+    <message>
+        <source>Novel</source>
+        <translation>Roman</translation>
+    </message>
+    <message>
+        <source>Proofreading</source>
+        <translation>Korrektur</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>Übersetzung</translation>
+    </message>
+    <message>
+        <source>Translate Back</source>
+        <translation>Zurückübersetzen</translation>
+    </message>
+    <message>
+        <source>The top output becomes the input and is translated back into the language of the text it came from.</source>
+        <translation>Die oberste Ausgabe wird zur Eingabe und in die Sprache des ursprünglichen Textes zurückübersetzt.</translation>
+    </message>
+    <message>
+        <source>Puts the top output into the editor at the cursor; a selection there is replaced.</source>
+        <translation>Setzt die oberste Ausgabe am Cursor in den Editor ein; eine Auswahl dort wird ersetzt.</translation>
+    </message>
+    <message>
+        <source>Copies the top output to the clipboard.</source>
+        <translation>Kopiert die oberste Ausgabe in die Zwischenablage.</translation>
+    </message>
+    <message>
+        <source>Stops the work that is running.</source>
+        <translation>Beendet die laufende Arbeit.</translation>
+    </message>
+    <message>
+        <source>Inspector</source>
+        <translation>Inspektor</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Fenster</translation>
+    </message>
+    <message>
+        <source>Puts the Translation Helper back into the inspector.</source>
+        <translation>Setzt den Übersetzungshelfer wieder in den Inspektor.</translation>
+    </message>
+    <message>
+        <source>Opens the Translation Helper in a window of its own.</source>
+        <translation>Öffnet den Übersetzungshelfer in einem eigenen Fenster.</translation>
+    </message>
+    <message>
+        <source>Waiting for you to stop typing...</source>
+        <translation>Wartet, bis Sie aufhören zu tippen...</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Angehalten.</translation>
+    </message>
+    <message>
+        <source>No model is downloaded yet. Download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Es ist noch kein Modell heruntergeladen. Laden Sie Qwen3 1.7B unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+    <message>
+        <source>%1.</source>
+        <translation>%1.</translation>
+    </message>
+    <message>
+        <source>%1: 1 change. Click a word for other words.</source>
+        <translation>%1: 1 Änderung. Klicken Sie auf ein Wort für andere Wörter.</translation>
+    </message>
+    <message>
+        <source>%1: %2 changes. Click a word for other words.</source>
+        <translation>%1: %2 Änderungen. Klicken Sie auf ein Wort für andere Wörter.</translation>
+    </message>
+    <message>
+        <source>Translated. %1. Click a word for other words.</source>
+        <translation>Übersetzt. %1. Klicken Sie auf ein Wort für andere Wörter.</translation>
+    </message>
+    <message>
+        <source>Click to use this word</source>
+        <translation>Klicken, um dieses Wort zu verwenden</translation>
+    </message>
+    <message>
+        <source>Similar:</source>
+        <translation>Ähnlich:</translation>
+    </message>
+    <message>
+        <source>Related words:</source>
+        <translation>Verwandte Wörter:</translation>
+    </message>
+    <message>
+        <source>The dictionary does not have this word.</source>
+        <translation>Das Wörterbuch kennt dieses Wort nicht.</translation>
+    </message>
+    <message>
+        <source>%1 is the output now.</source>
+        <translation>%1 ist jetzt die Ausgabe.</translation>
+    </message>
+    <message>
+        <source>Keep my words</source>
+        <translation>Meine Wörter behalten</translation>
+    </message>
+    <message>
+        <source>Use the correction</source>
+        <translation>Korrektur verwenden</translation>
+    </message>
+    <message>
+        <source>No model is available for other words.</source>
+        <translation>Für andere Wörter ist kein Modell verfügbar.</translation>
+    </message>
+    <message>
+        <source>Use this word</source>
+        <translation>Dieses Wort verwenden</translation>
+    </message>
+    <message>
+        <source>No similar words found.</source>
+        <translation>Keine ähnlichen Wörter gefunden.</translation>
+    </message>
+    <message>
+        <source>Put into the editor.</source>
+        <translation>In den Editor eingesetzt.</translation>
+    </message>
+    <message>
+        <source>Copied.</source>
+        <translation>Kopiert.</translation>
+    </message>
+    <message>
+        <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Es ist noch kein Modell heruntergeladen: Laden Sie Qwen3 1.7B unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::TranslateTool</name>
+    <message>
+        <source>&amp;Translation Helper...</source>
+        <translation>&amp;Übersetzungshelfer...</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Übersetzungshelfer</translation>
+    </message>
+    <message>
+        <source>Open in the Inspector</source>
+        <translation>Im Inspektor öffnen</translation>
+    </message>
+    <message>
+        <source>The add-on&apos;s engine is missing (install the add-on again).</source>
+        <translation>Die Engine der Erweiterung fehlt (installieren Sie die Erweiterung erneut).</translation>
+    </message>
+    <message>
+        <source>Cannot load the engine: %1</source>
+        <translation>Die Engine kann nicht geladen werden: %1</translation>
+    </message>
+    <message>
+        <source>The engine is damaged (no entry point).</source>
+        <translation>Die Engine ist beschädigt (kein Einstiegspunkt).</translation>
+    </message>
+    <message>
+        <source>Model unloaded, RAM usage minimal</source>
+        <translation>Modell entladen, minimaler Speicherverbrauch</translation>
+    </message>
+    <message>
+        <source>Suggestions for translating between eleven languages and for proofreading, in the inspector</source>
+        <translation>Vorschläge zum Übersetzen zwischen elf Sprachen und zum Korrigieren, im Inspektor</translation>
+    </message>
+    <message>
+        <source>Open in a Separate Window</source>
+        <translation>In einem eigenen Fenster öffnen</translation>
+    </message>
+    <message>
+        <source>Options...</source>
+        <translation>Einstellungen...</translation>
+    </message>
+    <message>
+        <source>CoEdIT (%1)</source>
+        <translation>CoEdIT (%1)</translation>
+    </message>
+    <message>
+        <source>OPUS-MT (%1)</source>
+        <translation>OPUS-MT (%1)</translation>
+    </message>
+    <message>
+        <source>Cannot remove %1</source>
+        <translation>%1 kann nicht entfernt werden</translation>
+    </message>
+    <message>
+        <source>Translation Helper %1</source>
+        <translation>Übersetzungshelfer %1</translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation>Modelle</translation>
+    </message>
+    <message>
+        <source>Dictionaries</source>
+        <translation>Wörterbücher</translation>
+    </message>
+    <message>
+        <source>- The dictionaries of the other languages are extracts of the Wiktionary (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/), downloaded separately.</source>
+        <translation>- Die Wörterbücher der anderen Sprachen sind Auszüge aus dem Wiktionary (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/), getrennt heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>- Princeton WordNet 3.0 (meanings, words of a similar meaning and related words; WordNet license): https://wordnet.princeton.edu/license-and-commercial-use</source>
+        <translation>- Princeton WordNet 3.0 (Bedeutungen, Wörter ähnlicher Bedeutung und verwandte Wörter; WordNet-Lizenz): https://wordnet.princeton.edu/license-and-commercial-use</translation>
+    </message>
+    <message>
+        <source>- The American spellings come from SCOWL by Kevin Atkinson.</source>
+        <translation>- Die amerikanischen Schreibweisen stammen aus SCOWL von Kevin Atkinson.</translation>
+    </message>
+    <message>
+        <source>Engine</source>
+        <translation>Engine</translation>
+    </message>
+    <message>
+        <source>The program is closing.</source>
+        <translation>Das Programm wird geschlossen.</translation>
+    </message>
+    <message>
+        <source>Waiting for the model to finish loading...</source>
+        <translation>Warte, bis das Modell fertig geladen ist ...</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen elf Sprachen und korrigiert Texte in allen, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede einzelne, was gute Kenntnisse beider Sprachen erfordert. Laden Sie ein Modell einmal herunter (es wird geprüft und danach ohne Verbindung benutzt).</translation>
+    </message>
+</context>
+</TS>

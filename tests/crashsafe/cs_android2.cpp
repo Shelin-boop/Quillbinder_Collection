@@ -1,0 +1,691 @@
+// The system test for Android, F1 (to-do item 159): seven more cases only a tablet has. Some need the tablet script
+// (packaging/android/android-system-test.sh) to act from outside, named by the case's "needs" (cs_android.cpp names K, H
+// and T):
+//   O  steps from outside: the case writes outside-<n>.txt into its folder, one step a line ("input <arguments>" for
+//      Android's input command, "sleep <seconds>", "wake" for the screen and its lock, "crash" for Android's own crash of
+//      the app); the script does them in order and answers with outside-<n>.done
+//   C  a planned crash: the case writes crash-now ("native <pid>" or "java <pid>") before the app ends by a crash; that
+//      end is planned, and the check afterwards (verifyCase, plannedCrashChecks) looks for its one report
+// On the desktop build the cases are skipped (a case of Android's own, plat::notOnThisPlatform); they compile there.
+#include "cs.h"
+
+#include "../speech_test_model.h"
+#include "core/AiEngine.h"
+#include "core/CrashGuard.h"
+#include "core/Paths.h"
+#include "core/crypto/KeyStore.h"
+#include "import/FileImporter.h"
+#include "ui/AiEngineBar.h"
+#include "ui/CrashDialogs.h"
+#include "ui/MainWindow.h"
+#include "ui/MediaView.h"
+#include "ui/OptionsDialog.h"
+#include "ui/PenInput.h"
+#include "ui/ReadAloudController.h"
+#include "ui/ReadAloudPage.h"
+#include "ui/SmallInterface.h"
+#include "ui/TextEditor.h"
+#include "ui/ToolHost.h"
+#include "ui/handwriting/HandwritingController.h"
+#include "ui/handwriting/HandwritingSettings.h"
+#include "ui/handwriting/InkCanvas.h"
+#include "ui/handwriting/Recognizer.h"
+
+#include <QAction>
+#include <QComboBox>
+#include <QDir>
+#include <QDirIterator>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QLabel>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QScreen>
+#include <QScrollBar>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QToolBar>
+#include <QtEndian>
+
+#include <cmath>
+#include <cstdlib>
+#ifndef Q_OS_WIN
+#include <csignal>   // (the planned crash of A-C01, a case of Android's own)
+#endif
+#include <random>
+
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
+
+namespace cs {
+
+using namespace qb;
+
+namespace {
+
+bool onTablet()
+{
+#ifdef Q_OS_ANDROID
+    return true;
+#else
+    return false;
+#endif
+}
+
+// Steps done from outside by the script (need "O"): written into outside-<n>.txt; true when the script answered with
+// outside-<n>.done within `waitMs` (the app may stand still meanwhile: Android stops an app that is away)
+bool outside(const QStringList &steps, int waitMs)
+{
+    static int n = 0;
+    ++n;
+    const QString base = ctx().dir + QStringLiteral("/outside-%1").arg(n);
+    // the whole file at once, under its own name only when it is complete (the script reads it every 2 s)
+    writeText(base + QStringLiteral(".part"), (steps.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
+    QFile::remove(base + QStringLiteral(".txt"));
+    QFile::rename(base + QStringLiteral(".part"), base + QStringLiteral(".txt"));
+    note(QStringLiteral("outside-%1: %2").arg(n).arg(steps.join(QLatin1String(" | "))));
+    if (!onTablet())
+        return false;
+    return waitFor([base] { return QFileInfo::exists(base + QStringLiteral(".done")); }, waitMs);
+}
+
+// 16 kHz mono 16 bit: a tone with noise, pauses between (as cs_sync.cpp's for the speech cases)
+void writeToneWav(const QString &file, int seconds)
+{
+    std::mt19937 r(7);
+    std::uniform_real_distribution<float> u(-1.f, 1.f);
+    QByteArray pcm;
+    pcm.reserve(seconds * 32000);
+    for (int i = 0; i < seconds * 16000; ++i) {
+        const bool speaking = (i / 16000) % 3 != 2;
+        const float v = speaking ? 0.3f * u(r) + 0.3f * std::sin(2 * float(M_PI) * 220.f * float(i) / 16000.f) : 0.002f * u(r);
+        char b[2];
+        qToLittleEndian(qint16(qBound(-32767, int(v * 32767), 32767)), b);
+        pcm.append(b, 2);
+    }
+    QByteArray h = "RIFF";
+    auto u32 = [&h](quint32 v) {
+        char b[4];
+        qToLittleEndian(v, b);
+        h.append(b, 4);
+    };
+    auto u16 = [&h](quint16 v) {
+        char b[2];
+        qToLittleEndian(v, b);
+        h.append(b, 2);
+    };
+    u32(quint32(36 + pcm.size()));
+    h += "WAVEfmt ";
+    u32(16);
+    u16(1);
+    u16(1);
+    u32(16000);
+    u32(32000);
+    u16(2);
+    u16(16);
+    h += "data";
+    u32(quint32(pcm.size()));
+    writeText(file, h + pcm);
+}
+
+// seconds of sound in a recording being written (16 kHz mono 16 bit, a 44-byte header; what is still in the file's
+// buffer is not counted)
+double recordedSeconds(const QString &wav)
+{
+    const qint64 size = QFileInfo(wav).size();
+    return size > 44 ? double(size - 44) / 32000.0 : 0.0;
+}
+
+MediaView *shownMediaView(MainWindow *w)
+{
+    MediaView *view = nullptr;
+    for (MediaView *v : w->findChildren<MediaView *>())
+        if (v->isVisible())
+            view = v;
+    return view;
+}
+
+// a point of a widget in the screen's physical pixels (Android's input command takes those)
+QPoint screenPixels(QWidget *w, const QPointF &local)
+{
+    const QPoint g = w->mapToGlobal(local.toPoint());
+    const qreal dpr = w->devicePixelRatioF();
+    return QPoint(qRound(g.x() * dpr), qRound(g.y() * dpr));
+}
+
+#ifdef Q_OS_ANDROID
+// Is RecordService (packaging/android/package/src/.../RecordService.java) running, and in the foreground? Android gives an
+// app its own services through getRunningServices.
+bool recordServiceRunning(bool *foreground)
+{
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return false;
+    const QJniObject am = context.callObjectMethod("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;",
+                                                   QJniObject::fromString(QStringLiteral("activity")).object<jstring>());
+    if (!am.isValid())
+        return false;
+    const QJniObject list = am.callObjectMethod("getRunningServices", "(I)Ljava/util/List;", jint(100));
+    if (!list.isValid())
+        return false;
+    const int n = list.callMethod<jint>("size");
+    for (int i = 0; i < n; ++i) {
+        const QJniObject info = list.callObjectMethod("get", "(I)Ljava/lang/Object;", jint(i));
+        const QJniObject component = info.getObjectField("service", "Landroid/content/ComponentName;");
+        if (!component.isValid())
+            continue;
+        if (component.callObjectMethod("getClassName", "()Ljava/lang/String;").toString().endsWith(QLatin1String(".RecordService"))) {
+            if (foreground)
+                *foreground = info.getField<jboolean>("foreground");
+            return true;
+        }
+    }
+    return false;
+}
+#else
+bool recordServiceRunning(bool *foreground)
+{
+    if (foreground)
+        *foreground = false;
+    return false;
+}
+#endif
+
+// every file of the app that could hold a secret: its private folder (QtKeychain's entries are there) and its data folder
+QStringList filesHolding(const QByteArray &secret)
+{
+    QStringList roots;
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (!appData.isEmpty())
+        roots << QFileInfo(appData).absolutePath();
+    roots << qb::dataDir();
+    QStringList found;
+    for (const QString &root : roots) {
+        QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString f = it.next();
+            QFile file(f);
+            if (QFileInfo(f).size() > 4 * 1024 * 1024 || !file.open(QIODevice::ReadOnly))
+                continue;
+            if (file.readAll().contains(secret))
+                found << f;
+        }
+    }
+    return found;
+}
+
+} // namespace
+
+// ================================================================ A-U01 the small interface's three choices
+void caseAU01()
+{
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    const QSize phys = smallui::physicalSize(w->screen() ? w->screen() : QGuiApplication::primaryScreen());
+    note(QStringLiteral("the screen: %1 x %2 physical pixels").arg(phys.width()).arg(phys.height()));
+    QAction *full = action(w, QStringLiteral("smallChoiceFull"));
+    QAction *small = action(w, QStringLiteral("smallChoiceSmall"));
+    QAction *automatic = action(w, QStringLiteral("smallChoiceAuto"));
+    check(full && small && automatic && full->isCheckable() && small->isCheckable() && automatic->isCheckable(),
+          QStringLiteral("View > Small Interface offers Full, Small and Automatic"));
+    if (!full || !small || !automatic) {
+        dropWindow(w);
+        return;
+    }
+    if (variant() == QLatin1String("restart")) {
+        // the second start, in the same app data
+        check(w->smallChoice() == smallui::Choice::Small && small->isChecked(), QStringLiteral("after a new start the choice Small is kept"));
+        check(w->smallInterface() && w->smallBar() && w->smallBar()->isVisible() && !w->menuBar()->isVisible(),
+              QStringLiteral("... and the window starts with the round buttons"));
+        shot(w, QStringLiteral("au01-restart-small"));
+        automatic->trigger();
+        settle(700);
+        check(!w->smallInterface() && w->menuBar()->isVisible() && automatic->isChecked(),
+              QStringLiteral("Automatic again: the full interface on this screen"));
+        finishProject(w);
+        dropWindow(w);
+        return;
+    }
+    step(QStringLiteral("the first start: Automatic"));
+    check(w->smallChoice() == smallui::Choice::Automatic && automatic->isChecked() && !full->isChecked() && !small->isChecked(),
+          QStringLiteral("at the first start Automatic is chosen"));
+    const bool fullHd = !smallui::belowFullHd(phys);
+    check(w->smallInterface() == !fullHd, QStringLiteral("Automatic follows the screen: %1 x %2 gives the %3 interface")
+                                              .arg(phys.width()).arg(phys.height()).arg(fullHd ? QStringLiteral("full") : QStringLiteral("small")));
+    if (w->smallInterface()) {
+        full->trigger();
+        settle(700);
+    }
+    const bool binderShown = action(w, QStringLiteral("showBinder")) && action(w, QStringLiteral("showBinder"))->isChecked();
+    const bool inspectorShown = action(w, QStringLiteral("showInspector")) && action(w, QStringLiteral("showInspector"))->isChecked();
+    step(QStringLiteral("Automatic on a smaller screen (1280 x 800 physical pixels), then on this one again"));
+    automatic->trigger();
+    settle(400);
+    w->applySmallRule(QSize(1280, 800));
+    settle(700);
+    check(w->smallInterface() && w->smallBar()->isVisible(), QStringLiteral("Automatic on 1280 x 800: the small interface"));
+    shot(w, QStringLiteral("au01-auto-small"));
+    w->applySmallRule(QSize(1920, 1200));
+    settle(700);
+    check(!w->smallInterface() && w->menuBar()->isVisible(), QStringLiteral("Automatic on 1920 x 1200: the full interface"));
+    check(action(w, QStringLiteral("showBinder"))->isChecked() == binderShown && action(w, QStringLiteral("showInspector"))->isChecked() == inspectorShown,
+          QStringLiteral("... with the binder and the inspector as they were"));
+    step(QStringLiteral("Full and Small, one check mark at a time"));
+    small->trigger();
+    settle(700);
+    check(w->smallInterface() && small->isChecked() && !full->isChecked() && !automatic->isChecked(), QStringLiteral("Small: the small interface, only Small checked"));
+    w->applySmallRule(QSize(3840, 2160));
+    settle(500);
+    check(w->smallInterface(), QStringLiteral("Small stays small on any screen"));
+    full->trigger();
+    settle(700);
+    check(!w->smallInterface() && full->isChecked() && !small->isChecked(), QStringLiteral("Full: the full interface, only Full checked"));
+    w->applySmallRule(QSize(1280, 800));
+    settle(500);
+    check(!w->smallInterface(), QStringLiteral("Full stays full on a small screen"));
+    // the round buttons' way back
+    small->trigger();
+    settle(700);
+    if (QAction *back = action(w, QStringLiteral("smallToFull")))
+        back->trigger();
+    settle(700);
+    check(!w->smallInterface() && w->smallChoice() == smallui::Choice::Full && full->isChecked(),
+          QStringLiteral("the menu button's \"Switch to the Full Interface\" chooses Full"));
+    step(QStringLiteral("Small chosen, then a new start"));
+    small->trigger();
+    settle(700);
+    QSettings().sync();
+    check(QSettings().value(QLatin1String(smallui::kKeyChoice)).toString() == QLatin1String("small"), QStringLiteral("the choice is kept in the settings"));
+    subCase(QStringLiteral("restart"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-E01 a passphrase in the Android Keystore
+void caseAE01()
+{
+    // the system's own store (not the tests' store in memory)
+    qunsetenv("QB_TEST_KEYSTORE");
+    crypto::KeyStore &store = crypto::KeyStore::system();
+    const QString entry = crypto::KeyStore::passphraseEntry(QStringLiteral("A0E01A0E01A0E01A0E01A0E01A0E01A0E01A0E01"));
+    const QByteArray secret = "harbor lamp seven four one one, A-E01";
+    QString error;
+    if (variant() == QLatin1String("second")) {
+        QByteArray back;
+        const crypto::KeyStore::Status s = store.read(entry, &back, &error);
+        check(s == crypto::KeyStore::Status::Ok && back == secret, QStringLiteral("after the app was ended and started again the passphrase is read back"), error);
+        check(store.name().contains(QLatin1String("Android Keystore")), QStringLiteral("... from the Android Keystore"), store.name());
+        check(filesHolding(secret).isEmpty(), QStringLiteral("no file of the app holds it as plain text"), filesHolding(secret).join(QLatin1String(", ")));
+        check(store.remove(entry, &error) == crypto::KeyStore::Status::Ok, QStringLiteral("it is removed"), error);
+        check(store.read(entry, &back, &error) == crypto::KeyStore::Status::NotFound, QStringLiteral("... and is gone"), error);
+        return;
+    }
+    step(QStringLiteral("a key's passphrase into the system's key store"));
+    note(QStringLiteral("the store: %1").arg(store.name()));
+    check(store.name().contains(QLatin1String("Android Keystore")), QStringLiteral("the system's key store is the Android Keystore"), store.name());
+    check(store.write(entry, secret, &error) == crypto::KeyStore::Status::Ok, QStringLiteral("the passphrase is kept"), error);
+    check(store.name().contains(QLatin1String("Android Keystore")), QStringLiteral("... by the Keystore itself (not the program's own wallet)"), store.name());
+    QByteArray back;
+    check(store.read(entry, &back, &error) == crypto::KeyStore::Status::Ok && back == secret, QStringLiteral("it is read back"), error);
+    const QStringList plain = filesHolding(secret);
+    check(plain.isEmpty(), QStringLiteral("no file of the app holds it as plain text"), plain.join(QLatin1String(", ")));
+    check(store.read(crypto::KeyStore::passphraseEntry(QStringLiteral("0000000000000000000000000000000000000000")), &back, &error)
+              == crypto::KeyStore::Status::NotFound,
+          QStringLiteral("an entry never written is \"not found\""), error);
+    subCase(QStringLiteral("second"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+}
+
+// ================================================================ A-M01 a sound file played on the tablet
+void caseAM01()
+{
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    Project *p = w ? w->project() : nullptr;
+    if (!p)
+        return;
+    const QString sound = ctx().sourceDir + QStringLiteral("/tests/media/tone.mp3");
+    check(QFileInfo::exists(sound), QStringLiteral("(the test's sound file is on the tablet)"), sound);
+    QStringList warnings;
+    BinderItem *item = importer::importMedia(p, sound, p->research(), -1, &warnings);
+    check(item != nullptr, QStringLiteral("File > Import: the sound file goes into Research"), warnings.join(QLatin1String("; ")));
+    if (!item) {
+        finishProject(w);
+        return;
+    }
+    selectItems(w, {item});
+    settle(800);
+    MediaView *v = shownMediaView(w);
+    check(v && v->isPlayer(), QStringLiteral("it is shown with the player"));
+    if (!v) {
+        finishProject(w);
+        return;
+    }
+    waitFor([v] { return v->isPlayable() && v->duration() > 0; }, 15000);
+    check(v->isPlayable() && v->duration() > 5000, QStringLiteral("the player read the sound (about 10 s)"),
+          QStringLiteral("%1 ms; %2").arg(v->duration()).arg(v->playerError()));
+    shot(w, QStringLiteral("am01-player"));
+    if (QAction *rewind = action(w, QStringLiteral("mediaPauseRewind")); rewind && rewind->isChecked())
+        rewind->trigger();   // a pause keeps the place
+    step(QStringLiteral("Navigate > Media > Play / Pause"));
+    QAction *playPause = action(w, QStringLiteral("mediaPlayPause"));
+    check(playPause && playPause->isEnabled(), QStringLiteral("Play / Pause can act"));
+    if (playPause)
+        playPause->trigger();
+    const bool moved = waitFor([v] { return v->position() > 1500; }, 15000);
+    check(moved && v->isPlaying(), QStringLiteral("it plays: the place moves on"),
+          QStringLiteral("at %1 ms; %2").arg(v->position()).arg(v->playerError()));
+    shot(w, QStringLiteral("am01-playing"));
+    if (playPause)
+        playPause->trigger();
+    settle(400);
+    const qint64 at = v->position();
+    settle(1500);
+    check(!v->isPlaying() && std::llabs(v->position() - at) < 300, QStringLiteral("Pause: the place stands still"),
+          QStringLiteral("%1 ms, then %2 ms").arg(at).arg(v->position()));
+    if (playPause)
+        playPause->trigger();
+    check(waitFor([v, at] { return v->position() > at + 800; }, 10000), QStringLiteral("Play again: it goes on from there"),
+          QStringLiteral("%1 ms, then %2 ms").arg(at).arg(v->position()));
+    if (QAction *stop = action(w, QStringLiteral("mediaStop")))
+        stop->trigger();
+    settle(500);
+    check(!v->isPlaying(), QStringLiteral("Stop ends the playing"));
+    check(v->playerError().isEmpty(), QStringLiteral("no error of the player"), v->playerError());
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-R01 Read Aloud on a tablet without the engine
+void caseAR01()
+{
+    // (F1) the reading itself needs the AI engine and a model on the tablet's processor: item 162 (F2) brings both to
+    // the emulator; this case checks the way to them
+    readaloud::Settings rs = readaloud::Config::instance().get();
+    rs.barShown = true;
+    readaloud::Config::instance().set(rs);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    readaloud::Controller *ctl = w->readAloud();
+    TextEditor *ed = showDoc(w, textItems(w->project()).value(3));
+    check(ctl && ed, QStringLiteral("(Read Aloud and a text)"));
+    if (!ctl || !ed) {
+        finishProject(w);
+        return;
+    }
+    const bool engine = ai::Engine::instance().isInstalled();
+    note(QStringLiteral("the AI engine is %1 on this tablet").arg(engine ? QStringLiteral("installed") : QStringLiteral("not installed")));
+    int pages = 0;
+    bool cpuOffered = false, onlyCpu = true, installOffered = engine;
+    QString devices;
+    auto onPage = [&](OptionsDialog *d) {
+        settle(400);
+        auto *page = d->findChild<readaloud::ReadAloudPage *>(QStringLiteral("readAloudPage"));
+        if (page && page->isVisible())
+            ++pages;
+        if (auto *box = page ? page->findChild<QComboBox *>(QStringLiteral("raDevice")) : nullptr) {
+            for (int i = 0; i < box->count(); ++i) {
+                const QString key = box->itemData(i).toString();
+                devices += (devices.isEmpty() ? QString() : QStringLiteral(", ")) + box->itemText(i);
+                cpuOffered = cpuOffered || key == QLatin1String("cpu");
+                onlyCpu = onlyCpu && (key == QLatin1String("auto") || key == QLatin1String("cpu"));
+            }
+        }
+        if (auto *install = d->findChild<QPushButton *>(QStringLiteral("aiInstallEngine")))
+            installOffered = installOffered || (install->isVisible() && install->isEnabled());
+        shot(d, QStringLiteral("ar01-page-%1").arg(pages));
+        d->reject();
+    };
+    step(QStringLiteral("Play on the toolbar, the first time"));
+    {
+        ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
+        withModal<OptionsDialog>(400, onPage, 100, waiter.alive);
+        ctl->playAction()->trigger();
+        settle(600);
+    }
+    check(pages == 1, QStringLiteral("the first Play opens File > Options > Read Aloud"));
+    check(cpuOffered, QStringLiteral("the device list offers the processor (CPU)"), devices);
+    check(onlyCpu || engine, QStringLiteral("... and no graphics card (none without the engine)"), devices);
+    check(installOffered, QStringLiteral("the page offers to install the engine"));
+    step(QStringLiteral("Play again, still without the engine"));
+    if (!engine) {
+        ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
+        withModal<OptionsDialog>(400, onPage, 100, waiter.alive);
+        ctl->playAction()->trigger();
+        settle(600);
+        check(pages == 2, QStringLiteral("without the engine every Play leads to the page"));
+    }
+    check(ctl->session().state() == readaloud::Session::Idle && ed->readingLength() == 0, QStringLiteral("nothing is read and nothing is marked"));
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-S01 Record only while the screen is off
+void caseAS01()
+{
+    qputenv("QB_SPEECH_FAKE", "1");
+    qunsetenv("QB_SPEECH_FAST");   // the recording from a file in real time, as from the microphone
+    QObject *tool = speechToolObject();
+    check(tool != nullptr, QStringLiteral("(the speech tool is loaded)"));
+    if (!tool)
+        return;
+    const QString id = QStringLiteral("speech-transcription");
+    speechtest::installCatalogModel();
+    toolhost::host().setSetting(id, QStringLiteral("deleteRecording"), false);
+    const QString source = ctx().work + QStringLiteral("/long.wav");
+    writeToneWav(source, 60);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    bool away = false;
+    QObject::connect(qApp, &QGuiApplication::applicationStateChanged, qApp, [&away](Qt::ApplicationState st) {
+        if (st == Qt::ApplicationSuspended || st == Qt::ApplicationHidden)
+            away = true;
+    });
+    step(QStringLiteral("Record only (the sound of a 60 s file, in real time)"));
+    bool started = false;
+    QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, source));
+    QString text;
+    QMetaObject::invokeMethod(tool, "recordingFile", Qt::DirectConnection, Q_RETURN_ARG(QString, text));
+    QString lastError;
+    QMetaObject::invokeMethod(tool, "lastError", Qt::DirectConnection, Q_RETURN_ARG(QString, lastError));
+    check(started, QStringLiteral("the recording starts"), lastError);
+    if (!started) {
+        finishProject(w);
+        return;
+    }
+    QElapsedTimer clock;
+    clock.start();
+    const QString wav = text.left(text.size() - 4) + QStringLiteral(".wav");
+    settle(3000);
+    bool foreground = false;
+    const bool service = recordServiceRunning(&foreground);
+    check(service && foreground, QStringLiteral("the recording service runs in the foreground (its notification)"));
+    note(QStringLiteral("before the screen goes off: %1 s recorded in %2 s").arg(recordedSeconds(wav), 0, 'f', 1).arg(clock.elapsed() / 1000.0, 0, 'f', 1));
+    step(QStringLiteral("the screen off for 15 s, then on again (from outside)"));
+    const bool done = outside({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 15"), QStringLiteral("wake")}, 90000);
+    check(done, QStringLiteral("(the script switched the screen off and on again)"));
+    settle(1500);
+    const double elapsed = clock.elapsed() / 1000.0;
+    const double recorded = recordedSeconds(wav);
+    check(away, QStringLiteral("Android put the app away while the screen was off"));
+    check(recorded >= elapsed - 3.0, QStringLiteral("the recording went on while the screen was off"),
+          QStringLiteral("%1 s recorded in %2 s").arg(recorded, 0, 'f', 1).arg(elapsed, 0, 'f', 1));
+    shot(w, QStringLiteral("as01-back"));
+    QMetaObject::invokeMethod(tool, "stopRecording", Qt::DirectConnection);
+    bool recording = true;
+    waitFor([tool, &recording] {
+        QMetaObject::invokeMethod(tool, "isRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, recording));
+        return !recording;
+    }, 15000);
+    settle(1000);
+    const double total = clock.elapsed() / 1000.0;
+    check(!recording && recordedSeconds(wav) >= total - 4.0, QStringLiteral("Stop: the recording keeps every second"),
+          QStringLiteral("%1 s in %2 s").arg(recordedSeconds(wav), 0, 'f', 1).arg(total, 0, 'f', 1));
+    check(waitFor([] { return !recordServiceRunning(nullptr); }, 10000), QStringLiteral("the service ends with the recording"));
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-H02 the tablet's pen (Android's stylus events)
+void caseAH02()
+{
+    static handwriting::FakeRecognizer fake;
+    fake.setLines({QStringLiteral("hello world")});
+    handwriting::Recognizer::setCurrent(&fake);
+    QSettings().remove(QStringLiteral("handwriting"));
+    handwriting::HandwritingConfig::instance().reload();
+    {
+        // a line waits a minute before it is read: the ink stays for the checks
+        handwriting::HandwritingSettings s = handwriting::HandwritingConfig::instance().get();
+        s.pauseMs = 60000;
+        s.stayMs = 60000;
+        s.fadeMs = 400;
+        handwriting::HandwritingConfig::instance().set(s);
+    }
+    PenInput::instance().reset();
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    TextEditor *ed = showDoc(w, textItems(w->project()).value(3));
+    handwriting::HandwritingController *hw = w->handwriting();
+    check(ed && hw, QStringLiteral("(a text and the handwriting parts)"));
+    if (!ed || !hw) {
+        finishProject(w);
+        return;
+    }
+    if (QAction *show = action(w, QStringLiteral("showHandwritingButton")))
+        show->setChecked(true);
+    handwriting::InkCanvas *canvas = hw->canvas();
+    step(QStringLiteral("the pad in the inspector: a stroke of the pen"));
+    hw->setMode(handwriting::Mode::Inspector);
+    settle(600);
+    check(canvas->isVisible(), QStringLiteral("(the pad is shown)"));
+    const QRect pad = canvas->rect();
+    const QPoint a = screenPixels(canvas, QPointF(pad.left() + pad.width() * 0.15, pad.top() + pad.height() * 0.4));
+    const QPoint b = screenPixels(canvas, QPointF(pad.left() + pad.width() * 0.85, pad.top() + pad.height() * 0.45));
+    const bool penDone = outside({QStringLiteral("input stylus swipe %1 %2 %3 %4 600").arg(a.x()).arg(a.y()).arg(b.x()).arg(b.y())}, 60000);
+    check(penDone, QStringLiteral("(the script drew with Android's stylus)"));
+    settle(800);
+    check(canvas->strokeCount() == 1 && canvas->pendingLines() == 1, QStringLiteral("the pen's stroke is ink, one line waits"),
+          QStringLiteral("%1 stroke(s), %2 line(s)").arg(canvas->strokeCount()).arg(canvas->pendingLines()));
+    check(PenInput::instance().inUse(30000), QStringLiteral("the program knew the pen (Android's stylus events)"));
+    shot(w, QStringLiteral("ah02-pad"));
+    canvas->clearInk();
+    step(QStringLiteral("over the text: the pen writes, a finger scrolls"));
+    QString lines;
+    for (int i = 0; i < 200; ++i)
+        lines += QStringLiteral("Line %1 of the harbor log, written to be scrolled.\n").arg(i + 1);
+    ed->setPlainText(lines);
+    hw->setMode(handwriting::Mode::Editor);
+    settle(600);
+    QScrollBar *bar = handwriting::InkCanvas::scrollBarFor(ed);
+    if (bar)
+        bar->setValue(0);
+    settle(300);
+    const QRect area = canvas->rect();
+    const QPoint p1 = screenPixels(canvas, QPointF(area.left() + area.width() * 0.2, area.top() + area.height() * 0.3));
+    const QPoint p2 = screenPixels(canvas, QPointF(area.left() + area.width() * 0.6, area.top() + area.height() * 0.32));
+    const QPoint f1 = screenPixels(canvas, QPointF(area.left() + area.width() * 0.5, area.top() + area.height() * 0.8));
+    const QPoint f2 = screenPixels(canvas, QPointF(area.left() + area.width() * 0.5, area.top() + area.height() * 0.3));
+    const bool both = outside({QStringLiteral("input stylus swipe %1 %2 %3 %4 600").arg(p1.x()).arg(p1.y()).arg(p2.x()).arg(p2.y()),
+                               QStringLiteral("input touchscreen swipe %1 %2 %3 %4 400").arg(f1.x()).arg(f1.y()).arg(f2.x()).arg(f2.y())},
+                              60000);
+    check(both, QStringLiteral("(the script drew with the stylus, then swiped with a finger)"));
+    settle(800);
+    check(canvas->strokeCount() == 1, QStringLiteral("the pen's stroke over the text is ink, the finger's is not"),
+          QStringLiteral("%1 stroke(s)").arg(canvas->strokeCount()));
+    check(bar && bar->value() > 0, QStringLiteral("the finger scrolled the text"), QString::number(bar ? bar->value() : -1));
+    shot(w, QStringLiteral("ah02-editor"));
+    canvas->clearInk();
+    hw->setMode(handwriting::Mode::Off);
+    handwriting::Recognizer::setCurrent(nullptr);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-C01 a crash, and its report at the next start
+void caseAC01()
+{
+    const bool java = variant() == QLatin1String("java");
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    TextEditor *e = showDoc(w, itemByTitle(w->project(), QStringLiteral("Scene 3")));
+    if (e)
+        keysInto(e, QStringLiteral(" A few words before the end."));
+    if (!onTablet()) {
+        note(QStringLiteral("(a planned crash only on the tablet)"));
+        finishProject(w);
+        dropWindow(w);
+        return;
+    }
+    if (!java)
+        subCase(QStringLiteral("java"));   // the second kind: a crash in Android's part of the app (Java)
+    const QByteArray pid = QByteArray::number(QCoreApplication::applicationPid());
+    writeText(ctx().dir + QStringLiteral("/crash-now"), (java ? QByteArray("java ") : QByteArray("native ")) + pid);
+    if (java) {
+        step(QStringLiteral("the planned crash: Android's own crash of the app (am crash)"));
+        outside({QStringLiteral("crash")}, 60000);
+        settle(10000);
+    } else {
+        step(QStringLiteral("the planned crash: a fault in the program's code (SIGSEGV)"));
+        settle(300);
+#ifndef Q_OS_WIN
+        std::raise(SIGSEGV);
+#endif
+        settle(3000);
+    }
+    check(false, QStringLiteral("the planned crash ended the app"));
+    finishProject(w);
+    dropWindow(w);
+}
+
+// The check afterwards of a case that ended by a planned crash (crash-now in its folder): the next start of the app.
+// plannedCrashStart() comes first: the crash guard looks at Android's record of the app's last ends when it is installed,
+// as at the program's start, and writes a report for a crash no report of its own names.
+void plannedCrashStart(const QString &caseDir)
+{
+    if (QFileInfo::exists(caseDir + QStringLiteral("/crash-now")))
+        crash::install();
+}
+
+void plannedCrashChecks(const QString &caseDir, QStringList *crashes)
+{
+    const QString marker = caseDir + QStringLiteral("/crash-now");
+    if (!QFileInfo::exists(marker))
+        return;
+    const QStringList parts = readText(marker).trimmed().split(QLatin1Char(' '));
+    const bool java = parts.value(0) == QLatin1String("java");
+    const QString pid = parts.value(1);
+    QStringList mine;
+    for (const QString &r : std::as_const(*crashes))
+        if (!pid.isEmpty() && QFileInfo(r).fileName().endsWith(QLatin1Char('-') + pid + QStringLiteral(".txt")))
+            mine << r;
+    note(QStringLiteral("the planned crash: %1, process %2").arg(java ? QStringLiteral("Java") : QStringLiteral("native")).arg(pid));
+    check(mine.size() == 1,
+          java ? QStringLiteral("the next start wrote one report of the crash, from Android's record of the end")
+               : QStringLiteral("the crash left one report (the program's own; Android's record of the same end adds none)"),
+          mine.join(QLatin1String(", ")));
+    if (!mine.isEmpty()) {
+        const QString text = readText(mine.first());
+        if (java)
+            check(text.contains(QLatin1String("Signal: 4 JAVA")) && text.contains(QLatin1String("this is the version of the next start")),
+                  QStringLiteral("... it names a crash in Android's part of the app"), text.left(300));
+        else
+            check(text.contains(QLatin1String("SIGSEGV")) && text.contains(QLatin1String("planned crash")) && text.contains(QLatin1String("== Backtrace")),
+                  QStringLiteral("... it names the signal, the recent actions and the calls"), text.left(300));
+        CrashReportsDialog dialog;
+        dialog.select(mine.first());
+        check(dialog.count() >= 1 && dialog.shownText().contains(QStringLiteral("Process: ") + pid), QStringLiteral("Help > Crash Reports lists it and shows its text"),
+              QString::number(dialog.count()));
+    }
+    for (const QString &r : std::as_const(mine))
+        crashes->removeAll(r);
+}
+
+} // namespace cs

@@ -1,0 +1,25 @@
+# cargo-about's settings for libqbwan's license list (tools/build-qbwan.sh). Every crate in the library must carry one of
+# these licenses (an SPDX expression is fine when one of its choices is here); anything else stops the build.
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+    "MPL-2.0",
+]
+# the systems the library is built for (the crates of other systems are left out of the list)
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "aarch64-linux-android",
+    "x86_64-linux-android",
+]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# the workspace's own crates (GPL-3.0-or-later, Quillbinder's own) are not third-party parts
+private = { ignore = true }
+workarounds = ["ring", "rustls"]

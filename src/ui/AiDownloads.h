@@ -1,0 +1,134 @@
+#pragma once
+// 0.99.0: installing an engine package and downloading the catalog's models (core/AiCatalog.h), the part with the network.
+//
+// Network only by an explicit action of the writer (a button of ui/AiInstallPanel.h), as Translation Helper's model download
+// (the precedent): no network object is made before the first download, nothing is asked from a server, the addresses are
+// built from the release tags (ai::engineAddress, ai::fileAddress). One job at a time.
+//
+//  - The engine: this version's package from the project's release (or a file the writer chose, for a computer without a
+//    connection), checked as the package installer checks every add-on (its signature, the add-on key's certificate, the
+//    SHA-256 of every file) and installed with it. A download must be signed by the project; a file the writer chose may
+//    be unsigned after the writer's yes (as Help > Add-ons and Updates > Install Update or Add-on allows).
+//  - A voice pack (Read Aloud): downloaded as a model (the zip, checked), then unpacked into read-aloud-voices/<lang>/ by
+//    readaloud::installVoicePack; a Qwen model's download is followed by the pack of the Read Aloud language.
+//  - Resuming (0.100.0, AU-08): a download that was stopped (Cancel, a lost connection) keeps "<file>.part"; the next one asks
+//    for the rest with an HTTP Range header, takes what is there into the SHA-256 and checks the whole at the end. A server
+//    that does not do ranges (answers 200 or 416) sends the file again from its start. A file in parts keeps its finished
+//    parts (their SHA-256 is checked again before they count).
+//  - A model: its files one after the other into <data>/ai-models/<id>, each checked against its size and SHA-256 (a file in
+//    parts: each part, then the whole); the model counts as installed when all are checked.
+#include <QCryptographicHash>
+#include <QFile>
+#include <QList>
+#include <QHash>
+#include <QObject>
+#include <QThread>
+#include <QVariant>
+#include <QPointer>
+#include <QString>
+#include <QTemporaryDir>
+#include <atomic>
+#include <functional>
+#include <memory>
+
+class QNetworkAccessManager;
+class QNetworkReply;
+
+namespace qb {
+namespace ai {
+struct CatalogFile;
+struct CatalogModel;
+}
+
+class AiDownloads : public QObject
+{
+    Q_OBJECT
+public:
+    static AiDownloads &instance();
+    explicit AiDownloads(QObject *parent = nullptr);   // the program uses instance(); the tests may make their own
+    ~AiDownloads() override;
+
+    // ---- the engine packages ("ai-engine", "handwriting-engine")
+    void installEngine(const QString &engineId);
+    // An engine package from a file: true when installed; the package must be that engine's. allowUnsigned: the writer said
+    // yes to an unsigned package (a package whose signature does not fit is never installed).
+    static bool installEngineFile(const QString &engineId, const QString &file, bool allowUnsigned, QString *error,
+                                  bool *unsignedPackage = nullptr);
+
+    // ---- models of the catalog
+    void download(const QString &modelId);
+    // 0.99.0: the voice pack of a language (catalog kind "voicepack", core/ReadAloud.h) when a Qwen model is installed and the
+    // pack is published but not installed: starts its download. False when nothing was started (no Qwen model, installed
+    // already, not published yet, or another job is running).
+    bool ensureVoicePack(const QString &language);
+    // 0.100.0 (audit MODELS-4): the style pack of a language (catalog kind "stylepack", 25 styles per voice), unpacked into
+    // read-aloud-styles/<lang>/ by readaloud::installStylePackModel; same rules as ensureVoicePack
+    bool ensureStylePack(const QString &language);
+    // the voice pack, or when that is there already, the style pack
+    bool ensureReadAloudPacks(const QString &language);
+    void cancel();
+    // audit MODELS-9: a model was removed (the download window, the install panel): every form and window that shows states hears it
+    void notifyChanged() { emit changed(); }
+    bool busy() const { return !m_job.isEmpty(); }
+    QString busyWith() const { return m_job; }
+    // MODELS-8: true while a kept part or a finished file is being checked (SHA-256) in a thread of its own; the window stays free and
+    // Cancel works
+    bool checking() const { return m_checking; }
+
+    // the requests that left the program (the tests: none without a download)
+    int requests() const { return m_requests; }
+    bool hasNetwork() const { return m_net != nullptr; }
+
+signals:
+    // `what`: the engine's id or the model's id
+    void progress(const QString &what, qint64 done, qint64 total);
+    void finished(const QString &what, bool ok, const QString &message);
+    void changed();   // an engine or a model was installed or removed
+    // MODELS-8: what was downloaded before is being checked (on = true), or the check ended; progress() carries the checked bytes
+    void checkingChanged(const QString &what, bool on);
+
+private:
+    struct Piece {
+        QString url;
+        QString target;          // the file it goes into (appended for the second and later part)
+        qint64 size = 0;
+        QString sha256;
+        qint64 fileOffset = 0;   // where this piece begins in the target (the parts of a file follow each other)
+        bool first = true;       // the first piece of its file (the file is begun anew)
+        bool last = true;        // the last piece of its file: then the whole file is checked and put in place
+        qint64 wholeSize = 0;
+        QString wholeSha256;
+        QString finalName;       // the file's name in the model's folder
+        qint64 limit = 0;        // 0.100.0 (audit BUILTIN-6): more than this is not the file (a dictionary: twice its size and a little); 0: the engine limit
+    };
+    QNetworkReply *get(const QString &url, qint64 resumeFrom = 0);
+    void nextPiece();
+    void finish(bool ok, const QString &message);
+    bool placeFile(const Piece &p, QString *error, const QString &wholeHex = QString());
+    // MODELS-8: the hashing runs in a thread; `done` runs in this object's thread (unless the object is gone). `work` may only use what
+    // it is given and m_cancelled.
+    void checkInThread(std::function<QVariant()> work, std::function<void(const QVariant &)> done);
+    void planPieces(const ai::CatalogModel *m, const QHash<QString, bool> &verified);
+    void startPiece(const Piece &p, qint64 resume);
+    void afterPiece(const Piece &p);
+
+    QNetworkAccessManager *m_net = nullptr;
+    QPointer<QNetworkReply> m_reply;
+    QString m_job;               // the model or engine being fetched
+    bool m_engineJob = false;
+    QList<Piece> m_pieces;
+    QFile m_file;
+    std::unique_ptr<QTemporaryDir> m_engineDir;   // the engine package is fetched into a folder of its own (audit MODELS-6)
+    QCryptographicHash m_hash{QCryptographicHash::Sha256};
+    qint64 m_pieceDone = 0;
+    qint64 m_doneBefore = 0, m_total = 0;
+    qint64 m_resume = 0;         // the bytes of the piece that were there already (the request asks for the rest)
+    bool m_rangeChecked = false, m_badRange = false, m_badStatus = false;
+    std::atomic<bool> m_cancelled{false};
+    bool m_tooLarge = false;
+    bool m_checking = false;
+    QPointer<QThread> m_checkThread;
+    int m_requests = 0;
+};
+
+} // namespace qb

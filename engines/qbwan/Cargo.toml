@@ -1,0 +1,21 @@
+# The WAN library libqbwan (1.0, item 164) and its test relay. The shipped library is the crate "qbwan" (lib/), built
+# alone (`cargo build --release -p qbwan`), so that the test relay's features never reach it; "qbwan-testrelay"
+# (testrelay/) is the relay of the checks (iroh-relay's server as a library). Cargo.lock and rust-toolchain.toml pin
+# every version; tools/build-qbwan.sh builds both and collects the licenses.
+[workspace]
+members = ["lib", "testrelay"]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+rust-version = "1.91"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 8
+strip = "symbols"
+debug = false

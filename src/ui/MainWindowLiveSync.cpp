@@ -1,0 +1,853 @@
+#include "ui/MainWindowLiveSync.h"
+#include "core/PathSafety.h"
+#include "ui/CoOpWindow.h"
+
+#include "core/Launcher.h"   // (0.104.0, item 232: on every system)
+#include "core/BinderModel.h"
+#include "core/DocumentStore.h"
+#include "core/Objects.h"
+#include "core/Project.h"
+#include "core/collab/LocalLink.h"
+#include "core/collab/Gate.h"
+#include "core/collab/OpApply.h"
+#include "core/collab/PathClass.h"
+#include "core/collab/Service.h"
+#include "core/collab/net/DeviceIdentity.h"
+#include "core/SafeSave.h"
+#include "core/crypto/KeyStore.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "ui/LiveSyncServiceControl.h"
+#include "ui/CompareDialog.h"
+#include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncDialogs.h"
+#include "ui/LiveSyncUi.h"
+#include "ui/LiveSyncWallet.h"
+#include "import/Compare.h"
+#include "import/CompareFiles.h"
+#include "ui/MainWindow.h"
+#include "ui/ProjectCryptoUi.h"
+#include "ui/NetStatusIcons.h"
+#include "ui/ToolHost.h"
+#include "ui/Corkboard.h"
+#include "ui/EditorPane.h"
+#include "ui/Inspector.h"
+#include "ui/Outliner.h"
+#include "ui/TextEditor.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QDateTime>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QProcess>
+#include <QTemporaryFile>
+#include <QTextCursor>
+#include <QTimer>
+#include <QTextDocument>
+#include <QTextDocumentFragment>
+#include <QVBoxLayout>
+
+namespace qb {
+
+namespace {
+collab::Service *g_inProcess = nullptr;
+bool g_keepHosting = false;
+}
+
+namespace ui {
+void setInProcessLiveSyncService(collab::Service *service) { g_inProcess = service; }
+collab::Service *inProcessLiveSyncService() { return g_inProcess; }
+void setLiveSyncKeepHosting(bool on) { g_keepHosting = on; }
+bool liveSyncKeepHosting() { return g_keepHosting || livesync::prefKeepHosting(); } // (the writer's choice in the options; a window tells it to the service it attaches to)
+QString liveSyncDir() { return g_inProcess ? g_inProcess->dir() : collab::net::DeviceIdentity::standardDir(); }
+} // namespace ui
+
+// ---------------------------------------------------------------- MainWindow's side
+
+// Whether the project's folder is one this device shares or has joined (the registry says; a program that never shared
+// anything has no registry and goes on as it did)
+// The service this window is a window of: the in-process service of the program when the window was made (it stays this window's
+// when the program's pointer is changed meanwhile: the suites run several services in one process), else the program's.
+collab::Service *MainWindow::liveSyncService() const
+{
+    if (auto *s = qobject_cast<collab::Service *>(m_liveSyncService.data()))
+        return s;
+    return ui::inProcessLiveSyncService();
+}
+
+// rc8 (item 274): the window's service runs (one switched off in this session is still there, stopped)
+bool MainWindow::liveSyncRunning() const
+{
+    collab::Service *s = liveSyncService();
+    return s && s->isRunning();
+}
+
+bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
+{
+    if (hostedHere)
+        *hostedHere = false;
+    if (hostName)
+        hostName->clear();
+    const QString dir = liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir();
+    if (!QFileInfo::exists(dir + QStringLiteral("/registry.json")))
+        return false;
+    collab::Registry reg(dir);
+    collab::RegistryEntry e;
+    if (!reg.findByFolder(QFileInfo(projectFile).absolutePath(), &e))
+        return false;
+    if (hostedHere)
+        *hostedHere = e.host;
+    if (hostName)
+        *hostName = e.hostName;
+    return true;
+}
+
+collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_liveSync->client()->follower() : m_offFollower.get(); }
+
+// 0.99.0 (AU-15): with Live Sync turned off a copy of another device's project is read-only: it opens without a service (no
+// listening, no announcing, no connections); the follower here only keeps every write away from the shared files. (0.103.1, item 222:
+// a project that this device hosts opens as any project, see openProject; the note of a copy names the device that hosts it.)
+void MainWindow::liveSyncOpenWithoutService(bool notStarted, const QString &hostName)
+{
+    m_offFollower = std::make_shared<collab::Follower>();
+    const QString host = hostName.trimmed().isEmpty() ? tr("another device") : hostName.trimmed();
+    // 0.103.0 (item 212): switched on, but it could not start (the key store's password or the PIN was not given)
+    const QString why = notStarted ? tr("Live Sync could not start. Close this shared project and open it again to try once more")
+                                   : tr("This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in "
+                                        "File > Options > Live Sync to work on it")
+                                         .arg(host);
+    m_offFollower->setReadOnly(true, why);
+    QTimer::singleShot(0, this, [this, notStarted, host] { // (S-F06) said where the reasons show
+        showStatusNote(notStarted ? tr("This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.")
+                                  : tr("This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in "
+                                       "File > Options > Live Sync to work on it.")
+                                        .arg(host),
+                       0);
+    });
+}
+
+// 0.103.0 (item 212): a shared project is opened: Live Sync, when it is switched on and waits to be used, starts now. False: it waits
+// on (the writer did not give the key store's password or the PIN), and no other program of this device runs the service.
+bool MainWindow::liveSyncWakeFor(const QString &projectFile)
+{
+    if (!liveSyncShared(projectFile) || liveSyncRunning())
+        return true;
+    ui::programLiveSyncControl(); // (a project that opens before the window's own parts were made)
+    livesync::LiveSyncControl &c = livesync::liveSyncControl();
+    if (!c.waiting() || c.wake())
+        return true;
+    return collab::LocalServer::isServed(collab::LocalLink::serverName(ui::liveSyncDir()), 300);
+}
+
+bool MainWindow::liveSyncBegin(const QString &projectFile)
+{
+    const QString folder = QFileInfo(projectFile).absolutePath();
+    collab::ServiceClient *client = nullptr;
+    if (collab::Service *svc = liveSyncService()) {
+        collab::net::MemLink::Pair pair = collab::net::MemLink::createPair(QByteArray(32, 'w'), QByteArray(32, 's'), nullptr);
+        svc->attachWindow(pair.a);
+        client = new collab::ServiceClient(pair.b);
+    } else {
+        const QString name = collab::LocalLink::serverName(ui::liveSyncDir());
+        if (!collab::LocalServer::isServed(name)) {
+            // the first window that needs it starts the service, detached; it ends by itself when nobody needs it. Windows (audit
+            // WINwincode-1) and, since 0.104.0 (item 232), Linux start the program file itself: from an AppImage the service then has
+            // a mount of its own and never runs from the mount of the window that started it, which ends with that window
+            QProcess::startDetached(launcher::startProgram(), {QStringLiteral("--live-sync-service")});
+            QElapsedTimer t;
+            t.start();
+            while (!collab::LocalServer::isServed(name, 200) && t.elapsed() < 8000) {
+                QEventLoop l;
+                QTimer::singleShot(100, &l, &QEventLoop::quit);
+                l.exec();
+            }
+        }
+        auto *link = collab::LocalLink::connectTo(name);
+        QElapsedTimer t;
+        t.start();
+        while (link->state() == collab::net::Link::State::Connecting && t.elapsed() < 3000) {
+            QEventLoop l;
+            QTimer::singleShot(10, &l, &QEventLoop::quit);
+            l.exec();
+        }
+        if (link->state() != collab::net::Link::State::Ready) {
+            delete link;
+            QMessageBox::warning(const_cast<MainWindow *>(this), tr("Open Project"),
+                                 tr("This project is shared with Live Sync, but the Live Sync service of this device did not start. "
+                                    "The project was not opened, so that nothing is changed outside Live Sync."));
+            return false;
+        }
+        client = new collab::ServiceClient(link);
+    }
+    const collab::ServiceClient::Attached a = client->attach(folder, ui::liveSyncKeepHosting());
+    if (!a.ok) {
+        delete client;
+        QMessageBox::warning(this, tr("Open Project"),
+                             a.code == QLatin1String("NOT_SHARED")
+                                 ? tr("This folder is no longer shared by Live Sync on this device.")
+                                 : tr("Live Sync cannot take this project now: %1").arg(a.text.isEmpty() ? a.code : a.text));
+        return false;
+    }
+    m_liveSync = new LiveSyncGlue(this, client);
+    return true;
+}
+
+// Without "Keep hosting when the last window is closed", closing the last window of a project this device hosts ends the hosting: with
+// other devices online the writer is asked first.
+bool MainWindow::liveSyncConfirmClose()
+{
+    collab::Service *svc = liveSyncService();
+    if (!m_liveSync || !m_project || !svc || !svc->isRunning() || svc->keepHosting())
+        return true;
+    const QString uuid = m_liveSync->client()->uuid();
+    if (!svc->isHosting(uuid))
+        return true;
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (w != this && qobject_cast<MainWindow *>(w) && w->isVisible())
+            return true; // another window of this program goes on
+    int others = 0;
+    for (const collab::ParticipantStatus &p : svc->statusModel()->project(uuid).participants)
+        others += !p.thisDevice && p.online;
+    if (others == 0)
+        return true;
+    return livesync::confirmAction(this, tr("Close and Stop Hosting"),
+                                   tr("%n other device(s) (is|are) working on \"%1\" through this device. Closing the last window stops the hosting here: a connected "
+                                      "device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on "
+                                      "\"Keep hosting when the last window is closed\" in File > Options > Live Sync to go on hosting.",
+                                      nullptr, others)
+                                       .arg(m_project->title()),
+                                   tr("Close"));
+}
+
+void MainWindow::liveSyncAdopted()
+{
+    if (m_liveSyncUi)
+        m_liveSyncUi->setProject(m_project.get());
+    if (m_liveSync && m_project)
+        m_liveSync->begin(m_project.get());
+    liveSyncNetIcons();
+}
+
+// 1.0 (card N4): the window's status icons: this program's Live Sync, or, for a window whose project is served by the service
+// of another program process of this device, the service's W_NET messages
+void MainWindow::liveSyncNetIcons()
+{
+    NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr;
+    if (!n)
+        return;
+    collab::ServiceClient *c = m_liveSync ? m_liveSync->client() : nullptr;
+    if (c && !liveSyncService()) {
+        n->setSource([c] { return livesync::netStateFromJson(c->netState()); });
+        connect(c, &collab::ServiceClient::netChanged, n, &NetStatusIcons::refresh, Qt::UniqueConnection);
+    } else {
+        n->setSource(nullptr);
+    }
+    n->setProjectUuid(c ? c->uuid() : QString());
+}
+
+void MainWindow::liveSyncEnd() { liveSyncDetach(); }
+
+// Live Sync lets go of this window's project: what was captured is handed over, the locks are given up. The result holds the
+// window's connection and its follower, which the project still points at: it must live as long as the project does (item 176: it was
+// deleted before, and what the closing project asked its follower read freed memory).
+std::unique_ptr<QObject> MainWindow::liveSyncDetach()
+{
+    if (m_liveSyncUi)
+        m_liveSyncUi->setProject(nullptr);
+    if (NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr) { // (the icons let go of the window's link to the service first)
+        n->setSource(nullptr);
+        n->setProjectUuid(QString());
+    }
+    if (!m_liveSync)
+        return nullptr;
+    m_liveSync->end();
+    std::unique_ptr<QObject> live(m_liveSync);
+    m_liveSync = nullptr;
+    return live;
+}
+
+// ---------------------------------------------------------------- the glue
+
+LiveSyncGlue::LiveSyncGlue(MainWindow *window, collab::ServiceClient *client) : QObject(window), m_window(window), m_client(client)
+{
+    client->setParent(this);
+    m_release.setInterval(2000);
+    connect(&m_release, &QTimer::timeout, this, &LiveSyncGlue::releaseUnused);
+}
+
+LiveSyncGlue::~LiveSyncGlue()
+{
+    if (!m_jobsFolder.isEmpty() && snapshots::remoteJobsFor(m_jobsFolder) == m_jobs.get())
+        snapshots::setRemoteJobs(m_jobsFolder, nullptr);
+}
+
+namespace {
+// The snapshots of a shared project are changed by its host: the window asks its service, which asks the host (or is the host).
+class WindowJobs : public snapshots::RemoteJobs {
+public:
+    explicit WindowJobs(collab::ServiceClient *client) : m_c(client) {}
+    bool take(const QString &docId, const QString &title, QString *error) override
+    {
+        return run({{"op", "take"}, {"doc", docId}, {"title", title}}, error);
+    }
+    bool setTitle(const QString &docId, const QString &file, const QString &title, QString *error) override
+    {
+        return run({{"op", "rename"}, {"doc", docId}, {"file", file}, {"title", title}}, error);
+    }
+    bool remove(const QString &docId, const QString &file, QString *error) override
+    {
+        return run({{"op", "delete"}, {"doc", docId}, {"file", file}}, error);
+    }
+    bool rollBack(const QString &docId, const QString &file, bool allowEmpty, QString *error) override
+    {
+        return run({{"op", "rollBack"}, {"doc", docId}, {"file", file}, {"allowEmpty", allowEmpty}}, error);
+    }
+
+private:
+    bool run(const QJsonObject &body, QString *error)
+    {
+        QString code, text;
+        if (m_c && m_c->snapshotJob(body, &code, &text))
+            return true;
+        if (error)
+            *error = !text.isEmpty() ? text
+                     : code == QLatin1String("TIMEOUT") || code == QLatin1String("LINK")
+                         ? QCoreApplication::translate("qb::LiveSyncGlue", "The Live Sync service did not answer.")
+                         : QCoreApplication::translate("qb::LiveSyncGlue", "The host refused the snapshot job (%1).").arg(code);
+        return false;
+    }
+    QPointer<collab::ServiceClient> m_c;
+};
+} // namespace
+
+QString LiveSyncGlue::titleOf(const QString &id) const
+{
+    BinderItem *it = m_project ? m_project->item(id) : nullptr;
+    return it ? it->title : id;
+}
+
+QString LiveSyncGlue::whyReadOnly() const { return m_client->readOnly() ? m_client->readOnlyReason() : QString(); }
+
+void LiveSyncGlue::begin(Project *project)
+{
+    m_project = project;
+    collab::LiveFollower *f = m_client->follower();
+    // what the window's saves would write goes to the service
+    f->capture().setListener([this] { QMetaObject::invokeMethod(this, [this] { m_client->sendCaptured(); }, Qt::QueuedConnection); });
+    connect(m_client, &collab::ServiceClient::eventApplied, this,
+            [this](qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &) {
+                onEvent(seq, opId, actor, own, ops, paths);
+            });
+    connect(m_client, &collab::ServiceClient::stateChanged, this, &LiveSyncGlue::onState);
+    connect(m_client, &collab::ServiceClient::lockGranted, this, [this](const QString &r) { onLockResult(r, true, QString()); });
+    connect(m_client, &collab::ServiceClient::lockDenied, this, [this](const QString &r, const QString &holder, const QString &reason) {
+        onLockResult(r, false, holder.isEmpty() ? reason : tr("it is being edited on %1").arg(holder));
+    });
+    connect(m_client, &collab::ServiceClient::lockRevoked, this, [this](const QString &r, const QString &reason) {
+        Q_UNUSED(reason);
+        if (r.startsWith(QLatin1String("doc:"))) {
+            m_window->showStatusNote(tr("\"%1\" is now edited on another device. Your unsaved changes there are kept as a draft.").arg(titleOf(r.mid(4))), 8000);
+            // what was typed and not yet saved is handed to the service now: without the lock the host refuses it and it is kept as a
+            // recovery draft (Live Sync > Recovery Drafts); it is never written over the other device's text
+            QTimer::singleShot(0, this, [this] {
+                if (m_project && !m_ended) {
+                    QString err;
+                    m_project->save(&err);
+                }
+            });
+        }
+    });
+    connect(m_client, &collab::ServiceClient::replicaReplaced, this, [this] {
+        // the folder was made again from the host's files: the window opens the project anew
+        const QString file = m_project ? m_project->indexPath() : QString();
+        if (file.isEmpty())
+            return;
+        QTimer::singleShot(0, m_window, [w = m_window, file] {
+            if (w->closeProject())
+                w->openProject(file);
+        });
+    });
+    connect(m_client, &collab::ServiceClient::sharingEnded, this, [this] {
+        // (0.100.0, S-F05) the sharing ended: the lock gate would ask a service that no longer knows the project, so the window
+        // opens it again as a project of its own at once
+        m_client->follower()->setMine({});
+        const QString file = m_project ? m_project->indexPath() : QString();
+        if (file.isEmpty())
+            return;
+        // LIVESYNC-2: the folder is this device's own now. What the window captured and did not send yet is written into it, and the
+        // gate is left, so that the final save of closeProject() writes the files itself (before, it was captured and sent to a
+        // service that had dropped the project: the typing since the last save was lost)
+        {
+            collab::Follower *f = m_client->follower();
+            f->capture().setListener(nullptr);
+            f->capture().flush();
+            const QList<collab::ChangeSet> sets = f->capture().takeReady();
+            m_project->setFollower(nullptr);
+            const QString root = m_project->folderPath();
+            for (const collab::ChangeSet &set : sets)
+                for (const collab::FileChange &c : set.files) {
+                    const QString path = root + QLatin1Char('/') + c.path;
+                    if (c.kind == collab::FileChange::Put)
+                        safesave::writeFile(path, c.data);
+                    else if (c.kind == collab::FileChange::Remove)
+                        QFile::remove(path);
+                    else
+                        qb::pathsafety::removeTree(path);
+                }
+        }
+        QTimer::singleShot(0, m_window, [w = m_window, file] {
+            if (w->closeProject())
+                w->openProject(file);
+        });
+    });
+    connect(m_client, &collab::ServiceClient::rejected, this, [this](const QString &, const QJsonArray &rejects) {
+        QStringList what;
+        for (const QJsonValue &v : rejects)
+            what << v.toObject().value(QStringLiteral("unit")).toString();
+        m_window->showStatusNote(tr("Some changes were not accepted by the host and were kept as a draft: %1").arg(what.join(QStringLiteral(", "))), 10000);
+    });
+    connect(m_client, &collab::ServiceClient::serviceGone, this, [this] {
+        m_window->showStatusNote(tr("The connection to the Live Sync service was lost. Your changes are kept on this device."), 0);
+    });
+    // 0.105.0 (item 250): Co-Op: the live stream of what this window writes, and of what the others write
+    m_coop = new CoOpWindow(m_client, project, this);
+    connect(m_client, &collab::ServiceClient::liveReceived, m_coop, &CoOpWindow::take);
+    connect(m_coop, &CoOpWindow::reloadNow, this, &LiveSyncGlue::readLive);
+    TextEditor::setLockGate(m_project, [this](const QString &docId, bool) {
+        const QString resource = QStringLiteral("doc:") + docId;
+        if (m_client->holds(resource))
+            return true;
+        if (m_wanted.contains(docId))
+            return false; // asked already, the answer is on its way
+        m_wanted.insert(docId);
+        m_client->lock({resource});
+        return false;
+    });
+    m_jobs = std::make_unique<WindowJobs>(m_client);
+    m_jobsFolder = project->folderPath();
+    snapshots::setRemoteJobs(m_jobsFolder, m_jobs.get());
+    m_release.start();
+    onState();
+}
+
+void LiveSyncGlue::end()
+{
+    if (m_ended)
+        return;
+    m_ended = true;
+    m_release.stop();
+    if (m_coop)
+        m_coop->stop();
+    if (!m_jobsFolder.isEmpty() && snapshots::remoteJobsFor(m_jobsFolder) == m_jobs.get())
+        snapshots::setRemoteJobs(m_jobsFolder, nullptr);
+    TextEditor::setLockGate(m_project, TextEditor::LockGate());
+    m_client->follower()->capture().setListener(nullptr);
+    // what was captured is handed over, then every lock is given up once the host confirmed
+    if (m_project)
+        m_client->sendCaptured();
+    m_client->flush(5000);
+    if (!m_client->follower()->mine().isEmpty()) {
+        m_client->unlock(m_client->follower()->mine());
+        // the service gives them up once the host confirmed the flush; the window leaves after it told so
+        QElapsedTimer t;
+        t.start();
+        while (!m_client->follower()->mine().isEmpty() && t.elapsed() < 5000 && m_client->linkAlive()) {
+            QEventLoop l;
+            QTimer::singleShot(10, &l, &QEventLoop::quit);
+            l.exec();
+        }
+    }
+    m_client->detach();
+}
+
+bool LiveSyncGlue::lockAndWait(const QString &docId, QString *why, int timeoutMs)
+{
+    const QString resource = QStringLiteral("doc:") + docId;
+    if (m_client->holds(resource))
+        return true;
+    bool answered = false, granted = false;
+    QString text;
+    auto c1 = connect(m_client, &collab::ServiceClient::lockGranted, this, [&](const QString &r) {
+        if (r == resource) {
+            answered = granted = true;
+        }
+    });
+    auto c2 = connect(m_client, &collab::ServiceClient::lockDenied, this, [&](const QString &r, const QString &holder, const QString &reason) {
+        if (r == resource) {
+            answered = true;
+            text = holder.isEmpty() ? reason : tr("it is being edited on %1").arg(holder);
+        }
+    });
+    m_client->lock({resource});
+    QElapsedTimer t;
+    t.start();
+    while (!answered && t.elapsed() < timeoutMs && m_client->linkAlive()) {
+        QEventLoop l;
+        QTimer::singleShot(10, &l, &QEventLoop::quit);
+        l.exec();
+    }
+    disconnect(c1);
+    disconnect(c2);
+    if (!granted && why)
+        *why = text.isEmpty() ? tr("the lock was not granted in time") : text;
+    return granted;
+}
+
+// 0.105.0 (item 250): a document whose commit came while it was written live is read now, as onEvent reads a commit
+void LiveSyncGlue::readLive(const QString &docId)
+{
+    Project *p = m_project.data();
+    if (!p || m_ended || !p->item(docId))
+        return;
+    collab::WindowScope window;
+    collab::Capture &cap = m_client->follower()->capture();
+    cap.setSuspended(true);
+    p->beginRemoteApply();
+    p->docs()->reload(docId);
+    p->docs()->recount(docId);
+    p->endRemoteApply();
+    cap.setSuspended(false);
+    if (m_coop)
+        m_coop->readAgain(docId);
+}
+
+void LiveSyncGlue::onState()
+{
+    const int st = m_client->stateCode();
+    if (st != m_lastState) {
+        m_lastState = st;
+        if (st == int(collab::ShareState::NotConnected)) {
+            m_window->showStatusNote(tr("Not connected. Your changes are kept on this device."), 0);
+            m_offlineNote = true;
+        } else if (m_offlineNote) {
+            // the connection is back: the note that stayed (no time limit) goes
+            m_offlineNote = false;
+            m_window->clearStatusNote();
+        }
+    }
+    TextEditor::refreshLiveReadOnly(m_project); // (0.100.0, S-F06) the Reader role comes and goes
+    if (m_window->m_inspector)
+        m_window->m_inspector->refreshLiveReadOnly(); // ... and the synopsis, the title and the comment cards with it
+    for (EditorPane *pane : m_window->m_panes)
+        if (pane) {
+            pane->refreshHeader();
+            if (pane->corkboard())
+                pane->corkboard()->refreshLiveReadOnly();
+            if (pane->outliner())
+                pane->outliner()->refreshLiveReadOnly();
+        }
+    m_window->updateActions();
+}
+
+void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QString &text)
+{
+    if (!resource.startsWith(QLatin1String("doc:")))
+        return;
+    const QString id = resource.mid(4);
+    m_wanted.remove(id);
+    // 0.106.2 (found by S-F12 over the internet): a watcher who starts typing just as the Co-Op writer gives the token up was refused
+    // and lost the first letters. While the editor holds keys and the other writer has been quiet for 4 s, a refusal is asked again
+    // for up to 8 s; the keys wait meanwhile. Keys typed while the other writes are let go at once (S-F11: they came in later)
+    if (!granted && !m_ended && TextEditor::holdsKeys(m_project, id)) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const qint64 since = m_askingSince.value(id, now);
+        m_askingSince.insert(id, since);
+        if (collab::coop::askAgain(m_coop ? m_coop->sinceMoved(id) : -1, now - since)) {
+            QTimer::singleShot(400, this, [this, id, text] {
+                if (m_ended || !m_project || !TextEditor::holdsKeys(m_project, id) || m_wanted.contains(id))
+                    return;
+                const QString res = QStringLiteral("doc:") + id;
+                if (m_client->holds(res)) {
+                    onLockResult(res, true, QString());
+                    return;
+                }
+                if (m_coop && !collab::coop::askAgain(m_coop->sinceMoved(id), 0)) {
+                    onLockResult(res, false, text); // (the other writes again: the refusal stands)
+                    return;
+                }
+                m_wanted.insert(id);
+                m_client->lock({res});
+            });
+            return;
+        }
+    }
+    m_askingSince.remove(id);
+    if (granted && m_coop)
+        m_coop->lockGranted(id); // (before the editor types the keys it held: Co-Op follows them from the first)
+    TextEditor::lockResult(m_project, id, granted);
+    if (!granted)
+        m_window->showStatusNote(tr("\"%1\" cannot be edited here now: %2").arg(titleOf(id), text.isEmpty() ? tr("the lock was refused") : text), 8000);
+}
+
+void LiveSyncGlue::releaseUnused()
+{
+    if (m_ended || !m_project || m_client->busy())
+        return;
+    QStringList give;
+    for (const QString &r : m_client->follower()->mine()) {
+        if (r.startsWith(QLatin1String("doc:")) && !TextEditor::shown(m_project, r.mid(4)))
+            give << r;
+    }
+    if (!give.isEmpty())
+        m_client->unlock(give);
+}
+
+// A commit of another device (or the host's derived data of this one) is in the folder: the open project takes it in. Text that
+// has unsaved changes here is never overwritten (DocumentStore::reload skips it): the document is locked elsewhere, so there is
+// none unless the lock was lost, and then the service keeps the change as a draft.
+void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, const QJsonArray &opsJson, const QStringList &paths)
+{
+    Project *p = m_project.data();
+    if (!p || m_ended)
+        return;
+    collab::WindowScope window;
+    collab::Capture &cap = m_client->follower()->capture();
+    cap.setSuspended(true);
+    p->beginRemoteApply();
+    p->acknowledgeIndexOnDisk();
+    if (!own) {
+        collab::OpList ops;
+        for (const QJsonValue &v : opsJson) {
+            collab::Op op;
+            if (collab::proto::fromJson(v.toObject(), &op))
+                ops << op;
+        }
+        QString err;
+        if (!ops.isEmpty() && !collab::applyToProject(p, ops, &err))
+            m_window->showStatusNote(tr("A change from another device could not be taken in; close and open the project again. (%1)").arg(err), 0);
+        QSet<QString> docs, toolData;
+        bool objects = false;
+        for (const QString &path : paths) {
+            const collab::PathInfo info = collab::classify(path);
+            if (info.kind == collab::PathKind::Text || info.kind == collab::PathKind::Notes || info.kind == collab::PathKind::MediaFile)
+                docs.insert(info.id);
+            else if (info.kind == collab::PathKind::Object || info.kind == collab::PathKind::ObjectSchema)
+                objects = true;
+            else if (info.kind == collab::PathKind::ToolData) // item 170: the tool reads its data again
+                toolData.insert(info.id);
+        }
+        for (const QString &tool : toolData)
+            QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
+        for (const collab::Op &op : ops)
+            if (op.kind == collab::Op::ItemCreate)
+                docs.insert(op.id);
+        for (const QString &id : docs)
+            if (p->item(id)) {
+                // 0.105.0 (item 250): a document written live here is newer than its commit: it is read once the writing stops
+                if (m_coop && m_coop->deferReload(id))
+                    continue;
+                p->docs()->reload(id);
+                p->docs()->recount(id);
+                if (m_coop)
+                    m_coop->readAgain(id);
+            }
+        if (objects && p->objects())
+            p->objects()->load();
+    }
+    p->endRemoteApply();
+    cap.setSuspended(false);
+    m_window->updateActions();
+}
+
+} // namespace qb
+
+namespace qb {
+namespace ui {
+
+// the program's control of Live Sync: made once, with a service of its own that starts when Live Sync is on in the settings
+livesync::LiveSyncControl *programLiveSyncControl()
+{
+    static livesync::ServiceControl *control = nullptr;
+    if (!control && !livesync::hasLiveSyncControl()) {
+        control = new livesync::ServiceControl(nullptr, qApp);
+        livesync::setLiveSyncControl(control);
+        crypto::KeyStore::setWaitHandler(waitForKeyStore); // (as long as the writer needs for it)
+        // 0.99.0 (AU-16): the wallet's passphrase question works before the service starts (it needs the device's key)
+        livesync::installWalletDialogs();
+        // 1.0 (card N3): a connection over the internet without a direct path: the help window (once a minute per device at most)
+        QObject::connect(control, &livesync::LiveSyncControl::wanNoDirectPath, qApp, [](const QString &device) {
+            if (!qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+                livesync::showWanHelp(QApplication::activeWindow(), device);
+        });
+        control->startIfEnabled(); // (0.103.0: it starts when it is used)
+    }
+    return control;
+}
+
+} // namespace ui
+
+void MainWindow::liveSyncInstallUi()
+{
+    if (m_liveSyncUi)
+        return;
+    ui::programLiveSyncControl();
+    m_liveSyncService = ui::inProcessLiveSyncService();
+    m_liveSyncUi = new livesync::LiveSyncUi(this);
+    m_liveSyncUi->attachFooter(m_binder, m_panes[0]);
+    m_liveSyncUi->installInspectorTab(m_inspector);
+    m_liveSyncUi->attachBinder(m_binder);
+    if (auto *lay = qobject_cast<QVBoxLayout *>(m_editorArea->layout()))
+        lay->insertWidget(1, m_liveSyncUi->bars());
+    connect(m_liveSyncUi, &livesync::LiveSyncUi::openProjectRequested, this, [this](const QString &folder) {
+        const QString file = Project::resolveProjectFile(folder);
+        openProject(file.isEmpty() ? folder : file);
+    });
+    // a project shared from this window is opened again as a follower of the service (closing saves it first)
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::accessChanged, this, [this] {
+        QTimer::singleShot(0, this, [this] {
+            if (!m_project || m_liveSync || m_project->isFollower())
+                return;
+            const QString file = Project::resolveProjectFile(m_project->folderPath());
+            if (m_liveSyncReopening || file.isEmpty() || !liveSyncShared(file))
+                return;
+            m_liveSyncReopening = true; // (opening spins the event loop: another signal must not start a second reopening)
+            if (closeProject())
+                openProject(file);
+            m_liveSyncReopening = false;
+        });
+    });
+    // 0.103.1 (item 222): a hosted project opened while Live Sync was off is closed (and saved) before the service starts, and opened
+    // again as a follower once it runs: the service and the window must never both write to its folder
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStart, this, [this] {
+        if (!m_project || !m_hostedOffline || m_liveSync || m_project->isFollower() || m_liveSyncReopening)
+            return;
+        const QString file = Project::resolveProjectFile(m_project->folderPath());
+        m_liveSyncReopening = true;
+        if (closeProject())
+            m_reopenAfterStart = file;
+        m_liveSyncReopening = false;
+    }, Qt::DirectConnection);
+    // rc8 (item 274, found by the system test S-F13): Live Sync switched off while this window holds a project of the service (a
+    // follower): before, the window kept the follower of a service that had stopped, so what was typed then reached no folder.
+    // Now it closes the project while the service still runs (what was typed is handed over) and opens it again once the service
+    // has stopped: a project this device hosts as any project (item 222), a copy read-only with its note.
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStop, this, [this] {
+        if (!m_project || !m_liveSync || !m_project->isFollower() || m_liveSyncReopening)
+            return;
+        const QString file = Project::resolveProjectFile(m_project->folderPath());
+        m_liveSyncReopening = true;
+        if (closeProject())
+            m_reopenAfterStart = file;
+        m_liveSyncReopening = false;
+    }, Qt::DirectConnection);
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::enabledChanged, this, [this] {
+        if (m_reopenAfterStart.isEmpty())
+            return;
+        const QString file = m_reopenAfterStart;
+        m_reopenAfterStart.clear();
+        QTimer::singleShot(0, this, [this, file] {
+            if (!m_project && !file.isEmpty())
+                openProject(file);
+        });
+    });
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::draftActionRequested, this,
+            [this](livesync::DraftAction *action) { liveSyncDraftAction(action); }, Qt::DirectConnection);
+    if (m_project)
+        m_liveSyncUi->setProject(m_project.get());
+    liveSyncNetIcons();
+}
+
+// A recovery draft's text goes into the project from this window: compared with the document (the Compare view), kept as a new
+// document beside it, or taken over (the document's lock, a snapshot of its present text first, then the draft's text as a change).
+// The draft itself stays in the list until the writer deletes it.
+void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
+{
+    if (!a || a->handled || !m_project || !m_liveSync || !m_project->isFollower() || m_liveSync->client()->uuid() != a->uuid)
+        return;
+    a->handled = true;
+    livesync::LiveSyncControl &control = livesync::liveSyncControl();
+    BinderItem *item = m_project->item(a->docId);
+    if (!item || !item->hasText()) {
+        emit control.draftNote(tr("The document of this draft is not in the project any more."));
+        return;
+    }
+    QTextDocument draft;
+    m_project->docs()->deserialize(a->docId, a->text, &draft, a->rtf);
+    if (a->kind == livesync::DraftAction::KeepAsCopy) {
+        BinderItem *parent = item->parent ? item->parent : m_project->draft();
+        BinderItem *copy = m_project->model()->createItem(parent, item->parent ? item->row() + 1 : -1, ItemType::Text, tr("%1 (draft)").arg(item->title));
+        if (!copy) {
+            emit control.draftNote(tr("The copy could not be made."));
+            return;
+        }
+        QTextCursor c(m_project->docs()->text(copy->id));
+        c.insertFragment(QTextDocumentFragment(&draft));
+        QString err;
+        if (!m_project->save(&err)) {
+            emit control.draftNote(tr("The copy could not be saved: %1").arg(err));
+            return;
+        }
+        emit control.draftNote(tr("The draft is kept as the new document \"%1\".").arg(copy->title));
+        return;
+    }
+    if (a->kind == livesync::DraftAction::Compare) {
+        // LIVESYNC-13: for an encrypted project the draft's text goes to the program's private folder, never to /tmp
+        const QString tempBase = crypto::tempFolderBase();
+        QTemporaryFile file(tempBase.isEmpty() ? QString() : tempBase + QStringLiteral("/qb-draft-XXXXXX.txt"));
+        if (tempBase.isEmpty() || !file.open()) {
+            emit control.draftNote(tr("The draft cannot be shown: no temporary file."));
+            return;
+        }
+        file.write(draft.toPlainText().toUtf8());
+        file.flush();
+        QString err;
+        std::unique_ptr<compare::FileText> text = compare::openFile(file.fileName(), m_project->formatting, &err);
+        if (!text) {
+            emit control.draftNote(tr("The draft cannot be shown: %1").arg(err));
+            return;
+        }
+        compare::Result r = compare::compareTexts(m_project.get(), {a->docId}, m_project->docs()->text(a->docId)->toPlainText(), text.get());
+        r.filePath = tr("Recovery draft of \"%1\"").arg(item->title);
+        // the draft's text is taken into the document only with its lock (the compare window changes the document itself)
+        QString why;
+        if (!m_liveSync->lockAndWait(a->docId, &why))
+            emit control.draftNote(tr("The draft is shown for reading only: \"%1\" cannot be changed here now (%2).").arg(item->title, why));
+        CompareDialog dlg(m_project.get(), r, this);
+        dlg.exec();
+        return;
+    }
+    // Take Over
+    QString why;
+    if (!m_liveSync->lockAndWait(a->docId, &why)) {
+        emit control.draftNote(tr("\"%1\" cannot be taken over now: %2.").arg(item->title, why));
+        return;
+    }
+    QString err;
+    if (!snapshots::take(m_project.get(), a->docId, tr("Before taking over a recovery draft"), &err)) {
+        emit control.draftNote(tr("Nothing was changed: the snapshot of the present text could not be made (%1).").arg(err));
+        return;
+    }
+    // (0.100.0, S-F08) the text this window shows is what the host holds now. After the lock was lost, this window's text stayed what it
+    // had typed (it was handed over and kept as a draft), because a text that was edited here is never read anew while its undo steps
+    // are there; the files moved on to the other device's text. The window compares its new text with what it read last, so the draft's
+    // text, equal to the stale one, was taken for "no change" and nothing reached the host. What was handed over is not unsaved any
+    // more: the steps are dropped and the text is read again.
+    {
+        QTextDocument *shown = m_project->docs()->text(a->docId);
+        shown->setModified(false);
+        shown->clearUndoRedoStacks();
+        m_project->docs()->reload(a->docId);
+    }
+    QTextCursor c(m_project->docs()->text(a->docId));
+    c.beginEditBlock();
+    c.select(QTextCursor::Document);
+    c.removeSelectedText();
+    c.insertFragment(QTextDocumentFragment(&draft));
+    c.endEditBlock();
+    const bool savedOk = m_project->save(&err);
+    if (!savedOk) {
+        emit control.draftNote(tr("The draft's text could not be saved: %1").arg(err));
+        return;
+    }
+    emit control.draftNote(tr("The draft's text is now the text of \"%1\"; a snapshot of the text before is kept. The draft stays in the list.").arg(item->title));
+}
+
+void MainWindow::liveSyncSelected(const QString &docId)
+{
+    if (m_liveSyncUi)
+        m_liveSyncUi->setSelectedDocument(docId);
+}
+
+} // namespace qb

@@ -1,0 +1,541 @@
+{
+  "format": 2,
+  "release": "models-4",
+  "engine": "CTranslate2 4.9.0",
+  "models": [
+    {
+      "id": "qwen3-1.7b",
+      "kinds": [
+        "corrector",
+        "translator"
+      ],
+      "type": "chat",
+      "title": "Qwen3 1.7B (Qwen team, Alibaba Cloud)",
+      "summary": "The default: a small general model that translates between the eleven languages and proofreads in all of them. Fast, needs about 3 GB of memory. Free for any use.",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "nonCommercial": false,
+      "credit": "Qwen3-1.7B by the Qwen team (Alibaba Cloud), https://huggingface.co/Qwen/Qwen3-1.7B, licensed under Apache-2.0. Changed: converted to CTranslate2 with 8-bit weights.",
+      "release": "models-2",
+      "memoryMB": 2768,
+      "source": "https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "tokenizer": {
+        "type": "bpe",
+        "file": "tokenizer.json"
+      },
+      "chat": {
+        "template": "chatml",
+        "thinkTags": true
+      },
+      "files": [
+        {
+          "name": "MODEL-LICENSE.txt",
+          "asset": "qwen3-1.7b--MODEL-LICENSE.txt",
+          "size": 374,
+          "sha256": "d41abb3c00d399cd1329a07947487efdd7ae0a390f0cd8aed2a30773bf50f175"
+        },
+        {
+          "name": "config.json",
+          "asset": "qwen3-1.7b--config.json",
+          "size": 147,
+          "sha256": "3361b85af004d8990d67a351aded9c60c3ef30bcd386a809b0c1dd80f93198ef"
+        },
+        {
+          "name": "model.bin",
+          "asset": "qwen3-1.7b--model.bin",
+          "size": 1723631567,
+          "sha256": "d29d3e99d421082bd6b699394b39b654918000b69f499fdcb1c1492255e38bbd"
+        },
+        {
+          "name": "tokenizer-check.json",
+          "asset": "qwen3-1.7b--tokenizer-check.json",
+          "size": 4505,
+          "sha256": "71b886fb8a50f283938cbc4ecca91f447dba51b8ef347f25fb7e11601d3662e4"
+        },
+        {
+          "name": "tokenizer.json",
+          "asset": "qwen3-1.7b--tokenizer.json",
+          "size": 11422654,
+          "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+        },
+        {
+          "name": "vocabulary.json",
+          "asset": "qwen3-1.7b--vocabulary.json",
+          "size": 3861154,
+          "sha256": "bc2e9b64c2cacad6982f9fe1a13f947e145889d19119ad0ccd3f72e809cedd10"
+        }
+      ],
+      "sizeMB": 1739
+    },
+    {
+      "id": "qwen3-4b",
+      "kinds": [
+        "corrector",
+        "translator"
+      ],
+      "type": "chat",
+      "title": "Qwen3 4B (Qwen team, Alibaba Cloud)",
+      "summary": "The same, better and slower: about 6 GB of memory. Free for any use.",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "nonCommercial": false,
+      "credit": "Qwen3-4B-Instruct-2507 by the Qwen team (Alibaba Cloud), https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507, licensed under Apache-2.0. Changed: converted to CTranslate2 with 8-bit weights.",
+      "release": "models-2",
+      "memoryMB": 5533,
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "tokenizer": {
+        "type": "bpe",
+        "file": "tokenizer.json"
+      },
+      "chat": {
+        "template": "chatml",
+        "thinkTags": false
+      },
+      "files": [
+        {
+          "name": "MODEL-LICENSE.txt",
+          "asset": "qwen3-4b--MODEL-LICENSE.txt",
+          "size": 408,
+          "sha256": "1c491c9ca7f8e4230a017f9835a609e87a2e74d46bd23f5f15d0342f55c31c95"
+        },
+        {
+          "name": "config.json",
+          "asset": "qwen3-4b--config.json",
+          "size": 147,
+          "sha256": "3361b85af004d8990d67a351aded9c60c3ef30bcd386a809b0c1dd80f93198ef"
+        },
+        {
+          "name": "model.bin",
+          "asset": "",
+          "size": 4027735607,
+          "sha256": "4307805dc2a0f2b7a10e2d514e4627db153924ad2d4a808dc9a3ea593c1d2083",
+          "parts": [
+            {
+              "asset": "qwen3-4b--model.bin.part1",
+              "size": 1900000000,
+              "sha256": "4ca00947912aa7f341eecbf3e2544395b41ffba7f989e9278edb1fe4656bae47"
+            },
+            {
+              "asset": "qwen3-4b--model.bin.part2",
+              "size": 1900000000,
+              "sha256": "b3f4f6978fe35c9434c168f98d900b9d2318690826eccd97a8ddfa5f88fc8a16"
+            },
+            {
+              "asset": "qwen3-4b--model.bin.part3",
+              "size": 227735607,
+              "sha256": "d701c01ae6900781e620ded6b30f9eb3fc4c53ad6a6c94b30b93516d32beb4a7"
+            }
+          ]
+        },
+        {
+          "name": "tokenizer-check.json",
+          "asset": "qwen3-4b--tokenizer-check.json",
+          "size": 4425,
+          "sha256": "e14668cb9979e0740212d43b89400d28c88639215d00a9e747df03732b82e5dc"
+        },
+        {
+          "name": "tokenizer.json",
+          "asset": "qwen3-4b--tokenizer.json",
+          "size": 11422654,
+          "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+        },
+        {
+          "name": "vocabulary.json",
+          "asset": "qwen3-4b--vocabulary.json",
+          "size": 3861154,
+          "sha256": "bc2e9b64c2cacad6982f9fe1a13f947e145889d19119ad0ccd3f72e809cedd10"
+        }
+      ],
+      "sizeMB": 4043
+    },
+    {
+      "id": "wiktionary-de",
+      "kinds": [
+        "dictionary"
+      ],
+      "type": "data",
+      "title": "German dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for German words; used first when you translate a single German word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms.",
+      "release": "models-3",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/German/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-de--DICTIONARY-LICENSE.txt",
+          "size": 1104,
+          "sha256": "2fe6c45e77b3cd504022fae3d0e0bb86335284ca467f836d26077ac46f7f587a"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-de--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "de-dictionary.qz",
+          "asset": "wiktionary-de--de-dictionary.qz",
+          "size": 3905809,
+          "sha256": "2b990c5350b4b2325850616bf92dace939fe58ce0c2f1d82eafdf87b9e82062f"
+        }
+      ],
+      "sizeMB": 4
+    },
+    {
+      "id": "wiktionary-es",
+      "kinds": [
+        "dictionary-es"
+      ],
+      "type": "data",
+      "language": "es",
+      "title": "Spanish dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Spanish words; used first when you translate a single Spanish word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Spanish entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Spanish/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-es--DICTIONARY-LICENSE.txt",
+          "size": 1145,
+          "sha256": "2cfec05fd7fc065dc6217bcd56fe863ac5b17383541fbd9140caeda753b41e1b"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-es--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "es-dictionary.qz",
+          "asset": "wiktionary-es--es-dictionary.qz",
+          "size": 5511921,
+          "sha256": "3a3ba2e1d9a4832ab33509a0698b904b154d4a9602262d96bed1f3d48ee402f5"
+        }
+      ],
+      "sizeMB": 6
+    },
+    {
+      "id": "wiktionary-fr",
+      "kinds": [
+        "dictionary-fr"
+      ],
+      "type": "data",
+      "language": "fr",
+      "title": "French dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for French words; used first when you translate a single French word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (French entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/French/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-fr--DICTIONARY-LICENSE.txt",
+          "size": 1141,
+          "sha256": "56fcdaed28cfd1802c6dc5aa140a1f329b1000af73b5c1412e2448fdcc136c39"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-fr--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "fr-dictionary.qz",
+          "asset": "wiktionary-fr--fr-dictionary.qz",
+          "size": 3116443,
+          "sha256": "0209df37aaa285857363ccf7881a2f6be63def30460d270329726fd2d6bea102"
+        }
+      ],
+      "sizeMB": 3
+    },
+    {
+      "id": "wiktionary-pt",
+      "kinds": [
+        "dictionary-pt"
+      ],
+      "type": "data",
+      "language": "pt",
+      "title": "Portuguese (Brazil) dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Portuguese (Brazil) words; used first when you translate a single Portuguese (Brazil) word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Portuguese (Brazil) entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Portuguese/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-pt--DICTIONARY-LICENSE.txt",
+          "size": 1157,
+          "sha256": "378d8d7c8496d9e48fcac6b7b58c754891cfb5744e03a406eea1f8707907e92c"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-pt--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "pt-dictionary.qz",
+          "asset": "wiktionary-pt--pt-dictionary.qz",
+          "size": 3374946,
+          "sha256": "bc9a2c0e0422397d9751c03d0655e797a22b83ddeb98f7091dc09be3f13a6f93"
+        }
+      ],
+      "sizeMB": 3
+    },
+    {
+      "id": "wiktionary-it",
+      "kinds": [
+        "dictionary-it"
+      ],
+      "type": "data",
+      "language": "it",
+      "title": "Italian dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Italian words; used first when you translate a single Italian word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Italian entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Italian/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-it--DICTIONARY-LICENSE.txt",
+          "size": 1145,
+          "sha256": "1fdbb55200af602722d0bbecb570adab3483def4654e5d12a52071b825963115"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-it--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "it-dictionary.qz",
+          "asset": "wiktionary-it--it-dictionary.qz",
+          "size": 5972086,
+          "sha256": "03c2ea89b4513a5036117ce3dd9d84b31b73a40b76ad20d483821297fa7cfa44"
+        }
+      ],
+      "sizeMB": 6
+    },
+    {
+      "id": "wiktionary-ru",
+      "kinds": [
+        "dictionary-ru"
+      ],
+      "type": "data",
+      "language": "ru",
+      "title": "Russian dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Russian words; used first when you translate a single Russian word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Russian entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Russian/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-ru--DICTIONARY-LICENSE.txt",
+          "size": 1145,
+          "sha256": "b5a30abc3034e82f4cf735e96421109302034e4bb7068132577ff968df0ed3b4"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-ru--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "ru-dictionary.qz",
+          "asset": "wiktionary-ru--ru-dictionary.qz",
+          "size": 4417337,
+          "sha256": "7d00f04c75c3a7ecbf4ca0d4c048f8f5b718a62a45f0236a72af6379777dc287"
+        }
+      ],
+      "sizeMB": 4
+    },
+    {
+      "id": "wiktionary-id",
+      "kinds": [
+        "dictionary-id"
+      ],
+      "type": "data",
+      "language": "id",
+      "title": "Indonesian dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Indonesian words; used first when you translate a single Indonesian word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Indonesian entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Indonesian/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-id--DICTIONARY-LICENSE.txt",
+          "size": 1157,
+          "sha256": "ae04eca3e35791f80016e7e528ca96d2114e4d079f084a6cf010ab52b6d441b0"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-id--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "id-dictionary.qz",
+          "asset": "wiktionary-id--id-dictionary.qz",
+          "size": 1078442,
+          "sha256": "b9da05e917d87883124eff509758c9638b0823c54e6fe80720b0604cc4c25783"
+        }
+      ],
+      "sizeMB": 1
+    },
+    {
+      "id": "wiktionary-tr",
+      "kinds": [
+        "dictionary-tr"
+      ],
+      "type": "data",
+      "language": "tr",
+      "title": "Turkish dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Turkish words; used first when you translate a single Turkish word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Turkish entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Turkish/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-tr--DICTIONARY-LICENSE.txt",
+          "size": 1145,
+          "sha256": "24e72d41af95b117734c991008487d5b55f94bc058fe5c4e672c598366656551"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-tr--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "tr-dictionary.qz",
+          "asset": "wiktionary-tr--tr-dictionary.qz",
+          "size": 6367352,
+          "sha256": "f1b2dcbfd2f87ea32ebbfcd60580f200c166bf0c766658e929c294c3af47e9a7"
+        }
+      ],
+      "sizeMB": 6
+    },
+    {
+      "id": "wiktionary-pl",
+      "kinds": [
+        "dictionary-pl"
+      ],
+      "type": "data",
+      "language": "pl",
+      "title": "Polish dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Polish words; used first when you translate a single Polish word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Polish entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Polish/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-pl--DICTIONARY-LICENSE.txt",
+          "size": 1141,
+          "sha256": "63d07a7133c79536d03ba91463280b318fb6977f2b7f2b45e468fb2089c4001f"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-pl--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "pl-dictionary.qz",
+          "asset": "wiktionary-pl--pl-dictionary.qz",
+          "size": 6403076,
+          "sha256": "3f4414de7507084fd9300d1a4289758bf07abae876eb64660c50a0a72e0fd9e1"
+        }
+      ],
+      "sizeMB": 6
+    },
+    {
+      "id": "wiktionary-nl",
+      "kinds": [
+        "dictionary-nl"
+      ],
+      "type": "data",
+      "language": "nl",
+      "title": "Dutch dictionary (extract of the Wiktionary)",
+      "summary": "Word classes, meanings and English words for Dutch words; used first when you translate a single Dutch word. Licensed under CC BY-SA 4.0: the license is shown before the download.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "nonCommercial": false,
+      "askLicense": true,
+      "credit": "Dictionary data from the English Wiktionary (en.wiktionary.org) by its contributors, taken from the extract of kaikki.org (made with wiktextract), licensed under CC BY-SA 4.0. Changed: reduced to word classes, English words and definitions, and inflected forms (Dutch entries).",
+      "release": "models-4",
+      "memoryMB": 0,
+      "source": "https://kaikki.org/dictionary/Dutch/",
+      "files": [
+        {
+          "name": "DICTIONARY-LICENSE.txt",
+          "asset": "wiktionary-nl--DICTIONARY-LICENSE.txt",
+          "size": 1137,
+          "sha256": "e3297110e0795c67cfab33f371620476d9d94e082ef0997987f9fc66556aab90"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "wiktionary-nl--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "nl-dictionary.qz",
+          "asset": "wiktionary-nl--nl-dictionary.qz",
+          "size": 2353164,
+          "sha256": "96c8045b84894cc26482fc950a650a8df7e926fa4acd5f9c4d1e07e1febd9047"
+        }
+      ],
+      "sizeMB": 2
+    }
+  ]
+}
