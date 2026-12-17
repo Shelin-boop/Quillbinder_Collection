@@ -247,8 +247,9 @@ static void menus(MainWindow &w)
     QMenu *trouble = subMenu(help, QStringLiteral("Troubleshooting and Development"));
     const QStringList tt = texts(trouble);
     check(trouble && tt.contains(QStringLiteral("Open Plugin Folder")) && tt.contains(QStringLiteral("Developer Guide: Updates and Add-ons"))
-              && tt.contains(QStringLiteral("Crash Reports")) && tt.contains(QStringLiteral("This Computer")) && tt.contains(QStringLiteral("System Information")),
-          QStringLiteral("Help > Troubleshooting and Development holds the five commands"), tt.join(QStringLiteral(" | ")));
+              && tt.contains(QStringLiteral("Crash Reports")) && !tt.contains(QStringLiteral("This Computer")) && tt.contains(QStringLiteral("System Information")),
+          QStringLiteral("Help > Troubleshooting and Development holds the four commands (0.108.0: This Computer was the portable program's)"),
+          tt.join(QStringLiteral(" | ")));
     const int helpEntries = texts(help).size();
     // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows
 #ifdef Q_OS_ANDROID
