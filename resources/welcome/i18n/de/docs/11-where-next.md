@@ -4,7 +4,7 @@
 - **Ansicht > Kleine Oberfläche** (**Ctrl+Alt+S**) gibt dem Text das ganze Fenster, mit ein paar runden Schaltflächen am Rand.
 - **Ansicht > Layout** verschiebt Binder, Editor und Inspektor, und jede Werkzeugleiste kann an ihrem Griff gezogen werden.
 - **Datei > Importieren > Importieren und teilen...** zerlegt ein langes Manuskript an seinen Überschriften in Dokumente.
-- **Datei > Einstellungen > Allgemein** enthält die Sprache des Programms, insgesamt elf.
+- **Datei > Einstellungen > Allgemein** enthält die Sprache des Programms: Englisch oder Deutsch.
 - **Datei > Neues Projekt...** beginnt ein eigenes Projekt; **Datei > Importieren > Scrivener-Projekt...** holt eines herüber.
 
 Dieses Projekt bleibt, wie es ist, bis Sie es löschen. **Hilfe > Willkommensprojekt** öffnet es wieder oder erzeugt eine frische Kopie.

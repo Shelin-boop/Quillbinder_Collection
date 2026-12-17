@@ -313,7 +313,7 @@
      "title": "Translation Helper",
      "icon": "qb-location-globe",
      "textFile": "docs/17-translation-helper.md",
-     "synopsis": "Suggestions for translations, spelling, and grammar in eleven languages."
+     "synopsis": "Suggestions for translations, spelling, and grammar in English and German."
     }
    ]
   },

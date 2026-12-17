@@ -195,7 +195,6 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-A07"), QStringLiteral("The warning before packages with program code"), 90, 90, QStringLiteral("A"), caseSA07, false},
         {QStringLiteral("S-A08"), QStringLiteral("Translation Helper 2.0: a word, a sentence, Stop, Translate Back, Into Editor, the window"), 90, 90, QString(), caseSA08, false},
         {QStringLiteral("S-A09"), QStringLiteral("A part of the program switched off and on: its commands after a restart"), 120, 120, QString(), caseSA09, false},
-        {QStringLiteral("S-A10"), QStringLiteral("A spelling dictionary offered, downloaded after Yes, removed again"), 45, 45, QString(), caseSA10, false},
         // ---- 0.99.0 (item 124): handwriting, encryption, the rule for the AI models, the small interface, Read Aloud; 0.100.0: S-J07 to S-J11, S-G05
         {QStringLiteral("S-H01"), QStringLiteral("Handwriting: pen and finger, the pad, the strip"), 60, 60, QString(), caseSH01, false},
         {QStringLiteral("S-H02"), QStringLiteral("Handwriting: the three modes and the button"), 60, 60, QString(), caseSH02, false},

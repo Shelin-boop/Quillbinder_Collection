@@ -235,12 +235,7 @@ QString SpellChecker::firstStartLanguage(const QString &programLanguage, const Q
         && installed.contains(QStringLiteral("en_GB")))
         return QStringLiteral("en_GB");
     static const QHash<QString, QString> main = {
-        {QStringLiteral("en"), QStringLiteral("en_US")}, {QStringLiteral("de"), QStringLiteral("de_DE")},
-        {QStringLiteral("es"), QStringLiteral("es_ES")}, {QStringLiteral("fr"), QStringLiteral("fr_FR")},
-        {QStringLiteral("pt"), QStringLiteral("pt_PT")}, {QStringLiteral("it"), QStringLiteral("it_IT")},
-        {QStringLiteral("ru"), QStringLiteral("ru_RU")}, {QStringLiteral("id"), QStringLiteral("id_ID")},
-        {QStringLiteral("tr"), QStringLiteral("tr_TR")}, {QStringLiteral("pl"), QStringLiteral("pl_PL")},
-        {QStringLiteral("nl"), QStringLiteral("nl_NL")}};
+        {QStringLiteral("en"), QStringLiteral("en_US")}, {QStringLiteral("de"), QStringLiteral("de_DE")}};
     const QString m = main.value(lang);
     if (!m.isEmpty() && installed.contains(m))
         return m;
@@ -256,6 +251,9 @@ QStringList SpellChecker::installedDictionaries()
     for (const QString &d : dictionaryDirs()) {
         for (const QString &f : QDir(d).entryList({QStringLiteral("*.dic")}, QDir::Files)) {
             const QString lang = f.left(f.size() - 4);
+            // 0.108.0 (the user, 2026-12-17): English and German only; a dictionary of another language on the system is not offered
+            if (!lang.startsWith(QLatin1String("en")) && !lang.startsWith(QLatin1String("de")))
+                continue;
             if (QFile::exists(QDir(d).filePath(lang + QLatin1String(".aff"))) && !out.contains(lang))
                 out << lang;
         }
@@ -269,6 +267,9 @@ bool SpellChecker::setLanguage(const QString &lang)
 #ifdef QB_HAVE_HUNSPELL
     if (lang == m_language && m_handle)
         return true;
+    // 0.108.0 (the user, 2026-12-17): English and German only, also for a project that names another language
+    if (!lang.startsWith(QLatin1String("en")) && !lang.startsWith(QLatin1String("de")))
+        return false;
     s_suggested.clear();
     for (const QString &d : dictionaryDirs()) {
         const QString aff = QDir(d).filePath(lang + QLatin1String(".aff"));

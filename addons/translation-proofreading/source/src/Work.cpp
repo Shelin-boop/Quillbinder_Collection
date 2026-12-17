@@ -14,21 +14,12 @@ QString tr(const char *text)
     return QCoreApplication::translate("tp::Work", text);
 }
 
-// The sentence the models are shown, in the eleven languages (plain quotes; no dash: the rule "no em-dashes" bans one).
+// The sentence the models are shown, in each language (plain quotes; no dash: the rule "no em-dashes" bans one).
 const QHash<QString, QString> &exampleSentences()
 {
     static const QHash<QString, QString> h = {
         {QStringLiteral("en"), QStringLiteral("\"Are you coming?\" she asked. He shook his head and looked away.")},
         {QStringLiteral("de"), QStringLiteral("\"Kommst du mit?\", fragte sie. Er schüttelte den Kopf und sah weg.")},
-        {QStringLiteral("es"), QStringLiteral("\"¿Vienes?\", preguntó ella. Él negó con la cabeza y apartó la mirada.")},
-        {QStringLiteral("fr"), QStringLiteral("\"Tu viens ?\", demanda-t-elle. Il secoua la tête et détourna le regard.")},
-        {QStringLiteral("pt"), QStringLiteral("\"Você vem?\", perguntou ela. Ele balançou a cabeça e desviou o olhar.")},
-        {QStringLiteral("it"), QStringLiteral("\"Vieni?\", chiese lei. Lui scosse la testa e distolse lo sguardo.")},
-        {QStringLiteral("ru"), QStringLiteral("\"Ты идёшь?\" спросила она. Он покачал головой и отвёл взгляд.")},
-        {QStringLiteral("id"), QStringLiteral("\"Kamu ikut?\" tanyanya. Dia menggelengkan kepala dan memalingkan muka.")},
-        {QStringLiteral("tr"), QStringLiteral("\"Geliyor musun?\" diye sordu kadın. Adam başını salladı ve gözlerini kaçırdı.")},
-        {QStringLiteral("pl"), QStringLiteral("\"Idziesz z nami?\", zapytała. Pokręcił głową i odwrócił wzrok.")},
-        {QStringLiteral("nl"), QStringLiteral("\"Kom je mee?\", vroeg ze. Hij schudde zijn hoofd en keek weg.")},
     };
     return h;
 }
@@ -45,24 +36,6 @@ const QHash<QString, ProofExample> &proofExamples()
                                 "There was no answer, so she knocked again and waited for their reply."}},
         {QStringLiteral("de"), {"Das ist das Haus, dass er letztes Jahr gekauft hat, und wir haben dort gearbeited.",
                                 "Das ist das Haus, das er letztes Jahr gekauft hat, und wir haben dort gearbeitet."}},
-        {QStringLiteral("es"), {"Ayer fuimos al mercado y compramos fruta, pero no habia nada de pescdo.",
-                                "Ayer fuimos al mercado y compramos fruta, pero no había nada de pescado."}},
-        {QStringLiteral("fr"), {"Elle a manger une pomme et il à regardé par la fenêtre.",
-                                "Elle a mangé une pomme et il a regardé par la fenêtre."}},
-        {QStringLiteral("pt"), {"Ontem nós fomos ao mercado e compramos frutas, mas nao havia peixe.",
-                                "Ontem nós fomos ao mercado e compramos frutas, mas não havia peixe."}},
-        {QStringLiteral("it"), {"Ieri siamo andati al mercato e abbiamo comprato della frutta, ma non cera pesce.",
-                                "Ieri siamo andati al mercato e abbiamo comprato della frutta, ma non c'era pesce."}},
-        {QStringLiteral("ru"), {"Вчера мы пошли на рынок и купили фрукты, но рыбы там небыло.",
-                                "Вчера мы пошли на рынок и купили фрукты, но рыбы там не было."}},
-        {QStringLiteral("id"), {"Kemarin kami pergi ke pasar dan membeli buah, tetapi tidak ada ikan disana.",
-                                "Kemarin kami pergi ke pasar dan membeli buah, tetapi tidak ada ikan di sana."}},
-        {QStringLiteral("tr"), {"Dün pazara gittik ve meyve aldık, fakat balık yokdu.",
-                                "Dün pazara gittik ve meyve aldık, fakat balık yoktu."}},
-        {QStringLiteral("pl"), {"Wczoraj poszliśmy na targ i kupiliśmy owoce, ale nie było tam rzyby.",
-                                "Wczoraj poszliśmy na targ i kupiliśmy owoce, ale nie było tam ryby."}},
-        {QStringLiteral("nl"), {"Gisteren hebben wij een boek gelezen dat heel mooi was, maar het was al te laat gewoorden.",
-                                "Gisteren hebben wij een boek gelezen dat heel mooi was, maar het was al te laat geworden."}},
     };
     return h;
 }
@@ -452,12 +425,7 @@ Outcome singleWord(const Request &r, const QString &word, const CancelFlag &canc
                        .arg(englishName(r.from), targetName(r.to));
         const QString from = exampleSentence(r.from);
         static const QHash<QString, QString> house = {
-            {QStringLiteral("en"), QStringLiteral("house")},    {QStringLiteral("de"), QStringLiteral("Haus")},
-            {QStringLiteral("es"), QStringLiteral("casa")},     {QStringLiteral("fr"), QStringLiteral("maison")},
-            {QStringLiteral("pt"), QStringLiteral("casa")},     {QStringLiteral("it"), QStringLiteral("casa")},
-            {QStringLiteral("ru"), QStringLiteral("дом")},      {QStringLiteral("id"), QStringLiteral("rumah")},
-            {QStringLiteral("tr"), QStringLiteral("ev")},       {QStringLiteral("pl"), QStringLiteral("dom")},
-            {QStringLiteral("nl"), QStringLiteral("huis")}};
+            {QStringLiteral("en"), QStringLiteral("house")},    {QStringLiteral("de"), QStringLiteral("Haus")}};
         Q_UNUSED(from)
         if (r.from != r.to)
             o.examples = {house.value(r.from), house.value(r.to)};

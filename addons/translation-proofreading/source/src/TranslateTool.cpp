@@ -417,7 +417,7 @@ QList<Command> TranslateTool::commands() const
     window.text = tr("&Translation Helper...");
     window.place = QStringLiteral("edit/writing-tools");
     window.icon = QStringLiteral("applications-education-language");
-    window.toolTip = tr("Suggestions for translating between eleven languages and for proofreading, in the inspector");
+    window.toolTip = tr("Suggestions for translating between English and German and for proofreading, in the inspector");
     return {window};
 }
 
@@ -764,8 +764,8 @@ QString TranslateTool::licenseText() const
     parts << tr("Translation Helper %1").arg(version());
     parts << QString();
     // (the page of File > Options keeps one line; the explanation is here)
-    parts << tr("The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of "
-                "them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of "
+    parts << tr("The Translation Helper gives suggestions: it translates between English and German and proofreads text in both, "
+                "on this computer. Its translations are not precise; check each one, which needs a working knowledge of "
                 "both languages. Download a model once (it is checked, then used without any connection).");
     parts << QString();
     parts << tr("Models");
