@@ -6,6 +6,12 @@ The import script reads the public source at the pinned commit, checks the tree 
 
 Known limits: no successful Windows build or tests have been established. Shared code still has platform conditionals and some shared scripts support other systems. Windows packaging scripts still have inherited assumptions (including pack/release configuration); no release or signing automation is enabled. Existing signed update feed and public distribution references still point to Collection deliberately; decide the production Windows update channel before distribution. The full-installer architecture is not rewritten. Existing application defects may remain.
 
-If automatic bootstrap is unavailable, clone this repository, run python migration/import_snapshot.py using Python 3.12+ and Git from the clean clone, inspect git status, then git add -A; git commit -m "Import Windows RC9 baseline"; git push origin main. No force pushes, source changes or builds are required.
+## Import verification
+
+The one-time import succeeded: [run 50025498000](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50025498000), commit ded131a30880dfded417accbd46c49635306eb23. The runner validated Windows and translation resource references before copying 3,974 upstream files. Independent recursive Git-tree comparison found 3,968 byte- and mode-identical files, six adapted source files, and 222 intentionally omitted upstream files. CLAUDE.md is newly authored rather than inherited. No application was built or tested. The bootstrap workflow is removed after this verification; the import script is retained for reproducibility and refuses to run on a populated repository.
 
 Repository security: mirror the Collection default branch ruleset (block deletion and non-fast-forward updates), and enable private vulnerability reporting. GitHub administrative settings must be applied by the owner if connector access is read-only for administration. No secrets or release keys should be copied.
+
+## Repository settings still to configure
+
+Collection is public, with issues and discussions enabled and projects/wiki disabled. Windows is public with issues enabled, projects/wiki enabled, discussions disabled. The Collection ruleset 'protect main' blocks deletion and non-fast-forward changes on the default branch. The Windows repository has no ruleset as of migration. The connector does not expose administrative writes: configure these in GitHub Settings before routine development, including private vulnerability reporting. No admin credentials or tokens were copied.
