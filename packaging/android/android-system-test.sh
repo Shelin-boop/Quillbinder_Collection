@@ -692,6 +692,10 @@ run_case() {
     >> "$OUT/st-logs/$name/children-log.txt" 2>/dev/null
   "$ADB" pull "$DEV/results/$name/program.log" "$OUT/st-logs/$name/program.log" > /dev/null 2>&1
   [ -s "$OUT/st-logs/$name/children-log.txt" ] || rm -f "$OUT/st-logs/$name/children-log.txt"
+  # (Android 0.106.0, the Android phase: S-Q01's program crashed at File > Quit, and only the first lines of Android's report were kept)
+  # a process of the app that crashed during the case: Android's whole report of it (debuggerd's lines, the backtrace among them)
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "F/DEBUG|F/libc .*Fatal signal" | tail -200 | cut -c1-300 > "$OUT/st-logs/$name/crash-log.txt"
+  [ -s "$OUT/st-logs/$name/crash-log.txt" ] || rm -f "$OUT/st-logs/$name/crash-log.txt"
   ran=$((ran + 1))
   local log="$OUT/st-logs/$name/case.log" vlog="$OUT/st-logs/$name/verify.log" pass fail vfail end vend
   pass=$(grep -c '^PASS' "$log" 2>/dev/null); fail=$(grep -c '^FAIL' "$log" 2>/dev/null)

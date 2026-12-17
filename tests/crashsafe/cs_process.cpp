@@ -21,6 +21,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLocalSocket>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
@@ -94,10 +95,29 @@ static void stacksWhenNotUp(bool up, QProcess *proc)
 #endif
 }
 
+// Whether a started program is up: its crash guard's session marker. (Android 0.106.0, the Android phase: X-04, X-09, X-12 and S-Q01
+// found "the program starts" false on the tablet though the program ran, its event loop idle) Android's crash guard keeps no session
+// markers (CrashGuardAndroid.cpp: Android ends an app that is away without a word); there the program is up when the driver inside it
+// (QB_CS_DRIVER, set for every program a case starts) answers on its socket
+static bool programUp(QProcess *proc, const QString &marker)
+{
+#ifdef Q_OS_ANDROID
+    Q_UNUSED(marker)
+    QLocalSocket s;
+    s.connectToServer(QStringLiteral("qbdrv-%1").arg(plat::pidOf(proc)));
+    const bool up = s.waitForConnected(300);
+    s.abort();
+    return up;
+#else
+    Q_UNUSED(proc)
+    return QFile::exists(marker);
+#endif
+}
+
 bool waitUp(QProcess *proc, int ms = 60000)
 {
     const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
-    const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, ms);
+    const bool up = waitFor([&] { return programUp(proc, marker) || proc->state() == QProcess::NotRunning; }, ms);
     stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
@@ -1417,7 +1437,7 @@ bool waitUpOn(QProcess *proc, const Computer &c)
     plat::setDataHome(c.dataHome.toUtf8());
     const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
     plat::setDataHome(keep);
-    const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, 60000);
+    const bool up = waitFor([&] { return programUp(proc, marker) || proc->state() == QProcess::NotRunning; }, 60000);
     stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
