@@ -921,7 +921,7 @@ jobs:
           mkdir -p /tmp/qb-signing && chmod 700 /tmp/qb-signing
           ( umask 077; printf '%s\n' "$QB_SIGNING_KEY" > /tmp/qb-signing/key.pem )
           mkdir -p release/dist release/sources
-          # 0.108.0 (items 354, 355; the user, 2026-12-17: "nobody wants our file salad"): the release carries the full AppImage
+          # 0.108.0 (items 354, 355): the release carries the full AppImage
           # (the program with every part, add-on and engine inside) and no other program file; the small AppImage, the program
           # update and the packages are only the steps to it. The update file then offers the full AppImage.
           cp assembled/dist/*-full-*-x86_64.AppImage release/dist/
