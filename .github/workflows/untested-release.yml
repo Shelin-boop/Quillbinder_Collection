@@ -185,3 +185,38 @@ jobs:
           gh release create "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" \
             --target "$GITHUB_SHA" --prerelease --latest=false files/*
           echo "published $TAG: https://github.com/$GH_REPO/releases/tag/$TAG"
+
+  # 0.108.0 (item 367): RELEASE_HANDOVER.md of this release (tools/release-handover.py; no suites run here, only the start
+  # test of the called build): put on the release beside its files (not in the signed checksum list) and into the root of
+  # main, where the entry files it used leave handover/ in the same commit (tools/handover-commit.sh, with this workflow's
+  # own token, so the commit starts no workflow). A failure here leaves the release as it is and shows in the run.
+  handover:
+    needs: [check, linux, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      issues: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.check.outputs.tag }}
+      START_TEST: ${{ needs.linux.result == 'success' && 'passed' || 'failed' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: RELEASE_HANDOVER.md
+        run: |
+          git fetch -q --tags origin
+          python3 -I tools/release-handover.py --tag "$TAG" --commit "$GITHUB_SHA" --kind untested --start-test "$START_TEST" \
+            --out RELEASE_HANDOVER.md --used-entries "$RUNNER_TEMP/used-entries.txt"
+
+      - name: RELEASE_HANDOVER.md on the release
+        run: gh release upload "$TAG" RELEASE_HANDOVER.md --clobber
+
+      - name: RELEASE_HANDOVER.md on main
+        run: tools/handover-commit.sh RELEASE_HANDOVER.md "$RUNNER_TEMP/used-entries.txt" "$TAG"

@@ -33,7 +33,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5|models6|v0100q) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|v0100q|handover) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -334,6 +334,9 @@ runx v0108a $B/tests/qb_v0108a_tests $B/tests/qb_v0108a_tests "$OUT/shots-v0108a
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"
+# 0.108.0: v0106c here too (its real-model checks are SKIP lines without the models of tools/real-model-checks.sh; the
+# loudness checks of item 331 run without them)
+runx v0106c $B/tests/qb_v0106c_tests $B/tests/qb_v0106c_tests "$OUT/shots-v0106c"
 runx notesplain $B/tests/qb_notesplain_tests $B/tests/qb_notesplain_tests "$OUT/shots-notesplain"
 runx mmoverview $B/tests/qb_mmoverview_tests $B/tests/qb_mmoverview_tests "$OUT/shots-mmoverview"
 runx mmfmt $B/tests/qb_mmfmt_tests $B/tests/qb_mmfmt_tests "$OUT/shots-mmfmt"
@@ -362,6 +365,9 @@ run models6 python3 -I tests/models6_tests.py
 run v0100q python3 -I tests/v0100q_tests.py
 # the sync server's install script, its release file and the download page's card (1.0, item 165): offline, Python only
 run syncserver python3 -I tests/sync_server_tests.py
+# RELEASE_HANDOVER.md's script on a small history of its own, the entry files and the release workflows (0.108.0, item
+# 367): offline, Python only
+run handover python3 -I tests/release_handover_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

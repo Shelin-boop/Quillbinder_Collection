@@ -38,7 +38,9 @@ This release is one file, the full AppImage, with its signed checksum list.
 
 For developers: the tool interface is 1.6 (`Scope::DraftAll` reads every document of the draft; `ToolHost::binder()` and
 `ToolHost::document(id)`). The Linux line holds Linux alone (no code, scripts or workflows of other systems), and its
-release workflow publishes only the full AppImage; the program's update check offers that file.
+release workflow publishes only the full AppImage; the program's update check offers that file. Every release carries
+RELEASE_HANDOVER.md beside its files (`tools/release-handover.py`, from the entry files in `handover/` that each change
+adds; their format: `handover/README.md`). The security watch follows the parts of the Linux program only.
 
 ## 0.107.0 untested
 

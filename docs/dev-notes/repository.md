@@ -4,6 +4,25 @@ Moved out of `CLAUDE.md` unchanged on 2026-12-05 (S0 of the 1.0 process), so tha
 names of the project's working documents were brought up to date. Search with grep and read only the section a job
 needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says otherwise, it wins.
 
+## RELEASE_HANDOVER.md and handover/ (0.108.0, item 367)
+
+- Every release, untested ones too, carries RELEASE_HANDOVER.md beside its files (not in the signed checksum list):
+  `tools/release-handover.py` (Python's standard library, git, gh) in the job `handover` of `release.yml`,
+  `untested-release.yml` and `publish-release.yml`, after the release is out. The same job commits the file to the root of
+  `main` and takes the entry files it used out of `handover/` (`tools/handover-commit.sh`, with the workflow's own token
+  and `[skip ci]`, so the commit starts no workflow); a failure there leaves the release and shows in the run.
+- The range: the newest earlier release on the Releases page with a Linux AppImage and another source commit (so the
+  tested release of an untested release's files, same commit, has the same range, now with the suite results of the
+  run behind `linux/full`). The layout and its headings are fixed (`HEADINGS` in the script).
+- Entries: one file per change in `handover/`, format in `handover/README.md`. An entry is verified only when it names
+  suites and all of them passed in the release's own run. Changed program files that no entry covers are listed as
+  coverage gaps and under "Changes without description" with their commits; files only the Windows or Android programs
+  used are left out (`other_system()`).
+- Dependencies: the pin files and patterns of `tools/security-watch.json` and every `Cargo.lock`, at both commits.
+- The suite `handover` (`tests/release_handover_tests.py`) runs the script on a history it makes, checks the entry files
+  of the repository and the three workflows. A work branch starts from `main` after the last release's handover commit,
+  or merges it, so that its source tree is the one the release gate compares.
+
 ## Hard rules
 
 - **One line** (since 0.60.0 alpha, 2026-10-31): there is one source and one version number for everyone.
