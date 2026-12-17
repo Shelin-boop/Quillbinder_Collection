@@ -41,13 +41,14 @@ The complete author-oriented feature overview is being prepared in the [English 
 
 **Keep it safe**
 - **Automatic saving, backups, and snapshots**
-- **Encryption** of projects and backups with a key that only you have
-- **Plain files**: your texts can be read without Quillbinder, unless you encrypt them
+- **Standard OpenPGP encryption** for Quillbinder-format projects and backups (AES-256). Your private or recovery key and its passphrase allow decryption with compatible tools such as GnuPG, Gpg4win or Kleopatra, without Quillbinder.
+- **No file-format lock-in:** unencrypted manuscript files are ordinary Markdown or RTF; encrypted files can be decrypted independently. Keep your exported keys and passphrases safe.
 
 **Make it yours**
 - **English and German** for the program interface; extensible localization and spelling support according to the Linux functional baseline
 - **Themes, profiles, toolbars, and shortcuts**, and a zoom for every part of the window
-- **Live Sync**: the same project on your PC, your laptop, and your tablet
+- **Synced folders:** Keep projects in a folder synchronized by your own service, such as OneDrive, Dropbox, Nextcloud or Syncthing. Quillbinder detects conflicting changes, warns about open projects and preserves conflicting versions where possible; it does not transfer these folder files itself. Close the project and let the sync service finish before switching devices.
+- **Live Sync:** For live collaboration, Quillbinder also supports its own direct, encrypted device-to-device synchronization. Pair devices on the local network; internet invitations require a connection server such as quillbinder.net or your own server. The server helps devices find each other; project data travels directly between devices. A direct connection must be possible.
 
 ## Internet
 
@@ -58,7 +59,7 @@ You can plan, write, and finish a book without any connection. These functions u
 | Check for updates | Fetches one small file, at most once a day, and sends nothing about you | On; the first start asks you |
 | Downloads | Updates, more spelling dictionaries, AI models | Only when you click |
 | Import of a web page | Fetches that page | Only when you click |
-| Live Sync | Connects your own devices, at home or over the internet; your text is encrypted on its way | Off |
+| Live Sync | Direct encrypted device-to-device connections; internet invitations need a connection server, not cloud storage | Off |
 
 The whole list, with what is sent to whom: [SECURITY.md](SECURITY.md).
 

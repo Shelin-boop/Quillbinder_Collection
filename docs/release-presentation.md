@@ -19,3 +19,9 @@ For an approved release:
 5. Serve the static pages via GitHub Pages from main /docs (owner must enable this in Settings > Pages if not enabled; connector cannot change Pages settings). Once verified live, link the published site prominently from README and GitHub release. If no approved release exists, keep the download unavailable.
 
 The download pages are source files only until Pages is enabled. No release or site has been published by this preparation. Existing prior Linux/Collection releases are not presented as an approved independent Windows version.
+
+## Verified source-level distinctions (2026-12-17)
+
+- External synced folders: `src/core/SyncSafety.h` and manual section on synced folders describe lock hints and preserving conflicting versions; external software transfers files. Do not promise conflict-free simultaneous editing via a cloud folder.
+- Built-in Live Sync: `src/core/collab/Service.h`, `ClientSession.h`, `ProjectHostBackend.h` and `net/IrohLink.cpp` implement a host/replica system and reject relayed project-data paths. LAN and WAN are distinct; WAN uses a discovery/connection server and requires a direct peer connection. Do not conflate this with external folder synchronization.
+- Encryption: `src/core/crypto/OpenPgp.h`, `OpenPgp.cpp` and `ProjectCrypto.h` specify RNP/Botan OpenPGP v4 Curve25519 keys, AES-256 SEIPD v1/MDC, individual project files and .zip.gpg backups with writer/recovery recipients. Compatible tools can decrypt with the proper private key and passphrase. Avoid claiming all historical or arbitrary GPG implementations support these keys. `tests/v0990e_tests.cpp` contains two-way GnuPG tests that can skip when gpg is absent; real candidate decryption must be demonstrated before publication. No Windows runtime result is asserted here.

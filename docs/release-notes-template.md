@@ -38,7 +38,7 @@ Download the single setup file, open it and follow the installation instructions
 ### Protect your work
 
 - **Save and recover:** Autosave, snapshots and backups when closing a project help protect your work. The last 25 closing backups are retained with the project ID in their names.
-- **Keep private writing private:** Choose encryption for projects and backups, generate keys and protect passwords and keys in the key store with a Quillbinder PIN or wallet.
+- **Keep private writing private:** Choose standard OpenPGP encryption (AES-256) for Quillbinder-format projects and backups. Manage keys and passphrases with the key store, PIN or wallet. With your private key or recovery key and its passphrase, you can decrypt your files and backups outside Quillbinder using compatible OpenPGP tools such as GnuPG or Gpg4win/Kleopatra.
 - **Stay in control:** Work offline without mandatory accounts or online activation. Enable internet functions only when you want them.
 
 ### Optional AI, on your own computer
@@ -50,7 +50,8 @@ Download the single setup file, open it and follow the installation instructions
 
 ### Write together, or on your own devices
 
-- **Live Sync:** Pair devices on your local network or invite them over the internet through quillbinder.net or your own server. Connections are encrypted.
+- **Your own sync service:** Keep projects in a folder synchronized by your own service, such as OneDrive, Dropbox, Nextcloud or Syncthing. Quillbinder detects conflicting changes, warns about open projects and preserves conflicting versions where possible; it does not transfer these folder files itself. Close the project and let the sync service finish before switching devices.
+- **Live Sync:** For live collaboration, Quillbinder also supports its own direct, encrypted device-to-device synchronization. Pair devices on the local network; internet invitations require a connection server such as quillbinder.net or your own server. The server helps devices find each other; project data travels directly between devices. A direct connection must be possible.
 - **Collaborate without losing track:** Use document editing locks, Ask to Edit and Co-Op for live writing together. Host failover and recovery drafts help if a device disconnects.
 - **Host it yourself:** An installation script is available for running your own sync server.
 
@@ -94,7 +95,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 ### Schütze dein Werk
 
 - **Speichern und wiederherstellen:** Automatisches Speichern, Schnappschüsse und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die letzten 25 Schließsicherungen werden mit der Projekt-ID im Namen aufbewahrt.
-- **Halte private Texte privat:** Verschlüssele auf Wunsch Projekte und Sicherungen, erzeuge Schlüssel und schütze Passwörter und Schlüssel im Schlüsselspeicher mit Quillbinder-PIN oder Wallet.
+- **Halte private Texte privat:** Verschlüssele Quillbinder-Projekte und Sicherungen auf Wunsch mit dem OpenPGP-Standard (AES-256). Verwalte Schlüssel und Passphrasen mit Schlüsselspeicher, PIN oder Wallet. Mit deinem privaten Schlüssel oder Wiederherstellungsschlüssel und der jeweiligen Passphrase kannst du Dateien und Sicherungen auch ohne Quillbinder mit kompatiblen OpenPGP-Werkzeugen wie GnuPG oder Gpg4win/Kleopatra entschlüsseln.
 - **Behalte die Kontrolle:** Arbeite offline ohne verpflichtende Konten oder Online-Aktivierung. Aktiviere Internetfunktionen nur, wenn du sie nutzen möchtest.
 
 ### Optionale KI auf deinem eigenen Rechner
@@ -106,7 +107,8 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 
 ### Schreibe gemeinsam oder auf deinen eigenen Geräten
 
-- **Live Sync:** Kopple Geräte im lokalen Netzwerk oder lade sie über das Internet via quillbinder.net oder eigenen Server ein. Verbindungen sind verschlüsselt.
+- **Dein eigener Sync-Dienst:** Speichere Projekte in einem Ordner, den dein eigener Dienst synchronisiert, etwa OneDrive, Dropbox, Nextcloud oder Syncthing. Quillbinder erkennt Konflikte, warnt vor geöffneten Projekten und bewahrt Konfliktversionen nach Möglichkeit auf; die Ordnersynchronisierung übernimmt der externe Dienst. Schließe das Projekt und warte auf dessen vollständige Synchronisierung, bevor du das Gerät wechselst.
+- **Live Sync:** Für die Live-Zusammenarbeit unterstützt Quillbinder außerdem eine eigene direkte, verschlüsselte Synchronisierung zwischen Geräten. Kopple Geräte im lokalen Netzwerk; Einladungen über das Internet benötigen einen Verbindungsserver wie quillbinder.net oder einen eigenen Server. Der Server hilft den Geräten, einander zu finden; Projektdaten werden direkt zwischen den Geräten übertragen. Eine direkte Verbindung muss möglich sein.
 - **Zusammenarbeiten ohne den Überblick zu verlieren:** Nutze Dokumentsperren, Bearbeitungsanfragen und Co-Op zum gemeinsamen Schreiben. Host-Übernahme und Wiederherstellungsentwürfe helfen bei Verbindungsabbrüchen.
 - **Betreibe deinen eigenen Server:** Ein Installationsskript steht für den Betrieb eines eigenen Sync-Servers zur Verfügung.
 

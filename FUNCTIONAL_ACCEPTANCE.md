@@ -31,7 +31,8 @@ Initial source review: Windows commit b193848a73e4e2de526cc0cbf7290a93a8022c8b, 
 
 ### Keep it safe
 - [ ] Autosave; backup on each project close (last 25 retained, project ID in name); restore and verify data integrity.
-- [ ] Optional encryption of projects and backups, key generator.
+- [ ] Optional encryption of Quillbinder-format projects and backups, key generator; encrypted backups also supported for Scrivener-format projects.
+- [ ] Independently decrypt actual installed Windows candidate's encrypted manuscript files and .zip.gpg backups using a compatible GnuPG installation and exported writer/recovery private keys and passphrases. Compare decrypted bytes to originals; verify both recipient keys separately and reject incorrect credentials/damaged data. Verify reverse OpenPGP interoperability for supported key types. Existing tests/v0990e_tests.cpp exercises GnuPG both ways but can skip when gpg is absent; such a skip is not acceptance evidence. Verify installed candidate separately from test executables.
 - [ ] Passwords and keys in key store, under Quillbinder PIN or in Quillbinder wallet.
 
 ### AI
@@ -43,7 +44,9 @@ All on-device, off until set up, models downloaded separately.
 - [ ] Memory limit, unload unused models, energy-saving mode with battery warning.
 - [ ] Core workflow works with no AI models installed or enabled; independently verify completely offline operation, including save, reopen, compile and recovery. No story generation by the tool.
 
-### Live Sync
+### Synchronization and Live Sync
+- [ ] Externally synchronized folders (e.g. OneDrive, Nextcloud or Syncthing): verify sequential use, delayed lock propagation, conflict-copy and snapshot preservation, detection of incomplete files, and prevention of overwrite when preserving a conflicting version fails. External software performs the file transfer; conflict precautions do not guarantee simultaneous safe editing.
+- [ ] Built-in Live Sync is separate: verify actual direct encrypted peer-to-peer replication on LAN and WAN. WAN needs a connection server for discovery; verify refusal to sync via relayed path and preservation of recovery drafts when direct connection is unavailable.
 - [ ] Same project across devices: LAN pairing and WAN invitations through quillbinder.net or self-hosted server.
 - [ ] Encrypted connections; one editing lock per document; Ask to Edit; host failover; recovery drafts.
 - [ ] Co-Op live writing together.
