@@ -3,6 +3,21 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.107.0 untested
+
+One version for Linux, Windows and Android, built from one commit. **Untested**: built, signed and checked to start; the test
+suites have not run on it, and installed copies are not offered it as an update.
+
+- **One file per system: the full version.** Linux the full AppImage, Windows the full setup (no admin rights needed), Android
+  the APK; the AI models and voices are downloaded in the program when you choose them.
+- **Linux gets four fixes of the Windows phase** (shared code): the built-in themes and compile formats show their names in the
+  program's language; Help > Troubleshooting and Development > This Computer has its own Alt letter; Co-Op no longer loses a
+  letter when you start typing just after you got the lock; a program closed in full screen starts in full screen again.
+- **Windows** is Windows 0.106.0 with the number of the other two systems.
+- **Android goes from 0.101.0 to 0.107.0** and has the shared functions and fixes of 0.102.0 to 0.106.2 above. Android's own
+  parts that are still open: the engine of the small voices, AI Engine 1.3, the battery reading, the graphics chip for the AI
+  functions, and the space under Android 16's status and navigation bars.
+
 ## 0.106.2 rc8
 
 - **The quick search's list works with the keys.** Down and Up go from hit to hit and pass over the headings (Titles,

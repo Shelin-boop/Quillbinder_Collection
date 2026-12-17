@@ -39,6 +39,23 @@
 name: Windows release
 
 on:
+  # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
+  # the packages and checks the files, then hands the full setup on; no Linux check, no system test gate, no test suites,
+  # nothing published here
+  workflow_call:
+    inputs:
+      untested_build:
+        type: boolean
+        default: false
+      publish:
+        type: boolean
+        default: false
+      page_only:
+        type: boolean
+        default: false
+      untested:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       publish:
@@ -83,6 +100,7 @@ jobs:
           UNTESTED: ${{ inputs.untested }}
           PUBLISH: ${{ inputs.publish }}
           PAGE_ONLY: ${{ inputs.page_only }}
+          UNTESTED_BUILD: ${{ inputs.untested_build }}
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^set(APP_VERSION_WINDOWS *"\(.*\)")/\1/p' CMakeLists.txt)
@@ -94,6 +112,11 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "label=$LABEL" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # 2026-12-17: the untested release of all three systems (untested-release.yml): Linux is built beside it
+          if [ "$UNTESTED_BUILD" = true ]; then
+            echo "Untested build of Windows $VERSION for the untested release: no Linux check, no system test gate."
+            exit 0
+          fi
           # Linux leads: a Linux release at the same functional level (the same first two numbers), with its full version
           LEVEL=$(echo "$VERSION" | cut -d. -f1,2)
           linux=""
@@ -361,6 +384,16 @@ jobs:
           cat out/summary.txt 2>/dev/null || tail -40 out-run.log
           [ $rc -eq 0 ] || { tail -60 out/setup-run.log 2>/dev/null; exit 1; }
 
+      - name: The full setup for the untested release (untested-release.yml)
+        if: inputs.untested_build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: untested-windows
+          path: out/files/*-full-*-windows-x64-setup.exe
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Hand the files to the job "sign-checksums"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -518,6 +551,7 @@ jobs:
   sign-checksums:
     # the key once more, again without third-party code: the checksum list of the Windows files and its signature
     needs: [version, assemble, sources]
+    if: ${{ !inputs.untested_build }}
     runs-on: ubuntu-24.04
     # (Windows 0.100.0, audit WINwinflow-1) the keys can be kept in this environment, limited to main (GitHub's settings)
     environment: release
@@ -636,7 +670,7 @@ jobs:
     # 24.04's packages, unchanged, as the release workflow's Linux tests get them. windows.yml takes
     # the same files from an archive on the branch assets.
     needs: version
-    if: ${{ !inputs.page_only }}
+    if: ${{ !inputs.page_only && !inputs.untested_build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -682,6 +716,7 @@ jobs:
     # machine of windows.yml runs (packaging/windows/win-ci.sh without a stage: the program, setup and
     # layout checks and the test suites of packaging/windows/win-tests.sh). "publish" waits for it.
     needs: [version, test-fonts]
+    if: ${{ !inputs.untested_build }}
     runs-on: windows-2025
     timeout-minutes: 330   # (Windows 0.100.0: the engine packs, the program's parts and about 50 more suites)
     env:
@@ -807,7 +842,7 @@ jobs:
   publish:
     # the only job with write permission: it adds what the jobs before it built, signed and checked to the release
     needs: [version, sign-checksums, tests]
-    if: inputs.publish
+    if: inputs.publish && !inputs.untested_build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -908,7 +943,7 @@ jobs:
     # the download page again, now with the Windows files (the same steps as in release.yml)
     needs: [version, publish]
     # (0.91.3: also alone, with the input page_only, when this job failed after the files were published)
-    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
+    if: ${{ !cancelled() && !inputs.untested_build && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
