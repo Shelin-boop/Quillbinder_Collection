@@ -63,19 +63,10 @@ const Entry &entry(int i)
     static const Entry list[] = {
         {"en", "English", false, QLocale::English, QLocale::AnyCountry},
         {"de", "Deutsch", false, QLocale::German, QLocale::Germany},
-        {"es", "Espa\u00f1ol", true, QLocale::Spanish, QLocale::Spain},
-        {"fr", "Fran\u00e7ais", true, QLocale::French, QLocale::France},
-        {"pt", "Portugu\u00eas (Brasil)", true, QLocale::Portuguese, QLocale::Brazil},
-        {"it", "Italiano", true, QLocale::Italian, QLocale::Italy},
-        {"ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439", true, QLocale::Russian, QLocale::Russia},
-        {"id", "Bahasa Indonesia", true, QLocale::Indonesian, QLocale::Indonesia},
-        {"tr", "T\u00fcrk\u00e7e", true, QLocale::Turkish, QLocale::Turkey},
-        {"pl", "Polski", true, QLocale::Polish, QLocale::Poland},
-        {"nl", "Nederlands", true, QLocale::Dutch, QLocale::Netherlands},
     };
     return list[i];
 }
-constexpr int kCount = 11;
+constexpr int kCount = 2;
 int indexOf(const QString &code)
 {
     for (int i = 0; i < kCount; ++i)
