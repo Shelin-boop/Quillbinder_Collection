@@ -164,19 +164,5 @@ bool run(const Plan &plan, QStringList *failed)
     return ok;
 }
 
-QString programFolder(const Plan &plan)
-{
-    Q_UNUSED(plan)
-    return QString();
-}
-
-bool finishAfterExit(const Plan &plan, QString *why)
-{
-    Q_UNUSED(plan)
-    if (why)
-        *why = QStringLiteral("only on Windows");
-    return false;
-}
-
 } // namespace uninstall
 } // namespace qb

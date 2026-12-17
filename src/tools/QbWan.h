@@ -40,8 +40,6 @@ extern "C" {
 
 #define QBWAN_API_VERSION 1
 #define QBWAN_LIBRARY_LINUX "libqbwan.so"
-#define QBWAN_LIBRARY_WINDOWS "qbwan.dll"
-#define QBWAN_LIBRARY_ANDROID "libqbwan.so"
 #define QBWAN_ALPN "quillbinder/livesync/1"
 /* the relay's UDP port of QUIC address discovery when the server code names none (iroh-relay's default) */
 #define QBWAN_DEFAULT_QUIC_PORT 7842

@@ -212,72 +212,10 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
 
 void Check::cancel()
 {
-    if (m_service) {
-        m_cancelled = true;
-        stopService();
-        finishService(QString(), true);
-        return;
-    }
     if (m_process && m_process->state() != QProcess::NotRunning) {
         m_cancelled = true;
         m_process->kill();
     }
-}
-
-Check::ServiceState Check::serviceState(const QString &dir, qint64 waitedMs, QString *line)
-{
-    const auto result = [&]() -> bool {
-        QFile f(dir + QStringLiteral("/result.json"));
-        if (!f.open(QIODevice::ReadOnly))
-            return false;
-        if (line)
-            *line = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("line")).toString();
-        return true;
-    };
-    if (result())
-        return ServiceState::Result;
-    QFile pidFile(dir + QStringLiteral("/pid"));
-    if (!pidFile.open(QIODevice::ReadOnly))
-        return waitedMs > 60000 ? ServiceState::NotStarted : ServiceState::Running;
-    const qint64 pid = pidFile.readAll().trimmed().toLongLong();
-    if (pid > 0 && ::kill(pid_t(pid), 0) != 0 && errno == ESRCH)
-        // (a result written in the last moment is taken all the same)
-        return result() ? ServiceState::Result : ServiceState::Ended;
-    return ServiceState::Running;
-}
-
-void Check::pollService()
-{
-    m_waited += m_poll ? m_poll->interval() : 300;
-    QString line;
-    switch (serviceState(m_dir, m_waited, &line)) {
-    case ServiceState::Running:
-        return;
-    case ServiceState::Result:
-        stopService();
-        finishService(line, line.isEmpty());
-        return;
-    case ServiceState::Ended:
-        stopService();
-        finishService(QString(), true);
-        return;
-    case ServiceState::NotStarted: {
-        stopService();
-        Outcome o;
-        o.error = tr("The test transcription could not be started on this tablet (its service did not start).");
-        end(o);
-        return;
-    }
-    }
-}
-
-void Check::stopService()
-{
-}
-
-void Check::finishService(const QString &line, bool ended)
-{
-    end(outcomeOf(line, ended));
 }
 
 void Check::end(const Outcome &outcome)
@@ -286,12 +224,6 @@ void Check::end(const Outcome &outcome)
     m_process = nullptr;
     if (p)
         p->deleteLater();
-    m_service = false;
-    if (m_poll) {
-        m_poll->stop();
-        m_poll->deleteLater();
-        m_poll = nullptr;
-    }
     emit finished(outcome);
 }
 

@@ -290,22 +290,19 @@ int main(int argc, char **argv)
     {
         QFile mf(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/manifest.json"));
         const QByteArray m = mf.open(QIODevice::ReadOnly) ? mf.readAll() : QByteArray();
-        check(m.contains("\"linux\"") && m.contains("\"windows\"") && m.contains("\"android\""),
-              QStringLiteral("the add-on's manifest names Linux, Windows and Android (1.0, item 161: on Android the check runs in the program's service)"));
+        check(m.contains("\"linux\"") && !m.contains("\"windows\"") && !m.contains("\"android\""),
+              QStringLiteral("the add-on's manifest names Linux (0.108.0: the Linux line)"));
         QFile e(QStringLiteral(QB_TEST_SOURCE_DIR "/official-addons/transcription-model.json"));
         const QByteArray em = e.open(QIODevice::ReadOnly) ? e.readAll() : QByteArray();
         const QJsonObject entry = QJsonDocument::fromJson(em).object();
-        const QJsonObject android = entry.value(QStringLiteral("android")).toObject();
-        const QString androidSteps = QJsonDocument(android.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
-        check(em.contains("\"windows\"") && android.value(QStringLiteral("commit")).toString().size() == 40
-                  && androidSteps.contains(QLatin1String("qb-transcription-model")) && androidSteps.contains(QLatin1String("android-arm64")),
-              QStringLiteral("the add-on is registered like the other official add-ons, for Android too (its own reviewed commit and build)"));
+        check(entry.value(QStringLiteral("commit")).toString().size() == 40 && !entry.contains(QStringLiteral("windows")) && !entry.contains(QStringLiteral("android")),
+              QStringLiteral("the add-on is registered like the other official add-ons (its reviewed commit and build), for Linux"));
         QString missing;
-        // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
+        // (the Linux scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))
             missing += QLatin1String("plugins.txt ");
-        if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/CMakeLists.txt")).contains(QLatin1String("qb-transcription-model")))
-            missing += QLatin1String("CMakeLists.txt");
+        if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/plugins/tools/transcription-model/CMakeLists.txt")).contains(QLatin1String("qb_tool_plugin(qb-transcription-model")))
+            missing += QLatin1String("plugins/tools/transcription-model/CMakeLists.txt");
         check(missing.isEmpty(), QStringLiteral("... in the Linux lists"), missing);
     }
     toolhost::host().attachTools();   // as the window does at its start: the settings are switched over

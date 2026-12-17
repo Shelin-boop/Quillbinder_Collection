@@ -113,54 +113,12 @@ int main(int argc, char **argv)
         check(done && got.text.contains(QStringLiteral("nice=19")), QStringLiteral("... and at the lowest priority"), got.text);
     }
 
-    // ---- 1.0 (item 161): the check in the program's service (Android); the files of its folder are the same on every system
+    // ---- 0.108.0: the check in a service of the program (Android's way) is gone from the Linux line
     {
-        const QString dir = tmp.path() + QStringLiteral("/asr-check");
-        QDir().mkpath(dir);
-        QFile r(dir + QStringLiteral("/request.json"));
-        r.open(QIODevice::WriteOnly);
-        r.write(QByteArray("{\"model\": \"") + (tmp.path() + QStringLiteral("/no-such-model.bin")).toUtf8() + "\", \"wav\": \"" + wav.toUtf8() + "\"}");
-        r.close();
-        int code = -1;
-        const QString line = qb::ai::asrCheckServiceWork(dir, &code);
-        QFile pid(dir + QStringLiteral("/pid"));
-        check(pid.open(QIODevice::ReadOnly) && pid.readAll().trimmed().toLongLong() == QCoreApplication::applicationPid(),
-              QStringLiteral("161: the service's process writes its process id first"));
-        pid.close();   // (Windows cannot remove a file that is open: the folder is emptied below)
-        check(line.startsWith(QLatin1String("ERROR ")) && code == 1 && !QFile::exists(r.fileName()),
-              QStringLiteral("... runs the check of the request once (the request is gone) and answers with its reason"), line);
-        QString got;
-        check(Check::serviceState(dir, 0, &got) == Check::ServiceState::Result && got == line,
-              QStringLiteral("... and the add-on reads the result's line"), got);
-        check(qb::ai::asrCheckServiceWork(dir, &code).startsWith(QLatin1String("ERROR ")) && code == 1,
-              QStringLiteral("... a service started again without a request answers with an error, never an old result"));
-        QDir(dir).removeRecursively();
-        QDir().mkpath(dir);
-        check(Check::serviceState(dir, 1000, &got) == Check::ServiceState::Running,
-              QStringLiteral("... no process id yet: the service is starting"));
-        check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::NotStarted,
-              QStringLiteral("... no process id after a minute: the service did not start"));
-        pid.open(QIODevice::WriteOnly);
-        pid.write(QByteArray::number(QCoreApplication::applicationPid()));
-        pid.close();
-        check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::Running,
-              QStringLiteral("... its process is there: the check runs"));
-        // a process that is gone (it ended on the file: a crash, or the system stopped it): a shell that told its id and ended
-        QProcess sh;
-        sh.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("echo $$")});
-        sh.waitForFinished(10000);
-        const qint64 deadPid = sh.readAllStandardOutput().trimmed().toLongLong();
-        pid.open(QIODevice::WriteOnly);
-        pid.write(QByteArray::number(deadPid));
-        pid.close();
-        check(deadPid > 0 && Check::serviceState(dir, 1000, &got) == Check::ServiceState::Ended,
-              QStringLiteral("... its process is gone without a result: it ended on the file"), QString::number(deadPid));
-        QFile res(dir + QStringLiteral("/result.json"));
-        res.open(QIODevice::WriteOnly);
-        res.write("{\"line\": \"OK a b c\"}");
-        res.close();
-        check(Check::serviceState(dir, 1000, &got) == Check::ServiceState::Result && got == QLatin1String("OK a b c"),
-              QStringLiteral("... a result written in the last moment is taken all the same"), got);
+        QFile h(QStringLiteral(QB_TEST_SOURCE_DIR "/../src/core/AsrCheck.h"));
+        const QString text = h.open(QIODevice::ReadOnly) ? QString::fromUtf8(h.readAll()) : QString();
+        check(!text.isEmpty() && !text.contains(QLatin1String("asrCheckServiceWork")) && !text.contains(QLatin1String("Android")),
+              QStringLiteral("no service check of the Android program is left"));
     }
     std::printf("\n%d failure(s)\n", failures);
     return failures;

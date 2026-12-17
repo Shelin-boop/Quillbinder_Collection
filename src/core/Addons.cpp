@@ -240,9 +240,9 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
             linuxLibs = linuxLibs || fe.path.endsWith(QLatin1String(".so")) || fe.path.contains(QLatin1String(".so."));
         const QString made = !m.platform.isEmpty() ? m.platform : linuxLibs ? QStringLiteral("linux-x86_64") : QString();
         if (!made.isEmpty() && made != platform::packagePlatform()) {
-            info.error = made.startsWith(QLatin1String("windows"))
-                             ? tr("This add-on was made for Windows; it does not work on this system.")
-                             : tr("This add-on was made for Linux; it does not work on this system. Use its Windows version.");
+            info.error = made.startsWith(QLatin1String("windows")) ? tr("This add-on was made for Windows; it does not work on this system.")
+                         : made.startsWith(QLatin1String("android")) ? tr("This add-on was made for Android; it does not work on this system.")
+                                                                    : tr("This add-on was made for another system; it does not work on this one.");
             return info;
         }
         if (!m.minApp.isEmpty() && compareVersions(m.minApp, appVersion) > 0) {

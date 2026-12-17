@@ -924,6 +924,4 @@ endforeach()
 add_executable(qb_v0100x_tests v0100x_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/transcription-model/TranscriptionModel.cpp)
 target_include_directories(qb_v0100x_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(qb_v0100x_tests PRIVATE qbcore Qt6::Widgets)
-
-# (Windows 0.100.0) on Windows the suites are built by name (packaging/windows/win-tests.sh), not by the default target: a
-# suite that does not compile there stops only itself, not the program's build
+target_compile_definitions(qb_v0100x_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
