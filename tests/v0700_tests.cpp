@@ -21,7 +21,6 @@
 #include "core/DocumentStore.h"
 #include "core/Launcher.h"
 #include "core/MindMap.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "core/SettingsLayer.h"
 #include "core/Addons.h"
@@ -912,8 +911,8 @@ static void dialogsAndSettings(const QString &W, const QString &src)
         OptionsDialog dlg(&w);
         check(dlg.optionScope() == OptionsDialog::AllProjects, QStringLiteral("File > Options opens for all projects with a project open"));
         auto *lang = dlg.findChild<QComboBox *>(QStringLiteral("optLanguage"));
-        check(lang && lang->count() == 11 && lang->findData(QStringLiteral("de")) >= 0 && lang->findData(QStringLiteral("en")) == 0,
-              QStringLiteral("File > Options > General > Startup offers English, German and the nine languages of 0.95.0"));
+        check(lang && lang->count() == 2 && lang->findData(QStringLiteral("de")) == 1 && lang->findData(QStringLiteral("en")) == 0,
+              QStringLiteral("File > Options > General > Startup offers English and German (0.108.0)"));
         dlg.reject();
         w.closeProject();
         settle(200);
@@ -1338,12 +1337,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
-    // W4c: the settings in the suite's own data folder, as the portable program keeps them (HOME and XDG_* above mean
-    // nothing on Windows; the runner's AppData file held what other suites had saved, such as no closing backup)
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    portable::useProgramFolder();
-#endif
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     QApplication app(argc, argv);

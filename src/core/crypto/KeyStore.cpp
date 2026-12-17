@@ -280,13 +280,7 @@ class SystemStore : public KeyStore {
 public:
     QString name() const override
     {
-#if defined(Q_OS_WIN)
-        return say(QT_TRANSLATE_NOOP("qb::crypto", "Windows Credential Manager"));
-#elif defined(Q_OS_ANDROID)
-        return say(QT_TRANSLATE_NOOP("qb::crypto", "Android Keystore"));
-#else
         return say(QT_TRANSLATE_NOOP("qb::crypto", "KWallet or the Secret Service"));
-#endif
     }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
     {
@@ -496,7 +490,6 @@ private:
         return a;
     }
 
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)
     struct Shared {
         std::atomic<bool> done{false};
         std::atomic<bool> abandoned{false}; // the writer stopped waiting: what the store does after all is undone
@@ -587,9 +580,6 @@ private:
         }
         return shared->answer;
     }
-#else
-    static Answer executeAway(const Request &r, int ms) { return execute(r, ms); }
-#endif
 
     // REST-5: run() in a thread of its own; the answer reaches `context` through its event loop. Stopping answers at once.
     static std::shared_ptr<Pending> runAsync(const Request &r, QObject *context, Done done)

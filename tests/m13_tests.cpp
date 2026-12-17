@@ -187,29 +187,9 @@ static void answer(int delayMs, const QString &buttonText, QString *seenText = n
 }
 
 // a file dialog of Qt (no desktop dialog in this run): name it and accept
-#ifdef Q_OS_ANDROID
-// (Android: Save As asks for the format in a list of its own before its file dialog, as the tablet's file picker may offer no
-// file types: the format of the path is chosen there; a file dialog that comes without it is answered as before)
-static void formatFirst(int delayMs, const QString &path)
-{
-    QTimer::singleShot(delayMs, qApp, [path] {
-        if (auto *q = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
-            const bool scriv = path.endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive);
-            for (const QString &item : q->comboBoxItems())
-                if (item.contains(scriv ? QLatin1String("*.scriv") : QLatin1String("*.qbx")))
-                    q->setTextValue(item);
-            q->accept();
-        }
-    });
-}
-#endif
 
 static void fileDialog(int delayMs, const QString &path, std::function<void()> after = {})
 {
-#ifdef Q_OS_ANDROID
-    formatFirst(delayMs, path);
-    delayMs += 700;
-#endif
     withModal<QFileDialog>(delayMs, [path, after](QFileDialog *d) {
         // selectFile() leaves the name field alone while it has the keyboard, so the field is filled in
         auto *name = d->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
@@ -550,12 +530,6 @@ int main(int argc, char **argv)
     QApplication::setFont(QFont(QStringLiteral("Noto Sans"), 10));
     // Qt's own file dialogs, so that the run can fill them in
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0: each command of the menu walk is named before it runs, so that a window of Windows' own that stops the walk
-    // shows by its command; the first Windows run ended at the time limit there)
-    if (!qEnvironmentVariableIsSet("QB_AUDIT_TRACE"))
-        qputenv("QB_AUDIT_TRACE", "1");
-#endif
     UrlRecorder urls;
     g_urls = &urls;
     for (const char *scheme : {"file", "http", "https", "mailto"})
@@ -573,13 +547,7 @@ int main(int argc, char **argv)
     theme::apply();
     // the add-ons of the build (packaging/linux/build-addons.sh <build> <build>/addons-dist), so that their menu entries are audited too
     {
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0, item 301, as m10) the add-ons of the Windows build (packaging/windows/win-addons.sh; the runner names
-        // their folder)
-        const QDir dist(qEnvironmentVariable("QB_TEST_ADDONS_DIR"));
-#else
         const QDir dist(QStringLiteral(QB_TEST_BUILD_DIR "/addons-dist"));
-#endif
         QStringList installed, problems;
         for (const QString &f : dist.entryList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name)) {
             QStringList log;
@@ -1080,25 +1048,12 @@ int main(int argc, char **argv)
             }
         }
         info(QStringLiteral("manual: %1 menu places checked").arg(checkedPaths.size()));
-#ifdef Q_OS_ANDROID
-        // (Android: Speech Transcription is a part the program installs from its own package at the first start; the suites' app
-        // does not install it, and the tablet has no "not installed" entry in its place: the system test's cases check it)
-        if (!w.findChild<QAction *>(QStringLiteral("tool:speech-transcription.show")))
-            missing.removeAll(QStringLiteral("Edit > Writing Tools > Speech Transcription"));
-#endif
         check(missing.isEmpty(), QStringLiteral("every menu place the manual names is in the menus"), missing.join(QLatin1String("; ")));
 
         // every command once, with the project open, on a text with a selected word in the
         // editor that has the keyboard: no crash, the window still there, and something happens
         // ("welcome" opens another project: checked by qb_v040_tests)
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0: the print and page setup windows are Windows' own there, which no Qt timer can close; the system test's
-        // S-C05 and U-05 drive them)
-        const QSet<QString> skip = {QStringLiteral("quit"), QStringLiteral("closeProject"), QStringLiteral("welcome"), QStringLiteral("print"),
-                                    QStringLiteral("mm_print"), QStringLiteral("mm_pageSetup")};
-#else
         const QSet<QString> skip = {QStringLiteral("quit"), QStringLiteral("closeProject"), QStringLiteral("welcome")};
-#endif
         // a text with "bell" outside the trash (commands such as Split or Move to Trash change it)
         auto ensureText = [&w]() -> QString {
             Project *p = w.project();

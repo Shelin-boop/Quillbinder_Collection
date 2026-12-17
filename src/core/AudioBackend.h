@@ -41,12 +41,10 @@ inline bool pipewireClientConfigured()
 // call before the first QMediaDevices, QAudioOutput or QAudioSource of the process
 inline void avoidUnconfiguredPipeWire()
 {
-#ifdef Q_OS_LINUX
     if (qEnvironmentVariableIsSet("QT_AUDIO_BACKEND"))
         return;
     if (!pipewireClientConfigured())
         qputenv("QT_AUDIO_BACKEND", "pulseaudio");
-#endif
 }
 
 } // namespace audiobackend

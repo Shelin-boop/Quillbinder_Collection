@@ -101,14 +101,6 @@
         <translation>%1 konnte nicht geschrieben werden.</translation>
     </message>
     <message>
-        <source>Android did not take the link handler.</source>
-        <translation>Android hat den Link-Handler nicht übernommen.</translation>
-    </message>
-    <message>
-        <source>The registry entries could not be written.</source>
-        <translation>Die Registrierungseinträge konnten nicht geschrieben werden.</translation>
-    </message>
-    <message>
         <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
         <translation>Öffnet die Einladungslinks von Quillbinder im Beitrittsfenster</translation>
     </message>
@@ -406,116 +398,6 @@
     <message>
         <source>No messages so far.</source>
         <translation>Bisher keine Meldungen.</translation>
-    </message>
-</context>
-<context>
-    <name>Mobile</name>
-    <message>
-        <source>Folder</source>
-        <translation>Ordner</translation>
-    </message>
-    <message>
-        <source>The tablet&apos;s Files app cannot show this folder from here. It is:
-
-%1</source>
-        <translation>Die Dateien-App des Tablets kann diesen Ordner von hier aus nicht zeigen. Er ist:
-
-%1</translation>
-    </message>
-    <message>
-        <source>File</source>
-        <translation>Datei</translation>
-    </message>
-    <message>
-        <source>No app on this tablet opened this file. It is:
-
-%1</source>
-        <translation>Keine App auf diesem Tablet hat diese Datei geöffnet. Sie ist:
-
-%1</translation>
-    </message>
-    <message>
-        <source>Where Your Work Is Kept</source>
-        <translation>Wo Ihre Arbeit liegt</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;Quillbinder keeps your projects and their backups in this tablet&apos;s Documents folder:&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Quillbinder legt Ihre Projekte und deren Sicherungen im Ordner „Dokumente“ dieses Tablets ab:&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;There they stay when the app is removed, and the tablet&apos;s Files app, other apps and a computer can reach them.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Dort bleiben sie erhalten, wenn die App entfernt wird, und die Dateien-App des Tablets, andere Apps und ein Computer erreichen sie.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Andere Apps mit diesem Zugriff können sie ebenfalls lesen. Um ein Projekt privat zu halten, schalten Sie die Verschlüsselung ein: &lt;b&gt;Datei &amp;gt; Einstellungen &amp;gt; Verschlüsselung&lt;/b&gt;.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Android erlaubt Quillbinder, diesen Ordner zu benutzen.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;For this, Android has to allow Quillbinder access to all files. Tap the first button, switch on &lt;b&gt;Allow access to manage all files&lt;/b&gt; on the page that opens, and come back.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Dafür muss Android Quillbinder den Zugriff auf alle Dateien erlauben. Tippen Sie auf die erste Schaltfläche, schalten Sie auf der Seite, die sich öffnet, &lt;b&gt;Zugriff zum Verwalten aller Dateien zulassen&lt;/b&gt; ein und kommen Sie zurück.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;For this, Android has to allow Quillbinder access to files. Tap the first button and answer Android&apos;s question with &lt;b&gt;Allow&lt;/b&gt;.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Dafür muss Android Quillbinder den Zugriff auf Dateien erlauben. Tippen Sie auf die erste Schaltfläche und beantworten Sie Androids Frage mit &lt;b&gt;Zulassen&lt;/b&gt;.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;Without it, everything stays inside the app: no other app shows these files, and Android deletes them when the app is removed.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Ohne diese Erlaubnis bleibt alles in der App: Keine andere App zeigt diese Dateien, und Android löscht sie, wenn die App entfernt wird.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Android has not allowed the access yet.</source>
-        <translation>Android hat den Zugriff noch nicht erlaubt.</translation>
-    </message>
-    <message>
-        <source>OK</source>
-        <translation>OK</translation>
-    </message>
-    <message>
-        <source>Allow in Android&apos;s Settings</source>
-        <translation>In Androids Einstellungen erlauben</translation>
-    </message>
-    <message>
-        <source>Allow</source>
-        <translation>Erlauben</translation>
-    </message>
-    <message>
-        <source>Keep Everything Inside the App</source>
-        <translation>Alles in der App behalten</translation>
-    </message>
-    <message>
-        <source>Files on This &amp;Tablet…</source>
-        <translation>Dateien auf diesem &amp;Tablet…</translation>
-    </message>
-</context>
-<context>
-    <name>MobileScan</name>
-    <message>
-        <source>Scan QR Code</source>
-        <translation>QR-Code scannen</translation>
-    </message>
-    <message>
-        <source>This tablet has no camera. Paste the code instead.</source>
-        <translation>Dieses Tablet hat keine Kamera. Fügen Sie stattdessen den Code ein.</translation>
-    </message>
-    <message>
-        <source>Hold the QR code of the invitation in front of the camera.</source>
-        <translation>Halten Sie den QR-Code der Einladung vor die Kamera.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>The camera cannot be used now. Close this window and paste the code instead.</source>
-        <translation>Die Kamera kann jetzt nicht verwendet werden. Schließen Sie dieses Fenster und fügen Sie stattdessen den Code ein.</translation>
-    </message>
-    <message>
-        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
-        <translation>Quillbinder darf die Kamera nicht verwenden (Android-Einstellungen, Apps, Quillbinder, Berechtigungen). Fügen Sie stattdessen den Code ein.</translation>
     </message>
 </context>
 <context>
@@ -847,17 +729,6 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
     </message>
 </context>
 <context>
-    <name>Portable</name>
-    <message>
-        <source>the folder &quot;data&quot; cannot be made in %1</source>
-        <translation>der Ordner „data“ in %1 nicht angelegt werden kann</translation>
-    </message>
-    <message>
-        <source>nothing can be written into %1 (%2)</source>
-        <translation>nichts in %1 geschrieben werden kann (%2)</translation>
-    </message>
-</context>
-<context>
     <name>QKeychain::DeletePasswordJobPrivate</name>
     <message>
         <source>Could not open keystore</source>
@@ -1080,10 +951,6 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
     <message>
         <source>%1 Project (*.qbx)</source>
         <translation>%1-Projekt (*.qbx)</translation>
-    </message>
-    <message>
-        <source>Format:</source>
-        <translation>Format:</translation>
     </message>
     <message>
         <source>There is a file or folder with this name already:
@@ -5460,10 +5327,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Die Spracherkennungs-Engine ist beschädigt (kein Einstiegspunkt).</translation>
     </message>
     <message>
-        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
-        <translation>Quillbinder darf das Mikrofon nicht verwenden. Erlauben Sie es in den Android-Einstellungen: Apps, Quillbinder, Berechtigungen.</translation>
-    </message>
-    <message>
         <source>No speech model is installed yet.</source>
         <translation>Es ist noch kein Sprachmodell installiert.</translation>
     </message>
@@ -5522,6 +5385,21 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The text file cannot be written: %1</source>
         <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
+</context>
+<context>
+    <name>StoryArcTool</name>
+    <message>
+        <source>Story Arc Analyzer</source>
+        <translation>Spannungsbogen-Analyse</translation>
+    </message>
+    <message>
+        <source>Story Arc Analyzer…</source>
+        <translation>Spannungsbogen-Analyse…</translation>
+    </message>
+    <message>
+        <source>The tension of the Draft, document by document, on this computer</source>
+        <translation>Die Spannung des Entwurfs, Dokument für Dokument, auf diesem Computer</translation>
     </message>
 </context>
 <context>
@@ -6157,37 +6035,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
 </context>
 <context>
-    <name>WinShell</name>
-    <message>
-        <source>Quillbinder, a writing program</source>
-        <translation>Quillbinder, ein Schreibprogramm</translation>
-    </message>
-    <message>
-        <source>Quillbinder project</source>
-        <translation>Quillbinder-Projekt</translation>
-    </message>
-    <message>
-        <source>Scrivener project</source>
-        <translation>Scrivener-Projekt</translation>
-    </message>
-    <message>
-        <source>the registry entries could not be written</source>
-        <translation>die Einträge in der Registrierung nicht geschrieben werden konnten</translation>
-    </message>
-    <message>
-        <source>only on Windows</source>
-        <translation>nur unter Windows</translation>
-    </message>
-    <message>
-        <source>the registry entries could not be removed</source>
-        <translation>die Einträge in der Registrierung nicht entfernt werden konnten</translation>
-    </message>
-    <message>
-        <source>%1 cannot be deleted</source>
-        <translation>%1 nicht gelöscht werden kann</translation>
-    </message>
-</context>
-<context>
     <name>Word97Importer</name>
     <message>
         <source>Cannot copy the file for LibreOffice.</source>
@@ -6226,24 +6073,12 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Mit installiertem LibreOffice (sudo apt install libreoffice-writer) kann sie gelesen werden, oder speichern Sie sie in einer Textverarbeitung als .docx.</translation>
     </message>
     <message>
-        <source>With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.</source>
-        <translation>Mit installiertem LibreOffice (libreoffice.org) kann sie gelesen werden, oder speichern Sie sie in einer Textverarbeitung als .docx.</translation>
-    </message>
-    <message>
         <source>Word 97–2003 documents</source>
         <translation>Word-97–2003-Dokumente</translation>
     </message>
 </context>
 <context>
     <name>main</name>
-    <message>
-        <source>Quillbinder keeps its settings, add-ons and updates in its own folder, and it cannot work there because %1.
-
-Move the whole Quillbinder folder to a place of your own, for example C:\Users\&lt;your name&gt;\Quillbinder, and start it from there. Program Files and other protected folders do not work, because the program needs no administrator rights.</source>
-        <translation>Quillbinder bewahrt seine Einstellungen, Erweiterungen und Aktualisierungen in seinem eigenen Ordner auf und kann dort nicht arbeiten, weil %1.
-
-Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel C:\Users\&lt;Ihr Name&gt;\Quillbinder, und starten Sie es von dort. Programme (Program Files) und andere geschützte Ordner gehen nicht, weil das Programm keine Administratorrechte braucht.</translation>
-    </message>
     <message>
         <source>Not every part of the program could be installed:
 %1
@@ -6315,6 +6150,10 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>Contains</source>
         <translation>Enthält</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Built-in parts&lt;/b&gt; — untick to switch one off; a part cannot be removed</source>
+        <translation>&lt;b&gt;Eingebaute Teile&lt;/b&gt; — Haken entfernen, um einen auszuschalten; ein Teil kann nicht entfernt werden</translation>
     </message>
     <message>
         <source>Install From File…</source>
@@ -6391,10 +6230,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>%1 packages (*.qbpkg)</source>
         <translation>%1-Pakete (*.qbpkg)</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Built-in parts and spelling dictionaries&lt;/b&gt; — untick to switch one off; only a downloaded dictionary can be removed</source>
-        <translation>&lt;b&gt;Eingebaute Teile und Rechtschreibwörterbücher&lt;/b&gt; — Haken entfernen schaltet einen Teil aus; nur ein heruntergeladenes Wörterbuch kann entfernt werden</translation>
     </message>
     <message>
         <source>Part</source>
@@ -6498,10 +6333,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>Another model can be installed via add-on.</source>
         <translation>Ein anderes Modell lässt sich über ein Add-on einrichten.</translation>
-    </message>
-    <message>
-        <source>The %1 dictionary</source>
-        <translation>Das Wörterbuch %1</translation>
     </message>
 </context>
 <context>
@@ -7156,6 +6987,14 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>Back to the binder</source>
         <translation>Zurück zum Binder</translation>
+    </message>
+    <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Vorheriger Treffer (Umschalt+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Nächster Treffer (F3)</translation>
     </message>
     <message>
         <source>Release</source>
@@ -9424,42 +9263,8 @@ Seiten (250 Wörter): %5</translation>
         <translation>Bevor Sie beginnen: wie Ihre Projekte gesichert werden. Alles ist schon ausgefüllt: OK übernimmt es so. Sie können alles später unter Datei &gt; Einstellungen ändern.</translation>
     </message>
     <message>
-        <source>Everything in One Folder</source>
-        <translation>Alles in einem Ordner</translation>
-    </message>
-    <message>
-        <source>Quillbinder keeps its settings, add-ons, program updates, fonts and crash reports in the folder &quot;data&quot; inside its own folder:
-%1
-
-Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. Program updates are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; to move to a version you downloaded anew, unpack it and copy the folder &quot;data&quot; into it. Your projects stay wherever you keep them.</source>
-        <translation>Quillbinder bewahrt seine Einstellungen, Erweiterungen, Programmaktualisierungen, Schriften und Absturzberichte im Ordner „data“ in seinem eigenen Ordner auf:
-%1
-
-In die Ordner von Windows und in die Registrierung wird nichts geschrieben, außer Sie wünschen es unten. Der ganze Ordner lässt sich verschieben oder kopieren, auf einen USB-Stick oder einen anderen Computer, und wer ihn löscht, entfernt das Programm. Programmaktualisierungen werden mit Hilfe &gt; Erweiterungen und Updates &gt; Programmaktualisierung oder Erweiterung installieren eingespielt; um zu einer neu heruntergeladenen Version zu wechseln, entpacken Sie sie und kopieren den Ordner „data“ hinein. Ihre Projekte bleiben, wo Sie sie aufbewahren.</translation>
-    </message>
-    <message>
-        <source>The program&apos;s folder is inside your %1 folder. That works, but the sync service copies the program&apos;s own files back and forth and may keep them only online. Better: the program&apos;s folder outside it (for example C:\Users\&lt;your name&gt;\Quillbinder), your projects inside it.</source>
-        <translation>Der Ordner des Programms liegt in Ihrem %1-Ordner. Das geht, aber der Sync-Dienst kopiert die eigenen Dateien des Programms hin und her und hält sie vielleicht nur online vor. Besser: der Ordner des Programms außerhalb (zum Beispiel C:\Users\&lt;Ihr Name&gt;\Quillbinder), Ihre Projekte darin.</translation>
-    </message>
-    <message>
-        <source>The program&apos;s folder has a long path. Windows limits most paths to 260 characters; a short place such as C:\Users\&lt;your name&gt;\Quillbinder leaves room for updates and add-ons.</source>
-        <translation>Der Ordner des Programms hat einen langen Pfad. Windows begrenzt die meisten Pfade auf 260 Zeichen; ein kurzer Ort wie C:\Users\&lt;Ihr Name&gt;\Quillbinder lässt Platz für Aktualisierungen und Erweiterungen.</translation>
-    </message>
-    <message>
-        <source>Windows may warn when the program starts for the first time, because it is not signed (SmartScreen: &quot;More info&quot;, then &quot;Run anyway&quot;). That happens again for each new download.</source>
-        <translation>Windows warnt vielleicht beim ersten Start des Programms, weil es nicht signiert ist (SmartScreen: „Weitere Informationen“, dann „Trotzdem ausführen“). Das geschieht bei jedem neuen Download wieder.</translation>
-    </message>
-    <message>
-        <source>Choose a folder: until then no backups are made</source>
-        <translation>Ordner wählen: bis dahin werden keine Sicherungen erstellt</translation>
-    </message>
-    <message>
         <source>This Computer</source>
         <translation>Dieser Computer</translation>
-    </message>
-    <message>
-        <source>Before you start: where Quillbinder keeps its files on this computer and how your projects are backed up. OK keeps what is filled in; you can change all of it later in File &gt; Options (General &gt; This Computer, Backup) or with Help &gt; Troubleshooting and Development &gt; This Computer.</source>
-        <translation>Bevor Sie beginnen: wo Quillbinder seine Dateien auf diesem Computer aufbewahrt und wie Ihre Projekte gesichert werden. OK übernimmt, was ausgefüllt ist; Sie können alles später unter Datei &gt; Einstellungen (Allgemein &gt; Dieser Computer, Sicherung) oder mit Hilfe &gt; Fehlersuche und Entwicklung &gt; Dieser Computer ändern.</translation>
     </message>
     <message>
         <source>Application Menu</source>
@@ -12839,20 +12644,8 @@ Es wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei nicht �
         <translation>Schrift, Größe, Zeilenabstand und Einzüge des Textes im gesamten Projekt</translation>
     </message>
     <message>
-        <source> (program update; installed version %1)</source>
-        <translation> (Programmaktualisierung; installierte Version %1)</translation>
-    </message>
-    <message>
         <source> (program update; AppImage %1)</source>
         <translation> (Programmaktualisierung; AppImage %1)</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings FFmpeg&apos;s libraries (avcodec, avformat, avutil, swresample, swscale) in the project&apos;s own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Snapshots, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Danksagung&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der GNU General Public License, Version 3 oder jeder späteren Version: Jeder darf sie verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz bleiben und ihren Quellcode mitbringen. Versionen vor 0.100.0 standen unter der Apache License 2.0. Der Lizenztext und die NOTICE-Datei, die das Projekt und seine Quelle nennt, sind der erste Eintrag unter &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt;. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jedes unter seiner eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; unten (auch im Menü Hilfe) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Windows, unter der GNU LGPL Version 3. Seine Bibliotheken sind die einzelnen Qt6*.dll-Dateien und Plugin-Ordner neben dem Programm; jede kann durch einen anderen Build derselben Version ersetzt werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1) und zlib, ins Programm eingebaut.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die Laufzeitdateien von Microsoft Visual C++, unverändert weitergegeben unter den Microsoft-Bedingungen für weitergabefähigen Code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Die Erweiterungen für Audio und Video bringen Qt Multimedia mit (GNU LGPL Version 3). Die Erweiterung „Extra Video and Audio Formats“ bringt außerdem die Bibliotheken von FFmpeg mit (avcodec, avformat, avutil, swresample, swscale), im eigenen Build des Projekts ohne GPL- oder nicht freie Teile, lizenziert unter der GNU LGPL 2.1 oder später und als einzelne DLL-Dateien ersetzbar; ihre Hinweise nennen die Version und die Art des Builds. Ob für das Abspielen einiger ihrer Formate eine Patentlizenz nötig ist, hängt vom Land ab.&lt;/p&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, liegt im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, weder von Literature &amp;amp; Latte hergestellt noch mit Literature &amp;amp; Latte verbunden; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der GNU General Public License, Version 3 oder jeder späteren Version: Jeder darf sie verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz stehen und mit ihrem Quellcode weitergegeben werden. Versionen vor 0.100.0 standen unter der Apache-Lizenz 2.0. Der Lizenztext und die Datei NOTICE, die das Projekt und seinen Quellcode nennt, sind der erste Eintrag unter &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt;. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jeweils unter ihrer eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Android, unter der GNU LGPL Version 3. Seine Bibliotheken sind separate Dateien in der APK; jede kann durch einen anderen Build derselben Version ersetzt oder die APK aus dem Quellcode neu gebaut werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1), in das Programm eingebaut.&lt;/li&gt;&lt;li&gt;OpenSSL (sichere Verbindungen für den Import von Webseiten) unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die C++-Laufzeitbibliothek von Androids NDK (LLVM) sowie die AndroidX- und Kotlin-Bibliotheken im Java-Teil der App, unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
@@ -14859,6 +14652,22 @@ Für %1 gibt es kein Element derselben Art. Deren Absätze werden zu allgemeinem
         <translation>Sie belegen %1. Die Texte bleiben, wie sie jetzt sind; nur ihre früheren Versionen verschwinden, auch die von Dokumenten im Papierkorb. Das lässt sich nicht rückgängig machen: Eine vorherige Sicherung (Datei &gt; Sichern) ist empfehlenswert.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Keine Treffer.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Bei diesem Ergebnis liegt der Treffer außerhalb des Texts (im Titel, in der Zusammenfassung, in den Notizen oder in einem Stichwort).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Beim letzten Treffer weitergemacht.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Beim ersten Treffer weitergemacht.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Momentaufnahmen löschen</translation>
     </message>
@@ -15334,56 +15143,6 @@ Reparieren Sie sie zuerst (Zurücksetzen auf einen Schnappschuss im Inspektor, o
         <translation>Nicht geändert, weil ihre Datei nicht gelesen werden kann (eine solche Datei wird nie überschrieben): %1</translation>
     </message>
     <message>
-        <source>&amp;This Computer…</source>
-        <translation>Dieser &amp;Computer…</translation>
-    </message>
-    <message>
-        <source>Where the program keeps its files, the backup folder, the place of notes and transcriptions, the Start menu entry and the project file types</source>
-        <translation>Wo das Programm seine Dateien aufbewahrt, der Ordner für Sicherungen, der Ort von Notizen und Transkriptionen, der Eintrag im Startmenü und die Projektdateitypen</translation>
-    </message>
-    <message>
-        <source>Backups</source>
-        <translation>Sicherungen</translation>
-    </message>
-    <message>
-        <source>No folder for backups has been chosen yet, so no backup is made. Choose one now?
-
-Best on another drive (a USB stick, a second disk, a folder your sync program copies): the backups should outlive a failing disk. You can change it later in File &gt; Options &gt; Backup.</source>
-        <translation>Es wurde noch kein Ordner für Sicherungen gewählt, deshalb wird keine Sicherung erstellt. Jetzt einen wählen?
-
-Am besten auf einem anderen Laufwerk (USB-Stick, zweite Festplatte, ein Ordner, den Ihr Sync-Programm kopiert): Die Sicherungen sollen eine ausfallende Festplatte überdauern. Sie können ihn später unter Datei &gt; Einstellungen &gt; Sicherung ändern.</translation>
-    </message>
-    <message>
-        <source>Choose Folder…</source>
-        <translation>Ordner wählen…</translation>
-    </message>
-    <message>
-        <source>Folder for Backups</source>
-        <translation>Ordner für Sicherungen</translation>
-    </message>
-    <message>
-        <source>No backup was made: no folder for backups has been chosen (File &gt; Options &gt; Backup).</source>
-        <translation>Es wurde keine Sicherung erstellt: Es ist kein Ordner für Sicherungen gewählt (Datei &gt; Einstellungen &gt; Sicherung).</translation>
-    </message>
-    <message>
-        <source>No backups</source>
-        <translation>Keine Sicherungen</translation>
-    </message>
-    <message>
-        <source>Automatic backups are not made until a folder for them is chosen: click here, or File &gt; Options &gt; Backup.</source>
-        <translation>Automatische Sicherungen werden erst erstellt, wenn ein Ordner dafür gewählt ist: hier klicken oder Datei &gt; Einstellungen &gt; Sicherung.</translation>
-    </message>
-    <message>
-        <source>Installed for Quillbinder (in %1):
-%2
-
-The fonts can be used at once. They stay in the program&apos;s folder: other programs do not see them (to use them elsewhere too, install them with Windows: right-click the font file &gt; Install).</source>
-        <translation>Für Quillbinder installiert (in %1):
-%2
-
-Die Schriften sind sofort nutzbar. Sie bleiben im Ordner des Programms: Andere Programme sehen sie nicht (um sie auch dort zu nutzen, installieren Sie sie mit Windows: Rechtsklick auf die Schriftdatei &gt; Installieren).</translation>
-    </message>
-    <message>
         <source>Go to S&amp;ynopsis</source>
         <translation>Zur S&amp;ynopse</translation>
     </message>
@@ -15774,14 +15533,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>A few round buttons and the most room for the text, for a small screen or for use without a keyboard</source>
         <translation>Ein paar runde Schaltflächen und möglichst viel Platz für den Text, für einen kleinen Bildschirm oder für die Nutzung ohne Tastatur</translation>
-    </message>
-    <message>
-        <source>&amp;Full</source>
-        <translation>&amp;Vollständig</translation>
-    </message>
-    <message>
-        <source>&amp;Automatic</source>
-        <translation>&amp;Automatisch</translation>
     </message>
     <message>
         <source>Switch to the &amp;Full Interface</source>
@@ -16190,10 +15941,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>%1 × %2 px</source>
         <translation>%1 × %2 px</translation>
     </message>
-    <message>
-        <source>Shows the page as it was saved, in your web browser. The copy made for that is removed when the program closes.</source>
-        <translation>Zeigt die Seite so, wie sie gespeichert wurde, in Ihrem Webbrowser. Die dafür angelegte Kopie wird entfernt, wenn das Programm beendet wird.</translation>
-    </message>
 </context>
 <context>
     <name>qb::MindMapController</name>
@@ -16530,6 +16277,34 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>N&amp;otizen zum Binder hinzufügen</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Keine Funktion</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: alle Eingänge</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: mindestens ein Eingang</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: genau ein Eingang</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: keiner der Eingänge</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Abgehakt</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>A&amp;uto-Map des Binders</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Neue Notizformatvorlage aus Auswahl…</translation>
     </message>
@@ -16700,6 +16475,22 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>&amp;Distribute</source>
         <translation>Ve&amp;rteilen</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>Story-L&amp;ogik</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Story-Logik</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Haken entfernen</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Abhaken</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17340,6 +17131,18 @@ Mit „Nein“ werden sie zu den Formatvorlagen dieser Tafel hinzugefügt.</nume
         <translation>die Datei ist beschädigt</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Unbenannt</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Auto-Map ein</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Auto-Map aus</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>Mindmap von %1</translation>
     </message>
@@ -17888,6 +17691,17 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Das ist die Mindmap von „%1“, nicht die des ausgewählten Elements. Der Knopf mit der Nadel löst sie.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Abhaken</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Haken entfernen</translation>
     </message>
 </context>
 <context>
@@ -18666,6 +18480,10 @@ Fortfahren?</translation>
     <message>
         <source>Start in full screen when the program was closed in full screen</source>
         <translation>Im Vollbild starten, wenn das Programm im Vollbild geschlossen wurde</translation>
+    </message>
+    <message>
+        <source>The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; it changes at the next start of the program.</source>
+        <translation>Die Sprache der Menüs, Fenster und Meldungen, des Handbuchs, der Kurzanleitung und des Willkommensprojekts; sie wechselt beim nächsten Start des Programms.</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>
@@ -19484,8 +19302,8 @@ Fortfahren?</translation>
         <translation>Unterstreichungsstil:</translation>
     </message>
     <message>
-        <source>%1, no dictionary on this device</source>
-        <translation>%1, kein Wörterbuch auf diesem Gerät</translation>
+        <source>%1, no dictionary on this computer</source>
+        <translation>%1, kein Wörterbuch auf diesem Computer</translation>
     </message>
     <message>
         <source>No dictionaries found</source>
@@ -19518,6 +19336,10 @@ Fortfahren?</translation>
     <message>
         <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
         <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Fokusmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
+    </message>
+    <message>
+        <source>The dictionaries for English and German come from your system (for German, install the package hunspell-de-de).</source>
+        <translation>Die Wörterbücher für Englisch und Deutsch kommen von Ihrem System (für Deutsch installieren Sie das Paket hunspell-de-de).</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -19910,28 +19732,12 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Sprache:</translation>
     </message>
     <message>
-        <source>The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; it changes at the next start of the program. A language marked as a machine translation has not been checked by a speaker yet. Spelling dictionaries for other languages are add-ons (Help &gt; Add-ons and Updates).</source>
-        <translation>Die Sprache der Menüs, Fenster und Meldungen, des Handbuchs, der Kurzanleitung und des Willkommensprojekts; sie wechselt beim nächsten Start des Programms. Eine als maschinelle Übersetzung gekennzeichnete Sprache hat noch kein Muttersprachler geprüft. Rechtschreibwörterbücher für weitere Sprachen sind Erweiterungen (Hilfe &gt; Erweiterungen und Updates).</translation>
-    </message>
-    <message>
         <source>Language</source>
         <translation>Sprache</translation>
     </message>
     <message>
         <source>The program speaks %1 from its next start.</source>
         <translation>Das Programm spricht ab seinem nächsten Start %1.</translation>
-    </message>
-    <message>
-        <source>The program keeps its settings, add-ons, updates, fonts and crash reports in %1. The backup folder is on the page Backup.</source>
-        <translation>Das Programm bewahrt seine Einstellungen, Erweiterungen, Aktualisierungen, Schriften und Absturzberichte in %1 auf. Der Ordner für Sicherungen steht auf der Seite Sicherung.</translation>
-    </message>
-    <message>
-        <source>This Computer</source>
-        <translation>Dieser Computer</translation>
-    </message>
-    <message>
-        <source>No folder chosen: no automatic backups</source>
-        <translation>Kein Ordner gewählt: keine automatischen Sicherungen</translation>
     </message>
     <message>
         <source>Group the digits of large numbers (%1)</source>
@@ -20104,18 +19910,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Pronunciation</source>
         <translation>Aussprache</translation>
-    </message>
-    <message>
-        <source>%1 (%2), not downloaded: %3</source>
-        <translation>%1 (%2), nicht heruntergeladen: %3</translation>
-    </message>
-    <message>
-        <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
-        <translation>Die Wörterbücher für Englisch und Deutsch kommen von Ihrem System (für Deutsch zum Beispiel das Paket hunspell-de-de installieren); die Wörterbücher der anderen Sprachen des Programms werden heruntergeladen, wenn Sie eine davon wählen.</translation>
-    </message>
-    <message>
-        <source>%1 (%2), switched off in the Add-on Manager</source>
-        <translation>%1 (%2), in der Erweiterungsverwaltung ausgeschaltet</translation>
     </message>
     <message>
         <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
@@ -20384,93 +20178,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Not shown in the text: e-books, Word files and screen readers keep it with the picture (alt text), and it appears when the mouse rests on the picture.</source>
         <translation>Wird nicht im Text angezeigt: E-Books, Word-Dateien und Screenreader behalten sie beim Bild (Alternativtext), und sie erscheint, wenn die Maus auf dem Bild verweilt.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::PortableSetup</name>
-    <message>
-        <source>Scratch Pad Notes and Transcriptions</source>
-        <translation>Notizblock-Notizen und Transkriptionen</translation>
-    </message>
-    <message>
-        <source>In Documents</source>
-        <translation>Im Ordner „Dokumente“</translation>
-    </message>
-    <message>
-        <source>In the program&apos;s folder</source>
-        <translation>Im Ordner des Programms</translation>
-    </message>
-    <message>
-        <source>In a folder of your own:</source>
-        <translation>In einem eigenen Ordner:</translation>
-    </message>
-    <message>
-        <source>Choose…</source>
-        <translation>Auswählen…</translation>
-    </message>
-    <message>
-        <source>Your notes of the Scratch Pad and the texts of Speech Transcription are your writing: in Documents or a folder of your own they stay when the program&apos;s folder is deleted or replaced. A change here gives both tools the new place; what they wrote so far stays where it is.</source>
-        <translation>Ihre Notizen des Notizblocks und die Texte der Spracherkennung sind Ihr Geschriebenes: Im Ordner „Dokumente“ oder in einem eigenen Ordner bleiben sie erhalten, wenn der Ordner des Programms gelöscht oder ersetzt wird. Eine Änderung hier gibt beiden Werkzeugen den neuen Ort; was sie bisher geschrieben haben, bleibt, wo es ist.</translation>
-    </message>
-    <message>
-        <source>Folder for Notes and Transcriptions</source>
-        <translation>Ordner für Notizen und Transkriptionen</translation>
-    </message>
-    <message>
-        <source>Windows</source>
-        <translation>Windows</translation>
-    </message>
-    <message>
-        <source>Entry in the Start menu</source>
-        <translation>Eintrag im Startmenü</translation>
-    </message>
-    <message>
-        <source>Shortcut on the desktop</source>
-        <translation>Verknüpfung auf dem Desktop</translation>
-    </message>
-    <message>
-        <source>Project files: .qbx files open with Quillbinder; it is offered in &quot;Open with&quot; for Scrivener&apos;s .scrivx files</source>
-        <translation>Projektdateien: .qbx-Dateien öffnen sich mit Quillbinder; für Scriveners .scrivx-Dateien wird es unter „Öffnen mit“ angeboten</translation>
-    </message>
-    <message>
-        <source>This could not be removed: %1.</source>
-        <translation>Das ließ sich nicht entfernen: %1.</translation>
-    </message>
-    <message>
-        <source>This could not be added: %1.</source>
-        <translation>Das ließ sich nicht hinzufügen: %1.</translation>
-    </message>
-    <message>
-        <source>These are the only things the program puts outside its folder, and only when you ask for them here. Remove them before you delete or move the program&apos;s folder. To pin Quillbinder to the taskbar: start it, then right-click its button in the taskbar and choose &quot;Pin to taskbar&quot;.</source>
-        <translation>Nur diese Dinge legt das Programm außerhalb seines Ordners an, und nur, wenn Sie es hier wünschen. Entfernen Sie sie, bevor Sie den Ordner des Programms löschen oder verschieben. Quillbinder an die Taskleiste heften: starten, dann mit der rechten Maustaste auf seine Schaltfläche in der Taskleiste klicken und „An Taskleiste anheften“ wählen.</translation>
-    </message>
-    <message>
-        <source>only on Windows</source>
-        <translation>nur unter Windows</translation>
-    </message>
-    <message>
-        <source>added</source>
-        <translation>hinzugefügt</translation>
-    </message>
-    <message>
-        <source>there, for another copy of the program</source>
-        <translation>vorhanden, für eine andere Kopie des Programms</translation>
-    </message>
-    <message>
-        <source>not added</source>
-        <translation>nicht hinzugefügt</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>Point Here</source>
-        <translation>Hierher zeigen lassen</translation>
-    </message>
-    <message>
-        <source>Add</source>
-        <translation>Hinzufügen</translation>
     </message>
 </context>
 <context>
@@ -21804,26 +21511,6 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
     <message>
         <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
         <translation>Schreiben Sie das Wort so, wie ein deutscher Leser es spricht. Langer Vokal: ein Vokal vor einem einzelnen Konsonanten oder mit &quot;h&quot; oder einem doppelten Vokal (&quot;Ruhe&quot;, &quot;Beet&quot;); kurzer Vokal: vor einem doppelten Konsonanten (&quot;Bett&quot;, &quot;Mutter&quot;). Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-ne&quot;). Deutsche Schreibweisen von Lauten: &quot;sch&quot; für den Sch-Laut, &quot;z&quot; für ts, &quot;w&quot; für das englische v, &quot;j&quot; für das englische y, &quot;ch&quot; wie in &quot;ich&quot; oder &quot;ach&quot;. Beispiel: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein spanischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Spanisch hat fünf Vokale (a e i o u) und keine langen oder kurzen. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Spanische Schreibweisen von Lauten: &quot;j&quot; für das kehlige h, &quot;gu&quot; vor e oder i für ein hartes g, &quot;qu&quot; oder &quot;k&quot; für k, &quot;ll&quot; oder &quot;y&quot; für den j-Laut, &quot;gü&quot; für gw; &quot;h&quot; bleibt stumm. Beispiel: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein französischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Vokale: &quot;é&quot; (geschlossen) und &quot;è&quot; (offen) unterscheiden sich, &quot;ou&quot; ist der U-Laut, &quot;u&quot; der gerundete I-Laut, &quot;eu&quot; das gerundete e. Nasale Vokale schreibt man &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Die Betonung liegt auf der letzten Silbe einer Gruppe: Schreiben Sie sie in Großbuchstaben (&quot;ba-na-NE&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;j&quot; der stimmhafte Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein portugiesischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Offene und geschlossene Vokale: &quot;é&quot; und &quot;ó&quot; sind offen, &quot;ê&quot; und &quot;ô&quot; geschlossen. Nasallaute: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;lh&quot; der lj-Laut, &quot;nh&quot; der nj-Laut, &quot;ss&quot; ein scharfes s, ein einzelnes &quot;s&quot; zwischen Vokalen klingt wie ein weiches s. Beispiel: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein italienischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Doppelte Konsonanten hört man (&quot;pala&quot; und &quot;palla&quot; unterscheiden sich). &quot;e&quot; und &quot;o&quot; können offen (&quot;è&quot;, &quot;ò&quot;) oder geschlossen (&quot;é&quot;, &quot;ó&quot;) sein. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Italienische Schreibweisen von Lauten: &quot;c&quot; und &quot;g&quot; vor e oder i sind weich (tsch- und dsch-Laut), &quot;ch&quot; und &quot;gh&quot; halten sie hart, &quot;sc&quot; vor e oder i ist der Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
-        <translation>Schreiben Sie das Wort kyrillisch so, wie ein russischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Betonung: die betonte Silbe in Großbuchstaben (&quot;ба-НА-н&quot;). Unbetontes &quot;о&quot; klingt wie &quot;а&quot; und unbetontes &quot;е&quot; wie &quot;и&quot;: Schreiben Sie, was Sie hören. Harte und weiche Konsonanten bestimmt der Vokal danach: &quot;а, о, у, ы, э&quot; lassen den Konsonanten hart, &quot;я, ё, ю, и, е&quot; machen ihn weich. Beispiel: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
     </message>
     <message>
         <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
@@ -23668,10 +23355,6 @@ Strg+Klick zum Öffnen</translation>
         <translation>&lt;b&gt;Die Programmdatei:&lt;/b&gt; %1</translation>
     </message>
     <message>
-        <source>The program folder itself stays: delete it after the program has ended.</source>
-        <translation>Der Programmordner selbst bleibt erhalten: Löschen Sie ihn, nachdem das Programm beendet wurde.</translation>
-    </message>
-    <message>
         <source>Save Keys...</source>
         <translation>Schlüssel speichern...</translation>
     </message>
@@ -23700,14 +23383,6 @@ Strg+Klick zum Öffnen</translation>
     <message>
         <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
         <translation>Ihre Schlüssel wurden in %1 gespeichert. Bewahren Sie diesen Ordner sicher auf.</translation>
-    </message>
-    <message>
-        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in Windows&apos; Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
-        <translation>Dadurch werden %1 und alles entfernt, was es auf diesem Computer angelegt hat: seine Einstellungen und Profile, Ihre eigenen Designs, Layouts und Vorlagen, die Erweiterungen und eingebauten Teile, die KI-Modelle und -Engines, die Wörterbücher, die Handschriftdaten, die Daten von Live Sync und seine Geheimnisse in der Windows-Anmeldeinformationsverwaltung, die Absturzberichte, der Eintrag im Startmenü, die Desktopverknüpfung, die von ihm registrierten Dateitypen und Einladungslinks und zuletzt der Programmordner mit dem Programm selbst.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;The program folder:&lt;/b&gt; %1. What is still in use goes a few seconds after the program has ended; the places above that stay remain in it.</source>
-        <translation>&lt;b&gt;Der Programmordner:&lt;/b&gt; %1. Was noch in Gebrauch ist, wird einige Sekunden nach dem Beenden des Programms entfernt; die oben genannten Orte, die erhalten bleiben, bleiben darin.</translation>
     </message>
 </context>
 <context>
@@ -24233,10 +23908,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Diese Version ist bereits installiert; sie wird erneut installiert.</translation>
     </message>
     <message>
-        <source>This program update does not fit your installed program (it needs runtime &quot;%1&quot;, you have &quot;%2&quot;). A new download of the program is required.</source>
-        <translation>Diese Programmaktualisierung passt nicht zu Ihrem installierten Programm (sie benötigt die Laufzeitumgebung „%1“, Sie haben „%2“). Ein neuer Download des Programms ist erforderlich.</translation>
-    </message>
-    <message>
         <source>This program update does not fit your AppImage (it needs runtime &quot;%1&quot;, you have &quot;%2&quot;). A new AppImage is required.</source>
         <translation>Diese Programmaktualisierung passt nicht zu Ihrem AppImage (sie benötigt die Laufzeitumgebung „%1“, Sie haben „%2“). Ein neues AppImage ist erforderlich.</translation>
     </message>
@@ -24251,10 +23922,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>program version %1 (already there)</source>
         <translation>Programmversion %1 (bereits vorhanden)</translation>
-    </message>
-    <message>
-        <source>Your installed program already is version %1 or newer.</source>
-        <translation>Ihr installiertes Programm hat bereits Version %1 oder neuer.</translation>
     </message>
     <message>
         <source>Your AppImage already contains version %1 or newer.</source>
@@ -25041,14 +24708,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Quillbinder-PIN</translation>
     </message>
     <message>
-        <source>Windows Credential Manager</source>
-        <translation>Windows-Anmeldeinformationsverwaltung</translation>
-    </message>
-    <message>
-        <source>Android Keystore</source>
-        <translation>Android Keystore</translation>
-    </message>
-    <message>
         <source>KWallet or the Secret Service</source>
         <translation>KWallet oder der Secret Service</translation>
     </message>
@@ -25431,80 +25090,6 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
     </message>
 </context>
 <context>
-    <name>qb::dictionaries</name>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>Download the %1 dictionary (%2)?</source>
-        <translation>Wörterbuch %1 (%2) herunterladen?</translation>
-    </message>
-    <message>
-        <source>Spanish</source>
-        <translation>Spanisch</translation>
-    </message>
-    <message>
-        <source>French</source>
-        <translation>Französisch</translation>
-    </message>
-    <message>
-        <source>Indonesian</source>
-        <translation>Indonesisch</translation>
-    </message>
-    <message>
-        <source>Italian</source>
-        <translation>Italienisch</translation>
-    </message>
-    <message>
-        <source>Dutch</source>
-        <translation>Niederländisch</translation>
-    </message>
-    <message>
-        <source>Polish</source>
-        <translation>Polnisch</translation>
-    </message>
-    <message>
-        <source>Portuguese (Brazil)</source>
-        <translation>Portugiesisch (Brasilien)</translation>
-    </message>
-    <message>
-        <source>Russian</source>
-        <translation>Russisch</translation>
-    </message>
-    <message>
-        <source>Turkish</source>
-        <translation>Türkisch</translation>
-    </message>
-</context>
-<context>
-    <name>qb::dictoffer</name>
-    <message>
-        <source>Spelling Dictionary</source>
-        <translation>Rechtschreibwörterbuch</translation>
-    </message>
-    <message>
-        <source>Another download is running.</source>
-        <translation>Ein anderer Download läuft.</translation>
-    </message>
-    <message>
-        <source>Downloading the %1 dictionary...</source>
-        <translation>Das Wörterbuch %1 wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
-        <translation>Das Wörterbuch %1 ist im Add-on-Manager ausgeschaltet. Einschalten?</translation>
-    </message>
-    <message>
-        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
-        <translation>Ab jetzt die Rechtschreibung Ihrer Texte in %1 prüfen? Sonst werden sie weiterhin in %2 geprüft.</translation>
-    </message>
-</context>
-<context>
     <name>qb::handwriting</name>
     <message>
         <source>The handwriting engine could not be loaded: %1</source>
@@ -25574,10 +25159,6 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
 </context>
 <context>
     <name>qb::handwriting::HandwritingPage</name>
-    <message>
-        <source>no model for this language yet</source>
-        <translation>noch kein Modell für diese Sprache</translation>
-    </message>
     <message>
         <source>Theme color</source>
         <translation>Designfarbe</translation>
@@ -25911,24 +25492,6 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Der Text, den Sie schreiben, erscheint hier.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::keepalive</name>
-    <message>
-        <source>Quillbinder is recording</source>
-        <translation>Quillbinder nimmt auf</translation>
-    </message>
-    <message>
-        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
-        <translation>Die Spracherkennung läuft bei ausgeschaltetem Bildschirm weiter. Tippen Sie, um Quillbinder zu öffnen.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::language</name>
-    <message>
-        <source>%1 (machine translation)</source>
-        <translation>%1 (maschinelle Übersetzung)</translation>
     </message>
 </context>
 <context>
@@ -27899,10 +27462,6 @@ Zustand: %3</translation>
         <translation>Die Stimme „%1“ entfernen? Das kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <source>no model for this language yet</source>
-        <translation>noch kein Modell für diese Sprache</translation>
-    </message>
-    <message>
         <source>Voice model</source>
         <translation>Stimmmodell</translation>
     </message>
@@ -28899,20 +28458,8 @@ Zustand: %3</translation>
         <translation>Es wurde keine Tonausgabe gefunden (läuft PipeWire oder PulseAudio?).</translation>
     </message>
     <message>
-        <source>No sound output was found (are speakers or headphones connected and switched on in Windows&apos; sound settings?).</source>
-        <translation>Es wurde keine Tonausgabe gefunden (sind Lautsprecher oder Kopfhörer angeschlossen und in den Soundeinstellungen von Windows eingeschaltet?).</translation>
-    </message>
-    <message>
         <source>Qt&apos;s %1 backend is missing (%2).</source>
         <translation>Das %1-Backend von Qt fehlt (%2).</translation>
-    </message>
-    <message>
-        <source> with the codecs of Windows (Media Foundation)</source>
-        <translation> mit den Codecs von Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source> with the FFmpeg of Qt</source>
-        <translation> mit dem FFmpeg von Qt</translation>
     </message>
     <message>
         <source> with FFmpeg %1</source>
@@ -28988,34 +28535,6 @@ Zustand: %3</translation>
     <message>
         <source>Media Playback</source>
         <translation>Media Playback</translation>
-    </message>
-    <message>
-        <source>The codecs of Windows (Media Foundation)</source>
-        <translation>Die Codecs von Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source>Plays what Windows plays (MP3, AAC, H.264, WMA, WAV, FLAC ...); more formats come with codec extensions from the Microsoft Store.</source>
-        <translation>Spielt ab, was Windows abspielt (MP3, AAC, H.264, WMA, WAV, FLAC ...); weitere Formate kommen mit Codec-Erweiterungen aus dem Microsoft Store.</translation>
-    </message>
-    <message>
-        <source>Qt&apos;s Windows backend is missing in the add-on (%1).</source>
-        <translation>Das Windows-Backend von Qt fehlt in der Erweiterung (%1).</translation>
-    </message>
-    <message>
-        <source>FFmpeg (add-on &quot;Extra Video and Audio Formats&quot;)</source>
-        <translation>FFmpeg (Erweiterung „Extra Video and Audio Formats“)</translation>
-    </message>
-    <message>
-        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this add-on brings.</source>
-        <translation>Spielt mehr Formate ab (auch Ogg, Opus, WebM, Matroska ...) mit den FFmpeg-Bibliotheken, die diese Erweiterung mitbringt.</translation>
-    </message>
-    <message>
-        <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>
-        <translation>Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (und schalten Sie sie ein), um es zu verwenden.</translation>
-    </message>
-    <message>
-        <source>No way of playing is available.</source>
-        <translation>Es ist keine Art der Wiedergabe verfügbar.</translation>
     </message>
 </context>
 <context>
@@ -29184,6 +28703,321 @@ Zustand: %3</translation>
     </message>
 </context>
 <context>
+    <name>storyarc::ArcPlot</name>
+    <message>
+        <source>The Draft has no text yet.</source>
+        <translation>Der Entwurf hat noch keinen Text.</translation>
+    </message>
+    <message>
+        <source>Position in the manuscript by words</source>
+        <translation>Stelle im Manuskript nach Wörtern</translation>
+    </message>
+    <message>
+        <source>Order of the documents</source>
+        <translation>Reihenfolge der Dokumente</translation>
+    </message>
+    <message>
+        <source>Words: %1</source>
+        <translation>Wörter: %1</translation>
+    </message>
+</context>
+<context>
+    <name>storyarc::ArcWindow</name>
+    <message>
+        <source>Story Arc Analyzer: Draft</source>
+        <translation>Spannungsbogen-Analyse: Entwurf</translation>
+    </message>
+    <message>
+        <source>A: Rules</source>
+        <translation>A: Regeln</translation>
+    </message>
+    <message>
+        <source>B: Learns from your corrections</source>
+        <translation>B: Lernt aus Ihren Korrekturen</translation>
+    </message>
+    <message>
+        <source>Each document&apos;s own language</source>
+        <translation>Die eigene Sprache jedes Dokuments</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <translation>Englisch</translation>
+    </message>
+    <message>
+        <source>German</source>
+        <translation>Deutsch</translation>
+    </message>
+    <message>
+        <source>No reference curve</source>
+        <translation>Keine Vergleichskurve</translation>
+    </message>
+    <message>
+        <source>By document</source>
+        <translation>Nach Dokumenten</translation>
+    </message>
+    <message>
+        <source>By words</source>
+        <translation>Nach Wörtern</translation>
+    </message>
+    <message>
+        <source>Analyze Draft</source>
+        <translation>Entwurf analysieren</translation>
+    </message>
+    <message>
+        <source>Zoom:</source>
+        <translation>Zoom:</translation>
+    </message>
+    <message>
+        <source>Refresh after edits</source>
+        <translation>Nach Änderungen neu messen</translation>
+    </message>
+    <message>
+        <source>Draft / document</source>
+        <translation>Entwurf / Dokument</translation>
+    </message>
+    <message>
+        <source>Role</source>
+        <translation>Rolle</translation>
+    </message>
+    <message>
+        <source>Tension</source>
+        <translation>Spannung</translation>
+    </message>
+    <message>
+        <source>Why</source>
+        <translation>Grund</translation>
+    </message>
+    <message>
+        <source>Words found</source>
+        <translation>Gefundene Wörter</translation>
+    </message>
+    <message>
+        <source>Reference</source>
+        <translation>Vergleich</translation>
+    </message>
+    <message>
+        <source>Correct…</source>
+        <translation>Korrigieren…</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Dokument öffnen</translation>
+    </message>
+    <message>
+        <source>Export CSV…</source>
+        <translation>CSV exportieren…</translation>
+    </message>
+    <message>
+        <source>Export PNG…</source>
+        <translation>PNG exportieren…</translation>
+    </message>
+    <message>
+        <source>Export the Analysis</source>
+        <translation>Analyse exportieren</translation>
+    </message>
+    <message>
+        <source>Export the Graph</source>
+        <translation>Grafik exportieren</translation>
+    </message>
+    <message>
+        <source>The picture could not be saved.</source>
+        <translation>Das Bild konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>No project.</source>
+        <translation>Kein Projekt.</translation>
+    </message>
+    <message>
+        <source>Analyzing…</source>
+        <translation>Wird analysiert…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s)</source>
+        <translation>
+            <numerusform>%n Dokument</numerusform>
+            <numerusform>%n Dokumente</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n example(s) for B</source>
+        <translation>
+            <numerusform>%n Beispiel für B</numerusform>
+            <numerusform>%n Beispiele für B</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft only · %1 · %2 · the values are estimates; the reference curves are schematic.</source>
+        <translation>Nur der Entwurf · %1 · %2 · die Werte sind Schätzungen; die Vergleichskurven sind schematisch.</translation>
+    </message>
+    <message>
+        <source>Too little text (under 12 words).</source>
+        <translation>Zu wenig Text (unter 12 Wörtern).</translation>
+    </message>
+    <message>
+        <source>Few words of the lists.</source>
+        <translation>Wenige Wörter der Listen.</translation>
+    </message>
+    <message>
+        <source>Strongest: %1</source>
+        <translation>Am stärksten: %1</translation>
+    </message>
+    <message>
+        <source>; second choice: %1</source>
+        <translation>; zweite Wahl: %1</translation>
+    </message>
+    <message>
+        <source>; your examples count %1 %</source>
+        <translation>; Ihre Beispiele zählen zu %1 %</translation>
+    </message>
+    <message>
+        <source>; corrected by you</source>
+        <translation>; von Ihnen korrigiert</translation>
+    </message>
+    <message>
+        <source>; role unclear</source>
+        <translation>; Rolle unklar</translation>
+    </message>
+    <message>
+        <source>peak %1</source>
+        <translation>Höchstwert %1</translation>
+    </message>
+    <message>
+        <source>Corrections need Quillbinder with tool interface 1.5 or later.</source>
+        <translation>Korrekturen brauchen Quillbinder mit der Werkzeug-Schnittstelle 1.5 oder später.</translation>
+    </message>
+    <message>
+        <source>Correct the Analysis</source>
+        <translation>Analyse korrigieren</translation>
+    </message>
+    <message>
+        <source>Use as an example for B</source>
+        <translation>Als Beispiel für B verwenden</translation>
+    </message>
+    <message>
+        <source>Role:</source>
+        <translation>Rolle:</translation>
+    </message>
+    <message>
+        <source>Tension:</source>
+        <translation>Spannung:</translation>
+    </message>
+</context>
+<context>
+    <name>storyarc::Names</name>
+    <message>
+        <source>Introduction</source>
+        <translation>Einleitung</translation>
+    </message>
+    <message>
+        <source>Exposition / Worldbuilding</source>
+        <translation>Exposition / Weltenbau</translation>
+    </message>
+    <message>
+        <source>Character development</source>
+        <translation>Figurenentwicklung</translation>
+    </message>
+    <message>
+        <source>Build-up</source>
+        <translation>Steigerung</translation>
+    </message>
+    <message>
+        <source>Conflict</source>
+        <translation>Konflikt</translation>
+    </message>
+    <message>
+        <source>Turning point</source>
+        <translation>Wendepunkt</translation>
+    </message>
+    <message>
+        <source>Climax</source>
+        <translation>Höhepunkt</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <source>Denouement</source>
+        <translation>Ausklang</translation>
+    </message>
+    <message>
+        <source>Transition</source>
+        <translation>Übergang</translation>
+    </message>
+    <message>
+        <source>Reflection</source>
+        <translation>Reflexion</translation>
+    </message>
+    <message>
+        <source>Uncertain</source>
+        <translation>Unklar</translation>
+    </message>
+    <message>
+        <source>Suspense</source>
+        <translation>Suspense</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <source>Emotion</source>
+        <translation>Gefühl</translation>
+    </message>
+    <message>
+        <source>Explanation</source>
+        <translation>Erklärung</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <source>Pace</source>
+        <translation>Tempo</translation>
+    </message>
+    <message>
+        <source>Dialogue</source>
+        <translation>Dialog</translation>
+    </message>
+    <message>
+        <source>Surprise</source>
+        <translation>Überraschung</translation>
+    </message>
+    <message>
+        <source>Freytag</source>
+        <translation>Freytag</translation>
+    </message>
+    <message>
+        <source>Three-act</source>
+        <translation>Drei Akte</translation>
+    </message>
+    <message>
+        <source>Hero&apos;s journey</source>
+        <translation>Heldenreise</translation>
+    </message>
+    <message>
+        <source>Fichtean curve</source>
+        <translation>Fichte-Kurve</translation>
+    </message>
+    <message>
+        <source>Kishotenketsu</source>
+        <translation>Kishōtenketsu</translation>
+    </message>
+    <message>
+        <source>Beat sheet</source>
+        <translation>Beat Sheet</translation>
+    </message>
+    <message>
+        <source>Episodic</source>
+        <translation>Episodisch</translation>
+    </message>
+    <message>
+        <source>Escalation</source>
+        <translation>Eskalation</translation>
+    </message>
+</context>
+<context>
     <name>transcriptionmodel::Check</name>
     <message>
         <source>The check was stopped.</source>
@@ -29200,14 +29034,6 @@ Zustand: %3</translation>
     <message>
         <source>no answer</source>
         <translation>keine Antwort</translation>
-    </message>
-    <message>
-        <source>The test transcription could not be started: its request could not be written into %1.</source>
-        <translation>Die Test-Transkription konnte nicht gestartet werden: Ihr Auftrag konnte nicht nach %1 geschrieben werden.</translation>
-    </message>
-    <message>
-        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
-        <translation>Die Test-Transkription konnte nicht gestartet werden: Sie braucht eine neuere Version von %1 für Android.</translation>
     </message>
     <message>
         <source>The program could not be started for the test transcription: %1</source>

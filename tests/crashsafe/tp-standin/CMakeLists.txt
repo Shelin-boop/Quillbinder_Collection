@@ -17,6 +17,3 @@ target_link_libraries(qb-tp-standin PRIVATE Qt6::Core)
 set_target_properties(qb-tp-standin PROPERTIES OUTPUT_NAME qb-tp-engine PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/engine
   CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON AUTOMOC OFF)
 # (Windows 0.106.0, item 304) the name the add-on loads there, qb-tp-engine.dll (TranslateTool.cpp), in the same folder
-if(WIN32)
-  set_target_properties(qb-tp-standin PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/engine)
-endif()

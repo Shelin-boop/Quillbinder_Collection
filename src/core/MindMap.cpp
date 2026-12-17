@@ -1090,6 +1090,21 @@ QByteArray Board::toXml() const
         if (!n.pointsTo.isEmpty())
             text(e, QStringLiteral("PointsToNoteIDs"), idList(n.pointsTo));
         writeIcons(e, n.icons);
+        // 0.108.0 (items 364 to 366; not a Scapple element): the linked item, the auto-map's mark, the story logic
+        if (!n.item.isEmpty() || n.autoNode || n.logic != Logic::None || n.ticked) {
+            QDomElement q = d.createElement(QStringLiteral("QuillbinderNote"));
+            if (!n.item.isEmpty())
+                q.setAttribute(QStringLiteral("Item"), n.item);
+            if (n.autoNode) {
+                q.setAttribute(QStringLiteral("AutoMap"), yes(true));
+                q.setAttribute(QStringLiteral("AutoParent"), n.autoParent);
+            }
+            if (n.logic != Logic::None)
+                q.setAttribute(QStringLiteral("Logic"), logicName(n.logic));
+            if (n.ticked)
+                q.setAttribute(QStringLiteral("Ticked"), yes(true));
+            e.appendChild(q);
+        }
         ns.appendChild(e);
     }
     if (!shapes.isEmpty()) {
@@ -1217,6 +1232,8 @@ QByteArray Board::toXml() const
         text(ui, QStringLiteral("ShowFooter"), yes(false));
     if (settings.pageGuides)
         text(ui, QStringLiteral("PageGuides"), yes(true));
+    if (settings.autoMap)
+        text(ui, QStringLiteral("QuillbinderAutoMap"), yes(true)); // 0.108.0 (item 364)
     return d.toByteArray(4);
 }
 
@@ -1224,9 +1241,6 @@ QByteArray Board::toXml() const
 // garbage (the place was right, and the same lines compiled in a test were right, with and without the optimizer; GCC
 // and the MSVC 14.51 build were right too, and Qt 6.12.1 did not change it): with MSVC this one function is compiled
 // without the optimizer. It runs once per board read, so the time it costs is not to be noticed.
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma optimize("", off)
-#endif
 bool Board::fromXml(const QByteArray &xml, QString *error)
 {
     QDomDocument d;
@@ -1295,6 +1309,25 @@ bool Board::fromXml(const QByteArray &xml, QString *error)
         n.connected = parseIds(e.firstChildElement(QStringLiteral("ConnectedNoteIDs")).text());
         n.pointsTo = parseIds(e.firstChildElement(QStringLiteral("PointsToNoteIDs")).text());
         n.icons = readIcons(e);
+        // 0.108.0 (items 364 to 366)
+        const QDomElement q = e.firstChildElement(QStringLiteral("QuillbinderNote"));
+        if (!q.isNull()) {
+            n.item = q.attribute(QStringLiteral("Item")).left(200);
+            n.autoNode = isYes(q.attribute(QStringLiteral("AutoMap"))) && !n.item.isEmpty();
+            n.autoParent = n.autoNode ? q.attribute(QStringLiteral("AutoParent")).left(200) : QString();
+            const QString l = q.attribute(QStringLiteral("Logic")).trimmed().toUpper();
+            for (Logic k : {Logic::And, Logic::Or, Logic::Xor, Logic::Not})
+                if (l == logicName(k))
+                    n.logic = k;
+            n.ticked = isYes(q.attribute(QStringLiteral("Ticked")));
+        }
+        // a note made from a binder document before 0.108.0 (its title linked at the start): linked to it
+        if (n.item.isEmpty())
+            for (const TextRange &r : std::as_const(n.ranges))
+                if (r.start == 0 && r.length > 0 && r.link.startsWith(QLatin1String("qb://")) && r.link.size() > 5) {
+                    n.item = r.link.mid(5).left(200);
+                    break;
+                }
         ids.insert(n.id);
         notes << n;
     }
@@ -1467,11 +1500,9 @@ bool Board::fromXml(const QByteArray &xml, QString *error)
     settings.locked = isYes(ui.firstChildElement(QStringLiteral("PreventEditing")).text());
     settings.footer = !(ui.firstChildElement(QStringLiteral("ShowFooter")).text().trimmed() == QLatin1String("No"));
     settings.pageGuides = isYes(ui.firstChildElement(QStringLiteral("PageGuides")).text());
+    settings.autoMap = isYes(ui.firstChildElement(QStringLiteral("QuillbinderAutoMap")).text());
     return true;
 }
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma optimize("", on)
-#endif
 
 bool Board::save(const QString &path, QString *error) const
 {
@@ -1526,6 +1557,275 @@ QStringList splitText(const QString &text, const QString &separator)
             out << p.trimmed();
     return out;
 }
+
+} // namespace mindmap
+} // namespace qb
+
+// ------------------------------------------------------------------ 0.108.0: linked notes, the auto-map, story logic
+
+namespace qb {
+namespace mindmap {
+
+QString Board::itemLink(const QString &itemId) { return QStringLiteral("qb://") + itemId; }
+
+bool Board::setLinkedTitle(int id, const QString &title)
+{
+    Note *n = note(id);
+    if (!n || n->item.isEmpty())
+        return false;
+    const QString link = itemLink(n->item);
+    for (int i = 0; i < n->ranges.size(); ++i) {
+        TextRange &r = n->ranges[i];
+        if (r.start != 0 || r.link != link)
+            continue;
+        const int oldLen = qBound(0, r.length, int(n->text.size()));
+        if (n->text.left(oldLen) == title && r.length == title.size())
+            return false;
+        const int delta = int(title.size()) - oldLen;
+        n->text.replace(0, oldLen, title);
+        for (int j = 0; j < n->ranges.size(); ++j)
+            if (j != i && n->ranges[j].start >= oldLen)
+                n->ranges[j].start += delta;
+        r.length = int(title.size());
+        return true;
+    }
+    return false;
+}
+
+QList<int> Board::autoNotes() const
+{
+    QList<int> out;
+    for (const Note &n : notes)
+        if (n.autoNode)
+            out << n.id;
+    return out;
+}
+
+bool Board::updateAutoMap(const QList<MapEntry> &entries, const Note &model)
+{
+    constexpr double kGapX = 60, kGapY = 14;
+    bool changed = false;
+    QHash<QString, int> index; // entry id -> its place in entries
+    for (int i = 0; i < entries.size(); ++i)
+        index.insert(entries[i].id, i);
+    // the auto-map's notes of entries still there (one per entry); the others go
+    QHash<QString, int> nodeOf;
+    QList<int> gone;
+    for (const Note &n : notes)
+        if (n.autoNode) {
+            if (index.contains(n.item) && !nodeOf.contains(n.item))
+                nodeOf.insert(n.item, n.id);
+            else
+                gone << n.id;
+        }
+    for (int id : gone)
+        remove(id);
+    changed = !gone.isEmpty();
+    if (entries.isEmpty())
+        return changed;
+
+    QHash<QString, QStringList> kids;
+    for (const MapEntry &e : entries)
+        if (!e.parent.isEmpty())
+            kids[e.parent] << e.id;
+    auto makeNote = [&](const MapEntry &e) {
+        Note n = model;
+        n.id = nextId();
+        n.connected.clear();
+        n.pointsTo.clear();
+        n.icons.clear();
+        n.image = QImage();
+        n.logic = Logic::None;
+        n.ticked = false;
+        n.item = e.id;
+        n.autoNode = true;
+        n.autoParent = e.parent;
+        n.text = e.title;
+        TextRange link;
+        link.length = int(e.title.size());
+        link.link = itemLink(e.id);
+        n.ranges = {link};
+        n.width = qMin(model.width, fittingWidth(n)); // (as narrow as its title, long ones wrap)
+        return n;
+    };
+
+    if (nodeOf.isEmpty()) {
+        // the first time: a tree from left to right below what is on the board already
+        const QRectF before = itemsRect();
+        const QPointF origin = isEmpty() ? QPointF(40, 40) : QPointF(before.left(), before.bottom() + 60);
+        const double stepX = model.width + kGapX;
+        double cursor = origin.y();
+        std::function<double(const QString &, int)> place = [&](const QString &id, int depth) -> double {
+            Note n = makeNote(entries[index.value(id)]);
+            const double h = noteHeight(n);
+            double mid = 0;
+            const QStringList children = kids.value(id);
+            if (children.isEmpty()) {
+                n.pos = QPointF(origin.x() + depth * stepX, cursor);
+                cursor += h + kGapY;
+                mid = n.pos.y() + h / 2;
+            } else {
+                notes << n; // (before the children: their ids follow the parent's)
+                double first = 0, last = 0;
+                for (int i = 0; i < children.size(); ++i) {
+                    const double c = place(children[i], depth + 1);
+                    if (i == 0)
+                        first = c;
+                    last = c;
+                }
+                mid = (first + last) / 2;
+                Note *self = note(n.id);
+                self->pos = QPointF(origin.x() + depth * stepX, mid - h / 2);
+                nodeOf.insert(id, n.id);
+                return mid;
+            }
+            notes << n;
+            nodeOf.insert(id, n.id);
+            return mid;
+        };
+        place(entries.first().id, 0);
+        for (const MapEntry &e : entries)
+            if (!e.parent.isEmpty() && nodeOf.contains(e.parent))
+                connect(nodeOf.value(e.parent), nodeOf.value(e.id));
+        return true;
+    }
+
+    // a place to the right of the parent's note, below its other children
+    auto placeUnder = [&](const QString &parent, int self) -> QPointF {
+        const int p = nodeOf.value(parent);
+        if (!p || !exists(p))
+            return itemsRect().bottomLeft() + QPointF(0, 40);
+        const QRectF pr = rectOf(p);
+        double bottom = -1e300;
+        for (const Note &n : notes)
+            if (n.autoNode && n.id != self && n.autoParent == parent && n.id != p)
+                bottom = qMax(bottom, rectOf(n.id).bottom());
+        return QPointF(pr.right() + kGapX, bottom > -1e299 ? bottom + kGapY : pr.top());
+    };
+    // the notes below an entry (to move with it)
+    std::function<void(const QString &, QList<int> &)> below = [&](const QString &id, QList<int> &out) {
+        for (const QString &k : kids.value(id)) {
+            if (const int n = nodeOf.value(k))
+                out << n;
+            below(k, out);
+        }
+    };
+    for (const MapEntry &e : entries) {
+        const int have = nodeOf.value(e.id);
+        if (!have) {
+            Note n = makeNote(e);
+            n.pos = placeUnder(e.parent, 0);
+            notes << n;
+            nodeOf.insert(e.id, n.id);
+            if (const int p = nodeOf.value(e.parent))
+                connect(p, n.id);
+            changed = true;
+            continue;
+        }
+        Note *n = note(have);
+        if (n->autoParent == e.parent)
+            continue;
+        // moved to another parent: the line of the old one goes (unless the writer gave it arrows), the note and the
+        // notes below it move to the new one
+        if (const int old = nodeOf.value(n->autoParent); old && isConnected(old, have) && !pointsTo(old, have) && !pointsTo(have, old))
+            disconnect(old, have);
+        const QPointF to = placeUnder(e.parent, have);
+        const QPointF delta = to - n->pos;
+        QList<int> moving{have};
+        below(e.id, moving);
+        for (int id : moving)
+            if (Note *m = note(id))
+                m->pos += delta;
+        n = note(have);
+        n->autoParent = e.parent;
+        if (const int p = nodeOf.value(e.parent))
+            connect(p, have);
+        changed = true;
+    }
+    for (const MapEntry &e : entries) {
+        const int id = nodeOf.value(e.id);
+        if (setLinkedTitle(id, e.title)) {
+            Note *n = note(id);
+            n->width = qMin(qMax(model.width, n->width), fittingWidth(*n));
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+QString Board::logicName(Logic l)
+{
+    switch (l) {
+    case Logic::And: return QStringLiteral("AND");
+    case Logic::Or: return QStringLiteral("OR");
+    case Logic::Xor: return QStringLiteral("XOR");
+    case Logic::Not: return QStringLiteral("NOT");
+    case Logic::None: break;
+    }
+    return QString();
+}
+
+QList<int> Board::inputsOf(int id) const
+{
+    QList<int> out;
+    const Note *target = note(id);
+    if (!target)
+        return out;
+    for (const Note &n : notes)
+        if (n.id != id && n.pointsTo.contains(id) && !target->pointsTo.contains(n.id))
+            out << n.id;
+    return out;
+}
+
+bool Board::isLogicInput(int id) const
+{
+    const Note *n = note(id);
+    if (!n || n->logic != Logic::None)
+        return false;
+    for (int other : n->pointsTo)
+        if (const Note *o = note(other); o && o->logic != Logic::None && !o->pointsTo.contains(id))
+            return true;
+    return false;
+}
+
+QHash<int, bool> Board::reachedStates() const
+{
+    QHash<int, bool> memo;
+    QSet<int> busy;
+    std::function<bool(int)> eval = [&](int id) -> bool {
+        if (auto it = memo.constFind(id); it != memo.cend())
+            return it.value();
+        const Note *n = note(id);
+        if (!n || busy.contains(id))
+            return false; // (a circle of conditions: not reached)
+        busy.insert(id);
+        bool r = false;
+        if (n->logic == Logic::None) {
+            r = n->ticked;
+        } else {
+            const QList<int> in = inputsOf(id);
+            int on = 0;
+            for (int i : in)
+                on += eval(i) ? 1 : 0;
+            if (!in.isEmpty())
+                switch (n->logic) {
+                case Logic::And: r = on == in.size(); break;
+                case Logic::Or: r = on > 0; break;
+                case Logic::Xor: r = on == 1; break;
+                case Logic::Not: r = on == 0; break;
+                case Logic::None: break;
+                }
+        }
+        busy.remove(id);
+        memo.insert(id, r);
+        return r;
+    };
+    for (const Note &n : notes)
+        eval(n.id);
+    return memo;
+}
+
+bool Board::isReached(int id) const { return reachedStates().value(id, false); }
 
 } // namespace mindmap
 } // namespace qb

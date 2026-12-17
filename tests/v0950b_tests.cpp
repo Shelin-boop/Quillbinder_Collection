@@ -104,7 +104,6 @@ static QStringList entryFiles(const QString &data)
 // ---- item 92
 static void appImageMove(const QString &home)
 {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID) // (Android 0.100.0) no AppImage on Android
     const QString data = qEnvironmentVariable("XDG_DATA_HOME");
     const QString dl = home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage");
     writeFile(dl, QByteArray(30000, 'x'));
@@ -154,9 +153,6 @@ static void appImageMove(const QString &home)
     QString err;
     appmenu::remove(&err);
     qunsetenv("APPIMAGE");
-#else
-    (void)home;
-#endif
 }
 
 // ---- item 99

@@ -223,6 +223,8 @@ signals:
     void fixMindMapRequested(qb::BinderItem *item);   // 0.92.0: the pin of a row
     void releaseMindMapRequested();                   // 0.92.0: the pin of the fixed row, or the bar's button
     void newDocumentRequested();
+    // 0.108.0 (item 363): the results header's Previous Hit and Next Hit (the main window walks the hits)
+    void searchHitRequested(bool backward);
     void openRequested();   // Return: show the selected document in the editor and put the keyboard there (0.94.0)
     void newFolderRequested();
     void trashRequested();
@@ -252,6 +254,8 @@ private:
     QWidget *m_resultsPage = nullptr;
     QLabel *m_resultsTitle = nullptr;
     ItemListWidget *m_results = nullptr;
+    QToolButton *m_hitPrev = nullptr; // 0.108.0 (item 363)
+    QToolButton *m_hitNext = nullptr;
     CollectionTabs *m_tabs = nullptr;
     QWidget *m_collectionsBar = nullptr;
     QHBoxLayout *m_footerLayout = nullptr;

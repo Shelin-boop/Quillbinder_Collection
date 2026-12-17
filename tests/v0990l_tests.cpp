@@ -280,14 +280,6 @@ static void defaults(MainWindow &w)
 // the upright window: 1080 x 1920
 static QSize uprightSize()
 {
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) Windows keeps a window within the screen's height (the build machines have 1920 x 1080): there the
-    // upright window is as tall as the screen allows and narrower than it is tall
-    if (QScreen *s = QGuiApplication::primaryScreen(); s && s->availableGeometry().height() < 1920 + 80) {
-        const int h = s->availableGeometry().height() - 80;
-        return QSize(h * 9 / 16, h);
-    }
-#endif
     return QSize(1080, 1920);
 }
 

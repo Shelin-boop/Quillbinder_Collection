@@ -19,9 +19,7 @@
 #include "compile/PluginManager.h"
 #include "core/Backup.h"
 #include "core/Paths.h"
-#include "core/Portable.h"
 #include "core/SafeSave.h"
-#include "ui/PortableSetup.h"
 #include "core/CrashGuard.h"
 #include "core/ItemIcons.h"
 #include "core/Objects.h"
@@ -37,7 +35,6 @@
 #include "ui/MediaPlayback.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
-#include "ui/DictionaryOffer.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
 #include "core/ModelMemory.h"
@@ -754,14 +751,12 @@ QWidget *OptionsDialog::generalSection()
     m_language = new QComboBox(startup);
     m_language->setObjectName(QStringLiteral("optLanguage"));
     for (const QString &code : language::available())
-        m_language->addItem(language::listLabel(code), code);
+        m_language->addItem(language::displayName(code), code);
     m_language->setCurrentIndex(qMax(0, m_language->findData(s.language)));
     m_language->setEnabled(m_optScope == AllProjects);
     f->addRow(tr("Language:"), m_language);
     f->addRow(hint(tr("The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; "
-                      "it changes at the next start of the program. A language marked as a machine translation has not "
-                      "been checked by a speaker yet. Spelling dictionaries for other languages are add-ons "
-                      "(Help > Add-ons and Updates)."),
+                      "it changes at the next start of the program."),
                    startup));
     // 0.90.1 (UR-18): large numbers with their digits grouped, as the language writes them
     m_groupDigits = new QCheckBox(tr("Group the digits of large numbers (%1)").arg(language::numberExample()), startup);
@@ -801,20 +796,6 @@ QWidget *OptionsDialog::generalSection()
                       "instead, and the user name is left out."),
                    saving));
     pages.append({tr("Saving"), saving});
-
-    // W4b: the portable program (Windows): where it keeps its files, notes and transcriptions, Start menu, file types
-    if (portable::active()) {
-        QWidget *computer = page(&f);
-        auto *where = hint(tr("The program keeps its settings, add-ons, updates, fonts and crash reports in %1. The backup "
-                              "folder is on the page Backup.")
-                               .arg(PortableSetup::shownPath(dataDir())),
-                           computer);
-        where->setObjectName(QStringLiteral("optThisComputerWhere"));
-        f->addRow(where);
-        m_portableSetup = new PortableSetup(computer);
-        f->addRow(m_portableSetup);
-        pages.append({tr("This Computer"), computer});
-    }
 
     // Author Information
     QWidget *author = page(&f);
@@ -1039,14 +1020,7 @@ QWidget *OptionsDialog::generalSection()
                           "that you can copy a citation from it into your text."),
                        cites));
         connect(choose, &QPushButton::clicked, this, [this] {
-#ifdef Q_OS_WIN
-            // 0.90.4 (Windows requirement W-07): where Windows keeps programs
-            QString programs = qEnvironmentVariable("ProgramFiles");
-            if (programs.isEmpty() || !QDir(programs).exists())
-                programs = QDir::rootPath();
-#else
             const QString programs = QStringLiteral("/usr/bin");
-#endif
             const QString file = QFileDialog::getOpenFileName(this, tr("Bibliography/Citations Manager"), programs);
             if (!file.isEmpty())
                 m_citations->setText(file);
@@ -2306,23 +2280,8 @@ QWidget *OptionsDialog::correctionsSection()
     m_spellLang = new QComboBox(spell);
     m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
     fillSpellLanguages(s.spellLanguage);
-    connect(m_spellLang, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
-        // 0.100.0 (item 145): a dictionary that is not downloaded yet is offered; without it the choice goes back
-        if (i < 0 || !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
-            return;
-        const QString code = m_spellLang->itemData(i).toString();
-        if (dictoffer::offerForSpell(this, code))
-            fillSpellLanguages(code);
-        else
-            m_spellLang->setCurrentIndex(m_spellLangBefore);
-    });
-    connect(m_spellLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
-        if (i >= 0 && !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
-            m_spellLangBefore = i;
-    });
     f->addRow(tr("Dictionary:"), m_spellLang);
-    f->addRow(hint(tr("Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); "
-                      "the dictionaries of the other languages of the program are downloaded when you choose one."), spell));
+    f->addRow(hint(tr("The dictionaries for English and German come from your system (for German, install the package hunspell-de-de)."), spell));
     auto *words = new QPushButton(tr("View Personal Word List..."), spell);
     words->setObjectName(QStringLiteral("optPersonalWords"));
     f->addRow(words);
@@ -2463,11 +2422,8 @@ QWidget *OptionsDialog::backupSection()
         f->addRow(keepRow);
     }
     auto *row = new QHBoxLayout;
-    // W4b: the portable program (Windows) shows an empty field until a folder is chosen (no automatic backups then)
-    m_backupDir = new QLineEdit(s.backupDir.isEmpty() && !portable::active() ? backup::defaultDirectory() : s.backupDir, w);
+    m_backupDir = new QLineEdit(s.backupDir.isEmpty() ? backup::defaultDirectory() : s.backupDir, w);
     m_backupDir->setObjectName(QStringLiteral("optBackupDir"));
-    if (portable::active())
-        m_backupDir->setPlaceholderText(tr("No folder chosen: no automatic backups"));
     auto *choose = new QPushButton(tr("Choose..."), w);
     auto *open = new QPushButton(tr("Open Backup Folder..."), w);
     row->addWidget(m_backupDir, 1);
@@ -3116,8 +3072,6 @@ void OptionsDialog::apply()
     s.phone = m_phone->text().trimmed();
     s.email = m_email->text().trimmed();
     s.deviceName = m_deviceName->text().simplified();
-    if (m_portableSetup)
-        m_portableSetup->apply();
     s.sharedTemplatesDir = m_sharedTemplates->text().trimmed();
     s.citationsApp = m_citations->text().trimmed();
     s.sepMerge = m_sepMerge->currentData().toString();
@@ -3247,7 +3201,7 @@ void OptionsDialog::apply()
     s.backupOnOpen = m_backupOpen->isChecked();
     s.backupOnManualSave = m_backupManual->isChecked();
     s.backupKeep = m_backupKeep->value();
-    s.backupDir = portable::active() ? QDir::fromNativeSeparators(m_backupDir->text().trimmed()) : m_backupDir->text();
+    s.backupDir = m_backupDir->text();
     // Extras
     MindMapPrefs &mp = MindMapPrefs::instance();
     mp.enterEndsEditing = m_mmEnterEnds->isChecked();
@@ -3294,26 +3248,12 @@ void OptionsDialog::apply()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible())
                 QMessageBox::information(this, tr("Language"),
                                          tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
-            // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
-            // has one that is not here yet). REST-11: the language the texts are checked in changes only when the writer says so
-            // in a question of its own (the download alone does not decide it); the running editors are told then
-            if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
-                if (as.spellCheck && (!dictionaries::installed(e->id) || dictionaries::switchedOff(e->id)) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
-                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))
-                    && dictoffer::offerSwitchSpelling(this, *e, as.spellLanguage)) {
-                    as.spellLanguage = e->spell;
-                    as.save();
-                    as.notifyChanged();
-                    if (m_spellLang)
-                        fillSpellLanguages(e->spell);
-                }
-            }
         }
     }
     updateScopeInfo();
 }
 
-// 0.100.0 (item 145): the spelling languages whose dictionary is here, then the nine that can be downloaded ("not downloaded")
+// the spelling languages whose dictionary is here (English and German only since 0.108.0)
 void OptionsDialog::fillSpellLanguages(const QString &current)
 {
     const QSignalBlocker block(m_spellLang);
@@ -3321,24 +3261,14 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
     const QStringList langs = SpellChecker::instance().availableLanguages();
     for (const QString &l : langs)
         m_spellLang->addItem(l, l);
-    for (const dictionaries::Entry &e : dictionaries::all()) {
-        if (langs.contains(e.spell))
-            continue;
-        m_spellLang->addItem(dictionaries::switchedOff(e.id)
-                                 ? tr("%1 (%2), switched off in the Add-on Manager").arg(dictionaries::languageName(e), e.spell)
-                                 : tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)),
-                             e.spell);
-        m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
-    }
     int at = m_spellLang->findData(current);
     if (at < 0 && !current.isEmpty()) {
-        // the language in use has no dictionary on this device (a tablet without the English one): it stays chosen, named as
-        // such; before, the first language of the list was shown, and OK switched the spelling to it
-        m_spellLang->insertItem(0, tr("%1, no dictionary on this device").arg(current), current);
+        // the language in use has no dictionary on this computer (German before hunspell-de-de is installed): it stays chosen,
+        // named as such; before, the first language of the list was shown, and OK switched the spelling to it
+        m_spellLang->insertItem(0, tr("%1, no dictionary on this computer").arg(current), current);
         at = 0;
     }
     m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
-    m_spellLangBefore = m_spellLang->currentIndex();
     if (m_spellLang->count() == 0) {
         m_spellLang->addItem(tr("No dictionaries found"));
         m_spellLang->setEnabled(false);

@@ -45,7 +45,6 @@
 #include "text/MarkdownIO.h"
 #include "AppInfo.h"
 #include "core/Backup.h"
-#include "core/Portable.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/ItemIcons.h"
@@ -428,6 +427,7 @@ MainWindow::MainWindow()
             [this](const QPoint &pos) { showItemContextMenu(pos, int(lookmenu::Part::Binder)); });
     connect(m_binder, &BinderPanel::backgroundMenuRequested, this, &MainWindow::showBinderBackgroundMenu);
     connect(m_binder, &BinderPanel::newDocumentRequested, this, [this] { a[QStringLiteral("newText")]->trigger(); });
+    connect(m_binder, &BinderPanel::searchHitRequested, this, &MainWindow::stepSearchHit); // 0.108.0 (item 363)
     connect(m_binder, &BinderPanel::openRequested, this, [this] {
         if (!m_project)
             return;
@@ -727,12 +727,6 @@ MainWindow::MainWindow()
         bool maximize = false;
         if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().width() < 1600)
             maximize = true;
-#ifdef Q_OS_WIN
-        // Windows 0.94.0: not on Qt's offscreen platform (the program checks of the Windows build; its screen is 800 px
-        // wide), where showing the maximized window ended the program inside Qt's toolbar layout
-        if (QGuiApplication::platformName() == QLatin1String("offscreen"))
-            maximize = false;
-#endif
         if (maximize)
             setWindowState(windowState() | Qt::WindowMaximized);
     }
@@ -756,18 +750,8 @@ MainWindow::MainWindow()
     // 0.99.0 (item 122): the small interface: Linux and Windows only what the writer switched on (a profile keeps it); Android
     // the choice (Full, Small, Automatic: below 1920 x 1080 physical pixels)
     {
-#ifdef Q_OS_ANDROID
-        m_smallChoice = smallui::choiceFromKey(s.value(QLatin1String(smallui::kKeyChoice)).toString());
-        for (auto [key, c] : {std::pair<const char *, smallui::Choice>{"smallChoiceFull", smallui::Choice::Full},
-                              {"smallChoiceSmall", smallui::Choice::Small},
-                              {"smallChoiceAuto", smallui::Choice::Automatic}})
-            if (QAction *ac = a.value(QLatin1String(key)))
-                ac->setChecked(c == m_smallChoice);
-        applySmallRule(smallui::physicalSize(QGuiApplication::primaryScreen()));
-#else
         if (s.value(QLatin1String(smallui::kKeyOn), false).toBool())
             setSmallInterface(true);
-#endif
         placeSmallBar(); // (a window state of a run in the small interface may have put the bar in the layout)
     }
     // 0.70.0 (audit A S-01, B S-1): a sign of the save state that is always there. Since 0.93.0 it sits in the empty
@@ -1531,10 +1515,21 @@ void MainWindow::createActions()
     connect(act(QStringLiteral("replace"), tr("Find &and Replace…"), QStringLiteral("edit-find-replace"),
                 QKeySequence(Qt::CTRL | Qt::Key_H)),
             &QAction::triggered, this, [this] { m_active->showFindBar(true); });
-    connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this,
-            [this] { m_active->findNext(false); });
+    // 0.108.0 (item 363): while the binder shows the results of a project search and the editor's find bar is closed, F3 and
+    // Shift+F3 go through the hits of all results, not only of the document shown
+    connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this, [this] {
+        if (!m_active->findBarVisible() && m_binder->showsSearchResults())
+            stepSearchHit(false);
+        else
+            m_active->findNext(false);
+    });
     connect(act(QStringLiteral("findPrev"), tr("Find Pre&vious"), QString(), QKeySequence(Qt::SHIFT | Qt::Key_F3)),
-            &QAction::triggered, this, [this] { m_active->findNext(true); });
+            &QAction::triggered, this, [this] {
+                if (!m_active->findBarVisible() && m_binder->showsSearchResults())
+                    stepSearchHit(true);
+                else
+                    m_active->findNext(true);
+            });
     connect(act(QStringLiteral("useSelectionForFind"), tr("Use &Selection for Find"), QString(), QKeySequence(Qt::CTRL | Qt::Key_E)),
             &QAction::triggered, this, [this] { m_active->useSelectionForFind(); });
     connect(act(QStringLiteral("projectReplace"), tr("Project &Replace…"), QStringLiteral("edit-find-replace")),
@@ -2317,23 +2312,6 @@ void MainWindow::createActions()
             addToApplicationMenu(false, false);
         }
     });
-#ifdef Q_OS_WIN
-    // Linux desktop files mean nothing on Windows; the installer registers the program there (port, W4)
-    integrate->setVisible(false);
-    integrate->setEnabled(false);
-#endif
-    // W4b: the portable program's guide again (where it keeps its files, backups, notes, Start menu, file types)
-    QAction *thisComputer = act(QStringLiteral("thisComputer"), tr("&This Computer…"), QStringLiteral("computer"));
-    thisComputer->setToolTip(tr("Where the program keeps its files, the backup folder, the place of notes and transcriptions, "
-                                "the Start menu entry and the project file types"));
-    connect(thisComputer, &QAction::triggered, this, [this] {
-        FirstStartDialog dlg(this, true);
-        if (dlg.exec() == QDialog::Accepted)
-            dlg.take();
-        updateBackupState();
-    });
-    thisComputer->setVisible(portable::active());
-    thisComputer->setEnabled(portable::active());
     connect(act(QStringLiteral("installPackage"), tr("Install &Update or Add-on…"), QStringLiteral("system-software-update")),
             &QAction::triggered, this, [this] {
                 const QString f = QFileDialog::getOpenFileName(
@@ -2346,12 +2324,10 @@ void MainWindow::createActions()
             &QAction::triggered, this, &MainWindow::showAddonManager);
     connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
             &QAction::triggered, this, [this] { showAbout(); });
-#ifndef Q_OS_ANDROID
     // 0.104.0 (item 235): removes the program and everything it put on this computer; the projects and the backups stay
     connect(act(QStringLiteral("uninstall"), tr("U&ninstall…"), QStringLiteral("edit-delete")),
             &QAction::triggered, this, [this] { uninstallProgram(); });
     a[QStringLiteral("uninstall")]->setToolTip(tr("Removes the program, its settings, add-ons and models; your projects and backups stay"));
-#endif
     connect(act(QStringLiteral("systemInfo"), tr("&System Information"), QStringLiteral("dialog-information")),
             &QAction::triggered, this, [this] {
                 SystemInfoDialog dlg(m_project.get(), this);
@@ -2614,74 +2590,7 @@ QString MainWindow::aboutText()
 {
     QString version = QLatin1String(QB_APP_VERSION_SHOWN);   // "0.40.0 alpha"
     if (launcher::isOverlay())
-#ifdef Q_OS_WIN
-        version += tr(" (program update; installed version %1)").arg(launcher::builtInVersion());
-#else
         version += tr(" (program update; AppImage %1)").arg(launcher::builtInVersion());
-#endif
-#ifdef Q_OS_WIN
-    // Windows (port, W3): what the Windows program and its add-ons ship differs from the AppImage
-    return tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
-              "combined text, snapshots, mind maps, objects and compile.</p>"
-              "<p>Built with Qt %3.</p>"
-              "<p><b>Credits</b><br>Main Developer: Claude.AI w. Opus 5.5 Extra</p>"
-              "<p><b>License</b><br>%1 is free software under the GNU General Public License, version 3 or any later "
-              "version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the "
-              "same license and come with their source code. Versions before 0.100.0 were under the Apache License "
-              "2.0. The license text and the NOTICE file, which names the project and its source, are the first entry "
-              "of <b>Third-Party Licenses…</b>. Without warranty.</p>"
-              "<p>The program uses parts of other projects, each under its own license; <b>Third-Party "
-              "Licenses…</b> below (also in the Help menu) lists them with their full texts:</p>"
-              "<ul><li>Qt, The Qt Company's own build for Windows, under the GNU LGPL version 3. Its libraries are "
-              "the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another "
-              "build of the same version.</li>"
-              "<li>Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.</li>"
-              "<li>The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under "
-              "the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL "
-              "license.</li>"
-              "<li>Microsoft's Visual C++ runtime files, passed on unchanged under Microsoft's terms for "
-              "redistributable code.</li></ul>"
-              // (Windows 0.106.0: since Windows 0.93.0 the add-on brings the project's own build of FFmpeg, not Qt's)
-              "<p>The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on \"Extra Video "
-              "and Audio Formats\" also brings FFmpeg's libraries (avcodec, avformat, avutil, swresample, swscale) in "
-              "the project's own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and "
-              "replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent "
-              "license is needed to play some of its formats depends on the country.</p>"
-              "<p>The source code of these parts, as used, is in the release \"Third-party source code\" of %4.</p>"
-              "<p>Scrivener and Scapple are products of Literature &amp; Latte. %1 is an independent program, not made "
-              "by or connected with Literature &amp; Latte; it reads and writes their file formats so that your "
-              "projects can move between the programs.</p>")
-        .arg(QLatin1String(QB_APP_NAME), version, QLatin1String(qVersion()), QLatin1String(QB_APP_HOMEPAGE));
-#endif
-#ifdef Q_OS_ANDROID
-    // Android (2026-11-14): what the APK ships differs from the AppImage and from the Windows program.
-    const QString android = tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
-              "combined text, snapshots, mind maps, objects and compile.</p>"
-              "<p>Built with Qt %3.</p>"
-              "<p><b>Credits</b><br>Main Developer: Claude.AI w. Opus 5.5 Extra</p>"
-              "<p><b>License</b><br>%1 is free software under the GNU General Public License, version 3 or any later "
-              "version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the "
-              "same license and come with their source code. Versions before 0.100.0 were under the Apache License "
-              "2.0. The license text and the NOTICE file, which names the project and its source, are the first entry "
-              "of <b>Third-Party Licenses…</b>. Without warranty.</p>"
-              "<p>The program uses parts of other projects, each under its own license; <b>Third-Party "
-              "Licenses…</b> below (also in the Help menu) lists them with their full texts:</p>"
-              "<ul><li>Qt, The Qt Company's own build for Android, under the GNU LGPL version 3. Its libraries are "
-              "separate files inside the APK; each can be replaced by another build of the same version, or the APK "
-              "built anew from the source.</li>"
-              "<li>Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.</li>"
-              "<li>OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.</li>"
-              "<li>The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under "
-              "the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL "
-              "license.</li>"
-              "<li>The C++ runtime of Android's NDK (LLVM) and the AndroidX and Kotlin libraries of the app's Java "
-              "part, under the Apache License 2.0.</li></ul>"
-              "<p>The source code of these parts, as used, is in the release \"Third-party source code\" of %4.</p>"
-              "<p>Scrivener and Scapple are products of Literature &amp; Latte. %1 is an independent program, not made "
-              "by or connected with Literature &amp; Latte; it reads and writes their file formats so that your "
-              "projects can move between the programs.</p>");
-    return android.arg(QLatin1String(QB_APP_NAME), version, QLatin1String(qVersion()), QLatin1String(QB_APP_HOMEPAGE));
-#endif
     return tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
               "combined text, snapshots, mind maps, objects and compile.</p>"
               "<p>Built with Qt %3.</p>"
@@ -4407,11 +4316,6 @@ void MainWindow::saveForTermination()
     }
     toolhost::host().shutdownTools(); // the writing tools save their work (scratch pad notes)
     QLocalServer::removeServer(toolhost::host().linkPath());
-#ifdef Q_OS_WIN
-    // Windows 0.106.0 (item 316, found by v019's Windows form): the link is a named pipe there and its marker file is what the
-    // writing tools find; the end of a Windows session ends the process at once, so the marker goes here (it stayed behind)
-    QFile::remove(toolhost::host().linkPath());
-#endif
 }
 
 void MainWindow::writeEmergencyNotice(const QString &what, const EmergencyReport &rep)
@@ -5361,60 +5265,17 @@ void MainWindow::backupNow(bool chooseLocation)
 
 bool MainWindow::backupFolderReady(AskFolder ask, bool tell)
 {
-    AppSettings &s = AppSettings::instance();
-    if (!portable::active() || !s.backupDir.trimmed().isEmpty())
-        return true;
-    // (test runs: also not with QB_SKIP_FIRST_START, which the runners set; it is the first start's question again)
-    const bool dialogs = (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && !QB_TEST_ENV_SET("QB_SKIP_FIRST_START"))
-                         || QB_TEST_ENV_SET("QB_TEST_ASK_BACKUP_FOLDER");
-    if (dialogs && (ask == AskFolder::Always || (ask == AskFolder::Once && !m_backupFolderAsked))) {
-        m_backupFolderAsked = true;
-        QMessageBox box(QMessageBox::Question, tr("Backups"),
-                        tr("No folder for backups has been chosen yet, so no backup is made. Choose one now?\n\nBest on "
-                           "another drive (a USB stick, a second disk, a folder your sync program copies): the backups "
-                           "should outlive a failing disk. You can change it later in File > Options > Backup."),
-                        QMessageBox::NoButton, this);
-        box.setObjectName(QStringLiteral("backupFolderQuestion"));
-        QPushButton *choose = box.addButton(tr("Choose Folder…"), QMessageBox::AcceptRole);
-        QPushButton *later = box.addButton(tr("Not Now"), QMessageBox::RejectRole);
-        box.setDefaultButton(choose);
-        box.setEscapeButton(later);
-        box.exec();
-        if (box.clickedButton() == choose) {
-            const QString d = QB_TEST_ENV_SET("QB_TEST_BACKUP_FOLDER")
-                                  ? QB_TEST_ENV("QB_TEST_BACKUP_FOLDER")
-                                  : QFileDialog::getExistingDirectory(this, tr("Folder for Backups"), QDir::homePath());
-            if (!d.isEmpty()) {
-                s.backupDir = QDir::fromNativeSeparators(d);
-                s.save();
-                updateBackupState();
-                return true;
-            }
-        }
-    }
-    if (tell)
-        showStatusNote(tr("No backup was made: no folder for backups has been chosen (File > Options > Backup)."),
-                                 15000);
-    return false;
+    // (the Windows line asks for a folder: its portable program has no standard one; Linux always has its standard folder)
+    Q_UNUSED(ask)
+    Q_UNUSED(tell)
+    return true;
 }
 
 void MainWindow::updateBackupState()
 {
-    if (!m_panes[0])
-        return;
-    const AppSettings &s = AppSettings::instance();
-    const bool off = portable::active() && s.backupDir.trimmed().isEmpty()
-                     && (s.backupOnClose || s.backupOnOpen || s.backupOnManualSave);
-    QString html, tip;
-    if (off) {
-        // the text's own color, underlined: a link's blue is hard to read on a dark theme. Taken from the program's
-        // palette: the label's own palette may not have followed a change of theme yet when this runs (W4b run 6: black
-        // on the dark status bar)
-        html = QStringLiteral("<a href=\"backup\" style=\"color:%1\">%2</a>")
-                   .arg(QApplication::palette(this).color(QPalette::WindowText).name(), tr("No backups").toHtmlEscaped());
-        tip = tr("Automatic backups are not made until a folder for them is chosen: click here, or File > Options > Backup.");
-    }
-    m_panes[0]->footerStatus()->setBackup(html, tip, off);
+    // (the Windows line shows "No backups" in the footer while its portable program has no backup folder; Linux always has one)
+    if (m_panes[0])
+        m_panes[0]->footerStatus()->setBackup(QString(), QString(), false);
 }
 
 void MainWindow::restoreBackup()

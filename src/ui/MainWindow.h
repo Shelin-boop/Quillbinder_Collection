@@ -250,6 +250,7 @@ public:
     bool toolInsertText(const QString &text);
     QString toolSelectedText() const;
     QList<tools::TextDocument> toolDocuments(tools::Scope scope) const;
+    tools::TextDocument toolDocument(const QString &id) const;   // 1.6: one document (an empty id: none)
     void toolShowDocument(const QString &id);
     void toolSearch(const QString &text);
     QJsonObject toolProjectInfo() const;     // title, file, binder (instance link "info")
@@ -508,6 +509,9 @@ private:
     // Find by Formatting window; goes on into the following documents.
     bool findFormatting(bool backward);
     void applySearchHighlights();     // the matches of the project search in both editors
+    // 0.108.0 (item 363): the next (or previous) hit of the project search: in the documents shown first, then the next result
+    // (or the one before), opened at its first (or last) hit; at the end of the list it goes on from the other end
+    void stepSearchHit(bool backward);
     void fillQuickSearch();
     void updateTargetsDisplay();
     void applySettings();
@@ -651,6 +655,8 @@ private:
     // binder or the inspector widens that pane by its width (keepPaneBars(true)); otherwise only the widths are noted
     int m_paneBarsWidth[3] = {-1, -1, -1};
     bool m_barsMovedByWriter = false;
+    bool m_handwritingOnBar = false;   // 0.108.0 (item 329): Handwriting stands on a bar (as last built)
+    bool m_handwritingBarKnown = false;
     void keepPaneBars(bool writerMoved);
     SideBar *m_edgeBars[2] = {nullptr, nullptr};               // the window's left and right edges
     QWidget *m_middle = nullptr;                               // the central widget: the edge bars and the panes
@@ -739,7 +745,6 @@ private:
     QString m_lastEmergencyCopyText;
     QString m_lastSaveRecovery;
     QString m_lastChangeKeptAside;
-    bool m_backupFolderAsked = false;
     QTimer *m_saveStateTimer = nullptr;
     QTimer *m_windowPlaceTimer = nullptr; // saves the window's place and state a moment after it changed (0.94.0)
     void saveWindowPlace();

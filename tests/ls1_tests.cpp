@@ -108,11 +108,9 @@ static void testWallet(const QString &tmp)
                   !raw.contains("Live Sync device key") && !raw.contains("correct horse"),
               QStringLiteral("the file holds no entry, no entry name and no passphrase in plain or base64 form"));
         check(raw.startsWith("QBWALLET1\n"), QStringLiteral("the file starts with its magic"));
-#ifdef Q_OS_UNIX
         check((QFile::permissions(file) & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::WriteGroup |
                                            QFileDevice::WriteOther)) == 0,
               QStringLiteral("only the owner can read the file"));
-#endif
     }
     {
         Wallet w(file);

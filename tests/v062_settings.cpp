@@ -1,7 +1,6 @@
 // qb_v062_tests, part A: settings per project and the first start.
 #include "v062_common.h"
 #include "ui/KeyboardPage.h"
-#include "core/Portable.h"
 
 static QComboBox *combo(QWidget *w, const char *name) { return w->findChild<QComboBox *>(QLatin1String(name)); }
 
@@ -21,7 +20,7 @@ void settingsChecks()
         // 0.81.0 (audit of 0.80.0, S-09): only the backups; which settings come first is no longer asked
         // (Windows 0.106.0, item 301: the portable program of Windows has no standard backup folder, W4b: the field waits for the
         // writer's folder)
-        const bool folderAsDue = folder && (portable::active() ? folder->text().isEmpty() : !folder->text().isEmpty());
+        const bool folderAsDue = folder && !folder->text().isEmpty();
         check(backup && keep && folder && keep->value() == as.backupKeep && folderAsDue
                   && !d.findChild<QRadioButton *>(QStringLiteral("firstProjectFirst")),
               QStringLiteral("first start: the backups, filled in with the values in use (which settings come first is not asked; "
@@ -116,10 +115,11 @@ void settingsChecks()
           QStringLiteral("This project: the project uses its value, the program keeps its own"),
           as.quoteStyle + QLatin1Char('/') + programValue(QStringLiteral("editing/quoteStyle")).toString());
     // a spelling language whose dictionary this device does not have stays chosen: OK does not switch to another one (a
-    // tablet without the English dictionary switched to the first language of the list)
+    // tablet without the English dictionary switched to the first language of the list; 0.108.0: English or German, as the
+    // program has no other, here English of Jamaica, whose dictionary no system has)
     {
         const QString was = as.spellLanguage;
-        as.spellLanguage = QStringLiteral("xx_XX");
+        as.spellLanguage = QStringLiteral("en_JM");
         as.save();   // (All projects shows the program's stored values)
         OptionsDialog::setNextScope(OptionsDialog::AllProjects);
         OptionsDialog dlg(&w);
@@ -127,7 +127,7 @@ void settingsChecks()
         const QString shown = sl ? sl->currentData().toString() : QString();
         dlg.apply();
         dlg.reject();
-        check(shown == QLatin1String("xx_XX") && as.spellLanguage == QLatin1String("xx_XX"),
+        check(shown == QLatin1String("en_JM") && as.spellLanguage == QLatin1String("en_JM"),
               QStringLiteral("a spelling language without a dictionary here stays chosen when Options are applied"),
               shown + QLatin1Char('/') + as.spellLanguage);
         as.spellLanguage = was;

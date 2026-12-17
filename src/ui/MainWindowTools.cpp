@@ -86,10 +86,8 @@ void MainWindow::createToolActions()
     missing << Missing{QStringLiteral("translation-proofreading"), QStringLiteral("missingTranslator"), tr("&Translation Helper…"),
                        QStringLiteral("applications-education-language"),
                        tr("Suggestions for translating between eleven languages and for English spelling (the add-on is not installed)")};
-#ifndef Q_OS_ANDROID
     missing << Missing{QStringLiteral("speech-transcription"), QStringLiteral("missingSpeech"), tr("&Speech Transcription…"),
                        QStringLiteral("audio-input-microphone"), tr("Turn speech into text (the add-on is not installed)")};
-#endif
     for (const Missing &m : missing) {
         bool present = false;
         for (const tools::Command &c : host.allCommands())
@@ -476,6 +474,9 @@ QList<tools::TextDocument> MainWindow::toolDocuments(tools::Scope scope) const
             if (top != m_project->trash())
                 addTree(top);
         break;
+    case tools::Scope::DraftAll: // 1.6 (0.108.0, item 360): the Draft, marked for compile or not
+        m_project->draft()->forEach([&items](BinderItem *it) { items << it; });
+        break;
     case tools::Scope::Selection:
         break;
     }
@@ -493,6 +494,22 @@ QList<tools::TextDocument> MainWindow::toolDocuments(tools::Scope scope) const
         out << d;
     }
     return out;
+}
+
+tools::TextDocument MainWindow::toolDocument(const QString &id) const
+{
+    tools::TextDocument d;
+    BinderItem *it = m_project && !id.isEmpty() ? m_project->item(id) : nullptr;
+    if (!it || !it->hasText() || m_project->isInTrash(it))
+        return d;
+    d.text = m_project->docs()->plainText(it->id);
+    if (it->isContainer() && d.text.trimmed().isEmpty())
+        return tools::TextDocument();
+    d.id = it->id;
+    d.title = it->title;
+    d.path = folderPath(it);
+    d.inDraft = m_project->isInDraft(it);
+    return d;
 }
 
 void MainWindow::toolShowDocument(const QString &id)

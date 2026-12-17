@@ -436,8 +436,8 @@ with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), enco
     wf = fh.read()
 check("the workflow runs once a day and by hand", re.search(r"^\s*- cron: '\d+ \d+ \* \* \*'", wf, re.M) is not None
       and "workflow_dispatch:" in wf)
-check("the workflow may read the code and write issues, nothing else",
-      re.search(r"^permissions:\n  contents: read\n  issues: write\n(?!  )", wf, re.M) is not None)
+check("the workflow may read the code and its own runs and write issues, nothing else",
+      re.search(r"^permissions:\n  contents: read\n  issues: write\n  actions: read\n(?!  )", wf, re.M) is not None)
 check("the workflow checks out only the watch's two files",
       re.search(r"sparse-checkout: \|\n\s+tools/security-watch\.py\n\s+tools/security-watch\.json\n", wf) is not None
       and "sparse-checkout-cone-mode: false" in wf and "persist-credentials: false" in wf)
@@ -503,6 +503,132 @@ if shutil.which("gpg") and shutil.which("gpgv"):
     shutil.rmtree(work, ignore_errors=True)
 else:
     print("(no gpg: the signature checks are left out)")
+
+# ---------------------------------------------------------------------------------------------------- 0.108.0 (item 359)
+# a fresh copy of the module: the runs above replaced its network
+spec2 = importlib.util.spec_from_file_location("secwatch2", os.path.join(ROOT, "tools", "security-watch.py"))
+sw2 = importlib.util.module_from_spec(spec2)
+spec2.loader.exec_module(sw2)
+check("Retry-After in seconds, as an HTTP date, missing, and too long",
+      sw2.retry_after("120") == 120 and sw2.retry_after(None) == 60 and sw2.retry_after("99999") == sw2.WAIT_CAP
+      and 20 <= sw2.retry_after(time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(time.time() + 30))) <= 31)
+import urllib.error
+import urllib.request
+waits, answers = [], []
+
+
+class _Resp:
+    status = 200
+
+    def read(self):
+        return b"ok"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _urlopen(req, timeout=40):
+    if answers:
+        code, ra = answers.pop(0)
+        raise urllib.error.HTTPError(req.full_url, code, "x", {"Retry-After": ra} if ra else {}, io.BytesIO(b""))
+    return _Resp()
+
+
+saved_open = urllib.request.urlopen
+urllib.request.urlopen, sw2.SLEEP = _urlopen, waits.append
+answers[:] = [(429, "7"), (429, "8")]
+st, body = sw2.http("https://repo1.example/maven-metadata.xml")
+check("HTTP 429: the watch waits as long as the server asks and then reads the answer",
+      st == 200 and body == b"ok" and waits == [7, 8], waits)
+waits.clear()
+answers[:] = [(429, "5")] * 4 + [(503, None)] * 3
+try:
+    sw2.http("https://repo1.example/maven-metadata.xml")
+    failed = False
+except sw2.SourceError:
+    failed = True
+check("HTTP 429 is waited out at most three times; other errors keep their three tries", failed and waits[:3] == [5, 5, 5]
+      and len(waits) == 5, waits)
+urllib.request.urlopen = saved_open
+
+check("a part's line: only newer releases of that line (OpenSSL 3.5 beside its 4.x line)",
+      sw.newer_versions({"version": "3.5.9", "tag": "openssl-{v}", "line": "3.5"},
+                        {"openssl-3.5.10": "", "openssl-4.0.1": "", "openssl-3.6.0": ""}) == ["3.5.10"])
+
+WL["components"].append({"name": "PDFium (in Qt PDF)", "version": "140.0.7339.264", "repo": "https://github.com/chromium/chromium",
+                         "tag": "{v}", "osv": False, "newer": False, "uses": "PDF files"})
+rc, out, net = run(True, git_fail=("https://github.com/ggml-org/whisper.cpp", "https://github.com/chromium/chromium"))
+check("a part whose source cannot be read is not checked; the other parts still are, and the run fails at its end",
+      rc == 1 and "NOT CHECKED: whisper.cpp 1.9.5: git down" in out and "FFmpeg 9.0.2:" in out
+      and "Ubuntu packages in the AppImage" in out and "CVE-2026-2001" in out
+      and "NOT CHECKED: 1 part(s) or source(s)" in out, out[-900:])
+check("a part whose newer releases are not followed: its repository's tags are not read",
+      "PDFium (in Qt PDF) 140.0.7339.264: newer releases none" in out and "chromium" not in out.split("NOT CHECKED: 1")[1], out[-600:])
+rc, out, net = run(False, git_fail=("https://github.com/ggml-org/whisper.cpp",))
+check("a real run with a part not checked still writes the issues of the others, then fails",
+      rc == 1 and [d for u, d in net.posts if u.endswith("/issues")], [u for u, d in net.posts])
+WL["handled"] = [{"key": "CVE-2026-2001", "part": "FFmpeg 9.0.2", "reason": "patched in our own build"}]
+rc, out, net = run(True)
+lines = re.findall(r"^  ((?:Security|Release) watch: .*)", out, re.M)
+check("a finding the list names as handled: shown apart with its reason, no issue",
+      rc == 0 and "Handled (rated High or Critical" in out and "CVE-2026-2001 (FFmpeg 9.0.2): patched in our own build" in out
+      and not any("CVE-2026-2001" in l for l in lines), lines)
+del WL["handled"]
+WL["components"].pop()
+
+w = sw2.Watch({"qt": WL["qt"], "components": []})
+pc = {"name": "PCRE2 (in Qt)", "version": "10.49", "repo": "https://github.com/PCRE2Project/pcre2", "tag": "pcre2-{v}",
+      "security_notes": "https://notes.example/SECURITY.md", "uses": "regular expressions"}
+part = w.part(pc)
+w.add("GHSA-46fg-xrp3-pq67", part, pc["repo"], "the security advisories", [("x", "HIGH", "GitHub advisory", "maker")], "yes")
+w.add("CVE-2026-9999", part, pc["repo"], "OSV.dev", [], "yes", links=["https://github.com/PCRE2Project/pcre2/security/advisories/GHSA-x6q9-rrjj-fq64"])
+w.add("GHSA-none-none-none", part, pc["repo"], "the security advisories", [], "yes")
+NOTES = ("* GHSA-v3wh-xwxv-7vgr (December 2026). Affects 10.45-10.49, and is fixed in\n  10.50.\n"
+         "* GHSA-x6q9-rrjj-fq64 (December 2026). Affects 10.35-10.49, and is fixed in\n  10.50.\n"
+         "* GHSA-46fg-xrp3-pq67 (December 2026). Affects 10.49 and earlier, and is fixed\n  in 10.50.\n"
+         "* GHSA-rfj8-xwmg-p66r (October 2026). Affects 10.44-10.46, and is fixed in 10.47\n")
+sw2.http = lambda url, *a, **k: (200, NOTES.encode())
+w.fixed_from_notes(pc)
+check("'Fixed in' from the part's security notes, by its key or by the advisory a link names; nothing where they do not name it",
+      w.findings["GHSA-46fg-xrp3-pq67"]["fixed"] == ["10.50"] and w.findings["CVE-2026-9999"]["fixed"] == ["10.50"]
+      and not w.findings["GHSA-none-none-none"]["fixed"]
+      and "the part's security notes" in w.findings["GHSA-46fg-xrp3-pq67"]["how"], w.findings)
+
+hd = {h["key"]: h for h in real.get("handled", [])}
+check("the real list: RNP's two CVEs and PCRE2's two JIT advisories are handled, each with its reason",
+      all(k in hd and hd[k].get("reason") for k in ("CVE-2026-144690", "CVE-2026-144689", "GHSA-46fg-xrp3-pq67",
+                                                        "GHSA-xp6h-2mfg-88g9")), list(hd))
+check("the real list: PDFium follows no Chromium tags, PCRE2 names its security notes",
+      byname["PDFium (in Qt PDF)"].get("newer") is False
+      and byname["PCRE2 (in Qt)"].get("security_notes", "").endswith("SECURITY.md"))
+check("the real list: RNP's note names its patch (tools/crypto-patches), ONNX Runtime's use names the handwriting engine",
+      "tools/crypto-patches" in byname["RNP"]["note"] and "the handwriting engine" in byname["ONNX Runtime"]["uses"])
+# 0.108.0 (the Linux line alone): no part of the Windows or Android programs, and none that is gone (espeak-ng with Kokoro)
+pins = [c.get("pin") for c in real["components"] + [real["qt"]]]
+pin_files = [p["file"] for p in pins if isinstance(p, dict) and p.get("file")]
+check("the real list: only parts of the Linux program, each pin file there",
+      not any(n in byname for n in ("FFmpeg (Windows)", "OpenSSL", "Hunspell", "zlib (vcpkg, Windows)", "espeak-ng"))
+      and all(os.path.exists(os.path.join(ROOT, f)) for f in pin_files)
+      and not any(w in json.dumps({k: v for k, v in real.items() if not k.startswith("crates")})
+                  for w in ("Windows", "Android", "packaging/windows", "packaging/android")),
+      [f for f in pin_files if not os.path.exists(os.path.join(ROOT, f))])
+with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
+    wf = fh.read()
+check("the workflow starts twice a day, and a later start does nothing once the day's run succeeded",
+      len(re.findall(r"- cron: '", wf)) == 2 and "already succeeded today" in wf and "steps.today.outputs.done" in wf, wf[:600])
+
+# 0.108.0 (item 358): the JIT of regular expressions is off in the program (PCRE2 10.49's JIT flaws, issue #59)
+with open(os.path.join(ROOT, "src", "main.cpp"), encoding="utf-8") as fh:
+    main_cpp = fh.read()
+body = main_cpp.split("int main(int argc, char **argv)\n{", 1)[1]
+first = [l.strip() for l in body.splitlines() if l.strip() and not l.strip().startswith("//")][0]
+check("main() switches the JIT of regular expressions off as its very first statement",
+      first == 'qputenv("QT_ENABLE_REGEXP_JIT", "0");', first)
+check("the program's self-test fails when the JIT is on",
+      'qgetenv("QT_ENABLE_REGEXP_JIT") != "0"' in main_cpp and "the JIT of regular expressions is on" in main_cpp)
 
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

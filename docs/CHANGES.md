@@ -3,6 +3,45 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.108.0 rc9
+
+The first release of the Linux line on its own. Linux, Windows and Android are developed and released apart from now on,
+each from a code base of its own; versions with the same first two numbers work alike and open each other's projects.
+This release is one file, the full AppImage, with its signed checksum list.
+
+- **The program speaks English and German.** The menus, the manual, the quick start guide, the welcome project, the
+  spelling check, Read Aloud, dictation (Speech Transcription), handwriting and Translation Helper (now English to German
+  and back) work in these two languages; the nine others of 0.95.0 to 0.107.0 are gone. A program that was set to one of
+  them starts in English; a spelling, reading or dictation language of another language becomes English or German, and
+  the spelling dictionaries that earlier versions downloaded are removed at the first start. The spelling dictionaries
+  for English and German come from the system (for German, the package hunspell-de-de).
+- **Story Arc Analyzer.** **Project > Story Arc Analyzer...** shows the tension of the draft as a graph, document by
+  document, with each document's role (such as introduction, conflict, climax) and the words that count. It reads English and
+  German texts on this computer and needs no model or connection. **Correct...** sets a role or a tension of your own,
+  kept with the project; method B learns from these corrections. A reference curve can be laid under the graph, and
+  the analysis can be exported as CSV and the graph as PNG. It is a built-in part (the Add-on Manager switches it off).
+- **The project search goes from hit to hit.** **Previous Hit** and **Next Hit** in the header of the results (and **F3** /
+  **Shift+F3** while the editor's find bar is closed) open each result at its hit, one after the other through all results,
+  with the hit marked stronger than the other matches; after the last one it goes on from the first.
+- **Security: the just-in-time compiler of regular expressions is off.** It has two known flaws in the version inside
+  Qt 6.12.1 (fixed in PCRE2 10.50, not yet in a Qt release); searches work as before.
+- **Auto-map of the binder in mind maps.** **Notes > Auto-Map of the Binder** lays out the binder below the board's folder
+  as linked notes and follows it: new documents appear, moved ones move to their new parent, renamed ones change their
+  name, deleted ones go.
+- **Notes linked to documents follow them.** They show the document's title, label color and icon, and change with them.
+- **Story logic in mind maps.** An event note gets a function (AND, OR, XOR, NOT) over the notes that point at it; you
+  tick those inputs on the board, a reached event turns green and can itself be the input of the next event.
+- **Read Aloud evens the loudness.** Every sentence is brought to the same loudness while it is read (-21 LUFS, at most
+  6 dB either way), so that the voices no longer differ by 2 to 3 dB from run to run.
+- **The handwriting button follows the toolbars.** Putting **Handwriting** on a toolbar switches **View > Toolbars >
+  Handwriting Button** on, taking it off every toolbar switches it off.
+
+For developers: the tool interface is 1.6 (`Scope::DraftAll` reads every document of the draft; `ToolHost::binder()` and
+`ToolHost::document(id)`). The Linux line holds Linux alone (no code, scripts or workflows of other systems), and its
+release workflow publishes only the full AppImage; the program's update check offers that file. Every release carries
+RELEASE_HANDOVER.md beside its files (`tools/release-handover.py`, from the entry files in `handover/` that each change
+adds; their format: `handover/README.md`). The security watch follows the parts of the Linux program only.
+
 ## 0.107.0 untested
 
 One version for Linux, Windows and Android, built from one commit. **Untested**: built, signed and checked to start; the test

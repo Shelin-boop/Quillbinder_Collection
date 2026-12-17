@@ -75,6 +75,8 @@ check "an unknown option is refused" test "$rc" = 64
 check "nothing was installed by them" on "! test -e /etc/$NAME && ! id qbrelay > /dev/null 2>&1"
 
 # ---------------------------------------------------------------- the set-up
+# (0.108.0: what listens on the relay's ports before the set-up, in the log: the Ubuntu runner once had one of them taken)
+echo "listening before the set-up: $(on "ss -Hltnup '( sport = :80 or sport = :443 or sport = :7842 )'" 2>&1 | tr '\n' ';')"
 on "QB_RELAY_VERSION=$prev bash $sdir/install-relay.sh $args" > /tmp/relay-install.log 2>&1; rc=$?
 check "the set-up ends well (iroh-relay $prev)" test "$rc" = 0
 [ "$rc" = 0 ] || tail -n 20 /tmp/relay-install.log

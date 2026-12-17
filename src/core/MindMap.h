@@ -52,6 +52,12 @@ struct LineLook {
     bool operator==(const LineLook &o) const { return color == o.color && icon == o.icon; }
 };
 
+// Story logic (0.108.0, item 366): a note with a function is an event. Its inputs are the notes with an arrow pointing at
+// it (a line with heads at both ends is no input). It is reached when the function holds for its inputs: AND all of them,
+// OR at least one, XOR exactly one, NOT none of them; an event without inputs is never reached. A note without a function
+// that points at an event is an input the writer ticks by hand; a reached event can itself be the input of another.
+enum class Logic { None = 0, And, Or, Xor, Not };
+
 struct Appearance {
     QColor fill;                 // invalid: none
     QColor textColor;            // invalid: the board's text color
@@ -87,6 +93,13 @@ struct Note {
     QSet<int> connected;         // lines (both ends list each other)
     QSet<int> pointsTo;          // arrow heads at the other end
     IconMap icons;               // icons at the corners and sides (0.21)
+    // 0.108.0 (item 365): the binder item the note stands for ("" = none). Its title is the note's first text (the range
+    // linked to "qb://<id>" at the start) and follows the item; the board draws the item's label color and icon.
+    QString item;
+    bool autoNode = false;       // 0.108.0 (item 364): made and kept by the board's auto-map
+    QString autoParent;          // 0.108.0 (item 364): the item's parent when the auto-map last placed the note
+    Logic logic = Logic::None;   // 0.108.0 (item 366)
+    bool ticked = false;         // 0.108.0 (item 366): an input the writer ticked
     bool isImage() const { return !image.isNull(); }
 };
 
@@ -141,6 +154,9 @@ struct Settings {
     bool locked = false;                       // File > Prevent Editing
     bool footer = true;
     bool pageGuides = false;
+    // 0.108.0 (item 364): the board shows the binder below its own item and follows it (new documents appear, moved ones
+    // move, deleted ones go); the notes it made carry Note::autoNode
+    bool autoMap = false;
     QColor effectiveTextColor() const;
 };
 
@@ -235,6 +251,32 @@ public:
     bool load(const QString &path, QString *error = nullptr);
 
     static QList<NoteStyle> defaultStyles();
+
+    // ---- 0.108.0 (item 365): notes linked to binder items
+    static QString itemLink(const QString &itemId);   // "qb://<id>"
+    // The linked note's title (the range linked to its item at the start of the text) becomes `title`; the text after it
+    // stays. False when the note has no such range or the title is the same.
+    bool setLinkedTitle(int id, const QString &title);
+
+    // ---- 0.108.0 (item 364): the auto-map
+    struct MapEntry {
+        QString id, parent, title; // parent: "" for the first entry (the board's own item)
+    };
+    // The auto-map's notes follow the entries (the board's item first, then everything below it in binder order): a note
+    // for each new entry near its parent's note, joined to it by a line; a note whose entry has another parent moves (with
+    // the notes below it) to the new parent and its line with it; a note whose entry is gone goes with its lines. Notes
+    // and lines the writer made stay. The first time (no auto-map notes yet) everything is laid out as a tree from left
+    // to right, below what is already on the board. `model`: font, look and the widest width of new notes (a note is as
+    // narrow as its title). True when it changed.
+    bool updateAutoMap(const QList<MapEntry> &entries, const Note &model);
+    QList<int> autoNotes() const;
+
+    // ---- 0.108.0 (item 366): story logic
+    QList<int> inputsOf(int id) const;      // the notes with an arrow pointing at the note (heads at both ends: none)
+    bool isLogicInput(int id) const;        // a note without a function pointing at a note with one
+    bool isReached(int id) const;           // ticked (an input) or its function holds (an event)
+    QHash<int, bool> reachedStates() const; // every note: reached?
+    static QString logicName(Logic l);      // "AND", "OR", "XOR", "NOT" ("" for None)
 };
 
 // file names: inside a project's content folder, inside a .scriv's data folder

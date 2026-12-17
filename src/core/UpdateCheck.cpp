@@ -28,13 +28,7 @@ QString feedAddress()
 
 QString systemName()
 {
-#if defined(Q_OS_ANDROID)
-    return QStringLiteral("android-arm64");
-#elif defined(Q_OS_WIN)
-    return QStringLiteral("windows-x64");
-#else
     return QStringLiteral("linux-x86_64");
-#endif
 }
 
 QDateTime now()
@@ -82,13 +76,8 @@ Installed installedHere()
     Installed here;
     here.appVersion = QStringLiteral(QB_APP_VERSION);
     here.runtime = QStringLiteral(QB_RUNTIME_ID);
-#ifdef Q_OS_WIN
-    // the full version's folder carries its add-ons in full-addons\ beside the program (main.cpp)
-    here.fullAppImage = QDir(launcher::appDir() + QLatin1String("/full-addons")).exists();
-#else
     const QString appDir = qEnvironmentVariable("APPDIR");
     here.fullAppImage = !appDir.isEmpty() && QDir(appDir + QLatin1String("/usr/share/quillbinder/full-addons")).exists();
-#endif
     for (const addons::Installed &a : addons::installedAddons())
         here.addons.insert(a.manifest.id, a.manifest.version);
     return here;
@@ -148,22 +137,14 @@ QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed 
         o.security = securityBetween(prog.value(QStringLiteral("security")), here.appVersion, newest);
         o.whatsNew = linesOf(prog.value(QStringLiteral("whatsNew")));
         const Download update = downloadOf(prog.value(QStringLiteral("update")));
-        // the whole program anew: Linux names its AppImages, Windows (0.92.0) its setup programs, Android (0.92.0) its
-        // APK, and Android takes nothing else (a new version for Android is always a new APK)
-        const bool android = system.startsWith(QLatin1String("android"));
-        const bool windows = system.startsWith(QLatin1String("windows"));
-        const QString plain = windows ? QStringLiteral("setup") : QStringLiteral("appimage");
-        const QString full = windows ? QStringLiteral("setupFull") : QStringLiteral("appimageFull");
-        const Download image = downloadOf(prog.value(here.fullAppImage ? full : plain));
-        const Download other = downloadOf(prog.value(here.fullAppImage ? plain : full));
-        if (android) {
-            o.kind = Offer::Kind::NewApk;
-            o.file = downloadOf(prog.value(QStringLiteral("apk")));
-        } else if (prog.value(QStringLiteral("runtime")).toString() == here.runtime && update.isValid()) {
+        // the whole program anew: the AppImages (0.108.0: the release has the full one only)
+        const Download image = downloadOf(prog.value(here.fullAppImage ? QStringLiteral("appimageFull") : QStringLiteral("appimage")));
+        const Download other = downloadOf(prog.value(here.fullAppImage ? QStringLiteral("appimage") : QStringLiteral("appimageFull")));
+        if (prog.value(QStringLiteral("runtime")).toString() == here.runtime && update.isValid()) {
             o.kind = Offer::Kind::ProgramUpdate;
             o.file = update;
         } else {
-            o.kind = windows ? Offer::Kind::NewSetup : Offer::Kind::NewAppImage;
+            o.kind = Offer::Kind::NewAppImage;
             o.file = image.isValid() ? image : other;
         }
         if (o.file.isValid()) {
@@ -196,15 +177,6 @@ QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed 
             out << o;
     }
     return out;
-}
-
-QString setupDownloadDir() { return dataDir() + QLatin1String("/update-setup"); }
-
-void clearSetupDownload()
-{
-    QDir dir(setupDownloadDir());
-    if (dir.exists())
-        dir.removeRecursively();
 }
 
 // ---------------------------------------------------------------- state

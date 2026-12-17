@@ -40,9 +40,7 @@
 #include <QTreeWidget>
 
 #include <random>
-#ifndef Q_OS_WIN
 #include <unistd.h>
-#endif
 
 namespace cs {
 

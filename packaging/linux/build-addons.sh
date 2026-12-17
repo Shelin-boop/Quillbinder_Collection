@@ -8,8 +8,6 @@ OUT=${2:-$ROOT/dist}
 mkdir -p "$OUT"
 for dir in "$ROOT"/addons/*/; do
     id=$(basename "$dir")
-    # (0.102.0: Kokoro is gone from the program; Windows and Android build its package until their own 0.102.0)
-    [ "$id" = kokoro-engine ] && continue
     # project templates are written as outlines and turned into template files here
     if [ -f "$dir/outline.json" ]; then
         mkdir -p "$dir/payload/templates"

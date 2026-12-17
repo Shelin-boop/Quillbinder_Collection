@@ -41,9 +41,7 @@ extern "C" {
 #define QBAI_API_VERSION 3
 /* the library's file name inside the package's engine/lib folder (Linux; Windows: qbai.dll) */
 #define QBAI_LIBRARY_LINUX "libqbai.so.1"
-#define QBAI_LIBRARY_WINDOWS "qbai.dll"
 /* Android 0.100.0: Android keeps no version in a library's file name */
-#define QBAI_LIBRARY_ANDROID "libqbai.so"
 
 enum qbai_status {
     QBAI_OK = 0,
@@ -240,11 +238,7 @@ struct qbai_api {
    link it: they look it up by name (QLibrary::resolve("qbai_get_api"), dlsym, GetProcAddress) as qbai_get_api_fn. */
 typedef const struct qbai_api *(*qbai_get_api_fn)(int version);
 #if defined(QBAI_BUILD)
-#if defined(_WIN32)
-__declspec(dllexport)
-#else
 __attribute__((visibility("default")))
-#endif
 const struct qbai_api *qbai_get_api(int version);
 #endif
 

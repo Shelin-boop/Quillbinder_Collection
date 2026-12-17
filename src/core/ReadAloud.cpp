@@ -214,11 +214,7 @@ bool Config::isAndroid()
 {
     if (androidForce >= 0)
         return androidForce != 0;
-#ifdef Q_OS_ANDROID
-    return true;
-#else
     return false;
-#endif
 }
 void Config::forceAndroid(int on) { androidForce = on; }
 
@@ -254,14 +250,15 @@ void Config::reload()
 
 bool languageHasModel(const QString &code)
 {
-    static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                                       QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"), QStringLiteral("nl")};
+    // 0.108.0 (the user, 2026-12-17): English and German only
+    static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de")};
     return spoken.contains(code);
 }
 
 QString effectiveLanguage(const Settings &s)
 {
-    if (!s.language.isEmpty())
+    // (0.108.0: a language of an earlier version that is not English or German counts as not chosen)
+    if (!s.language.isEmpty() && languageHasModel(s.language))
         return s.language;
     const QString own = QLocale().name().left(2);
     return languageHasModel(own) && languageHasVoice(own) ? own : QStringLiteral("en");
@@ -876,7 +873,7 @@ static bool installPackInto(const QString &zipFile, const QString &target, const
 
 bool installStylePack(const QString &zipFile, const QString &language, QString *error)
 {
-    if (!plainLanguage(language)) {
+    if (!plainLanguage(language) || !languageHasModel(language)) { // (0.108.0: English and German only)
         if (error)
             *error = tr("The language of the style pack is not valid.");
         return false;
@@ -911,7 +908,7 @@ bool installVoicePack(const QString &zipFile, const QString &language, QString *
             *error = why;
         return false;
     };
-    if (!plainLanguage(language))
+    if (!plainLanguage(language) || !languageHasModel(language)) // (0.108.0: English and German only)
         return fail(tr("The language of the voice pack is not valid."));
     const ZipReader zip(zipFile);
     if (!zip.isValid())
@@ -982,6 +979,7 @@ bool removeVoicePacksIfNoQwen(const ai::Catalog &catalog)
             ai::removeModel(m);
             any = true;
         }
+    // the other languages' folders too: an installation from before 0.108.0 may still hold them
     for (const QString &l : QStringList{QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
                                         QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
     {
@@ -1351,13 +1349,7 @@ static QString testSentence(const QString &lang)
 {
     static const QHash<QString, QString> t = {
         {QStringLiteral("en"), QStringLiteral("The quick brown fox jumps over the lazy dog.")},
-        {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")},
-        {QStringLiteral("es"), QStringLiteral("El rápido zorro marrón salta sobre el perro perezoso.")},
-        {QStringLiteral("fr"), QStringLiteral("Le rapide renard brun saute par-dessus le chien paresseux.")},
-        {QStringLiteral("pt"), QStringLiteral("A rápida raposa marrom pula sobre o cão preguiçoso.")},
-        {QStringLiteral("it"), QStringLiteral("La rapida volpe marrone salta sopra il cane pigro.")},
-        {QStringLiteral("nl"), QStringLiteral("De snelle bruine vos springt over de luie hond.")},
-        {QStringLiteral("ru"), QStringLiteral("Быстрая коричневая лиса прыгает через ленивую собаку.")}};
+        {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")}};
     return t.value(lang, t.value(QStringLiteral("en")));
 }
 
@@ -1549,6 +1541,7 @@ protected:
                 break;
             }
             readaloud::audio::gain(pcm, voice.gainDb);   // 0.103.0 (item 204): all voices equally loud
+            readaloud::audio::normalizeLoudness(pcm, rate); // 0.108.0 (item 331): each sentence at -21 LUFS (at most 6 dB)
             // gaps inside the sentence, then speed and pitch, then the model's own silence at both ends cut down and the pause the
             // writer chose put after it (the sentence's pause is silence in real time: speed does not stretch it)
             if (i < inner.size() && inner[i] && !qFuzzyCompare(innerFactor, 1.0))

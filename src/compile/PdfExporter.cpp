@@ -25,10 +25,6 @@
 #include <QTextFrame>
 #include <QTextTable>
 #include <QUrl>
-#ifdef Q_OS_WIN
-#include <QThreadPool>
-#include <mutex>
-#endif
 #include <algorithm>
 #include <cmath>
 
@@ -1329,60 +1325,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
 
 void warmUpPdf(const QStringList &families)
 {
-#ifdef Q_OS_WIN
-    // Windows 0.104.0 (item 171): the first PDF of a session stood still for 2.6 to 3.5 s before its first page (the second one
-    // at most 0.15 s; Linux 0.15 s for both), a one-time start of Windows' text path at 1200 dpi whose exact step is not known.
-    // One tiny PDF in memory, laid out and painted as a compile does, on a worker of Qt's pool (painting onto a PDF device is
-    // allowed off the window's thread; the pool's work is waited for when the program ends), once per session. The first try
-    // (Times New Roman alone) took 185 ms and left the pause as it was (C-11 with Georgia): the second takes the manuscript's own
-    // fonts, regular, bold and italic, and the characters the page maker adds (bullet, line break, tab).
-    QStringList fonts;
-    for (const QString &f : families)
-        if (!f.trimmed().isEmpty() && !fonts.contains(f.trimmed()))
-            fonts << f.trimmed();
-    if (fonts.isEmpty())
-        fonts << QStringLiteral("Times New Roman");
-    static std::once_flag once;
-    std::call_once(once, [fonts] {
-        QThreadPool::globalInstance()->start([fonts] {
-            QBuffer sink;
-            sink.open(QIODevice::WriteOnly);
-            QPdfWriter w(&sink);
-            w.setResolution(int(kDpi));
-            w.setPageSize(QPageSize(QPageSize::A5));
-            QTextDocument d;
-            d.setDocumentMargin(0);
-            d.setUndoRedoEnabled(false);
-            d.documentLayout()->setPaintDevice(&w);
-            d.setTextWidth(w.width());
-            QTextCursor c(&d);
-            const QString sample = QStringLiteral("The first page of a session. 0123456789 \u00e4\u00f6\u00fc \u00e9\u00e8 \u201cquoted\u201d "
-                                                  "\u2014 end.\t\u2022 item\u2028next line");
-            bool first = true;
-            for (const QString &family : fonts)
-                for (int look = 0; look < 3; ++look) {
-                    QFont f(family);
-                    f.setPointSizeF(12);
-                    f.setBold(look == 1);
-                    f.setItalic(look == 2);
-                    QTextCharFormat cf;
-                    cf.setFont(f);
-                    if (!first)
-                        c.insertBlock();
-                    first = false;
-                    c.insertText(sample, cf);
-                }
-            d.documentLayout()->documentSize();
-            QPainter p;
-            if (p.begin(&w)) {
-                d.drawContents(&p);
-                p.end();
-            }
-        });
-    });
-#else
     Q_UNUSED(families);
-#endif
 }
 
 bool paintManuscript(const Manuscript &m, QPagedPaintDevice *device, const PaintRange &range, PdfReport *report, QString *error)

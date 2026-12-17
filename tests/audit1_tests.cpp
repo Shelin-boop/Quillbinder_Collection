@@ -72,10 +72,8 @@
 #include <QtEndian>
 
 #include <cstdio>
-#ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -195,15 +193,7 @@ static void writeAll(const QString &f, const QByteArray &data)
 static bool folderLink(const QString &target, const QString &link)
 {
     QDir().mkpath(QFileInfo(link).absolutePath());
-#ifdef Q_OS_WIN
-    QProcess mk;
-    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
-                                     QDir::toNativeSeparators(target)});
-    mk.waitForFinished(30000);
-    return QFileInfo(link).isJunction();
-#else
     return QFile::link(target, link);
-#endif
 }
 
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
@@ -627,19 +617,10 @@ int main(int argc, char **argv)
             m.replace("\"themes-extra\"", ("\"audit-" + name + "\"").toUtf8());
             writeAll(dir + QStringLiteral("/manifest.json"), m);
             const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
-#ifdef Q_OS_WIN
-            // (Windows 0.106.0: a Windows add-on's library is a DLL, and the package names its system)
-            if (withCode)
-                writeAll(dir + QStringLiteral("/payload/plugins/something.dll"), QByteArray("MZ fake", 7));
-            QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
-                                                          QStringLiteral("addon"), QStringLiteral("--platform"),
-                                                          QStringLiteral("windows-x64"), dir, out});
-#else
             if (withCode)
                 writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));
             QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
                                                           QStringLiteral("addon"), dir, out});
-#endif
             return out;
         };
         for (const bool code : {false, true}) {
@@ -693,11 +674,7 @@ int main(int argc, char **argv)
               QStringLiteral("X-4: web and mail links open at once"));
         // (Windows 0.106.0: a file without an ending never runs there, whatever its first bytes: Windows starts files by their
         // ending, and the ELF case is Linux's)
-#ifdef Q_OS_WIN
-        const bool elfRefused = true;
-#else
         const bool elfRefused = j(QUrl::fromLocalFile(elf).toString()) == Decision::Refuse;
-#endif
         check(j(QUrl::fromLocalFile(script).toString()) == Decision::Refuse && elfRefused
                   && j(QUrl::fromLocalFile(exe).toString()) == Decision::Refuse
                   && j(QUrl::fromLocalFile(tmp.path() + QStringLiteral("/Setup.desktop")).toString()) == Decision::Refuse
@@ -802,21 +779,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ X-9: the socket folder in /tmp
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 312) Windows' form: the link folder is checked by its owner and its access list (a folder open to
-    // everyone and a junction: qb_v0106w_tests); here a file, a folder that is not there and a folder of another owner
-    {
-        QTemporaryDir tmp;
-        const QString file = tmp.path() + QStringLiteral("/file");
-        writeAll(file, "x");
-        check(!toolhost::Host::linkDirSafe(file) && !toolhost::Host::linkDirSafe(tmp.path() + QStringLiteral("/none")),
-              QStringLiteral("X-9: a file or nothing is not used as the link folder"));
-        const QString windir = QDir::fromNativeSeparators(qEnvironmentVariable("WINDIR", QStringLiteral("C:\\Windows")));
-        check(!toolhost::Host::linkDirSafe(windir), QStringLiteral("X-9: a folder of another owner is not used (Windows' own folder)"), windir);
-        const QString dir = toolhost::Host::linkDir();
-        check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
-    }
-#else
     {
         QTemporaryDir tmp;
         const QString open = tmp.path() + QStringLiteral("/open");
@@ -838,7 +800,6 @@ int main(int argc, char **argv)
         const QString dir = toolhost::Host::linkDir();
         check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
     }
-#endif
 
     // ================================================================ D-3: the name of this computer
     {
@@ -868,11 +829,7 @@ int main(int argc, char **argv)
               QStringLiteral("D-3: two computers with the same name are told apart by the key; this computer under an older "
                              "name is still this computer"));
         syncsafe::setDeviceName(QString());
-#ifdef Q_OS_WIN
-        const char *userVar = "USERNAME";   // (Windows 0.106.0: Windows' name of the variable)
-#else
         const char *userVar = "USER";
-#endif
         check(syncsafe::deviceName() == host && !syncsafe::userName().isEmpty() == !qEnvironmentVariable(userVar).isEmpty(),
               QStringLiteral("D-3: without a name of its own, the computer's name and the user name as before"));
         // the option

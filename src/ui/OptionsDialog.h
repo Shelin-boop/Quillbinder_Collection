@@ -180,7 +180,6 @@ private:
     QCheckBox *m_snapOnSave;
     QLineEdit *m_forename, *m_surname, *m_street, *m_city, *m_state, *m_zip, *m_country, *m_phone, *m_email;
     QLineEdit *m_deviceName = nullptr;
-    class PortableSetup *m_portableSetup = nullptr; // W4b: General > This Computer (the portable program)
     QLineEdit *m_sharedTemplates, *m_citations;
     QComboBox *m_sepMerge, *m_sepScratch;
     QLineEdit *m_sepMergeCustom, *m_sepScratchCustom;
@@ -273,7 +272,6 @@ private:
     QList<QPair<QString, QString>> m_substitutions;
     QCheckBox *m_spell, *m_spellNumbers;
     QComboBox *m_spellLang, *m_spellUnderline;
-    int m_spellLangBefore = 0;
     void fillSpellLanguages(const QString &current);
 
     // Appearance > Standard Colors (0.95.0)

@@ -285,7 +285,6 @@ target_compile_definitions(qb_v0902_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 add_executable(qb_v0903_tests v0903_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0903_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0903_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-# (Windows 0.106.0, item 301: the full-drive checks on Windows too, through tests/faultshim_win.cpp; until then Linux only)
 target_compile_definitions(qb_v0903_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
 add_dependencies(qb_v0903_tests qbfaultshim)
 # 0.90.4: the Windows requirements drawn from Linux 0.90.3 (the switch that tells AltGr from Ctrl+Alt, the portable
@@ -323,10 +322,8 @@ target_compile_definitions(qb_v0920_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # backups that cannot be deleted, the wording of a restore (xvfb-run -a ./qb_v0930_tests /tmp/shots)
 add_executable(qb_v0930_tests v0930_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0930_tests PRIVATE qbui Qt6::Test)
-if(NOT WIN32) # the fault library is an LD_PRELOAD library: the child runs are on Linux only (as v0903)
   target_compile_definitions(qb_v0930_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
   add_dependencies(qb_v0930_tests qbfaultshim)
-endif()
 
 # 0.93.0, second suite: fixes in shared code (exports that keep the old file, four limits for prepared input, the main
 # window's undo watcher at its end) (xvfb-run -a ./qb_v0930b_tests /tmp/shots)
@@ -417,15 +414,9 @@ target_link_libraries(qb_audit1_tests PRIVATE qbui Qt6::Test)
 target_include_directories(qb_audit1_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
 target_compile_definitions(qb_audit1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
                            QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
-# write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs); (Windows 0.106.0, item 301) on Windows
-# a library that QB_TEST_PRELOAD loads (tests/faultshim_win.cpp, the import tables patched; tests/faultshim.h)
-if(WIN32)
-  add_library(qbfaultshim MODULE faultshim_win.cpp)
-  set_target_properties(qbfaultshim PROPERTIES PREFIX "" AUTOMOC OFF)
-else()
-  add_library(qbfaultshim SHARED faultshim.cpp)
-  target_link_libraries(qbfaultshim PRIVATE dl)
-endif()
+# write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs)
+add_library(qbfaultshim SHARED faultshim.cpp)
+target_link_libraries(qbfaultshim PRIVATE dl)
 add_dependencies(qb_audit1_tests qbfaultshim)
 # Windows port, step W2: what it changed in the code Linux runs too (packages' platform, the process
 # check, pruning reports with memory dumps). No window (xvfb-run -a ./qb_w2_tests /tmp/shots).
@@ -438,11 +429,6 @@ target_compile_definitions(qb_w2_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRE
 add_executable(qb_w3_tests w3_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_w3_tests PRIVATE qbui)
 target_compile_definitions(qb_w3_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-# Windows port, step W4b (Linux with QB_TEST_PORTABLE, and the Windows runner): the portable program, the guide of the
-# first start, This Computer in Help and Options, no standard backup folder, the shell items (xvfb-run -a ./qb_w4_tests).
-add_executable(qb_w4_tests w4_tests.cpp ${QB_RESOURCES_OBJECTS})
-target_link_libraries(qb_w4_tests PRIVATE qbui Qt6::Test)
-target_compile_definitions(qb_w4_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # Windows port, step W4c (Linux and the Windows runner): the add-on "Speech Transcription" installed and run, also from
 # folders named with letters outside ASCII; a real model with QB_SPEECH_MODEL_FILE (xvfb-run -a ./qb_w4c_tests).
 add_executable(qb_w4c_tests w4c_tests.cpp)
@@ -452,89 +438,35 @@ target_compile_definitions(qb_w4c_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 # The system test (crash safety and usability): only on the writer's request, started by tools/run-system-test.sh
 # (all cases) or tools/run-crashsafe.sh (some); not in tools/run-all-tests.sh or tests/check-counts.txt.
 # Specification: the project document claude/quillbinder-test-procedure-crashsafe.md. Linux only (0.90.0: in main).
-# 0.99.0: the Windows run builds it too, with -DQB_SYSTEM_TEST_WINDOWS=ON (crashsafe/cs_plat.cpp holds what differs).
-option(QB_SYSTEM_TEST_WINDOWS "Build the system test's program on Windows" OFF)
-# (Windows 0.100.0: outside the default target there, built on its own by packaging/windows/win-ci.sh)
-if(WIN32)
-  set(QB_CS_EXCLUDE EXCLUDE_FROM_ALL)
-else()
-  set(QB_CS_EXCLUDE "")
-endif()
-# (Android 0.100.0: not in the suites' test app; Android builds the system test as an app of its own, tests/android)
-if((NOT WIN32 OR QB_SYSTEM_TEST_WINDOWS) AND NOT ANDROID)
-add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
+add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
                crashsafe/cs_cases.cpp crashsafe/cs_process.cpp crashsafe/cs_sync.cpp
                crashsafe/cs_list.cpp crashsafe/cs_component.cpp crashsafe/cs_component2.cpp crashsafe/cs_component3.cpp
                crashsafe/cs_sys_common.cpp crashsafe/cs_sys_projects.cpp crashsafe/cs_sys_writing.cpp
                crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
-               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
+               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp
                crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp crashsafe/wl_fake_input.cpp
-               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp crashsafe/cs_win0106.cpp
-               crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
+               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp
+               crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
 target_link_libraries(qb_crashsafe_tests PRIVATE qbui Qt6::Test Qt6::Network)
-if(WIN32)
-  # (Windows 0.106.0) the sockets of a process (S-F06) and Windows' own windows through UI Automation (item 305)
-  target_link_libraries(qb_crashsafe_tests PRIVATE iphlpapi ole32 oleaut32 uuid)
-endif()
 # line numbers in the crash reports of the system test (addr2line); the program itself is unchanged
-if(NOT MSVC)
-  target_compile_options(qb_crashsafe_tests PRIVATE -g1)
-endif()
+target_compile_options(qb_crashsafe_tests PRIVATE -g1)
 target_compile_definitions(qb_crashsafe_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure); Windows: libraries loaded by the test build (0.106.0).
-if(UNIX AND NOT APPLE)
-  add_library(qbfault MODULE crashsafe/faultinject.cpp)
-  target_compile_options(qbfault PRIVATE -U_FORTIFY_SOURCE -fno-exceptions)
-  target_link_libraries(qbfault PRIVATE dl pthread)
-  set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib")
-  add_dependencies(qb_crashsafe_tests qbfault)
-  # 0.99.0: the driver of real programs for the family S-F (LD_PRELOAD into quillbinder; Qt only, no symbol of the program)
-  add_library(qbdriver MODULE crashsafe/driver.cpp)
-  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
-  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
-  add_dependencies(qb_crashsafe_tests qbdriver)
-elseif(WIN32)
-  # Windows 0.106.0 (items 302, 303): the same two, as libraries that a test build loads when QB_TEST_PRELOAD names them
-  # (core/TestPreload.h): the fault hooks (crashsafe/faultinject_win.cpp: the imports of Windows' file functions) and the driver
-  # (the same driver.cpp). <build>/tests/qbfault.dll and qbdriver.dll; never part of a release
-  add_library(qbfault MODULE EXCLUDE_FROM_ALL crashsafe/faultinject_win.cpp)
-  set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "")
-  add_dependencies(qb_crashsafe_tests qbfault)
-  add_library(qbdriver MODULE EXCLUDE_FROM_ALL crashsafe/driver.cpp)
-  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
-  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "" AUTOMOC OFF)
-  add_dependencies(qb_crashsafe_tests qbdriver)
-endif()
-endif()
-
-# Android's interface code (src/android: toolbar rows fitted to the width, scrolling by finger, zoom with two fingers),
-# checked on a desktop in windows of a tablet's size, with simulated fingers. Android's own switch: built only when
-# cmake is called with -DQB_MOBILE_PREVIEW=ON (no option of that name is declared, so it is off everywhere else); part
-# of no build and no test run of Linux or Windows (xvfb-run -a ./qb_mobile_tests /tmp/shots).
-if(QB_MOBILE_PREVIEW)
-  add_executable(qb_mobile_tests mobile_tests.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileBars.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
-                 ${QB_RESOURCES_OBJECTS})
-  target_link_libraries(qb_mobile_tests PRIVATE qbui Qt6::Test)
-  # (Android 0.93.0: the check of the update file's Android block runs tools/update-feed.py from the source)
-  target_compile_definitions(qb_mobile_tests PRIVATE QB_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-  # Android 0.92.0: every menu and every window a command opens, at a tablet's size, fits and can be closed; Back, the
-  # keys Ctrl and Shift with the mouse, the line between panes, the pin and the padlock on a tablet
-  # (packaging/android/run-tablet-fit.sh <build dir> runs it at every size)
-  add_executable(qb_mobile_fit_tests mobile_fit_tests.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileBars.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${QB_RESOURCES_OBJECTS})
-  target_link_libraries(qb_mobile_fit_tests PRIVATE qbui Qt6::Test)
-  target_compile_definitions(qb_mobile_fit_tests PRIVATE QB_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-endif()
+# Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure).
+add_library(qbfault MODULE crashsafe/faultinject.cpp)
+target_compile_options(qbfault PRIVATE -U_FORTIFY_SOURCE -fno-exceptions)
+target_link_libraries(qbfault PRIVATE dl pthread)
+set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib")
+add_dependencies(qb_crashsafe_tests qbfault)
+# 0.99.0: the driver of real programs for the family S-F (LD_PRELOAD into quillbinder; Qt only, no symbol of the program)
+add_library(qbdriver MODULE crashsafe/driver.cpp)
+target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
+set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
+add_dependencies(qb_crashsafe_tests qbdriver)
 
 # 0.93.0: the overview of a mind map board (automatic / always, the rectangle, click and drag, size, the bar's button
 # and "Fixed:" text, the large window, not in exports) (xvfb-run -a ./qb_mmoverview_tests /tmp/shots)
@@ -629,9 +561,6 @@ if(TARGET qbai)
   add_dependencies(qb_v0990h_tests qbai)
   # (Windows 0.106.0, item 302) S-F14 reads aloud with the real AI engine (<build>/qbai/qbai.dll): the Windows build of the system test
   # makes only its own targets, so the engine comes with it (Linux builds everything)
-  if(WIN32 AND TARGET qb_crashsafe_tests)
-    add_dependencies(qb_crashsafe_tests qbai)
-  endif()
 endif()
 
 # 0.99.0: Speech Transcription 1.10 (the recognition through the program's AI engine, the device list with the cards, the shared AI settings,
@@ -781,6 +710,18 @@ target_link_libraries(qb_v0105a_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0106a_tests v0106a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0106a_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+# 0.108.0 (rc9): the project search's Previous Hit and Next Hit (363); the mind map's auto-map, linked objects and story logic
+# (364 to 366) (xvfb-run -a ./qb_v0108a_tests /tmp/shots)
+add_executable(qb_v0108a_tests v0108a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0108a_tests PRIVATE qbui Qt6::Test)
+# 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
+# <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
+add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+  ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/Analysis.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/ArcData.cpp)
+target_include_directories(qb_storyarc_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_storyarc_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_storyarc_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
@@ -930,10 +871,8 @@ target_compile_definitions(qb_v0100t_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
 # (Windows 0.100.0: a Linux mechanism, the session bus of KWallet and the Secret Service; Windows' key store is Credential
 # Manager, which never waits on another program)
-if(NOT WIN32 AND NOT ANDROID)
   add_executable(qb_v0100d_tests v0100d_tests.cpp)
   target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
-endif()
 
 # item 170: Sticky Notes, a part of the program: the part compiled into the suite and taken as a loaded writing tool (the
 # same on Linux, Windows and the Android suites' app); the scopes, the placing, a text note, the project's files, encryption,
@@ -985,22 +924,4 @@ endforeach()
 add_executable(qb_v0100x_tests v0100x_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/transcription-model/TranscriptionModel.cpp)
 target_include_directories(qb_v0100x_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(qb_v0100x_tests PRIVATE qbcore Qt6::Widgets)
-
-# (Windows 0.100.0) on Windows the suites are built by name (packaging/windows/win-tests.sh), not by the default target: a
-# suite that does not compile there stops only itself, not the program's build
-if(WIN32)
-  get_property(QB_TEST_TARGETS_WIN DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
-  foreach(t IN LISTS QB_TEST_TARGETS_WIN)
-    get_target_property(QB_T_TYPE ${t} TYPE)
-    if(QB_T_TYPE STREQUAL "EXECUTABLE")
-      set_target_properties(${t} PROPERTIES EXCLUDE_FROM_ALL ON)
-      # (audit WINwintest-5) the program's code page, UTF-8, for the suites too: paths from the environment and the command
-      # line keep every letter
-      target_sources(${t} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
-      # (Windows 0.100.0) the program's 8 MB of stack (CMakeLists.txt), for the parts the suites run in their own process
-      if(MSVC)
-        target_link_options(${t} PRIVATE /STACK:8388608)
-      endif()
-    endif()
-  endforeach()
-endif()
+target_compile_definitions(qb_v0100x_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

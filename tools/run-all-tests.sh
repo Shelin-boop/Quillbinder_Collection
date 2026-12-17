@@ -33,7 +33,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5|models6|v0100q) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|v0100q|handover) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -109,7 +109,6 @@ if [ -d "$QB_FFMPEG_DIR/lib" ]; then
     stale=0
     for d in addons/*/; do
         id=$(basename "$d")
-        [ "$id" = kokoro-engine ] && continue   # (0.102.0: no package of it for Linux any more)
         pkg=$B/addons-dist/$id.qbpkg
         if [ ! -f "$pkg" ] || [ -n "$(find "$d" -newer "$pkg" -not -path '*/payload/templates/*' | head -1)" ] \
            || [ $B/qb_template -nt "$pkg" ]; then
@@ -167,6 +166,20 @@ run() {
         HOME=$h XDG_RUNTIME_DIR=$h QT_QPA_PLATFORM=offscreen timeout 1800 "$@" > "$log" 2>&1
     fi
     local rc=$?
+    # 0.108.0: a suite that crashed (abort, arithmetic fault, segmentation fault) runs once more under gdb; the stack of the
+    # crash goes into <suite>.<mode>.backtrace and its first frames into this output, so the place is known without a rerun
+    if [ "$PYONLY" != 1 ] && { [ "$rc" = 134 ] || [ "$rc" = 136 ] || [ "$rc" = 139 ]; } && command -v gdb > /dev/null && [ -x "$1" ]; then
+        local h2 bt="$OUT/$name.$MODE.backtrace"
+        h2=$(mktemp -d /tmp/qbhome.XXXX)
+        local gdbcmd=(gdb -q -batch -ex "set pagination off" -ex run -ex "bt 30" --args "$@")
+        if [ "$MODE" = x11 ]; then
+            HOME=$h2 XDG_RUNTIME_DIR=$h2 timeout 1800 xvfb-run -a -s "-screen 0 1920x1080x24" "${gdbcmd[@]}" > "$bt" 2>&1
+        else
+            HOME=$h2 XDG_RUNTIME_DIR=$h2 QT_QPA_PLATFORM=offscreen timeout 1800 "${gdbcmd[@]}" > "$bt" 2>&1
+        fi
+        rm -rf "$h2"
+        grep -A30 "received signal" "$bt" | grep -E "received signal|^#" | head -31 | cut -c1-300 | sed 's/^/    | /'
+    fi
     # checks of child runs carry a prefix: "[GStreamer] PASS ..."
     local pass=$(grep -c "^PASS\|\] PASS \|^  ok\|^ok \|\[ok\]" "$log")
     local fail=$(grep -c "^FAIL\|\] FAIL \|\[fail\]\|^  FAIL" "$log")
@@ -317,8 +330,13 @@ runx v0104a $B/tests/qb_v0104a_tests $B/tests/qb_v0104a_tests "$OUT/shots-v0104a
 runx v0105a $B/tests/qb_v0105a_tests $B/tests/qb_v0105a_tests "$OUT/shots-v0105a"
 runx v0105b $B/tests/qb_v0105b_tests $B/tests/qb_v0105b_tests "$OUT/shots-v0105b"
 runx v0106a $B/tests/qb_v0106a_tests $B/tests/qb_v0106a_tests "$OUT/shots-v0106a"
+runx v0108a $B/tests/qb_v0108a_tests $B/tests/qb_v0108a_tests "$OUT/shots-v0108a"
+runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"
+# 0.108.0: v0106c here too (its real-model checks are SKIP lines without the models of tools/real-model-checks.sh; the
+# loudness checks of item 331 run without them)
+runx v0106c $B/tests/qb_v0106c_tests $B/tests/qb_v0106c_tests "$OUT/shots-v0106c"
 runx notesplain $B/tests/qb_notesplain_tests $B/tests/qb_notesplain_tests "$OUT/shots-notesplain"
 runx mmoverview $B/tests/qb_mmoverview_tests $B/tests/qb_mmoverview_tests "$OUT/shots-mmoverview"
 runx mmfmt $B/tests/qb_mmfmt_tests $B/tests/qb_mmfmt_tests "$OUT/shots-mmfmt"
@@ -326,7 +344,8 @@ runx audit1 $B/tests/qb_audit1_tests $B/tests/qb_audit1_tests "$OUT/shots-audit1
 runx fuzz $B/tests/qb_fuzz_tests $B/tests/qb_fuzz_tests "$OUT/shots-fuzz"
 runx w2 $B/tests/qb_w2_tests $B/tests/qb_w2_tests "$OUT/shots-w2"
 runx w3 $B/tests/qb_w3_tests $B/tests/qb_w3_tests "$OUT/shots-w3"
-runx w4 $B/tests/qb_w4_tests $B/tests/qb_w4_tests "$OUT/shots-w4"
+# w4 (the Windows portable program, shown on Linux with QB_TEST_PORTABLE) is not run on Linux since 0.108.0 (the user,
+# 2026-12-17: Linux only; Windows is checked again when it is called)
 runx w4c $B/tests/qb_w4c_tests $B/tests/qb_w4c_tests "$OUT/shots-w4c"
 # the security watch (2026-11-21): offline, Python only (its network is made up inside the suite)
 run secwatch python3 -I tests/security_watch_tests.py
@@ -346,6 +365,9 @@ run models6 python3 -I tests/models6_tests.py
 run v0100q python3 -I tests/v0100q_tests.py
 # the sync server's install script, its release file and the download page's card (1.0, item 165): offline, Python only
 run syncserver python3 -I tests/sync_server_tests.py
+# RELEASE_HANDOVER.md's script on a small history of its own, the entry files and the release workflows (0.108.0, item
+# 367): offline, Python only
+run handover python3 -I tests/release_handover_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

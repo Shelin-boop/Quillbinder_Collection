@@ -81,9 +81,7 @@ QString FullInstallWindow::currentText() const { return m_current->text(); }
 int runInstallFolder(int &argc, char **argv, const QString &folder, bool builtin)
 {
     bool display = true;
-#ifdef Q_OS_LINUX
     display = qEnvironmentVariableIsSet("DISPLAY") || qEnvironmentVariableIsSet("WAYLAND_DISPLAY");
-#endif
     if (qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
         display = false;
     QCoreApplication *app = display ? new QApplication(argc, argv) : new QCoreApplication(argc, argv);

@@ -19,9 +19,7 @@
 #include <QStringList>
 #include <atomic>
 
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <sys/resource.h>
-#endif
 
 #ifdef QB_HAVE_BOTAN_TLS
 #include <botan/aead.h>
@@ -74,12 +72,9 @@ void wipeBytes(QByteArray &data)
 // the entries); the limit is given back when the last wallet is locked
 QMutex coreMutex;
 int unlockedWallets = 0;
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 rlimit savedCore{};
-#endif
 void noCoreDumps(bool on)
 {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     QMutexLocker l(&coreMutex);
     if (on) {
         if (unlockedWallets++ == 0 && getrlimit(RLIMIT_CORE, &savedCore) == 0) {
@@ -90,9 +85,6 @@ void noCoreDumps(bool on)
     } else if (unlockedWallets > 0 && --unlockedWallets == 0) {
         setrlimit(RLIMIT_CORE, &savedCore);
     }
-#else
-    Q_UNUSED(on);
-#endif
 }
 
 void wipeEntries(QHash<QString, QByteArray> &entries)

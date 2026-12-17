@@ -195,7 +195,6 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-A07"), QStringLiteral("The warning before packages with program code"), 90, 90, QStringLiteral("A"), caseSA07, false},
         {QStringLiteral("S-A08"), QStringLiteral("Translation Helper 2.0: a word, a sentence, Stop, Translate Back, Into Editor, the window"), 90, 90, QString(), caseSA08, false},
         {QStringLiteral("S-A09"), QStringLiteral("A part of the program switched off and on: its commands after a restart"), 120, 120, QString(), caseSA09, false},
-        {QStringLiteral("S-A10"), QStringLiteral("A spelling dictionary offered, downloaded after Yes, removed again"), 45, 45, QString(), caseSA10, false},
         // ---- 0.99.0 (item 124): handwriting, encryption, the rule for the AI models, the small interface, Read Aloud; 0.100.0: S-J07 to S-J11, S-G05
         {QStringLiteral("S-H01"), QStringLiteral("Handwriting: pen and finger, the pad, the strip"), 60, 60, QString(), caseSH01, false},
         {QStringLiteral("S-H02"), QStringLiteral("Handwriting: the three modes and the button"), 60, 60, QString(), caseSH02, false},
@@ -209,28 +208,6 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-Z03"), QStringLiteral("Encryption: an encrypted project synced, conflict copies"), 60, 60, QString(), caseSZ03, false},
         {QStringLiteral("S-Z04"), QStringLiteral("Encryption: the recovery key alone opens the project"), 45, 45, QString(), caseSZ04, false},
         {QStringLiteral("S-Z05"), QStringLiteral("Encryption: a wrong passphrase, a wrong key, keys of the wrong kind"), 60, 60, QString(), caseSZ05, false},
-        // Windows 0.100.0: Windows' own (SKIP on Linux)
-        // Android's own cases (cs_android.cpp; a case of Android's own elsewhere, plat::notOnThisPlatform)
-        {QStringLiteral("A-F01"), QStringLiteral("The tablet's folders for projects, backups and add-ons"), 90, 90, QString(), caseAF01, true},
-        {QStringLiteral("A-A01"), QStringLiteral("Add-ons on Android: the translation add-on installed, loaded, translating"), 240, 360, QStringLiteral("T"), caseAA01, false},
-        {QStringLiteral("A-K01"), QStringLiteral("Killed while typing"), 90, 120, QStringLiteral("K"), caseAK01, true},
-        {QStringLiteral("A-H01"), QStringLiteral("Put away while typing, then ended by Android"), 90, 120, QStringLiteral("H"), caseAH01, true},
-        // F1 (item 159, cs_android2.cpp)
-        {QStringLiteral("A-U01"), QStringLiteral("The small interface: Full, Small, Automatic, kept at a new start"), 60, 60, QString(), caseAU01, false},
-        {QStringLiteral("A-E01"), QStringLiteral("Encryption: a passphrase in the Android Keystore, read after a new start"), 30, 30, QString(), caseAE01, false},
-        {QStringLiteral("A-M01"), QStringLiteral("Media: a sound file played, paused and stopped on the tablet"), 60, 60, QString(), caseAM01, false},
-        {QStringLiteral("A-R01"), QStringLiteral("Read Aloud on a tablet without the AI engine: the way to the engine, the processor offered"), 45, 45, QString(), caseAR01, false},
-        {QStringLiteral("A-S01"), QStringLiteral("Record only with the screen off"), 90, 90, QStringLiteral("O"), caseAS01, false},
-        {QStringLiteral("A-H02"), QStringLiteral("Handwriting with the tablet's pen (Android's stylus events)"), 75, 75, QStringLiteral("O"), caseAH02, false},
-        {QStringLiteral("A-C01"), QStringLiteral("A crash, and its report at the next start"), 60, 60, QStringLiteral("CO"), caseAC01, false},
-        {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
-        {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
-        // Windows 0.106.0 (items 299, 300, 305, 306)
-        {QStringLiteral("W-D01"), QStringLiteral("Windows: Fusion, Dark Mode in the menu bar and the toolbars, Noto Serif"), 45, 45, QString(), caseWD01, false},
-        {QStringLiteral("W-U01"), QStringLiteral("Windows: Help > Uninstall, the program folder gone after the end"), 90, 90, QString(), caseWU01, false},
-        {QStringLiteral("W-O01"), QStringLiteral("Windows' own Open window: File > Open Project"), 40, 40, QString(), caseWO01, false},
-        {QStringLiteral("W-O02"), QStringLiteral("Windows' own Save window: File > Save As"), 40, 40, QString(), caseWO02, false},
-        {QStringLiteral("W-O03"), QStringLiteral("Windows' own folder window: the backup folder chosen in File > Options"), 40, 40, QString(), caseWO03, false},
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},
         {QStringLiteral("S-Z08"), QStringLiteral("Encryption: the passphrase from the key store"), 45, 45, QString(), caseSZ08, false},

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Suite stshard (0.99.0): the Linux system test on GitHub in shards and the harness made ready for Windows, offline.
+"""Suite stshard (0.99.0): the Linux system test on GitHub in shards, offline.
 Checks tools/system-test-shard.py (the split), tools/system-test-collect.sh and tools/system-test-join.sh (what a shard
-leaves, the joined summary), .github/workflows/system-test.yml (triggers, no secret, pinned actions, the run file) and the
-rule of the harness' sources: a POSIX header or call outside a branch that Windows does not compile is an error.
+leaves, the joined summary) and .github/workflows/system-test.yml (triggers, no secret, pinned actions, the run file).
 
   python3 -I tests/system_test_tests.py
 """
@@ -149,9 +148,8 @@ with tempfile.TemporaryDirectory() as tmp:
     j3 = open(os.path.join(sums2, "900-st-summary.txt")).read()
     check("a shard's file written by another run is not joined: the shard counts as missing",
           "1 of 2 shard(s) reported" in j3 and "missing shards: 1" in j3 and "\nfailed=1\n" in j3, j3[:300])
-wfw = read(".github/workflows/windows-system-test.yml")
-check("both workflows write the run's id into each shard's file", 'echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"' in wfw
-      and 'echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"' in read(".github/workflows/system-test.yml"))
+check("the workflow writes the run's id into each shard's file",
+      'echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"' in read(".github/workflows/system-test.yml"))
 
 # ------------------------------------------------------------------------------------------------ the workflow
 wf = read(".github/workflows/system-test.yml")
@@ -174,61 +172,13 @@ runfile = {k: v for k, v in (l.split(":", 1) for l in read("tests/crashsafe/syst
 check("the run file has shards, profile and minutes", runfile["shards"].strip().isdigit() and runfile["profile"].strip() in ("quick", "full", "smoke")
       and runfile["minutes"].strip().isdigit() and "cases" in runfile, runfile)
 
-# ------------------------------------------------------------------------------------------------ the harness for Windows
-POSIX_INC = re.compile(r'#\s*include\s*<(unistd\.h|sys/[a-z]+\.h|signal\.h|csignal|fcntl\.h|pwd\.h|dlfcn\.h)>')
-POSIX_CALL = re.compile(r'((?<![A-Za-z])::(kill|geteuid|chmod|chown|setrlimit|dup2|rename|open)\(|SIGKILL|SIGTERM|SIGSEGV|O_WRONLY)')
-
-
-def unguarded(path):
-    """lines with a POSIX header or call that a Windows compile would see."""
-    stack = []   # 'win' (only Windows), 'posix' (not Windows), 'other'
-    bad = []
-    with open(path, encoding="utf-8") as f:
-        for n, line in enumerate(f, 1):
-            s = line.strip()
-            m = re.match(r"#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", s)
-            if m:
-                kw, rest = m.group(1), m.group(2).strip()
-                if kw in ("ifdef", "if", "ifndef"):
-                    win = "Q_OS_WIN" in rest or "_WIN32" in rest
-                    neg = kw == "ifndef" or "!defined(Q_OS_WIN)" in rest or "!defined(_WIN32)" in rest
-                    stack.append(("posix" if neg else "win") if win else "other")
-                elif kw == "else" and stack:
-                    stack[-1] = {"win": "posix", "posix": "win"}.get(stack[-1], "other")
-                elif kw == "elif" and stack:
-                    stack[-1] = "other"
-                elif kw == "endif" and stack:
-                    stack.pop()
-                continue
-            if "posix" in stack:
-                continue
-            code = re.sub(r'"(\\.|[^"\\])*"', '""', line)
-            code = re.sub(r"//.*", "", code)
-            if POSIX_INC.search(code) or POSIX_CALL.search(code):
-                bad.append(n)
-    return bad
-
-
-folder = os.path.join(ROOT, "tests", "crashsafe")
-problems = {}
-for name in sorted(os.listdir(folder)):
-    if name.endswith((".cpp", ".h")) and name not in ("faultinject.cpp", "cs_plat.cpp"):
-        b = unguarded(os.path.join(folder, name))
-        if b:
-            problems[name] = b[:5]
-check("no POSIX header or call in the harness outside a branch that Windows skips", not problems, problems)
-plat = read("tests/crashsafe/cs_plat.cpp")
-check("the platform layer has both halves and no POSIX header on the Windows side",
-      "TerminateProcess" in plat and "SendInput" in plat and "#ifdef Q_OS_WIN\n#include <QGuiApplication>" in plat
-      and unguarded(os.path.join(folder, "cs_plat.cpp")) == [])
-check("the Windows sender has the log of the Linux one", all(t in read("tests/crashsafe/sender_win.py") for t in ('"k %d %d\\n"', '"b %d %d\\n"', '"end %d\\n"', "SendInput")))
 cm = read("tests/CMakeLists.txt")
-check("the harness is built on Windows only when asked (QB_SYSTEM_TEST_WINDOWS)", "QB_SYSTEM_TEST_WINDOWS" in cm and "crashsafe/cs_plat.cpp" in cm)
+check("the harness is built with its platform layer (crashsafe/cs_plat.cpp), for Linux only", "QB_SYSTEM_TEST_WINDOWS" not in cm and "crashsafe/cs_plat.cpp" in cm)
 
 # rc8: GitHub's artifact download once hung 87 minutes in a system test shard: every download in the test workflows has a time
 # limit and a second try that runs only when the first did not succeed
 bad = {}
-for wf in ("system-test.yml", "windows-system-test.yml", "android-system-test.yml", "windows.yml"):
+for wf in ("system-test.yml",):
     text = read(".github/workflows/" + wf)
     steps = re.split(r"\n(?=\s*- (?:id|uses|if|name):)", text)
     downloads = [st for st in steps if "actions/download-artifact@" in st]

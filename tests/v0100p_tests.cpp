@@ -303,8 +303,11 @@ int main(int argc, char **argv)
         const QString sources = readAll(src + QStringLiteral("/tools/models/models-6-sources.json"));
         check(sources.contains(commit), QStringLiteral("... the commit of the models-6 pins"));
         const QJsonObject offi = QJsonDocument::fromJson(readBytes(src + QStringLiteral("/official-addons/transcription-model.json"))).object();
-        check(readAll(src + QStringLiteral("/addons/transcription-model/manifest.json")).contains(QLatin1String("\"android\"")),
-              QStringLiteral("Transcription Model is offered for Android too (1.0, item 161)"));
+        // 0.108.0: this line is Linux alone; the manifest names Linux and no other system (Android's own line offers it there)
+        const QString tmManifest = readAll(src + QStringLiteral("/addons/transcription-model/manifest.json"));
+        check(tmManifest.contains(QLatin1String("\"linux\"")) && !tmManifest.contains(QLatin1String("\"android\""))
+                  && !tmManifest.contains(QLatin1String("\"windows\"")),
+              QStringLiteral("Transcription Model is offered for Linux, the system of this line"), tmManifest);
     }
 
     // ================================================================ the tool at work (the fake AI engine)

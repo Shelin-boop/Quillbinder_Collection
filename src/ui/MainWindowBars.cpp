@@ -6,7 +6,6 @@
 #include "ui/ReadAloudController.h"
 #include "ui/UndoNames.h"
 #include "core/Backup.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
 #include "ui/MenuClear.h"
@@ -247,8 +246,7 @@ void MainWindow::createMenus()
     // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups
     connect(bk, &QMenu::aboutToShow, this, [this] {
         const AppSettings &s = AppSettings::instance();
-        const bool can = m_project && (!portable::active() || !s.backupDir.trimmed().isEmpty())
-                         && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
+        const bool can = m_project && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
         a[QStringLiteral("moveOldBackups")]->setEnabled(can);
     });
     file->addSeparator();
@@ -408,12 +406,7 @@ void MainWindow::createMenus()
     menuAlias(labelIn, QStringLiteral("tintCards"), tr("&Index Cards"));
     add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
     // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
-#ifdef Q_OS_ANDROID
-    QMenu *smallMenu = view->addMenu(tr("Sm&all Interface")); // (Android 0.100.0) the same letter as the check item of the other systems: "m" is Composition Mode's
-    add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
-#else
     add(view, {"smallInterface"});
-#endif
 
     // ---- Navigate
     QMenu *nav = mb->addMenu(tr("&Navigate"));
@@ -730,11 +723,9 @@ void MainWindow::createMenus()
     updateApplicationMenuAction();
     QMenu *trouble = help->addMenu(icons::action(QStringLiteral("dialog-information")), tr("&Troubleshooting and Development"));
     trouble->setObjectName(QStringLiteral("troubleMenu"));
-    add(trouble, {"systemInfo", "thisComputer", "crashReports", "", "pluginFolder", "developerGuide"});
+    add(trouble, {"systemInfo", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
-#ifndef Q_OS_ANDROID
     add(help, {"", "uninstall"});   // 0.104.0 (item 235)
-#endif
 
     // binder footer menus
     m_addMenu = new QMenu(this);
@@ -1208,6 +1199,20 @@ void MainWindow::rebuildToolBars()
         signature += lists[int(b)].join(QLatin1Char(',')) + QLatin1Char('#');
     }
     signature += QString::number(s.toolbarIconSize) + s.toolbarStyle;
+    // 0.108.0 (item 329): putting Handwriting on a bar (the editor for the buttons) switches its button on, taking it off
+    // every bar switches it off. Only a change of the bars counts: the standard Tools bar holds it while the button is off.
+    {
+        bool onBar = false;
+        for (toolbars::Bar b : all)
+            onBar = onBar || lists[int(b)].contains(QStringLiteral("handwriting"));
+        if (m_handwriting && m_handwritingBarKnown && onBar != m_handwritingOnBar) {
+            QAction *show = m_handwriting->showButtonAction();
+            if (show->isChecked() != onBar)
+                show->setChecked(onBar);
+        }
+        m_handwritingOnBar = onBar;
+        m_handwritingBarKnown = m_handwriting != nullptr;
+    }
     applyBarVisibility(); // (the editor for the buttons switches a bar off when it is left empty)
     applyToolbarSize();   // (also for a changed size alone, and for the bars made after the first call)
     if (signature == m_builtBars)

@@ -28,12 +28,11 @@ def main(argv):
         return 2
     packages, out = argv[1], argv[2]
     addons = argv[3] if len(argv) > 3 else os.path.join(ROOT, "addons")
-    # 0.100.0 (item 145): the parts of the program (packaging/builtin-addons.txt) and the downloaded dictionaries are not in the full version's
-    # folder of add-ons any more
+    # 0.100.0 (item 145): the parts of the program (packaging/builtin-addons.txt) are not in the full version's folder of add-ons
     with open(os.path.join(ROOT, "packaging", "builtin-addons.txt"), encoding="utf-8") as f:
         builtin = {l.strip() for l in f if l.strip() and not l.startswith("#")}
     ids = sorted(d for d in os.listdir(addons) if os.path.isdir(os.path.join(addons, d))
-                 and d not in builtin and not d.startswith("dictionary-"))
+                 and d not in builtin)
     total = 0
     counted = 0
     for i in ids:

@@ -6,7 +6,6 @@
 #include "core/collab/JoinCode.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/ToolHost.h"
-#include "ui/WinShell.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -19,10 +18,6 @@
 #include <QStandardPaths>
 #include <QUrl>
 
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
 
 namespace qb {
 namespace joinlink {
@@ -34,15 +29,10 @@ const char *kDesktop = "quillbinder-join.desktop";
 
 QString programFile()
 {
-#if defined(Q_OS_WIN)
-    return QDir::toNativeSeparators(QFileInfo(launcher::startProgram()).absoluteFilePath());
-#else
     const QString appImage = qEnvironmentVariable("APPIMAGE"); // (the AppImage, not the file inside its mount)
     return appImage.isEmpty() ? QCoreApplication::applicationFilePath() : appImage;
-#endif
 }
 
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
 // the user's mimeapps.list with the line for the scheme set ("" = removed); other lines stay as they are
 bool writeMimeApps(const QString &value, QString *why)
 {
@@ -94,25 +84,7 @@ bool writeMimeApps(const QString &value, QString *why)
     }
     return true;
 }
-#endif
 
-#ifdef Q_OS_ANDROID
-bool switchAlias(bool on)
-{
-    const QJniObject ctx(QNativeInterface::QAndroidApplication::context());
-    if (!ctx.isValid())
-        return false;
-    const QJniObject pkg = ctx.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    QJniObject pm = ctx.callObjectMethod("getPackageManager", "()Landroid/content/pm/PackageManager;");
-    QJniObject comp("android/content/ComponentName", "(Ljava/lang/String;Ljava/lang/String;)V", pkg.object<jstring>(),
-                    QJniObject::fromString(QStringLiteral("io.github.shelin_boop.quillbinder.JoinLink")).object<jstring>());
-    if (!pm.isValid() || !comp.isValid())
-        return false;
-    // COMPONENT_ENABLED_STATE_ENABLED 1, _DISABLED 2; DONT_KILL_APP 1
-    pm.callMethod<void>("setComponentEnabledSetting", "(Landroid/content/ComponentName;II)V", comp.object(), jint(on ? 1 : 2), jint(1));
-    return pm.callMethod<jint>("getComponentEnabledSetting", "(Landroid/content/ComponentName;)I", comp.object()) == (on ? 1 : 2);
-}
-#endif
 } // namespace
 
 Answer answer()
@@ -148,38 +120,13 @@ QString mimeAppsFile()
 
 QString openCommand()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("\"%1\" \"%2\"").arg(programFile(), QStringLiteral("%1"));
-#else
     QString p = programFile();
     p.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('"'), QStringLiteral("\\\""));
     return QStringLiteral("\"%1\" %u").arg(p);
-#endif
 }
 
 bool registerHandler(QString *why)
 {
-#if defined(Q_OS_ANDROID)
-    if (!switchAlias(true)) {
-        if (why)
-            *why = QCoreApplication::translate("JoinLinks", "Android did not take the link handler.");
-        return false;
-    }
-    return true;
-#elif defined(Q_OS_WIN)
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    reg.setValue(QStringLiteral("quillbinder/Default"), QStringLiteral("URL:Quillbinder invitation"));
-    reg.setValue(QStringLiteral("quillbinder/URL Protocol"), QString());
-    reg.setValue(QStringLiteral("quillbinder/DefaultIcon/Default"), QStringLiteral("\"%1\",0").arg(programFile()));
-    reg.setValue(QStringLiteral("quillbinder/shell/open/command/Default"), openCommand());
-    reg.sync();
-    if (reg.status() != QSettings::NoError || !isRegistered()) {
-        if (why)
-            *why = QCoreApplication::translate("JoinLinks", "The registry entries could not be written.");
-        return false;
-    }
-    return true;
-#else
     const QString text = QStringLiteral("[Desktop Entry]\nType=Application\nName=Quillbinder\nComment=%1\nExec=%2\n"
                                         "Icon=quillbinder\nTerminal=false\nNoDisplay=true\nMimeType=%3;\n")
                              .arg(QCoreApplication::translate("JoinLinks", "Opens Quillbinder's invitation links in the Join window"),
@@ -192,21 +139,10 @@ bool registerHandler(QString *why)
         return false;
     }
     return writeMimeApps(QLatin1String(kDesktop), why);
-#endif
 }
 
 bool unregisterHandler(QString *why)
 {
-#if defined(Q_OS_ANDROID)
-    Q_UNUSED(why)
-    return switchAlias(false);
-#elif defined(Q_OS_WIN)
-    Q_UNUSED(why)
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    reg.remove(QStringLiteral("quillbinder"));
-    reg.sync();
-    return !isRegistered();
-#else
     bool ok = true;
     if (QFileInfo::exists(desktopFile()) && !QFile::remove(desktopFile())) {
         ok = false;
@@ -214,25 +150,10 @@ bool unregisterHandler(QString *why)
             *why = QCoreApplication::translate("JoinLinks", "%1 could not be removed.").arg(desktopFile());
     }
     return writeMimeApps(QString(), why) && ok;
-#endif
 }
 
 bool isRegistered()
 {
-#if defined(Q_OS_ANDROID)
-    const QJniObject ctx(QNativeInterface::QAndroidApplication::context());
-    if (!ctx.isValid())
-        return false;
-    const QJniObject pkg = ctx.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    QJniObject pm = ctx.callObjectMethod("getPackageManager", "()Landroid/content/pm/PackageManager;");
-    QJniObject comp("android/content/ComponentName", "(Ljava/lang/String;Ljava/lang/String;)V", pkg.object<jstring>(),
-                    QJniObject::fromString(QStringLiteral("io.github.shelin_boop.quillbinder.JoinLink")).object<jstring>());
-    return pm.isValid() && comp.isValid()
-           && pm.callMethod<jint>("getComponentEnabledSetting", "(Landroid/content/ComponentName;)I", comp.object()) == 1;
-#elif defined(Q_OS_WIN)
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    return reg.value(QStringLiteral("quillbinder/shell/open/command/Default")).toString().compare(openCommand(), Qt::CaseInsensitive) == 0;
-#else
     QFile f(desktopFile());
     if (!f.open(QIODevice::ReadOnly))
         return false;
@@ -241,7 +162,6 @@ bool isRegistered()
     const QString apps = m.open(QIODevice::ReadOnly) ? QString::fromUtf8(m.readAll()) : QString();
     return d.contains(QStringLiteral("Exec=") + openCommand() + QLatin1Char('\n'))
            && apps.contains(QLatin1String(kMime) + QLatin1Char('=') + QLatin1String(kDesktop));
-#endif
 }
 
 void follow(bool wanOn)

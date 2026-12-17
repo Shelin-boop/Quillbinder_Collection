@@ -5,17 +5,11 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#include <vector>
-#endif
 
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
-#endif
 
 namespace qb {
 namespace collab {
@@ -27,7 +21,6 @@ using net::Link;
 // system cannot tell (the socket itself is owner-only there)
 static bool peerIsSelf(QLocalSocket *s)
 {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     const qintptr fd = s->socketDescriptor();
     if (fd < 0)
         return true;
@@ -36,45 +29,8 @@ static bool peerIsSelf(QLocalSocket *s)
     if (::getsockopt(static_cast<int>(fd), SOL_SOCKET, SO_PEERCRED, &cr, &len) != 0)
         return false;
     return cr.uid == ::geteuid();
-#elif defined(Q_OS_WIN)
-    // Windows 0.100.0 (audit WINwincode-3): named pipes are one namespace for every user of the computer, and another account
-    // could create this pipe first: the process at the other end must run as this process's user (its token's SID)
-    const HANDLE pipe = reinterpret_cast<HANDLE>(s->socketDescriptor());
-    if (!pipe || pipe == INVALID_HANDLE_VALUE)
-        return false;
-    ULONG pid = 0;
-    if (!::GetNamedPipeServerProcessId(pipe, &pid))
-        return false;
-    if (pid == ::GetCurrentProcessId() && !::GetNamedPipeClientProcessId(pipe, &pid))   // this end is the server
-        return false;
-    auto userSid = [](HANDLE process, std::vector<char> *buf) {
-        HANDLE token = nullptr;
-        if (!::OpenProcessToken(process, TOKEN_QUERY, &token))
-            return false;
-        DWORD need = 0;
-        ::GetTokenInformation(token, TokenUser, nullptr, 0, &need);
-        buf->resize(need ? need : 1);
-        const bool ok = need && ::GetTokenInformation(token, TokenUser, buf->data(), need, &need);
-        ::CloseHandle(token);
-        return ok;
-    };
-    std::vector<char> own, other;
-    if (!userSid(::GetCurrentProcess(), &own))
-        return false;
-    const HANDLE proc = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!proc)
-        return false;
-    const bool got = userSid(proc, &other);
-    ::CloseHandle(proc);
-    return got && ::EqualSid(reinterpret_cast<TOKEN_USER *>(own.data())->User.Sid,
-                             reinterpret_cast<TOKEN_USER *>(other.data())->User.Sid);
-#else
-    Q_UNUSED(s);
-    return true;
-#endif
 }
 
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
 // a folder of the user's own for the socket: made 0700, refused when it is a link or belongs to someone else
 static bool privateSocketDir(const QString &dir, bool make)
 {
@@ -89,7 +45,6 @@ static bool privateSocketDir(const QString &dir, bool make)
         return false;
     return S_ISDIR(st.st_mode) && st.st_uid == ::geteuid() && (st.st_mode & 077) == 0;
 }
-#endif
 
 LocalLink::LocalLink(QLocalSocket *socket, QObject *parent) : Link(parent), m_sock(socket)
 {
@@ -125,7 +80,6 @@ QString LocalLink::serverName(const QString &dataDir)
 {
     const QByteArray h = QCryptographicHash::hash(dataDir.toUtf8(), QCryptographicHash::Sha256).toHex().left(20);
     const QString name = QStringLiteral("qb-ls-") + QString::fromLatin1(h);
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
     // AU-24: the socket is in the user's own runtime folder (XDG_RUNTIME_DIR, owner only), never in the shared temporary folder
     // where another user could find it, take its name or wait in front of it. (A path must fit into a socket address.)
     const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
@@ -143,20 +97,14 @@ QString LocalLink::serverName(const QString &dataDir)
         if (path.toUtf8().size() < 100 && privateSocketDir(d, true))
             return path;
     }
-#endif
     return name;
 }
 
 QString LocalLink::legacyServerName(const QString &dataDir)
 {
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
     const QByteArray h = QCryptographicHash::hash(dataDir.toUtf8(), QCryptographicHash::Sha256).toHex().left(20);
     const QString path = QDir::temp().filePath(QStringLiteral("qb-ls-") + QString::fromLatin1(h));
     return path == serverName(dataDir) ? QString() : path;
-#else
-    Q_UNUSED(dataDir);
-    return QString();
-#endif
 }
 
 net::PeerInfo LocalLink::peer() const
@@ -267,10 +215,8 @@ bool LocalServer::listen(const QString &name, QString *error)
             *error = m_server.errorString();
         return false;
     }
-#ifdef Q_OS_UNIX
     // only its owner may open the socket (UserAccessOption does it already; this makes sure of it for a name given as a path)
     QFile::setPermissions(m_server.fullServerName(), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-#endif
     return true;
 }
 

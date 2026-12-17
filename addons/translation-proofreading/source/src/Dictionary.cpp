@@ -122,7 +122,7 @@ struct GermanDict {
     std::vector<int> lines;   // start of each line (after the header), sorted by key
     bool loaded = false;
 };
-// 1.5: one dictionary per language ("de", "es" ...), each read from its own file; German is "de"
+// 1.5: one dictionary per language, read from its own file; German is "de" (the only one since 0.108.0)
 // (TRANSLATION-4) A dictionary is read and sorted outside the lock; the lock only swaps the finished one in, and a lookup takes a
 // share of it, so a long lookup of one thread never makes another thread wait for the lock.
 QHash<QString, std::shared_ptr<const GermanDict>> g_dicts;

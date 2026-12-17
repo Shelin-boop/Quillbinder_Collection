@@ -26,17 +26,12 @@
 #include <QSaveFile>
 #include <QSet>
 
-#ifdef Q_OS_UNIX
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#elif defined(Q_OS_WIN)
-#include <io.h>
-#include <windows.h>
-#endif
 
 namespace qb {
 namespace savebatch {
@@ -80,7 +75,6 @@ bool cannotSync(int e)
 
 bool syncFolder(const QString &dir, int *number = nullptr, bool *notOpened = nullptr)
 {
-#ifdef Q_OS_UNIX
     const int fd = ::open(QFile::encodeName(dir).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (fd < 0) {
         const int e = errno;
@@ -116,12 +110,6 @@ bool syncFolder(const QString &dir, int *number = nullptr, bool *notOpened = nul
         ok = false;
     }
     return ok;
-#else
-    Q_UNUSED(dir);
-    Q_UNUSED(number);
-    Q_UNUSED(notOpened);
-    return true;
-#endif
 }
 
 // a folder whose sync failed before and that is gone since (its document was deleted): the nearest folder that is there
@@ -151,9 +139,6 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
     QFile f(path);
     errno = 0;
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-#ifdef Q_OS_WIN
-        failure::noteWindowsError(failure::lastWindowsError());   // (Windows 0.106.0: Qt sets no errno there)
-#endif
         failure::noteErrno(errno);   // 0.92.0: the kind of the failure beside its text (FailureKind.h)
         if (error)
             *error = QObject::tr("Cannot write %1: %2").arg(QDir::toNativeSeparators(path), f.errorString());
@@ -174,10 +159,6 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
     }
     ok = ok && f.flush();
     int number = ok ? 0 : errno;
-#ifdef Q_OS_WIN
-    unsigned long winError = ok ? 0 : failure::lastWindowsError();   // (Windows 0.106.0: right after the write that failed)
-#endif
-#ifdef Q_OS_UNIX
     if (ok && ::fsync(f.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         number = errno;
         ok = false;
@@ -189,18 +170,9 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
             ok = false;
         }
     }
-#elif defined(Q_OS_WIN)
-    if (ok && !platform::commitFile(f.handle())) {
-        winError = failure::lastWindowsError();
-        ok = false;
-    }
-#endif
     const QString why = f.errorString();
     f.close();
     if (!ok || f.error() != QFileDevice::NoError) {
-#ifdef Q_OS_WIN
-        failure::noteWindowsError(winError);
-#endif
         failure::noteErrno(number);
         if (failure::last() == failure::Kind::None && f.error() == QFileDevice::ResourceError)
             failure::note(failure::Kind::DiskFull);   // Qt's own kind for "no space left"
@@ -222,15 +194,10 @@ bool writeJournalPlain(const QString &path, const QByteArray &data, QString *err
     errno = 0;
     bool ok = f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush();
     int number = ok ? 0 : errno;
-#ifdef Q_OS_UNIX
     if (ok && ::fsync(f.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         number = errno;
         ok = false;
     }
-#elif defined(Q_OS_WIN)
-    if (ok && !platform::commitFile(f.handle()))
-        ok = false;
-#endif
     if (!ok) {
         failure::noteErrno(number);
         if (error)
@@ -267,7 +234,6 @@ QString relativeTo(const QString &folder, const QString &path) { return QDir(fol
 
 bool probeFolderSync(const QString &folder)
 {
-#ifdef Q_OS_UNIX
     int number = 0;
     bool notOpened = false;
     if (syncFolder(folder, &number, &notOpened))
@@ -282,10 +248,6 @@ bool probeFolderSync(const QString &folder)
     std::fprintf(stderr, "%s: the file system of %s answers a folder's sync with an error (%s); folder syncs there are not checked\n",
                  "Quillbinder", QFile::encodeName(folder).constData(), std::strerror(number));
     return false;
-#else
-    Q_UNUSED(folder);
-    return true;
-#endif
 }
 
 void syncDir(const QString &dir) { syncFolder(dir); }
@@ -322,26 +284,7 @@ int removeSaveLeftovers(const QString &folder, int minAge)
 
 bool replace(const QString &from, const QString &to)
 {
-#ifdef Q_OS_WIN
-    // Windows 0.106.0 (the system test's S-F02): a file that a reader holds open for a moment (a QFile reading it, which shares
-    // no deleting; the virus scanner looking at a new file) cannot be replaced then (ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION):
-    // a Live Sync follower's save stopped there. Tried again for up to 3 s; what still fails is noted with Windows' error.
-    // (C-34: and with the \\?\ prefix, so that a path past 260 characters works, as Qt's file functions do it)
-    const std::wstring f = platform::winPath(from), t = platform::winPath(to);
-    DWORD e = 0;
-    for (int n = 0; n < 60; ++n) {
-        if (::MoveFileExW(f.c_str(), t.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-            return true;
-        e = ::GetLastError();
-        if (e != ERROR_ACCESS_DENIED && e != ERROR_SHARING_VIOLATION && e != ERROR_LOCK_VIOLATION)
-            break;
-        ::Sleep(50);
-    }
-    qWarning("SaveBatch: %s was not put in place (Windows error %lu)", qPrintable(QDir::toNativeSeparators(to)), static_cast<unsigned long>(e));
-    return false;
-#else
     return ::rename(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0;
-#endif
 }
 
 // ------------------------------------------------------------------ batch

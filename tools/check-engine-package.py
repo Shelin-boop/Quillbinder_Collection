@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine", (0.102.0) "voice-engine", (Windows and Android until 0.102.0) "kokoro-engine" or (1.0) the part "wan-sync" (addons/<id>).
+"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine", (0.102.0) "voice-engine" or (1.0) the part "wan-sync" (addons/<id>).
 
   check-engine-package.py <package.qbpkg> ...
 
@@ -15,22 +15,18 @@ EXPECTED = {
     "ai-engine": ["libqbai.so.1", "libggml.so.1", "libggml-base.so.1", "libwhisper.so.1",
                   "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
     "handwriting-engine": ["libonnxruntime.so.1"],
-    "kokoro-engine": ["libqbkokoro.so.1", "libonnxruntime.so.1"],
     "voice-engine": ["libqbvoice.so.1", "libqbvoice-avx2.so.1"],
     "wan-sync": ["libqbwan.so"],
 }
-OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "kokoro-engine": [], "voice-engine": [], "wan-sync": []}
+OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "voice-engine": [], "wan-sync": []}
 # the license text of each library's own project
 LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
                           "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
             "handwriting-engine": ["LICENSE-onnxruntime.txt"],
-            "kokoro-engine": ["LICENSE-onnxruntime.txt", "COPYING-espeak-ng.txt"],
             # (0.102.0) every crate of libqbvoice with its license (tools/build-qbvoice.sh)
             "voice-engine": ["THIRD-PARTY-qbvoice.txt", "LICENSE-pocket-tts.txt"],
             # (1.0) every crate of libqbwan with its license, made by cargo-about (tools/build-qbwan.sh)
             "wan-sync": ["THIRD-PARTY-qbwan.txt"]}
-# 0.100.0: the data of espeak-ng that the Kokoro engine needs (English and German)
-KOKORO_DATA = ["intonations", "phondata", "phonindex", "phontab", "en_dict", "de_dict", "lang/gmw/en-US", "lang/gmw/de"]
 # the base system: what every Linux with glibc has (the AppImage's own rule)
 BASE = {"linux-vdso.so.1", "ld-linux-x86-64.so.2", "libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1",
         "libstdc++.so.6", "libgcc_s.so.1"}
@@ -116,16 +112,13 @@ def check_package(pkg):
                     if target.startswith(libdir + os.sep):
                         continue
                     outside.append("%s needs %s (%s)" % (lib, needed, target))
-                if engine == "ai-engine" or lib in ("libqbkokoro.so.1", "libqbwan.so"):
+                if engine == "ai-engine" or lib == "libqbwan.so":
                     rp = runpath(full)
                     if rp is not None and rp != "$ORIGIN":
                         paths.append("%s: %r" % (lib, rp))
             check(not outside, "%s: every library needs nothing outside the package and the base system" % name, "; ".join(outside))
-            if engine in ("ai-engine", "kokoro-engine", "wan-sync"):
+            if engine in ("ai-engine", "wan-sync"):
                 check(not paths, "%s: every library of ours has RUNPATH $ORIGIN" % name, "; ".join(paths))
-        if engine == "kokoro-engine":
-            lacking = [d for d in KOKORO_DATA if "engine/espeak-ng-data/" + d not in listed]
-            check(not lacking, "%s: espeak-ng's data for English and German" % name, "missing: %s" % lacking)
 
 
 def main(args):

@@ -556,6 +556,19 @@ void MindMapView::mousePressEvent(QMouseEvent *e)
         m_scene->endEditing();
     }
     const bool locked = m_scene->doc()->locked();
+    // 0.108.0 (item 366): a click on an input's tick box ticks it, or unticks it (one undo step)
+    if (!locked)
+        if (const int tick = m_scene->tickBoxAt(m_pressScene)) {
+            MindMapDoc *doc = m_scene->doc();
+            const bool on = !doc->board.note(tick)->ticked;
+            doc->change(on ? tr("Tick") : tr("Untick"), [doc, tick, on] {
+                if (mindmap::Note *n = doc->board.note(tick))
+                    n->ticked = on;
+            });
+            m_mode = Mode::None;
+            e->accept();
+            return;
+        }
     int resizeId = 0;
     const int edges = locked ? 0 : resizeEdgeAt(e->pos(), &resizeId);
     if (edges) {
@@ -886,7 +899,9 @@ void MindMapView::mouseMoveEvent(QMouseEvent *e)
         // the cursor tells what a press would do
         int id = 0;
         const int edges = resizeEdgeAt(e->pos(), &id);
-        if (edges == 1 || edges == 2)
+        if (!m_scene->doc()->locked() && m_scene->tickBoxAt(mapToScene(e->pos()))) // 0.108.0 (item 366)
+            viewport()->setCursor(Qt::PointingHandCursor);
+        else if (edges == 1 || edges == 2)
             viewport()->setCursor(Qt::SizeHorCursor);
         else if (edges == 4 || edges == 8)
             viewport()->setCursor(Qt::SizeVerCursor);

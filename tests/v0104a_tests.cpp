@@ -15,7 +15,6 @@
 #include "core/Power.h"
 #include "core/ReadAloud.h"
 #include "core/SettingsLayer.h"
-#include "core/Portable.h"
 #include "core/Uninstall.h"
 #include "core/collab/WanNode.h"
 #include "core/ProjectTypes.h"
@@ -100,8 +99,7 @@ static void spellingTests()
         {"de", "de_AT", {"de_AT", "de_DE", "en_US"}, "de_AT"},  {"de", "en_US", {"de_DE", "en_US"}, "de_DE"},
         {"de", "de_DE", {"en_US"}, "en_US"},                    {"en", "en_AU", {"en_GB", "en_US"}, "en_GB"},
         {"en", "en_US", {"en_GB", "en_US"}, "en_US"},           {"en", "C", {"en_US"}, "en_US"},
-        {"fr", "fr_CA", {"fr_FR", "en_US"}, "fr_FR"},           {"pt", "pt_BR", {"pt_BR"}, "pt_BR"},
-        {"pt", "de_DE", {"pt_BR"}, "pt_BR"},                    {"nl", "", {}, "en_US"},
+        {"de", "de_CH", {"de_CH", "de_DE"}, "de_CH"},           {"de", "", {}, "en_US"}, // (0.108.0: English and German only)
     };
     QStringList bad;
     for (const Case &c : cases) {
@@ -241,25 +239,12 @@ static void uninstallTests(const QString &home)
     }
     const QString settingsFile = settingslayer::programFile();
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-#ifndef Q_OS_WIN
     // (the portable Windows program keeps no cache there: its session folder is in data)
     writeFile(cache + QStringLiteral("/web pages/x/page.html"), "cache");
-#endif
-#ifdef Q_OS_WIN
-    // Windows 0.104.0 (item 235): the program folder goes too, the program file last; a project inside it stays
-    const QString progDir = home + QStringLiteral("/Programs/Quillbinder");
-    writeFile(progDir + QStringLiteral("/quillbinder.exe"), "program");
-    writeFile(progDir + QStringLiteral("/Qt6Core.dll"), "qt");
-    writeFile(progDir + QStringLiteral("/plugins/qb-x.dll"), "plugin");
-    writeFile(progDir + QStringLiteral("/My Novel/My Novel.qbx"), "project");
-    qputenv("QB_TEST_UNINSTALL_PROGRAM_DIR", QDir::toNativeSeparators(progDir).toUtf8());
-    const QString appimage = progDir + QStringLiteral("/quillbinder.exe");
-#else
     const QString appimage = home + QStringLiteral("/Applications/Quillbinder-0.104.0-rc4-x86_64.AppImage");
     writeFile(appimage, "appimage");
     writeFile(appimage + QStringLiteral(".before-update"), "old");
     qputenv("QB_TEST_APPIMAGE", appimage.toUtf8());
-#endif
     const uninstall::Plan plan = uninstall::plan({data + QStringLiteral("/Welcome")});
     auto has = [](const QStringList &l, const QString &p) { return l.contains(QDir::cleanPath(p)); };
     check(has(plan.keep, data + QStringLiteral("/Backups")) && has(plan.keep, data + QStringLiteral("/Emergency"))
@@ -274,31 +259,9 @@ static void uninstallTests(const QString &home)
     for (const QString &p : plan.remove)
         settingsGo |= QDir::cleanPath(settingsFile).startsWith(p + QLatin1Char('/'));   // (or a folder it is in: Windows' data\settings)
     check(!settingsFile.isEmpty() && settingsGo, QStringLiteral("... the settings file (or a folder of the program's that holds it)"), settingsFile);
-#ifdef Q_OS_WIN
-    check(!plan.remove.isEmpty() && plan.remove.last() == QDir::cleanPath(appimage) && plan.program == QDir::cleanPath(appimage)
-              && has(plan.remove, progDir + QStringLiteral("/Qt6Core.dll")) && has(plan.remove, progDir + QStringLiteral("/plugins"))
-              && has(plan.keep, progDir + QStringLiteral("/My Novel")) && uninstall::programFolder(plan) == QDir::cleanPath(progDir),
-          QStringLiteral("... and the program folder's files, the program last; a project inside the program folder stays"),
-          plan.remove.isEmpty() ? QString() : plan.remove.last());
-    {
-        // the helper that removes after the program's end: its script names the program folder's files, never the project
-        const QString script = home + QStringLiteral("/helper.ps1");
-        qputenv("QB_TEST_UNINSTALL_HELPER", QDir::toNativeSeparators(script).toUtf8());
-        QString why;
-        const bool started = uninstall::finishAfterExit(plan, &why);
-        qunsetenv("QB_TEST_UNINSTALL_HELPER");
-        QFile f(script);
-        const QString text = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
-        check(started && text.contains(QDir::toNativeSeparators(progDir + QStringLiteral("/Qt6Core.dll")))
-                  && text.contains(QDir::toNativeSeparators(appimage)) && !text.contains(QStringLiteral("My Novel"))
-                  && text.contains(QStringLiteral("Get-Process")),
-              QStringLiteral("... the helper waits for the folder's programs and removes the rest, not the project"), why + text.left(300));
-    }
-#else
     check(!plan.remove.isEmpty() && plan.remove.last() == QDir::cleanPath(appimage) && plan.program == QDir::cleanPath(appimage)
               && has(plan.remove, appimage + QStringLiteral(".before-update")),
           QStringLiteral("... and the AppImage last, with the copy an update left"), plan.remove.isEmpty() ? QString() : plan.remove.last());
-#endif
     QStringList outside;
     for (const QString &p : plan.remove)
         if (!p.startsWith(home))
@@ -327,7 +290,6 @@ static void uninstallTests(const QString &home)
               QStringLiteral("... without keys no question about them"));
     }
 
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
     // 0.105.0 (item 244): the invitation links' registration goes with the rest; another program's line in mimeapps.list stays
     {
         writeFile(joinlink::mimeAppsFile(), "[Default Applications]\ntext/plain=other-editor.desktop;\n");
@@ -341,7 +303,6 @@ static void uninstallTests(const QString &home)
               QStringLiteral("244: Uninstall removes quillbinder-join.desktop and its line in mimeapps.list; another program's line stays"),
               why + QStringLiteral(" | ") + mime.simplified());
     }
-#endif
     QStringList failed;
     const bool ok = uninstall::run(plan, &failed);
     QStringList still;
@@ -356,11 +317,6 @@ static void uninstallTests(const QString &home)
               && QFileInfo::exists(data + QStringLiteral("/ScrivenerProjects/Old.qbx/project.xml"))
               && QFileInfo::exists(data + QStringLiteral("/Welcome/Welcome.qbx/project.xml")) && QFileInfo::exists(project),
           QStringLiteral("... the backups, the emergency copies, the Scrivener working copies, the welcome project and the projects stay"));
-#ifdef Q_OS_WIN
-    check(QFileInfo::exists(progDir + QStringLiteral("/My Novel/My Novel.qbx")) && !QFileInfo::exists(progDir + QStringLiteral("/plugins")),
-          QStringLiteral("... and the project inside the program folder"));
-    qunsetenv("QB_TEST_UNINSTALL_PROGRAM_DIR");
-#endif
     qunsetenv("QB_TEST_APPIMAGE");
 }
 
@@ -471,14 +427,8 @@ static void launcherTests()
 {
     const QByteArray old = qgetenv("APPIMAGE");
     qputenv("APPIMAGE", "/tmp/a folder/Quillbinder-x86_64.AppImage");
-#ifdef Q_OS_WIN
-    // (Windows 0.104.0) no AppImage: the program file that starts anew is the built-in program, here this process's file
-    check(QDir::cleanPath(launcher::startProgram()) == QDir::cleanPath(QCoreApplication::applicationFilePath()),
-          QStringLiteral("232: on Windows the program file that starts anew is the program itself"), launcher::startProgram());
-#else
     check(launcher::startProgram() == QLatin1String("/tmp/a folder/Quillbinder-x86_64.AppImage"),
           QStringLiteral("232: from an AppImage, the program file that starts anew is the AppImage itself"), launcher::startProgram());
-#endif
     if (old.isEmpty())
         qunsetenv("APPIMAGE");
     else
@@ -536,11 +486,7 @@ static void profileTests()
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
-    setvbuf(stdout, nullptr, _IONBF, 0);
-#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);
@@ -548,13 +494,6 @@ int main(int argc, char **argv)
     qputenv("XDG_CONFIG_HOME", (home + QLatin1String("/.config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home + QLatin1String("/.local/share")).toUtf8());
     qputenv("XDG_CACHE_HOME", (home + QLatin1String("/.cache")).toUtf8());
-#ifdef Q_OS_WIN
-    // (Windows 0.104.0) HOME and XDG_* mean nothing there: the program's data folder (the portable "data") inside the run's home,
-    // and its settings file in data\settings, as main() makes it
-    qputenv("QB_DATA_DIR", QDir::toNativeSeparators(home + QLatin1String("/data")).toUtf8());
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    portable::useProgramFolder();
-#endif
     qputenv("QB_KEYBOARD_LAYOUT", "us");
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_TEST_KEYSTORE", ("file:" + tmp.path() + "/keys.json").toUtf8());

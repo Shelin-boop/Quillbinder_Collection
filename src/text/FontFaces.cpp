@@ -16,14 +16,12 @@
 // Qt's own font list (Qt 6.4.2, the version of the AppImage's runtime; see FontFaces.h)
 // Linux only: on Windows Qt does not list fonts through FreeType, and separate() does nothing (W1).
 // Android (A0, 2026-11-14): nothing either for now (Qt defines Q_OS_LINUX there too; not tried on Android's fonts).
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <private/qfont_p.h>
 #include <private/qfontdatabase_p.h>
 #include <private/qfreetypefontdatabase_p.h>
 #include <private/qguiapplication_p.h>
 #include <qpa/qplatformfontdatabase.h>
 #include <qpa/qplatformintegration.h>
-#endif
 
 namespace qb {
 namespace fontfaces {
@@ -253,9 +251,6 @@ StyleParts parseStyle(const QString &styleName)
 
 int separate()
 {
-#if !defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
-    return 0;
-#else
     if (!qGuiApp)
         return 0;
     QPlatformIntegration *integration = QGuiApplicationPrivate::platformIntegration();
@@ -462,7 +457,6 @@ int separate()
         QFontCache::instance()->clear();
     }
     return made;
-#endif
 }
 
 QFont::StyleHint genericHint(const QString &family)
@@ -500,27 +494,6 @@ void mapGenericFamilies()
 {
     if (!qGuiApp)
         return;
-#ifdef Q_OS_ANDROID
-    // (Android 0.100.0) Qt's font list on Android knows no generic names, and a style hint there can give any font (the
-    // first full test on a tablet got "AndroidClock", a clock face, for "serif"): the three names take the system's own
-    // fonts for them (Android's fonts.xml), when the tablet has them
-    const QStringList families = QFontDatabase::families();
-    const std::pair<const char *, QStringList> systemFonts[] = {
-        {"serif", {QStringLiteral("Noto Serif")}},
-        {"sans-serif", {QStringLiteral("Roboto")}},
-        {"monospace", {QStringLiteral("Droid Sans Mono"), QStringLiteral("Cutive Mono")}}};
-    for (const auto &[generic, wanted] : systemFonts) {
-        const QString name = QString::fromLatin1(generic);
-        if (!QFont::substitutes(name).isEmpty() || families.contains(name, Qt::CaseInsensitive))
-            continue;
-        for (const QString &family : wanted)
-            if (families.contains(family, Qt::CaseInsensitive)) {
-                QFont::insertSubstitution(name, family);
-                break;
-            }
-    }
-    return;
-#endif
     const QString defaultFamily = QFontInfo(QFont()).family();
     for (const QString &name : {QStringLiteral("monospace"), QStringLiteral("serif"), QStringLiteral("sans-serif")}) {
         if (!QFont::substitutes(name).isEmpty())

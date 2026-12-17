@@ -143,6 +143,11 @@ public:
     // find bar starts with findText. An invalid pattern ends it.
     void setSearchPattern(const QRegularExpression &re, const QString &findText);
     bool revealFirstMatch();
+    // 0.108.0 (item 363): the last match of the search in the documents shown (a step back into a result)
+    bool revealLastMatch();
+    // 0.108.0 (item 363): the next (or previous) match of the project search after the cursor, in the documents shown, without
+    // wrapping; false when the shown documents have no more (then the next result is opened)
+    bool stepMatch(bool backward);
     QRegularExpression searchPattern() const { return m_searchRe; }
     void useSelectionForFind();
     bool findBarVisible() const;

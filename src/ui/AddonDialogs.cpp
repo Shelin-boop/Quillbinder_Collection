@@ -1,6 +1,5 @@
 #include "ui/AddonDialogs.h"
 #include "ui/Ask.h"
-#include "core/Dictionaries.h"
 #include "AppInfo.h"
 #include "core/ItemIcons.h"
 #include "core/Launcher.h"
@@ -25,15 +24,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#ifdef Q_OS_LINUX
 #include <unistd.h>
-#ifdef Q_OS_ANDROID
-#include <QJniEnvironment>
-#include <QJniObject>
-#include <QTimer>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
-#endif
 
 namespace qb {
 
@@ -100,45 +91,11 @@ QString describeDetails(const PackageInfo &info)
 
 bool relaunchApplication()
 {
-#ifdef Q_OS_ANDROID
-    // Android (0.91.3, 2026-11-16): the app's own start screen again, in a new task; the process then ends, and
-    // Android starts a new one for that screen (an app cannot start a second program of its own there)
-    QJniObject context = QNativeInterface::QAndroidApplication::context();
-    if (!context.isValid())
-        return false;
-    QJniEnvironment env;
-    const QJniObject pm = context.callObjectMethod("getPackageManager", "()Landroid/content/pm/PackageManager;");
-    const QJniObject name = context.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    QJniObject intent = pm.callObjectMethod("getLaunchIntentForPackage", "(Ljava/lang/String;)Landroid/content/Intent;",
-                                            name.object<jstring>());
-    if (env.checkAndClearExceptions() || !intent.isValid())
-        return false;
-    intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", jint(0x10000000 | 0x00008000)); // NEW_TASK, CLEAR_TASK
-    env->CallVoidMethod(context.object(), env.findMethod(env.findClass("android/content/Context"), "startActivity",
-                                                         "(Landroid/content/Intent;)V"),
-                        intent.object());
-    if (env.checkAndClearExceptions())
-        return false;
-    QTimer::singleShot(400, [] {
-        QJniObject::callStaticMethod<void>("java/lang/System", "exit", "(I)V", jint(0));
-    });
-    return true;
-#endif
     // Through the AppImage when there is one: its loader picks the active
     // program version. A plain build simply starts itself again.
     QString program = qEnvironmentVariable("APPIMAGE");
     if (program.isEmpty())
         program = QCoreApplication::applicationFilePath();
-#ifndef Q_OS_LINUX
-    // Windows: no AppImage to unmount; Qt starts the program detached. When a program update
-    // runs, the built-in program is started: it picks the active version (port, W2).
-    program = launcher::startProgram();
-    QStringList rest;
-    for (const QString &a : QCoreApplication::arguments().mid(1))
-        if (!a.endsWith(QLatin1String(".qbpkg"), Qt::CaseInsensitive) && a != QLatin1String("--install"))
-            rest << a;
-    return QProcess::startDetached(program, rest);
-#else
     QList<QByteArray> args = {QFile::encodeName(program)};
     for (const QString &a : QCoreApplication::arguments().mid(1))
         if (!a.endsWith(QLatin1String(".qbpkg"), Qt::CaseInsensitive) && a != QLatin1String("--install"))
@@ -160,7 +117,6 @@ bool relaunchApplication()
         ::_exit(127);
     }
     return pid > 0;
-#endif
 }
 
 bool runInstallPackage(QWidget *parent, const QString &file, bool *restart)
@@ -333,9 +289,8 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     m_addons->setRootIsDecorated(false);
     m_addons->header()->setStretchLastSection(true);
     lay->addWidget(m_addons, 2);
-    // 0.100.0 (item 145): the parts of the program and the downloaded spelling dictionaries, in a section of their own
-    lay->addWidget(new QLabel(tr("<b>Built-in parts and spelling dictionaries</b> — untick to switch one off; "
-                                 "only a downloaded dictionary can be removed"), this));
+    // 0.100.0 (item 145): the parts of the program, in a section of their own
+    lay->addWidget(new QLabel(tr("<b>Built-in parts</b> — untick to switch one off; a part cannot be removed"), this));
     m_parts = new QTreeWidget(this);
     m_parts->setObjectName(QStringLiteral("addonParts"));
     m_parts->setHeaderLabels({tr("Part"), tr("Version"), tr("Contains")});
@@ -356,17 +311,6 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     repair->setObjectName(QStringLiteral("repairParts"));
     repair->setToolTip(tr("Installs the parts of the program again that are missing or damaged, from the program's own files."));
     repair->setEnabled(!builtinFolders().isEmpty());
-#ifdef Q_OS_ANDROID
-    // Android (0.91.3): the program comes only as an APK (no program versions here), and the add-ons are in the
-    // app's private folder, which no other app can show
-    for (QLabel *l : findChildren<QLabel *>())
-        if (l->text() == tr("<b>Program version</b>"))
-            l->hide();
-    m_versions->hide();
-    m_useVersion->hide();
-    m_removeVersion->hide();
-    folder->hide();
-#endif
     auto *close = new QPushButton(tr("Close"), this);
     close->setDefault(true);
     row->addWidget(installBtn);
@@ -499,7 +443,7 @@ void AddonManagerDialog::refresh()
     m_addons->clear();
     m_parts->clear();
     for (const Installed &in : installedAddons()) {
-        const bool part = in.builtIn || dictionaries::forId(in.manifest.id);
+        const bool part = in.builtIn;
         auto *it = new QTreeWidgetItem(part ? m_parts : m_addons);
         it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
         it->setCheckState(0, in.enabled ? Qt::Checked : Qt::Unchecked);

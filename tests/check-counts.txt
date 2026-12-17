@@ -80,7 +80,6 @@ audit1 61
 fuzz 12
 w2 21
 w3 10
-w4 27
 w4c 5
 secwatch 73
 deps 89
@@ -144,3 +143,6 @@ v0104a 40
 v0105a 69
 v0105b 34
 v0106a 94
+v0108a 66
+handover 48
+v0106c 9

@@ -220,12 +220,6 @@ static void testPathClasses()
     check(symlinkOnTheWay(t.path(), QStringLiteral("link/f.txt")) && !symlinkOnTheWay(t.path(), QStringLiteral("real/f.txt"))
               && !symlinkOnTheWay(t.path(), QStringLiteral("real/new/f.txt")),
           QStringLiteral("a symbolic link on the way is found; none on a plain way or a way that does not exist yet"));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) a junction leads elsewhere too
-    check(qbtest::makeJunction(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/junction"))
-              && symlinkOnTheWay(t.path(), QStringLiteral("junction/f.txt")),
-          QStringLiteral("a junction on the way is found as well"));
-#endif
 }
 
 // ---------------------------------------------------------------- 2. Live Sync off
@@ -925,9 +919,7 @@ struct AuditEntry {
 // "pending <package>": writes into a project's folder on its own and must be routed through safesave or the gate by the
 // package that owns the file, before sharing can be switched on.
 static const AuditEntry kAudit[] = {
-    {"src/android/MobileStart.cpp", "outside", "the Android program's own files"},
     {"src/main.cpp", "outside", "Windows 0.106.0 (item 316): the writing tools' link marker in the temporary folder, removed when the session ends"},
-    {"src/android/MobileFiles.cpp", "outside", "the speech tool's recordings and texts into its new folder, the data folder of Android 9 and 10 into the private one (no project file)"},
     {"src/core/collab/Blobs.cpp", "outside", "partial blob files in Live Sync's own folder, renamed when whole"},
     {"src/core/collab/HostBackup.cpp", "outside", "the host's own copies for a backup in livesync/freeze-<seq>/ (hard links or copies, removed afterwards) and its job marks in livesync/; the host is no follower"},
     {"src/core/collab/Drafts.cpp", "outside", "recovery drafts in the device-local folder (writes through safesave)"},
@@ -948,7 +940,6 @@ static const AuditEntry kAudit[] = {
     {"src/core/Backup.cpp", "outside", "backups go to the backup folder; a client makes none (the host does)"},
     {"src/core/CrashGuard.cpp", "outside", "crash reports in the program's data folder"},
     {"src/core/CrashGuardCommon.cpp", "outside", "crash reports"},
-    {"src/core/CrashGuardWin.cpp", "outside", "crash reports"},
     {"src/core/DocumentStore.cpp", "gated", "texts through savebatch::put, removes through safesave::removeFile; convertFile is the Tools menu's copy outside a project"},
     {"src/core/IconCatalog.cpp", "outside", "the program's data folder"},
     {"src/core/Launcher.cpp", "outside", "launcher files of the desktop"},
@@ -956,7 +947,6 @@ static const AuditEntry kAudit[] = {
     {"src/core/Objects.cpp", "gated", "objects are saved through savebatch::put; the removal of an object's file and of replaced pictures through safesave::removeFile; a damaged schema is kept aside with safesave::copyFile"},
     {"src/core/OutlineProject.cpp", "outside", "makes a new project (the welcome project, templates): never a follower's"},
     {"src/core/PathSafety.cpp", "gated", "removeTreeInside asks the gate"},
-    {"src/core/Portable.cpp", "outside", "the program's own data folder"},
     {"src/core/Project.cpp", "skipped", "the spare copy, the recovery of a cut-off save and the leftovers: a follower skips them; the window state is device-local (settings/ui-*.json); restore of the spare copy runs before a project opens"},
     {"src/core/ProjectTemplates.cpp", "outside", "templates and new projects"},
     {"src/core/ReadAloud.cpp", "outside", "voices in the program's data folder"},
@@ -1004,7 +994,6 @@ static const AuditEntry kAudit[] = {
     {"src/ui/ToolDialogs.cpp", "outside", "tool dialogs write files the writer chooses"},
     {"src/ui/ToolHost.cpp", "outside", "private temporary folders of tools"},
     {"src/ui/UpdateChecker.cpp", "outside", "the update in the data folder"},
-    {"src/ui/WinShell.cpp", "outside", "Windows shell entries"},
     {"src/ui/handwriting/HandLearning.cpp", "outside", "0.105.0: the writer's words and mix-ups (handwriting-hand.json) in the data folder"},
     {"src/ui/handwriting/LearningStore.cpp", "outside", "the handwriting store in the data folder"},
     {"src/ui/handwriting/OnnxRecognizer.cpp", "outside", "0.105.0: the writer's own last layer (handwriting-layer.bin) in the data folder"},

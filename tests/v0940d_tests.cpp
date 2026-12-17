@@ -795,7 +795,7 @@ static void downloadPage(const QString &work)
         f.write(content);
     };
     for (const char *n : {"Quillbinder-0.94.0-beta-x86_64.AppImage", "Quillbinder-0.94.0-full-beta-x86_64.AppImage", "Quillbinder-0.94.0-beta-update.qbpkg",
-                          "media-all-formats.qbpkg", "dictionary-fr.qbpkg", "dictionary-es-windows.qbpkg", "Quillbinder-0.94.0-windows-x64-full-setup.exe"})
+                          "media-all-formats.qbpkg", "transcription-model.qbpkg", "transcription-model-windows.qbpkg", "Quillbinder-0.94.0-windows-x64-full-setup.exe"})
         touch(QString::fromLatin1(n), QByteArray());
     touch(QStringLiteral("ai-engine.qbpkg"), "12345678\n");
     touch(QStringLiteral("full-addons-size"), "250000000\n");
@@ -805,17 +805,17 @@ static void downloadPage(const QString &work)
     check(rc == 0 && !page.isEmpty(), QStringLiteral("tools/download-page.py writes the page"), log);
     check(page.contains(QStringLiteral("Execute")) && page.contains(QStringLiteral("KDE Plasma")) && page.contains(QStringLiteral("may ask whether to execute the file")),
           QStringLiteral("the Linux steps say that the desktop may ask whether to execute the file"));
-    // (0.100.0: the packages of the parts of the program are no release files; the add-ons here are the engine and the dictionaries)
+    // (0.100.0: the packages of the parts of the program are no release files; the add-ons here are the engine and Transcription Model)
     // Android 0.94.0 (to-do item 105): the add-ons are on the add-ons page (the site's folder addons/), the cards link to it
     const QString addons = readText(site + QStringLiteral("/addons/index.html"));
     check(addons.contains(QStringLiteral("data-addon-file=\"ai-engine.qbpkg\"")) && addons.contains(QStringLiteral("AI Engine"))
-              && addons.contains(QStringLiteral("12 MB")) && addons.contains(QStringLiteral("data-addon-file=\"dictionary-fr.qbpkg\""))
+              && addons.contains(QStringLiteral("12 MB")) && addons.contains(QStringLiteral("data-addon-file=\"transcription-model.qbpkg\""))
               && !page.contains(QStringLiteral("data-addon-file=")) && page.contains(QStringLiteral("href=\"addons/#linux\"")),
           QStringLiteral("the add-ons of the release are listed on the add-ons page with name, one line and size; the Linux card links to it"));
     const int linuxAt = int(addons.indexOf(QStringLiteral("data-system=\"linux\"")));
     const int winAt = int(addons.indexOf(QStringLiteral("data-system=\"windows\"")));
     const int engineAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"ai-engine.qbpkg\"")));
-    const int memoirAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"dictionary-es-windows.qbpkg\"")));
+    const int memoirAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"transcription-model-windows.qbpkg\"")));
     // (the add-ons page lists Windows, then Linux, as the download page does without script)
     check(engineAt > linuxAt && memoirAt > winAt && memoirAt < linuxAt && linuxAt >= 0 && winAt >= 0,
           QStringLiteral("each add-on is listed under its own system (a package with \"windows\" in its name under Windows)"), QStringLiteral("%1 %2 %3 %4").arg(linuxAt).arg(winAt).arg(engineAt).arg(memoirAt));
@@ -973,14 +973,8 @@ int main(int argc, char **argv)
     manual(w, p, doc);
     helpWindows(w);
     authorName(w, p);
-#ifdef Q_OS_ANDROID
-    // (Android) the add-on window's package and the download page are made by the repository's Python tools
-    // (tools/make-package.py, tools/download-page.py), which the tablet has no Python for; Linux's full test checks them
-    std::printf("SKIP  the add-on window's details and the download page: made by Python tools (checked on Linux)\n");
-#else
     addonWindow(w, work.path());
     downloadPage(work.path());
-#endif
     harness();
 
     std::printf("%d failure(s)\n", failures);

@@ -545,14 +545,7 @@ int main(int argc, char **argv)
                   && !t.contains(QLatin1String("grey water")),
               QStringLiteral("\"Selection\" prints the selected text alone"), t);
         // the print window offers "Selection" only with a selection
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0: the print window is Windows' own there (PrintDlgEx), no Qt window a suite can answer; the system test's
-        // S-C05 and U-05 drive it through UI Automation)
-        std::printf("SKIP  the print window offers \"Selection\" while text is selected (Windows' own window: S-C05, U-05)\n");
-        if (false) {
-#else
         {
-#endif
         bool offered = false, notOffered = false;
         withModal<QPrintDialog>(500, [&offered](QPrintDialog *d) {
             offered = d->testOption(QAbstractPrintDialog::PrintSelection) && d->testOption(QAbstractPrintDialog::PrintPageRange);
@@ -579,10 +572,6 @@ int main(int argc, char **argv)
     }
 
     // ---- the print window itself: "Print to File" through the dialog's own fields
-#ifdef Q_OS_WIN
-    std::printf("SKIP  File > Print Current Document through the print window (Windows' own window: S-C05 prints to PDF through it)\n");
-    if (false)
-#endif
     {
         show({ships});
         TextEditor *e = editorShowing(w, QStringLiteral("Three ships"));

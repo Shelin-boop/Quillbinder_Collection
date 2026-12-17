@@ -105,9 +105,6 @@ def addon_note(f):
     if f.startswith("media-extra-formats"):
         return (" Plays H.264, H.265, AAC and the other formats licensed under patents; needs Media Playback "
                 "1.1. Optional: Media Playback plays the free formats without it.")
-    if f.startswith("dictionary-"):
-        return (" A spelling dictionary. The program offers to download it when its language is chosen; this file is for a "
-                "computer without a connection.")
     if f.startswith("ai-engine"):
         return (" The engine of the AI functions that run on the computer (Read Aloud, Speech Transcription). They install it "
                 "from their settings pages; this file is for a computer without a connection. It holds no models.")
@@ -117,9 +114,6 @@ def addon_note(f):
     if f.startswith("voice-engine"):
         return (" The engine of the small voices of Read Aloud (Pocket TTS and Phonon), for computers without a strong graphics card. "
                 "The settings page of Read Aloud installs it; this file is for a computer without a connection. It holds no voices.")
-    if f.startswith("kokoro-engine"):
-        return (" The engine of Kokoro, the small reading voice of Read Aloud for slower computers (ONNX Runtime and espeak-ng). The "
-                "settings page of Read Aloud installs it; this file is for a computer without a connection. It holds no models.")
     return ""
 
 
@@ -177,7 +171,7 @@ def main(dist, test=False):
                % (shown, " and ".join(names) if names else "Linux (x86_64)"))
     out.append("")
     if label:
-        article = "an" if label[:1].lower() in "aeiou" else "a"
+        article = "an" if label[:1].lower() in "aeiou" or label.lower().startswith("rc") else "a"   # (as the download page: "an rc9")
         out.append("> **This is " + article + " %s version.** Keep backups of your projects (File > Back Up > Back Up Now; the "
                    "automatic backups are set under File > Options > Backup), and keep a copy of your manuscripts "
                    "outside the program." % label)
@@ -203,10 +197,10 @@ def main(dist, test=False):
         out.append("The add-ons that used to be separate files (the importers, the writing tools, the themes, the templates, "
                    "the compile format, the scriptwriting pack, Media Playback, Speech Transcription and Translation Helper) are "
                    "part of the program now: Help > Add-ons and Updates > Add-on Manager lists them and switches each off. "
-                   "The spelling dictionaries of the program's languages are downloaded when you choose their language.")
+                   "The program speaks English and German; their spelling dictionaries come from your system.")
         out.append("")
         out.append("Already have an AppImage of Quillbinder? Replace the file with this one; settings, add-ons and "
-                   "projects stay. Or install the program update with Help > Add-ons and Updates > Install Update or Add-on.")
+                   "projects stay. The program's check for updates offers this file, too.")
         out.append("")
         out.append("| File | What it is |")
         out.append("|------|------------|")

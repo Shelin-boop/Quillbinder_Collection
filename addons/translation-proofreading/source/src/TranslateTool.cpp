@@ -18,18 +18,10 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-#ifdef Q_OS_WIN
-// (the add-on's TP_VERSION, a definition of the build, is also the name of a type in Windows' winnt.h)
-#pragma push_macro("TP_VERSION")
-#undef TP_VERSION
-#include <windows.h>
-#pragma pop_macro("TP_VERSION")
-#else
 #include <dlfcn.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
-#endif
 
 using namespace qb::tools;
 
@@ -417,7 +409,7 @@ QList<Command> TranslateTool::commands() const
     window.text = tr("&Translation Helper...");
     window.place = QStringLiteral("edit/writing-tools");
     window.icon = QStringLiteral("applications-education-language");
-    window.toolTip = tr("Suggestions for translating between eleven languages and for proofreading, in the inspector");
+    window.toolTip = tr("Suggestions for translating between English and German and for proofreading, in the inspector");
     return {window};
 }
 
@@ -653,15 +645,8 @@ QString TranslateTool::loadProblem(const QString &slot, const QString &modelId)
 
 void TranslateTool::lowerPriority()
 {
-#ifdef Q_OS_WIN
-    // Windows (2026-11-16): the thread below normal; the threads the engine and OpenMP start begin at normal priority
-    // (Windows gives a new thread no priority of the one that starts it), so on Windows only one core left free keeps
-    // the program responsive
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-#else
     // Linux: a thread is a task of its own; the threads it starts (the engine's and OpenMP's) take its priority
     setpriority(PRIO_PROCESS, id_t(syscall(SYS_gettid)), 10);
-#endif
 }
 
 QString TranslateTool::helperModel() const
@@ -764,8 +749,8 @@ QString TranslateTool::licenseText() const
     parts << tr("Translation Helper %1").arg(version());
     parts << QString();
     // (the page of File > Options keeps one line; the explanation is here)
-    parts << tr("The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of "
-                "them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of "
+    parts << tr("The Translation Helper gives suggestions: it translates between English and German and proofreads text in both, "
+                "on this computer. Its translations are not precise; check each one, which needs a working knowledge of "
                 "both languages. Download a model once (it is checked, then used without any connection).");
     parts << QString();
     parts << tr("Models");
@@ -819,18 +804,6 @@ EngineInterface *TranslateTool::engine(QString *error)
     if (!m_engineError.isEmpty())
         return fail(m_engineError);
     const QString dir = addonDir();
-#ifdef Q_OS_WIN
-    // Windows (2026-11-16): qb-tp-engine.dll with MSVC's OpenMP (vcomp140.dll) beside it; the altered search path
-    // finds the DLLs an engine needs in its own folder first
-    const QString lib = dir + QStringLiteral("/qb-tp-engine.dll");
-    if (dir.isEmpty() || !QFileInfo::exists(lib))
-        return fail(tr("The add-on's engine is missing (install the add-on again)."));
-    HMODULE h = LoadLibraryExW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(lib).utf16()), nullptr,
-                               LOAD_WITH_ALTERED_SEARCH_PATH);
-    if (!h)
-        return fail(tr("Cannot load the engine: %1").arg(QStringLiteral("Windows error %1").arg(GetLastError())));
-    auto create = reinterpret_cast<TpEngineCreateFn>(reinterpret_cast<void *>(GetProcAddress(h, "qb_tp_engine_create")));
-#else
     const QString lib = dir + QStringLiteral("/libqb-tp-engine.so");
     if (dir.isEmpty() || !QFileInfo::exists(lib))
         return fail(tr("The add-on's engine is missing (install the add-on again)."));
@@ -838,7 +811,6 @@ EngineInterface *TranslateTool::engine(QString *error)
     if (!h)
         return fail(tr("Cannot load the engine: %1").arg(QString::fromLocal8Bit(dlerror())));
     auto create = reinterpret_cast<TpEngineCreateFn>(dlsym(h, "qb_tp_engine_create"));
-#endif
     if (!create)
         return fail(tr("The engine is damaged (no entry point)."));
     m_engine = create();

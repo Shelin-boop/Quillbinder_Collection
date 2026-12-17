@@ -133,36 +133,12 @@ static QString g_dialogShot;         // a screenshot name for the next dialog
 static QString g_filterToSelect;     // the file type to choose before accepting (a part of its name)
 
 // a save dialog of Qt: name it and accept
-#ifdef Q_OS_ANDROID
-// (Android: Save As asks for the format in a list of its own before its file dialog, as the tablet's file picker may offer no
-// file types: the format of the path is chosen there; a file dialog that comes without it is answered as before)
-static void formatFirst(int delayMs, const QString &path)
-{
-    QTimer::singleShot(delayMs, qApp, [path] {
-        if (auto *q = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
-            const bool scriv = path.endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive);
-            for (const QString &item : q->comboBoxItems())
-                if (item.contains(scriv ? QLatin1String("*.scriv") : QLatin1String("*.qbx")))
-                    q->setTextValue(item);
-            q->accept();
-        }
-    });
-}
-#endif
 
 // (Android) the format's question comes before the file dialog: the file dialog and what follows it come this much later
-#ifdef Q_OS_ANDROID
-static constexpr int kFormatAsked = 700;
-#else
 static constexpr int kFormatAsked = 0;
-#endif
 
 static void saveDialog(int delayMs, const QString &path)
 {
-#ifdef Q_OS_ANDROID
-    formatFirst(delayMs, path);
-    delayMs += kFormatAsked;
-#endif
     withModal<QFileDialog>(delayMs, [path](QFileDialog *d) {
         g_filters = d->nameFilters().join(QLatin1String(" | "));
         auto *name = d->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
@@ -360,11 +336,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
-    // (Windows 0.93.0: the test fills in Qt's own file dialog; the system's dialog of the program is not a widget it can
-    // reach, and the suite ended at its first one)
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-#endif
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderSaveAsTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderSaveAsTest"));
     QApplication app(argc, argv);
@@ -445,12 +416,7 @@ int main(int argc, char **argv)
         {
             const QString here = w.project()->folderPath();
             g_dialogShot = QStringLiteral("saveas-dialog");
-#ifdef Q_OS_ANDROID
-            formatFirst(400, here + QStringLiteral(".qbx"));
-            const int at = 1100;
-#else
             const int at = 400;
-#endif
             withModal<QFileDialog>(at, [](QFileDialog *d) {
                 g_filters = d->nameFilters().join(QLatin1String(" | "));
                 shot(d, QStringLiteral("saveas-dialog"));

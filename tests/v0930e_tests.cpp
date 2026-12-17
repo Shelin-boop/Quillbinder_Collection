@@ -188,44 +188,6 @@ static void footerChecks(const QString &W)
     w.resize(1300, 820);
     settle(200);
 
-    // the warning link beside the save text
-    qputenv("QB_TEST_PORTABLE", "1");
-    AppSettings &as = AppSettings::instance();
-    as.backupDir.clear();
-    as.backupOnClose = true;
-    as.notifyChanged();
-    settle(200);
-    QLabel *link = fs->backupLabel();
-    check(link->isVisible() && link->text().contains(QLatin1String("No backups")) && panes.first()->isAncestorOf(link)
-              && link->geometry().left() >= text->geometry().right() && text->text() == fs->saveText(),
-          QStringLiteral("the link \"No backups\" stands beside the save text"), link->text());
-    shot(&w, QStringLiteral("footer-link"));
-    bool opened = false;
-    QPointer<QTimer> t = new QTimer;
-    t->setInterval(50);
-    QObject::connect(t.data(), &QTimer::timeout, [&opened] {
-        if (QWidget *m = QApplication::activeModalWidget()) {
-            opened = true;
-            m->close();
-        }
-    });
-    t->start();
-    QTest::mouseClick(link, Qt::LeftButton, Qt::NoModifier, QPoint(12, link->height() / 2));
-    settle(300);
-    check(opened, QStringLiteral("a click on the link opens File > Options > Backup"));
-    delete t.data();
-    qunsetenv("QB_TEST_PORTABLE");
-#ifdef Q_OS_WIN
-    // (Windows 0.93.0: the Windows program is always the portable one; a chosen folder ends the concern there)
-    const QString keptBackupDir = as.backupDir;
-    as.backupDir = QDir::tempPath() + QStringLiteral("/qb-v0930e-backups");
-#endif
-    as.notifyChanged();
-    settle(200);
-    check(!link->isVisible(), QStringLiteral("the link is gone when backups are no concern"));
-#ifdef Q_OS_WIN
-    as.backupDir = keptBackupDir;
-#endif
 
     // the update check's note appears there and fades twice
     w.showFadingNote(QStringLiteral("Could not look for updates."));
@@ -292,19 +254,9 @@ static void labelChecks(MainWindow &w)
     const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) Windows' own version and label: the README's Windows download names them; its Linux links are Linux's check
-    check(readme.contains(QStringLiteral("Quillbinder-%1-full-%2-windows-x64").arg(QLatin1String(QB_APP_VERSION), label)),
-          QStringLiteral("the README names Windows' version and label in its Windows download"));
-#elif defined(Q_OS_ANDROID)
-    // (F1, item 158) Android's own version and label: the README's APK names them; its Linux links are Linux's check
-    check(readme.contains(QStringLiteral("Quillbinder-%1-%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label)),
-          QStringLiteral("the README names Android's version and label in its APK's name"));
-#else
     check((label.isEmpty() || readme.contains(QStringLiteral("Quillbinder is %1 software").arg(label)))
               && readme.contains(QStringLiteral("-%1-full%2-x86_64.AppImage").arg(QLatin1String(QB_APP_VERSION), dashLabel)),
           QStringLiteral("the README names the same label (it cannot use the placeholder)"));
-#endif
     for (const char *name : {"manual", "quickStart"}) {
         QAction *a = act(w, name);
         if (a)

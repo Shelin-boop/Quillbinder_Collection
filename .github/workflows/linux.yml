@@ -1,10 +1,8 @@
 # The Linux build and full test of the work branches (S0 of the 1.0 process, 2026-12-05).
 #
-# Runs on a push to a work branch (linux/..., win/..., android/..., all/...) and to main, or by hand. With windows.yml,
-# android.yml and android-system-test.yml every such push builds all three systems on GitHub's machines (free for the
-# public repository) and runs their suites; each system reports commit statuses: "linux/full" (this file),
-# "windows/full", "android/build" and "android/suites". The sessions' test command (claude/quillbinder-test-all.py)
-# waits for them.
+# Runs on a push to a Linux work branch (linux/...) and to main, or by hand (since 0.108.0 Windows and Android are code bases of
+# their own, windows/main and android/main, with their own workflows). Every such push builds Linux on GitHub's machines (free for the
+# public repository) and runs its suites; the commit status "linux/full" says how they ended.
 #  - A work branch: the build with the test switches, then the full suite (tools/run-all-tests.sh, X11); a suite that
 #    fails runs once more, as in release.yml (the rare timing failures of a small machine); the status "linux/full"
 #    names the suites that still fail, and those that passed only when run again.
@@ -18,7 +16,7 @@ name: Linux build
 
 on:
   push:
-    branches: ['linux/**', 'win/**', 'android/**', 'all/**', 'main']
+    branches: ['linux/**', 'main']
   workflow_dispatch:
 
 permissions:

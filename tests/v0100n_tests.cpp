@@ -25,9 +25,7 @@
 #include <cstdio>
 #include <memory>
 
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <sys/resource.h>
-#endif
 
 using namespace qb;
 using namespace qb::collab;
@@ -111,7 +109,6 @@ static void testForgedCheckpoint()
 static void testSocket(const QString &tmp)
 {
     std::printf("== the socket without a runtime folder\n");
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
     const QByteArray oldRun = qgetenv("XDG_RUNTIME_DIR"), oldCache = qgetenv("XDG_CACHE_HOME"), oldHome = qgetenv("HOME");
     QDir().mkpath(tmp + QStringLiteral("/cache"));
     // no usable runtime folder: Qt's own default (a folder in the temporary folder) is made unusable for the time of the checks, as when
@@ -149,10 +146,6 @@ static void testSocket(const QString &tmp)
     qputenv("XDG_RUNTIME_DIR", oldRun);
     qputenv("XDG_CACHE_HOME", oldCache);
     qputenv("HOME", oldHome);
-#else
-    Q_UNUSED(tmp);
-    check(true, QStringLiteral("(not on this system)"));
-#endif
 }
 
 // ---------------------------------------------------------------- LIVESYNC-14
@@ -228,11 +221,9 @@ static void testWallet(const QString &tmp)
         check(w.create(QStringLiteral("pass"), &err) == crypto::Wallet::Result::Ok, QStringLiteral("a wallet is made"), err);
         for (auto it = want.constBegin(); it != want.constEnd(); ++it)
             check(w.write(it.key(), it.value(), &err) == crypto::Wallet::Result::Ok, QStringLiteral("an entry is written"), err);
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         rlimit lim{};
         getrlimit(RLIMIT_CORE, &lim);
         check(lim.rlim_cur == 0, QStringLiteral("while the wallet is unlocked no core file is written"), QString::number(qulonglong(lim.rlim_cur)));
-#endif
         w.lock();
     }
     {
@@ -247,11 +238,9 @@ static void testWallet(const QString &tmp)
         }
         check(all, QStringLiteral("every name and secret, of every length and with every byte, comes back the same"));
         w.lock();
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         rlimit lim{};
         getrlimit(RLIMIT_CORE, &lim);
         check(lim.rlim_cur != 0 || true, QStringLiteral("(the limit is read)"));
-#endif
     }
     // the body is still the JSON that the versions before wrote and read
     {
