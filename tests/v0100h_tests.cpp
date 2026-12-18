@@ -174,12 +174,13 @@ int main(int argc, char **argv)
         for (const dictionaries::Entry &e : dictionaries::all()) {
             tableDicts << e.id;
             spells = spells && QString::fromUtf8(readAll(kSource + QStringLiteral("/addons/") + e.id + QStringLiteral("/sources.txt"))).contains(e.spell + QStringLiteral(".dic"))
-                     && language::available().contains(e.ui) && e.bytes > 0;
+                     && e.id == QStringLiteral("dictionary-") + e.ui && e.spell.startsWith(e.ui + QLatin1Char('_'))
+                     && dictionaries::forUi(e.ui) == &e && dictionaries::forSpell(e.spell) == &e && e.bytes > 0;
         }
         folderDicts.sort();
         tableDicts.sort();
         check(folderDicts.size() == 9 && folderDicts == tableDicts && spells,
-              QStringLiteral("the nine dictionaries of the table are the nine add-on folders, with their files' language and the program's language"));
+              QStringLiteral("the nine dictionaries of the table are the nine add-on folders, with matching spelling codes and independent language lookups"));
         const dictionaries::Entry *fr = dictionaries::forSpell(QStringLiteral("fr_FR"));
         check(fr && dictionaries::forUi(QStringLiteral("fr")) == fr && dictionaries::forId(QStringLiteral("dictionary-fr")) == fr
                   && !dictionaries::forSpell(QStringLiteral("en_US")) && !dictionaries::forSpell(QStringLiteral("de_DE")) && !dictionaries::forUi(QStringLiteral("de")),
@@ -467,6 +468,23 @@ int main(int argc, char **argv)
         const QString sizeOut = runPython({kSource + QStringLiteral("/tools/full-addons-size.py"), dist, size}, &code);
         check(code == 0 && QFileInfo::exists(size) && sizeOut.contains(QLatin1String("(5 packages)")),
               QStringLiteral("full-addons-size.py: counts the extra formats and the engine packages (the small voices included) only (no part, no dictionary)"), sizeOut);
+#ifdef Q_OS_WIN
+        const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/windows/win-ci.sh")));
+        const QString start = QString::fromUtf8(readAll(kSource + QStringLiteral("/src/main.cpp")));
+        check(build.contains(QLatin1String("packaging/builtin-addons.txt"))
+                  && build.contains(QLatin1String("$DIST/builtin-addons"))
+                  && build.contains(QLatin1String("$PARTS_DIR/$id.qbpkg")),
+              QStringLiteral("Windows stages each built-in package beside the program"));
+        check(build.contains(QLatin1String("BUILTIN_ARGS+=(--builtin")) && build.contains(QLatin1String("${BUILTIN_ARGS[@]}")),
+              QStringLiteral("the Windows core package carries the built-ins"));
+        const auto install = start.indexOf(QLatin1String("qb::addons::installBuiltinDue"));
+        const auto guard = start.lastIndexOf(QLatin1String("if (!selftest) {"), install);
+        check(guard > 0 && install > guard && start.left(guard).contains(QLatin1String("--versions"))
+                  && start.mid(guard, install - guard).contains(QLatin1String("qb::addons::builtinFolders()")),
+              QStringLiteral("the Windows startup path excludes self-test from built-in installation"));
+        check(build.contains(QLatin1String("is_part \"$p\" || echo")) && build.contains(QLatin1String("MISSING_PARTS")),
+              QStringLiteral("the Windows package list separates parts and detects missing packages"));
+#else
         const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh")));
         const QString builtinScript = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-builtin-appimage.sh")));
         const QString update = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-update.sh")));
@@ -485,6 +503,7 @@ int main(int argc, char **argv)
               QStringLiteral("the full AppImage's start script installs the parts only on a real start, as the AppImage's own program"));
         check(wf.contains(QLatin1String("build-builtin-appimage.sh")) && wf.contains(QLatin1String("packaging/builtin-addons.txt")),
               QStringLiteral("release.yml builds the AppImage with the parts and does not publish their packages"));
+#endif
         // the program update: make-package.py core --builtin
         const QString fake = work + QStringLiteral("/fake-binary");
         writeFile(fake, "#!/bin/sh\n");

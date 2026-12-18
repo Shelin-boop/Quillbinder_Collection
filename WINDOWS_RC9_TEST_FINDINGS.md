@@ -40,3 +40,9 @@ Reproduce with the Windows development workflow at the regression revision using
 | v0810 (exploratory) | 41,42 | Infrastructure | P0 | Inspect test and cppcheck dependencies and cppcheck job. Missing release workflow prevents proof. |
 
 No product or release workflow changes are authorized. For the next approved build prioritize restoring author-language choices, verifying search navigation and preserving the distribution gates. See WINDOWS_RC9_COVERAGE.md for installed, interoperability and manual checks.
+
+## Focused regression 50279806646
+
+Windows b341e71, 34m34s. Native passes were m8 (47 checks), v0108a (66), v0950f (40), v0950g (145), ls3 (140), sticky (90) and storyarc (42). This verifies both search suites on the development binary, including the active highlight and navigation. The reported search crash did not recur here. Installed verification remains open.
+
+v0700 passed 60 and failed the two release checks. v0100h passed 44 and failed the dictionary assertion and four AppImage assertions. The formerly failing startup and built-in count checks passed. Gpg4win setup timed out before independent recovery could execute. The isolated prerequisite run 50285439438 verified the installer digest and signature and localized the stall to installation itself. These failures are not evidence of successful decryption.

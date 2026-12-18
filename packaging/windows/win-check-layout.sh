@@ -31,6 +31,26 @@ expected=$(( $(ls "$FULL/full-addons"/*.qbpkg | wc -l) + parts ))
 bundled=${QB_BUNDLE_N:-0}
 [ "$parts" -ge 12 ] && pass main-parts || fail main-parts "$parts packages in builtin-addons"
 
+# Require the exact Windows inventory in both staged trees. WAN uses a DLL.
+for folder in "$MAIN" "$FULL"; do
+    missing=0
+    wanted=0
+    while IFS= read -r part || [ -n "$part" ]; do
+        case "$part" in ''|'#'*) continue ;; esac
+        if [ "$part" = wan-sync ]; then
+            [ -s "$folder/qbwan.dll" ] || missing=$((missing + 1))
+        else
+            wanted=$((wanted + 1))
+            [ -s "$folder/builtin-addons/$part.qbpkg" ] || missing=$((missing + 1))
+        fi
+    done < <(tr -d '\r' < packaging/builtin-addons.txt)
+    actual=$(find "$folder/builtin-addons" -maxdepth 1 -name '*.qbpkg' -type f | wc -l)
+    label=main
+    [ "$folder" = "$FULL" ] && label=full
+    [ "$wanted" -gt 0 ] && [ "$missing" -eq 0 ] && [ "$actual" -eq "$wanted" ] \
+        && pass "$label-inventory" || fail "$label-inventory" "$missing missing, $actual packages for $wanted entries"
+done
+
 # ---- main: dictionaries, nothing that is not needed, no add-ons
 dics=$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l)
 [ "$dics" -eq 5 ] && [ -f "$MAIN/dictionaries/licenses/README.txt" ] && pass main-dictionaries || fail main-dictionaries "$dics .dic files"
