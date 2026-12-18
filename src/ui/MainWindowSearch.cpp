@@ -25,6 +25,8 @@
 #include <QTextCursor>
 #include <QTimer>
 
+#include <limits>
+
 namespace qb {
 
 void MainWindow::applySearchHighlights()
@@ -254,9 +256,15 @@ bool MainWindow::findFormatting(bool backward)
 void MainWindow::fillQuickSearch()
 {
     m_completerModel->clear();
-    if (!m_project || m_quickSearch->text().trimmed().size() < 2)
+    if (!m_project || m_quickSearch->text().trimmed().size() < 2) {
+        // 0.109.1 (item 363): the field emptied (its X, the text deleted): the list goes too; Qt's completer had opened it again
+        // with the old findings when the text changed, and an emptied list stayed open as an empty box
+        if (m_completer && m_completer->popup())
+            m_completer->popup()->hide();
         return;
-    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text(), 10);
+    }
+    // 0.109.1 (item 363): all findings (before, ten of each kind); the list scrolls
+    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text(), std::numeric_limits<int>::max());
     int lastKind = -1;
     for (const QuickHit &h : hits) {
         if (int(h.kind) != lastKind) {

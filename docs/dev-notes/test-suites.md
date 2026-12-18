@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0109a, storyarc and v0100c (Linux 0.109.1, items 363, 408, 409)
+
+- `qb_v0109a_tests`: the quick search (363): all findings listed (15, not ten of each kind); a finding clicked with the mouse on
+  the completer's list (press and release on its viewport, as the writer does it: the press writes the row's title into the
+  field, which rc10 then searched for) opens the document with the word marked, selected and in view, the field keeps the typed
+  text and the list folds up; a click into the field drops the findings down again, current with the project; the list follows
+  the field's text; the X (`_q_qlineeditclearaction`) empties the field and the list. Read Aloud's volume (408): `applyVolume`
+  and `limit` on synthetic tones (100 % unchanged, 50 %, 0 %, 200 % of a quiet and of a loud piece, a loud burst, the 10 ms going
+  over), `resumeAt`, the setting's range and `readsLike`; the toolbar's volume button, its slider, the value kept on folding up
+  and read back by `Settings::load`, the slider following a value set elsewhere.
+- `qb_storyarc_tests`, its part "409": a Draft of 150 documents in three folders: the whole Draft in view on opening, the
+  numbers thinned out, the slider's right end and left end, the wheel around the mouse (sent as a `QWheelEvent`), a drag and a
+  click (sent as `QMouseEvent`s with their global places: the graph moves under the mouse), a narrower window, opened again.
+- `qb_v0100c_tests`, its part "0.109.1 (item 408)": a reading with the fake libqbai at real speed whose volume changes while it
+  reads (louder at once, the peaks held), while paused (quieter, still paused) and to 0; the fake output's
+  `qbai_fake_out_level` gives the peak and the RMS of what was written since the last stop.
+
 ## v0106w; W-D01, W-U01, W-O01 to W-O03 and the Windows forms of every case (Windows 0.106.0, items 299 to 313)
 
 - `qb_v0106w_tests`: the built-in themes and compile formats in German (311): the theme list and a loaded theme show the German

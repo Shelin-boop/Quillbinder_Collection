@@ -10,6 +10,8 @@
 //     the folders as bands, each document's language, a change in the editor measures only that document and only when its
 //     text changed, a correction saved and kept after an edit, method B moves a similar document and A does not, the CSV export
 //     writes a title that looks like a formula as text, the PNG export stays within its size
+//   - item 409 (0.109.1): a Draft of 150 documents: the whole of it in view on opening and at the zoom's left end, the numbers
+//     thinned out, the wheel zooms around the mouse, the graph dragged with the mouse, a click still chooses a document
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
@@ -29,7 +31,11 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFontMetrics>
 #include <QImageReader>
+#include <QMouseEvent>
+#include <QSlider>
+#include <QWheelEvent>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
@@ -180,6 +186,133 @@ static QObject *arcTool()
     return nullptr;
 }
 
+// 0.109.1 (item 409): the graph of a long Draft (150 documents, as in the writer's report of rc10: the lowest zoom showed about 40
+// documents and the zoom only went further in)
+static void longDraft(MainWindow &w, QAction *act, QObject *tool, const QString &tmp)
+{
+    std::printf("== 409: the graph of a long Draft: the whole of it at first, zoom, wheel, drag, readable numbers\n");
+    QString err;
+    auto p = Project::create(tmp + QStringLiteral("/long"), QStringLiteral("Long Draft"), &err);
+    if (!p) {
+        check(false, QStringLiteral("(the long project is made)"), err);
+        return;
+    }
+    BinderModel *m = p->model();
+    for (int part = 0; part < 3; ++part) {
+        BinderItem *folder = m->createItem(p->draft(), -1, ItemType::Folder, QStringLiteral("Part %1").arg(part + 1));
+        for (int i = 0; i < 50; ++i) {
+            BinderItem *d = m->createItem(folder, -1, ItemType::Text, QStringLiteral("Chapter %1").arg(part * 50 + i + 1));
+            p->docs()->text(d->id)->setPlainText(i % 3 ? QStringLiteral("Angst! Gefahr! Er rannte, sie schrie, der Feind drohte mit Kampf und Wut. Er floh.")
+                                                       : QStringLiteral("Das Licht war warm und der Abend still. Sie saß im Garten und las ein Buch."));
+        }
+    }
+    p->save(&err);
+    const QString path = p->displayFile();
+    p.reset();
+    if (!w.openProject(path)) {
+        check(false, QStringLiteral("(the long project opens)"));
+        return;
+    }
+    settle(300);
+    act->trigger();
+    settle(300);
+    QObject *win = call<QObject *>(tool, "window");
+    auto *ww = qobject_cast<QWidget *>(win);
+    QWidget *plot = ww ? ww->findChild<QWidget *>(QStringLiteral("storyArcPlot")) : nullptr;
+    QSlider *zoom = ww ? ww->findChild<QSlider *>(QStringLiteral("storyArcZoom")) : nullptr;
+    check(win && plot && zoom && call<bool>(win, "waitIdle", 30000), QStringLiteral("(the window measures the long Draft)"));
+    if (!win || !plot || !zoom)
+        return;
+    settle(300);
+    const int n = call<int>(win, "documentCount");
+    auto first = [&] { return call<int>(win, "firstShown"); };
+    auto last = [&] { return call<int>(win, "lastShown"); };
+    check(n == 150 && call<int>(win, "zoomValue") == 0 && first() == 0 && last() == 149,
+          QStringLiteral("on opening the graph shows the whole Draft across the window (documents 1 to 150), the zoom at its left end"),
+          QStringLiteral("%1 documents, zoom %2, shown %3 to %4").arg(n).arg(call<int>(win, "zoomValue")).arg(first() + 1).arg(last() + 1));
+    const QList<int> numbers = call<QList<int>>(win, "numberedDocuments");
+    // the numbers stand at least their own width apart (three digits and a gap), with the first document numbered
+    const double room = plot->width() / double(qMax(1, int(numbers.size())));
+    check(!numbers.isEmpty() && numbers.first() == 0 && numbers.size() < n && room >= QFontMetrics(plot->font()).horizontalAdvance(QStringLiteral("150")),
+          QStringLiteral("the document numbers are thinned out so they stay readable (%1 of 150 numbered)").arg(numbers.size()));
+    if (ww)
+        ww->grab().save(outDir + QStringLiteral("/409-whole-draft.png"));
+
+    // the slider zooms in from there and back to the whole Draft
+    zoom->setValue(100);
+    settle(200);
+    const int inFirst = first(), inLast = last();
+    check(inLast - inFirst + 1 <= 20 && call<double>(win, "zoomFactor") > 4.0, QStringLiteral("the slider's right end zooms in far (%1 documents in view)").arg(inLast - inFirst + 1));
+    zoom->setValue(0);
+    settle(200);
+    check(first() == 0 && last() == 149, QStringLiteral("... and its left end shows the whole Draft again"));
+
+    // the mouse wheel zooms in and out around the mouse: the document under it stays under it
+    auto wheel = [&](int delta, QPoint at) {
+        QWheelEvent e(QPointF(at), QPointF(plot->mapToGlobal(at)), QPoint(), QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(plot, &e);
+        settle(80);
+    };
+    QWidget *view = plot->parentWidget();   // (the scroll area's viewport)
+    const QPoint atView(int(view->width() * 0.75), plot->height() / 2);
+    const int under = call<int>(win, "documentAt", atView.x());
+    for (int i = 0; i < 4; ++i)
+        wheel(120, plot->mapFrom(view, atView));
+    const int underAfter = call<int>(win, "documentAt", atView.x());
+    check(call<int>(win, "zoomValue") == 40 && last() - first() < 149 && std::abs(underAfter - under) <= 1,
+          QStringLiteral("the wheel zooms in around the mouse (the document under it stays under it)"),
+          QStringLiteral("zoom %1, under the mouse %2 -> %3, shown %4 to %5").arg(call<int>(win, "zoomValue")).arg(under + 1).arg(underAfter + 1).arg(first() + 1).arg(last() + 1));
+
+    // the graph is dragged left and right with the mouse; a click without a move still chooses a document
+    const int before = first();
+    auto mouse = [&](QEvent::Type type, QPoint at, Qt::MouseButton button, Qt::MouseButtons buttons) {
+        QMouseEvent e(type, QPointF(at), QPointF(plot->mapToGlobal(at)), button, buttons, Qt::NoModifier);
+        QApplication::sendEvent(plot, &e);
+    };
+    QPoint start = plot->mapFrom(view, QPoint(view->width() / 2, plot->height() / 2));
+    const QPoint startGlobal = plot->mapToGlobal(start);
+    mouse(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    for (int i = 1; i <= 10; ++i) {
+        // (the global place moves left by 30 pixels each time; the graph moves under the mouse, so the local place is taken anew)
+        const QPoint g = startGlobal - QPoint(30 * i, 0);
+        QMouseEvent e(QEvent::MouseMove, QPointF(plot->mapFromGlobal(g)), QPointF(g), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(plot, &e);
+        settle(20);
+    }
+    const QPoint endAt = plot->mapFromGlobal(startGlobal - QPoint(300, 0));
+    mouse(QEvent::MouseButtonRelease, endAt, Qt::LeftButton, Qt::NoButton);
+    settle(100);
+    check(first() > before, QStringLiteral("dragging the graph to the left shows the documents further right"),
+          QStringLiteral("first shown %1 -> %2").arg(before + 1).arg(first() + 1));
+    const int chosenBefore = call<int>(win, "selectedDocument");
+    const QPoint click = plot->mapFrom(view, QPoint(view->width() / 3, plot->height() / 2));
+    const int expect = call<int>(win, "documentAt", view->width() / 3);
+    mouse(QEvent::MouseButtonPress, click, Qt::LeftButton, Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, click, Qt::LeftButton, Qt::NoButton);
+    settle(100);
+    check(call<int>(win, "selectedDocument") == expect && expect >= 0 && expect != chosenBefore,
+          QStringLiteral("a click without a move chooses the document under the mouse"), QString::number(call<int>(win, "selectedDocument")));
+    for (int i = 0; i < 6; ++i)
+        wheel(-120, plot->mapFrom(view, atView));
+    check(call<int>(win, "zoomValue") == 0 && first() == 0 && last() == 149, QStringLiteral("the wheel zooms out to the whole Draft and no further"));
+    if (ww)
+        ww->grab().save(outDir + QStringLiteral("/409-after.png"));
+
+    // a narrower window at the left end still shows the whole Draft; opened again after a zoom: the whole Draft
+    ww->resize(800, ww->height());
+    settle(300);
+    check(first() == 0 && last() == 149, QStringLiteral("a narrower window still shows the whole Draft at the left end"));
+    zoom->setValue(60);
+    settle(100);
+    ww->hide();
+    settle(100);
+    act->trigger();
+    settle(300);
+    check(call<int>(win, "zoomValue") == 0 && first() == 0 && last() == 149, QStringLiteral("opened again, the graph shows the whole Draft"));
+    w.closeProject();
+    settle(200);
+}
+
 static void window(const QString &tmp)
 {
     std::printf("== the window\n");
@@ -322,6 +455,7 @@ static void window(const QString &tmp)
     w.closeProject();
     settle(200);
     check(call<int>(win, "documentCount") == 0, QStringLiteral("closing the project empties the window"));
+    longDraft(w, act, tool, tmp);
 }
 
 int main(int argc, char **argv)

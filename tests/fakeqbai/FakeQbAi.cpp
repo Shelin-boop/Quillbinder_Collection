@@ -18,7 +18,8 @@
 //    QBAI_FAKE_FIRST_SLOW_MS=<n> (0.103.1): the first sentence after a load takes n ms longer, as a real model's first one does;
 //    QBAI_FAKE_EMPTY_WITH_CLIP_TEXT (rc8): a voice with a reference clip and its text gives no samples at all
 //  - stretch, stretch_pitch: the samples resampled to 1/speed of their count (the pitch only counted: qbai_fake_last_pitch)
-//  - output_*: a sound output that plays nothing and counts (qbai_fake_out_stats, qbai_fake_out_set_scale); QBAI_FAKE_NO_SOUND: none
+//  - output_*: a sound output that plays nothing and counts (qbai_fake_out_stats, qbai_fake_out_set_scale, qbai_fake_out_level);
+//    QBAI_FAKE_NO_SOUND: none
 //  - qbai_fake_stats(&loaded, &loads, &lastDevice, &lastThreads): what the tests look at (not part of the interface)
 #define QBAI_BUILD 1
 #include "tools/QbAi.h"
@@ -515,6 +516,9 @@ std::atomic<double> g_outScale{1.0};
 std::atomic<int> g_outOpens{0};
 std::atomic<long long> g_outWritten{0};
 std::atomic<int> g_outPaused{0}, g_outStopped{0}, g_outRate{0}, g_outLive{0};
+// 0.109.1 (item 408): how loud the sound written since the last stop (or open) is: its largest sample, its energy and its frames
+std::atomic<double> g_outPeakSinceStop{0}, g_outEnergySinceStop{0};
+std::atomic<long long> g_outFramesSinceStop{0};
 std::mutex g_outMutex;
 
 void outAdvance(qbai_output *o)
@@ -544,6 +548,9 @@ qbai_output *outputOpen(int rate, int channels)
     g_outWritten = 0;
     g_outPaused = 0;
     g_outStopped = 0;
+    g_outPeakSinceStop = 0;
+    g_outEnergySinceStop = 0;
+    g_outFramesSinceStop = 0;
     return o;
 }
 int outputWrite(qbai_output *o, const float *pcm, int64_t frames)
@@ -554,6 +561,14 @@ int outputWrite(qbai_output *o, const float *pcm, int64_t frames)
     outAdvance(o);
     o->written += frames;
     g_outWritten += frames;
+    double peak = 0, energy = 0;
+    for (int64_t i = 0; i < frames * o->channels; ++i) {
+        peak = std::max(peak, double(std::fabs(pcm[i])));
+        energy += double(pcm[i]) * double(pcm[i]);
+    }
+    g_outPeakSinceStop = std::max(g_outPeakSinceStop.load(), peak);
+    g_outEnergySinceStop = g_outEnergySinceStop.load() + energy;
+    g_outFramesSinceStop += frames * o->channels;
     return QBAI_OK;
 }
 int outputPause(qbai_output *o)
@@ -581,6 +596,9 @@ int outputStop(qbai_output *o)
     o->written = 0;
     o->played = 0;
     g_outStopped = 1;
+    g_outPeakSinceStop = 0;
+    g_outEnergySinceStop = 0;
+    g_outFramesSinceStop = 0;
     return QBAI_OK;
 }
 void outputClose(qbai_output *o)
@@ -670,3 +688,10 @@ extern "C" QB_FAKE_EXPORT void qbai_fake_out_stats(int *opens, long long *writte
     if (live) *live = g_outLive.load();
 }
 extern "C" QB_FAKE_EXPORT void qbai_fake_out_set_scale(double scale) { g_outScale = scale; }
+// 0.109.1 (item 408): the largest sample and the loudness (RMS) of all that was written since the last stop (or open)
+extern "C" QB_FAKE_EXPORT void qbai_fake_out_level(double *peak, double *rms)
+{
+    if (peak) *peak = g_outPeakSinceStop.load();
+    const long long n = g_outFramesSinceStop.load();
+    if (rms) *rms = n > 0 ? std::sqrt(g_outEnergySinceStop.load() / double(n)) : 0.0;
+}

@@ -27420,6 +27420,22 @@ Zustand: %3</translation>
         <translation>Stopp</translation>
     </message>
     <message>
+        <source>Volume</source>
+        <translation>Lautstärke</translation>
+    </message>
+    <message>
+        <source>Read Aloud volume</source>
+        <translation>Lautstärke von Vorlesen</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Read Aloud volume: %1</source>
+        <translation>Lautstärke von Vorlesen: %1</translation>
+    </message>
+    <message>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
@@ -28791,6 +28807,10 @@ Zustand: %3</translation>
     <message>
         <source>Zoom:</source>
         <translation>Zoom:</translation>
+    </message>
+    <message>
+        <source>Zoom: at the left end the whole Draft; the mouse wheel over the graph zooms too, and the graph can be dragged</source>
+        <translation>Zoom: am linken Ende der ganze Entwurf; das Mausrad über der Grafik zoomt auch, und die Grafik lässt sich ziehen</translation>
     </message>
     <message>
         <source>Refresh after edits</source>

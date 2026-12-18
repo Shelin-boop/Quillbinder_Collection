@@ -3,6 +3,22 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.1 rc10
+
+Three points the writer found in 0.109.0 rc10.
+
+- **The quick search keeps its text.** A click on a finding opens the document at the found word: the word is marked, the
+  first place is selected and in view, and the list folds up. In rc10 the click emptied the field and the list and neither
+  marked nor jumped. The field keeps what you typed, a click into it drops the findings down again (looked up anew), the
+  list holds all findings (before, ten of each kind) and follows every change of the text, and the **X** at the field's
+  right end empties the field and the list.
+- **Read Aloud has a volume button.** On the Read Aloud toolbar a button drops down a slider from 0 to 200 %, at 100 % at
+  first; a limiter keeps loud passages from distorting above 100 %. A change is heard at once, also in the middle of a
+  sentence, and the volume is kept for the next start. (Since the leveling of 0.108.0 the voices read quietly.)
+- **Story Arc Analyzer: the whole Draft at a glance.** The graph opens with the whole Draft across the window (a Draft of
+  150 documents showed about 40 before); the zoom goes in from there, its left end is the whole Draft, the mouse wheel zooms
+  around the mouse, the graph can be dragged left and right, and the document numbers are thinned out so they stay readable.
+
 ## 0.109.0 rc10
 
 Fixes of the audit of 2026-12-18 and of open points of 0.108.0.
