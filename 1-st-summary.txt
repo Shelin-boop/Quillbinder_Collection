@@ -1,0 +1,22 @@
+result: shard 1: 16 case(s) ended, 0 with failures
+C-13 rc=0 verify=0 pass=10 fail=0 time=3s commit=a9ec5fab5a20 
+C-23 rc=0 verify=0 pass=10 fail=0 time=5s commit=a9ec5fab5a20 
+C-35 rc=0 verify=0 pass=4 fail=0 time=7s commit=a9ec5fab5a20 
+C-42 rc=0 verify=0 pass=15 fail=0 time=6s commit=a9ec5fab5a20 
+S-V06 rc=0 verify=0 pass=19 fail=0 time=8s commit=a9ec5fab5a20 
+S-O05 rc=0 verify=0 pass=24 fail=0 time=17s commit=a9ec5fab5a20 
+S-C05 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-A01 rc=0 verify=0 pass=20 fail=0 time=12s commit=a9ec5fab5a20 
+S-G02 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+S-G05 rc=0 verify=0 pass=28 fail=0 time=10s commit=a9ec5fab5a20 
+S-J04 rc=0 verify=0 pass=21 fail=0 time=6s commit=a9ec5fab5a20 
+S-D06 rc=0 verify=0 pass=4 fail=0 time=48s commit=a9ec5fab5a20 
+S-Y01 rc=0 verify=0 pass=35 fail=0 time=14s commit=a9ec5fab5a20 
+S-F14 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [internet, voice] needs QB_WAN_LIB, QB_VOICE_ENGINE_LIB and QB_CS_POCKET_DIR (the real parts)
+S-E01 rc=0 verify=0 pass=16 fail=0 time=3607s commit=a9ec5fab5a20 
+U-24 rc=0 verify=0 pass=29 fail=0 time=28s commit=a9ec5fab5a20 
+system test, profile full: 16 case(s), 0 done before, 16 to run; budget 200 min, 1 at a time
+system test done: 16 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=16
+run=50379671451
