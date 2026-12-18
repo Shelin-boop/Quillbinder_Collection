@@ -1,5 +1,7 @@
 # Handover to Codex — 2026-12-18
-Repository: Shelin-boop/Quillbinder_Windows. Branch: windows/rc9-integration. Start from latest branch HEAD, not main. Existing approved RC9 reference documented in RC9_INTEGRATION.md; do not import a newer baseline.
+Repository: Shelin-boop/Quillbinder_Windows. Branch: windows/rc9-integration. Start from latest branch HEAD, not main. Owner approved Linux v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4. Follow the RC10 register in PLANS.md. No further baseline, merge, signing or release is authorized.
+
+## Historical RC9 notes
 - Run 50110826850 passed selected suites only.
 - Run 50225280805 full regression failed: 138 suites, 23 reported failures, exploratory failure accounting needs verification. Build and 57 program/setup/layout checks passed. Full artifact triage outstanding. See WINDOWS_RC9_TEST_FINDINGS.md.
 - Commit 66c48ec346efaa252704dc231a31965e5fe6ee2b restored independent system/usability workflow with 12 shards. Run 50268899615 failed at case selection; native compilation succeeded in inspected jobs. No system acceptance established.

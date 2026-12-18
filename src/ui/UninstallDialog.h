@@ -25,6 +25,10 @@ public:
     explicit UninstallDialog(const uninstall::Plan &plan, bool hasKeys, QWidget *parent = nullptr);
     // what the window shows (the checks)
     QString listText() const;
+    // 0.109.0 (the audit of 2026-12-18, item 381): the writer's own files that go too (the personal dictionary, the compile
+    // formats the writer made), named in the window; "Save a Copy..." copies them into a folder of the writer's choice
+    static QStringList ownFiles();
+    bool copyOwnFiles(const QString &intoFolder, QString *madeFolder = nullptr);
     // the keys were saved through the window (or the writer ticked that no copy is needed)
     bool keysHandled() const;
 

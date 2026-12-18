@@ -14,7 +14,7 @@ set(APP_VERSION "0.108.0")
 # Linux keeps reading it); the Windows and the Android builds use their own line below: the build takes it as
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
-set(APP_VERSION_WINDOWS "0.108.0")
+set(APP_VERSION_WINDOWS "0.109.0")
 set(APP_VERSION_ANDROID "0.108.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
@@ -33,7 +33,7 @@ endif()
 # APP_VERSION_LABEL, so that the program, AppInfo.h and the shown version see one label. A normal release has an
 # empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
 set(APP_VERSION_LABEL "rc9")
-set(APP_VERSION_LABEL_WINDOWS "rc9")
+set(APP_VERSION_LABEL_WINDOWS "rc10")
 set(APP_VERSION_LABEL_ANDROID "rc9")
 if(WIN32)
   set(APP_VERSION_LABEL "${APP_VERSION_LABEL_WINDOWS}")

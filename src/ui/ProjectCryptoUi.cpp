@@ -1,5 +1,6 @@
 // The window's part of the encrypted project (0.99.0, item 113, part 2): see ProjectCryptoUi.h.
 #include "ui/ProjectCryptoUi.h"
+#include "core/TestSwitches.h"
 
 #include "core/Project.h"
 #include "core/SaveBatch.h"
@@ -12,6 +13,8 @@
 #include "ui/OptionsDialog.h"
 
 #include <QApplication>
+#include <QFile>
+#include <QDir>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDialog>
@@ -245,6 +248,7 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
     }
     const QString folder = p->folderPath();
     const QString file = p->indexPath();
+    const bool scrivenerFormat = !p->scrivenerPath.isEmpty();
     if (!p->save(error))
         return false;
     if (!window->closeProject()) {
@@ -265,8 +269,16 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
     };
     const bool ok = on ? crypto::encryptFolder(folder, recipients, progress, error) : crypto::decryptFolder(folder, progress, error);
     dlg.reset();
+    // 0.109.0 (the audit of 2026-12-18, item 397): the project file of an encrypted project does not carry its title in its name
+    // ("project.qbx"; the program finds it by its folder); the folder keeps the name the writer gave it
+    QString opened = file;
+    if (ok && on && !scrivenerFormat) {
+        const QString neutral = QDir(folder).filePath(QStringLiteral("project.qbx"));
+        if (QFileInfo(file).fileName() != QLatin1String("project.qbx") && !QFileInfo::exists(neutral) && QFile::rename(file, neutral))
+            opened = neutral;
+    }
     // opened again in whatever state it is in (a conversion that failed is finished at the next opening)
-    window->openProject(file);
+    window->openProject(opened);
     return ok;
 }
 
@@ -494,7 +506,7 @@ void connectWindow(MainWindow *window)
             }
             pending() = Pending();
             QString err;
-            if (!changeProjectEncryption(win, on, r, &err) && !err.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+            if (!changeProjectEncryption(win, on, r, &err) && !err.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(win, on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypt Project")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypt Project")), err);
         };
         QTimer::singleShot(0, win, *run);

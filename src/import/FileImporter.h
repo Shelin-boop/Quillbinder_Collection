@@ -5,6 +5,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 class QTextDocument;
 
 namespace qb {
@@ -61,6 +63,12 @@ bool readOdt(const QString &path, QTextDocument *doc, const Formatting &f, QStri
 // everything else is copied into the project. The Draft only accepts text.
 QList<BinderItem *> importFiles(Project *p, const QStringList &paths, BinderItem *parent, int row,
                                 QStringList *warnings);
+// 0.109.0 (the audit of 2026-12-18, item 374): how the reading of one text file of importFiles runs. Without a runner it runs
+// here; the window sets one that runs `read` in a worker thread and shows a progress window with Cancel while it takes long.
+// The runner returns false when the writer cancelled: that file and the ones after it are not imported (a read that was
+// left keeps running until it ends, and its result is thrown away). `index` and `count`: the file's place in its folder.
+using ReadRunner = std::function<bool(const QString &fileName, int index, int count, const std::function<void()> &read)>;
+void setReadRunner(const ReadRunner &runner);
 
 // Import one text file and split it into several documents at `separator`
 // (a line containing only the separator text; "\n\n" = empty line;

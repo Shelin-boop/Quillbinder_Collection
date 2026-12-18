@@ -1272,13 +1272,24 @@ void BinderPanel::select(const QList<BinderItem *> &items, bool notify)
     if (!m_project || !m_tree->selectionModel())
         return;
     QSignalBlocker b(m_tree);
-    m_tree->selectionModel()->clearSelection();
+    QItemSelection selection;
+    QModelIndex first, last;
     for (BinderItem *it : items) {
         const QModelIndex idx = m_project->model()->indexFor(it);
-        for (QModelIndex p = idx.parent(); p.isValid(); p = p.parent())
-            m_tree->expand(p);
-        m_tree->selectionModel()->select(idx, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        if (!idx.isValid())
+            continue;
+        if (!last.isValid() || idx.parent() != last.parent() || idx.row() != last.row() + 1) {
+            if (first.isValid())
+                selection.select(first, last);
+            first = idx;
+            for (QModelIndex p = idx.parent(); p.isValid(); p = p.parent())
+                m_tree->expand(p);
+        }
+        last = idx;
     }
+    if (first.isValid())
+        selection.select(first, last);
+    m_tree->selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     if (!items.isEmpty()) {
         const QModelIndex idx = m_project->model()->indexFor(items.first());
         m_tree->selectionModel()->setCurrentIndex(idx, QItemSelectionModel::NoUpdate);

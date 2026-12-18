@@ -6,6 +6,7 @@
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/MindMap.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
 #include "core/Paths.h"
@@ -2640,6 +2641,21 @@ bool Project::loadIndex(QString *error)
     }
 
     readSections(rootEl);
+    // 0.109.0 (the audit of 2026-12-18, item 383): boards saved by 0.108.0 before the project said so (linked notes, the
+    // auto-map, story logic): the project names the version it needs with its next save, so that an older version warns
+    if (compareVersionText(QStringLiteral("0.108.0"), needsVersion) > 0) {
+        for (auto it = m_items.constBegin(); it != m_items.constEnd(); ++it) {
+            const QString board = mindmap::pathFor(contentDir(it.key()));
+            QByteArray bytes;
+            if (!QFileInfo(board).isFile() || !vault::readFile(board, &bytes))
+                continue;
+            if (const QString v = mindmap::neededVersionOf(bytes); !v.isEmpty() && compareVersionText(v, needsVersion) > 0) {
+                needsVersion = v;
+                m_indexDirty = true;
+                break;
+            }
+        }
+    }
     return true;
 }
 

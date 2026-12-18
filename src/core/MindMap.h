@@ -100,6 +100,10 @@ struct Note {
     QString autoParent;          // 0.108.0 (item 364): the item's parent when the auto-map last placed the note
     Logic logic = Logic::None;   // 0.108.0 (item 366)
     bool ticked = false;         // 0.108.0 (item 366): an input the writer ticked
+    // 0.109.0 (the audit of 2026-12-18, item 383): what a newer version wrote into the note that this one does not know (its
+    // elements as XML, the attributes of QuillbinderNote), written back unchanged
+    QStringList unknownXml;
+    QVector<QPair<QString, QString>> unknownMarks;
     bool isImage() const { return !image.isNull(); }
 };
 
@@ -174,6 +178,12 @@ public:
     QHash<QString, QString> lineLabels;
     // color and middle icon of lines (0.21), same keys as lineLabels
     QHash<QString, LineLook> lineLooks;
+    // 0.109.0 (item 383): elements of the board and of its UISettings that this version does not know (a newer version's,
+    // or another program's), as XML, written back unchanged
+    QStringList unknownXml, unknownUiXml;
+    // the oldest version that keeps everything of this board when it saves it ("" = any; 0.108.0 for the linked notes,
+    // the auto-map and story logic, item 383)
+    QString neededVersion() const;
 
     bool isEmpty() const { return notes.isEmpty() && shapes.isEmpty(); }
     // worth a file: something on it, or a look of its own (a background color, 0.21.1)
@@ -283,6 +293,8 @@ public:
 QString fileName();          // mindmap.scap
 QString scrivenerFileName(); // quillbinder-mindmap.scap
 QString pathFor(const QString &contentDir);
+// (item 383) the version a board file needs, from its bytes alone ("" = any): for a project's check at opening
+QString neededVersionOf(const QByteArray &boardXml);
 
 // One unit of note padding and the standard note width (as Scapple: 8 px)
 constexpr double kPadX = 8.0;

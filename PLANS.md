@@ -1,5 +1,5 @@
 # Windows release execution plan
-Current phase: test campaign, not product fixes.
+Current phase: step 5, approved RC10 integration and Windows fixes.
 1. [x] Inspect regression run 50225280805 full artifacts; classify every failed check as product, test, infrastructure or unresolved. Update WINDOWS_RC9_TEST_FINDINGS.md with severity, reproduction and evidence.
 2. [x] Inventory current functions against FUNCTIONAL_ACCEPTANCE.md and actual code; adapt and expand system/usability tests for Windows, including data loss, recovery, encryption, sync, installation, offline operation, accessibility and realistic author workflows. Document missing/manual coverage.
 3. [x] Inspect active run 50274891897; verify CRLF selection correction, complete case coverage across 12 shards, no duplicates or omissions, explicit skipped/unanswered/timeout/nonzero exit handling. Fix test infrastructure only and execute full campaign. Preserve artifacts and do not cancel other shards on failure.
@@ -9,7 +9,15 @@ Current phase: test campaign, not product fixes.
 7. [ ] Owner acceptance gate; only then prepare/publish/sign release as explicitly authorized.
 Use bounded CI iterations, cached builds and independent test shards. Record status, run IDs, elapsed time, ETA if supported by evidence, blockers and next action.
 
-## RC9 campaign register · 2026-12-18 12:54 UTC
+## RC10 register · 2026-12-18 17:35 UTC
+
+- Completed baseline decision. Owner approved the latest finished Linux build. Pinned v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4, build 50327575731, release 50328170270. Published handover SHA-256 166e2aeee7de00e92aee46128c3cca8eedc8436470d977b49de146d3fd3901de. Linux and Android remain read-only.
+- Active step 5. Ported shared code, audit tests, manuals and German strings from the RC9 to RC10 delta. Preserved Windows setup. Added Windows handwriting ACL enforcement and checks. S-M02 now batches insertions and selections and skips empty terminal sections. Verify exact count, G2 and existing timeout.
+- Correction to RC9 findings. Both references explicitly specify EN/DE recognition and read-aloud in handover/speech-languages-english-german.md. Reclassify the three stale v0990j/n expectations as test defects. Keep manuscript and spelling support unrestricted.
+- Queued. Inspect latest windows-dev.yml run on this branch for focused compilation, tests and independent recovery before the full campaign. No reliable ETA. Preserve failures and address remaining gaps.
+- Blocked pending evidence and separate decisions. Human acceptance, peer and installed checks, main merge, signing and publication remain outstanding.
+
+## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.
 - Completed diagnostics · 50286912962 cleared all four encryption cases using extracted GnuPG. 50292309518 cleared 15 of 16 dialog cases. S-M02 reproduced the extra item and freeze and timed out. Portable accounting controls, simulated launcher faults and readiness checks passed. Native evidence is separate.

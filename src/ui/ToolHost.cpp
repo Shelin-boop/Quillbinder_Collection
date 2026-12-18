@@ -714,7 +714,7 @@ QString Host::linkDir()
     return dir;
 }
 
-bool Host::linkDirSafe(const QString &dir)
+bool Host::linkDirSafe(const QString &dir, bool forceInheritance)
 {
 #ifdef Q_OS_UNIX
     struct stat st;
@@ -758,7 +758,7 @@ bool Host::linkDirSafe(const QString &dir)
     LocalFree(sd);
     if (!ours)
         return false;
-    return !others || closeToUser(path, user);
+    return (!forceInheritance && !others) || closeToUser(path, user);
 #else
     return !dir.isEmpty();
 #endif

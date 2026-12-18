@@ -516,8 +516,7 @@ int main(int argc, char **argv)
     }
     // the real window: File > Options > Handwriting, with the install slot
     {
-        bool shownPage = false, slot = false, installEnabled = false, ruGrey = false;
-        QString ruText;
+        bool shownPage = false, slot = false, installEnabled = false, supportedChoices = false;
         QTimer::singleShot(400, [&] {
             auto *d = qobject_cast<OptionsDialog *>(QApplication::activeModalWidget());
             if (!d)
@@ -529,11 +528,8 @@ int main(int argc, char **argv)
                 auto *inst = page->findChild<QPushButton *>(QStringLiteral("hwInstall"));
                 installEnabled = inst && inst->text() == QLatin1String("Install") && inst->isEnabled();
                 auto *main = page->findChild<QComboBox *>(QStringLiteral("hwMainLanguage"));
-                const int ru = main ? main->findData(QStringLiteral("ru")) : -1;
-                if (ru >= 0) {
-                    ruText = main->itemText(ru);
-                    ruGrey = !(main->model()->flags(main->model()->index(ru, 0)) & Qt::ItemIsEnabled);
-                }
+                supportedChoices = main && main->count() == 2 && main->findData(QStringLiteral("en")) >= 0
+                                   && main->findData(QStringLiteral("de")) >= 0;
                 shot(d, QStringLiteral("hw-options-page"));
             }
             d->reject();
@@ -541,8 +537,7 @@ int main(int argc, char **argv)
         hw->setMode(Mode::Both);   // still no recognizer: opens File > Options > Handwriting
         check(shownPage, QStringLiteral("the first use opens File > Options > Handwriting"));
         check(slot && installEnabled, QStringLiteral("the install slot with its Install button is there (the installer of the recognizer is connected since part 2)"));
-        check(ruGrey && ruText.contains(QLatin1String("no model for this language yet")),
-              QStringLiteral("Russian is greyed out with \"no model for this language yet\""), ruText);
+        check(supportedChoices, QStringLiteral("first use offers English and German recognition"));
         check(hw->mode() == Mode::Off, QStringLiteral("... and the mode is still off"));
     }
     // an installer that is connected: the button calls it
@@ -1245,15 +1240,11 @@ int main(int argc, char **argv)
             QStringList langs;
             for (int i = 0; i < main->count(); ++i)
                 langs << main->itemData(i).toString();
-            check(langs.contains(QStringLiteral("de")) && langs.contains(QStringLiteral("en")) && langs.size() == 11, QStringLiteral("the main language lists the program's eleven languages"),
-                  langs.join(QLatin1Char(',')));
-            bool onlyRuGrey = true;
-            for (int i = 0; i < main->count(); ++i) {
-                const bool enabled = main->model()->flags(main->model()->index(i, 0)) & Qt::ItemIsEnabled;
-                if (enabled == (main->itemData(i).toString() == QLatin1String("ru")))
-                    onlyRuGrey = false;
-            }
-            check(onlyRuGrey, QStringLiteral("only Russian is greyed out"));
+            check(langs.contains(QStringLiteral("de")) && langs.contains(QStringLiteral("en")) && langs.size() == 2,
+                  QStringLiteral("the main language lists English and German"), langs.join(QLatin1Char(',')));
+            for (int i = 0; i < main->count(); ++i)
+                check(main->model()->flags(main->model()->index(i, 0)).testFlag(Qt::ItemIsEnabled),
+                      QStringLiteral("recognition language enabled"), main->itemData(i).toString());
             check(fallback->count() == main->count() + 1 && fallback->itemData(0).toString().isEmpty(), QStringLiteral("a fallback language can be chosen, or none"));
             check(page->findChild<QSlider *>(QStringLiteral("hwGridSize")) && page->findChild<GridSample *>(QStringLiteral("hwGridSample")),
                   QStringLiteral("the grid size is a slider with a sample beside it"));

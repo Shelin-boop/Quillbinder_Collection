@@ -984,18 +984,13 @@ int main(int argc, char **argv)
         check(lang && device && speed && !page->findChild<QComboBox *>(QStringLiteral("raModel")) && page->findChild<QWidget *>(QStringLiteral("aiModelForm"))
                   && page->findChild<AiEngineBar *>(),
               QStringLiteral("the page has language, the short model form with the engine line (no model menu of its own), device and the speed (0.100.0)"));
-        QStringList greyed;
-        auto *lm = qobject_cast<QStandardItemModel *>(lang->model());
+        QStringList offered;
         for (int i = 0; i < lang->count(); ++i)
-            if (!lm->item(i)->isEnabled())
-                greyed << lang->itemData(i).toString();
-        greyed.sort();
-        bool says = true;
-        for (int i = 0; i < lang->count(); ++i)
-            if (greyed.contains(lang->itemData(i).toString()))
-                says = says && lang->itemText(i).contains(QLatin1String("no model for this language yet"));
-        check(greyed == QStringList({QStringLiteral("id"), QStringLiteral("pl"), QStringLiteral("tr")}) && says,
-              QStringLiteral("languages: id, tr and pl are greyed with \"no model for this language yet\""), greyed.join(QLatin1Char(' ')));
+            if (lang->model()->flags(lang->model()->index(i, 0)).testFlag(Qt::ItemIsEnabled))
+                offered << lang->itemData(i).toString();
+        offered.sort();
+        check(lang->count() == 2 && offered == QStringList({QStringLiteral("de"), QStringLiteral("en")}),
+              QStringLiteral("Read Aloud offers English and German, both enabled"), offered.join(QLatin1Char(' ')));
         // the speed test of the model in use
         qputenv("QBAI_FAKE_SLOW_MS", "80");   // (a piece of 50 ms of sound takes 80 ms)
         page->measure();

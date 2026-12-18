@@ -510,6 +510,7 @@ bool BinderModel::dropMimeData(const QMimeData *data, Qt::DropAction action, int
             return false;
         if (target == m_project->root() && row >= target->children.size())
             row = target->children.indexOf(m_project->trash()); // keep trash last
+        emit itemsAboutToMove(items);
         moveItems(items, target, row);
         emit itemsMoved(items);
         return false; // we moved ourselves; stop the view from removing rows
@@ -553,28 +554,39 @@ QList<BinderItem *> BinderModel::topLevelOnly(const QList<BinderItem *> &items)
 
 BinderItem *BinderModel::createItem(BinderItem *parent, int row, ItemType type, const QString &title)
 {
+    return createItems(parent, row, type, {title}).first();
+}
+
+QList<BinderItem *> BinderModel::createItems(BinderItem *parent, int row, ItemType type, const QStringList &titles)
+{
+    QList<BinderItem *> items;
+    if (titles.isEmpty())
+        return items;
     if (!parent)
         parent = m_project->draft();
     if (row < 0 || row > parent->children.size())
         row = parent->children.size();
     if (parent == m_project->root() && row >= parent->children.indexOf(m_project->trash()))
         row = parent->children.indexOf(m_project->trash());
-    auto *it = new BinderItem;
-    it->id = newId();
-    it->type = type;
-    it->title = title;
-    it->parent = parent;
-    it->created = it->modified = QDateTime::currentDateTime();
-    const QModelIndex pidx = indexFor(parent);
-    beginInsertRows(pidx, row, row);
-    parent->children.insert(row, it);
-    m_project->registerItem(it);
+    beginInsertRows(indexFor(parent), row, row + int(titles.size()) - 1);
+    for (const QString &title : titles) {
+        auto *it = new BinderItem;
+        it->id = newId();
+        it->type = type;
+        it->title = title;
+        it->parent = parent;
+        it->created = it->modified = QDateTime::currentDateTime();
+        parent->children.insert(row++, it);
+        m_project->registerItem(it);
+        items.append(it);
+    }
     endInsertRows();
-    if (parent->children.size() == 1)
+    if (parent->children.size() == items.size())
         refresh(parent);
     m_project->markIndexDirty();
-    emit itemCreated(it);
-    return it;
+    for (BinderItem *it : items)
+        emit itemCreated(it);
+    return items;
 }
 
 void BinderModel::insertExisting(BinderItem *parent, int row, BinderItem *item)

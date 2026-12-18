@@ -57,7 +57,7 @@ public:
     static QString linkDir();
     // A folder for the link's sockets is safe: a folder (not a link) of this user, closed to others
     // (made so when it is ours and open). 0.64.1.
-    static bool linkDirSafe(const QString &dir);
+    static bool linkDirSafe(const QString &dir, bool forceInheritance = false);
     // Other running instances (sockets that answer); stale sockets are removed.
     QStringList peers() const;
     static QJsonObject query(const QString &socket, const QJsonObject &request, int timeoutMs = 3000);
