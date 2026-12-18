@@ -1,4 +1,4 @@
-name: Windows RC10 startup evidence
+name: Windows RC10 candidate evidence
 on:
   push:
     branches: ['windows/rc9-integration']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 50350936572
+          run-id: 50372295573
           name: windows-development-results
           path: evidence
       - name: Check setup hashes and classify suite startup without disclosing paths
@@ -32,13 +32,9 @@ jobs:
               with matches[0].open('rb') as binary:
                   print('DIGEST', variant, hashlib.file_digest(binary, 'sha256').hexdigest())
           with zipfile.ZipFile(folder / 'test-output.zip') as archive:
-              import re
-              lines = archive.read('v0108b.txt').decode('utf-8','replace').splitlines()
-              print('SUITE_LINES',len(lines))
-              for line in lines[:12]:
-                  match = re.search(r'exit status: 0x[0-9A-Fa-f]+|missing DLL: [A-Za-z0-9._-]+', line)
-                  if match:
-                      print('STARTUP', match.group())
-                  else:
-                      print('CATEGORY', [x for x in ('timeout:', 'No such file', 'Permission denied', 'failed to run', 'defender:', 'file:', 'start:', 'assertion', 'invalid parameter', 'PASS', 'FAIL', 'plugin', 'DLL', 'error') if x in line])
+              for name in ('v0990e','v0108b','v0106b','storyarc','v0990n','v0950f'):
+                  lines = archive.read(name+'.txt').splitlines()
+                  print('VERIFIED', name, sum(l.startswith(b'PASS') for l in lines),
+                        'FAILED',sum(l.startswith(b'FAIL') for l in lines),
+                        'SKIP',sum(b'SKIPPED' in l for l in lines))
           PY

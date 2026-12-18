@@ -25,3 +25,7 @@ Use the [existing function inventory](WINDOWS_RC9_COVERAGE.md) for unchanged fun
 - [Regression](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50372295573) includes required and exploratory suites, both setup probes and independent recovery.
 - [System and usability](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50372295570) includes 12 shards, the separate offline pass and reconciliation.
 - See PLANS.md for status, findings and follow-up. No compatibility, public release, signing or merge approval is implied.
+
+## v0100k
+
+The Windows runner includes the Translation Helper 2.0 suite. It checks the plug-in registration, settings migration, model locking, licenses, privacy and documentation. Run it with the suite selector v0100k.

@@ -1,5 +1,7 @@
 """Locate failed assertions without printing diagnostic text or paths from logs."""
 import hashlib
+import runpy
+from collections import Counter
 from pathlib import Path
 import re
 import sys
@@ -44,5 +46,12 @@ for suite, rc, row in rows:
         print("CHECK", suite, number, hashlib.sha256(message.encode()).hexdigest()[:12],
               sorted(hits, reverse=True)[:3])
 print("TOTAL", len(rows), checked)
-if len(rows) != 138:
-    sys.exit(1)
+inventory = runpy.run_path(str(Path(__file__).with_name("windows-readiness.py")))["suites"]()
+targets = inventory["required"] + inventory["exploratory"]
+known = {t if t == "qb_tests" else t.removeprefix("qb_").removesuffix("_tests") for t in targets}
+selection = sys.argv[2] if len(sys.argv) > 2 else ""
+expected = [s for s in selection.replace(",", " ").split() if s not in {"layout", "setup"}] if selection else sorted(known)
+if len(known) != len(targets) or not set(expected) <= known or len(set(expected)) != len(expected):
+    sys.exit("Invalid or duplicate suite selection")
+if Counter(suite for suite, _, _ in rows) != Counter(expected):
+    sys.exit("Regression suite inventory mismatch")

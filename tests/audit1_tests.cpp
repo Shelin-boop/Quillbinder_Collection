@@ -1174,6 +1174,10 @@ int main(int argc, char **argv)
                     auto m = read.globalMatch(line);
                     while (m.hasNext()) {
                         const QString name = m.next().captured(1);
+                        // Windows --versions verifies the launcher cleared its documented overlay path.
+                        if (name == QLatin1String("QB_CORE_APPDIR") && QDir(root).relativeFilePath(path) == QLatin1String("src/main.cpp")
+                            && line == QLatin1String("qgetenv(\"QB_CORE_APPDIR\").constData(),"))
+                            continue;
                         if (!releaseReads.contains(name))
                             found << QStringLiteral("%1:%2: %3").arg(QDir(root).relativeFilePath(path)).arg(lineNo).arg(name);
                     }

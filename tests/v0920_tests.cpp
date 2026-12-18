@@ -1310,7 +1310,7 @@ int main(int argc, char **argv)
             QJsonObject oldAddon, goneAddon, olderAddon;
             oldAddon.insert(QStringLiteral("id"), QStringLiteral("import-web"));
             oldAddon.insert(QStringLiteral("version"), QStringLiteral("99.4"));
-            goneAddon.insert(QStringLiteral("id"), QStringLiteral("dictionary-fr"));
+            goneAddon.insert(QStringLiteral("id"), QStringLiteral("retired-test-dictionary"));
             goneAddon.insert(QStringLiteral("version"), QStringLiteral("1.0"));
             olderAddon.insert(QStringLiteral("id"), QStringLiteral("translation-proofreading"));
             olderAddon.insert(QStringLiteral("version"), QStringLiteral("0.1"));
@@ -1354,7 +1354,7 @@ int main(int argc, char **argv)
                       && prog.file.size == QFileInfo(dist + QStringLiteral("/quillbinder-%1-update.qbpkg").arg(version)).size()
                       && add.id == QLatin1String("feed-addon") && add.version == QLatin1String("3.1") && add.whatsNew == QStringList{QStringLiteral("One thing.")}
                       && feed.systems.contains(QStringLiteral("windows-x64")) && feed.date == QDateTime::fromString(QStringLiteral("2026-11-20T10:00:00Z"), Qt::ISODate)
-                      && made.contains("\"import-web\"") && !made.contains("dictionary-fr") && !made.contains("translation-proofreading"),
+                      && made.contains("\"import-web\"") && !made.contains("retired-test-dictionary") && !made.contains("translation-proofreading"),
                   QStringLiteral("tools/update-feed.py writes the file from a release's files: the program update with address, size and "
                                  "SHA-256, the add-ons of this system, the security versions and the other systems of the file before "
                                  "(387: no add-on the source no longer has, none older than the source's)"),

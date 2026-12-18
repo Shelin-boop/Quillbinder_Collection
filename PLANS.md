@@ -39,6 +39,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 20:53 UTC · System run 50372295570 finished after about 80 min. Reconcile job 155450003240 matched all 312 IDs, selections and results exactly. [Case ledger](WINDOWS_RC10_CASES.tsv) records 296 clean and 16 explicit skips, no unanswered dialogs or other failures. Eleven Android cases excluded. S-F11/13 need a second host, S-F12 paired WAN roles, S-F14 real voice and network resources and S-F15 a released Linux AppImage outside scope. U-06 found 45 messages and no flagged terminology. Regression still running. No waiver.
 
+- 21:18 UTC · Regression 50372295573 finished after about 103 min. The archive scan matched 139 suites and 56 failures across 17 required and 2 exploratory suites. A stale fixed 138-suite audit rejected the new total. Compare exact identities against inventory and requested selection, tested with complete, omitted, duplicate and focused synthetic lists. Retest updated fixes, m8, v0604, v0100k, v0100g, audit1 and v0920 on Windows. The separate v0920 model validation release gate is still missing. Extract candidate hashes from the original full run.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.

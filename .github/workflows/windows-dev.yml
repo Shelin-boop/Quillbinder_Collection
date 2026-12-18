@@ -68,6 +68,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 330
     env:
+      QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'fixes m8 v0604 v0100k v0100g audit1 v0920 layout setup' || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -215,7 +216,6 @@ jobs:
         shell: cmd
         env:
           QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
-          QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0108b v0106b v0950f storyarc v0990n layout setup' || inputs.suites || '' }}
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
@@ -226,7 +226,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          python -I tools/windows-regression-audit.py results | tee results/check-locations.txt
+          python -I tools/windows-regression-audit.py results "$QB_SELECTED_SUITES" | tee results/check-locations.txt
 
       - name: Verify large import and split
         if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
