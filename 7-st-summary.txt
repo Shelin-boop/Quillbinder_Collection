@@ -1,0 +1,34 @@
+result: shard 7: 27 case(s) ended, 0 with failures
+C-07 rc=0 verify=0 pass=7 fail=0 time=4s commit=a9ec5fab5a20 
+C-20 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+C-34e rc=0 verify=0 pass=4 fail=0 time=72s commit=a9ec5fab5a20 
+C-43 rc=0 verify=0 pass=4 fail=0 time=4s commit=a9ec5fab5a20 
+S-P08 rc=0 verify=0 pass=13 fail=0 time=9s commit=a9ec5fab5a20 
+S-B04 rc=0 verify=0 pass=37 fail=0 time=14s commit=a9ec5fab5a20 
+S-B05 rc=0 verify=0 pass=27 fail=0 time=18s commit=a9ec5fab5a20 
+S-W08 rc=0 verify=0 pass=18 fail=0 time=8s commit=a9ec5fab5a20 
+S-T03 rc=0 verify=0 pass=28 fail=0 time=10s commit=a9ec5fab5a20 
+S-O02 rc=0 verify=0 pass=16 fail=0 time=22s commit=a9ec5fab5a20 
+S-O04 rc=0 verify=0 pass=17 fail=0 time=11s commit=a9ec5fab5a20 
+S-M01 rc=0 verify=0 pass=17 fail=0 time=48s commit=a9ec5fab5a20 
+    UNANSWERED  Import: chapters.doc: Word 97–2003 files become text with the add-on “Word 97–2003 Import” (Help > Add-ons and Updates > Add-on Manager); the file was added as it is.
+S-A05 rc=0 verify=0 pass=27 fail=0 time=20s commit=a9ec5fab5a20 
+S-H01 rc=0 verify=0 pass=26 fail=0 time=6s commit=a9ec5fab5a20 
+S-H03 rc=0 verify=0 pass=21 fail=0 time=6s commit=a9ec5fab5a20 
+S-S02 rc=0 verify=0 pass=25 fail=0 time=8s commit=a9ec5fab5a20 
+S-Y03e rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+S-Y04 rc=0 verify=0 pass=7 fail=0 time=225s commit=a9ec5fab5a20 
+S-F04 rc=0 verify=0 pass=39 fail=0 time=177s commit=a9ec5fab5a20 
+S-E04 rc=0 verify=0 pass=14 fail=0 time=122s commit=a9ec5fab5a20 
+U-02 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-15 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-19 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-25 rc=0 verify=0 pass=17 fail=0 time=5s commit=a9ec5fab5a20 
+U-28 rc=0 verify=0 pass=23 fail=0 time=10s commit=a9ec5fab5a20 
+X-01 rc=0 verify=0 pass=11 fail=0 time=278s commit=a9ec5fab5a20 
+X-12 rc=0 verify=0 pass=15 fail=0 time=141s commit=a9ec5fab5a20 
+system test, profile full: 27 case(s), 0 done before, 27 to run; budget 200 min, 1 at a time
+system test done: 27 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=27
+run=50379671451
