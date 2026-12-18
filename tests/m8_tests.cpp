@@ -34,6 +34,7 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
+#include <QSet>
 #include "ui/ToolDialogs.h"
 #include "ui/Windows.h"
 
@@ -486,7 +487,22 @@ int main(int argc, char **argv)
               QStringLiteral("shown %1: %2 [%3]").arg(shown).arg(found, resultsTitle()));
         const bool picked = pick(logbook);
         TextEditor *e = firstEditor();
-        const bool highlighted = e && e->item() == logbook && e->searchMatchCount() == 2 && e->extraSelections().size() == 2;
+        // RC9 paints a third selection over the current match (item 363).
+        QSet<int> hits;
+        int active = -1;
+        if (e) {
+            for (const auto &mark : e->extraSelections()) {
+                const QColor color = mark.format.background().color();
+                if (color.rgb() != theme::color(theme::Role::SearchHit).rgb() || mark.cursor.selectedText() != QLatin1String("keeper"))
+                    continue;
+                if (color.alpha() == 255)
+                    active = mark.cursor.selectionStart();
+                else if (color.alpha() > 0)
+                    hits.insert(mark.cursor.selectionStart());
+            }
+        }
+        const bool highlighted = e && e->item() == logbook && e->searchMatchCount() == 2 && e->extraSelections().size() == 3
+                                 && hits.size() == 2 && hits.contains(active);
         check(picked && pane0->items() == QList<BinderItem *>({logbook}) && highlighted,
               QStringLiteral("a result opens in the editor with the matches highlighted"),
               QStringLiteral("matches %1").arg(e ? e->searchMatchCount() : -1));

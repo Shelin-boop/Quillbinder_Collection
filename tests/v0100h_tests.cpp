@@ -156,7 +156,7 @@ int main(int argc, char **argv)
         QStringList sortedFile = file, sortedIds = ids;
         sortedFile.sort();
         sortedIds.sort();
-        check(ids.size() == 14 && sortedFile == sortedIds, QStringLiteral("the parts of the program: 14 (item 170: Sticky Notes; item 164: wan-sync), the same in the code and in packaging/builtin-addons.txt"),
+        check(ids.size() == 15 && ids.contains(QStringLiteral("tool-story-arc")) && sortedFile == sortedIds, QStringLiteral("the parts of the program: 15 including Story Arc Analyzer, the same in the code and in packaging/builtin-addons.txt"),
               file.join(QLatin1Char(' ')));
         bool folders = true;
         for (const QString &id : ids)

@@ -215,11 +215,32 @@ jobs:
         shell: cmd
         env:
           QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
-          QB_SELECTED_SUITES: ${{ inputs.suites || '' }}
+          QB_SELECTED_SUITES: ${{ github.event.before == '8d4f098b446a808799ddb17f23976e2a86d0d0b3' && 'm8 v0108a v0700 v0950f v0950g v0100h ls3 sticky storyarc' || inputs.suites || '' }}
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
         # The focused input is passed through the environment and read by the wrapper.
+
+      - name: Provision Gpg4win for the independent recovery probe
+        if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        timeout-minutes: 10
+        id: gpg
+        shell: pwsh
+        run: |
+          # GnuPG.Gpg4win 5.1.2, SHA-256 from the corresponding WinGet installer manifest.
+          $installer = Join-Path $env:RUNNER_TEMP 'gpg4win-5.1.2.exe'
+          Invoke-WebRequest 'https://files.gpg4win.org/gpg4win-5.1.2.exe' -OutFile $installer
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne '6BD36865F951C299E559ECB891F22E19B6FA0F4DFEDC596F73D259F8365408EB') { throw 'Gpg4win hash mismatch' }
+          if ((Get-AuthenticodeSignature $installer).Status -ne 'Valid') { throw 'Invalid installer signature' }
+          $process = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'Gpg4win setup failed' }
+      - name: Independently decrypt the recovery fixture
+        if: always() && steps.gpg.outcome == 'success'
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build recovery W-G01
 
       - name: Preserve build logs and test artifacts
         if: always()
@@ -230,5 +251,9 @@ jobs:
             results/
             readiness.json
             vcpkg.log
+            recovery/summary.txt
+            recovery/W-G01/result.line
+            recovery/W-G01/case.log
+            recovery/W-G01/verify.log
           retention-days: 7
           compression-level: 1
