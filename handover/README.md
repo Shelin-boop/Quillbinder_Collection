@@ -13,4 +13,7 @@ The format: five lines, a blank line, then one to three sentences in plain words
 
     What changed, as the program shows or does it.
 
+A defect that this change fixes has the kind changed; the kind defect is for a defect that the version still has, which the
+handover lists under "Known defects" (0.109.0 rc10's handover listed twelve fixes there and was corrected by hand).
+
 Check them with `python3 -I tools/release-handover.py --check-entries`.
