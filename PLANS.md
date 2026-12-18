@@ -29,6 +29,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 18:42 UTC · 50354865547 completed after about 28 min. v0108b startup fixed, all 52 checks passed including live search, click, arrows, wrap and X. Eight required suites clean. S-M02 17 checks in 12 s and recovery 72 clean. Exploratory v0106b failed Enter navigation, keeping the run red. Route Enter through the selected model index and verify document ID, title, single activation and retained text. Next focused build also covers volume, graph, locale and interop.
 
+- 19:12 UTC · Run 50363241150 finished in about 29 min. Story Arc 49, Read Aloud 139, v0108b 52, v0106a 87, v0950g 145, v0990e 103, import 17 and recovery 72 clean. v0950f found 17 old translation keys lost in the RC10 delta. Restored all 17 alongside the new copy. v0106b traced keyboard failure to clearing the current index above the first result before Enter. Block the empty completion during that transition and test query retention explicitly. Repeat focused native verification.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.

@@ -9532,6 +9532,10 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <source>A language you choose here is used from the next start of the program.</source>
         <translation>Eine Sprache, die Sie hier wählen, gilt ab dem nächsten Start des Programms.</translation>
     </message>
+    <message>
+        <source>%1 fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. Nothing about you is sent. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
+        <translation>%1 ruft höchstens einmal am Tag eine kleine Datei ab und sagt Ihnen Bescheid, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
+    </message>
 </context>
 <context>
     <name>qb::FontDialog</name>
@@ -16044,6 +16048,10 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>Edit...</source>
         <translation>Bearbeiten...</translation>
+    </message>
+    <message>
+        <source>Look once a day, at the program&apos;s start, whether a newer version of the program or of an installed add-on exists. Nothing about you is sent. Off: the program contacts nothing.</source>
+        <translation>Einmal am Tag beim Programmstart nachsehen, ob es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet. Aus: Das Programm nimmt keinerlei Verbindung auf.</translation>
     </message>
 </context>
 <context>
@@ -24100,6 +24108,60 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>You have delayed this four times. This is the last reminder: Delay now ends the reminders for this version. Help &gt; Add-ons and Updates &gt; Check for Updates Now still shows it.</source>
         <translation>Sie haben dies viermal verschoben. Das ist die letzte Erinnerung: „Später“ beendet jetzt die Erinnerungen an diese Version. Hilfe &gt; Erweiterungen und Updates &gt; Jetzt nach Updates suchen zeigt sie weiterhin.</translation>
     </message>
+    <message>
+        <source>The new program version needs the whole program anew. %1 downloads its setup program, checks it and closes; the setup program then unpacks the new version into the folder of this one (%2) and starts it. Your settings, your add-ons and everything else in &quot;data&quot; stay as they are.</source>
+        <translation>Die neue Programmversion braucht das ganze Programm neu. %1 lädt das zugehörige Setup-Programm herunter, prüft es und beendet sich; das Setup-Programm entpackt dann die neue Version in den Ordner dieser Version (%2) und startet sie. Ihre Einstellungen, Ihre Erweiterungen und alles andere in „data“ bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>%1 %2: its setup program is downloaded and checked.</source>
+        <translation>%1 %2: Das Setup-Programm ist heruntergeladen und geprüft.</translation>
+    </message>
+    <message>
+        <source>%1 closes now, and the setup program unpacks the new version into this folder and starts it. With &quot;Later&quot; nothing changes, and the update is offered again.</source>
+        <translation>%1 wird jetzt beendet, und das Setup-Programm entpackt die neue Version in diesen Ordner und startet sie. Mit „Später“ ändert sich nichts, und das Update wird wieder angeboten.</translation>
+    </message>
+    <message>
+        <source>Close and Update Now</source>
+        <translation>Jetzt beenden und aktualisieren</translation>
+    </message>
+    <message>
+        <source>The setup program could not be started (%1). Windows may block it because it carries no signature. Nothing was changed.
+
+You can close %2 and start the file yourself:
+%3
+
+Or download the current version from the project&apos;s page.</source>
+        <translation>Das Setup-Programm konnte nicht gestartet werden (%1). Windows blockiert es möglicherweise, weil es keine Signatur trägt. Es wurde nichts geändert.
+
+Sie können %2 beenden und die Datei selbst starten:
+%3
+
+Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</translation>
+    </message>
+    <message>
+        <source>The new version for Android is a new app file (APK). %1 opens its download in your browser; install it from there or from your Downloads folder. Your projects, your settings and your add-ons stay as they are.</source>
+        <translation>Die neue Version für Android ist eine neue App-Datei (APK). %1 öffnet ihren Download in Ihrem Browser; installieren Sie sie von dort oder aus Ihrem Download-Ordner. Ihre Projekte, Ihre Einstellungen und Ihre Erweiterungen bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Open the Download in the Browser</source>
+        <translation>Download im Browser öffnen</translation>
+    </message>
+    <message>
+        <source>%1 %2: its download is open in your browser. Install the file from there; your projects and settings stay.</source>
+        <translation>%1 %2: Der Download ist in Ihrem Browser geöffnet. Installieren Sie die Datei von dort; Ihre Projekte und Einstellungen bleiben.</translation>
+    </message>
+    <message>
+        <source>%1 %2: the browser could not be opened. The file is %3</source>
+        <translation>%1 %2: Der Browser konnte nicht geöffnet werden. Die Datei ist %3</translation>
+    </message>
+    <message>
+        <source>%1 looks for updates when it starts. Nothing about you is sent.
+
+It fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
+        <translation>%1 sucht beim Start nach Updates. Über Sie wird nichts gesendet.
+
+Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
+    </message>
 </context>
 <context>
     <name>qb::WavRead</name>
@@ -24560,6 +24622,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
         <translation>Diese Erweiterungen sind jetzt Teil des Programms und eingeschaltet: %1. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet jede davon aus.</translation>
     </message>
+    <message>
+        <source>This add-on was made for Linux; it does not work on this system. Use its Windows version.</source>
+        <translation>Diese Erweiterung wurde für Linux erstellt; sie funktioniert auf diesem System nicht. Verwenden Sie ihre Windows-Version.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ai</name>
@@ -24686,6 +24752,18 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
         <translation>Die installierte Engine der kleinen Stimmen ist älter, als diese Version von Quillbinder braucht. Installieren Sie sie erneut auf der Einstellungsseite.</translation>
+    </message>
+    <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Der Ordner für die Test-Transkription kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Der Auftrag für die Test-Transkription kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>Der Auftrag für die Test-Transkription ist nicht vorhanden.</translation>
     </message>
 </context>
 <context>
@@ -29340,6 +29418,10 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Die Test-Transkription konnte auf diesem Tablet nicht gestartet werden (ihr Dienst ist nicht angelaufen).</translation>
     </message>
 </context>
 </TS>

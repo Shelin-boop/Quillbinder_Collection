@@ -185,6 +185,8 @@ static void quickSearchKeys(MainWindow &w)
         QTest::keyClick(pop, Qt::Key_Up);
         settle(30);
     }
+    check(quick->text() == QLatin1String("the") && pop->isVisible() && m->rowCount() > 2,
+          QStringLiteral("Up past the first hit preserves the typed query and results"));
     check(!pop->currentIndex().isValid() || !pop->selectionModel()->hasSelection(),
           QStringLiteral("Up past the first hit chooses none (the field is the writer's again)"));
     QTest::keyClick(pop, Qt::Key_Down);

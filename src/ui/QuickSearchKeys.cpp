@@ -7,6 +7,7 @@
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QPointer>
+#include <QSignalBlocker>
 
 namespace qb {
 namespace quicksearch {
@@ -58,6 +59,9 @@ protected:
             view->setCurrentIndex(view->model()->index(next, 0));
         } else if (step < 0 && from >= 0) {
             // Up from the first hit: no row is chosen, the field shows what was typed (as Qt's completer does it)
+            // Qt emits an empty completion when the current index becomes invalid.
+            // That must not clear the query and destroy the list being navigated.
+            const QSignalBlocker keepQuery(m_completer.data());
             if (view->selectionModel())
                 view->selectionModel()->clear();
         }
