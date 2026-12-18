@@ -35,6 +35,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 19:32 UTC · Active [RC10 candidate and feature checklist](WINDOWS_RC10_INTEGRATION.md). Both 50372295573 (regression) and 50372295570 (system) started on 03563dc. Inspect check-locations.txt and campaign.txt and the offline step. Preserve all artifacts on failure.
 
+- 20:34 UTC · 11 of 12 system shards complete after 62 minutes. Only explicit skips in nonzero rows inspected. Shard 0 offline C-09, S-N03 and S-K01 passed 61 checks. Await shard 1, all-case reconciliation, regression and candidate setup hashes. Do not treat skipped Live Sync, real voice or platform cases as passed.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.
