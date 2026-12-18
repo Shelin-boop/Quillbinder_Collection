@@ -1,0 +1,13 @@
+result: shard 0: 7 case(s) ended, 0 with failures
+C-22 rc=0 verify=0 pass=10 fail=0 time=4s commit=a9ec5fab5a20 
+S-H05 rc=0 verify=0 pass=20 fail=0 time=6s commit=a9ec5fab5a20 
+S-J02 rc=0 verify=0 pass=23 fail=0 time=5s commit=a9ec5fab5a20 
+S-E05 rc=0 verify=0 pass=7 fail=0 time=203s commit=a9ec5fab5a20 
+U-21 rc=0 verify=0 pass=24 fail=0 time=6s commit=a9ec5fab5a20 
+U-30 rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+U-31 rc=0 verify=0 pass=25 fail=0 time=9s commit=a9ec5fab5a20 
+system test, profile full: 7 case(s), 0 done before, 7 to run; budget 200 min, 1 at a time
+system test done: 7 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=7
+run=50379671451
