@@ -215,7 +215,7 @@ jobs:
         shell: cmd
         env:
           QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
-          QB_SELECTED_SUITES: ${{ github.event_name == 'push' && 'storyarc v0108a ls5 v0990b' || inputs.suites }}
+          QB_SELECTED_SUITES: ${{ inputs.suites || '' }}
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
