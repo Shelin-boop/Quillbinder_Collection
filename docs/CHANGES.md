@@ -31,6 +31,8 @@ Fixes of the audit of 2026-12-18 and of open points of 0.108.0.
 - **Security.** Add-on key certificates run out (at most five years), and the signed update file can revoke an add-on key.
   An encrypted project's backups and its project file no longer carry its title in their names. The sync server installs
   one pinned iroh-relay version. The release builds without caches, and the test workflows write only where they must.
+  A setting meant only for the automated tests can no longer hide warnings in the released program, such as the one about a
+  failed encryption of a project.
 - **Downloads.** The download page shows each system with the version of its own newest tested release, never an untested
   one, and says that devices share a project only when their versions have the same first two numbers. The update file no
   longer lists the removed dictionaries and Kokoro. The test runs' raw output is no longer listed among the releases.

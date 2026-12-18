@@ -56,6 +56,8 @@
 #include <functional>
 #include <memory>
 #include <QFile>
+#include <QSet>
+#include <QRegularExpression>
 #include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
@@ -1073,6 +1075,71 @@ int main(int argc, char **argv)
                       b.isEmpty() ? QStringLiteral("not readable") : found.join(QLatin1String(", ")));
             }
         }
+    }
+
+    // ================================================================ 0.109.0: no test switch read by the release program (S-10)
+    // The sources of the program, its plugins and add-ons: every environment variable QB_... read outside "#ifdef QB_TEST_SWITCHES"
+    // (and outside the macros of core/TestSwitches.h) is one of the documented ones a release reads. QB_NO_DIALOGS had come back
+    // into five places of the release program (a failed encryption of a project, an incomplete installation, Live Sync's warning at
+    // the end, its internet help, the window while packages unpack), although S-10 had made it a test switch; the check of a release
+    // binary (X-10 above) runs only where QB_RELEASE_BINARY is given, this one in every run.
+    {
+        const QSet<QString> releaseReads = {
+            QStringLiteral("QB_ALLOW_UNSIGNED_CORE"), QStringLiteral("QB_CORE_ACTIVE"), QStringLiteral("QB_CORE_BASE"),
+            QStringLiteral("QB_DEBUG_ENV"), QStringLiteral("QB_DEBUG_LINK"), QStringLiteral("QB_DEBUG_SHORTCUTS"),
+            QStringLiteral("QB_KEEP_FONT_FAMILIES"), QStringLiteral("QB_LANGUAGE"), QStringLiteral("QB_MEDIA_DIR"),
+            QStringLiteral("QB_MEDIA_EXTRA_DIR"), QStringLiteral("QB_MEDIA_FFMPEG_SET"), QStringLiteral("QB_MIRROR_DEBUG"),
+            QStringLiteral("QB_NO_UPDATES"), QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("QB_ORIG_LD_LIBRARY_PATH"),
+            QStringLiteral("QB_SPEECH_DIR"), QStringLiteral("QB_TIMING"), QStringLiteral("QB_TOOL_DATA"),
+            QStringLiteral("QB_TP_ACCEPT_LICENSES"), QStringLiteral("QB_TP_DIR"), QStringLiteral("QB_TP_MODEL_SOURCE"),
+            QStringLiteral("QB_ZOOM_DEBUG")};
+        const QRegularExpression read(QStringLiteral(
+            R"((?:qEnvironmentVariable(?:IsSet|IsEmpty|IntValue)?|qgetenv|getenv)\s*\(\s*(?:QStringLiteral\(|QLatin1String\()?\s*"(QB_[A-Z0-9_]+)")"));
+        const QString root = QDir::cleanPath(QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/.."));
+        QStringList found;
+        int files = 0;
+        for (const char *top : {"src", "plugins", "addons"}) {
+            QDirIterator it(root + QLatin1Char('/') + QLatin1String(top), {QStringLiteral("*.cpp"), QStringLiteral("*.h"), QStringLiteral("*.c")},
+                            QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString path = it.next();
+                if (path.contains(QLatin1String("/third_party/")))
+                    continue;
+                QFile f(path);
+                if (!f.open(QIODevice::ReadOnly))
+                    continue;
+                ++files;
+                // per #if level: 1 = only with the test switches, -1 = only without them, 0 = either
+                QList<int> levels;
+                int lineNo = 0;
+                for (const QByteArray &raw : f.readAll().split('\n')) {
+                    ++lineNo;
+                    const QString line = QString::fromUtf8(raw).trimmed();
+                    if (line.startsWith(QLatin1String("#if"))) {
+                        const bool names = line.contains(QLatin1String("QB_TEST_SWITCHES"));
+                        const bool negated = line.startsWith(QLatin1String("#ifndef")) || line.contains(QLatin1Char('!'));
+                        levels << (names ? (negated ? -1 : 1) : 0);
+                    } else if (line.startsWith(QLatin1String("#else")) || line.startsWith(QLatin1String("#elif"))) {
+                        if (!levels.isEmpty())
+                            levels.last() = -levels.last();
+                    } else if (line.startsWith(QLatin1String("#endif"))) {
+                        if (!levels.isEmpty())
+                            levels.removeLast();
+                    }
+                    if (levels.contains(1) || line.startsWith(QLatin1String("#define QB_TEST_ENV")))
+                        continue;
+                    auto m = read.globalMatch(line);
+                    while (m.hasNext()) {
+                        const QString name = m.next().captured(1);
+                        if (!releaseReads.contains(name))
+                            found << QStringLiteral("%1:%2: %3").arg(QDir(root).relativeFilePath(path)).arg(lineNo).arg(name);
+                    }
+                }
+            }
+        }
+        check(files > 100 && found.isEmpty(),
+              QStringLiteral("S-10: the release program reads no test switch (only the documented variables; %1 source files)").arg(files),
+              found.mid(0, 12).join(QLatin1String("; ")));
     }
 
     // ================================================================ 0.109.0: the test switches as a release build compiles them
