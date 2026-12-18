@@ -3,16 +3,22 @@ import hashlib
 from pathlib import Path
 import re
 import sys
+import zipfile
 
 root = Path(sys.argv[1])
 sources = [(p.name, p.read_text(encoding="utf-8").splitlines())
            for p in Path("tests").glob("*.cpp")]
 summary = (root / "tests-run.log").read_text(errors="replace", encoding="utf-8")
 rows = re.findall(r"^([\w-]+) rc=([\d-]+)(.*)$", summary, re.M)
+archive = zipfile.ZipFile(root / "test-output.zip")
+checked = 0
 for suite, rc, row in rows:
-    file = root / "tests" / (suite + ".txt")
-    lines = file.read_text(errors="replace", encoding="utf-8").splitlines() if file.exists() else []
+    lines = archive.read(suite + ".txt").decode("utf-8", "replace").splitlines()
     failures = [(i, s[4:].strip()) for i, s in enumerate(lines, 1) if s.startswith("FAIL")]
+    count = re.search(r"fail=(\d+)", row)
+    if not count or int(count[1]) != len(failures):
+        sys.exit("Failure count mismatch in " + suite)
+    checked += len(failures)
     if rc == "0" and not failures and " 0 failure(s)" in row and "pass=0 " not in row:
         continue
     print("SUITE", suite, rc, len(failures), "explore" if "(explore)" in row else "required")
@@ -26,8 +32,17 @@ for suite, rc, row in rows:
                 for label in re.findall(r'"([^"]{8,})"', line):
                     if label in message or (message and message in label):
                         hits.append((len(label), name, i))
+        if not hits:
+            words = set(re.findall(r"[a-z]{4,}", message.lower()))
+            for name, source in sources:
+                if suite not in name:
+                    continue
+                for i, line in enumerate(source, 1):
+                    score = len(words.intersection(re.findall(r"[a-z]{4,}", line.lower())))
+                    if score:
+                        hits.append((score, name, i))
         print("CHECK", suite, number, hashlib.sha256(message.encode()).hexdigest()[:12],
               sorted(hits, reverse=True)[:3])
-print("TOTAL", len(rows))
+print("TOTAL", len(rows), checked)
 if len(rows) != 138:
     sys.exit(1)
