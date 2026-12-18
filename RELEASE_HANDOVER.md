@@ -1,98 +1,82 @@
-# Quillbinder 0.108.0 rc9 (Linux)
+# Quillbinder 0.109.0 rc10 (Linux)
 
 | | |
 |---|---|
-| Version | 0.108.0 rc9 |
+| Version | 0.109.0 rc10 |
 | Release | tested |
-| Tag | v0.108.0-rc9 |
-| Source commit | 015726757457d0ceabebe79823e593765fd86510, 2026-12-17 15:02 UTC |
-| Previous release | v0.107.0-untested, 20553f77b67e7659f44b33cb5e88864035ce7d4b |
-| Commits | 28 |
+| Tag | v0.109.0-rc10 |
+| Source commit | 3ec6b3813086114c890f142419c44af14f9137a4, 2026-12-18 15:32 UTC |
+| Previous release | v0.108.0-rc9, 015726757457d0ceabebe79823e593765fd86510 |
+| Commits | 15 |
 
 ## 1 Functionality
 
 ### Added
-- **mindmap-auto-map** (verified): Notes > Auto-Map of the Binder lays out the binder below the board's folder as linked notes and follows it: new documents appear, moved ones move, renamed ones change their name and deleted ones go. The map file keeps this setting and marks the notes the auto-map made. Files: `src/core/MindMap.cpp`, `src/core/MindMap.h`, `src/ui/MindMapController.cpp`, `src/ui/MindMapController.h`, `src/ui/MindMapDoc.cpp`, `src/ui/MindMapDoc.h`, `src/ui/MindMapScene.cpp`, `src/ui/MindMapScene.h`, `src/ui/MindMapView.cpp`. Suites: v0108a.
-- **mindmap-story-logic** (verified): A mind-map note can be an event with the function AND, OR, XOR or NOT over the notes whose arrows point at it, and the writer ticks those inputs on the board. A reached event turns green and can be the input of another one; the map file stores the functions and the ticks. Files: `src/core/MindMap.cpp`, `src/core/MindMap.h`, `src/ui/MindMapController.cpp`, `src/ui/MindMapController.h`, `src/ui/MindMapScene.cpp`, `src/ui/MindMapScene.h`, `src/ui/MindMapView.cpp`. Suites: v0108a.
-- **release-handover-file** (verified): Every release carries RELEASE_HANDOVER.md beside its files: the released Linux program and what changed since the previous release, from the entry files in handover/. The file is not part of the signed checksum list. Files: `tools/release-handover.py`, `tools/handover-commit.sh`, `handover/README.md`. Suites: handover.
-- **story-arc-analyzer** (verified): Project > Story Arc Analyzer shows the tension of the Draft as a graph, document by document, with each document's role, corrections kept with the project, reference curves and an export as CSV and PNG. It reads English and German texts on this computer and is a built-in part that the Add-on Manager can switch off. Files: `plugins/tools/story-arc/*`, `addons/tool-story-arc/*`, `packaging/builtin-addons.txt`, `plugins/tools/CMakeLists.txt`, `src/core/Addons.cpp`, `src/ui/MainWindowTools.cpp`. Suites: storyarc.
+- **binder-undo** (verified): New Text, New Folder, Duplicate, Split and moves in the binder (the Move commands and dragging) can be undone and redone with Edit > Undo and Redo while the binder has the keyboard; undone new documents go into the Trash. Files: `src/ui/MainWindow.cpp`, `src/ui/MainWindowGroup.cpp`, `src/ui/MainWindow.h`, `src/core/BinderModel.cpp`, `src/core/BinderModel.h`. Suites: v0108b.
+- **fuzz-html** (verified): The web importer's HTML reader is now tested with damaged pages in every test run, as the other readers are, and every reader is fuzzed for a longer time once a week on GitHub. Files: `plugins/importers/web/Html.cpp`, `plugins/importers/web/Article.cpp`. Suites: fuzz, deps.
+- **settings-search** (verified): File > Options has a search field that finds a setting by its words and shows its page; Help > Find Command offers the same search for words that name a setting. Files: `src/ui/OptionsDialog.cpp`, `src/ui/OptionsDialog.h`, `src/ui/CommandFinder.cpp`, `src/ui/CommandFinder.h`, `src/ui/MainWindowExtras.cpp`. Suites: v0108b, m13.
 
 ### Changed
-- **checks-and-security-watch** (verified): The suite v0106c runs with every full test run, so the loudness checks of Read Aloud run on every push. The daily security watch follows the parts of the Linux program only. Files: `tools/run-all-tests.sh`, `tools/security-watch.json`. Suites: v0106c, secwatch.
-- **german-texts** (verified): The German interface texts cover the Story Arc Analyzer and the new language and dictionary texts. Texts no longer used are gone from the catalog. Files: `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`, `addons/translation-proofreading/source/translations/tp_de.ts`, `addons/translation-proofreading/source/translations/tp_de.qm`. Suites: v0950f.
-- **handwriting-button-toolbars** (verified): Putting the Handwriting button on a toolbar switches View > Toolbars > Handwriting Button on, and taking it off every bar switches it off. Files: `src/ui/MainWindowBars.cpp`, `src/ui/MainWindow.cpp`, `src/ui/MainWindow.h`. Suites: v0990j.
-- **livesync-detached-session** (untested): A Live Sync session that has lost its link to the service no longer asks for a missing file through it; it waits and asks once it is connected again. Files: `src/core/collab/ClientSession.cpp`. Suites: none.
-- **livesync-discovery-header** (verified): Live Sync's search for devices on the local network sets the header fields of a message before reading them, so a short or broken message cannot leave them unset. Files: `src/core/collab/net/Mdns.cpp`. Suites: ls5.
-- **manuals-and-welcome-project** (verified): The manual, the quick start and the welcome project describe the Linux program in English and German, with a new section on the Story Arc Analyzer. Files: `docs/manual.md`, `docs/i18n/de/*`, `resources/welcome/docs/*`. Suites: v0950f.
-- **mindmap-linked-notes** (verified): A mind-map note linked to a document or chapter shows that item's label color, icon and name and follows them when they change. The map file stores the linked item of each note. Files: `src/core/MindMap.cpp`, `src/core/MindMap.h`, `src/ui/MindMapDoc.cpp`, `src/ui/MindMapDoc.h`, `src/ui/MindMapScene.cpp`, `src/ui/MindMapScene.h`. Suites: v0108a.
-- **project-search-hit-by-hit** (verified): The project search has Previous Hit and Next Hit (F3 and Shift+F3 while the find bar is closed), and each opens its result at the hit, marked stronger than the other matches in the editor. A search that runs again, after an edit or by the search field's own timer, keeps the hit the writer is at. Files: `src/ui/BinderPanel.cpp`, `src/ui/BinderPanel.h`, `src/ui/MainWindowSearch.cpp`, `src/ui/EditorPane.cpp`, `src/ui/EditorPane.h`, `src/ui/TextEditor.cpp`, `src/ui/TextEditor.h`. Suites: v0108a, m8.
-- **read-aloud-loudness** (verified): Read Aloud measures each sentence while reading and brings it to -21 LUFS, changing it by 6 dB at most, so voices that read louder or softer from run to run sound even. Files: `src/core/ReadAloudAudio.cpp`, `src/core/ReadAloudAudio.h`, `src/core/ReadAloud.cpp`. Suites: v0106c.
-- **regex-jit-off** (verified): Regular expressions run without the just-in-time compiler of PCRE2 10.49 inside Qt 6.12.1, which has two out-of-bounds writes. The program's self-test fails when that compiler is on. Files: `src/main.cpp`. Suites: v019.
-- **relay-port-message** (verified): When another program holds port 80, 443 or 7842, the sync server's set-up names the address and the program that holds it. Files: `packaging/server/install-relay.sh`. Suites: syncserver.
-- **release-files** (verified): The version is 0.108.0 rc9, and the AppStream description names it. The full AppImage is built without dictionary add-ons of other languages and without the Kokoro package. Files: `packaging/linux/quillbinder.metainfo.xml`, `packaging/linux/build-full-appimage.sh`, `packaging/linux/build-addons.sh`, `CMakeLists.txt`. Suites: v050, v0100h.
-- **speech-languages-english-german** (verified): Speech Transcription, Read Aloud and Handwriting offer English and German only, and a stored other language falls back to English. Voice and style packs of other languages are refused. Files: `plugins/tools/speech-transcription/*`, `src/core/ReadAloud.cpp`, `src/ui/ReadAloudPage.cpp`, `src/ui/ReadAloudPage.h`, `src/ui/handwriting/*`, `resources/ai/models.json`. Suites: v0950g, v0100s.
-- **tool-interface-1-6** (verified): The tool interface 1.6 gives a tool the whole Draft as its scope, including the documents not marked for compile. Files: `src/tools/ToolApi.h`, `src/ui/ToolHost.cpp`, `src/ui/ToolHost.h`. Suites: storyarc.
-- **translation-helper-english-german** (verified): Translation Helper works between English and German and has interface texts in these two languages only. Its package is built for Linux alone. Files: `addons/translation-proofreading/*`. Suites: v0100q, addonentry.
-- **update-check-full-appimage** (verified): The check for updates offers the full AppImage of a new version and add-on updates, and reads only the Linux block of the update file. Files: `src/core/UpdateCheck.cpp`, `src/core/UpdateCheck.h`, `src/ui/UpdateChecker.cpp`, `src/ui/UpdateChecker.h`. Suites: v0920.
+- **addon-key-expiry** (verified): Add-on key certificates now run out (three years after they are made, at most five; an older certificate two years after it was issued), and the signed update file can name add-on keys that are no longer trusted. A package signed through an expired or revoked add-on key counts as not signed when it is installed; add-ons already installed stay as they are. Files: `src/core/Signing.cpp`, `src/core/UpdateCheck.cpp`, `src/ui/UpdateChecker.cpp`, `tools/make-package.py`, `tools/update-feed.py`. Suites: v0913.
+- **board-unknown-elements** (verified): A mind map keeps the parts of its file that this version does not know and writes them back unchanged. A project whose mind maps use linked notes, the binder's auto-map or story logic now says that it needs version 0.108.0, so that an older version warns before it opens the project instead of silently losing them when it saves. Files: `src/core/MindMap.cpp`, `src/core/Project.cpp`, `src/ui/MindMapDoc.cpp`. Suites: v0108a.
+- **combined-text-note** (verified): A very large Combined Text shows a small window while it is put together, instead of a window that seems to hang. Files: `src/ui/EditorPane.cpp`. Suites: v0108b.
+- **download-page-lines** (verified): The download page and the add-ons page show each system with the version of its own newest published release and never an untested one; the add-ons page's title names no single version, and both the page and the README say that devices share a project only when their versions have the same first two numbers. The README no longer lists spelling dictionaries among the downloads. Files: `tools/download-page.py`, `README.md`. Suites: v0902.
+- **encrypted-names** (verified): The backups of an encrypted project are named without its title, and a project file is renamed to project.qbx when the project is encrypted, so neither the backup folder nor a cloud shows the title. Files: `src/core/Backup.cpp`, `src/ui/ProjectCryptoUi.cpp`. Suites: v0990f.
+- **german-texts** (verified): The German texts and both manuals describe this version's changes; the German manual also gained the 0.108.0 parts on linked notes, the auto-map and story logic that it lacked. Files: `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`, `docs/i18n/de/manual.md`, `docs/manual.md`. Suites: v0700.
+- **import-cancel** (verified): Import > Files and files dropped into the binder are read beside the window: a file that takes long shows a window that names it, with Cancel, and the program stays responsive. Cancel imports neither that file nor the ones after it. Files: `src/import/FileImporter.cpp`, `src/ui/MainWindow.cpp`. Suites: v0108b.
+- **relay-pinned** (verified): The sync server's install script now installs one pinned iroh-relay version, checked against the SHA-256 the script itself names, instead of taking the newest release from upstream by itself; a newer relay comes only with a newer sync server archive, and the daily security watch follows the pinned version. Files: `packaging/server/install-relay.sh`, `packaging/server/README.md`, `tools/security-watch.json`. Suites: secwatch, syncserver.
+- **suites-wait-for-state** (verified): Checks that waited a fixed time before looking at a window's state now wait for that state (at most 5 s), and v0930f compares the documents' files, not this computer's layout file; Linux's full run of 0.109.0 had no failure caused by timing. Files: `tests/v0100f_tests.cpp`, `tests/v0100o_tests.cpp`, `tests/v0812_tests.cpp`, `tests/v0931_tests.cpp`, `tests/wan3_tests.cpp`, `tests/v0930f_tests.cpp`. Suites: v0100f, v0100o, v0812, v0931, wan3, v0930f.
+- **uninstall-own-files** (verified): Help > Uninstall names the personal dictionary and the writer's own compile formats among what goes, and Save a Copy... copies them into a folder of the writer's choice. Files: `src/ui/UninstallDialog.cpp`, `src/ui/UninstallDialog.h`. Suites: v0108b.
+- **version-rc10** (verified): The version is 0.109.0 rc10 (new functions of the audit's fixes: the settings search, Cancel for the import, the binder's Undo); the AppStream description names rc10, the tenth release candidate. Files: `CMakeLists.txt`, `packaging/linux/quillbinder.metainfo.xml`. Suites: v050, verlines.
+- **workflows-security** (verified): The release's build uses no cache, there are no untested releases any more, the test workflows write their raw output to branches (ci/linux-st, ci/wan-peer) instead of pre-releases and only their writing jobs may write, a weekly run fuzzes every reader, and Dependabot watches the pinned actions. Files: `.github/workflows/release.yml`, `.github/workflows/system-test.yml`, `.github/workflows/wan-peer.yml`, `.github/workflows/fuzz.yml`, `.github/dependabot.yml`, `tools/ci-branch.sh`. Suites: stshard, deps, handover.
 
 ### Removed
-- **kokoro-leftovers-removed** (verified): The engine package of Kokoro, unused since 0.102.0, and its build of espeak-ng are gone from the source and the release. Read Aloud's small voices stay Pocket TTS and Phonon. Files: `engines/kokoro/*`, `addons/kokoro-engine/*`, `src/tools/QbKokoro.h`, `THIRD-PARTY.md`, `packaging/linux/build-addons.sh`. Suites: deps.
-- **languages-english-german** (verified): The program speaks English and German only: the nine other interface languages, their manuals, quick starts, welcome projects and Qt texts are gone. A stored interface language other than these two opens the program in English. Files: `translations/*`, `docs/i18n/*`, `resources/welcome/*`, `resources/resources.qrc`, `src/ui/Language.cpp`, `src/ui/Language.h`, `src/ui/FirstStartDialog.cpp`, `src/ui/FirstStartDialog.h`, `src/ui/OptionsDialog.cpp`, `src/ui/OptionsDialog.h`, `src/ui/AppSettings.cpp`, `src/ui/AppSettings.h`, `src/text/TextUtil.cpp`, `src/text/TextUtil.h`, `src/ui/PronunciationDialog.cpp`, `src/ui/AiDownloads.cpp`, `src/ui/AddonDialogs.cpp`. Suites: v0950f, v0950g, welcdark.
-- **other-systems-code-removed** (verified): Code that only the Windows and Android programs used is gone from the Linux program: the portable mode, the setup and APK updates, the Android services and the other systems' branches of saving, Live Sync, keys, media and crash handling. None of it ran on Linux, and the Transcription Model add-on now names Linux as its only system. Files: `engines/qbai/*`, `plugins/importers/web/WebImporter.cpp`, `plugins/importers/word97/Word97Importer.cpp`, `plugins/media/*`, `src/compile/PdfExporter.cpp`, `src/compile/PluginManager.cpp`, `src/compile/PluginManager.h`, `src/core/AiCatalog.cpp`, `src/core/AiEngine.cpp`, `src/core/AudioBackend.h`, `src/core/Backup.cpp`, `src/core/CrashGuard.cpp`, `src/core/CrashGuardOther.cpp`, `src/core/FailureKind.cpp`, `src/core/Launcher.cpp`, `src/core/ModelMemory.cpp`, `src/core/PathSafety.cpp`, `src/core/Paths.h`, `src/core/Platform.cpp`, `src/core/Platform.h`, `src/core/Power.cpp`, `src/core/SafeSave.h`, `src/core/SaveBatch.cpp`, `src/core/TestPreload.cpp`, `src/core/VoiceEngine.cpp`, `src/core/WanEngine.cpp`, `src/core/WebArchive.cpp`, `src/core/Zip.cpp`, `src/core/collab/HostBackup.cpp`, `src/core/collab/LocalLink.cpp`, `src/core/collab/PathClass.cpp`, `src/core/collab/Service.cpp`, `src/core/crypto/KeyStore.cpp`, `src/core/crypto/Vault.cpp`, `src/core/crypto/Wallet.cpp`, `src/text/FontFaces.cpp`, `src/ui/AiModelForm.cpp`, `src/ui/AppMenuEntry.cpp`, `src/ui/BatteryWarning.cpp`, `src/ui/CrashDialogs.cpp`, `src/ui/FontInstall.cpp`, `src/ui/FullInstallWindow.cpp`, `src/ui/JoinLinks.cpp`, `src/ui/KeyboardLayoutSystem.cpp`, `src/ui/LicensesDialog.cpp`, `src/ui/LinkOpen.cpp`, `src/ui/LiveSyncStatusWindow.cpp`, `src/ui/MainWindowExtras.cpp`, `src/ui/MainWindowFormat.cpp`, `src/ui/MainWindowProfiles.cpp`, `src/ui/MainWindowSmall.cpp`, `src/ui/MainWindowSync.cpp`, `src/ui/MediaView.cpp`, `src/ui/MindMapOverview.cpp`, `src/ui/OptionsDialogStorage.cpp`, `src/ui/OwnClipboard.cpp`, `src/ui/Profiles.cpp`, `src/ui/Theme.cpp`, `src/ui/UninstallDialog.cpp`, `src/ui/Zoom.cpp`, `src/core/Portable.cpp`, `src/core/Portable.h`, `src/ui/PortableSetup.cpp`, `src/ui/PortableSetup.h`, `addons/transcription-model/manifest.json`, `plugins/tools/transcription-model/*`, `src/core/AsrCheck.cpp`, `src/core/AsrCheck.h`, `src/core/Uninstall.cpp`, `src/core/Uninstall.h`, `src/tools/QbAi.h`, `src/tools/QbVoice.h`, `src/tools/QbWan.h`, `src/ui/LiveSyncServiceControl.cpp`, `src/ui/LiveSyncServiceControl.h`. Suites: v0100x, v0100g, v0104a, m13.
-- **spelling-dictionaries-system** (verified): The spelling check works in English and German with the system's dictionaries, and no dictionary download is offered any more. Dictionary add-ons of other languages that are installed are removed at the next start. Files: `src/core/Dictionaries.cpp`, `src/core/Dictionaries.h`, `src/ui/DictionaryOffer.cpp`, `src/ui/DictionaryOffer.h`, `addons/dictionary-*`, `src/core/Addons.cpp`, `src/core/Addons.h`, `src/main.cpp`, `src/ui/SpellChecker.cpp`. Suites: v0950g.
+None.
 
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **german-texts** (verified): The German interface texts cover the Story Arc Analyzer and the new language and dictionary texts. Texts no longer used are gone from the catalog.
-- **handwriting-button-toolbars** (verified): Putting the Handwriting button on a toolbar switches View > Toolbars > Handwriting Button on, and taking it off every bar switches it off.
-- **languages-english-german** (verified): The program speaks English and German only: the nine other interface languages, their manuals, quick starts, welcome projects and Qt texts are gone. A stored interface language other than these two opens the program in English.
-- **manuals-and-welcome-project** (verified): The manual, the quick start and the welcome project describe the Linux program in English and German, with a new section on the Story Arc Analyzer.
-- **mindmap-auto-map** (verified): Notes > Auto-Map of the Binder lays out the binder below the board's folder as linked notes and follows it: new documents appear, moved ones move, renamed ones change their name and deleted ones go. The map file keeps this setting and marks the notes the auto-map made.
-- **mindmap-linked-notes** (verified): A mind-map note linked to a document or chapter shows that item's label color, icon and name and follows them when they change. The map file stores the linked item of each note.
-- **mindmap-story-logic** (verified): A mind-map note can be an event with the function AND, OR, XOR or NOT over the notes whose arrows point at it, and the writer ticks those inputs on the board. A reached event turns green and can be the input of another one; the map file stores the functions and the ticks.
-- **project-search-hit-by-hit** (verified): The project search has Previous Hit and Next Hit (F3 and Shift+F3 while the find bar is closed), and each opens its result at the hit, marked stronger than the other matches in the editor. A search that runs again, after an edit or by the search field's own timer, keeps the hit the writer is at.
-- **speech-languages-english-german** (verified): Speech Transcription, Read Aloud and Handwriting offer English and German only, and a stored other language falls back to English. Voice and style packs of other languages are refused.
-- **story-arc-analyzer** (verified): Project > Story Arc Analyzer shows the tension of the Draft as a graph, document by document, with each document's role, corrections kept with the project, reference curves and an export as CSV and PNG. It reads English and German texts on this computer and is a built-in part that the Add-on Manager can switch off.
-- **translation-helper-english-german** (verified): Translation Helper works between English and German and has interface texts in these two languages only. Its package is built for Linux alone.
+- **binder-undo** (verified): New Text, New Folder, Duplicate, Split and moves in the binder (the Move commands and dragging) can be undone and redone with Edit > Undo and Redo while the binder has the keyboard; undone new documents go into the Trash.
+- **combined-text-note** (verified): A very large Combined Text shows a small window while it is put together, instead of a window that seems to hang.
+- **first-start-window** (verified): The First Start window no longer has an empty band above its first line, and the notes on the check for updates say that the server sees the computer's internet address.
+- **format-bar-empty** (verified): With no text open (a folder on the corkboard or in the outliner), the format bar's font, size and line spacing fields stay empty.
+- **german-texts** (verified): The German texts and both manuals describe this version's changes; the German manual also gained the 0.108.0 parts on linked notes, the auto-map and story logic that it lacked.
+- **import-cancel** (verified): Import > Files and files dropped into the binder are read beside the window: a file that takes long shows a window that names it, with Cancel, and the program stays responsive. Cancel imports neither that file nor the ones after it.
+- **no-dialogs-test-only** (verified): The program as released no longer obeys the test switch QB_NO_DIALOGS, which had come back into five places since the audit of 0.80.0 made it a test switch: a failed encryption or decryption of a project, an incomplete installation of the program's parts and Live Sync's warning at the end are always shown again. A check of the sources finds any test switch read by the released program.
+- **settings-search** (verified): File > Options has a search field that finds a setting by its words and shows its page; Help > Find Command offers the same search for words that name a setting.
+- **uninstall-own-files** (verified): Help > Uninstall names the personal dictionary and the writer's own compile formats among what goes, and Save a Copy... copies them into a folder of the writer's choice.
 
 ### Behavior
-- **languages-english-german** (verified): The program speaks English and German only: the nine other interface languages, their manuals, quick starts, welcome projects and Qt texts are gone. A stored interface language other than these two opens the program in English.
-- **livesync-detached-session** (untested): A Live Sync session that has lost its link to the service no longer asks for a missing file through it; it waits and asks once it is connected again.
-- **mindmap-auto-map** (verified): Notes > Auto-Map of the Binder lays out the binder below the board's folder as linked notes and follows it: new documents appear, moved ones move, renamed ones change their name and deleted ones go. The map file keeps this setting and marks the notes the auto-map made.
-- **mindmap-story-logic** (verified): A mind-map note can be an event with the function AND, OR, XOR or NOT over the notes whose arrows point at it, and the writer ticks those inputs on the board. A reached event turns green and can be the input of another one; the map file stores the functions and the ticks.
-- **project-search-hit-by-hit** (verified): The project search has Previous Hit and Next Hit (F3 and Shift+F3 while the find bar is closed), and each opens its result at the hit, marked stronger than the other matches in the editor. A search that runs again, after an edit or by the search field's own timer, keeps the hit the writer is at.
-- **read-aloud-loudness** (verified): Read Aloud measures each sentence while reading and brings it to -21 LUFS, changing it by 6 dB at most, so voices that read louder or softer from run to run sound even.
-- **regex-jit-off** (verified): Regular expressions run without the just-in-time compiler of PCRE2 10.49 inside Qt 6.12.1, which has two out-of-bounds writes. The program's self-test fails when that compiler is on.
-- **speech-languages-english-german** (verified): Speech Transcription, Read Aloud and Handwriting offer English and German only, and a stored other language falls back to English. Voice and style packs of other languages are refused.
-- **spelling-dictionaries-system** (verified): The spelling check works in English and German with the system's dictionaries, and no dictionary download is offered any more. Dictionary add-ons of other languages that are installed are removed at the next start.
-- **story-arc-analyzer** (verified): Project > Story Arc Analyzer shows the tension of the Draft as a graph, document by document, with each document's role, corrections kept with the project, reference curves and an export as CSV and PNG. It reads English and German texts on this computer and is a built-in part that the Add-on Manager can switch off.
-- **translation-helper-english-german** (verified): Translation Helper works between English and German and has interface texts in these two languages only. Its package is built for Linux alone.
-- **update-check-full-appimage** (verified): The check for updates offers the full AppImage of a new version and add-on updates, and reads only the Linux block of the update file.
+- **automap-keeps-changed-notes** (verified): When a document leaves a mind map's folder, the auto-map removes its note only when the writer did not change it; a note with the writer's own text, arrows, story logic or ticks stays as an ordinary note.
+- **backup-id-copy** (verified): A project folder copied outside the program gets a backup ID of its own when it is opened while the original is still on this computer, so the two no longer push out each other's backups; a moved folder keeps its ID.
+- **binder-undo** (verified): New Text, New Folder, Duplicate, Split and moves in the binder (the Move commands and dragging) can be undone and redone with Edit > Undo and Redo while the binder has the keyboard; undone new documents go into the Trash.
+- **handwriting-lines-rights** (verified): The handwriting lines the program keeps for learning (the pictures of the ink and their corrected texts) and their folder can now be read by their owner only, as the keys and the wallet are.
+- **import-cancel** (verified): Import > Files and files dropped into the binder are read beside the window: a file that takes long shows a window that names it, with Cancel, and the program stays responsive. Cancel imports neither that file nor the ones after it.
+- **no-dialogs-test-only** (verified): The program as released no longer obeys the test switch QB_NO_DIALOGS, which had come back into five places since the audit of 0.80.0 made it a test switch: a failed encryption or decryption of a project, an incomplete installation of the program's parts and Live Sync's warning at the end are always shown again. A check of the sources finds any test switch read by the released program.
+- **open-document-kept** (verified): The automatic save keeps which documents the editors show, so after a crash the project opens at the document the writer was working in.
+- **word97-note-ranges** (verified): A damaged Word 97 file whose footnotes, endnotes or comments name text positions far outside the document no longer keeps the import busy for minutes: each note's text is limited to its own part of the document.
 
 ### File formats
-- **mindmap-auto-map** (verified): Notes > Auto-Map of the Binder lays out the binder below the board's folder as linked notes and follows it: new documents appear, moved ones move, renamed ones change their name and deleted ones go. The map file keeps this setting and marks the notes the auto-map made.
-- **mindmap-linked-notes** (verified): A mind-map note linked to a document or chapter shows that item's label color, icon and name and follows them when they change. The map file stores the linked item of each note.
-- **mindmap-story-logic** (verified): A mind-map note can be an event with the function AND, OR, XOR or NOT over the notes whose arrows point at it, and the writer ticks those inputs on the board. A reached event turns green and can be the input of another one; the map file stores the functions and the ticks.
+- **board-unknown-elements** (verified): A mind map keeps the parts of its file that this version does not know and writes them back unchanged. A project whose mind maps use linked notes, the binder's auto-map or story logic now says that it needs version 0.108.0, so that an older version warns before it opens the project instead of silently losing them when it saves.
+- **encrypted-names** (verified): The backups of an encrypted project are named without its title, and a project file is renamed to project.qbx when the project is encrypted, so neither the backup folder nor a cloud shows the title.
 
 ### Interfaces
-- **tool-interface-1-6** (verified): The tool interface 1.6 gives a tool the whole Draft as its scope, including the documents not marked for compile.
+- **update-feed-linux-addons** (verified): The update file's Linux block no longer names add-ons that the program no longer has (the nine other spelling dictionaries, Kokoro) or older versions than the program carries (Translation Helper 1.6 against 2.0).
 
 ### Protocols
-- **livesync-detached-session** (untested): A Live Sync session that has lost its link to the service no longer asks for a missing file through it; it waits and asks once it is connected again.
-- **livesync-discovery-header** (verified): Live Sync's search for devices on the local network sets the header fields of a message before reading them, so a short or broken message cannot leave them unset.
-- **update-check-full-appimage** (verified): The check for updates offers the full AppImage of a new version and add-on updates, and reads only the Linux block of the update file.
+- **addon-key-expiry** (verified): Add-on key certificates now run out (three years after they are made, at most five; an older certificate two years after it was issued), and the signed update file can name add-on keys that are no longer trusted. A package signed through an expired or revoked add-on key counts as not signed when it is installed; add-ons already installed stay as they are.
+- **livesync-detached-check** (verified): A Live Sync session whose connection breaks while it asks for the files of a change no longer tries to ask for the next file through the missing connection; it waits and takes the whole change once it is connected again. This was the only untested change of 0.108.0 and now has its check.
 
 ## 3 Dependencies
 
-- Removed: espeak-ng 1.51 (tools/get-espeak.sh)
+- Added: iroh-relay (the sync server) 1.6.0 (packaging/server/install-relay.sh)
 
 ## 4 Test cases
 
-- Added: handover, storyarc, v0106c, v0108a
-- Changed: addonentry, audit1, deps, ls1, ls2, ls3, ls8, lsx, m10, m11, m12, m13, m14, m6, m7, m8, mmoverview, models5, models6, qb_tests, saveas, secwatch, sticky, stshard, syncserver, ui, v0100b, v0100c, v0100e, v0100f, v0100g, v0100h, v0100i, v0100j, v0100k, v0100l, v0100n, v0100o, v0100p, v0100q, v0100r, v0100s, v0100t, v0100x, v0102a, v0103a, v0104a, v0105a, v0105b, v0106a, v0106b, v0106w, v019, v020, v021, v040, v0401, v0402, v050, v060, v0605, v061, v062, v0650, v0700, v0810, v0811, v0813, v0901, v0902, v0903, v0904, v0911, v0913, v0920, v0930e, v0931, v0940a, v0940b, v0940c, v0940d, v0940e, v0950b, v0950c, v0950f, v0950g, v0990b, v0990c, v0990d, v0990e, v0990f, v0990h, v0990j, v0990l, v0990n, verlines, w2, w3, w4c, wan1, wan2, wan3, welcdark
-- Removed: w4
-- Other test files changed: `tests/CMakeLists.txt`, `tests/check-counts.txt`, `tests/crashsafe/cs.h`, `tests/crashsafe/cs_android2.cpp`, `tests/crashsafe/cs_audit.cpp`, `tests/crashsafe/cs_cases.cpp`, `tests/crashsafe/cs_common.cpp`, `tests/crashsafe/cs_component2.cpp`, `tests/crashsafe/cs_component3.cpp`, `tests/crashsafe/cs_faults.cpp`, `tests/crashsafe/cs_list.cpp`, `tests/crashsafe/cs_livesync.cpp`, `tests/crashsafe/cs_new0100b.cpp`, `tests/crashsafe/cs_new090.cpp`, `tests/crashsafe/cs_new099.cpp`, `tests/crashsafe/cs_plat.cpp`, `tests/crashsafe/cs_plat.h`, `tests/crashsafe/cs_process.cpp`, `tests/crashsafe/cs_sync.cpp`, `tests/crashsafe/cs_sys_common.cpp`, `tests/crashsafe/cs_sys_more.cpp`, `tests/crashsafe/cs_sys_rest.cpp`, `tests/crashsafe/cs_sys_writing2.cpp`, `tests/crashsafe/cs_usability.cpp`, `tests/crashsafe/cs_win0100.cpp`, `tests/crashsafe/cs_win0106.cpp`, `tests/crashsafe/faultinject_win.cpp`, `tests/crashsafe/sender_win.py`, `tests/crashsafe/tp-standin/CMakeLists.txt`, `tests/crashsafe/tp-standin/standin.cpp`, `tests/crashsafe/wl_fake_input.cpp`, `tests/crashsafe_tests.cpp`, `tests/engine_names.h`, `tests/fakeqbai/FakeQbAi.cpp`, `tests/fakeqbvoice/FakeQbVoice.cpp`, `tests/faultshim.h`, `tests/faultshim_win.cpp`, `tests/mobile_fit_tests.cpp`, `tests/mobile_tests.cpp`, `tests/server/relay-run.sh`, `tests/test_links.h`
+- Added: v0108b
+- Changed: audit1, deps, fuzz, handover, ls3, ls4, stshard, v0100f, v0100o, v0102a, v0108a, v0812, v0902, v0913, v0920, v0930f, v0931, v0990f, wan2, wan3
+- Removed: none
+- Other test files changed: `tests/CMakeLists.txt`, `tests/check-counts.txt`, `tests/crashsafe/cs_list.cpp`, `tests/crashsafe/cs_livesync.cpp`, `tests/fuzz/CMakeLists.txt`, `tests/fuzz/fuzz_reader.cpp`, `tests/server/relay-run.sh`
 
 ## 5 Test results
 
@@ -100,16 +84,16 @@
 | Suite | Result | Note |
 |---|---|---|
 | addonentry | passed | 25 checks |
-| audit1 | passed | 67 checks |
-| deps | passed | 78 checks |
+| audit1 | passed | 69 checks |
+| deps | passed | 79 checks |
 | fixes | passed | 35 checks |
-| fuzz | passed | 12 checks |
-| handover | passed | 48 checks |
+| fuzz | passed | 15 checks |
+| handover | passed | 43 checks |
 | ls1 | passed | 165 checks |
 | ls10 | passed | 143 checks |
 | ls2 | passed | 90 checks |
 | ls3 | passed | 139 checks |
-| ls4 | passed | 261 checks |
+| ls4 | passed | 270 checks |
 | ls5 | passed | 276 checks |
 | ls6 | passed | 217 checks |
 | ls7 | passed | 200 checks |
@@ -136,7 +120,7 @@
 | secwatch | passed | 89 checks |
 | sticky | passed | 90 checks |
 | storyarc | passed | 42 checks |
-| stshard | passed | 33 checks |
+| stshard | passed | 35 checks |
 | syncserver | passed | 44 checks |
 | ui | passed | 180 checks |
 | v0100a | passed | 49 checks |
@@ -160,7 +144,7 @@
 | v0100t | passed | 39 checks |
 | v0100u | passed | 35 checks |
 | v0100x | passed | 9 checks |
-| v0102a | passed | 47 checks |
+| v0102a | passed | 48 checks |
 | v0103a | passed | 57 checks |
 | v0104a | passed | 40 checks |
 | v0105a | passed | 69 checks |
@@ -169,7 +153,8 @@
 | v0106b | passed | 82 checks |
 | v0106c | passed | 9 checks |
 | v0106w | passed | 34 checks |
-| v0108a | passed | 66 checks |
+| v0108a | passed | 71 checks |
+| v0108b | passed | 42 checks |
 | v017 | passed | 131 checks |
 | v018 | passed | 56 checks |
 | v019 | passed | 61 checks |
@@ -202,12 +187,12 @@
 | v0813 | passed | 99 checks |
 | v0900 | passed | 101 checks |
 | v0901 | passed | 77 checks |
-| v0902 | passed | 58 checks |
+| v0902 | passed | 62 checks |
 | v0903 | passed | 39 checks |
 | v0904 | passed | 12 checks |
 | v0910 | passed | 41 checks |
 | v0911 | passed | 42 checks |
-| v0913 | passed | 26 checks |
+| v0913 | passed | 32 checks |
 | v0920 | passed | 106 checks |
 | v0930 | passed | 72 checks |
 | v0930b | passed | 36 checks |
@@ -231,7 +216,7 @@
 | v0990c | passed | 33 checks |
 | v0990d | passed | 82 checks |
 | v0990e | passed | 106 checks |
-| v0990f | passed | 237 checks |
+| v0990f | passed | 238 checks |
 | v0990g | passed | 61 checks |
 | v0990h | passed | 116 checks |
 | v0990j | passed | 161 checks |
@@ -251,12 +236,32 @@
 
 ## 6 Coverage gaps
 
-- Entry livesync-detached-session: untested
+- Entry sf15-full-appimage: untested
+- File without an entry: `packaging/update-feed/security.json`
+- File without an entry: `src/core/MindMap.h`
+- File without an entry: `src/core/Signing.h`
+- File without an entry: `src/core/UpdateCheck.h`
+- File without an entry: `src/import/FileImporter.h`
 
 ## 7 Known defects
 
-None.
+- **automap-keeps-changed-notes** (verified): When a document leaves a mind map's folder, the auto-map removes its note only when the writer did not change it; a note with the writer's own text, arrows, story logic or ticks stays as an ordinary note. Files: `src/core/MindMap.cpp`, `src/ui/MindMapDoc.cpp`. Suites: v0108b.
+- **backup-id-copy** (verified): A project folder copied outside the program gets a backup ID of its own when it is opened while the original is still on this computer, so the two no longer push out each other's backups; a moved folder keeps its ID. Files: `src/core/Backup.cpp`, `src/core/Backup.h`, `src/ui/MainWindow.cpp`. Suites: v0108b.
+- **first-start-window** (verified): The First Start window no longer has an empty band above its first line, and the notes on the check for updates say that the server sees the computer's internet address. Files: `src/ui/FirstStartDialog.cpp`, `src/ui/UpdateChecker.cpp`, `src/ui/MainWindowExtras.cpp`. Suites: v0108b, v0920.
+- **format-bar-empty** (verified): With no text open (a folder on the corkboard or in the outliner), the format bar's font, size and line spacing fields stay empty. Files: `src/ui/MainWindow.cpp`. Suites: v0108b.
+- **handwriting-lines-rights** (verified): The handwriting lines the program keeps for learning (the pictures of the ink and their corrected texts) and their folder can now be read by their owner only, as the keys and the wallet are. Files: `src/ui/handwriting/LearningStore.cpp`. Suites: v0102a.
+- **livesync-detached-check** (verified): A Live Sync session whose connection breaks while it asks for the files of a change no longer tries to ask for the next file through the missing connection; it waits and takes the whole change once it is connected again. This was the only untested change of 0.108.0 and now has its check. Files: `src/core/collab/ClientSession.cpp`. Suites: ls4.
+- **no-dialogs-test-only** (verified): The program as released no longer obeys the test switch QB_NO_DIALOGS, which had come back into five places since the audit of 0.80.0 made it a test switch: a failed encryption or decryption of a project, an incomplete installation of the program's parts and Live Sync's warning at the end are always shown again. A check of the sources finds any test switch read by the released program. Files: `src/main.cpp`, `src/ui/FullInstallWindow.cpp`, `src/ui/LiveSyncServiceControl.cpp`, `src/ui/MainWindowLiveSync.cpp`, `src/ui/ProjectCryptoUi.cpp`. Suites: audit1.
+- **open-document-kept** (verified): The automatic save keeps which documents the editors show, so after a crash the project opens at the document the writer was working in. Files: `src/ui/MainWindow.cpp`, `src/ui/MainWindow.h`. Suites: v0108b.
+- **release-build-switch** (verified): The program built for release (without the test switches) compiles again: a test-only switch read with no place for its "ok" answer did not compile there, which stopped the release build of 0.109.0 rc10. A check now compiles every form of the test switches as a release build has them. Files: `src/core/TestSwitches.h`. Suites: audit1.
+- **sf15-full-appimage** (untested): The helper that fetches Live Sync's internet library, the voice engine and the AI engine for tests now takes them out of the full AppImage, which is the only one a release publishes since 0.108.0, so the system test case S-F15 can run again. The system test's runner no longer prints an error when a display server removes its lock while the runner reads it. Files: `tools/get-wan-lib.sh`, `tools/run-crashsafe.sh`, `tests/crashsafe/cs_livesync.cpp`, `tests/crashsafe/cs_list.cpp`. Suites: none.
+- **update-feed-linux-addons** (verified): The update file's Linux block no longer names add-ons that the program no longer has (the nine other spelling dictionaries, Kokoro) or older versions than the program carries (Translation Helper 1.6 against 2.0). Files: `tools/update-feed.py`. Suites: v0920.
+- **word97-note-ranges** (verified): A damaged Word 97 file whose footnotes, endnotes or comments name text positions far outside the document no longer keeps the import busy for minutes: each note's text is limited to its own part of the document. Files: `plugins/importers/word97/WordReader.cpp`. Suites: fuzz.
 
 ## 8 Changes without description
 
-None.
+- `packaging/update-feed/security.json` (changed): e44b6c94 0.109.0 rc10: the fixes of the audit of 2026-12-18 (Linux)
+- `src/core/MindMap.h` (changed): e44b6c94 0.109.0 rc10: the fixes of the audit of 2026-12-18 (Linux)
+- `src/core/Signing.h` (changed): e44b6c94 0.109.0 rc10: the fixes of the audit of 2026-12-18 (Linux)
+- `src/core/UpdateCheck.h` (changed): e44b6c94 0.109.0 rc10: the fixes of the audit of 2026-12-18 (Linux)
+- `src/import/FileImporter.h` (changed): e44b6c94 0.109.0 rc10: the fixes of the audit of 2026-12-18 (Linux)
