@@ -17,6 +17,7 @@
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
 #include <memory>
+#include <QScopeGuard>
 #include <QSet>
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
@@ -3745,6 +3746,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     if (m_project && !closeProject())
         return false;
     m_project = std::move(p);
+    m_uiReady = false; // (item 380: until restoreUiState() below)
     Project *proj = m_project.get();
     ui::connectWindow(this); // 0.99.0: File > Options > Encryption and Import Keys act on this window's project
     // 0.93.0 (to-do item 39): documents that no editor shows are unloaded a moment after others were read (the
@@ -3996,6 +3998,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     crash::note(QStringLiteral("project opened: #%1 (%2 items)").arg(backup::projectId(proj)).arg(proj->allItems().size()));
     sysinfo::refresh(proj);
     restoreUiState();
+    m_uiReady = true;
     updateWindowTitle();
     updateTargetsDisplay();
     updateActions();
@@ -4079,6 +4082,9 @@ bool MainWindow::closeProject()
 {
     if (!m_project)
         return true;
+    // 0.109.0 (item 380): what the panes show is kept while they let go of it (a cancelled close keeps it going)
+    m_uiReady = false;
+    const auto closingEnds = qScopeGuard([this] { m_uiReady = m_project != nullptr; });
     if (m_composition)
         m_composition->close();
     // audio and video stop; where they were goes into the project's state
@@ -4254,7 +4260,9 @@ void MainWindow::updateMindMapActions()
 // layout), so that after a crash the project opens at the document that was being written in, not at the one of the last close
 void MainWindow::keepOpenDocuments()
 {
-    if (!m_project || m_ending)
+    // (not while the project opens or closes: the panes take up and let go of their documents then, and the state stays as
+    // restoreUiState() found it and saveUiState() kept it)
+    if (!m_project || m_ending || !m_uiReady)
         return;
     QVariantMap &ui = m_project->uiState;
     ui[QStringLiteral("pane0")] = m_panes[0]->saveState();
