@@ -75,6 +75,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+namespace qb::releaseswitches {
+bool readNothing(QString *why); // tests/release_switches.cpp
+}
+
 using namespace qb;
 
 static int failures = 0;
@@ -1069,6 +1073,17 @@ int main(int argc, char **argv)
                       b.isEmpty() ? QStringLiteral("not readable") : found.join(QLatin1String(", ")));
             }
         }
+    }
+
+    // ================================================================ 0.109.0: the test switches as a release build compiles them
+    // (tests/release_switches.cpp is compiled without QB_TEST_SWITCHES; QB_TEST_ENV_INT(name, nullptr) stopped the release build of
+    // 0.109.0 rc10, and no test build could show it)
+    {
+        qputenv("QB_TEST_RELEASE_CHECK", "7");
+        QString why;
+        check(qb::releaseswitches::readNothing(&why),
+              QStringLiteral("a release build's test switches compile in every form (also with nullptr) and read nothing"), why);
+        qunsetenv("QB_TEST_RELEASE_CHECK");
     }
 
     settle(200);
