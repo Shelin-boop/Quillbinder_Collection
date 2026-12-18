@@ -132,7 +132,7 @@ static void importInWorker(MainWindow &w, const QString &tmp)
     Project *p = w.project();
     const QString a = tmp + QStringLiteral("/import/one.md"), b = tmp + QStringLiteral("/import/two.md");
     writeFile(a, "# One\n\nThe first file.\n");
-    writeFile(b, "# Two\n\nThe second file.\n");
+    writeFile(b, "# Two\n\nThe second file.\n\n- a list\n- with two points\n\n| a | table |\n|---|---|\n| 1 | 2 |\n");
     // a slow file: the window comes, and the program goes on meanwhile (a timer fires while the file is read)
     qputenv("QB_TEST_IMPORT_DELAY_MS", "2500");
     bool sawWindow = false, ticked = false;
@@ -148,6 +148,13 @@ static void importInWorker(MainWindow &w, const QString &tmp)
             }
     });
     tick.start(400);
+    // the document is filled where it is read: Qt warns when objects are made for a document of another thread
+    static bool otherThread = false;
+    otherThread = false;
+    const QtMessageHandler before0 = qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &m) {
+        if (m.contains(QLatin1String("different thread")))
+            otherThread = true;
+    });
     QStringList warnings;
     const int before = int(p->research()->children.size());
     const QList<BinderItem *> got = importer::importFiles(p, {a, b}, p->research(), -1, &warnings);
@@ -160,6 +167,8 @@ static void importInWorker(MainWindow &w, const QString &tmp)
     const QList<BinderItem *> both = importer::importFiles(p, {a, b}, p->research(), -1, &warnings);
     check(both.size() == 2 && p->docs()->text(both.value(1)->id)->toPlainText().contains(QLatin1String("second file")),
           QStringLiteral("374: files that read quickly are imported as before (no window)"));
+    qInstallMessageHandler(before0);
+    check(!otherThread, QStringLiteral("374: the read document is made in the thread that reads it (no object of another thread)"));
     settle(300); // (the read that was left ends meanwhile)
 }
 
