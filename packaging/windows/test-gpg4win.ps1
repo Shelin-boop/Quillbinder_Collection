@@ -10,7 +10,18 @@ if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $expected) { throw 'Gpg
 Write-Output 'Checking installer signature'
 if ((Get-AuthenticodeSignature $installer).Status -ne 'Valid') { throw 'Invalid installer signature' }
 Write-Output 'Installing native GnuPG'
-$process = Start-Process $installer -ArgumentList '/S' -PassThru
+# Install only Gpg4win's bundled GnuPG. The desktop bundle can wait
+# for interactive shell integration even in silent mode.
+$extract = Join-Path $env:RUNNER_TEMP 'native-gnupg'
+7z x $installer "-o$extract" '-ir!gnupg*.exe' -y | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Cannot unpack Gpg4win' }
+$candidates = @(Get-ChildItem $extract -File -Recurse -Filter 'gnupg*.exe')
+if ($candidates.Count -ne 1) {
+    $candidates | ForEach-Object { Write-Output $_.Name }
+    throw 'Expected a single embedded GnuPG setup'
+}
+Write-Output $candidates[0].Name
+$process = Start-Process $candidates[0].FullName -ArgumentList '/S' -PassThru
 # Wait for the installer itself. Start-Process -Wait also waits on resident agents.
 if (-not $process.WaitForExit(180000)) { throw 'Installer did not exit' }
 if ($process.ExitCode -ne 0) { throw 'Gpg4win setup failed' }
