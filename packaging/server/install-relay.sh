@@ -525,7 +525,9 @@ install_all() {
     ports_free
     make_user
     local line tag url sum secret
-    if [ ! -x "$LIB/iroh-relay" ] || [ -n "$PIN" ]; then
+    # (a second run keeps the relay that is there; a newer one comes with --update, which keeps the old one beside it; a test
+    # names a version with QB_RELAY_VERSION)
+    if [ ! -x "$LIB/iroh-relay" ] || [ -n "${QB_RELAY_VERSION:-}" ]; then
         line=$(latest_release) || exit 1
         [ -n "$line" ] || die "GitHub lists no iroh release $MAJOR.x${PIN:+ named $PIN}"
         read -r tag url sum <<< "$line"
