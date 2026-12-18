@@ -1,10 +1,10 @@
 # Windows release execution plan
-Current phase: step 5, approved RC10 integration and Windows fixes.
+Current phase: step 6, Windows RC10 candidate verification.
 1. [x] Inspect regression run 50225280805 full artifacts; classify every failed check as product, test, infrastructure or unresolved. Update WINDOWS_RC9_TEST_FINDINGS.md with severity, reproduction and evidence.
 2. [x] Inventory current functions against FUNCTIONAL_ACCEPTANCE.md and actual code; adapt and expand system/usability tests for Windows, including data loss, recovery, encryption, sync, installation, offline operation, accessibility and realistic author workflows. Document missing/manual coverage.
 3. [x] Inspect active run 50274891897; verify CRLF selection correction, complete case coverage across 12 shards, no duplicates or omissions, explicit skipped/unanswered/timeout/nonzero exit handling. Fix test infrastructure only and execute full campaign. Preserve artifacts and do not cancel other shards on failure.
 4. [x] Consolidate regression/system/usability findings; identify every unresolved or unexecuted case. Deliver test evidence and prioritized defect list. No product fixes yet.
-5. [ ] Owner gate: approve next Linux baseline after owner basic-function check. Integrate only approved changes and fix documented Windows product defects in next build.
+5. [x] Owner gate: approve next Linux baseline after owner basic-function check. Integrate only approved changes and fix documented Windows product defects in next build.
 6. [ ] Run complete regression, system, usability, security and installation verification on final candidate. Human usability acceptance is separate from automated tests. No unapproved waivers.
 7. [ ] Owner acceptance gate; only then prepare/publish/sign release as explicitly authorized.
 Use bounded CI iterations, cached builds and independent test shards. Record status, run IDs, elapsed time, ETA if supported by evidence, blockers and next action.
@@ -12,10 +12,10 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 ## RC10 register · 2026-12-18 17:35 UTC
 
 - Completed baseline decision. Owner approved the latest finished Linux build. Pinned v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4, build 50327575731, release 50328170270. Published handover SHA-256 166e2aeee7de00e92aee46128c3cca8eedc8436470d977b49de146d3fd3901de. Linux and Android remain read-only.
-- Active step 5. Ported shared code, audit tests, manuals and German strings from the RC9 to RC10 delta. Preserved Windows setup. Added Windows handwriting ACL enforcement and checks. S-M02 now batches insertions and selections and skips empty terminal sections. Verify exact count, G2 and existing timeout.
+- Completed step 5. Ported shared code, audit tests, manuals and German strings from the RC9 to RC10 delta. Preserved Windows setup. Added Windows handwriting ACL enforcement and checks. S-M02 now batches insertions and selections and skips empty terminal sections. Verify exact count, G2 and existing timeout.
 - Correction to RC9 findings. Both references explicitly specify EN/DE recognition and read-aloud in handover/speech-languages-english-german.md. Reclassify the three stale v0990j/n expectations as test defects. Keep manuscript and spelling support unrestricted.
 - 17:37 UTC · Focused run 50350936572 on d7bd4a4 started about 2 minutes ago. Fonts passed, native prerequisites running. Added follow-up coverage for the writer audit, certificate expiry, revocation persistence and state-based waits. Three accounting tests and the synthetic two-refresh Windows feed test passed locally. The follow-up needs a new Windows run.
-- Queued. Inspect latest windows-dev.yml run on this branch for focused compilation, tests and independent recovery before the full campaign. No reliable ETA. Preserve failures and address remaining gaps.
+- See the latest entry below for the current queue. Preserve failures and address remaining gaps.
 - Blocked pending evidence and separate decisions. Human acceptance, peer and installed checks, main merge, signing and publication remain outstanding.
 
 - 17:56 UTC · Owner confirmed EN/DE with future extension support. Added the RC10 quick-search reproduction, preserved query, per-occurrence navigation, live refresh, clearing, previous/next with wraparound and both manuals. Verify v0108b mouse and v0106b keyboard behavior, including the rotated toolbar in v0106a. Prior run 50350936572 still building at 21 min. Queue a focused Windows run behind it and inspect both before broader verification.
@@ -30,6 +30,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 - 18:42 UTC · 50354865547 completed after about 28 min. v0108b startup fixed, all 52 checks passed including live search, click, arrows, wrap and X. Eight required suites clean. S-M02 17 checks in 12 s and recovery 72 clean. Exploratory v0106b failed Enter navigation, keeping the run red. Route Enter through the selected model index and verify document ID, title, single activation and retained text. Next focused build also covers volume, graph, locale and interop.
 
 - 19:12 UTC · Run 50363241150 finished in about 29 min. Story Arc 49, Read Aloud 139, v0108b 52, v0106a 87, v0950g 145, v0990e 103, import 17 and recovery 72 clean. v0950f found 17 old translation keys lost in the RC10 delta. Restored all 17 alongside the new copy. v0106b traced keyboard failure to clearing the current index above the first result before Enter. Block the empty completion during that transition and test query retention explicitly. Repeat focused native verification.
+
+- 19:32 UTC · 50368712724 passed in about 19 minutes at b76fa95. All 365 focused suite checks passed including keyboard (85), click and search (52 in the audit suite), locale (40), graph (49), voice (139). S-M02 passed 17 in 11 seconds, recovery 72. Layout, setup and application probes passed. Active step 6. Run full regression and all 12 system shards on the same product tree. Inspect the sanitized suite audit, reconciliation and offline evidence. No ETA before the queue settles. No release authorization.
 
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 

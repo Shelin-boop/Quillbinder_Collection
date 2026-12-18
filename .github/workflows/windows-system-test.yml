@@ -325,7 +325,7 @@ jobs:
         with:
           pattern: windows-system-results-*
           path: evidence
-      - name: Account for every registered case
+      - name: Account for every registered case on the RC10 Windows candidate
         shell: bash
         run: |
           set -eo pipefail

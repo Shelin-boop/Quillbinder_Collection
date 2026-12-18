@@ -221,6 +221,13 @@ jobs:
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
         # The focused input is passed through the environment and read by the wrapper.
 
+      - name: Reconcile regression checks with archived suite logs
+        if: always() && hashFiles('results/test-output.zip') != ''
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -I tools/windows-regression-audit.py results | tee results/check-locations.txt
+
       - name: Verify large import and split
         if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 10
