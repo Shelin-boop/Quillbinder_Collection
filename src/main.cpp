@@ -410,7 +410,7 @@ int main(int argc, char **argv)
             qint64 bytes = 0;
             bool ok = false;
             // audit BUILTIN-9: a window while the packages are unpacked (the AppImage's pre-run shows one as well)
-            if (qb::addons::installBuiltinDue(dir, &count, &bytes) && !qEnvironmentVariableIsSet("QB_NO_DIALOGS")
+            if (qb::addons::installBuiltinDue(dir, &count, &bytes) && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
                 && (QGuiApplication::platformName() != QLatin1String("offscreen"))) {
                 qb::FullInstallWindow win(count, bytes);
                 win.show();

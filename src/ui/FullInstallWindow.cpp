@@ -1,5 +1,6 @@
 // The window of the full AppImage's add-on installation; see FullInstallWindow.h.
 #include "ui/FullInstallWindow.h"
+#include "core/TestSwitches.h"
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "text/TextUtil.h"
@@ -84,7 +85,7 @@ int runInstallFolder(int &argc, char **argv, const QString &folder, bool builtin
 #ifdef Q_OS_LINUX
     display = qEnvironmentVariableIsSet("DISPLAY") || qEnvironmentVariableIsSet("WAYLAND_DISPLAY");
 #endif
-    if (qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+    if (QB_TEST_ENV_SET("QB_NO_DIALOGS")) // (0.109.0: a test switch, as audit S-10 meant; a release shows its warnings)
         display = false;
     QCoreApplication *app = display ? new QApplication(argc, argv) : new QCoreApplication(argc, argv);
     QStringList log;

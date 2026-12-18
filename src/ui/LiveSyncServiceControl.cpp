@@ -100,7 +100,7 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
             if (g_endingForSetup)   // Windows 0.100.0 (audit WINwincode-4): the setup program replaces the program now
                 return;
             QString problem;
-            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(nullptr, tr("Live Sync"), problem);
         });
 }
