@@ -58,6 +58,23 @@ double integratedLoudness(const QVector<float> &pcm, int rate);
 // is. Returns the gain applied in dB.
 double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs = -21.0, double maxDb = 6.0);
 
+// 0.109.1 (item 408): the piece at `percent` % of its loudness (0 .. 200; 100 leaves it as it is). With `rampFromPercent` (0 .. 200)
+// the first 10 ms go over from that loudness to the new one, so that a change in the middle of a sentence makes no click. Above
+// 100 % the limiter below keeps the loud passages from distorting. Returns the limiter's largest gain reduction in dB (0: none).
+double applyVolume(QVector<float> &pcm, int rate, int percent, int rampFromPercent = -1);
+
+// 0.109.1 (item 408): a limiter for a whole piece: no sample louder than `ceiling` (-1 dBFS), and nothing is cut: the gain comes down
+// smoothly over `attackMs` before a peak and goes back over `releaseMs` after it. Returns its largest gain reduction in dB.
+double limit(QVector<float> &pcm, int rate, float ceiling = 0.891f, double attackMs = 5.0, double releaseMs = 80.0);
+
+// 0.109.1 (item 408): where a sound output that was stopped and filled anew goes on: the sentence that plays at `playedMs` (of the
+// sentences' ends `endMs`, cumulative, in milliseconds) and the sample in it at `rate`; sentence -1 when all of them have played
+struct ResumePoint {
+    int sentence = -1;
+    qint64 sample = 0;
+};
+ResumePoint resumeAt(const QList<qint64> &endMs, qint64 playedMs, int rate);
+
 } // namespace audio
 } // namespace readaloud
 } // namespace qb

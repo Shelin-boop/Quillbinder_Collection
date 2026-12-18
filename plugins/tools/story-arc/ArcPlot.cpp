@@ -2,13 +2,16 @@
 // Based on the source preview 0.1.0 of the Story Arc Analyzer, changed for Quillbinder 0.108.0 (see Analysis.h).
 #include "ArcPlot.h"
 
+#include <QApplication>
 #include <QCoreApplication>
+#include <QFontMetricsF>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolTip>
 
 #include <algorithm>
+#include <cmath>
 
 namespace storyarc {
 
@@ -73,7 +76,9 @@ int ArcPlot::bandDepth() const
 
 void ArcPlot::resetSize()
 {
-    setMinimumWidth(std::max(450, int(docs.size()) * zoom * 28));
+    // 0.109.1 (item 409): as wide as the view times the zoom (before: 28 pixels a document times the zoom, so a long Draft never
+    // fitted the window: 150 documents showed about 40 at the lowest zoom); at 1 the scroll area makes it as wide as the view
+    setMinimumWidth(zoom > 1.0001 && viewWidth > 0 ? int(std::lround(viewWidth * zoom)) : 0);
     setMinimumHeight(225 + bandDepth() * 17);
     update();
 }
@@ -98,6 +103,54 @@ QList<double> ArcPlot::edges() const
         for (double &x : e)
             x /= sum;
     return e;
+}
+
+double ArcPlot::centerOf(int i) const
+{
+    const QRectF a = area(rect());
+    const QList<double> e = edges();
+    if (i < 0 || i + 1 >= e.size())
+        return a.left();
+    return a.left() + a.width() * (e[i] + e[i + 1]) / 2;
+}
+
+QList<int> ArcPlot::numbered(const QRect &r) const
+{
+    QList<int> out;
+    if (docs.isEmpty())
+        return out;
+    const QRectF a = area(r);
+    const QList<double> e = edges();
+    const QFontMetricsF fm(font());
+    const double gap = 8;
+    const double widest = fm.horizontalAdvance(QString::number(docs.size())) + gap;
+    // the smallest round step at which the numbers have room on average
+    const double perDoc = a.width() / double(docs.size());
+    int step = 1;
+    for (int k = 1; k <= 1000000; k *= 10) {
+        int found = 0;
+        for (int m : {1, 2, 5})
+            if (perDoc * m * k >= widest) {
+                found = m * k;
+                break;
+            }
+        if (found) {
+            step = found;
+            break;
+        }
+    }
+    double lastRight = -1e18;
+    for (int i = 0; i < docs.size(); ++i) {
+        if (i != 0 && (i + 1) % step != 0)
+            continue;
+        const double x = a.left() + a.width() * (e[i] + e[i + 1]) / 2;
+        const double half = fm.horizontalAdvance(QString::number(i + 1)) / 2;
+        if (x - half < lastRight + gap)   // (by words the documents are not equally wide: no number on top of another)
+            continue;
+        out << i;
+        lastRight = x + half;
+    }
+    return out;
 }
 
 int ArcPlot::hit(const QPointF &p) const
@@ -223,15 +276,29 @@ void ArcPlot::paint(QPainter &p, const QRect &r) const
             draw(curveColor(palette(), i + 1), kExtraFeatures[i]);
     draw(curveColor(palette(), 0), -1);
     p.setPen(fg);
-    const int step = std::max(1, int(docs.size()) / std::max(1, int(a.width() / 40)));
-    for (int i = 0; i < docs.size(); i += step)
-        p.drawText(QRectF(xy(i, 0).x() - 20, a.bottom() + 3, 40, 15), Qt::AlignCenter, QString::number(i + 1));
+    for (int i : numbered(r))   // 0.109.1 (item 409): thinned out so that they stay readable
+        p.drawText(QRectF(xy(i, 0).x() - 30, a.bottom() + 3, 60, 15), Qt::AlignCenter, QString::number(i + 1));
     p.drawText(QRectF(a.left(), r.bottom() - 19, a.width(), 18), Qt::AlignCenter,
                wordAxis ? tr("Position in the manuscript by words") : tr("Order of the documents"));
 }
 
 void ArcPlot::mouseMoveEvent(QMouseEvent *e)
 {
+    if (m_pressed && (e->buttons() & Qt::LeftButton)) {
+        const QPointF g = e->globalPosition();
+        if (!m_dragging && (e->position() - m_pressAt).manhattanLength() >= QApplication::startDragDistance()) {
+            m_dragging = true;
+            QToolTip::hideText();
+            setCursor(Qt::ClosedHandCursor);
+        }
+        if (m_dragging) {
+            const double dx = g.x() - m_lastDrag.x();
+            m_lastDrag = g;
+            if (dx != 0)
+                emit dragged(dx);
+            return;
+        }
+    }
     const int i = hit(e->position());
     if (i < 0) {
         QToolTip::hideText();
@@ -244,10 +311,30 @@ void ArcPlot::mouseMoveEvent(QMouseEvent *e)
     QToolTip::showText(e->globalPosition().toPoint(), t.toHtmlEscaped().replace(QStringLiteral("\n"), QStringLiteral("<br>")), this);
 }
 
+// 0.109.1 (item 409): a click (press and release without a move) chooses the document; with the button held the graph is dragged
+// left and right. The places are taken on the screen: the graph itself moves under the mouse while it is dragged.
 void ArcPlot::mousePressEvent(QMouseEvent *e)
 {
-    if (e->button() == Qt::LeftButton) {
-        const int i = hit(e->position());
+    if (e->button() != Qt::LeftButton)
+        return;
+    m_pressed = true;
+    m_dragging = false;
+    m_pressAt = e->position();
+    m_lastDrag = e->globalPosition();
+}
+
+void ArcPlot::mouseReleaseEvent(QMouseEvent *e)
+{
+    if (e->button() != Qt::LeftButton || !m_pressed)
+        return;
+    const bool was = m_dragging;
+    m_pressed = m_dragging = false;
+    if (zoom > 1.0001)
+        setCursor(Qt::OpenHandCursor);
+    else
+        unsetCursor();
+    if (!was) {
+        const int i = hit(m_pressAt);
         if (i >= 0)
             emit chosen(i);
     }
@@ -258,6 +345,18 @@ void ArcPlot::mouseDoubleClickEvent(QMouseEvent *e)
     const int i = hit(e->position());
     if (i >= 0 && e->button() == Qt::LeftButton)
         emit opened(i);
+}
+
+void ArcPlot::wheelEvent(QWheelEvent *e)
+{
+    // the wheel zooms; a sideways wheel (or a touchpad moved sideways) scrolls as the scroll area does it
+    const QPoint d = e->angleDelta();
+    if (d.y() == 0 || std::abs(d.x()) > std::abs(d.y()) || (e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) {
+        e->ignore();
+        return;
+    }
+    emit wheelZoom(d.y(), e->position().x());
+    e->accept();
 }
 
 } // namespace storyarc

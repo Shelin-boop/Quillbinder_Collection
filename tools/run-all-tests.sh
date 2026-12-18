@@ -332,6 +332,7 @@ runx v0105b $B/tests/qb_v0105b_tests $B/tests/qb_v0105b_tests "$OUT/shots-v0105b
 runx v0106a $B/tests/qb_v0106a_tests $B/tests/qb_v0106a_tests "$OUT/shots-v0106a"
 runx v0108a $B/tests/qb_v0108a_tests $B/tests/qb_v0108a_tests "$OUT/shots-v0108a"
 runx v0108b $B/tests/qb_v0108b_tests $B/tests/qb_v0108b_tests "$OUT/shots-v0108b"
+runx v0109a $B/tests/qb_v0109a_tests $B/tests/qb_v0109a_tests "$OUT/shots-v0109a"
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"

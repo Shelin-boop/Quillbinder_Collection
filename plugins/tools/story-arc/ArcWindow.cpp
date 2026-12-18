@@ -22,6 +22,8 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
@@ -32,6 +34,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 
 using namespace qb::tools;
@@ -89,11 +92,17 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
     auto *options = new QHBoxLayout;
     layout->addLayout(options);
     options->addWidget(new QLabel(tr("Zoom:"), this));
+    // 0.109.1 (item 409): the left end shows the whole Draft across the window; to the right the graph grows up to about 120
+    // pixels a document (at least four times the window); the mouse wheel over the graph does the same around the mouse
     auto *zoom = new QSlider(Qt::Horizontal, this);
+    m_zoom = zoom;
     zoom->setObjectName(QStringLiteral("storyArcZoom"));
-    zoom->setRange(1, 8);
-    zoom->setValue(1);
-    zoom->setMaximumWidth(110);
+    zoom->setRange(0, 100);
+    zoom->setValue(0);
+    zoom->setSingleStep(5);
+    zoom->setPageStep(20);
+    zoom->setMaximumWidth(160);
+    zoom->setToolTip(tr("Zoom: at the left end the whole Draft; the mouse wheel over the graph zooms too, and the graph can be dragged"));
     options->addWidget(zoom);
     m_auto = new QCheckBox(tr("Refresh after edits"), this);
     m_auto->setObjectName(QStringLiteral("storyArcAuto"));
@@ -106,6 +115,7 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
     m_scroll->setWidgetResizable(true);
     m_plot = new ArcPlot(m_scroll);
     m_scroll->setWidget(m_plot);
+    m_scroll->viewport()->installEventFilter(this);   // (a wider or narrower window keeps the zoom: the graph follows the view)
     split->addWidget(m_scroll);
     m_tree = new QTreeWidget(split);
     m_tree->setObjectName(QStringLiteral("storyArcList"));
@@ -172,8 +182,22 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
         m_plot->update();
     });
     connect(zoom, &QSlider::valueChanged, this, [this](int v) {
-        m_plot->zoom = v;
-        m_plot->resetSize();
+        const double anchor = m_anchorX;
+        m_anchorX = -1;
+        applyZoom(factorFor(v), anchor);
+    });
+    connect(m_plot, &ArcPlot::wheelZoom, this, [this](int delta, double x) {
+        // a notch of the wheel is a tenth of the slider; the place under the mouse stays under it
+        const int steps = int(std::lround(delta / 120.0 * 10));
+        const int to = std::clamp(m_zoom->value() + (steps == 0 ? (delta > 0 ? 1 : -1) : steps), m_zoom->minimum(), m_zoom->maximum());
+        if (to == m_zoom->value())
+            return;
+        m_anchorX = x - m_scroll->horizontalScrollBar()->value();
+        m_zoom->setValue(to);
+    });
+    connect(m_plot, &ArcPlot::dragged, this, [this](double dx) {
+        QScrollBar *bar = m_scroll->horizontalScrollBar();
+        bar->setValue(bar->value() - int(std::lround(dx)));
     });
     connect(m_plot, &ArcPlot::chosen, this, &ArcWindow::selectDocument);
     connect(m_plot, &ArcPlot::opened, this, [this](int i) {
@@ -267,9 +291,102 @@ void ArcWindow::clear()
     m_plot->selected = -1;
     m_tree->clear();
     m_rows.clear();
+    m_zoom->setValue(0);
     m_plot->update();
     m_status->setText(tr("No project."));
 }
+
+// ---------------------------------------------------------------------------- the zoom (0.109.1, item 409)
+
+double ArcWindow::maxZoom() const
+{
+    const int view = std::max(1, m_scroll->viewport()->width());
+    return std::max(4.0, double(m_plot->docs.size()) * 120.0 / double(view));
+}
+
+double ArcWindow::factorFor(int value) const
+{
+    return std::pow(maxZoom(), std::clamp(value, 0, 100) / 100.0);
+}
+
+void ArcWindow::applyZoom(double factor, double anchorX)
+{
+    QScrollBar *bar = m_scroll->horizontalScrollBar();
+    const int view = std::max(1, m_scroll->viewport()->width());
+    if (anchorX < 0)
+        anchorX = view / 2.0;
+    const double oldWidth = std::max(1, m_plot->width());
+    const double place = (bar->value() + anchorX) / oldWidth;   // the place under the anchor, as a part of the whole graph
+    m_zoomFactor = std::max(1.0, factor);
+    m_viewWidth = view;
+    m_plot->zoom = m_zoomFactor;
+    m_plot->viewWidth = view;
+    m_plot->resetSize();
+    const int width = m_zoomFactor > 1.0001 ? int(std::lround(view * m_zoomFactor)) : view;
+    m_plot->resize(width, std::max(m_plot->height(), m_plot->minimumHeight()));   // (the scroll bar takes its new range at once)
+    bar->setValue(int(std::lround(place * width - anchorX)));
+    if (m_zoomFactor > 1.0001)
+        m_plot->setCursor(Qt::OpenHandCursor);
+    else
+        m_plot->unsetCursor();
+}
+
+bool ArcWindow::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == m_scroll->viewport() && e->type() == QEvent::Resize && m_scroll->viewport()->width() != m_viewWidth) {
+        // the same zoom for the new width: the graph keeps the place at the left edge of the view
+        QTimer::singleShot(0, this, [this] {
+            if (m_scroll->viewport()->width() != m_viewWidth)
+                applyZoom(factorFor(m_zoom->value()), 0);
+        });
+    }
+    return QWidget::eventFilter(o, e);
+}
+
+void ArcWindow::showEvent(QShowEvent *e)
+{
+    QWidget::showEvent(e);
+    // opened (also again, from the Project menu): the whole Draft across the window
+    if (!e->spontaneous()) {
+        m_zoom->setValue(0);
+        QTimer::singleShot(0, this, [this] { applyZoom(factorFor(m_zoom->value()), -1); });
+    }
+}
+
+int ArcWindow::zoomValue() const { return m_zoom->value(); }
+void ArcWindow::setZoomValue(int value) { m_zoom->setValue(value); }
+double ArcWindow::zoomFactor() const { return m_zoomFactor; }
+
+int ArcWindow::firstShown() const
+{
+    if (m_plot->docs.isEmpty())
+        return -1;
+    const int x = m_scroll->horizontalScrollBar()->value();
+    for (int i = 0; i < m_plot->docs.size(); ++i)
+        if (m_plot->centerOf(i) >= x)
+            return i;
+    return int(m_plot->docs.size()) - 1;
+}
+
+int ArcWindow::lastShown() const
+{
+    if (m_plot->docs.isEmpty())
+        return -1;
+    const int right = m_scroll->horizontalScrollBar()->value() + m_scroll->viewport()->width();
+    for (int i = int(m_plot->docs.size()) - 1; i >= 0; --i)
+        if (m_plot->centerOf(i) <= right)
+            return i;
+    return 0;
+}
+
+QList<int> ArcWindow::numberedDocuments() const { return m_plot->numbered(); }
+
+int ArcWindow::documentAt(int viewX) const
+{
+    return m_plot->hit(QPointF(viewX + m_scroll->horizontalScrollBar()->value(), m_plot->height() / 2.0));
+}
+
+int ArcWindow::selectedDocument() const { return m_plot->selected; }
 
 void ArcWindow::refresh()
 {
@@ -404,7 +521,7 @@ void ArcWindow::reclassify()
     m_samples = classifyAll(m_docs, m_method->currentIndex() == 1);
     rebuildTree();
     m_plot->docs = m_docs;
-    m_plot->resetSize();
+    applyZoom(factorFor(m_zoom->value()), -1);   // (the largest zoom follows the number of documents)
     const QString docs = tr("%n document(s)", "", int(m_docs.size()));
     const QString examples = tr("%n example(s) for B", "", m_samples);
     m_status->setText(tr("Draft only \u00b7 %1 \u00b7 %2 \u00b7 the values are estimates; the reference curves are schematic.").arg(docs, examples));
