@@ -1021,6 +1021,52 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
 }
 
 // ================================================================ the program in this process
+// Acknowledge only the specific follow-up dialogs in the named scenarios.
+// Active waiters get first refusal. Unexpected windows still hit UNANSWERED.
+static bool answerFollowUp(QDialog *dialog)
+{
+    const QString id = ctx().id;
+    const QString title = dialog->windowTitle();
+    if ((id == QLatin1String("S-P07") || id == QLatin1String("S-P09")) && dialog->inherits("qb::StartDialog")
+        && title == QLatin1String("Projects")) {
+        note(QStringLiteral("(Projects: Cancel) Return to the test after closing the project"));
+        dialog->reject();
+        return true;
+    }
+    auto *box = qobject_cast<QMessageBox *>(dialog);
+    if (!box)
+        return false;
+    const QString text = box->text();
+    QAbstractButton *answer = nullptr;
+    if ((id == QLatin1String("U-07") || id == QLatin1String("U-12") || id == QLatin1String("S-L01"))
+        && title == QLatin1String("Change Theme") && text.contains(QLatin1String("current theme"))) {
+        for (auto *button : box->buttons())
+            if (button->text().remove(QLatin1Char('&')) == QLatin1String("Use the Theme as It Is"))
+                answer = button;
+    }
+    if (box->icon() == QMessageBox::Information) {
+        if ((id == QLatin1String("S-L06") && title == QLatin1String("Load Options") && text.startsWith(QLatin1String("The options were loaded.")))
+            || (id == QLatin1String("S-C04") && title == QLatin1String("Convert File") && text.startsWith(QLatin1String("Saved")))
+            || (id == QLatin1String("S-W04") && title == QLatin1String("Import Styles") && text.contains(QLatin1String("replaced")))
+            || (id == QLatin1String("S-M01") && title == QLatin1String("Import") && !text.isEmpty()))
+            answer = box->button(QMessageBox::Ok);
+        if (id == QLatin1String("S-A02") && (title == QLatin1String("Translation Helper") || title == QLatin1String("Speech Transcription"))
+            && text.contains(QLatin1String("is not installed")))
+            answer = box->button(QMessageBox::Close);
+        if (id == QLatin1String("S-A07") && title == QLatin1String("Install") && !text.isEmpty()) {
+            answer = box->button(QMessageBox::Ok);
+            for (auto *button : box->buttons())
+                if (button->text().remove(QLatin1Char('&')) == QLatin1String("Later"))
+                    answer = button;
+        }
+    }
+    if (!answer || !answer->isEnabled())
+        return false;
+    note(QStringLiteral("(%1: %2) %3").arg(title, answer->text(), text.left(160).replace(QLatin1Char('\n'), QLatin1Char(' '))));
+    answer->click();
+    return true;
+}
+
 void setUpProgram()
 {
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
@@ -1120,6 +1166,10 @@ void setUpProgram()
             now.insert(tl);
             if (!since.contains(tl))
                 since.insert(tl, clock.elapsed());
+            if (clock.elapsed() - since.value(tl) >= 2000 && answerFollowUp(dlg)) {
+                since.remove(tl);
+                continue;
+            }
             if (clock.elapsed() - since.value(tl) < (quickOne ? 8000 : 30000))
                 continue;
             auto *b = qobject_cast<QMessageBox *>(tl);

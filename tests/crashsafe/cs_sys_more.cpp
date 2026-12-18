@@ -445,12 +445,15 @@ void caseSC02()
     bool done = false;
     compileLater(400, QStringLiteral("Word"), file, &done, [](CompileDialog *d) {
         if (auto *formats = d->findChild<QListWidget *>(QStringLiteral("compileFormats"))) {
+            const int before = formats->count();
             for (QAbstractButton *b : d->findChildren<QAbstractButton *>())
-                if (b->objectName().contains(QLatin1String("uplicate"))) {
+                if (b->objectName() == QLatin1String("formatDuplicate")) {
+                    withModal<FormatEditorDialog>(300, [](FormatEditorDialog *editor) { editor->accept(); });
                     b->click();
                     break;
                 }
             settle(300);
+            check(formats->count() == before + 1, QStringLiteral("Duplicate adds one editable compile format"));
             fact(QStringLiteral("S-C02 formats after Duplicate"), formats->count());
         }
         if (auto *tabs = d->findChild<QTabWidget *>(QStringLiteral("compileTabs")))
@@ -488,12 +491,15 @@ void caseSC03()
     chooseByMenu(w, QStringLiteral("compile"));
     waitFor([&] { return QFileInfo(special).lastModified() > first; }, 120000);
     fact(QStringLiteral("S-C03 overwrite of an existing file"), QFileInfo(special).lastModified() > first ? QStringLiteral("replaced after the question") : QStringLiteral("kept"));
+    check(QFileInfo(special).lastModified() > first, QStringLiteral("confirming overwrite replaces the PDF"));
     // twice in quick succession, cancel
     compileLater(300, QStringLiteral("Word"), ctx().dir + QStringLiteral("/twice.docx"), &done);
     chooseByMenu(w, QStringLiteral("compile"));
     compileLater(300, QStringLiteral("Word"), ctx().dir + QStringLiteral("/twice.docx"), &done);
+    answerBoxLater(1000, QMessageBox::Yes);
     chooseByMenu(w, QStringLiteral("compile"));
     settle(3000);
+    check(QFileInfo(ctx().dir + QStringLiteral("/twice.docx")).size() > 0, QStringLiteral("repeated Word compile produces a document"));
     withModal<CompileDialog>(300, [](CompileDialog *d) { d->reject(); });
     chooseByMenu(w, QStringLiteral("compile"));
     settle(600);
@@ -749,17 +755,26 @@ void caseSM02()
     writeText(ctx().work + QStringLiteral("/2000.txt"), many.toUtf8());
     for (const QString &f : {file, ctx().work + QStringLiteral("/2000.txt")}) {
         const int before = int(p->allItems().size());
-        fileDialogLater(300, f);
-        withModal<QDialog>(1200, [](QDialog *d) {
-            for (QLineEdit *le : d->findChildren<QLineEdit *>())
-                if (le->isVisible())
-                    le->setText(QStringLiteral("###"));
+        withModal<QDialog>(400, [f](QDialog *d) {
+            auto *fileEdit = d->findChild<QLineEdit *>(QStringLiteral("splitFile"));
+            auto *mode = d->findChild<QComboBox *>(QStringLiteral("splitMode"));
+            if (!fileEdit || !mode) {
+                check(false, QStringLiteral("Import and Split offers file and separator controls"));
+                d->reject();
+                return;
+            }
+            mode->setCurrentIndex(1);
+            for (auto *edit : d->findChildren<QLineEdit *>())
+                if (edit != fileEdit && edit->isVisible() && edit->isEnabled())
+                    edit->setText(QStringLiteral("###"));
+            fileEdit->setText(f);
             d->accept();
         });
         QElapsedTimer t;
         t.start();
         chooseByMenu(w, QStringLiteral("importSplit"));
         settle(3000);
+        check(p->allItems().size() - before == (f == file ? parts : 2000), QStringLiteral("every separated section becomes one item"));
         fact(QStringLiteral("S-M02 %1: parts (ms)").arg(QFileInfo(f).fileName()), QStringLiteral("%1 (%2)").arg(int(p->allItems().size()) - before).arg(t.elapsed()));
     }
     finishProject(w);

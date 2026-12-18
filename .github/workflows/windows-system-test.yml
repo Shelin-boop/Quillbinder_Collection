@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows-system-test-${{ github.ref }}
+  group: ${{ startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   test-fonts:
@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        shard: ${{ fromJSON(startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -223,7 +223,13 @@ jobs:
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results
-      - name: Execute full system and usability shard
+      - name: Provision verified native GnuPG for encryption cases
+        if: contains(fromJSON('[5,7,8,9]'), matrix.shard)
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./packaging/windows/test-gpg4win.ps1
+      - name: Execute system and usability shard
+        if: always() && hashFiles('results/summary.txt') != ''
         shell: bash
         env:
           QB_CS_EXACT: '1'
@@ -234,11 +240,19 @@ jobs:
           set -euo pipefail
           grep -Fx 'result: built for the system test' results/summary.txt
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          if [[ -n "${QB_NATIVE_GPG:-}" ]]; then export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PATH"; fi
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
-          PYTHONUTF8=1 python tools/system-test-shard.py --list results/cases.txt --profile full --shards 12 --index "$SHARD" > results/selected.txt
+          if [[ "$SHARD" == dialogs ]]; then
+            echo "Focused dialog regression only"
+            args=(--shards 1 --index 0 --cases 'S-C03 S-A07 S-P09 U-12 S-P07 S-A03 S-W06 S-C02 S-M01 S-W04 S-M02 S-L06 U-07 S-C04 S-L01 S-A02')
+          else
+            args=(--shards 12 --index "$SHARD")
+          fi
+          PYTHONUTF8=1 python tools/system-test-shard.py --list results/cases.txt --profile full "${args[@]}" > results/selected.txt
           mapfile -t cases < <(tr -d '\r' < results/selected.txt)
           printf "Selected case: %s\n" "${cases[@]}"
           test "${#cases[@]}" -gt 0
+          if [[ "$SHARD" == dialogs ]]; then test "${#cases[@]}" -eq 16; fi
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
       - name: Offline author workflow with outbound traffic blocked for both executables
         if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
@@ -289,7 +303,7 @@ jobs:
 
   reconcile:
     needs: build
-    if: always()
+    if: always() && !startsWith(github.event.head_commit.message, '[dialog-tests]')
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -311,23 +325,3 @@ jobs:
           name: windows-campaign-accounting
           path: campaign.txt
           retention-days: 30
-
-  handover-evidence:
-    # The branch concurrency group waits for the original run to finish.
-    if: github.event_name == 'push' && github.event.before == '708a7cd3e74b9501c33d136435137fe60d88741d'
-    permissions:
-      contents: read
-      actions: read
-    runs-on: windows-2025
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50274891897
-          pattern: windows-system-results-*
-          path: evidence
-      - run: python -I tools/windows-system-audit.py evidence
