@@ -1,0 +1,43 @@
+result: shard 4: 26 case(s) ended, 0 with failures
+C-14 rc=0 verify=0 pass=7 fail=0 time=3s commit=a9ec5fab5a20 
+C-18 rc=0 verify=0 pass=6 fail=0 time=5s commit=a9ec5fab5a20 
+S-P01 rc=0 verify=0 pass=16 fail=0 time=30s commit=a9ec5fab5a20 
+S-P07 rc=0 verify=0 pass=24 fail=0 time=88s commit=a9ec5fab5a20 
+    UNANSWERED  Projects: (a qb::StartDialog)
+    UNANSWERED  Projects: (a qb::StartDialog)
+S-B11 rc=0 verify=0 pass=28 fail=0 time=15s commit=a9ec5fab5a20 
+S-W01 rc=0 verify=0 pass=42 fail=0 time=146s commit=a9ec5fab5a20 
+    G7 S-W01, slow writer: Pass fast. Keys sent 326, handled 326, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W01, slow writer: Pass fast
+    G7 S-W01, fast writer: Pass fast. Keys sent 691, handled 691, text equal: yes; median 1.1 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W01, fast writer: Pass fast
+S-K01 rc=0 verify=0 pass=23 fail=0 time=11s commit=a9ec5fab5a20 
+S-V01 rc=0 verify=0 pass=19 fail=0 time=138s commit=a9ec5fab5a20 
+    G7 S-V01, slow writer: Pass fast. Keys sent 319, handled 319, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-V01, slow writer: Pass fast
+    G7 S-V01, fast writer: Pass fast. Keys sent 696, handled 696, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-V01, fast writer: Pass fast
+S-V04 rc=0 verify=0 pass=17 fail=0 time=11s commit=a9ec5fab5a20 
+S-V07 rc=0 verify=0 pass=17 fail=0 time=10s commit=a9ec5fab5a20 
+S-I08 rc=0 verify=0 pass=18 fail=0 time=7s commit=a9ec5fab5a20 
+S-I12 rc=0 verify=0 pass=17 fail=0 time=21s commit=a9ec5fab5a20 
+S-R06 rc=0 verify=0 pass=28 fail=0 time=17s commit=a9ec5fab5a20 
+S-A03 rc=0 verify=0 pass=17 fail=0 time=65s commit=a9ec5fab5a20 
+    UNANSWERED  Install Update or Add-on: (a file dialog)
+S-Z02 rc=0 verify=0 pass=6 fail=0 time=7s commit=a9ec5fab5a20 
+S-G03 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+S-J09 rc=0 verify=0 pass=25 fail=0 time=9s commit=a9ec5fab5a20 
+S-D04 rc=0 verify=0 pass=10 fail=0 time=16s commit=a9ec5fab5a20 
+S-Y03 rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+S-F08 rc=0 verify=0 pass=27 fail=0 time=56s commit=a9ec5fab5a20 
+S-F15 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [internet, voice] needs QB_CS_APPIMAGE, QB_CS_ENGINE_PKGS and QB_CS_POCKET_DIR (a released AppImage and its parts)
+U-09 rc=0 verify=0 pass=3 fail=0 time=4s commit=a9ec5fab5a20 
+U-11 rc=0 verify=0 pass=15 fail=0 time=15s commit=a9ec5fab5a20 
+X-05 rc=0 verify=0 pass=11 fail=0 time=20s commit=a9ec5fab5a20 
+X-16 rc=0 verify=0 pass=9 fail=0 time=6s commit=a9ec5fab5a20 
+U-06 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 
+system test, profile full: 26 case(s), 0 done before, 26 to run; budget 200 min, 1 at a time
+system test done: 26 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=26
+run=50379671451
