@@ -215,7 +215,7 @@ jobs:
         shell: cmd
         env:
           QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
-          QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0108b v0108a v0106a v0106b v0940a v0990j v0990n v0102a ls3 layout setup' || inputs.suites || '' }}
+          QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'storyarc v0108b v0106a v0106b v0990n v0950f v0950g v0990e layout setup' || inputs.suites || '' }}
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results

@@ -27,6 +27,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 - 18:22 UTC · Evidence audit 50358101822 measured 0xC0000409 before the first check in v0108b. This matches the known MSVC zero-size line buffer failure. Windows unbuffered mode is in 50354865547. Confirm execution there.
 - Added Story Arc Analyzer fit-to-width default, slider and cursor-centered wheel zoom, drag panning and spacing based on measured number widths. Check storyarc including the synthetic 2,000-document axis. Locale registry now derives its size from the supported entries. Keep EN/DE enabled, with independent spelling and unrestricted document text. Next run must include storyarc and v0990n on this revision or newer.
 
+- 18:42 UTC · 50354865547 completed after about 28 min. v0108b startup fixed, all 52 checks passed including live search, click, arrows, wrap and X. Eight required suites clean. S-M02 17 checks in 12 s and recovery 72 clean. Exploratory v0106b failed Enter navigation, keeping the run red. Route Enter through the selected model index and verify document ID, title, single activation and retained text. Next focused build also covers volume, graph, locale and interop.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.

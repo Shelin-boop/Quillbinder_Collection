@@ -1042,7 +1042,7 @@ void MainWindow::createToolBars()
         EditorPane *pane = m_active;
         loadInPane(pane, {it});
         m_updatingUi = true;
-        m_binder->select({it}, false);
+        m_binder->reveal(it);
         m_updatingUi = false;
         m_quickSearchMark = true;
         QTimer::singleShot(0, pane, [this, pane, term, id, occurrence] {

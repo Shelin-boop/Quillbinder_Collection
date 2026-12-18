@@ -70,6 +70,7 @@
 #include <QStandardItemModel>
 #include <QStyleFactory>
 #include <QTemporaryDir>
+#include <QSignalSpy>
 #include <QTest>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -188,12 +189,17 @@ static void quickSearchKeys(MainWindow &w)
           QStringLiteral("Up past the first hit chooses none (the field is the writer's again)"));
     QTest::keyClick(pop, Qt::Key_Down);
     settle(50);
-    const QString want = pop->currentIndex().data().toString();
+    const QString wantedId = pop->currentIndex().data(Qt::UserRole + 1).toString();
+    check(!wantedId.isEmpty() && pop->currentIndex().row() == 1, QStringLiteral("Down after clearing selects the first document"));
+    QSignalSpy activation(comp, qOverload<const QModelIndex &>(&QCompleter::activated));
     QTest::keyClick(pop, Qt::Key_Return);
     settle(400);
     BinderPanel *binder = w.findChild<BinderPanel *>();
     const QList<BinderItem *> sel = binder ? binder->selectedItems() : QList<BinderItem *>();
-    check(sel.size() == 1 && sel.first()->title == want, QStringLiteral("Enter opens the hit chosen by the keys"), sel.isEmpty() ? QString() : sel.first()->title);
+    check(activation.size() == 1 && !pop->isVisible() && quick->text() == QLatin1String("the"),
+          QStringLiteral("Enter activates once and closes the dropdown without changing the query"));
+    check(sel.size() == 1 && sel.first()->id == wantedId && sel.first()->title == QLatin1String("The Lighthouse"),
+          QStringLiteral("Enter opens the hit chosen by the keys"));
 }
 
 // ------------------------------------------------------------------ 261
