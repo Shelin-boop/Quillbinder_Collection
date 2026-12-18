@@ -22,6 +22,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 18:03 UTC · Added owner-requested Read Aloud volume button and slider, persisted 0–200% with 100% default, and bounded the device queue to 160 ms so volume follows during playback. Added v0990n gain, settings and playback checks. Local readiness passed. 50350936572 running, search follow-up 50354865547 pending. Run v0990n again with the volume revision after the queue advances.
 
+- 18:14 UTC · Run 50350936572 failed after about 38 min. Build, layout and both setups passed. v0108a 71, v0940a 38, v0990j 162, v0990n 131 and v0102a 46 passed. S-M02 passed all 17 checks in 13 seconds. Four independent recovery cases passed 72 checks. v0108b exited 127 at startup, zero checks. Inspect the sanitized artifact audit. 50354865547 running with the MSVC buffering correction and search changes.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.

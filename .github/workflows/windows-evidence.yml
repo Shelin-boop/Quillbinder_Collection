@@ -1,4 +1,4 @@
-name: Windows RC9 setup evidence
+name: Windows RC10 startup evidence
 on:
   push:
     branches: ['windows/rc9-integration']
@@ -14,10 +14,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 50286912962
+          run-id: 50350936572
           name: windows-development-results
           path: evidence
-      - name: Hash the two tested setup files and check for skipped interop
+      - name: Check setup hashes and classify suite startup without disclosing paths
         shell: bash
         run: |
           python -I - <<'PY'
@@ -32,7 +32,13 @@ jobs:
               with matches[0].open('rb') as binary:
                   print('DIGEST', variant, hashlib.file_digest(binary, 'sha256').hexdigest())
           with zipfile.ZipFile(folder / 'test-output.zip') as archive:
-              lines = archive.read('v0990e.txt').splitlines()
-              print('INTEROP', sum(b'GnuPG' in line and line.startswith(b'PASS') for line in lines),
-                    'SKIPPED', sum(b'SKIPPED' in line for line in lines))
+              import re
+              lines = archive.read('v0108b.txt').decode('utf-8','replace').splitlines()
+              print('SUITE_LINES',len(lines))
+              for line in lines[:12]:
+                  match = re.search(r'exit status: 0x[0-9A-Fa-f]+|missing DLL: [A-Za-z0-9._-]+', line)
+                  if match:
+                      print('STARTUP', match.group())
+                  else:
+                      print('CATEGORY', [x for x in ('timeout:', 'No such file', 'Permission denied', 'failed to run', 'defender:', 'file:', 'start:', 'assertion', 'invalid parameter', 'PASS', 'FAIL', 'plugin', 'DLL', 'error') if x in line])
           PY
