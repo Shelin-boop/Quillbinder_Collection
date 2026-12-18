@@ -3518,11 +3518,16 @@ void caseSF12()
     op(a, "lineEdit", {{"name", "joinCodeField"}, {"text", code}, {"in", "joinDialog"}});
     settle(500);
     check(click(a, QStringLiteral("joinCodeButton"), QStringLiteral("joinDialog")), QStringLiteral("item 273: Join with Code can be pressed"));
+    // 0.109.0: the join window's own note (joinNote; the code's note is hidden once the code is whole), and the wait ends when it
+    // says that the join ended without the project, so that the failure names the program's reason at once
     QString note;
-    const bool joined = waitFor([&] {
-        note = op(a, "find", {{"name", "joinCodeNote"}}).value(QStringLiteral("text")).toString();
-        return op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date");
+    bool ended = false;
+    const bool waited = waitFor([&] {
+        note = op(a, "find", {{"name", "joinNote"}, {"in", "joinDialog"}}).value(QStringLiteral("text")).toString();
+        ended = note.contains(QLatin1String("could not be joined"));
+        return ended || (op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date"));
     }, 20 * 60 * 1000);
+    const bool joined = waited && !ended;
     grabOn(a, QStringLiteral("joined"));
     fact(QStringLiteral("S-F12 join note (guest)"), note);
     check(joined, QStringLiteral("item 273: the host lets it in and the copy comes over the internet: the project is open, \"Up to date\""),
