@@ -445,7 +445,15 @@ void caseSC02()
     bool done = false;
     compileLater(400, QStringLiteral("Word"), file, &done, [](CompileDialog *d) {
         if (auto *formats = d->findChild<QListWidget *>(QStringLiteral("compileFormats"))) {
-            const int before = formats->count();
+            // The first user format also inserts a non-selectable group heading.
+            const auto formatCount = [formats] {
+                int count = 0;
+                for (int i = 0; i < formats->count(); ++i)
+                    if (formats->item(i)->flags().testFlag(Qt::ItemIsSelectable))
+                        ++count;
+                return count;
+            };
+            const int before = formatCount();
             for (QAbstractButton *b : d->findChildren<QAbstractButton *>())
                 if (b->objectName() == QLatin1String("formatDuplicate")) {
                     withModal<FormatEditorDialog>(300, [](FormatEditorDialog *editor) { editor->accept(); });
@@ -453,7 +461,8 @@ void caseSC02()
                     break;
                 }
             settle(300);
-            check(formats->count() == before + 1, QStringLiteral("Duplicate adds one editable compile format"));
+            check(formatCount() == before + 1 && formats->currentItem()
+                      && formats->currentItem()->text().endsWith(QLatin1String(" (copy)")), QStringLiteral("Duplicate adds one editable compile format"));
             fact(QStringLiteral("S-C02 formats after Duplicate"), formats->count());
         }
         if (auto *tabs = d->findChild<QTabWidget *>(QStringLiteral("compileTabs")))
@@ -774,7 +783,9 @@ void caseSM02()
         t.start();
         chooseByMenu(w, QStringLiteral("importSplit"));
         settle(3000);
-        check(p->allItems().size() - before == (f == file ? parts : 2000), QStringLiteral("every separated section becomes one item"));
+        const int expected = f == file ? parts : 2000;
+        const int added = int(p->allItems().size()) - before;
+        check(added == expected, QStringLiteral("every separated section becomes one item (expected %1, got %2)").arg(expected).arg(added));
         fact(QStringLiteral("S-M02 %1: parts (ms)").arg(QFileInfo(f).fileName()), QStringLiteral("%1 (%2)").arg(int(p->allItems().size()) - before).arg(t.elapsed()));
     }
     finishProject(w);

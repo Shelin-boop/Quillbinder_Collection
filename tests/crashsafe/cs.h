@@ -206,7 +206,7 @@ EditorPane *visiblePane(MainWindow *w);
 QList<EditorPane *> visiblePanes(MainWindow *w);
 QAction *action(MainWindow *w, const QString &name);
 // a menu entry chosen the way the writer does: the menu bar, then each entry by mouse
-bool chooseMenu(MainWindow *w, const QStringList &path);
+bool chooseMenu(MainWindow *w, const QStringList &path, const std::function<bool()> &observed = {});
 // the same for the menu bar entry of an action (found by its object name)
 bool chooseByMenu(MainWindow *w, const QString &actionName);
 QStringList menuPathOf(MainWindow *w, const QString &actionName);

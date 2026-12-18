@@ -223,24 +223,15 @@ jobs:
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results
-      - name: Provision verified native GnuPG for encryption cases
-        if: contains(fromJSON('[5,7,8,9]'), matrix.shard)
-        shell: pwsh
-        timeout-minutes: 10
-        run: ./packaging/windows/test-gpg4win.ps1
-      - name: Execute system and usability shard
-        if: always() && hashFiles('results/summary.txt') != ''
+      - name: Plan Windows cases
+        id: plan
         shell: bash
         env:
-          QB_CS_EXACT: '1'
-          QB_CS_PROFILE: full
-          QB_CS_BUDGET_MIN: '240'
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           grep -Fx 'result: built for the system test' results/summary.txt
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
-          if [[ -n "${QB_NATIVE_GPG:-}" ]]; then export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PATH"; fi
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
           if [[ "$SHARD" == dialogs ]]; then
             echo "Focused dialog regression only"
@@ -249,6 +240,26 @@ jobs:
             args=(--shards 12 --index "$SHARD")
           fi
           PYTHONUTF8=1 python tools/system-test-shard.py --list results/cases.txt --profile full "${args[@]}" > results/selected.txt
+          if tr -d '\r' < results/selected.txt | grep -Ex 'S-Z0[456]|W-G01' >/dev/null; then
+            echo "gpg=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Provision verified native GnuPG for encryption cases
+        if: steps.plan.outputs.gpg == 'true'
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./packaging/windows/test-gpg4win.ps1
+      - name: Execute system and usability shard
+        if: always() && steps.plan.outcome == 'success'
+        shell: bash
+        env:
+          QB_CS_EXACT: '1'
+          QB_CS_PROFILE: full
+          QB_CS_BUDGET_MIN: '240'
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          if [[ -n "${QB_NATIVE_GPG:-}" ]]; then export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PATH"; fi
           mapfile -t cases < <(tr -d '\r' < results/selected.txt)
           printf "Selected case: %s\n" "${cases[@]}"
           test "${#cases[@]}" -gt 0

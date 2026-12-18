@@ -1412,7 +1412,7 @@ static bool openSubmenu(QMenu *m, QAction *a)
     return waitFor([sub] { return sub->isVisible(); }, 1000);
 }
 
-bool chooseMenu(MainWindow *w, const QStringList &path)
+bool chooseMenu(MainWindow *w, const QStringList &path, const std::function<bool()> &observed)
 {
     if (!w || path.size() < 2)
         return false;
@@ -1483,7 +1483,9 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
             if (!fired)
                 waitFor([&fired] { return fired; }, 600);
             QObject::disconnect(fc);
-            if (!fired) {
+            // A dynamic menu may delete its action during the first slot.
+            // If that slot already opened the expected dialog, do not replay it.
+            if (!fired && !(observed && observed())) {
                 const bool open = mp && mp->isVisible();
                 note(QStringLiteral("(Windows: the click on %1 did not act (menu %2): chosen directly)")
                          .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed")));

@@ -468,12 +468,16 @@ void caseSW04()
     answerBoxLater(1200, QMessageBox::No);
     chooseByMenu(w, QStringLiteral("styleImport"));
     settle(800);
-    withModal<StyleListDialog>(300, [](StyleListDialog *d) {
+    auto customized = std::make_shared<bool>(false);
+    withModal<StyleListDialog>(300, [customized](StyleListDialog *d) {
+        *customized = true;
         shot(d, QStringLiteral("customize-style-list"));
         d->accept();
     });
     // 0.64.2: by its menu path (the entry is made anew each time the Style menu opens)
-    check(menuPath(w, QStringLiteral("Format > Style > Customize Style List…")), QStringLiteral("Format > Style > Customize Style List"));
+    const bool invoked = chooseMenu(w, QStringLiteral("Format > Style > Customize Style List…").split(QStringLiteral(" > ")),
+                                    [customized] { return *customized; });
+    check(invoked && *customized, QStringLiteral("Format > Style > Customize Style List opens the editor"));
     settle(400);
     answerBoxLater(300, QMessageBox::Yes);
     chooseByMenu(w, QStringLiteral("styleSaveDefault"));
