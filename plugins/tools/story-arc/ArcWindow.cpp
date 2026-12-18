@@ -22,6 +22,8 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QEvent>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
@@ -91,8 +93,10 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
     options->addWidget(new QLabel(tr("Zoom:"), this));
     auto *zoom = new QSlider(Qt::Horizontal, this);
     zoom->setObjectName(QStringLiteral("storyArcZoom"));
-    zoom->setRange(1, 8);
-    zoom->setValue(1);
+    m_zoom = zoom;
+    zoom->setAccessibleName(tr("Zoom:"));
+    zoom->setRange(0, 20);
+    zoom->setValue(0);
     zoom->setMaximumWidth(110);
     options->addWidget(zoom);
     m_auto = new QCheckBox(tr("Refresh after edits"), this);
@@ -106,6 +110,7 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
     m_scroll->setWidgetResizable(true);
     m_plot = new ArcPlot(m_scroll);
     m_scroll->setWidget(m_plot);
+    m_scroll->viewport()->installEventFilter(this);
     split->addWidget(m_scroll);
     m_tree = new QTreeWidget(split);
     m_tree->setObjectName(QStringLiteral("storyArcList"));
@@ -171,9 +176,25 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
         m_plot->wordAxis = i == 1;
         m_plot->update();
     });
-    connect(zoom, &QSlider::valueChanged, this, [this](int v) {
-        m_plot->zoom = v;
+    auto magnify = [this](int level, int x) {
+        auto *bar = m_scroll->horizontalScrollBar();
+        const int screenX = x - bar->value();
+        const double fraction = std::clamp((x - 46.0) / std::max(1, m_plot->width() - 62), 0.0, 1.0);
+        m_plot->zoom = level;
         m_plot->resetSize();
+        bar->setValue(level ? qRound(46 + fraction * (m_plot->width() - 62)) - screenX : 0);
+    };
+    connect(zoom, &QSlider::valueChanged, this, [this, magnify](int level) {
+        magnify(level, m_scroll->horizontalScrollBar()->value() + m_scroll->viewport()->width() / 2);
+    });
+    connect(m_plot, &ArcPlot::zoomBy, this, [zoom, magnify](int steps, int x) {
+        const QSignalBlocker blocker(zoom);
+        zoom->setValue(zoom->value() + steps);
+        magnify(zoom->value(), x);
+    });
+    connect(m_plot, &ArcPlot::panBy, this, [this](int delta) {
+        auto *bar = m_scroll->horizontalScrollBar();
+        bar->setValue(bar->value() + delta);
     });
     connect(m_plot, &ArcPlot::chosen, this, &ArcWindow::selectDocument);
     connect(m_plot, &ArcPlot::opened, this, [this](int i) {
@@ -227,6 +248,20 @@ ArcWindow::ArcWindow(ToolHost *host, QWidget *parent) : QWidget(parent, Qt::Wind
     connect(m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
     m_thread->start(QThread::LowPriority);
     refresh();
+}
+
+void ArcWindow::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    m_zoom->setValue(m_zoom->minimum());
+    m_plot->resetSize();
+}
+
+bool ArcWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Resize && m_scroll && watched == m_scroll->viewport())
+        m_plot->resetSize();
+    return QWidget::eventFilter(watched, event);
 }
 
 ArcWindow::~ArcWindow()

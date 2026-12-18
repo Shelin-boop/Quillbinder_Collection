@@ -19,6 +19,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QScrollArea;
+class QSlider;
 class QThread;
 class QTimer;
 class QTreeWidget;
@@ -59,6 +60,10 @@ public slots:
     bool exportPng(const QString &file);
     QStringList referenceNames() const;
 
+protected:
+    void showEvent(QShowEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private slots:
     void editorChanged();
     void projectDataChanged(const QString &toolId);
@@ -82,7 +87,8 @@ private:
     QJsonArray m_binder;
     QList<QTreeWidgetItem *> m_rows;
     QComboBox *m_method, *m_language, *m_reference, *m_axis;
-    QScrollArea *m_scroll;
+    QSlider *m_zoom = nullptr;
+    QScrollArea *m_scroll = nullptr;
     ArcPlot *m_plot;
     QTreeWidget *m_tree;
     QLabel *m_status;

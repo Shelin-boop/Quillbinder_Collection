@@ -18,6 +18,11 @@
 #include "core/Project.h"
 #include "story-arc/Analysis.h"
 #include "story-arc/ArcData.h"
+#include "story-arc/ArcPlot.h"
+#include <QSlider>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QWheelEvent>
 #include "tools/ToolApi.h"
 #include "ui/AppSettings.h"
 #include "ui/MainWindow.h"
@@ -268,6 +273,51 @@ static void window(const QString &tmp)
     QWidget *ww = qobject_cast<QWidget *>(win);
     if (ww)
         ww->grab().save(outDir + QStringLiteral("/storyarc-window.png"));
+
+    {
+        QList<double> edges;
+        for (int i = 0; i <= 2000; ++i)
+            edges << double(i) * i / 4000000.0;
+        const auto labels = storyarc::numberLabels(edges, QRectF(46, 0, 710, 240), QFontMetricsF(w.font()));
+        bool readable = labels.size() > 2 && labels.size() < 2000 && labels.last().first == 2000;
+        for (int i = 1; i < labels.size(); ++i)
+            readable = readable && labels[i].second.left() >= labels[i - 1].second.right() + 8;
+        check(readable, QStringLiteral("2,000 uneven document widths leave space between numbers and keep the last"));
+        auto *graph = win->findChild<QWidget *>(QStringLiteral("storyArcPlot"));
+        auto *zoom = win->findChild<QSlider *>(QStringLiteral("storyArcZoom"));
+        auto *scroll = win->findChild<QScrollArea *>();
+        check(graph && zoom && scroll, QStringLiteral("the graph, its zoom and viewport"));
+        if (graph && zoom && scroll) {
+            auto *bar = scroll->horizontalScrollBar();
+            check(zoom->value() == zoom->minimum() && bar->maximum() == 0 && graph->width() == scroll->viewport()->width(),
+                  QStringLiteral("the Draft opens at fit width"));
+            auto wheel = [&](int delta) {
+                const QPoint at = graph->visibleRegion().boundingRect().center();
+                QWheelEvent ev(at, graph->mapToGlobal(at), QPoint(), QPoint(0, delta), Qt::NoButton,
+                               Qt::NoModifier, Qt::NoScrollPhase, false);
+                QApplication::sendEvent(graph, &ev);
+                settle();
+            };
+            wheel(120);
+            check(zoom->value() > zoom->minimum() && bar->maximum() > 0, QStringLiteral("wheel zooms in and moves slider"));
+            wheel(-120);
+            check(zoom->value() == zoom->minimum() && bar->maximum() == 0, QStringLiteral("wheel zooms out to the whole Draft"));
+            zoom->setValue(zoom->maximum() / 2);
+            settle();
+            bar->setValue(bar->maximum() / 2);
+            const int before = bar->value();
+            const QPoint at = graph->visibleRegion().boundingRect().center();
+            QTest::mousePress(graph, Qt::LeftButton, Qt::NoModifier, at);
+            QMouseEvent move(QEvent::MouseMove, at - QPoint(70, 0), graph->mapToGlobal(at) - QPoint(70, 0),
+                             Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(graph, &move);
+            QTest::mouseRelease(graph, Qt::LeftButton, Qt::NoModifier, at);
+            check(before > 0 && bar->value() == before + 70, QStringLiteral("dragging left pans right"));
+            zoom->setValue(zoom->minimum());
+            settle();
+            check(bar->maximum() == 0 && bar->value() == 0, QStringLiteral("slider restores the entire Draft after panning"));
+        }
+    }
 
     // an editor change: only the document shown, and only when its text changed
     QMetaObject::invokeMethod(win, "setAutomatic", Q_ARG(bool, true));

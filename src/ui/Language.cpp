@@ -58,19 +58,17 @@ struct Entry
     QLocale::Language lang;
     QLocale::Country country;
 };
-const Entry &entry(int i)
-{
-    static const Entry list[] = {
-        {"en", "English", false, QLocale::English, QLocale::AnyCountry},
-        {"de", "Deutsch", false, QLocale::German, QLocale::Germany},
-    };
-    return list[i];
-}
-constexpr int kCount = 2;
+// English is the fallback. Register further locales here when their resources ship.
+// The language menus and system-language detection share this list.
+constexpr Entry locales[] = {
+    {"en", "English", false, QLocale::English, QLocale::AnyCountry},
+    {"de", "Deutsch", false, QLocale::German, QLocale::Germany},
+};
+constexpr int kCount = int(sizeof locales / sizeof locales[0]);
 int indexOf(const QString &code)
 {
     for (int i = 0; i < kCount; ++i)
-        if (code == QLatin1String(entry(i).code))
+        if (code == QLatin1String(locales[i].code))
             return i;
     return -1;
 }
@@ -80,20 +78,20 @@ QStringList available()
 {
     QStringList l;
     for (int i = 0; i < kCount; ++i)
-        l << QLatin1String(entry(i).code);
+        l << QLatin1String(locales[i].code);
     return l;
 }
 
 QString displayName(const QString &code)
 {
     const int i = indexOf(code);
-    return QString::fromUtf8(entry(i < 0 ? 0 : i).name);
+    return QString::fromUtf8(locales[i < 0 ? 0 : i].name);
 }
 
 bool machineTranslated(const QString &code)
 {
     const int i = indexOf(code);
-    return i >= 0 && entry(i).machine;
+    return i >= 0 && locales[i].machine;
 }
 
 QString listLabel(const QString &code)
@@ -105,7 +103,7 @@ QString listLabel(const QString &code)
 
 QString fromSystem()
 {
-    // a test names the system's language itself (a language code; "C" or "none": none of the 11)
+    // a test names the system's language itself (a language code; "C" or "none": no supported locale)
     QString name;
     if (QB_TEST_ENV_SET("QB_SYSTEM_LANGUAGE"))
         name = QB_TEST_ENV("QB_SYSTEM_LANGUAGE");
@@ -175,7 +173,7 @@ QLocale localeFor(const QString &code)
         return QLocale::system(); // English: the system's
     if (code == QLatin1String("de"))
         return QLocale(QLocale::German);
-    const Entry &e = entry(i);
+    const Entry &e = locales[i];
     // another language: its own numbers, dates and units; a system that speaks it keeps its territory (pt_PT, es_MX ...)
     const QLocale sys = QLocale::system();
     return sys.language() == e.lang ? sys : QLocale(e.lang, e.country);

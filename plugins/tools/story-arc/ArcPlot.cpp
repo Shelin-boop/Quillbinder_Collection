@@ -3,7 +3,10 @@
 #include "ArcPlot.h"
 
 #include <QCoreApplication>
+#include <QApplication>
 #include <QMouseEvent>
+#include <QWheelEvent>
+#include <cmath>
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolTip>
@@ -73,7 +76,10 @@ int ArcPlot::bandDepth() const
 
 void ArcPlot::resetSize()
 {
-    setMinimumWidth(std::max(450, int(docs.size()) * zoom * 28));
+    // The parent is the scroll area's viewport. Keep the two axis margins fixed.
+    const int available = parentWidget() ? parentWidget()->width() : 760;
+    setMinimumWidth(zoom == 0 ? 0 : std::min(30000, 62 + qRound(std::max(1, available - 62) * std::exp2(zoom / 4.0))));
+    resize(std::max(available, minimumWidth()), height());
     setMinimumHeight(225 + bandDepth() * 17);
     update();
 }
@@ -83,7 +89,7 @@ QSize ArcPlot::sizeHint() const { return QSize(760, minimumHeight()); }
 QRectF ArcPlot::area(const QRect &r) const
 {
     const int depth = bandDepth();
-    return QRectF(r.left() + 46, r.top() + 12 + 17 * depth, std::max(1, r.width() - 62), std::max(1, r.height() - 45 - 17 * depth));
+    return QRectF(r.left() + 46, r.top() + 12 + 17 * depth, std::max(1, r.width() - 62), std::max(1, r.height() - 38 - fontMetrics().height() - 17 * depth));
 }
 
 QList<double> ArcPlot::edges() const
@@ -223,15 +229,25 @@ void ArcPlot::paint(QPainter &p, const QRect &r) const
             draw(curveColor(palette(), i + 1), kExtraFeatures[i]);
     draw(curveColor(palette(), 0), -1);
     p.setPen(fg);
-    const int step = std::max(1, int(docs.size()) / std::max(1, int(a.width() / 40)));
-    for (int i = 0; i < docs.size(); i += step)
-        p.drawText(QRectF(xy(i, 0).x() - 20, a.bottom() + 3, 40, 15), Qt::AlignCenter, QString::number(i + 1));
+    for (const auto &label : numberLabels(e, a, QFontMetricsF(p.font())))
+        p.drawText(label.second, Qt::AlignCenter, QString::number(label.first));
     p.drawText(QRectF(a.left(), r.bottom() - 19, a.width(), 18), Qt::AlignCenter,
                wordAxis ? tr("Position in the manuscript by words") : tr("Order of the documents"));
 }
 
 void ArcPlot::mouseMoveEvent(QMouseEvent *e)
 {
+    if (m_pressed && (e->buttons() & Qt::LeftButton)) {
+        const QPoint now = e->globalPosition().toPoint();
+        if (zoom > 0 && (m_dragging || (now - m_press).manhattanLength() >= QApplication::startDragDistance())) {
+            m_dragging = true;
+            setCursor(Qt::ClosedHandCursor);
+            QToolTip::hideText();
+            emit panBy(m_last.x() - now.x());
+            m_last = now;
+        }
+        return;
+    }
     const int i = hit(e->position());
     if (i < 0) {
         QToolTip::hideText();
@@ -247,14 +263,43 @@ void ArcPlot::mouseMoveEvent(QMouseEvent *e)
 void ArcPlot::mousePressEvent(QMouseEvent *e)
 {
     if (e->button() == Qt::LeftButton) {
+        m_press = m_last = e->globalPosition().toPoint();
+        m_pressed = true;
+        m_dragging = false;
+    }
+}
+
+void ArcPlot::mouseReleaseEvent(QMouseEvent *e)
+{
+    if (e->button() != Qt::LeftButton || !m_pressed)
+        return;
+    m_pressed = false;
+    unsetCursor();
+    if (!m_dragging) {
         const int i = hit(e->position());
         if (i >= 0)
             emit chosen(i);
     }
 }
 
+void ArcPlot::wheelEvent(QWheelEvent *e)
+{
+    const int delta = e->angleDelta().y();
+    if (!delta) {
+        e->ignore();
+        return;
+    }
+    m_wheel += delta;
+    const int steps = m_wheel / 120;
+    m_wheel %= 120;
+    if (steps)
+        emit zoomBy(steps, qRound(e->position().x()));
+    e->accept();
+}
+
 void ArcPlot::mouseDoubleClickEvent(QMouseEvent *e)
 {
+    m_pressed = false;
     const int i = hit(e->position());
     if (i >= 0 && e->button() == Qt::LeftButton)
         emit opened(i);

@@ -7,12 +7,40 @@
 // Based on the source preview 0.1.0 of the Story Arc Analyzer, changed for Quillbinder (see Analysis.h).
 #include "ArcData.h"
 
+#include <QFontMetricsF>
 #include <QImage>
+#include <algorithm>
 #include <QWidget>
 
 #include <array>
 
 namespace storyarc {
+
+// One normalized edge per document, plus the right edge of the last one.
+// Keep the final number visible even when the last documents are very short.
+inline QList<QPair<int, QRectF>> numberLabels(const QList<double> &edges, const QRectF &area, const QFontMetricsF &metrics)
+{
+    QList<QPair<int, QRectF>> labels;
+    const int last = int(edges.size()) - 2;
+    if (last < 0)
+        return labels;
+    auto bounds = [&](int i) {
+        const double w = metrics.horizontalAdvance(QString::number(i + 1)) + 2;
+        const double center = area.left() + area.width() * (edges[i] + edges[i + 1]) / 2;
+        const double x = std::clamp(center - w / 2, area.left(), std::max(area.left(), area.right() - w));
+        return QRectF(x, area.bottom() + 2, w, metrics.height());
+    };
+    const QRectF end = bounds(last);
+    double right = area.left() - 8;
+    for (int i = 0; i <= last; ++i) {
+        const QRectF label = bounds(i);
+        if (i != last && (label.left() < right + 8 || label.right() + 8 > end.left()))
+            continue;
+        labels.append(qMakePair(i + 1, label));
+        right = label.right();
+    }
+    return labels;
+}
 
 struct Band {
     QString title, id;
@@ -30,7 +58,7 @@ public:
     QList<Band> bands;
     int reference = -1;
     int selected = -1;
-    int zoom = 1;
+    int zoom = 0; // quarter octaves above fit-to-width
     bool wordAxis = false;
     std::array<bool, 4> extra{};   // emotion, action, explanation, dialogue
 
@@ -48,14 +76,21 @@ public:
 signals:
     void chosen(int index);
     void opened(int index);
+    void zoomBy(int steps, int plotX);
+    void panBy(int pixels);
 
 protected:
     void paintEvent(QPaintEvent *) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mousePressEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    void wheelEvent(QWheelEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;
 
 private:
+    QPoint m_press, m_last;
+    int m_wheel = 0;
+    bool m_pressed = false, m_dragging = false;
     void paint(QPainter &p, const QRect &r) const;
     QRectF area(const QRect &r) const;
     QList<double> edges() const;
