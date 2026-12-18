@@ -42,6 +42,8 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
+#include <QCompleter>
+#include <QToolButton>
 #include <QListWidget>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -520,6 +522,75 @@ static void emptyFormatBar(MainWindow &w)
     check(!line || line->currentText().isEmpty(), QStringLiteral("391: the spacing field stays empty"), line ? line->currentText() : QString());
 }
 
+static void quickFindings(MainWindow &w)
+{
+    auto *field = w.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
+    auto *prev = actionOf(w, "quickPrevious"), *next = actionOf(w, "quickNext");
+    check(field && field->completer() && prev && next, QStringLiteral("quick search controls exist"));
+    if (!field || !field->completer() || !prev || !next)
+        return;
+    Project *p = w.project();
+    auto add = [p](const QString &title, const QString &body) {
+        auto *item = p->model()->createItem(p->draft(), -1, ItemType::Text, title);
+        QTextDocument doc;
+        doc.setPlainText(body);
+        p->docs()->setContent(item->id, &doc);
+        return item;
+    };
+    const QString query = QStringLiteral("saffron quay");
+    const QString prefix = query + QStringLiteral(" here.\n").repeated(80);
+    auto *one = add(QStringLiteral("Harbor"), prefix + query);
+    auto *two = add(QStringLiteral("Arrival"), query + QStringLiteral(" once"));
+    settle(300);
+    auto *popup = field->completer()->popup();
+    auto count = [&] { return field->completer()->model()->rowCount(); };
+    field->setFocus();
+    QTest::keyClicks(field, query);
+    check(QTest::qWaitFor([&] { return popup->isVisible() && count() == 4; }, 3000)
+              && prev->isVisible() && next->isVisible(), QStringLiteral("one heading, three phrase occurrences, both arrows"));
+    const QModelIndex second = popup->model()->index(2, 0);
+    if (!second.isValid() || !popup->isVisible()) {
+        field->clear();
+        return;
+    }
+    QTest::mouseClick(popup->viewport(), Qt::LeftButton, Qt::NoModifier, popup->visualRect(second).center());
+    auto selected = [&](BinderItem *item, int pos) {
+        auto *pane = paneOf(w);
+        auto *e = pane ? pane->currentEditor() : nullptr;
+        return e && e->item() == item && e->textCursor().selectionStart() == pos && e->textCursor().selectedText() == query
+               && e->hasCurrentHit() && field->text() == query && !popup->isVisible();
+    };
+    check(QTest::qWaitFor([&] { return selected(one, int(prefix.size())); }, 3000), QStringLiteral("click selects the second occurrence and retains the phrase"));
+    next->trigger();
+    check(QTest::qWaitFor([&] { return selected(two, 0); }, 3000), QStringLiteral("next enters another file"));
+    next->trigger();
+    check(QTest::qWaitFor([&] { return selected(one, 0); }, 3000), QStringLiteral("next wraps to the beginning"));
+    prev->trigger();
+    check(QTest::qWaitFor([&] { return selected(two, 0); }, 3000), QStringLiteral("previous wraps to the end"));
+    if (selected(two, 0))
+        paneOf(w)->currentEditor()->insertPlainText(QStringLiteral("replaced"));
+    check(QTest::qWaitFor([&] { return count() == 3 && !popup->isVisible(); }, 3000),
+          QStringLiteral("editing updates results without reopening the list"));
+    QTest::mouseClick(field, Qt::LeftButton);
+    check(QTest::qWaitFor([&] { return popup->isVisible() && count() == 3; }, 3000), QStringLiteral("click reopens updated findings"));
+    field->selectAll();
+    QTest::keyClicks(field, QStringLiteral("replaced once"));
+    check(QTest::qWaitFor([&] { return count() == 2 && popup->isVisible(); }, 3000)
+              && !prev->isVisible() && !next->isVisible(), QStringLiteral("changed query with one result hides the arrows"));
+    QTest::keyClick(popup, Qt::Key_Escape);
+    settle(250);
+    field->insert(QStringLiteral("x"));
+    for (auto *button : field->findChildren<QToolButton *>())
+        if (button->isVisible() && button->defaultAction() != prev && button->defaultAction() != next) {
+            QTest::mouseClick(button, Qt::LeftButton);
+            break;
+        }
+    settle(500);
+    check(field->text().isEmpty() && count() == 0 && !popup->isVisible() && !next->isVisible() && !prev->isVisible(),
+          QStringLiteral("the X clears results and cancels pending updates"));
+    field->clear();
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_WIN
@@ -581,6 +652,7 @@ int main(int argc, char **argv)
     combinedNote(w);
     settingsSearch(w);
     openDocumentKept(w);
+    quickFindings(w);
     emptyFormatBar(w);
     uninstallOwn(w, tmp.path());
 

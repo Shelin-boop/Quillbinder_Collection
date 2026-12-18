@@ -840,6 +840,12 @@ private:
     QActionGroup *m_affectsGroup = nullptr;
     QMenu *m_layoutMenu = nullptr;
     TargetLineEdit *m_quickSearch = nullptr;
+    QAction *m_quickPrevious = nullptr, *m_quickNext = nullptr;
+    QTimer *m_quickTimer = nullptr;
+    QString m_quickDocument;
+    int m_quickKind = -1, m_quickOccurrence = -1;
+    QList<int> m_quickRows;
+    int m_quickPosition = -1;
     QCompleter *m_completer = nullptr;
     QStandardItemModel *m_completerModel = nullptr;
 

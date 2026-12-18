@@ -254,9 +254,13 @@ bool MainWindow::findFormatting(bool backward)
 void MainWindow::fillQuickSearch()
 {
     m_completerModel->clear();
-    if (!m_project || m_quickSearch->text().trimmed().size() < 2)
+    m_quickRows.clear();
+    m_quickPosition = -1;
+    if (!m_project || m_quickSearch->text().trimmed().isEmpty())
         return;
-    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text(), 10);
+    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text().trimmed(), 0);
+    m_quickNext->setVisible(hits.size() > 1);
+    m_quickPrevious->setVisible(hits.size() > 1);
     int lastKind = -1;
     for (const QuickHit &h : hits) {
         if (int(h.kind) != lastKind) {
@@ -274,13 +278,23 @@ void MainWindow::fillQuickSearch()
         BinderItem *it = h.item;
         auto *row = new QStandardItem(icons::forItem(m_project.get(), it), it->title.isEmpty() ? tr("Untitled") : it->title);
         row->setData(it->id, Qt::UserRole + 1);
+        row->setData(h.occurrence, Qt::UserRole + 3);
+        row->setData(int(h.kind), Qt::UserRole + 4);
+        if (it->id == m_quickDocument && h.occurrence == m_quickOccurrence && int(h.kind) == m_quickKind)
+            m_quickPosition = int(m_quickRows.size());
+        m_quickRows.append(m_completerModel->rowCount());
+        if (h.kind == QuickHit::Text)
+            row->setText(row->text() + QStringLiteral(" · %1  ").arg(h.occurrence + 1) + h.excerpt);
         QString path;
         for (BinderItem *p = it->parent; p && p->parent; p = p->parent)
             path.prepend(p->title + QStringLiteral(" › "));
         row->setToolTip(h.excerpt.isEmpty() ? path + it->title : path + it->title + QLatin1Char('\n') + h.excerpt);
         m_completerModel->appendRow(row);
     }
-    m_completer->complete();
+    if (m_completer->widget() && m_completer->widget()->hasFocus() && !hits.isEmpty()) {
+        m_completer->setCompletionPrefix(QString());
+        m_completer->complete();
+    }
 }
 
 } // namespace qb

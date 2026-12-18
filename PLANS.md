@@ -18,6 +18,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 - Queued. Inspect latest windows-dev.yml run on this branch for focused compilation, tests and independent recovery before the full campaign. No reliable ETA. Preserve failures and address remaining gaps.
 - Blocked pending evidence and separate decisions. Human acceptance, peer and installed checks, main merge, signing and publication remain outstanding.
 
+- 17:56 UTC · Owner confirmed EN/DE with future extension support. Added the RC10 quick-search reproduction, preserved query, per-occurrence navigation, live refresh, clearing, previous/next with wraparound and both manuals. Verify v0108b mouse and v0106b keyboard behavior, including the rotated toolbar in v0106a. Prior run 50350936572 still building at 21 min. Queue a focused Windows run behind it and inspect both before broader verification.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.

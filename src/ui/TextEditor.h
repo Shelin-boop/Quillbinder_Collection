@@ -259,7 +259,7 @@ public:
     int readingStart() const { return m_readStart; }
     int readingLength() const { return m_readLength; }
     bool findNext(const QString &term, bool backward, bool caseSensitive, bool wholeWord, bool wrap = true);
-    bool findNext(const QRegularExpression &re, bool backward, bool wrap = true);
+    bool findNext(const QRegularExpression &re, bool backward, bool wrap = true, int skip = 0);
     // 0.108.0 (item 363): the hit a search step went to (marked stronger than the other matches)
     bool hasCurrentHit() const;
     QString currentHitText() const;

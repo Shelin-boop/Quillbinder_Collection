@@ -1716,7 +1716,7 @@ void EditorPane::findNext(bool backward)
 
 // The first match of the search in the documents shown is selected and
 // scrolled into view (a search result or a quick search entry was chosen).
-bool EditorPane::revealFirstMatch()
+bool EditorPane::revealFirstMatch(int skip)
 {
     if (!m_searchRe.isValid() || m_mode == ViewMode::Corkboard || m_mode == ViewMode::Outliner)
         return false;
@@ -1724,7 +1724,7 @@ bool EditorPane::revealFirstMatch()
         QTextCursor c = e->textCursor();
         c.movePosition(QTextCursor::Start);
         e->setTextCursor(c);
-        if (e->findNext(m_searchRe, false, false)) {
+        if (e->findNext(m_searchRe, false, false, skip)) {
             m_text->ensureCursorVisible(e);
             return true;
         }

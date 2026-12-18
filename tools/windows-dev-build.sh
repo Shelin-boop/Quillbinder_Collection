@@ -26,6 +26,12 @@ bash packaging/windows/win-ci.sh "$out"
 # The inherited runner intentionally exits zero even when configure/build/tests fail.
 # Validate its summary instead. A partial run never qualifies for release.
 test -f "$out/summary.txt"
+# Print only source basenames, locations and diagnostic IDs, without runner paths.
+for report in "$out"/{errors,tests-errors,systemtest-errors}.txt; do
+    if [[ -f "$report" ]]; then
+        grep -Eo '[a-zA-Z0-9_.-]+\([0-9,]+\): (fatal )?error [A-Z]+[0-9]+|error LNK[0-9]+' "$report" | sort -u | head -40 || true
+    fi
+done
 tr -d '\r' < "$out/summary.txt" | tail -35
 if [[ -n "$selection" ]]; then
     grep -q '^result: partial ok (' "$out/summary.txt"

@@ -3113,7 +3113,7 @@ void TextEditor::setReadingRange(int start, int length)
 }
 
 // The match after the position (backward: the last one that ends at or before it).
-static QTextCursor findPattern(QTextDocument *doc, const QRegularExpression &re, int from, bool backward)
+static QTextCursor findPattern(QTextDocument *doc, const QRegularExpression &re, int from, bool backward, int skip = 0)
 {
     QTextCursor found;
     if (!re.isValid())
@@ -3134,6 +3134,10 @@ static QTextCursor findPattern(QTextDocument *doc, const QRegularExpression &re,
                     end = me;
                 }
             } else if (ms >= from) {
+                if (skip > 0) {
+                    --skip;
+                    continue;
+                }
                 start = ms;
                 end = me;
                 break;
@@ -3157,10 +3161,10 @@ bool TextEditor::findNext(const QString &term, bool backward, bool caseSensitive
     return findNext(search::pattern(term, caseSensitive, wholeWord, false), backward, wrap);
 }
 
-bool TextEditor::findNext(const QRegularExpression &re, bool backward, bool wrap)
+bool TextEditor::findNext(const QRegularExpression &re, bool backward, bool wrap, int skip)
 {
     const QTextCursor cur = textCursor();
-    QTextCursor c = findPattern(document(), re, backward ? cur.selectionStart() : cur.selectionEnd(), backward);
+    QTextCursor c = findPattern(document(), re, backward ? cur.selectionStart() : cur.selectionEnd(), backward, skip);
     if (c.isNull() && wrap)
         c = findPattern(document(), re, backward ? document()->characterCount() : 0, backward);
     if (c.isNull())

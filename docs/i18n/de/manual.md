@@ -1001,7 +1001,7 @@ Legen Sie Vorlagendokumente (zum Beispiel ein Figurenblatt) in einen Ordner und 
 
 ### Schnellsuche
 
-Tippen Sie ein paar Buchstaben in das Feld in der Symbolleiste. Eine Liste zeigt die Dokumente, deren **Titel**, **Synopse** oder **Text** sie enthält, bis zu zehn jeder Art unter einer eigenen Überschrift. **Nach unten** und **Nach oben** gehen von Treffer zu Treffer und überspringen die Überschriften (seit 0.106.2); **Enter** öffnet den Treffer, und **Nach oben** über den ersten Treffer hinaus gibt das Feld wieder an das zurück, was Sie getippt haben. Wählen Sie eines aus, um es zu öffnen: Die Stellen im Text, die enthalten, was Sie getippt haben, sind **markiert**, und die erste ist ausgewählt und in den sichtbaren Bereich gescrollt. Die Markierungen verschwinden, wenn Sie im Binder ein anderes Dokument wählen. Das ist der schnellste Weg zu einem Dokument, dessen Namen Sie kennen.
+Geben Sie ein Wort oder eine Wortfolge in der Werkzeugleiste ein. Die Liste gruppiert Titel, Zusammenfassungen und Text. Jede Fundstelle im Text hat einen eigenen Eintrag. Klicken Sie auf einen Treffer oder wählen Sie ihn mit **Auf**, **Ab** und **Eingabe**. Die Liste schließt sich. Der Editor öffnet das Dokument, springt zur Fundstelle und markiert sie. Der Suchtext bleibt stehen. Ein Klick ins Feld zeigt die aktualisierte Liste. Bei mehreren Treffern führen die Pfeile zum vorherigen oder nächsten Treffer, vom letzten wieder zum ersten und umgekehrt. **×** leert das Feld und die Liste und beendet die Aktualisierung.
 
 ### Projektsuche
 

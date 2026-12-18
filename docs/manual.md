@@ -1001,7 +1001,7 @@ Put template documents (for example a character sheet) in a folder, then choose 
 
 ### Quick search
 
-Type a few letters into the field in the toolbar. A list shows the documents whose **title**, **synopsis**, or **text** contains them, up to ten of each kind under its own heading. **Down** and **Up** go from hit to hit and pass over the headings (since 0.106.2); **Enter** opens the hit, and **Up** past the first hit gives the field back to what you typed. Choose one to open it: the places in the text that contain what you typed are **marked**, and the first one is selected and scrolled into view. The marks go away when you choose another document in the binder. This is the fastest way to a document whose name you know.
+Type a word or phrase in the toolbar. The list groups titles, synopses and text. Each text occurrence has its own entry. Click a finding or use **Up**, **Down** and **Enter** to open its document. The list closes and the editor scrolls to the selected match and marks it. Your query stays in the field. Click the field again to see updated results. When there are several findings, the left and right arrows move to the previous or next one, wrapping at either end. **×** clears the field and the results and stops updates.
 
 ### Project search
 

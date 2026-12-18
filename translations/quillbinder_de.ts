@@ -11691,6 +11691,14 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
 <context>
     <name>qb::MainWindow</name>
     <message>
+        <source>Previous finding</source>
+        <translation>Vorheriger Treffer</translation>
+    </message>
+    <message>
+        <source>Next finding</source>
+        <translation>Nächster Treffer</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>Das Projekt konnte nicht gespeichert werden.</translation>
     </message>

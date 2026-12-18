@@ -22,7 +22,9 @@ struct QuickHit {
     BinderItem *item = nullptr;
     Kind kind = Title;
     QString excerpt;   // synopsis and text hits: the words around the match
+    int occurrence = 0; // zero-based within this document
 };
+// perKind == 0 lists every occurrence of the literal phrase, including text in title hits.
 QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind = 10);
 
 namespace search {

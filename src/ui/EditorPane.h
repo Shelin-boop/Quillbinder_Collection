@@ -142,7 +142,7 @@ public:
     // this editor shows from now on, Find Next walks through them, and the
     // find bar starts with findText. An invalid pattern ends it.
     void setSearchPattern(const QRegularExpression &re, const QString &findText);
-    bool revealFirstMatch();
+    bool revealFirstMatch(int skip = 0);
     // 0.108.0 (item 363): the last match of the search in the documents shown (a step back into a result)
     bool revealLastMatch();
     // 0.108.0 (item 363): the next (or previous) match of the project search after the cursor, in the documents shown, without
