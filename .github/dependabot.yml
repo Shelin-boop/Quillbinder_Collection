@@ -1,0 +1,16 @@
+# 0.109.0 (the audit of 2026-12-18, item 401): the actions the workflows use are pinned to commits; Dependabot watches them and
+# proposes a pull request (with the new commit and its tag in the comment) when one has a new release or a security advisory.
+# Nothing is merged by itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: 'actions'

@@ -16,6 +16,9 @@
     "pin": {"file": "CMakeLists.txt", "pattern": "set\\(QB_QT_VERSION \"([0-9.]+)\"\\)"}
   },
   "components": [
+    {"name": "iroh-relay (the sync server)", "version": "1.6.0", "repo": "https://github.com/n0-computer/iroh", "tag": "v{v}",
+     "uses": "the sync server quillbinder.net (packaging/server/install-relay.sh installs this pinned version; item 402)",
+     "pin": {"file": "packaging/server/install-relay.sh", "pattern": "\\nRELAY_VERSION=v([0-9.]+)"}},
     {"name": "FFmpeg", "version": "9.1", "repo": "https://github.com/FFmpeg/FFmpeg", "tag": "n{v}",
      "uses": "Linux: the media add-ons, which play audio and video documents",
      "pin": {"file": "tools/get-ffmpeg.sh", "pattern": "\\nVERSION=([0-9.]+)"}},

@@ -478,6 +478,10 @@ static void encryptedProject(const QString &W)
         if (!p)
             return;
         check(p->isEncrypted() && vault::contains(r.folder), QStringLiteral("... and its folder is in the vault while it is open"));
+        // 0.109.0 (the audit of 2026-12-18, item 397): its backups are named without its title
+        check(backup::nameStart(p.get()) == QStringLiteral("Encrypted project #") + backup::projectId(p.get())
+                  && !backup::nameStart(p.get()).contains(p->title()),
+              QStringLiteral("397: an encrypted project's backups carry no title in their names"), backup::nameStart(p.get()));
         check(p->docs()->text(r.t1)->toPlainText().contains(QLatin1String("Secretword1")) &&
                   p->docs()->text(r.t2)->toPlainText().contains(QLatin1String("Secretword2")) &&
                   p->docs()->text(r.t3)->toPlainText().contains(QLatin1String("Secretword3")),

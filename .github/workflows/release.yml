@@ -38,6 +38,11 @@
 #    (x.0.0). Use it whenever FFmpeg or whisper.cpp changes, or when a cached build is in doubt.
 #  - The download page's artifact has a name per attempt, so that "Re-run failed jobs" works for the job
 #    "download-page" (before, a rerun ended with "Multiple artifacts named github-pages").
+#
+# 0.109.0 (the audit of 2026-12-18, item 400; zizmor: cache poisoning): the job "build", whose files are signed and published,
+# restores no cache at all: every release builds FFmpeg, whisper.cpp, the engines' libraries, the program (ccache starts empty)
+# and the Rust libraries from their pinned sources. It still writes those caches on main, for the job "tests" and the test
+# builds, which only read them.
 name: Release
 
 on:
@@ -49,26 +54,6 @@ on:
     branches: [main]
     paths: ['CMakeLists.txt']
     tags: ['v*']
-  # 2026-12-17: called by untested-release.yml (one untested release of all three systems from one commit): builds, signs
-  # the packages and checks the files end to end, then hands the full version on; no release check, no system test gate,
-  # no test suites, nothing published here
-  workflow_call:
-    inputs:
-      untested_build:
-        type: boolean
-        default: false
-      fresh:
-        type: boolean
-        default: false
-      page_only:
-        type: boolean
-        default: false
-      from_run:
-        type: string
-        default: ''
-      untested:
-        type: boolean
-        default: false
   workflow_dispatch:
     inputs:
       fresh:
@@ -83,10 +68,6 @@ on:
         description: 'With page_only: the id of the run whose artifact release-files holds the signed update file'
         type: string
         default: ''
-      untested:
-        description: 'Emergency only: release without a clean Linux system test (full profile, every case) of this source'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -114,8 +95,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FRESH_INPUT: ${{ inputs.fresh }}
           PAGE_ONLY: ${{ inputs.page_only }}
-          UNTESTED: ${{ inputs.untested }}
-          UNTESTED_BUILD: ${{ inputs.untested_build }}
         run: |
           VERSION=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
           LABEL=$(sed -n 's/^set(APP_VERSION_LABEL *"\(.*\)")/\1/p' CMakeLists.txt)
@@ -128,12 +107,6 @@ jobs:
           fi
           if [ "$GITHUB_REF_TYPE" = tag ]; then TAG=$GITHUB_REF_NAME; else TAG="v$VERSION${LABEL:+-$LABEL}"; fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          # 2026-12-17: the untested release of all three systems (untested-release.yml) builds whatever is on main
-          if [ "$UNTESTED_BUILD" = true ]; then
-            echo "Untested build of $TAG for the untested release: no release check, no system test gate."
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           # 2026-11-24: page_only: no build; the release of this version must exist, the job download-page does the rest
           if [ "$PAGE_ONLY" = true ]; then
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
@@ -159,9 +132,10 @@ jobs:
           fi
           # 0.105.0 (item 247): the source must have passed the Linux system test: linux-st's last run names a commit with the
           # same source tree (a merge of the tested branch into main has it), its state done, the full profile, every case, and no
-          # failure (system-test.yml writes these notes); "untested" is for emergencies only (as release-android.yml's)
-          if [ "$UNTESTED" != true ] && grep -qx 'build=true' "$GITHUB_OUTPUT"; then
-            notes=$(gh release view linux-st --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+          # failure (system-test.yml writes these notes); 0.109.0 (item 403): no way around it, there are no untested releases
+          if grep -qx 'build=true' "$GITHUB_OUTPUT"; then
+            # (0.109.0, item 386: the notes are the file NOTES of the branch ci/linux-st, no longer a pre-release)
+            notes=$(GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh show linux-st 2>/dev/null || true)
             tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
             [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
             want=$(git rev-parse "HEAD^{tree}")
@@ -213,23 +187,7 @@ jobs:
         run: |
           for p in ffmpeg whisper; do tools/deps-pack.sh recipe "$p"; echo "$p=$(tools/deps-pack.sh hash "$p")" | tee -a "$GITHUB_OUTPUT"; done
 
-      - name: FFmpeg from the cache
-        id: ffmpeg-cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: |
-            build/ffmpeg
-            build/ffmpeg-full
-          key: deps-linux-ffmpeg-${{ steps.recipe.outputs.ffmpeg }}
 
-      - name: whisper.cpp from the cache
-        id: whisper-cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/whisper
-          key: deps-linux-whisper-${{ steps.recipe.outputs.whisper }}
 
       - name: FFmpeg for the media add-ons (both sets)
         env:
@@ -272,13 +230,6 @@ jobs:
         id: translator-recipe
         run: echo "hash=$(tools/get-translator-deps.sh --recipe)" | tee -a "$GITHUB_OUTPUT"
 
-      - name: The translator's engine libraries from the cache
-        id: translator-cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/translator-deps
-          key: deps-linux-translator-${{ steps.translator-recipe.outputs.hash }}
 
       - name: The translator's engine libraries (built when the cache has none)
         run: tools/ci-step.sh translator-deps tools/get-translator-deps.sh
@@ -299,13 +250,6 @@ jobs:
         run: for p in crypto aiengine onnxruntime; do echo "$p=$(tools/deps-pack.sh hash "$p")" | tee -a "$GITHUB_OUTPUT"; done
 
       # the built-in encryption (RNP with Botan, linked statically; tools/get-crypto.sh, about 20 minutes when built)
-      - name: The encryption libraries from the cache
-        id: crypto-cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/crypto
-          key: deps-linux-crypto-${{ steps.engine-recipe.outputs.crypto }}
 
       - name: The encryption libraries (built when the cache has none)
         env:
@@ -319,13 +263,6 @@ jobs:
           path: build/crypto
           key: deps-linux-crypto-${{ steps.engine-recipe.outputs.crypto }}
 
-      - name: The AI engine's libraries from the cache
-        id: aiengine-cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/ai-engine
-          key: deps-linux-aiengine-${{ steps.engine-recipe.outputs.aiengine }}
 
       - name: The AI engine's libraries (built when the cache has none)
         env:
@@ -339,13 +276,6 @@ jobs:
           path: build/ai-engine
           key: deps-linux-aiengine-${{ steps.engine-recipe.outputs.aiengine }}
 
-      - name: ONNX Runtime from the cache
-        id: onnxruntime-cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/onnxruntime
-          key: deps-linux-onnxruntime-${{ steps.engine-recipe.outputs.onnxruntime }}
 
       - name: ONNX Runtime (downloaded when the cache has none; left out while its checksum is not pinned)
         id: onnxruntime-get
@@ -365,13 +295,6 @@ jobs:
           path: build/onnxruntime
           key: deps-linux-onnxruntime-${{ steps.engine-recipe.outputs.onnxruntime }}
 
-      - name: The compiled files of the last build (ccache)
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: /tmp/ccache
-          key: ccache-linux-appimage-${{ github.sha }}
-          restore-keys: ccache-linux-appimage-
 
       - name: AppImage
         env:
@@ -392,15 +315,6 @@ jobs:
           key: ccache-linux-appimage-${{ github.sha }}
 
       # 1.0 (item 164): libqbwan for the part "wan-sync" (the same cache as the job tests)
-      - name: The WAN library's crates and compiled files from the cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: |
-            ~/.cargo
-            ~/.rustup
-            engines/qbwan/target
-          key: qbwan-linux-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
 
       - name: The WAN library for the part wan-sync (libqbwan)
         run: |
@@ -408,12 +322,6 @@ jobs:
           tools/build-qbwan.sh linux build-appimage/qbwan
 
       # 0.102.0 (item 199): libqbvoice for the package "voice-engine" (Read Aloud's small voices)
-      - name: The small voices' crates and compiled files from the cache
-        if: needs.version.outputs.fresh != 'true'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: engines/qbvoice/target
-          key: qbvoice-linux-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
 
       - name: The engine of the small voices for the package voice-engine (libqbvoice)
         run: tools/build-qbvoice.sh linux build-appimage/qbvoice
@@ -476,16 +384,6 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-      - name: The third-party source code for the untested release (untested-release.yml adds what third-party-sources lacks)
-        if: inputs.untested_build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: untested-linux-sources
-          path: sources
-          retention-days: 3
-          compression-level: 0
-          if-no-files-found: error
-
       - name: The debug information of this release (for crash reports; never a download)
         # 0.104.0 (item 229): the program's and its plugins' debug information (packaging/linux/build-appimage.sh), kept with the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -517,7 +415,7 @@ jobs:
     # it again (from 2026-11-11 08:00 to 0.81.0 it did not): a build that fails its own tests is never published or
     # signed as a release
     needs: version
-    if: needs.version.outputs.build == 'true' && !inputs.untested_build
+    if: needs.version.outputs.build == 'true'
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 330
@@ -701,7 +599,7 @@ jobs:
     # 0.81.0 (audit of 0.80.0, S-11): a second look at the saving, backup and update code by another tool (cppcheck,
     # tools/code-check.sh); nothing is published before it passes
     needs: version
-    if: needs.version.outputs.build == 'true' && !inputs.untested_build
+    if: needs.version.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -851,16 +749,6 @@ jobs:
       - name: Check the full version
         run: tools/ci-step.sh e2e-full packaging/linux/e2e-appimage.sh "$(ls dist/*-full-*-x86_64.AppImage)" - /tmp/e2e-full
 
-      - name: The full version for the untested release (untested-release.yml)
-        if: inputs.untested_build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: untested-linux
-          path: dist/*-full-*-x86_64.AppImage
-          retention-days: 3
-          compression-level: 0
-          if-no-files-found: error
-
       - name: Hand the files to the job "sign-checksums"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -886,7 +774,6 @@ jobs:
     # (the writer's decision of 2026-11-11: the release is published as soon as it is built, signed and checked end to
     # end; the job "tests" runs beside it and reports)
     needs: [version, assemble]
-    if: ${{ !inputs.untested_build }}
     runs-on: ubuntu-24.04
     # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
     # (GitHub's settings), as in the Windows workflows
@@ -973,7 +860,6 @@ jobs:
     # the only job with write permission: it publishes what the jobs before it built, signed and checked, once the
     # full test suite has passed (0.81.0, audit of 0.80.0, S-02)
     needs: [version, sign-checksums, tests, code-check]
-    if: ${{ !inputs.untested_build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -1020,7 +906,7 @@ jobs:
     needs: [version, publish]
     # (2026-11-24: also alone, with the input page_only, when the release is published and its page is not; publish is
     # skipped then. Without page_only the condition is the one of before: publish has succeeded.)
-    if: ${{ !cancelled() && !inputs.untested_build && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1077,6 +963,7 @@ jobs:
           ls release-names
           # 0.91.2: each system's newest files (a system may have a later last number than another, working rules
           # section 8): the older releases, newest first, for the systems this release has no files for
+          # (0.109.0, items 371 and 403: published releases only, never a pre-release: no untested one, none of the CI files)
           also=()
           i=0
           # (2026-11-24: the newest 100 releases, not 12: the pre-releases of the packs had pushed the Android release out
@@ -1086,7 +973,7 @@ jobs:
             i=$((i + 1)); mkdir -p "older-$i"
             gh release view "$t" --json assets --jq '.assets[] | "\(.name)\t\(.size)"' | while IFS=$'\t' read -r n sz; do printf '%s\n' "$sz" > "older-$i/$n"; done
             also+=(--also "older-$i" "$t")
-          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.tag_name | startswith("v")) | .tag_name')
+          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
           python3 -I tools/download-page.py release-names "$TAG" site "${also[@]}"
           grep -o 'releases/download/[^/]*/[^"]*' site/index.html | sort -u
           tools/keep-update-feed.sh site release-files/updates
@@ -1135,7 +1022,7 @@ jobs:
   # commit starts no workflow). A failure here leaves the release as it is and shows in the run.
   handover:
     needs: [version, tests, publish]
-    if: ${{ !cancelled() && needs.publish.result == 'success' && !inputs.untested_build }}
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

@@ -146,7 +146,8 @@ fi
 free_display() {
     local n=$1 p
     if [ -f "/tmp/.X$n-lock" ]; then
-        p=$(tr -d ' ' < "/tmp/.X$n-lock")
+        # 373: the display server can remove its lock between the test above and this read
+        p=$(tr -d ' ' < "/tmp/.X$n-lock" 2>/dev/null) || p=
         if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then
             kill "$p" 2>/dev/null
             for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || break; sleep 0.3; done

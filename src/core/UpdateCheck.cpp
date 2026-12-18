@@ -1,4 +1,6 @@
 #include "core/UpdateCheck.h"
+#include <QRegularExpression>
+#include <QJsonArray>
 #include "core/Addons.h"
 #include "core/Launcher.h"
 #include "core/Paths.h"
@@ -64,6 +66,12 @@ bool readFeed(const QByteArray &json, const QByteArray &signature, Feed *feed, Q
     f.format = 1;
     f.date = QDateTime::fromString(o.value(QStringLiteral("date")).toString(), Qt::ISODate).toUTC();
     f.systems = o.value(QStringLiteral("systems")).toObject();
+    {
+        static const QRegularExpression idRe(QStringLiteral("^[0-9a-f]{16}$"));
+        for (const QJsonValue &v : o.value(QStringLiteral("revoked")).toArray())
+            if (idRe.match(v.toString()).hasMatch() && f.revoked.size() < 100)
+                f.revoked << v.toString();
+    }
     if (!f.date.isValid())
         return fail(QStringLiteral("the update file carries no date"));
     if (feed)

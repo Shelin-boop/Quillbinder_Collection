@@ -4,8 +4,11 @@
 # downloaded from the release, checked against the release's SHA256SUMS.txt, unpacked (--appimage-extract, no FUSE needed), and
 # libqbwan.so is taken out of its part wan-sync.qbpkg. A test build then uses it with QB_WAN_LIB=<out>/libqbwan.so. Use a release
 # whose engines/qbwan is the same as the source tree's (rc8: rc7's).
+# 0.109.0 (item 372): a release publishes only the full AppImage (`-full-` in its name), with the engines inside; the script takes
+# the small AppImage where a release still has one (up to 0.107.0), else the full one, and the two engine packages from the
+# release's files where it lists them, else from the full AppImage itself (its full-addons folder; the AppImage's SHA-256 covers them).
 #
-#   tools/get-wan-lib.sh [<release tag> [<out dir>]]     default v0.106.1-rc7 and build/qbwan-released
+#   tools/get-wan-lib.sh [<release tag> [<out dir>]]     default v0.108.0-rc9 and build/qbwan-released
 #   QB_GET_VOICE=1 tools/get-wan-lib.sh ...              also the voice engine (<out>/voice/libqbvoice.so.1, from the release's
 #                                                         voice-engine.qbpkg) and Pocket TTS's English voice (<out>/pocket-en, the
 #                                                         files resources/ai/models.json names, checked by their SHA-256)
@@ -16,7 +19,7 @@
 # the AppImage itself, the two packages and the voice:
 #   QB_CS_APPIMAGE=<out>/Quillbinder.AppImage QB_CS_ENGINE_PKGS=<out>/voice-engine.qbpkg:<out>/ai-engine.qbpkg QB_CS_POCKET_DIR=<out>/pocket-en
 set -eu
-TAG=${1:-v0.106.1-rc7}
+TAG=${1:-v0.108.0-rc9}
 OUT=${2:-build/qbwan-released}
 REPO=https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/$TAG
 mkdir -p "$OUT"
@@ -25,6 +28,7 @@ W=$(mktemp -d /tmp/qbwanlib.XXXX)
 trap 'rm -rf "$W"' EXIT
 curl -sfL --retry 3 -o "$W/SHA256SUMS.txt" "$REPO/SHA256SUMS.txt"
 name=$(grep -E ' [^ ]*-x86_64\.AppImage$' "$W/SHA256SUMS.txt" | grep -v -- -full- | awk '{print $2}' | head -1)
+[ -n "$name" ] || name=$(grep -E ' [^ ]*-full-[^ ]*x86_64\.AppImage$' "$W/SHA256SUMS.txt" | awk '{print $2}' | head -1)
 [ -n "$name" ] || { echo "no AppImage in $TAG's SHA256SUMS.txt"; exit 1; }
 want=$(grep -F " $name" "$W/SHA256SUMS.txt" | awk '{print $1}' | head -1)
 if [ ! -f "$OUT/Quillbinder.AppImage" ] || [ "$(sha256sum "$OUT/Quillbinder.AppImage" | cut -d' ' -f1)" != "$want" ]; then
@@ -50,9 +54,23 @@ with open(os.path.join(out, "libqbwan.so"), "wb") as f:
 PY
 echo "$OUT/libqbwan.so (from $name of $TAG)"
 [ "${QB_GET_VOICE:-0}" = 1 ] || exit 0
-ve=$(grep -F ' voice-engine.qbpkg' "$W/SHA256SUMS.txt" | awk '{print $1}' | head -1)
-curl -sfL --retry 3 -o "$W/voice-engine.qbpkg" "$REPO/voice-engine.qbpkg"
-[ "$(sha256sum "$W/voice-engine.qbpkg" | cut -d' ' -f1)" = "$ve" ] || { echo "voice-engine.qbpkg: not the SHA-256 SHA256SUMS.txt names"; exit 1; }
+# (372) an engine package: from the release's files where SHA256SUMS.txt lists it, else out of the full AppImage
+engine_pkg() {
+    local n=$1 to=$2 sum inside
+    sum=$(grep -F " $n" "$W/SHA256SUMS.txt" | awk '{print $1}' | head -1)
+    if [ -n "$sum" ]; then
+        if [ ! -f "$to" ] || [ "$(sha256sum "$to" | cut -d' ' -f1)" != "$sum" ]; then
+            curl -sfL --retry 3 -o "$to.part" "$REPO/$n"
+            [ "$(sha256sum "$to.part" | cut -d' ' -f1)" = "$sum" ] || { rm -f "$to.part"; echo "$n: not the SHA-256 SHA256SUMS.txt names"; return 1; }
+            mv "$to.part" "$to"
+        fi
+        return 0
+    fi
+    inside=$(find "$W/squashfs-root" -path '*/full-addons/*' -name "$n" | head -1)
+    [ -n "$inside" ] || { echo "$n: neither a file of $TAG nor inside $name"; return 1; }
+    cp "$inside" "$to"
+}
+engine_pkg voice-engine.qbpkg "$W/voice-engine.qbpkg" || exit 1
 mkdir -p "$OUT/voice"
 python3 -I - "$W/voice-engine.qbpkg" "$OUT/voice" << 'PY'
 import sys, zipfile, os
@@ -66,12 +84,7 @@ PY
 echo "$OUT/voice/libqbvoice.so.1"
 # (S-F15) the release's two engine packages as they are, for the program's own --install
 cp "$W/voice-engine.qbpkg" "$OUT/voice-engine.qbpkg"
-ae=$(grep -F ' ai-engine.qbpkg' "$W/SHA256SUMS.txt" | awk '{print $1}' | head -1)
-if [ ! -f "$OUT/ai-engine.qbpkg" ] || [ "$(sha256sum "$OUT/ai-engine.qbpkg" | cut -d' ' -f1)" != "$ae" ]; then
-    curl -sfL --retry 3 -o "$W/ai-engine.qbpkg" "$REPO/ai-engine.qbpkg"
-    [ "$(sha256sum "$W/ai-engine.qbpkg" | cut -d' ' -f1)" = "$ae" ] || { echo "ai-engine.qbpkg: not the SHA-256 SHA256SUMS.txt names"; exit 1; }
-    mv "$W/ai-engine.qbpkg" "$OUT/ai-engine.qbpkg"
-fi
+engine_pkg ai-engine.qbpkg "$OUT/ai-engine.qbpkg" || exit 1
 echo "$OUT/voice-engine.qbpkg $OUT/ai-engine.qbpkg"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$OUT/pocket-en"

@@ -13,6 +13,10 @@
 #include "text/MarkdownIO.h"
 #include "text/RtfIO.h"
 #include "WordReader.h"
+#include "Article.h"
+#include "Html.h"
+
+#include <QUrl>
 
 extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
@@ -46,8 +50,17 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     qb::importers::Content c;
     QString err;
     (void)qbdoc::readWord97(in, &c, &err);
+#elif QB_FUZZ_TARGET == 6
+    // 0.109.0 (item 389): the web importer's HTML reader, as Import > Web Page uses it
+    const QString html = qbweb::decodeHtml(in, QString());
+    for (bool article : {true, false}) {
+        qbweb::ExtractOptions o;
+        o.articleOnly = article;
+        const qbweb::Extracted e = qbweb::extract(html, QUrl(QStringLiteral("https://example.org/page.html")), o);
+        (void)qbweb::toHtml(e.content, QStringList(), e.info.title, QString());
+    }
 #else
-#error "QB_FUZZ_TARGET: 1 RTF, 2 Markdown, 3 XML, 4 ZIP, 5 Word 97"
+#error "QB_FUZZ_TARGET: 1 RTF, 2 Markdown, 3 XML, 4 ZIP, 5 Word 97, 6 HTML"
 #endif
     return 0;
 }

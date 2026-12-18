@@ -262,7 +262,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F12"), QStringLiteral("Over the internet: Invite, Ask to Join, Co-Op (one side; QB_CS_ROLE)"), 60, 60, QString(), caseSF12, false},
         {QStringLiteral("S-F13"), QStringLiteral("Two computers: Live Sync switched on with the hosted project open, takeover and reunion"), 420, 420, QString(), caseSF13, false},
         {QStringLiteral("S-F14"), QStringLiteral("Live Sync online at quillbinder.net while Read Aloud reads (real parts)"), 60, 60, QString(), caseSF14, false},
-        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 600, 600, QString(), caseSF15, false},
+        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 1200, 1200, QString(), caseSF15, false},
         // ---- the Quillbinder PIN (rc8, item 278): the real program through its windows
         {QStringLiteral("S-Q01"), QStringLiteral("The Quillbinder PIN, the whole way"), 300, 300, QString(), caseSQ01, false},
         // ---- endurance

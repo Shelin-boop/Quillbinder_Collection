@@ -1,5 +1,5 @@
 #!/bin/bash
-# What one shard of the Linux system test leaves for the pre-release "linux-st" (0.99.0):
+# What one shard of the Linux system test leaves for the branch "ci/linux-st" (0.99.0; a pre-release until 0.108.0 rc9):
 #   tools/system-test-collect.sh <results folder of tools/run-crashsafe.sh> <output folder> <shard number>
 # Writes into <output folder>: <n>-st-summary.txt (the shard's line per case; "result: ..." first) and <n>-st-logs.tar.gz
 # (every case's case.log, verify.log, result.line, facts.json, crash reports; pictures only of cases with a failure).

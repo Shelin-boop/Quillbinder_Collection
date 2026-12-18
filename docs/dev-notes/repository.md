@@ -4,6 +4,22 @@ Moved out of `CLAUDE.md` unchanged on 2026-12-05 (S0 of the 1.0 process), so tha
 names of the project's working documents were brought up to date. Search with grep and read only the section a job
 needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says otherwise, it wins.
 
+## 0.109.0 (the audit of 2026-12-18): releases, CI output, fuzzing
+
+- **No untested releases** (item 403): `untested-release.yml` and `publish-release.yml` are gone, and `release.yml` has no
+  `untested` input; its system test gate cannot be skipped. The download page takes published releases only (no
+  pre-release). **The release's job `build` restores no cache** (item 400): everything whose files are signed is built from
+  its pinned sources in every release; the caches are still written on main for the job `tests` and the test builds.
+- **CI output on branches** (item 386): `system-test.yml` and `wan-peer.yml` write their raw output to `ci/linux-st` and
+  `ci/wan-peer` with `tools/ci-branch.sh` (reset, notes, put, remove, get, show), not to pre-releases among the downloads.
+  Read a run with `git fetch --depth 1 origin ci/linux-st && git show FETCH_HEAD:NOTES`; `release.yml` reads its gate there.
+  Each job that writes has `contents: write` of its own; the workflows are read-only otherwise (item 398).
+- **Fuzzing** (item 389): `fuzz.yml` runs every libFuzzer harness of `tests/fuzz` (the HTML reader of the web importer
+  included) once a week, 10 minutes each; findings are its artifact `fuzz-findings`. **Dependabot** (item 401,
+  `.github/dependabot.yml`) proposes updates of the pinned actions in one weekly pull request.
+- **GitHub settings that only the owner can make** (item 393): the environment `release` limited to `main` and tags `v*`, with
+  the owner as required reviewer, and the keys only as that environment's secrets (U4 of the to-do list).
+
 ## RELEASE_HANDOVER.md and handover/ (0.108.0, item 367)
 
 - Every release, untested ones too, carries RELEASE_HANDOVER.md beside its files (not in the signed checksum list):

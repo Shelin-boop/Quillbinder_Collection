@@ -24,6 +24,8 @@
 #include <QEventLoop>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFile>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
@@ -73,6 +75,36 @@ UninstallDialog::UninstallDialog(const uninstall::Plan &plan, bool hasKeys, QWid
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     lay->addWidget(scroll, 1);
+    // 0.109.0 (item 381): the writer's own work among what goes, named, with a copy offered
+    const QStringList own = ownFiles();
+    if (!own.isEmpty()) {
+        QStringList shown;
+        for (const QString &f : own)
+            shown << QStringLiteral("• ") + native(f).toHtmlEscaped();
+        auto *ownLabel = new QLabel(tr("<b>Your own files that go too:</b> your personal dictionary (the words you added to the "
+                                       "spelling check) and the compile formats you made. Save a copy of them first if you want "
+                                       "to keep them:<br>%1").arg(shown.join(QStringLiteral("<br>"))), this);
+        ownLabel->setObjectName(QStringLiteral("uninstallOwn"));
+        ownLabel->setWordWrap(true);
+        ownLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        lay->addWidget(ownLabel);
+        auto *copy = new QPushButton(tr("Save a Copy..."), this);
+        copy->setObjectName(QStringLiteral("uninstallSaveOwn"));
+        connect(copy, &QPushButton::clicked, this, [this] {
+            const QString parent = QFileDialog::getExistingDirectory(this, tr("Save a Copy Into"), QDir::homePath());
+            if (parent.isEmpty())
+                return;
+            QString made;
+            if (copyOwnFiles(parent, &made))
+                QMessageBox::information(this, windowTitle(), tr("Your files were copied into %1.").arg(native(made)));
+            else
+                QMessageBox::warning(this, windowTitle(), tr("Your files could not all be copied into %1.").arg(native(parent)));
+        });
+        auto *row = new QHBoxLayout;
+        row->addWidget(copy);
+        row->addStretch(1);
+        lay->addLayout(row);
+    }
     m_keys = new QLabel(this);
     m_keys->setObjectName(QStringLiteral("uninstallKeys"));
     m_keys->setWordWrap(true);
@@ -104,11 +136,48 @@ UninstallDialog::UninstallDialog(const uninstall::Plan &plan, bool hasKeys, QWid
     connect(m_run, &QPushButton::clicked, this, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     lay->addWidget(box);
-    resize(fontMetrics().averageCharWidth() * 90, fontMetrics().height() * 26);
+    // 0.109.0 (item 381): as high as what it says (the list of what stays scrolls when it is long), with no empty bands
+    m_list->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    const int width = fontMetrics().averageCharWidth() * 90;
+    const int inner = width - lay->contentsMargins().left() - lay->contentsMargins().right();
+    scroll->setFixedHeight(qMin(m_list->heightForWidth(inner - 2) + 4, fontMetrics().height() * 14));
+    lay->setStretchFactor(scroll, 0);
+    lay->insertStretch(lay->indexOf(box), 1);
+    resize(width, qMax(lay->totalHeightForWidth(width), fontMetrics().height() * 12));
     update();
 }
 
 QString UninstallDialog::listText() const { return m_list->text(); }
+
+QStringList UninstallDialog::ownFiles()
+{
+    QStringList out;
+    const QString dict = dataDir() + QLatin1String("/personal-dictionary.txt");
+    if (QFileInfo(dict).isFile() && QFileInfo(dict).size() > 0)
+        out << dict;
+    const QString formats = dataDir() + QLatin1String("/CompileFormats");
+    for (const QFileInfo &f : QDir(formats).entryInfoList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name))
+        out << f.absoluteFilePath();
+    return out;
+}
+
+bool UninstallDialog::copyOwnFiles(const QString &intoFolder, QString *madeFolder)
+{
+    QString target = QDir(intoFolder).filePath(tr("%1 personal files %2").arg(QLatin1String(QB_APP_NAME), QDate::currentDate().toString(Qt::ISODate)));
+    for (int n = 2; QFileInfo::exists(target); ++n)
+        target = QDir(intoFolder).filePath(tr("%1 personal files %2 (%3)").arg(QLatin1String(QB_APP_NAME), QDate::currentDate().toString(Qt::ISODate)).arg(n));
+    if (!QDir().mkpath(target + QLatin1String("/CompileFormats")))
+        return false;
+    bool ok = true;
+    for (const QString &f : ownFiles()) {
+        const bool format = QFileInfo(f).absolutePath() == QFileInfo(dataDir() + QLatin1String("/CompileFormats")).absoluteFilePath();
+        const QString to = (format ? target + QLatin1String("/CompileFormats/") : target + QLatin1Char('/')) + QFileInfo(f).fileName();
+        ok = QFile::copy(f, to) && ok;
+    }
+    if (madeFolder)
+        *madeFolder = target;
+    return ok;
+}
 
 bool UninstallDialog::keysHandled() const { return !m_hasKeys || m_saved || m_noCopy->isChecked(); }
 

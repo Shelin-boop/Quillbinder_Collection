@@ -15,13 +15,13 @@
 
 | System | What you need | Download |
 |---|---|---|
-| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.108.0-rc9/Quillbinder-0.108.0-full-rc9-x86_64.AppImage) |
+| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.0-rc10/Quillbinder-0.109.0-full-rc10-x86_64.AppImage) |
 | **Windows** | Windows 11, 64-bit; no admin rights needed | [The download page](https://shelin-boop.github.io/Quillbinder_Collection/) (its newest release) |
 | **Android** | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The download page](https://shelin-boop.github.io/Quillbinder_Collection/) (its newest release) |
 
-**The full version** is the one file for each system: it has the extra audio and video formats and the engines of the AI functions; the AI models and voices are downloaded in the program when you choose them. Each system has releases of its own; versions with the same first two numbers work alike and open each other's projects. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
+**The full version** is the one file for each system: it has the extra audio and video formats and the engines of the AI functions; the AI models and voices are downloaded in the program when you choose them. Each system has releases of its own, so their versions can differ: use a project on several devices (for example a PC and a tablet, also with Live Sync) only when their versions have the same first two numbers, such as 0.108.0 and 0.108.2; otherwise update the older device first. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
 
-**Quillbinder is rc9 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
+**Quillbinder is rc10 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
 
 ## What it can do
 
@@ -59,7 +59,7 @@ You can plan, write, and finish a book without any connection. These functions u
 | Function | What it does | From the start |
 |---|---|---|
 | Check for updates | Fetches one small file, at most once a day, and sends nothing about you | On; the first start asks you |
-| Downloads | Updates, more spelling dictionaries, AI models | Only when you click |
+| Downloads | Updates, AI models and voices | Only when you click |
 | Import of a web page | Fetches that page | Only when you click |
 | Live Sync | Connects your own devices, at home or over the internet; your text is encrypted on its way | Off |
 

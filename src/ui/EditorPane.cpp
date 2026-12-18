@@ -24,6 +24,8 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 
+#include <QProgressDialog>
+#include <memory>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -1119,11 +1121,35 @@ void EditorPane::applyMode()
             m_footer->setCurrentIndex(4);
         }
         break;
-    case ViewMode::Combined:
-        m_text->setItems(combinedItems(), true);
+    case ViewMode::Combined: {
+        // 0.109.0 (the audit of 2026-12-18, item 378): a very large Combined Text takes seconds to build; a note says so
+        // meanwhile (with the busy pointer), instead of a window that seems to hang
+        const QList<BinderItem *> parts = combinedItems();
+        qint64 words = 0;
+        for (const BinderItem *it : parts)
+            words += it->wordCount;
+        std::unique_ptr<QProgressDialog> note;
+        if (words >= 100000 || parts.size() >= 400) {
+            note = std::make_unique<QProgressDialog>(tr("Putting %n document(s) together as one text (%1 words)...", nullptr, int(parts.size()))
+                                                         .arg(QLocale().toString(words)),
+                                                     QString(), 0, 0, window());
+            note->setObjectName(QStringLiteral("combinedProgress"));
+            note->setWindowTitle(tr("Combined Text"));
+            note->setCancelButton(nullptr);
+            note->setMinimumDuration(0);
+            note->setWindowModality(Qt::WindowModal);
+            note->show();
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            for (int i = 0; i < 3; ++i)
+                QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        }
+        m_text->setItems(parts, true);
+        if (note)
+            QApplication::restoreOverrideCursor();
         m_stack->setCurrentWidget(m_text);
         m_footer->setCurrentIndex(0);
         break;
+    }
     case ViewMode::Corkboard:
     case ViewMode::Outliner: {
         m_text->clear();
