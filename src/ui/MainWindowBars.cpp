@@ -964,8 +964,19 @@ void MainWindow::createToolBars()
     auto *qsTimer = new QTimer(this);
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
+    // 0.109.1 (item 363): what the writer typed is the search. Qt's completer writes the title of the row that is pressed or
+    // chosen by the keys into the field; rc10 then searched the document for that title (nothing marked, no jump) and emptied the
+    // field. The typed text is kept here and is what the list, the marks and the field go by.
+    connect(m_quickSearch, &QLineEdit::textEdited, this, [this](const QString &t) { m_quickSearch->term = t; });
     connect(m_quickSearch, &QLineEdit::textEdited, qsTimer, qOverload<>(&QTimer::start));
     connect(qsTimer, &QTimer::timeout, this, &MainWindow::fillQuickSearch);
+    // a click into the field while it holds a search drops the findings down again, made anew from the project (the X at the
+    // field's right end empties the field and the list: then a click shows nothing)
+    quicksearch::dropDownOnClick(m_quickSearch, [this] {
+        if (m_quickSearch->text() != m_quickSearch->term && !m_quickSearch->term.trimmed().isEmpty())
+            m_quickSearch->setText(m_quickSearch->term);   // (a title the keys chose in the list and left in the field)
+        fillQuickSearch();
+    });
     connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, [this](const QModelIndex &idx) {
         if (!m_project)
             return;
@@ -973,7 +984,7 @@ void MainWindow::createToolBars()
         if (!it)
             return;
         // the words searched for are marked in the text and the first one is selected (0.14.1)
-        const QString term = m_quickSearch->text().trimmed();
+        const QString term = m_quickSearch->term.trimmed();
         loadInPane(m_active, {it});
         m_updatingUi = true;
         m_binder->select({it}, false);
@@ -982,8 +993,11 @@ void MainWindow::createToolBars()
             m_quickSearchMark = true;
             m_active->setSearchHighlight(term);
         }
+        // (after the completer has written the title into the field: the field gets the search back and keeps it; the list
+        // has folded up)
         QTimer::singleShot(0, this, [this, term] {
-            m_quickSearch->clear();
+            if (m_quickSearch && m_quickSearch->text() != m_quickSearch->term)
+                m_quickSearch->setText(m_quickSearch->term);
             m_active->focusEditor();
             if (!term.isEmpty())
                 m_active->revealFirstMatch();

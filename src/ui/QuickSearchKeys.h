@@ -4,8 +4,11 @@
 // first Down, from where Down did not move on: the writer could not reach a hit by the keys. Down and Up now go from hit to hit
 // and skip the headings; Up from the first hit goes back to the text that was typed.
 
+#include <functional>
+
 class QAbstractItemModel;
 class QCompleter;
+class QLineEdit;
 
 namespace qb {
 namespace quicksearch {
@@ -15,6 +18,9 @@ namespace quicksearch {
 int nextChoice(const QAbstractItemModel *model, int from, int step);
 // Down and Up in the completer's list skip the rows that cannot be chosen
 void skipHeadings(QCompleter *completer);
+// 0.109.1 (item 363): a click into the field while it holds a search (two characters or more) and its list is folded up calls
+// `refill`, which makes the list anew and drops it down again
+void dropDownOnClick(QLineEdit *field, std::function<void()> refill);
 
 } // namespace quicksearch
 } // namespace qb

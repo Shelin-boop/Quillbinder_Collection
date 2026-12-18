@@ -12,6 +12,8 @@ class TargetLineEdit : public QLineEdit
 public:
     using QLineEdit::QLineEdit;
     double draft = -1, session = -1;
+    // 0.109.1 (item 363): what the writer typed (the search), not a title that the list of findings wrote into the field
+    QString term;
 
 protected:
     void paintEvent(QPaintEvent *e) override

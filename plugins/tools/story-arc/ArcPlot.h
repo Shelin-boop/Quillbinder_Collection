@@ -30,13 +30,22 @@ public:
     QList<Band> bands;
     int reference = -1;
     int selected = -1;
-    int zoom = 1;
+    // 0.109.1 (item 409): the zoom is the graph's width in widths of the window's view (`viewWidth`): 1 shows the whole Draft
+    // across the view, more is zoomed in (the window sets both; resetSize() makes the graph that wide)
+    double zoom = 1.0;
+    int viewWidth = 0;
     bool wordAxis = false;
     std::array<bool, 4> extra{};   // emotion, action, explanation, dialogue
 
     void resetSize();
     QSize sizeHint() const override;
     int hit(const QPointF &p) const;
+    // 0.109.1 (item 409): the documents whose numbers stand below the graph drawn in `r`: a round step (1, 2, 5, 10, 20, 50 ...)
+    // at which the numbers are at least their own width apart, and none that would touch the one before it
+    QList<int> numbered(const QRect &r) const;
+    QList<int> numbered() const { return numbered(rect()); }
+    // the horizontal place (in the graph's own coordinates) of the middle of document `i`
+    double centerOf(int i) const;
     // the graph as a picture, at most `maxWidth` x `maxHeight` pixels (a long Draft at a high zoom is scaled down)
     QImage image(int maxWidth = 6000, int maxHeight = 2400) const;
 
@@ -48,15 +57,24 @@ public:
 signals:
     void chosen(int index);
     void opened(int index);
+    // 0.109.1 (item 409): the mouse wheel over the graph (in eighths of a degree, 120 a notch; more than 0: zoom in) at `x` in the
+    // graph's coordinates, and the graph dragged by `dx` pixels with the left button held (more than 0: to the right)
+    void wheelZoom(int delta, double x);
+    void dragged(double dx);
 
 protected:
     void paintEvent(QPaintEvent *) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mousePressEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;
+    void wheelEvent(QWheelEvent *e) override;
 
 private:
     void paint(QPainter &p, const QRect &r) const;
+    // a press of the left button: a click chooses the document when the mouse did not move; a move drags the graph
+    QPointF m_pressAt, m_lastDrag;
+    bool m_pressed = false, m_dragging = false;
     QRectF area(const QRect &r) const;
     QList<double> edges() const;
     int bandDepth() const;
