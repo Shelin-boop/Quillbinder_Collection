@@ -21,18 +21,19 @@ if ($candidates.Count -ne 1) {
     throw 'Expected a single embedded GnuPG setup'
 }
 Write-Output $candidates[0].Name
-$process = Start-Process $candidates[0].FullName -ArgumentList '/S' -PassThru
-# Wait for the installer itself. Start-Process -Wait also waits on resident agents.
-if (-not $process.WaitForExit(180000)) { throw 'Installer did not exit' }
-if ($process.ExitCode -ne 0) { throw 'Gpg4win setup failed' }
-foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
-    $bin = Join-Path $base 'GnuPG\bin'
-    $gpg = Join-Path $bin 'gpg.exe'
-    if (Test-Path $gpg) {
-        & $gpg --version | Select-Object -First 1
-        if ($LASTEXITCODE -ne 0) { throw 'Native gpg failed' }
-        $bin >> $env:GITHUB_PATH
-        return
-    }
+# Extract the signed bundle's runtime in the ephemeral job. Neither
+# installer needs to modify the runner or integrate with the desktop.
+$runtime = Join-Path $env:RUNNER_TEMP 'native-gnupg-runtime'
+7z x $candidates[0].FullName "-o$runtime" -y | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Cannot extract GnuPG' }
+$programs = @(Get-ChildItem $runtime -File -Recurse -Filter 'gpg.exe')
+if ($programs.Count -ne 1) { throw 'Expected one native gpg.exe' }
+$bin = $programs[0].DirectoryName
+$version = & $programs[0].FullName --version
+if ($LASTEXITCODE -ne 0 -or $version[0] -notmatch 'GnuPG') { throw 'Native gpg failed' }
+Write-Output $version[0]
+foreach ($tool in @('gpg-agent.exe','gpgconf.exe')) {
+    if (-not (Test-Path (Join-Path $bin $tool))) { throw "Missing $tool" }
 }
-throw 'Native GnuPG was not installed in a supported folder'
+"QB_NATIVE_GPG=$bin" >> $env:GITHUB_ENV
+$bin >> $env:GITHUB_PATH
