@@ -1608,7 +1608,14 @@ void caseSF06()
               QStringLiteral("%1: no Live Sync service process runs, its socket is not served").arg(d->name));
         check(propOf(*d, QStringLiteral("liveSyncButton"), "visible") != QLatin1String("true"), QStringLiteral("%1: no Live Sync button shows").arg(d->name));
         grabOn(*d, QStringLiteral("off-") + d->name.toLower());
-        quit(*d);
+        const QString savedText = editorText(*d);
+        check(quit(*d), QStringLiteral("the project closes with Live Sync off"));
+        if (!start(f, *d, file, QStringLiteral("Quiet Novel")))
+            return;
+        showOn(*d, QStringLiteral("Chapter One"));
+        check(!savedText.isEmpty() && editorText(*d) == savedText,
+              QStringLiteral("after restart the entire chapter matches the editor before close"));
+        check(quit(*d), QStringLiteral("the reopened project closes"));
         check(serviceProcessesOf(*d).isEmpty(), QStringLiteral("%1: closing the program leaves no service process behind").arg(d->name));
     }
 }
@@ -1768,6 +1775,7 @@ void caseSF08()
     settle(2500);
     typedOn(b, nullptr, true);
     const QString draftWant = norm(QStringLiteral("The first chapter begins here.") + typedB.left(k0));
+    check(k0 > 0 && !typedB.left(k0).trimmed().isEmpty(), QStringLiteral("the takeover interrupts actual draft input"));
     const QString draftTail = draftWant.right(40);
     {
         const bool waited = waitFor([&] { return allFilesText(rb + QStringLiteral("/livesync-local")).contains(draftTail); }, 20000);
@@ -4252,6 +4260,8 @@ void caseWU01()
     const Made m = makeProject(folder + QStringLiteral("/My Novel"), QStringLiteral("My Novel"));
     const QString keepText = m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md");
     writeText(keepText, "Words that must stay.\n");
+    const QByteArray projectIndex = fileBytes(m.file);
+    check(!projectIndex.isEmpty(), QStringLiteral("the manuscript index exists before removal"));
     Dev d;
     d.name = QStringLiteral("Desk");
     d.log = ctx().dir + QStringLiteral("/uninstall.log");
@@ -4306,6 +4316,7 @@ void caseWU01()
     fact(QStringLiteral("W-U01 left in the program folder"), left.join(QLatin1String(", ")));
     check(gone, QStringLiteral("item 306: the program file and the data folder are gone after the program has quit"), left.join(QLatin1String(", ")));
     check(!QFileInfo::exists(folder + QStringLiteral("/fonts")), QStringLiteral("item 306: the program's fonts folder is gone too"));
+    check(fileBytes(m.file) == projectIndex, QStringLiteral("removal preserves the complete project index"));
     check(readText(keepText) == QLatin1String("Words that must stay.\n"), QStringLiteral("item 306: the project folder inside it stays, with its text"));
 }
 

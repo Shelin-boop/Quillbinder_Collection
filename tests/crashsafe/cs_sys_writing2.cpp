@@ -1108,6 +1108,7 @@ void caseSK01()
         BinderItem *it = p->model()->createItem(chapter, -1, ItemType::Text, QStringLiteral("K scene %1").arg(s + 1));
         scenes << it;
         TextEditor *e = showDoc(w, it);
+        check(e != nullptr, QStringLiteral("the new scene opens for writing"));
         if (!e)
             continue;
         if (s == 0) {

@@ -226,6 +226,7 @@ jobs:
       - name: Execute full system and usability shard
         shell: bash
         env:
+          QB_CS_EXACT: '1'
           QB_CS_PROFILE: full
           QB_CS_BUDGET_MIN: '240'
           SHARD: ${{ matrix.shard }}
@@ -234,11 +235,37 @@ jobs:
           grep -Fx 'result: built for the system test' results/summary.txt
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
-          python tools/system-test-shard.py --list results/cases.txt --profile full --shards 12 --index "$SHARD" > results/selected.txt
+          PYTHONUTF8=1 python tools/system-test-shard.py --list results/cases.txt --profile full --shards 12 --index "$SHARD" > results/selected.txt
           mapfile -t cases < <(tr -d '\r' < results/selected.txt)
           printf "Selected case: %s\n" "${cases[@]}"
           test "${#cases[@]}" -gt 0
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
+      - name: Offline author workflow with outbound traffic blocked for both executables
+        if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        timeout-minutes: 35
+        shell: pwsh
+        run: |
+          $rules = @()
+          try {
+            if (Get-NetFirewallProfile | Where-Object { $_.Enabled -ne 'True' }) {
+              throw "Cannot verify offline isolation on all profiles"
+            }
+            foreach ($exe in @('build/quillbinder.exe','build/tests/qb_crashsafe_tests.exe')) {
+              $path = (Resolve-Path $exe).Path
+              $rules += New-NetFirewallRule -DisplayName "RC9 offline $exe" -Program $path -Direction Outbound -Action Block -Profile Any
+            }
+            foreach ($rule in $rules) {
+              $active = Get-NetFirewallRule -PolicyStore ActiveStore -Name $rule.Name
+              if ($active.Enabled -ne 'True' -or $active.Action -ne 'Block') { throw "Isolation unavailable" }
+            }
+            $env:Path = "$pwd\build;$pwd\build\tests;$env:Path"
+            $env:QB_CS_PROFILE = "full"
+            $env:QB_CS_BUDGET_MIN = "25"
+            & "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-run-crashsafe.sh build offline-results C-09 S-K01 S-N03
+            if ($LASTEXITCODE -ne 0) { throw "Offline cases incomplete or failed" }
+          } finally {
+            foreach ($rule in $rules) { Remove-NetFirewallRule -Name $rule.Name }
+          }
       - name: Preserve system test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -246,6 +273,11 @@ jobs:
           name: windows-system-results-${{ matrix.shard }}
           path: |
             results/
+            offline-results/summary.txt
+            offline-results/*/result.line
+            offline-results/*/case.log
+            offline-results/*/verify.log
+            system-results/actual.txt
             system-results/summary.txt
             system-results/*/result.line
             system-results/*/case.log
@@ -254,3 +286,48 @@ jobs:
             system-results/fixtures.log
           retention-days: 7
           compression-level: 1
+
+  reconcile:
+    needs: build
+    if: always()
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: windows-system-results-*
+          path: evidence
+      - name: Account for every registered case
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -I tools/windows-system-audit.py evidence | tee campaign.txt
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-campaign-accounting
+          path: campaign.txt
+          retention-days: 30
+
+  handover-evidence:
+    # The branch concurrency group waits for the original run to finish.
+    if: github.event_name == 'push' && github.event.before == '708a7cd3e74b9501c33d136435137fe60d88741d'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50274891897
+          pattern: windows-system-results-*
+          path: evidence
+      - run: python -I tools/windows-system-audit.py evidence
