@@ -41,6 +41,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 21:18 UTC · Regression 50372295573 finished after about 103 min. The archive scan matched 139 suites and 56 failures across 17 required and 2 exploratory suites. A stale fixed 138-suite audit rejected the new total. Compare exact identities against inventory and requested selection, tested with complete, omitted, duplicate and focused synthetic lists. Retest updated fixes, m8, v0604, v0100k, v0100g, audit1 and v0920 on Windows. The separate v0920 model validation release gate is still missing. Extract candidate hashes from the original full run.
 
+- 21:46 UTC · Audit 50390358180 verified candidate setup hashes and six suite logs. Run 50390357640 on 52e7afd finished after about 28 min. m8, v0604, v0100k, v0100g and audit1 passed. v0920 feed passed, one outstanding model workflow failure. Exact seven-suite accounting passed. fixes still failed. The expected middle dot used a Latin-1 wrapper around UTF-8 bytes. Correct its encoding and rerun all affected search checks.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.
