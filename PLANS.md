@@ -33,6 +33,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 19:32 UTC · 50368712724 passed in about 19 minutes at b76fa95. All 365 focused suite checks passed including keyboard (85), click and search (52 in the audit suite), locale (40), graph (49), voice (139). S-M02 passed 17 in 11 seconds, recovery 72. Layout, setup and application probes passed. Active step 6. Run full regression and all 12 system shards on the same product tree. Inspect the sanitized suite audit, reconciliation and offline evidence. No ETA before the queue settles. No release authorization.
 
+- 19:32 UTC · Active [RC10 candidate and feature checklist](WINDOWS_RC10_INTEGRATION.md). Both 50372295573 (regression) and 50372295570 (system) started on 03563dc. Inspect check-locations.txt and campaign.txt and the offline step. Preserve all artifacts on failure.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.
