@@ -588,6 +588,9 @@ private:
     void refreshInspector();
     void saveUiState();
     void keepOpenDocuments();   // 0.109.0 (item 380)
+    // (item 380) the project's window state is restored and not yet being closed: only then does keepOpenDocuments() write
+    // into it (while a project opens or closes, the panes take up and let go of their documents)
+    bool m_uiReady = false;
     void restoreUiState();
 
     TextEditor *editor() const;
