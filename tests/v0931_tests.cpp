@@ -170,7 +170,7 @@ static void plainCache(const QString &W)
     QTextCursor c(t0);
     c.movePosition(QTextCursor::End);
     c.insertText(QStringLiteral(" CHANGED"));
-    QTest::qWait(50);
+    QTest::qWaitFor([&] { return d->plainText(ids.first()).endsWith(QLatin1String("CHANGED")); }, 5000); // (405: waits for the state, at most 5 s)
     check(d->plainText(ids.first()).endsWith(QLatin1String("CHANGED")), QStringLiteral("a changed text gives its new plain text"));
     check(d->plainCacheCount() == 4, QStringLiteral("the changed text is no longer kept (%1 kept)").arg(d->plainCacheCount()));
     d->plainText(ids.at(10));
@@ -202,7 +202,7 @@ static void systemInfo()
     SystemInfoDialog dlg(nullptr);
     dlg.resize(900, 600);
     dlg.show();
-    QTest::qWait(200);
+    QTest::qWaitFor([&] { return dlg.findChild<QPlainTextEdit *>(QStringLiteral("systemInfoText")) && dlg.findChild<QPlainTextEdit *>(QStringLiteral("systemInfoText"))->toPlainText().contains(QLatin1String("usable")); }, 5000); // (405: waits for the state, at most 5 s)
     dlg.grab().save(outDir + QStringLiteral("/system-information.png"));
     auto *view = dlg.findChild<QPlainTextEdit *>(QStringLiteral("systemInfoText"));
     check(view && view->toPlainText().contains(QLatin1String("usable")), QStringLiteral("the window shows the new lines"));

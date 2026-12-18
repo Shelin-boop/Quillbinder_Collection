@@ -1262,3 +1262,12 @@ The PIN's parts are skipped in a build without the wallet. Elsewhere: `ls5` part
   note (378), the settings search and Find Command's row for it (379), the open document in the layout file (380), Uninstall's
   own files (381), the First Start window (390) and the empty format bar (391). `QB_TEST_SIGNING_TODAY` (yyyy-mm-dd) stands in
   for today in the certificate checks of v0913 (396).
+
+## Waiting for a state, not for a time (0.109.0, item 405)
+
+A check that looks at something that comes a moment later (a window's text, a row's state, a call that a fake answers) waits for
+it with `QTest::qWaitFor([&] { return <the checked state>; }, 5000)` instead of a fixed `QTest::qWait(n)`: it goes on as soon as
+the state is there, and a slow machine gets up to 5 s. A fixed wait stays where the check is that something does *not* happen
+within a time (nothing unloaded while a job holds documents) or where a file's time must move on. A check of files compares
+the files it is about (v0930f: the documents, not this computer's layout file, which the automatic save writes since item 380).
+

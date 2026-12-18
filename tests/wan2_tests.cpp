@@ -614,7 +614,7 @@ static void testScreens()
     {
         fake.wan.addresses = QStringLiteral("192.168.1.20:51000");
         livesync::WanHelpDialog *d = livesync::showWanHelp(nullptr, QStringLiteral("Tablet"));
-        QTest::qWait(100);
+        QTest::qWaitFor([&] { return d->isVisible() && d->findChild<QLabel *>(QStringLiteral("liveSyncWanHelpText")) && d->findChild<QLabel *>(QStringLiteral("liveSyncWanHelpText"))->text().contains(QStringLiteral("Tablet")); }, 5000); // (405: waits for the state, at most 5 s)
         auto *text = d->findChild<QLabel *>(QStringLiteral("liveSyncWanHelpText"));
         check(d->isVisible() && !d->isModal() && text && text->text().contains(QStringLiteral("Tablet")),
               QStringLiteral("the help window opens, does not block, and names the device"));
