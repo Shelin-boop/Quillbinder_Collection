@@ -554,6 +554,62 @@ static void boardInProgram(const QString &tmp)
     mindmaps::closeAll(p.get());
 }
 
+// 0.109.0 (the audit of 2026-12-18, item 383): a board keeps what it does not know (a newer version's elements and marks) and
+// writes it back; a project whose boards use linked notes, the auto-map or story logic says that it needs 0.108.0, so that an
+// older version warns before it opens it
+static void keptElements(const QString &tmp)
+{
+    std::printf("== 383: what a board does not know is kept; the project names the version it needs\n");
+    Board b;
+    const int a = addNote(b, QStringLiteral("An input"));
+    const int e = addNote(b, QStringLiteral("An event"), Logic::And, 300);
+    b.connect(a, e, true);
+    QByteArray xml = b.toXml();
+    xml.replace("</ScappleDocument>", "<FutureBoardPart x=\"1\"><Inner>kept text</Inner></FutureBoardPart></ScappleDocument>");
+    xml.replace("</UISettings>", "<FutureUiPart>u</FutureUiPart></UISettings>");
+    xml.replace("<QuillbinderNote ", "<QuillbinderNote Future=\"9\" ");
+    const qsizetype note = xml.indexOf("</Note>");
+    xml.insert(note, "<FutureNotePart k=\"v\"/>");
+    Board c;
+    QString err;
+    const bool read = c.fromXml(xml, &err);
+    const QByteArray again = c.toXml();
+    Board d;
+    d.fromXml(again, &err);
+    const QByteArray third = d.toXml();
+    check(read && again.contains("<FutureBoardPart x=\"1\">") && again.contains("<Inner>kept text</Inner>")
+              && again.contains("<FutureUiPart>u</FutureUiPart>") && again.contains("<FutureNotePart k=\"v\"/>")
+              && again.contains("Future=\"9\"") && third.count("FutureBoardPart") == again.count("FutureBoardPart")
+              && third.count("FutureNotePart") == 1,
+          QStringLiteral("383: elements and marks a board does not know are written back unchanged, once"), QString::fromUtf8(again.right(400)));
+    Board plain;
+    addNote(plain, QStringLiteral("A note"));
+    check(b.neededVersion() == QLatin1String("0.108.0") && plain.neededVersion().isEmpty()
+              && mindmap::neededVersionOf(b.toXml()) == QLatin1String("0.108.0") && mindmap::neededVersionOf(plain.toXml()).isEmpty(),
+          QStringLiteral("383: a board with story logic needs 0.108.0, a plain one no version"));
+    // a project of 0.108.0 rc9: a board with story logic, the project file without the version it needs
+    auto p = Project::create(tmp + QStringLiteral("/needs"), QStringLiteral("Needs Suite"), &err);
+    if (!p) {
+        check(false, QStringLiteral("(the project is made)"), err);
+        return;
+    }
+    BinderItem *s1 = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Scene One"));
+    const QString id = s1->id;
+    p->save(&err);
+    const QString folder = p->folderPath();
+    const QString index = p->indexPath();
+    check(!p->indexBytes().contains("needs="), QStringLiteral("(a project without boards names no version)"));
+    p.reset();
+    QDir().mkpath(Project::contentDirIn(folder, id));
+    QFile f(mindmap::pathFor(Project::contentDirIn(folder, id)));
+    check(f.open(QIODevice::WriteOnly) && f.write(b.toXml()) > 0, QStringLiteral("(the board of 0.108.0 rc9 is written)"));
+    f.close();
+    auto q = Project::open(index, &err);
+    check(q && q->needsVersion == QLatin1String("0.108.0") && q->indexBytes().contains("needs=\"0.108.0\""),
+          QStringLiteral("383: opened, the project names 0.108.0 as the version it needs (an older version warns)"),
+          q ? q->needsVersion : err);
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -592,6 +648,7 @@ int main(int argc, char **argv)
     logicModel();
     autoMapModel();
     boardInProgram(tmp.path());
+    keptElements(tmp.path());
 
     std::printf("%d failure(s)\n", failures);
     return failures;

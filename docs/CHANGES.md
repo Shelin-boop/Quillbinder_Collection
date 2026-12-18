@@ -3,6 +3,38 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.0 rc10
+
+Fixes of the audit of 2026-12-18 and of open points of 0.108.0.
+
+- **Undo in the binder.** New Text, New Folder, Duplicate, Split (Ctrl+K) and moves in the binder (the Move commands and
+  dragging) can be undone and redone with **Edit > Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) while the binder has the
+  keyboard. Undoing a new or duplicated document puts it into the Trash, so nothing written into it is lost.
+- **A search over the settings.** **File > Options** has a search field at the top: it lists every setting whose text holds
+  the words, and choosing one shows its page. **Help > Find Command** offers the same search for words that name a setting.
+- **Import > Files can be cancelled.** A file that takes long to read shows a window with **Cancel**, and the program
+  stays responsive meanwhile; a damaged Word 97 file no longer freezes it.
+- **Mind maps: the auto-map keeps your work.** When a document leaves the board's folder, its note goes only if you did not
+  change it; a note with your own text, arrows, story logic or ticks stays as an ordinary note. A board keeps the parts of its file this version does not know, and a project whose
+  boards use linked notes, the auto-map or story logic says that it needs 0.108.0, so an older version warns before it
+  opens it.
+- **Backups of a copied project folder.** A project folder copied outside the program gets a backup ID of its own when it
+  is opened, so the backups of the copy and of the original no longer replace each other.
+- **After a crash, the project opens at the document you were writing in** (the automatic save keeps which documents
+  the panes show).
+- **A note while a very large Combined Text is put together**, instead of a window that seems to hang.
+- **Help > Uninstall names your personal dictionary and your own compile formats** and offers **Save a Copy...**.
+- **Smaller fixes.** The First Start window has no empty band above its first line, and its note on the check for updates
+  says that the server sees your computer's internet address. With no text open, the format bar's font, size and spacing
+  fields stay empty. Handwriting lines are readable by their owner only. A damaged Word 97 file whose notes name text
+  outside the document is read at once.
+- **Security.** Add-on key certificates run out (at most five years), and the signed update file can revoke an add-on key.
+  An encrypted project's backups and its project file no longer carry its title in their names. The sync server installs
+  one pinned iroh-relay version. The release builds without caches, and the test workflows write only where they must.
+- **Downloads.** The download page shows each system with the version of its own newest tested release, never an untested
+  one, and says that devices share a project only when their versions have the same first two numbers. The update file no
+  longer lists the removed dictionaries and Kokoro. The test runs' raw output is no longer listed among the releases.
+
 ## 0.108.0 rc9
 
 The first release of the Linux line on its own. Linux, Windows and Android are developed and released apart from now on,

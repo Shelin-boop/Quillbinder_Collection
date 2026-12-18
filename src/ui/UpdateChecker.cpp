@@ -1,4 +1,5 @@
 #include "ui/UpdateChecker.h"
+#include "core/Signing.h"
 #include "ui/MainWindow.h"
 
 #include "core/Addons.h"
@@ -122,7 +123,8 @@ void UpdateChecker::startAutomatic()
     if (!st.noteShown) {
         // the first start: no contact before the writer has seen this
         auto *box = new QMessageBox(QMessageBox::Information, tr("Check for Updates"),
-                                    tr("%1 looks for updates when it starts. Nothing about you is sent.\n\nIt fetches one small "
+                                    tr("%1 looks for updates when it starts. Nothing about you is sent; as with every connection, "
+                                       "the server (GitHub) sees your computer's internet address.\n\nIt fetches one small "
                                        "file, at most once a day, and tells you when a newer version of the program or of an "
                                        "installed add-on is there. You can switch this off or on at any time with Help > Add-ons and "
                                        "Updates > Check for Updates at Startup.")
@@ -330,6 +332,7 @@ void UpdateChecker::evaluate(const QByteArray &signature)
     st.feedDate = feed.date;
     st.lastCheck = now;
     st.save();
+    signing::setRevokedKeys(feed.revoked); // 0.109.0 (item 396): add-on keys that are no longer trusted
     const QList<updates::Offer> offers = updates::offersFor(feed, updates::systemName(), updates::installedHere());
     const updates::Shown shown = updates::toShow(offers, st, now, m_manual);
     end(true, int(shown.offers.size()));

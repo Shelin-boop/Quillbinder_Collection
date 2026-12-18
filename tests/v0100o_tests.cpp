@@ -295,7 +295,7 @@ int main(int argc, char **argv)
         writeFile(root + QStringLiteral("/old-b/b.bin"), QByteArray(3000, 'b'));
         AiModelWindow win({});
         win.show();
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return win.leftoverCount() == 2 && win.leftoverTicked().size() == 2; }, 5000); // (405: waits for the state, at most 5 s)
         check(win.leftoverCount() == 2 && win.leftoverTicked().size() == 2, QStringLiteral("both rows are listed and ticked"),
               QString::number(win.leftoverCount()));
         auto *btn = win.findChild<QPushButton *>(QStringLiteral("aiWindowRemoveLeftovers"));
@@ -468,7 +468,7 @@ int main(int argc, char **argv)
         win.setConfirmRemove(false);
         win.show();
         win.selectModel(QStringLiteral("t-dl"));
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return win.rowText(QStringLiteral("t-dl"), 5) == QLatin1String("Downloaded"); }, 5000); // (405: waits for the state, at most 5 s)
         check(win.rowText(QStringLiteral("t-dl"), 5) == QLatin1String("Downloaded"), QStringLiteral("(the window shows the model as downloaded)"));
         AiModelWindow other({QStringLiteral("asr")});   // a second window of the same kinds (as another page's window)
         other.show();
@@ -492,7 +492,7 @@ int main(int argc, char **argv)
               QStringLiteral("while another download runs the buttons are off and the line says why (MODELS-11)"), bar.message());
         dl.cancel();
         finishedOk(spy);
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return install && install->isEnabled(); }, 5000); // (405: waits for the state, at most 5 s)
         check(install && install->isEnabled(), QStringLiteral("they come back when that download has ended"));
         // the engine's own download shows progress and Cancel
         server.files.insert(ai::engineAsset(QStringLiteral("ai-engine")), QByteArray("this is not a package"));
@@ -502,7 +502,7 @@ int main(int argc, char **argv)
         check(prog && cancel && !prog->isHidden() && !cancel->isHidden(), QStringLiteral("while the engine comes in the line shows the progress and a Cancel button"));
         spy.clear();
         finishedOk(spy);
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return prog && prog->isHidden() && cancel->isHidden(); }, 5000); // (405: waits for the state, at most 5 s)
         check(prog && prog->isHidden() && cancel->isHidden(), QStringLiteral("and they go when it is done"));
         ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-big")));
     }
@@ -654,14 +654,14 @@ int main(int argc, char **argv)
               QStringLiteral("Qwen3-TTS: six voices and all controls"));
         // Qwen3-TTS chosen: the small voice's model is not in the lists
         form->choose(AiModelForm::Row::Engine, 1);
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return page.shown().engine == QLatin1String("qwen") && form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("qwen3")) && !form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("Pocket")); }, 5000); // (405: waits for the state, at most 5 s)
         check(page.shown().engine == QLatin1String("qwen") && form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("qwen3"))
                   && !form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("Pocket")),
               QStringLiteral("under Qwen3-TTS no small voice is listed"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
         check(page.shown().model == QLatin1String("qwen3-tts-1.7b-q8"), QStringLiteral("... and the size shown is the writer's choice"), page.shown().model);
         // the small voice chosen
         form->choose(AiModelForm::Row::Engine, 2);
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return page.shown().engine == QLatin1String("pocket") && page.shown().model.isEmpty() && form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("Pocket")) && !form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("qwen3")); }, 5000); // (405: waits for the state, at most 5 s)
         check(page.shown().engine == QLatin1String("pocket") && page.shown().model.isEmpty() && form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("Pocket"))
                   && !form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("qwen3")),
               QStringLiteral("under Pocket TTS only its model is listed"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
@@ -676,12 +676,12 @@ int main(int argc, char **argv)
             pocket.engine = QStringLiteral("pocket");
             readaloud::Config::instance().set(pocket);
             readaloud::ReadAloudPage whole;
-            QTest::qWait(50);
+            QTest::qWaitFor([&] { return whole.findChild<QLabel *>(QStringLiteral("raState")) && whole.findChild<QLabel *>(QStringLiteral("raState"))->text().contains(QLatin1String("Ready")); }, 5000); // (405: waits for the state, at most 5 s)
             const auto *there = whole.findChild<QLabel *>(QStringLiteral("raState"));
             check(there && there->text().contains(QLatin1String("Ready")), QStringLiteral("(the small voice and its engine are here: the page says Ready)"), there ? there->text() : QString());
             qputenv("QB_VOICE_ENGINE_LIB", QByteArray("/nonexistent/" QB_TEST_QBVOICE ""));
             readaloud::ReadAloudPage other;
-            QTest::qWait(50);
+            QTest::qWaitFor([&] { return other.findChild<QLabel *>(QStringLiteral("raState")) && other.findChild<QLabel *>(QStringLiteral("raState"))->text().contains(QLatin1String("engine of the small voices")); }, 5000); // (405: waits for the state, at most 5 s)
             const auto *state = other.findChild<QLabel *>(QStringLiteral("raState"));
             check(state && state->text().contains(QLatin1String("engine of the small voices")),
                   QStringLiteral("a small voice without its engine: the page names the engine, not the model"), state ? state->text() : QString());
@@ -691,7 +691,7 @@ int main(int argc, char **argv)
         // Automatic again, Qwen3-TTS measured slower than real time: the small voice reads, and the line says why
         readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 3.0);
         form->choose(AiModelForm::Row::Engine, 0);
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return page.shown().engine == QLatin1String("auto") && reason->text().contains(QLatin1String("slower than real time")) && emotion->parentWidget()->isHidden() && form->model() == QLatin1String("pocket-en"); }, 5000); // (405: waits for the state, at most 5 s)
         check(page.shown().engine == QLatin1String("auto") && reason->text().contains(QLatin1String("slower than real time")) && emotion->parentWidget()->isHidden()
                   && form->model() == QLatin1String("pocket-en"),
               QStringLiteral("Automatic and Qwen3-TTS too slow: Pocket TTS reads, the line says why and the size row shows it"), reason->text());
@@ -699,7 +699,7 @@ int main(int argc, char **argv)
         readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 0.0);
         form->choose(AiModelForm::Row::Engine, 1);
         form->choose(AiModelForm::Row::Engine, 0);
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return reason->text().contains(QLatin1String("graphics card")) && emotion->parentWidget()->isHidden(); }, 5000); // (405: waits for the state, at most 5 s)
         check(reason->text().contains(QLatin1String("graphics card")) && emotion->parentWidget()->isHidden(),
               QStringLiteral("Automatic and no graphics card: Pocket TTS reads, and the line says that Qwen3-TTS needs one"), reason->text());
         // under Automatic the writer picks a model that is there: it is the choice from now on
@@ -710,7 +710,7 @@ int main(int argc, char **argv)
                 if (sizes[i].contains(QLatin1String("qwen3")))
                     at = i;
             form->choose(AiModelForm::Row::Size, at);
-            QTest::qWait(30);
+            QTest::qWaitFor([&] { return at >= 0 && page.shown().engine == QLatin1String("qwen") && form->engineChoice() == QLatin1String("qwen3-tts") && reason->text().contains(QLatin1String("you chose")); }, 5000); // (405: waits for the state, at most 5 s)
             check(at >= 0 && page.shown().engine == QLatin1String("qwen") && form->engineChoice() == QLatin1String("qwen3-tts") && reason->text().contains(QLatin1String("you chose")),
                   QStringLiteral("Automatic, and another model picked in the size row: it is the writer's choice"), page.shown().engine + QLatin1Char(' ') + reason->text());
             form->choose(AiModelForm::Row::Engine, 0);

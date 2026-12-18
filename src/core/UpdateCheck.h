@@ -53,6 +53,7 @@ struct Feed {
     int format = 0;
     QDateTime date;       // UTC
     QJsonObject systems;
+    QStringList revoked;  // 0.109.0 (item 396): add-on keys (key ids) that are no longer trusted (signing::setRevokedKeys)
 };
 
 // The address built into the program (it must never change: every version with this function asks there).

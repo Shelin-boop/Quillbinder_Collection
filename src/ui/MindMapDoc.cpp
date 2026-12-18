@@ -429,6 +429,10 @@ bool MindMapDoc::save(QString *error)
         return false;
     m_dirty = false;
     m_project->setUnsavedExtra(unsavedKey(), QString(), false);
+    // 0.109.0 (the audit of 2026-12-18, item 383): a board with linked notes, the auto-map or story logic needs 0.108.0; the
+    // project says so, so that an older version warns before it opens it (and would lose them when it saves)
+    if (const QString v = board.neededVersion(); !v.isEmpty() && Project::compareVersionText(v, m_project->needsVersion) > 0)
+        m_project->needsVersion = v;
     // a project in Scrivener format takes the file into the .scriv at its next save
     m_project->markIndexDirty();
     emit saved();

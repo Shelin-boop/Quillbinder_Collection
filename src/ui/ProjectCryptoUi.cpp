@@ -12,6 +12,8 @@
 #include "ui/OptionsDialog.h"
 
 #include <QApplication>
+#include <QFile>
+#include <QDir>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDialog>
@@ -245,6 +247,7 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
     }
     const QString folder = p->folderPath();
     const QString file = p->indexPath();
+    const bool scrivenerFormat = !p->scrivenerPath.isEmpty();
     if (!p->save(error))
         return false;
     if (!window->closeProject()) {
@@ -265,8 +268,16 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
     };
     const bool ok = on ? crypto::encryptFolder(folder, recipients, progress, error) : crypto::decryptFolder(folder, progress, error);
     dlg.reset();
+    // 0.109.0 (the audit of 2026-12-18, item 397): the project file of an encrypted project does not carry its title in its name
+    // ("project.qbx"; the program finds it by its folder); the folder keeps the name the writer gave it
+    QString opened = file;
+    if (ok && on && !scrivenerFormat) {
+        const QString neutral = QDir(folder).filePath(QStringLiteral("project.qbx"));
+        if (QFileInfo(file).fileName() != QLatin1String("project.qbx") && !QFileInfo::exists(neutral) && QFile::rename(file, neutral))
+            opened = neutral;
+    }
     // opened again in whatever state it is in (a conversion that failed is finished at the next opening)
-    window->openProject(file);
+    window->openProject(opened);
     return ok;
 }
 

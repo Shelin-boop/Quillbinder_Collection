@@ -400,9 +400,10 @@ target_link_libraries(qb_v0950d_tests PRIVATE qbui Qt6::Test)
 # valid inputs of RTF, Markdown, XML, ZIP, DOCX, ODT, Word 97 and .scrivx, each read in this process
 # (xvfb-run -a ./qb_fuzz_tests /tmp/shots; QB_FUZZ_SEED, QB_FUZZ_ROUNDS). tests/fuzz/README.md: longer runs.
 add_executable(qb_fuzz_tests fuzz_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp
-               ${CMAKE_SOURCE_DIR}/plugins/importers/word97/WordReader.cpp)
+               ${CMAKE_SOURCE_DIR}/plugins/importers/word97/WordReader.cpp
+               ${CMAKE_SOURCE_DIR}/plugins/importers/web/Html.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/web/Article.cpp)
 target_link_libraries(qb_fuzz_tests PRIVATE qbui Qt6::Test)
-target_include_directories(qb_fuzz_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
+target_include_directories(qb_fuzz_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97 ${CMAKE_SOURCE_DIR}/plugins/importers/web)
 target_compile_definitions(qb_fuzz_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # The fixes of the external audit of 2026-11-09 (0.64.1): ids and archive names that are no plain
 # names, damaged archives and Word files, settings a project may hold, packages with code, links that
@@ -715,6 +716,9 @@ target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 # (364 to 366) (xvfb-run -a ./qb_v0108a_tests /tmp/shots)
 add_executable(qb_v0108a_tests v0108a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108a_tests PRIVATE qbui Qt6::Test)
+# The fixes of the audit of 2026-12-18 at the level of functions (374 to 381, 390, 391) (xvfb-run -a ./qb_v0108b_tests /tmp/shots)
+add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc

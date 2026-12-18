@@ -56,6 +56,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `~/Applications`), Live Sync turned on in Options (without a key store the program asks: the Quillbinder PIN). The driver is
   preloaded into the release program (its Qt files are byte for byte the test machine's 6.12.1) and named by `QB_CS_DRIVER_NAME`,
   because the program's process is not always the one the case started; it does not start in `--install...` runs.
+  Since 0.108.0 a release has only the full AppImage: `get-wan-lib.sh` takes it (the small one where an older release still has it)
+  and the two engine packages from its `full-addons` folder when the release does not list them (372); the first start installs
+  those add-ons before the program comes, so the case waits up to 10 min for it (time limit 20 min).
 - **The artifact downloads of the test workflows** (`system-test.yml`, `windows-system-test.yml`, `android-system-test.yml`,
   `windows.yml`): 15 minutes at most, then once more (an `id`, `continue-on-error`, and a second step `if: steps.<id>.outcome !=
   'success'`). In rc8's proof one shard's download hung 87 minutes before any case; `stshard` checks every download has both.
@@ -1251,3 +1254,20 @@ damaged file, a store that takes only a part of them, nothing in plain in any fi
 once, Cancel, Forgot PIN); the note of the wait for the key store is no window; the options' row of points and the scroll bars (items 209, 210).
 The PIN's parts are skipped in a build without the wallet. Elsewhere: `ls5` part `asking` (Ask to Join over real links), `ls7` (its windows),
 `v0100s` (the speed test and the readings, the voices' order), `v0990n` (the device changed while a model is loaded).
+
+## v0108b (0.109.0, the audit of 2026-12-18)
+
+- `qb_v0108b_tests`: Import > Files in a worker thread with Cancel (374; `QB_TEST_IMPORT_DELAY_MS` makes a file slow), the
+  auto-map's kept notes and its Undo (375), the binder's Undo (376), the backup ID of a copied folder (377), the Combined Text
+  note (378), the settings search and Find Command's row for it (379), the open document in the layout file (380), Uninstall's
+  own files (381), the First Start window (390) and the empty format bar (391). `QB_TEST_SIGNING_TODAY` (yyyy-mm-dd) stands in
+  for today in the certificate checks of v0913 (396).
+
+## Waiting for a state, not for a time (0.109.0, item 405)
+
+A check that looks at something that comes a moment later (a window's text, a row's state, a call that a fake answers) waits for
+it with `QTest::qWaitFor([&] { return <the checked state>; }, 5000)` instead of a fixed `QTest::qWait(n)`: it goes on as soon as
+the state is there, and a slow machine gets up to 5 s. A fixed wait stays where the check is that something does *not* happen
+within a time (nothing unloaded while a job holds documents) or where a file's time must move on. A check of files compares
+the files it is about (v0930f: the documents, not this computer's layout file, which the automatic save writes since item 380).
+

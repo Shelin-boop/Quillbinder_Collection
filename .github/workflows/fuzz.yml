@@ -1,0 +1,100 @@
+# Fuzzing every reader (0.109.0, the audit of 2026-12-18, item 389): once a week, and by hand (Actions > Fuzzing > Run
+# workflow), each libFuzzer harness of tests/fuzz (RTF, Markdown, XML, ZIP, Word 97 and the web importer's HTML reader) runs
+# for a fixed time on a build of its own (clang, AddressSanitizer). The fixed-seed suite qb_fuzz_tests, part of every test
+# run, covers the same readers in a few seconds; this run searches longer. An input that crashes or hangs a reader fails the
+# run and is kept as the artifact "fuzz-findings" (14 days): it goes into tests/fuzz/inputs and into qb_fuzz_tests once the
+# reader is fixed (tests/fuzz/README.md). It uses no secret and writes nothing but its own artifact.
+name: Fuzzing
+
+on:
+  schedule:
+    - cron: '23 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Minutes per reader (1 to 30)'
+        required: false
+        default: '10'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 180
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      MINUTES_INPUT: ${{ inputs.minutes }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Tools to fetch the source
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build tools, Qt and clang
+        run: |
+          bash tools/cloud-setup.sh > /tmp/setup.log 2>&1 || { tail -30 /tmp/setup.log; exit 1; }
+          apt-get install -y -qq --no-install-recommends clang
+
+      - name: The harnesses (clang, libFuzzer, AddressSanitizer)
+        run: |
+          # the encryption pack, as every Linux build has it (tools/deps-pack.sh: its pinned SHA-256)
+          tools/get-crypto.sh > /tmp/crypto.log 2>&1 || { tail -40 /tmp/crypto.log; exit 1; }
+          CC=clang CXX=clang++ cmake -S . -B build-fuzz -G Ninja -DQB_FUZZ=ON -DQB_BUILD_TESTS=OFF > /tmp/cmake.log 2>&1 \
+            || { tail -30 /tmp/cmake.log; exit 1; }
+          readers=$(sed -n 's/^set(QB_FUZZ_READERS \(.*\))/\1/p' tests/fuzz/CMakeLists.txt)
+          echo "readers: $readers"
+          targets=()
+          for r in $readers; do targets+=("qb_fuzz_$r"); done
+          cmake --build build-fuzz -j"$(nproc)" --target "${targets[@]}"
+
+      - name: Each reader for a fixed time
+        run: |
+          m=${MINUTES_INPUT:-10}
+          [[ "$m" =~ ^[0-9]+$ ]] && [ "$m" -ge 1 ] && [ "$m" -le 30 ] || m=10
+          readers=$(sed -n 's/^set(QB_FUZZ_READERS \(.*\))/\1/p' tests/fuzz/CMakeLists.txt)
+          mkdir -p findings
+          failed=0
+          for r in $readers; do
+            corpus=corpus-$r
+            mkdir -p "$corpus"
+            # the seed inputs: those kept in tests/fuzz/inputs and the samples of tests/import that fit the reader
+            case $r in
+              rtf) pat='*.rtf' ;; markdown) pat='*.md' ;; xml) pat='*.xml' ;; zip) pat='*.docx' ;; word97) pat='*.doc' ;; html) pat='*.htm*' ;;
+              *) pat='' ;;
+            esac
+            [ -n "$pat" ] && find tests/fuzz/inputs tests/import -maxdepth 2 -type f -name "$pat" -size -200k -exec cp {} "$corpus/" \; 2>/dev/null || true
+            echo "== $r: $(ls "$corpus" | wc -l) seed input(s), $m min"
+            if ! QT_QPA_PLATFORM=offscreen timeout $((m * 60 + 300)) "build-fuzz/tests/fuzz/qb_fuzz_$r" "$corpus" \
+                -max_total_time=$((m * 60)) -timeout=20 -rss_limit_mb=2560 -artifact_prefix="findings/$r-" -print_final_stats=1 \
+                > "findings/$r.log" 2>&1; then
+              failed=1
+              echo "::error title=Fuzzing $r::the reader $r crashed or hung (the input and the log are in the artifact fuzz-findings)"
+              tail -40 "findings/$r.log"
+            else
+              tail -12 "findings/$r.log"
+            fi
+          done
+          ls -la findings
+          exit $failed
+
+      - name: Keep what was found
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-findings
+          path: findings
+          retention-days: 14
+          if-no-files-found: ignore

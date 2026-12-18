@@ -18,6 +18,7 @@
 #include <QByteArray>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace qb {
 namespace signing {
@@ -34,6 +35,8 @@ struct Check {
     QString key;             // the key id the signature names
     bool releaseKey = false; // Valid, and signed with the release key itself (only such a package may be a program update)
     QString signer;          // Valid through an add-on key: the name its certificate gives
+    bool expired = false;    // 0.109.0 (item 396): an add-on key whose certificate has run out (counts as not signed)
+    bool revoked = false;    // 0.109.0 (item 396): an add-on key the signed update file names as revoked (not signed)
 };
 
 // Ed25519 (RFC 8032): whether signature (64 bytes) is publicKey's (32 bytes) signature of message
@@ -48,6 +51,15 @@ Check checkManifest(const QByteArray &manifest, const QByteArray &signature);
 // the text a release key signs to vouch for an add-on key (0.91.3; tools/make-package.py certify writes the same):
 // "Quillbinder key certificate 1\nrole: <role>\nkey: <64 lower-case hex>\nname: <name>\nissued: <date>\n"
 QByteArray certificateText(const QString &role, const QByteArray &publicKey, const QString &name, const QString &issued);
+// 0.109.0 (the audit of 2026-12-18, item 396): certificates of format 2 run out: "Quillbinder key certificate 2\n...issued:
+// <date>\nexpires: <date>\n" (the certificate's "expires", at most five years after "issued"); one of format 1 runs out two
+// years after it was issued. A package signed through an add-on key whose certificate has run out, or whose key the signed
+// update file names as revoked, counts as not signed (installed add-ons stay as they are).
+QByteArray certificateText2(const QString &role, const QByteArray &publicKey, const QString &name, const QString &issued,
+                            const QString &expires);
+// the add-on keys (key ids) the newest trusted update file names as revoked (<data>/revoked-keys.json)
+QStringList revokedKeys();
+void setRevokedKeys(const QStringList &keyIds);
 
 } // namespace signing
 } // namespace qb

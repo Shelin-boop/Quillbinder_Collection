@@ -305,7 +305,13 @@ check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)
 check("no other workflow configures the program on Linux without the packs",
-      sorted(other) == ["ccache.yml", "linux.yml", "release.yml", "system-test.yml", "wan-peer.yml"], other)
+      sorted(other) == ["ccache.yml", "fuzz.yml", "linux.yml", "release.yml", "system-test.yml", "wan-peer.yml"], other)
+# 0.109.0 (item 389): fuzz.yml builds the readers' harnesses with clang (the encryption pack only, as wan-peer.yml)
+fz_text = read(".github/workflows/fuzz.yml")
+check("fuzz.yml: the encryption pack is fetched before its configure, every reader of tests/fuzz is run, findings are kept",
+      0 < fz_text.find("tools/get-crypto.sh") < fz_text.find("cmake -S . -B build-fuzz")
+      and "QB_FUZZ_READERS" in fz_text and "html" in read("tests/fuzz/CMakeLists.txt").split("set(QB_FUZZ_READERS", 1)[1].split(")", 1)[0]
+      and "name: fuzz-findings" in fz_text and "schedule:" in fz_text and "secrets." not in fz_text)
 # rc8 (items 272, 273): wan-peer.yml builds the program and the system test for Live Sync over the internet (the encryption pack only)
 wp_text = read(".github/workflows/wan-peer.yml")
 check("wan-peer.yml: the encryption pack is fetched before its configure",

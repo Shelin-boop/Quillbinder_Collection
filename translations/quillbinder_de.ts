@@ -2058,6 +2058,10 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>%1: Im Entwurf kann nur Text abgelegt werden; die Datei wurde stattdessen zur Recherche hinzugefügt.</translation>
     </message>
     <message>
+        <source>The import was cancelled: what was imported before stays, the rest was not imported.</source>
+        <translation>Der Import wurde abgebrochen: Was vorher importiert wurde, bleibt; der Rest wurde nicht importiert.</translation>
+    </message>
+    <message>
         <source>the file could not be read.</source>
         <translation>die Datei konnte nicht gelesen werden.</translation>
     </message>
@@ -4106,6 +4110,10 @@ Sie liegt in %3, und die nächste Sicherung bringt sie an ihren Platz.</translat
     <message>
         <source>the copy differs from the backup</source>
         <translation>die Kopie weicht von der Sicherung ab</translation>
+    </message>
+    <message>
+        <source>This project folder is a copy of %1, made outside the program: both had the same backup ID, so their backups would have replaced each other&apos;s. This copy now has an ID of its own (#%2); its backups are kept apart from now on.</source>
+        <translation>Dieser Projektordner ist eine Kopie von %1, außerhalb des Programms angelegt: Beide hatten dieselbe Sicherungs-ID, sodass ihre Sicherungen einander ersetzt hätten. Diese Kopie hat jetzt eine eigene ID (#%2); ihre Sicherungen werden von nun an getrennt aufbewahrt.</translation>
     </message>
     <message>
         <source>a backup of this name is already in the backup folder</source>
@@ -7285,6 +7293,14 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <source>Command</source>
         <translation>Befehl</translation>
     </message>
+    <message>
+        <source>Find “%1” in the settings    File &gt; Options</source>
+        <translation>„%1“ in den Einstellungen suchen    Datei &gt; Einstellungen</translation>
+    </message>
+    <message>
+        <source>Opens File &gt; Options with its search for these words</source>
+        <translation>Öffnet Datei &gt; Einstellungen mit der Suche nach diesen Wörtern</translation>
+    </message>
 </context>
 <context>
     <name>qb::CompareDialog</name>
@@ -8698,6 +8714,17 @@ Seiten (250 Wörter): %5</translation>
         <source>Page %1 of %2</source>
         <translation>Seite %1 von %2</translation>
     </message>
+    <message numerus="yes">
+        <source>Putting %n document(s) together as one text (%1 words)...</source>
+        <translation>
+            <numerusform>%n Dokument wird zu einem Text zusammengesetzt (%1 Wörter)...</numerusform>
+            <numerusform>%n Dokumente werden zu einem Text zusammengesetzt (%1 Wörter)...</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Combined Text</source>
+        <translation>Gesamttext</translation>
+    </message>
     <message>
         <source>%1 and %2 more</source>
         <translation>%1 und %2 weitere</translation>
@@ -9255,6 +9282,10 @@ Seiten (250 Wörter): %5</translation>
         <translation>Hilfe &gt; Zum Anwendungsmenü hinzufügen oder Aus dem Anwendungsmenü entfernen ändert dies später. Wenn Sie das AppImage selbst verschieben, fügen Sie es dem Menü erneut hinzu.</translation>
     </message>
     <message>
+        <source>%1 fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. Nothing about you is sent; as with every connection, the server (GitHub) sees your computer&apos;s internet address. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
+        <translation>%1 ruft höchstens einmal am Tag eine kleine Datei ab und sagt Ihnen Bescheid, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet; wie bei jeder Verbindung sieht der Server (GitHub) die Internetadresse Ihres Computers. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
+    </message>
+    <message>
         <source>First Start</source>
         <translation>Erster Start</translation>
     </message>
@@ -9285,10 +9316,6 @@ Seiten (250 Wörter): %5</translation>
     <message>
         <source>Look for updates when the program starts</source>
         <translation>Beim Programmstart nach Updates suchen</translation>
-    </message>
-    <message>
-        <source>%1 fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. Nothing about you is sent. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
-        <translation>%1 ruft höchstens einmal am Tag eine kleine Datei ab und sagt Ihnen Bescheid, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
     </message>
     <message>
         <source>Language</source>
@@ -11713,6 +11740,14 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <source>Import &amp;Files…</source>
         <translation>&amp;Dateien importieren…</translation>
     </message>
+    <message>
+        <source>Importing %1 (%2 of %3)...</source>
+        <translation>%1 wird importiert (%2 von %3)...</translation>
+    </message>
+    <message>
+        <source>Importing %1...</source>
+        <translation>%1 wird importiert...</translation>
+    </message>
     <message numerus="yes">
         <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
 
@@ -12505,6 +12540,10 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
         <translation>%1 von „%2“ kann nicht gelesen werden, weil der Schlüssel gesperrt ist.
 
 Es wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei nicht überschrieben wird. Schließen Sie das Projekt und öffnen Sie es erneut, geben Sie dann die Passphrase ein.</translation>
+    </message>
+    <message>
+        <source>New Text</source>
+        <translation>Neuer Text</translation>
     </message>
     <message numerus="yes">
         <source>Snapshot taken of %Ln document(s).</source>
@@ -14019,8 +14058,8 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>Beim Start nach Updates suchen</translation>
     </message>
     <message>
-        <source>Look once a day, at the program&apos;s start, whether a newer version of the program or of an installed add-on exists. Nothing about you is sent. Off: the program contacts nothing.</source>
-        <translation>Einmal am Tag beim Programmstart nachsehen, ob es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet. Aus: Das Programm nimmt keinerlei Verbindung auf.</translation>
+        <source>Look once a day, at the program&apos;s start, whether a newer version of the program or of an installed add-on exists. Nothing about you is sent; the server sees your computer&apos;s internet address, as with every connection. Off: the program contacts nothing.</source>
+        <translation>Einmal am Tag beim Programmstart nachsehen, ob es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet; der Server sieht, wie bei jeder Verbindung, die Internetadresse Ihres Computers. Aus: Das Programm nimmt keinerlei Verbindung auf.</translation>
     </message>
     <message>
         <source>Check for Updates Now</source>
@@ -18476,6 +18515,18 @@ Fortfahren?</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>No setting holds these words.</source>
+        <translation>Keine Einstellung enthält diese Wörter.</translation>
+    </message>
+    <message>
+        <source>Find a setting (for example: backup folder)</source>
+        <translation>Eine Einstellung finden (zum Beispiel: Sicherungsordner)</translation>
+    </message>
+    <message>
+        <source>Find a setting</source>
+        <translation>Eine Einstellung finden</translation>
     </message>
     <message>
         <source>Start in full screen when the program was closed in full screen</source>
@@ -23355,6 +23406,26 @@ Strg+Klick zum Öffnen</translation>
         <translation>&lt;b&gt;Die Programmdatei:&lt;/b&gt; %1</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Your own files that go too:&lt;/b&gt; your personal dictionary (the words you added to the spelling check) and the compile formats you made. Save a copy of them first if you want to keep them:&lt;br&gt;%1</source>
+        <translation>&lt;b&gt;Ihre eigenen Dateien, die mit entfernt werden:&lt;/b&gt; Ihr persönliches Wörterbuch (die Wörter, die Sie der Rechtschreibprüfung hinzugefügt haben) und die Kompilierformate, die Sie angelegt haben. Sichern Sie zuerst eine Kopie davon, wenn Sie sie behalten möchten:&lt;br&gt;%1</translation>
+    </message>
+    <message>
+        <source>Save a Copy...</source>
+        <translation>Kopie sichern...</translation>
+    </message>
+    <message>
+        <source>Save a Copy Into</source>
+        <translation>Kopie sichern in</translation>
+    </message>
+    <message>
+        <source>Your files were copied into %1.</source>
+        <translation>Ihre Dateien wurden nach %1 kopiert.</translation>
+    </message>
+    <message>
+        <source>Your files could not all be copied into %1.</source>
+        <translation>Ihre Dateien konnten nicht alle nach %1 kopiert werden.</translation>
+    </message>
+    <message>
         <source>Save Keys...</source>
         <translation>Schlüssel speichern...</translation>
     </message>
@@ -23369,6 +23440,14 @@ Strg+Klick zum Öffnen</translation>
     <message>
         <source>Uninstall</source>
         <translation>Deinstallieren</translation>
+    </message>
+    <message>
+        <source>%1 personal files %2</source>
+        <translation>%1 persönliche Dateien %2</translation>
+    </message>
+    <message>
+        <source>%1 personal files %2 (%3)</source>
+        <translation>%1 persönliche Dateien %2 (%3)</translation>
     </message>
     <message>
         <source>Save Keys Into</source>
@@ -23406,6 +23485,14 @@ Strg+Klick zum Öffnen</translation>
     <message>
         <source>Check for Updates</source>
         <translation>Nach Updates suchen</translation>
+    </message>
+    <message>
+        <source>%1 looks for updates when it starts. Nothing about you is sent; as with every connection, the server (GitHub) sees your computer&apos;s internet address.
+
+It fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
+        <translation>%1 sucht beim Start nach Updates. Über Sie wird nichts gesendet; wie bei jeder Verbindung sieht der Server (GitHub) die Internetadresse Ihres Computers.
+
+Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
     </message>
     <message>
         <source>Turn Off</source>
@@ -23584,60 +23671,6 @@ Strg+Klick zum Öffnen</translation>
             <numerusform>%Ln Woche</numerusform>
             <numerusform>%Ln Wochen</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>The new program version needs the whole program anew. %1 downloads its setup program, checks it and closes; the setup program then unpacks the new version into the folder of this one (%2) and starts it. Your settings, your add-ons and everything else in &quot;data&quot; stay as they are.</source>
-        <translation>Die neue Programmversion braucht das ganze Programm neu. %1 lädt das zugehörige Setup-Programm herunter, prüft es und beendet sich; das Setup-Programm entpackt dann die neue Version in den Ordner dieser Version (%2) und startet sie. Ihre Einstellungen, Ihre Erweiterungen und alles andere in „data“ bleiben, wie sie sind.</translation>
-    </message>
-    <message>
-        <source>%1 %2: its setup program is downloaded and checked.</source>
-        <translation>%1 %2: Das Setup-Programm ist heruntergeladen und geprüft.</translation>
-    </message>
-    <message>
-        <source>%1 closes now, and the setup program unpacks the new version into this folder and starts it. With &quot;Later&quot; nothing changes, and the update is offered again.</source>
-        <translation>%1 wird jetzt beendet, und das Setup-Programm entpackt die neue Version in diesen Ordner und startet sie. Mit „Später“ ändert sich nichts, und das Update wird wieder angeboten.</translation>
-    </message>
-    <message>
-        <source>Close and Update Now</source>
-        <translation>Jetzt beenden und aktualisieren</translation>
-    </message>
-    <message>
-        <source>The setup program could not be started (%1). Windows may block it because it carries no signature. Nothing was changed.
-
-You can close %2 and start the file yourself:
-%3
-
-Or download the current version from the project&apos;s page.</source>
-        <translation>Das Setup-Programm konnte nicht gestartet werden (%1). Windows blockiert es möglicherweise, weil es keine Signatur trägt. Es wurde nichts geändert.
-
-Sie können %2 beenden und die Datei selbst starten:
-%3
-
-Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</translation>
-    </message>
-    <message>
-        <source>The new version for Android is a new app file (APK). %1 opens its download in your browser; install it from there or from your Downloads folder. Your projects, your settings and your add-ons stay as they are.</source>
-        <translation>Die neue Version für Android ist eine neue App-Datei (APK). %1 öffnet ihren Download in Ihrem Browser; installieren Sie sie von dort oder aus Ihrem Download-Ordner. Ihre Projekte, Ihre Einstellungen und Ihre Erweiterungen bleiben, wie sie sind.</translation>
-    </message>
-    <message>
-        <source>Open the Download in the Browser</source>
-        <translation>Download im Browser öffnen</translation>
-    </message>
-    <message>
-        <source>%1 %2: its download is open in your browser. Install the file from there; your projects and settings stay.</source>
-        <translation>%1 %2: Der Download ist in Ihrem Browser geöffnet. Installieren Sie die Datei von dort; Ihre Projekte und Einstellungen bleiben.</translation>
-    </message>
-    <message>
-        <source>%1 %2: the browser could not be opened. The file is %3</source>
-        <translation>%1 %2: Der Browser konnte nicht geöffnet werden. Die Datei ist %3</translation>
-    </message>
-    <message>
-        <source>%1 looks for updates when it starts. Nothing about you is sent.
-
-It fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
-        <translation>%1 sucht beim Start nach Updates. Über Sie wird nichts gesendet.
-
-Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
     </message>
     <message>
         <source>You have delayed this four times. This is the last reminder: Delay now ends the reminders for this version. Help &gt; Add-ons and Updates &gt; Check for Updates Now still shows it.</source>
@@ -23880,10 +23913,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Diese Erweiterung wurde für Windows erstellt; sie funktioniert auf diesem System nicht.</translation>
     </message>
     <message>
-        <source>This add-on was made for Linux; it does not work on this system. Use its Windows version.</source>
-        <translation>Diese Erweiterung wurde für Linux erstellt; sie funktioniert auf diesem System nicht. Verwenden Sie ihre Windows-Version.</translation>
-    </message>
-    <message>
         <source>This add-on needs program version %1 or newer (you have %2).</source>
         <translation>Diese Erweiterung benötigt Programmversion %1 oder neuer (Sie haben %2).</translation>
     </message>
@@ -24068,6 +24097,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>„%1“ ist ein Teil des Programms. Ein Paket, das nicht vom Quillbinder-Projekt signiert ist, kann ihn nicht ersetzen.</translation>
     </message>
     <message>
+        <source>This add-on was made for Android; it does not work on this system.</source>
+        <translation>Diese Erweiterung wurde für Android erstellt; sie funktioniert auf diesem System nicht.</translation>
+    </message>
+    <message>
+        <source>This add-on was made for another system; it does not work on this one.</source>
+        <translation>Diese Erweiterung wurde für ein anderes System erstellt; sie funktioniert auf diesem nicht.</translation>
+    </message>
+    <message>
         <source>This replaces a part of the program (version %1).</source>
         <translation>Dies ersetzt einen Teil des Programms (Version %1).</translation>
     </message>
@@ -24201,18 +24238,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The model wrote no text for the test recording.</source>
         <translation>Das Modell hat für die Testaufnahme keinen Text geschrieben.</translation>
-    </message>
-    <message>
-        <source>The folder for the test transcription cannot be made.</source>
-        <translation>Der Ordner für die Test-Transkription kann nicht angelegt werden.</translation>
-    </message>
-    <message>
-        <source>The request for the test transcription cannot be written.</source>
-        <translation>Der Auftrag für die Test-Transkription kann nicht geschrieben werden.</translation>
-    </message>
-    <message>
-        <source>The request for the test transcription is not there.</source>
-        <translation>Der Auftrag für die Test-Transkription ist nicht vorhanden.</translation>
     </message>
     <message>
         <source>The small voices need a processor made after about 2009.</source>
@@ -29038,10 +29063,6 @@ Zustand: %3</translation>
     <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Das Programm konnte für die Test-Transkription nicht gestartet werden: %1</translation>
-    </message>
-    <message>
-        <source>The test transcription could not be started on this tablet (its service did not start).</source>
-        <translation>Die Test-Transkription konnte auf diesem Tablet nicht gestartet werden (ihr Dienst ist nicht angelaufen).</translation>
     </message>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>

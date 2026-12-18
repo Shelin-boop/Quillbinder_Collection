@@ -1,5 +1,5 @@
 # Checks per suite on X11, written by tools/run-all-tests.sh after a full X11 run.
-# 2026-12-11, APP_VERSION 0.103.1 (the changed suites; the others as of 0.103.0 or earlier)
+# 2026-12-18, APP_VERSION 0.109.0 (the suites changed by 0.109.0; the others as of 0.103.1 or earlier)
 qb_tests 392
 ui 180
 m6 53
@@ -44,7 +44,7 @@ v0812 56
 v0813 99
 v0900 101
 v0901 77
-v0902 58
+v0902 62
 v0903 39
 v0904 29
 v0910 41
@@ -73,11 +73,11 @@ v0950c 129
 v0950d 76
 v0990e 105
 v0990k 82
-v0990f 237
+v0990f 238
 notesplain 22
 mmoverview 54
 audit1 61
-fuzz 12
+fuzz 15
 w2 21
 w3 10
 w4c 5
@@ -111,7 +111,7 @@ ls2 91
 ls1 165
 welcdark 33
 ls3 139
-ls4 247
+ls4 270
 ls5 273
 ls6 217
 ls7 200
@@ -143,6 +143,7 @@ v0104a 40
 v0105a 69
 v0105b 34
 v0106a 94
-v0108a 66
+v0108a 71
+v0108b 42
 handover 48
 v0106c 9

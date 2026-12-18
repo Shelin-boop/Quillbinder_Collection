@@ -380,7 +380,7 @@ int main(int argc, char **argv)
         lay->addWidget(form);
         page.resize(520, 260);
         page.show();
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return form->rowVisible(AiModelForm::Row::Engine) && form->entries(AiModelForm::Row::Engine).size() == 2; }, 5000); // (405: waits for the state, at most 5 s)
         check(form->rowVisible(AiModelForm::Row::Engine) && form->entries(AiModelForm::Row::Engine).size() == 2,
               QStringLiteral("two engines: the engine menu is shown"), form->entries(AiModelForm::Row::Engine).join(QLatin1Char('|')));
         // walk every entry of the three menus: every model of the kind is reachable
@@ -471,7 +471,7 @@ int main(int argc, char **argv)
         AiModelWindow win({});
         win.setConfirmRemove(false);
         win.show();
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return win.rowText(QStringLiteral("t-qwen-small"), 4) == QLatin1String("Fits") && win.rowText(QStringLiteral("t-qwen-large"), 4) == QLatin1String("Does not fit"); }, 5000); // (405: waits for the state, at most 5 s)
         check(win.rowText(QStringLiteral("t-qwen-small"), 4) == QLatin1String("Fits")
                   && win.rowText(QStringLiteral("t-qwen-large"), 4) == QLatin1String("Does not fit"),
               QStringLiteral("the window tells per model whether it fits this computer"),
@@ -522,7 +522,7 @@ int main(int argc, char **argv)
         AiModelWindow win({QStringLiteral("handwriting")});
         win.setConfirmRemove(false);   // (the question before removing leftovers is checked by qb_v0100o_tests)
         win.show();
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return win.leftoverCount() == 2; }, 5000); // (405: waits for the state, at most 5 s)
         check(win.leftoverCount() == 2, QStringLiteral("the window lists them"), QString::number(win.leftoverCount()));
         auto *box = win.findChild<QWidget *>(QStringLiteral("aiWindowLeftovers"));
         check(box && !box->isHidden(), QStringLiteral("the part \"Files of removed models\" is shown"));
@@ -747,7 +747,7 @@ int main(int argc, char **argv)
         if (mw)
             mw->removeEventFilter(&spy);
         delete owner;
-        QTest::qWait(100);
+        QTest::qWaitFor([&] { return shown && closedAtEnd && !mw; }, 5000); // (405: waits for the state, at most 5 s)
         check(shown && closedAtEnd && !mw, QStringLiteral("a model window opened from a dialog closes when the dialog ends, before the dialog goes"),
               QStringLiteral("shown %1, closed at the end %2").arg(shown).arg(closedAtEnd));
     }

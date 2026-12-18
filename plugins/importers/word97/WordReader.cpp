@@ -613,8 +613,14 @@ void Reader::readFonts()
 
 void Reader::readNotes()
 {
+    // 0.109.0 (the audit of 2026-12-18, item 382): a note's text range comes from the file; it is limited to its own
+    // subdocument (base, base + length), so that a damaged position cannot send plainText() over billions of characters
+    auto within = [this](quint32 base, quint32 length, quint32 a, quint32 b) {
+        const quint32 from = base + qMin(a, length), to = base + qMin(qMax(a, b), length);
+        return plainText(from, to);
+    };
     // footnotes and endnotes: a reference in the main text, the text in a subdocument
-    auto addNotes = [this](int refIndex, int txtIndex, quint32 base, Note::Kind kind) {
+    auto addNotes = [this, &within](int refIndex, int txtIndex, quint32 base, quint32 length, Note::Kind kind) {
         const auto [rf, rl] = fcLcb(refIndex);
         const auto [tf, tl] = fcLcb(txtIndex);
         const Plc ref = readPlc(m_table, rf, rl, 2);
@@ -624,13 +630,13 @@ void Reader::readNotes()
                 break;
             Note n;
             n.kind = kind;
-            n.text = plainText(base + txt.cps.at(i), base + txt.cps.at(i + 1));
+            n.text = within(base, length, txt.cps.at(i), txt.cps.at(i + 1));
             m_out->notes << n;
             m_footnoteAt.insert(ref.cps.at(i), int(m_out->notes.size()) - 1);
         }
     };
-    addNotes(2, 3, m_ccpText, Note::Footnote);
-    addNotes(46, 47, m_ccpText + m_ccpFtn + m_ccpHdd + m_ccpMcr + m_ccpAtn, Note::Endnote);
+    addNotes(2, 3, m_ccpText, m_ccpFtn, Note::Footnote);
+    addNotes(46, 47, m_ccpText + m_ccpFtn + m_ccpHdd + m_ccpMcr + m_ccpAtn, m_ccpEdn, Note::Endnote);
 
     // comments
     const auto [af, al] = fcLcb(4);
@@ -691,7 +697,7 @@ void Reader::readNotes()
         if (n.author.isEmpty())
             n.author = readXst(atrd, 0).left(9);
         if (i + 1 < txt.cps.size())
-            n.text = plainText(base + txt.cps.at(i), base + txt.cps.at(i + 1));
+            n.text = within(base, m_ccpAtn, txt.cps.at(i), txt.cps.at(i + 1));
         m_out->notes << n;
         const int idx = int(m_out->notes.size()) - 1;
         const quint32 refCp = ref.cps.at(i);
@@ -774,6 +780,9 @@ Chp Reader::chpAt(quint32 cp, const Pap &pap) const
 
 QString Reader::plainText(quint32 from, quint32 to)
 {
+    // (382) never past the characters the document holds (the counts are bounded by its pieces when it is opened)
+    const quint64 all = quint64(m_ccpText) + m_ccpFtn + m_ccpHdd + m_ccpMcr + m_ccpAtn + m_ccpEdn + m_ccpTxbx;
+    to = quint32(qMin<quint64>(to, all));
     QString out;
     int depth = 0;
     QVector<bool> inResult;

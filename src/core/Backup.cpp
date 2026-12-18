@@ -30,6 +30,7 @@
 #include <QLockFile>
 #include <QMutex>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QStorageInfo>
@@ -506,8 +507,51 @@ bool giveNewId(const QString &projectFolder)
     return safesave::writeFile(dir + QLatin1String("/backup-id.txt"), seed);
 }
 
+QString claimId(Project *p)
+{
+    if (!p || p->folderPath().isEmpty() || p->scrivenerPath.size()) // (a Scrivener project's ID is its .scrivx's own)
+        return QString();
+    const QString here = QFileInfo(p->folderPath()).canonicalFilePath();
+    if (here.isEmpty())
+        return QString();
+    const QString id = projectId(p);
+    QSettings st;
+    const QString key = QStringLiteral("backupIds/") + id;
+    const QString owner = st.value(key).toString();
+    if (owner.isEmpty() || owner == here) {
+        st.setValue(key, here);
+        return QString();
+    }
+    // the first folder: still a project there, and still with this ID? (Its ID changes only by giveNewId, which writes
+    // settings/backup-id.txt: the same seed file, or none in both, is the same ID. Nothing of it is opened or written.)
+    auto seedIn = [](const QString &folder) {
+        vault::Scope encrypted(folder);
+        QByteArray bytes;
+        return vault::readFile(folder + QLatin1String("/settings/backup-id.txt"), &bytes) ? QString::fromUtf8(bytes.left(200)).trimmed()
+                                                                                         : QString();
+    };
+    const bool stillOwns = QFileInfo(owner).isDir() && QFileInfo::exists(Project::resolveProjectFile(owner))
+                           && seedIn(owner) == seedIn(p->folderPath());
+    if (!stillOwns) {
+        st.setValue(key, here); // moved or renamed: the ID goes with it
+        return QString();
+    }
+    if (!giveNewId(p->folderPath()))
+        return QString();
+    const QString newId = projectId(p);
+    st.setValue(QStringLiteral("backupIds/") + newId, here);
+    return QObject::tr("This project folder is a copy of %1, made outside the program: both had the same backup ID, so their "
+                       "backups would have replaced each other's. This copy now has an ID of its own (#%2); its backups are kept "
+                       "apart from now on.")
+        .arg(QDir::toNativeSeparators(owner), newId);
+}
+
 QString nameStart(const Project *p)
 {
+    // 0.109.0 (the audit of 2026-12-18, item 397): an encrypted project's backups do not carry its title in their names
+    // (the backup folder, a cloud): "Encrypted project #<ID>"
+    if (p->isEncrypted())
+        return QStringLiteral("Encrypted project #") + projectId(p);
     return text::safeFileName(p->title()) + QLatin1String(" #") + projectId(p);
 }
 
@@ -565,6 +609,8 @@ QStringList mineOf(const Project *p, const QStringList &all)
         const QString title = ownTitle(name);
         if (title.isEmpty() ? (name.startsWith(begins) || (name.startsWith(beginsWithId) && withoutId(name.left(name.indexOf(QLatin1String(" bak ")))) == mine))
                             : withoutId(title) == mine)
+            out << f;
+        else if (p->isEncrypted() && name.startsWith(nameStart(p) + QLatin1String(" bak "))) // (397)
             out << f;
     }
     return out;

@@ -135,6 +135,12 @@ void CommandFinder::refill()
         if (!e.enabled)
             it->setFlags(it->flags() & ~(Qt::ItemIsEnabled | Qt::ItemIsSelectable));
     }
+    // 0.109.0 (the audit of 2026-12-18, item 379): settings are found too: the last row searches File > Options for the words
+    if (m_search->text().trimmed().size() >= 2) {
+        auto *it = new QListWidgetItem(tr("Find \u201c%1\u201d in the settings    File > Options").arg(m_search->text().trimmed()), m_list);
+        it->setData(Qt::UserRole, kSettingsRow);
+        it->setToolTip(tr("Opens File > Options with its search for these words"));
+    }
     for (int i = 0; i < m_list->count(); ++i)
         if (m_list->item(i)->flags() & Qt::ItemIsEnabled) {
             m_list->setCurrentRow(i);
@@ -174,6 +180,13 @@ int CommandFinder::visibleRows() const { return m_list->count(); }
 
 bool CommandFinder::runRow(int row)
 {
+    if (row == kSettingsRow) {
+        const QString words = m_search->text().trimmed();
+        hide();
+        emit settingsSearch(words);
+        accept();
+        return true;
+    }
     if (row < 0 || row >= m_entries.size())
         return false;
     const Entry e = m_entries[row];

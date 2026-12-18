@@ -35,6 +35,7 @@
 #include <QPointer>
 
 class QListWidget;
+class QLineEdit;
 class QStackedWidget;
 class QLineEdit;
 class QSpinBox;
@@ -94,6 +95,20 @@ public:
     bool showToolSection(const QString &toolId);
     QStringList toolSections() const { return m_toolSectionIds; }
     QStringList pageNames(int section) const;   // the pages (or tabs) of a section, for tests and the manual
+    // 0.109.0 (the audit of 2026-12-18, item 379): the search over the settings (the field "optSearch" at the top): every
+    // label, check box, choice and group of every section and page whose text holds all the words; choosing a hit shows its
+    // section and page and puts the keyboard on the setting
+    struct SettingHit {
+        int section = 0;     // the index in the icon row (writing tools' sections follow Extras)
+        QString page;        // the page or tab of the section ("" = none)
+        QString text;        // the setting's own text
+        QPointer<QWidget> widget;
+    };
+    QList<SettingHit> findSettings(const QString &words) const;
+    void showSetting(const SettingHit &hit);
+    void setSearch(const QString &words);   // as typed into the field
+    // the text a search for a setting starts with (Help > Find Command: "Find in settings"), for the next window
+    static void setNextSearch(const QString &words);
 
     // Appearance (0.40.2): the pages show and change the look of the open project or the
     // look new projects get; the colors of menus and panels (General) and the interface
@@ -165,6 +180,9 @@ private:
     std::vector<std::unique_ptr<tools::OptionsSection>> m_toolSections;
     QStringList m_toolSectionIds;   // tools with a section of their own, in the order of the icon row
     QListWidget *m_pages = nullptr;             // the icon row ("optionPages")
+    QLineEdit *m_search = nullptr;              // (379) "optSearch"
+    QListWidget *m_hits = nullptr;              // (379) "optSearchHits", under the field while it holds words
+    QList<SettingHit> m_hitList;
     QFont m_pagesFont;                          // its font as it is without fitPages()
     QStackedWidget *m_stack = nullptr;          // one widget per section, each in a scrolling area ("optionsScroll")
     QHash<int, QListWidget *> m_subLists;       // the page list of a section

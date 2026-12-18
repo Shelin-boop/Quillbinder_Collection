@@ -11,7 +11,7 @@
 #   sudo ./install-relay.sh --private                             a public server made private again (with a secret)
 #   sudo ./install-relay.sh --new-secret                          a new secret (devices with the old one are shut out)
 #   sudo ./install-relay.sh --uninstall                           remove everything this script set up
-#   sudo quillbinder-relay --update [--dry-run]                   what the daily timer runs (the newest relay 1.x)
+#   sudo quillbinder-relay --update [--dry-run]                   what the daily timer runs (the relay version this script pins)
 set -euo pipefail
 umask 022
 export LC_ALL=C
@@ -32,8 +32,14 @@ MAJOR=1                       # iroh changes its wire only with the major versio
 QUIC_PORT=7842                # iroh's QUIC address discovery (iroh-relay's default port)
 RELEASES="https://api.github.com/repos/n0-computer/iroh/releases?per_page=50"
 DOWNLOAD=https://github.com/n0-computer/iroh/releases/download
-# A test may name the 1.x version to install (QB_RELAY_VERSION=v1.5.0); otherwise the newest one.
-PIN=${QB_RELAY_VERSION:-}
+# 0.109.0 (the audit of 2026-12-18, item 402): the relay is pinned to one version and its files' SHA-256, the same iroh-relay
+# version as Live Sync's own library (engines/qbwan/Cargo.lock); the security watch follows it (tools/security-watch.json). A
+# newer relay comes only with a newer copy of this script (a new sync server archive), never by itself from upstream.
+RELAY_VERSION=v1.6.0
+RELAY_SHA256_x86_64=273c04f3d7c1d6367276b6b08c84fc573c519233d3bfd6ae826d4b03e8d61167
+RELAY_SHA256_aarch64=1085ee6a158a1aa83837e0a646e13342085581c2432191b3657bf60f953e93da
+# A test may name another 1.x version to install (QB_RELAY_VERSION=v1.5.0); it is checked against GitHub's own SHA-256.
+PIN=${QB_RELAY_VERSION:-$RELAY_VERSION}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'install-relay.sh: %s\n' "$*" >&2; exit 1; }
@@ -106,11 +112,16 @@ detect_address() {
 
 # ---------------------------------------------------------------- the relay program
 
-# the newest 1.x release with a ready-made program for this processor: "<tag> <url> <sha256>"; "<tag> - -" (the newest
-# 1.x, built from its source) only when no 1.x release has one (a release whose files are still being uploaded is
-# passed over until they are there)
+# the pinned release: "<tag> <url> <sha256>" (this script's own SHA-256; GitHub is not asked), or, for another
+# processor or a version a test names, the release from GitHub's list with the SHA-256 GitHub lists; "<tag> - -" (built from
+# its source) when it has no ready-made program for this processor
 latest_release() {
-    local json asset auth=()
+    local json asset auth=() own
+    own=$(eval "printf '%s' \"\${RELAY_SHA256_${ARCH}:-}\"")
+    if [ "$PIN" = "$RELAY_VERSION" ] && [ -n "$own" ]; then
+        printf '%s %s %s\n' "$RELAY_VERSION" "$DOWNLOAD/$RELAY_VERSION/iroh-relay-$RELAY_VERSION-${ARCH}-unknown-linux-musl.tar.gz" "$own"
+        return 0
+    fi
     # (a token only raises GitHub's limit of requests; the list is public)
     [ -z "${QB_RELAY_GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $QB_RELAY_GITHUB_TOKEN")
     json=$(curl -fsSL --max-time 60 --retry 3 -H 'Accept: application/vnd.github+json' "${auth[@]}" "$RELEASES") \
@@ -131,7 +142,8 @@ latest_release() {
           else empty end'
 }
 
-# fetches (or builds) the program of <tag> into the file <out>, checked against the SHA-256 GitHub lists for it
+# fetches (or builds) the program of <tag> into the file <out>, checked against the SHA-256 this script pins (or, for a
+# version a test names, the one GitHub lists for it)
 fetch_relay() {
     local tag=$1 url=$2 sum=$3 out=$4 tmp
     tmp=$(mktemp -d)
@@ -139,7 +151,7 @@ fetch_relay() {
         case "$url" in "$DOWNLOAD/$tag/"*) ;; *) rm -rf "$tmp"; die "unexpected download address: $url" ;; esac
         curl -fsSL --max-time 300 --retry 3 -o "$tmp/relay.tar.gz" "$url" || { rm -rf "$tmp"; die "the download of iroh-relay $tag failed"; }
         printf '%s  %s\n' "$sum" "$tmp/relay.tar.gz" | sha256sum -c --quiet - \
-            || { rm -rf "$tmp"; die "iroh-relay $tag: the file's SHA-256 is not the one GitHub lists for it"; }
+            || { rm -rf "$tmp"; die "iroh-relay $tag: the file's SHA-256 is not the one expected for it"; }
         tar -xzf "$tmp/relay.tar.gz" -C "$tmp" ./iroh-relay 2>/dev/null || tar -xzf "$tmp/relay.tar.gz" -C "$tmp" iroh-relay \
             || { rm -rf "$tmp"; die "iroh-relay $tag: the archive holds no program iroh-relay"; }
     else
@@ -191,7 +203,7 @@ update() {
     [ -n "$line" ] || die "GitHub lists no iroh release $MAJOR.x"
     read -r tag url sum <<< "$line"
     if ! newer "$tag" "${cur:-v0.0.0}"; then
-        say "iroh-relay ${cur:-?} is the newest $MAJOR.x: nothing to do."
+        say "iroh-relay ${cur:-?} is the version this script installs ($tag) or newer: nothing to do."
         return 0
     fi
     if [ "$DRY" = 1 ]; then
@@ -373,7 +385,7 @@ write_units() {
     } > "$UNIT"
     {
         echo "[Unit]"
-        echo "Description=Quillbinder sync server: the newest iroh-relay $MAJOR.x"
+        echo "Description=Quillbinder sync server: the iroh-relay version its install script pins"
         echo "After=network-online.target"
         echo "Wants=network-online.target"
         echo
@@ -513,7 +525,9 @@ install_all() {
     ports_free
     make_user
     local line tag url sum secret
-    if [ ! -x "$LIB/iroh-relay" ] || [ -n "$PIN" ]; then
+    # (a second run keeps the relay that is there; a newer one comes with --update, which keeps the old one beside it; a test
+    # names a version with QB_RELAY_VERSION)
+    if [ ! -x "$LIB/iroh-relay" ] || [ -n "${QB_RELAY_VERSION:-}" ]; then
         line=$(latest_release) || exit 1
         [ -n "$line" ] || die "GitHub lists no iroh release $MAJOR.x${PIN:+ named $PIN}"
         read -r tag url sum <<< "$line"

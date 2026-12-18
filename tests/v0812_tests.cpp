@@ -802,7 +802,10 @@ static void windowsProject(const QString &W)
                   .arg(day ? day->date().toString(Qt::ISODate) : QString()).arg(anna && anna->isChecked()).arg(mood ? mood->text() : QString()));
         insp.grab().save(outDir + QLatin1String("/v0812-inspector-metadata.png"));
         insp.setItem(q->item(QLatin1String(kU03)));
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { // (405: waits for the state, at most 5 s)
+            auto *r = qobject_cast<QCheckBox *>(fieldWidget(&insp, QStringLiteral("Revised")));
+            return r && !r->isChecked();
+        }, 5000);
         rev = qobject_cast<QCheckBox *>(fieldWidget(&insp, QStringLiteral("Revised")));
         season = qobject_cast<QComboBox *>(fieldWidget(&insp, QStringLiteral("Season")));
         check(rev && !rev->isChecked() && season && season->currentText().isEmpty(), L + QStringLiteral("the inspector: \"No\" and none"));
