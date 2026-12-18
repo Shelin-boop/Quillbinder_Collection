@@ -1,0 +1,255 @@
+name: Windows system and usability tests
+on:
+  push:
+    branches: ['windows/rc9-integration']
+    paths: ['.github/workflows/windows-system-test.yml']
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: "Optional focused suite names separated by spaces (empty: all inherited suites)"
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: windows-system-test-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test-fonts:
+    # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
+    # 24.04's packages, unchanged (the same step as in release-windows.yml)
+    if: >-
+      github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Collect
+        run: |
+          set -euo pipefail
+          mkdir -p debs out/test-fonts/licenses
+          cd debs
+          for p in fonts-dejavu-core fonts-dejavu-mono fonts-dejavu-extra fonts-crosextra-carlito fonts-crosextra-caladea fonts-freefont-ttf; do
+            apt-get download "$p" 2> /dev/null || echo "no package $p"
+          done
+          for d in *.deb; do
+            dpkg-deb -x "$d" "x-${d%%_*}"
+            c="x-${d%%_*}/usr/share/doc/${d%%_*}/copyright"
+            [ -f "$c" ] && cp "$c" "../out/test-fonts/licenses/${d%%_*}-copyright.txt"
+          done
+          cd ..
+          for f in Caladea-Bold Caladea-BoldItalic Caladea-Italic Caladea-Regular Carlito-Bold Carlito-BoldItalic Carlito-Italic \
+                   Carlito-Regular DejaVuSans-Bold DejaVuSans-BoldOblique DejaVuSans-Oblique DejaVuSans DejaVuSansMono-Bold \
+                   DejaVuSansMono-BoldOblique DejaVuSansMono-Oblique DejaVuSansMono DejaVuSerif-Bold DejaVuSerif-BoldItalic \
+                   DejaVuSerif-Italic DejaVuSerif FreeSerif FreeSerifBold FreeSerifBoldItalic FreeSerifItalic; do
+            src=$(find debs -type f -name "$f.ttf" | head -1)
+            [ -n "$src" ] || { echo "::error::font file $f.ttf not found in Ubuntu's packages"; exit 1; }
+            cp "$src" out/test-fonts/
+          done
+          echo "Fonts of Ubuntu 24.04's packages, unchanged, for the test suites on the Windows machine only; not part of the program or any download." > out/test-fonts/README.txt
+          (cd out && zip -q -r ../test-fonts.zip test-fonts)
+          ls out/test-fonts | wc -l
+          ls -la test-fonts.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-fonts
+          path: test-fonts.zip
+          retention-days: 3
+          if-no-files-found: error
+
+  build:
+    needs: test-fonts
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: windows-2025
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      SCCACHE_GHA_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
+        with:
+          persist-credentials: false
+
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: test-fonts
+          path: test-fonts
+      - if: steps.dl1.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        with:
+          name: test-fonts
+          path: test-fonts
+
+
+      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
+      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
+      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
+      # cannot be patched, so the step installs and caches Qt itself.
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+          echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+          ls /c/Qt/6.12.1/msvc2022_64/plugins
+
+      - name: Compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      # (before vcpkg since 0.91.3: the packs' recipes name the compiler's version)
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: vcpkg cache
+        id: vcpkgcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
+
+      # 0.91.3 (D1): the pinned pack of this recipe (vcpkg's installed/<triplet> folder) first; otherwise vcpkg as before,
+      # and a recipe without a pack gets one
+      - name: Hunspell and zlib (pack or vcpkg)
+        id: vcpkg
+        shell: bash
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
+          bash packaging/windows/win-deps-pack.sh recipe hunspell
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"   # (Windows 0.93.0)
+          rm -rf hunspell-pack
+          if bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack > vcpkg.log 2>&1; then
+            mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET"
+            cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET" && rm -rf hunspell-pack
+            echo "pack=yes" >> "$GITHUB_OUTPUT"
+            cat vcpkg.log
+            ls "$VR/installed/$VCPKG_TRIPLET/lib"
+            exit 0
+          fi
+          cat vcpkg.log
+          echo "pack=no" >> "$GITHUB_OUTPUT"
+          bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
+          mkdir -p .vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+            || { tail -60 vcpkg.log; exit 1; }
+          tail -5 vcpkg.log
+          # (Windows 0.100.0, audit WINwinflow-5) packs are published only by windows-packs.yml
+
+      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
+      # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
+      - name: Speech model cache (tests)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.models
+          key: speech-models-ggml-tiny-v1
+
+      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading", built with
+      # MSVC by the add-on's own script (packaging/windows/win-ci.sh calls it when the folder is empty)
+      - name: Translator libraries cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.translator-deps
+          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
+
+      # MSVC's environment only inside this step: exported to all later steps (first run), its
+      # search path broke Git Bash there (exit code 127).
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-about) and compiled files (tools/build-qbwan.sh, called by
+      # packaging/windows/win-ci.sh; rustup is on the runner and installs the toolchain of rust-toolchain.toml)
+      - name: WAN library cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin
+            engines/qbwan/target
+          key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
+
+
+      - name: Static readiness check
+        shell: bash
+        run: python tools/windows-readiness.py --output readiness.json
+
+      - name: Build system test candidate
+        shell: cmd
+        env:
+          QB_WIN_STAGE: systemtest
+          QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results
+      - name: Execute full system and usability shard
+        shell: bash
+        env:
+          QB_CS_PROFILE: full
+          QB_CS_BUDGET_MIN: '240'
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          grep -Fx 'result: built for the system test' results/summary.txt
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
+          python tools/system-test-shard.py --list results/cases.txt --profile full --shards 12 --index "$SHARD" > results/selected.txt
+          mapfile -t cases < results/selected.txt
+          test "${#cases[@]}" -gt 0
+          bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
+      - name: Preserve system test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-system-results-${{ matrix.shard }}
+          path: |
+            results/
+            system-results/summary.txt
+            system-results/*/result.line
+            system-results/*/case.log
+            system-results/*/verify.log
+            system-results/*/facts.json
+            system-results/fixtures.log
+          retention-days: 7
+          compression-level: 1
