@@ -1,0 +1,36 @@
+result: shard 9: 27 case(s) ended, 0 with failures
+C-01 rc=0 verify=0 pass=81 fail=0 time=3s commit=a9ec5fab5a20 
+C-38 rc=0 verify=0 pass=4 fail=0 time=5s commit=a9ec5fab5a20 
+S-N01 rc=0 verify=0 pass=4 fail=0 time=15s commit=a9ec5fab5a20 
+S-N02 rc=0 verify=0 pass=4 fail=0 time=9s commit=a9ec5fab5a20 
+S-N03 rc=0 verify=0 pass=25 fail=0 time=8s commit=a9ec5fab5a20 
+S-P05 rc=0 verify=0 pass=89 fail=0 time=128s commit=a9ec5fab5a20 
+S-W03 rc=0 verify=0 pass=22 fail=0 time=15s commit=a9ec5fab5a20 
+S-W16 rc=0 verify=0 pass=49 fail=0 time=20s commit=a9ec5fab5a20 
+S-T01 rc=0 verify=0 pass=53 fail=0 time=17s commit=a9ec5fab5a20 
+S-V02 rc=0 verify=0 pass=22 fail=0 time=18s commit=a9ec5fab5a20 
+S-V11 rc=0 verify=0 pass=16 fail=0 time=13s commit=a9ec5fab5a20 
+S-C01 rc=0 verify=0 pass=23 fail=0 time=27s commit=a9ec5fab5a20 
+S-M04 rc=0 verify=0 pass=17 fail=0 time=8s commit=a9ec5fab5a20 
+S-L06 rc=0 verify=0 pass=33 fail=0 time=27s commit=a9ec5fab5a20 
+    UNANSWERED  Load Options: The options were loaded. Keyboard shortcuts and toolbars from the file take effect when the program is started again.
+    UNANSWERED  Load Options: The options were loaded. Keyboard shortcuts and toolbars from the file take effect when the program is started again.
+S-L07 rc=0 verify=0 pass=6 fail=0 time=13s commit=a9ec5fab5a20 
+S-R02 rc=0 verify=0 pass=3 fail=0 time=4s commit=a9ec5fab5a20 
+S-R04 rc=0 verify=0 pass=19 fail=0 time=19s commit=a9ec5fab5a20 
+S-A09 rc=0 verify=0 pass=7 fail=0 time=12s commit=a9ec5fab5a20 
+S-H02 rc=0 verify=0 pass=28 fail=0 time=8s commit=a9ec5fab5a20 
+S-Z04 rc=0 verify=0 pass=14 fail=0 time=6s commit=a9ec5fab5a20 
+S-J03 rc=0 verify=0 pass=26 fail=0 time=6s commit=a9ec5fab5a20 
+S-Y02e rc=0 verify=0 pass=26 fail=0 time=19s commit=a9ec5fab5a20 
+U-07 rc=0 verify=0 pass=15 fail=0 time=17s commit=a9ec5fab5a20 
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+U-23 rc=0 verify=0 pass=24 fail=0 time=8s commit=a9ec5fab5a20 
+U-26 rc=0 verify=0 pass=19 fail=0 time=6s commit=a9ec5fab5a20 
+U-34 rc=0 verify=0 pass=21 fail=0 time=8s commit=a9ec5fab5a20 
+X-15 rc=0 verify=0 pass=15 fail=0 time=12s commit=a9ec5fab5a20 
+system test, profile full: 27 case(s), 0 done before, 27 to run; budget 200 min, 1 at a time
+system test done: 27 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=27
+run=50379671451
