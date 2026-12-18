@@ -1,0 +1,42 @@
+result: shard 10: 29 case(s) ended, 0 with failures
+C-02 rc=0 verify=0 pass=28 fail=0 time=8s commit=a9ec5fab5a20 
+C-03 rc=0 verify=0 pass=9 fail=0 time=3s commit=a9ec5fab5a20 
+C-15 rc=0 verify=0 pass=9 fail=0 time=4s commit=a9ec5fab5a20 
+C-25 rc=0 verify=0 pass=17 fail=0 time=41s commit=a9ec5fab5a20 
+S-N05 rc=0 verify=0 pass=28 fail=0 time=8s commit=a9ec5fab5a20 
+S-P06 rc=0 verify=0 pass=8 fail=0 time=12s commit=a9ec5fab5a20 
+S-W04 rc=0 verify=0 pass=26 fail=0 time=54s commit=a9ec5fab5a20 
+    UNANSWERED  Import Styles: 1 new, 0 replaced, 14 left as they are.
+    UNANSWERED  Customize Style List: (a qb::StyleListDialog)
+S-W10 rc=0 verify=0 pass=17 fail=0 time=8s commit=a9ec5fab5a20 
+S-W14 rc=0 verify=0 pass=17 fail=0 time=161s commit=a9ec5fab5a20 
+S-W17 rc=0 verify=0 pass=16 fail=0 time=13s commit=a9ec5fab5a20 
+S-V03 rc=0 verify=0 pass=20 fail=0 time=12s commit=a9ec5fab5a20 
+S-I02 rc=0 verify=0 pass=17 fail=0 time=7s commit=a9ec5fab5a20 
+S-L04 rc=0 verify=0 pass=23 fail=0 time=9s commit=a9ec5fab5a20 
+S-R01 rc=0 verify=0 pass=28 fail=0 time=215s commit=a9ec5fab5a20 
+    G7 S-R01 main editor while recording, slow writer: Pass fast. Keys sent 323, handled 323, text equal: yes; median 1.3 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 
+    PASS  G7 typing gate, S-R01 main editor while recording, slow writer: Pass fast
+    G7 S-R01 main editor while recording, fast writer: Pass fast. Keys sent 690, handled 690, text equal: yes; median 1.6 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.1 ms (2 % of the fast limit, 
+    PASS  G7 typing gate, S-R01 main editor while recording, fast writer: Pass fast
+S-R03 rc=0 verify=0 pass=18 fail=0 time=6s commit=a9ec5fab5a20 
+S-H07 rc=0 verify=0 pass=21 fail=0 time=7s commit=a9ec5fab5a20 
+S-Z08 rc=0 verify=0 pass=24 fail=0 time=7s commit=a9ec5fab5a20 
+S-J07 rc=0 verify=0 pass=37 fail=0 time=12s commit=a9ec5fab5a20 
+S-D02 rc=0 verify=0 pass=17 fail=0 time=10s commit=a9ec5fab5a20 
+S-F05 rc=0 verify=0 pass=37 fail=0 time=81s commit=a9ec5fab5a20 
+S-F11 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)
+S-E03 rc=0 verify=0 pass=37 fail=0 time=58s commit=a9ec5fab5a20 
+U-03 rc=0 verify=0 pass=15 fail=0 time=10s commit=a9ec5fab5a20 
+X-02 rc=0 verify=0 pass=34 fail=0 time=227s commit=a9ec5fab5a20 
+X-04 rc=0 verify=0 pass=16 fail=0 time=30s commit=a9ec5fab5a20 
+X-06 rc=0 verify=0 pass=8 fail=0 time=13s commit=a9ec5fab5a20 
+X-08 rc=0 verify=0 pass=10 fail=0 time=88s commit=a9ec5fab5a20 
+X-17 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)
+U-17 rc=0 verify=0 pass=15 fail=0 time=6s commit=a9ec5fab5a20 
+system test, profile full: 29 case(s), 0 done before, 29 to run; budget 200 min, 1 at a time
+    UNANSWERED  Import Styles: 1 new, 0 replaced, 14 left as they are.
+system test done: 29 case(s), 0 with failures (0 failure(s)), 2 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=29
+run=50379671451
