@@ -15,7 +15,7 @@
 
 | System | What you need | Download |
 |---|---|---|
-| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.0-rc10/Quillbinder-0.109.0-full-rc10-x86_64.AppImage) |
+| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-rc10/Quillbinder-0.109.1-full-rc10-x86_64.AppImage) |
 | **Windows** | Windows 11, 64-bit; no admin rights needed | [The download page](https://shelin-boop.github.io/Quillbinder_Collection/) (its newest release) |
 | **Android** | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The download page](https://shelin-boop.github.io/Quillbinder_Collection/) (its newest release) |
 
