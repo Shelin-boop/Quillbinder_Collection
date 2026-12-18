@@ -1,5 +1,6 @@
 // The window's part of the encrypted project (0.99.0, item 113, part 2): see ProjectCryptoUi.h.
 #include "ui/ProjectCryptoUi.h"
+#include "core/TestSwitches.h"
 
 #include "core/Project.h"
 #include "core/SaveBatch.h"
@@ -505,7 +506,7 @@ void connectWindow(MainWindow *window)
             }
             pending() = Pending();
             QString err;
-            if (!changeProjectEncryption(win, on, r, &err) && !err.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+            if (!changeProjectEncryption(win, on, r, &err) && !err.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(win, on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypt Project")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypt Project")), err);
         };
         QTimer::singleShot(0, win, *run);

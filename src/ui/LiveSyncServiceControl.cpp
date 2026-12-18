@@ -88,7 +88,7 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
     if (m_owned) // the last window is closed and the program ends: hosting may go on in a service process
         connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
             QString problem;
-            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(nullptr, tr("Live Sync"), problem);
         });
 }
