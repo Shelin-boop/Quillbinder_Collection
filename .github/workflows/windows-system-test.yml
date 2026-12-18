@@ -235,7 +235,8 @@ jobs:
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
           python tools/system-test-shard.py --list results/cases.txt --profile full --shards 12 --index "$SHARD" > results/selected.txt
-          mapfile -t cases < results/selected.txt
+          mapfile -t cases < <(tr -d '\r' < results/selected.txt)
+          printf "Selected case: %s\n" "${cases[@]}"
           test "${#cases[@]}" -gt 0
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
       - name: Preserve system test evidence
