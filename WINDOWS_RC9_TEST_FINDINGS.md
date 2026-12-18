@@ -27,7 +27,7 @@ Reproduce with the Windows development workflow at the regression revision using
 | v060 | 13,14,20 | Infrastructure | P1 | Inspect Latest, repository guard and Pages job permissions. No independent publication workflow exists. |
 | v060 | 18,19,21,22 | Test | P2 | Legacy cross-platform download/add-on pages, trial releases and three-system packaging tree do not describe Windows delivery. |
 | v0990h | 110 | Infrastructure | P0 | Inspect release.yml for mandatory engine package failure. No such release gate is available. |
-| v0100e | 11 | Unresolved | P1 | Exercise tool version ordering across 0.99.x, 0.100.0 and 1.0.0. Missing download-page.py is a candidate. Confirm the exact dynamic tool label before attributing. |
+| v0100e | 11 | Test | P2 | Legacy version sort expects tools/download-page.py. Label SHA-256 prefix 16b765135bc0 uniquely matched download-page among the six tools. |
 | v0100g | 12,13,17 | Test | P2 | Android service declaration, lifecycle and multi-platform suite registration are outside the Windows tree. |
 | v0100h | 2 | Test | P2 | Compare built-in IDs with packaging/builtin-addons.txt. Story Arc brings the count to 15. |
 | v0100h | 6 | Test | P1 | Dictionary table checks incorrectly require every spelling language to be a selectable UI locale. Validate real dictionary installation separately before closing. |
@@ -36,7 +36,7 @@ Reproduce with the Windows development workflow at the regression revision using
 | ls3 | 142 | Test | P1 | File audit lists two absent src/android/Mobile files. Keep the complete writer scan and remove stale entries only. |
 | sticky | 2 | Test | P2 | ToolHost.h reports 160 for RC9. Check exact API 1.6 instead of 1.5. |
 | v050 | 13 | Infrastructure | P0 | Inspect Windows release prerequisites, including clean system acceptance. Workflow missing. |
-| v050 | 14 | Unresolved | P2 | Combined README and third-party notice assertion includes a gated download. Independently validate notices before distribution. |
+| v050 | 14 | Test | P2 | Combined README check requires an unapproved download. README and THIRD-PARTY both contain the source reference and THIRD-PARTY names Windows. Independently verify notices before distribution. |
 | v0810 (exploratory) | 41,42 | Infrastructure | P0 | Inspect test and cppcheck dependencies and cppcheck job. Missing release workflow prevents proof. |
 
 No product or release workflow changes are authorized. For the next approved build prioritize restoring author-language choices, verifying search navigation and preserving the distribution gates. See WINDOWS_RC9_COVERAGE.md for installed, interoperability and manual checks.
@@ -58,3 +58,30 @@ At 1dbcffa the corrected selection matched all 312 registered IDs in order, incl
 ## Recovery and packaging retest 50286912962
 
 Windows 3a04135 completed in 23m31s. Setup passed 13 checks and layout passed 11, including exact package inventory in both staged trees. v0100h passed 49 checks, including independent spelling codes and Windows packaging. v0990e passed 103. After provisioning the verified Gpg4win runtime, GnuPG 2.5.24 ran S-Z04 (18), S-Z05 (19), W-G01 (21) and S-Z06 (14). All four returned zero for case and verifier with zero failed or skipped cases. The original failures are reproducible infrastructure gaps on unprovisioned runners. The focused run demonstrated recovery using the extracted runtime, including byte comparison and reopening the restored chapter. It does not cover installed Gpg4win discovery, installed candidate encryption or all supported key types.
+
+### Tested development setup hashes
+
+Computed from artifact 17223253458 in Windows audit 50296282410 at build revision 3a04135b69aa5ea098687d9e69400d96ead0b558. The nested v0990e output had 18 GnuPG PASS lines and no SKIPPED lines. These are development test files only. Neither is authorized for release.
+
+| Setup | SHA-256 |
+|---|---|
+| Full | 7460ea194d0efa1379311d53ba09801c3579fbba33c4417b32a4fb4fa37274df |
+| Main | c0c3ab2a0cd069db74f007409782fff1924168780af81472cd7fb6f444762c7a |
+
+## Dialog follow-up and prioritized product findings
+
+1. **P1, Import and Split data integrity and responsiveness.** In a fresh fx1-qb fixture choose File > Import and Split, select the custom separator mode and use ### on a line by itself. End every section with that line and a final newline. S-M02 uses a 40,000-word file and a second file with 2,000 one-line sections. In 50287670305 the second added 2,001 items in 275,319 ms and the verifier reported G2. Job 155124583019 extracted the metrics. In 50292309518 the first added 95 instead of 94, the process exceeded 300 seconds on the case (124), the verifier returned 1 and facts were incomplete. FileImporter.cpp appends a final range whenever start is below the block count. Investigate the empty terminal block, synchronous per-item insertion and event-loop starvation. Extra items and freezes were observed. Actual loss of manuscript content has not been demonstrated.
+2. **P1, author language regression.** Preserve EN/DE for interface selection. Inspect the separate input and voice lists in v0990j and v0990n before the next approved build. Unsupported model explanations and non-UI language choices must remain visible as appropriate.
+3. **Release blockers.** Independent signing, publication checks, offline installed recovery, peer interoperability, privacy of distributed assets and human acceptance remain open. No product fixes or release work performed.
+
+Focused Windows run 50287670305 at 5656fe4 cleared 13 of 16 formerly unanswered cases. S-W04 still had an unanswered style dialog. S-C02 counted an extra group heading as a format. S-M02 exposed the failure above. A second focused run [50292309518](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50292309518) at 622c4e0 exercised all 16 in 30m39s. Fifteen finished cleanly including style customization and duplicate format editing. No unanswered dialog or skipped case remained in this selection. The recorded S-M02 timeout is still a failure. The first focused U-12 observations counted zero theme area pairs below 4.5 in the sampled set. They do not measure screen-reader usability or all contrast states.
+
+Offline checks in job 155107590855 ran C-09 (10), S-N03 (25) and S-K01 (26) with Windows Firewall outbound blocks for both test and program executables. All 61 passed. This covers backup, damaged-document recovery and writing and compiling a chapter. Process-specific rules do not establish whole-machine offline isolation or installed AI-free acceptance.
+
+## Full campaign accounting and disposition
+
+Windows d67d80c, [50278102023](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50278102023), completed with failures at 12:52 UTC after 2h12m26s including queue time. Reconciliation job 155148264946 and artifact 17225384786 verified every shard. Each of the 312 IDs had exactly one selection and result in its assigned shard. No unknown, duplicate or omitted IDs. No full-run timeout. Both full runs yielded the same 276 clean IDs, four failed encryption cases, 16 cases with 39 unanswered dialogs, and 16 skips. The corrected launcher fails closed on skips and unanswered dialogs. Its synthetic failure count for these records does not imply a failed product assertion.
+
+[Case ledger](WINDOWS_RC9_CASES.tsv) records both full runs and the later focused runs separately. The number after @ is a log line in system-results/<case>/case.log or verify.log. Clean means recorded checks and process completion only. A dash means no focused rerun in that column. The 19 successful focused retests resolved the four runner prerequisites and 15 dialog cases for diagnosis. S-M02 remains a product investigation. All 16 skipped IDs remain unexecuted. The installed and manual gaps in [the inventory](WINDOWS_RC9_COVERAGE.md) remain open independently of these outcomes.
+
+The two late regression label investigations resolved to obsolete test expectations. Final original classification is 108 test, 14 infrastructure and three product checks across 24 failing suites. The original failures remain in the record. The focused suites did not repeat the entire regression baseline. There is no single all-green build, waiver, signing or release approval.

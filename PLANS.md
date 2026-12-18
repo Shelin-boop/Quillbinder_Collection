@@ -1,15 +1,23 @@
 # Windows release execution plan
 Current phase: test campaign, not product fixes.
 1. [x] Inspect regression run 50225280805 full artifacts; classify every failed check as product, test, infrastructure or unresolved. Update WINDOWS_RC9_TEST_FINDINGS.md with severity, reproduction and evidence.
-2. [ ] Inventory current functions against FUNCTIONAL_ACCEPTANCE.md and actual code; adapt and expand system/usability tests for Windows, including data loss, recovery, encryption, sync, installation, offline operation, accessibility and realistic author workflows. Document missing/manual coverage. 
-3. [ ] Inspect active run 50274891897; verify CRLF selection correction, complete case coverage across 12 shards, no duplicates or omissions, explicit skipped/unanswered/timeout/nonzero exit handling. Fix test infrastructure only and execute full campaign. Preserve artifacts and do not cancel other shards on failure.
-4. [ ] Consolidate regression/system/usability findings; identify every unresolved or unexecuted case. Deliver test evidence and prioritized defect list. No product fixes yet.
+2. [x] Inventory current functions against FUNCTIONAL_ACCEPTANCE.md and actual code; adapt and expand system/usability tests for Windows, including data loss, recovery, encryption, sync, installation, offline operation, accessibility and realistic author workflows. Document missing/manual coverage.
+3. [x] Inspect active run 50274891897; verify CRLF selection correction, complete case coverage across 12 shards, no duplicates or omissions, explicit skipped/unanswered/timeout/nonzero exit handling. Fix test infrastructure only and execute full campaign. Preserve artifacts and do not cancel other shards on failure.
+4. [x] Consolidate regression/system/usability findings; identify every unresolved or unexecuted case. Deliver test evidence and prioritized defect list. No product fixes yet.
 5. [ ] Owner gate: approve next Linux baseline after owner basic-function check. Integrate only approved changes and fix documented Windows product defects in next build.
 6. [ ] Run complete regression, system, usability, security and installation verification on final candidate. Human usability acceptance is separate from automated tests. No unapproved waivers.
 7. [ ] Owner acceptance gate; only then prepare/publish/sign release as explicitly authorized.
 Use bounded CI iterations, cached builds and independent test shards. Record status, run IDs, elapsed time, ETA if supported by evidence, blockers and next action.
 
-## RC9 campaign register
+## RC9 campaign register · 2026-12-18 12:54 UTC
+
+- Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.
+- Completed diagnostics · 50286912962 cleared all four encryption cases using extracted GnuPG. 50292309518 cleared 15 of 16 dialog cases. S-M02 reproduced the extra item and freeze and timed out. Portable accounting controls, simulated launcher faults and readiness checks passed. Native evidence is separate.
+- Active decision · Step 5 is the mandatory owner gate. No CI work outstanding in this campaign. No ETA before owner approval.
+- Blocked · No product changes, new Linux baseline, main merge, signing or distribution. Do not waive remaining release controls, independent installed encryption, peer or human acceptance. The 11 Android-only entries are outside this Windows task.
+- Queued after approval · Confirm the exact approved Linux revision and owner basic-function check, inspect the Windows delta and privacy, then reproduce S-M02, v0990j and v0990n on the approved build. Keep the 300-second timeout and G2 check. Use the focused dialog run for diagnosis, then complete step 6 on a single candidate. Preserve this ledger as historical evidence.
+
+### Execution history (superseded by status above)
 - Active 1 · Windows 43787aa98fcecc215a5ba575dcc1b98191a9ec88, run 50225280805, artifact 17199177518. Direct archive retrieval denied. Inspect inside Actions using source locations and counts only.
 - Active 3 · 50274891897 at 1dbcffa, 12 jobs running at 10:34 UTC (14 min elapsed). Six executing, six building. No reliable ETA. Do not duplicate. Inspect all selections and evidence after completion.
 - Queued 2, 4 · Inventory cs_list.cpp against acceptance, add tests and reconcile all outcomes.
