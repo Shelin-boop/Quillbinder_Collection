@@ -383,8 +383,8 @@ static void settingsSearch(MainWindow &w)
         OptionsDialog dlg(&w);
         dlg.show();
         settle(200);
-        auto *field = dlg.findChild<QLineEdit *>(QStringLiteral("optionsSearch"));
-        auto *hits = dlg.findChild<QListWidget *>(QStringLiteral("optionsSearchHits"));
+        auto *field = dlg.findChild<QLineEdit *>(QStringLiteral("optSearch"));
+        auto *hits = dlg.findChild<QListWidget *>(QStringLiteral("optSearchHits"));
         check(field && hits && !hits->isVisible(), QStringLiteral("379: File > Options has a search field (no list while it is empty)"));
         if (!field || !hits)
             return;

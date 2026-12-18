@@ -343,12 +343,15 @@ static void cleanShow(const QString &W)
     QList<BinderItem *> items;
     for (BinderItem *it : p->draft()->children)
         items << it;
-    // the files' times: found before anything is shown
+    // the files' times: found before anything is shown (0.109.0, item 380: not this computer's layout file, which the automatic
+    // save now writes when another document is shown; it holds no text)
     const auto stamps = [&] {
         QStringList out;
         QDirIterator di(folder, {QStringLiteral("*")}, QDir::Files, QDirIterator::Subdirectories);
         while (di.hasNext()) {
             di.next();
+            if (di.fileName().startsWith(QLatin1String("ui-")) && di.fileName().endsWith(QLatin1String(".json")))
+                continue;
             out << di.filePath() + QLatin1Char('|') + QString::number(di.fileInfo().lastModified().toMSecsSinceEpoch());
         }
         out.sort();

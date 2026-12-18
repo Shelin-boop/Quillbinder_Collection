@@ -621,12 +621,12 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     // 0.109.0 (the audit of 2026-12-18, item 379): a search over the settings, above the icon row
     {
         m_search = new QLineEdit(this);
-        m_search->setObjectName(QStringLiteral("optionsSearch"));
+        m_search->setObjectName(QStringLiteral("optSearch"));
         m_search->setPlaceholderText(tr("Find a setting (for example: backup folder)"));
         m_search->setClearButtonEnabled(true);
         m_search->setAccessibleName(tr("Find a setting"));
         m_hits = new QListWidget(this);
-        m_hits->setObjectName(QStringLiteral("optionsSearchHits"));
+        m_hits->setObjectName(QStringLiteral("optSearchHits"));
         m_hits->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         m_hits->setTextElideMode(Qt::ElideRight);
         m_hits->hide();
