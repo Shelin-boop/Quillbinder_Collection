@@ -1,6 +1,8 @@
 # Handover to Codex — 2026-12-18
 Repository: Shelin-boop/Quillbinder_Windows. Branch: windows/rc9-integration. Start from latest branch HEAD, not main. Owner approved Linux v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4. Follow the RC10 register in PLANS.md. No further baseline, merge, signing or release is authorized.
 
+[Windows RC10 verification](WINDOWS_RC10_INTEGRATION.md) records the current candidate, installer digests, test results and unresolved gates. Search, Read Aloud volume, Story Arc navigation and large imports have native focused coverage. The complete campaign remains red. See the current PLANS.md register before starting another run.
+
 ## Historical RC9 notes
 - Run 50110826850 passed selected suites only.
 - Run 50225280805 full regression failed: 138 suites, 23 reported failures, exploratory failure accounting needs verification. Build and 57 program/setup/layout checks passed. Full artifact triage outstanding. See WINDOWS_RC9_TEST_FINDINGS.md.

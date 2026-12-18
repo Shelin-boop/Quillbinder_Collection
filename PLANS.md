@@ -1,5 +1,5 @@
 # Windows release execution plan
-Current phase: step 6, Windows RC10 candidate verification.
+Current phase: step 6, automated RC10 campaign concluded with outstanding acceptance gates.
 1. [x] Inspect regression run 50225280805 full artifacts; classify every failed check as product, test, infrastructure or unresolved. Update WINDOWS_RC9_TEST_FINDINGS.md with severity, reproduction and evidence.
 2. [x] Inventory current functions against FUNCTIONAL_ACCEPTANCE.md and actual code; adapt and expand system/usability tests for Windows, including data loss, recovery, encryption, sync, installation, offline operation, accessibility and realistic author workflows. Document missing/manual coverage.
 3. [x] Inspect active run 50274891897; verify CRLF selection correction, complete case coverage across 12 shards, no duplicates or omissions, explicit skipped/unanswered/timeout/nonzero exit handling. Fix test infrastructure only and execute full campaign. Preserve artifacts and do not cancel other shards on failure.
@@ -9,7 +9,14 @@ Current phase: step 6, Windows RC10 candidate verification.
 7. [ ] Owner acceptance gate; only then prepare/publish/sign release as explicitly authorized.
 Use bounded CI iterations, cached builds and independent test shards. Record status, run IDs, elapsed time, ETA if supported by evidence, blockers and next action.
 
-## RC10 register · 2026-12-18 17:35 UTC
+## Current RC10 status · 2026-12-18 22:12 UTC
+
+- Completed the owner-approved baseline integration and requested Windows features. Product tree 03563dc. [Candidate evidence and outstanding boundaries](WINDOWS_RC10_INTEGRATION.md), [system cases](WINDOWS_RC10_CASES.tsv), [regression findings](WINDOWS_RC10_REGRESSION.tsv).
+- Completed diagnostic run 50394972048 at b4d7607 in about 25 minutes. All four requested suites and 219 checks passed. S-M02 passed 17 in 12 seconds and four recovery cases passed 72. No Windows jobs pending from this task.
+- Step 6 remains open. The 16 explicit system skips and 46 unresolved regression findings are recorded separately. No additional application failure was identified in the executed checks. No compatibility or release approval. No ETA for external evidence.
+- Resume from latest branch HEAD. Use the full-run artifacts 50372295573 and 50372295570 with the SHA-256 values in the evidence document. The next external requirement is an authorized isolated second host for S-F11/13, a matching WAN peer for S-F12 and representative bidirectional Linux fixtures. Obtain independent installed Gpg4win, real voice and human review. Keep release, signing and main merge gated. Do not trigger Linux or Android.
+
+## RC10 execution history · 2026-12-18
 
 - Completed baseline decision. Owner approved the latest finished Linux build. Pinned v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4, build 50327575731, release 50328170270. Published handover SHA-256 166e2aeee7de00e92aee46128c3cca8eedc8436470d977b49de146d3fd3901de. Linux and Android remain read-only.
 - Completed step 5. Ported shared code, audit tests, manuals and German strings from the RC9 to RC10 delta. Preserved Windows setup. Added Windows handwriting ACL enforcement and checks. S-M02 now batches insertions and selections and skips empty terminal sections. Verify exact count, G2 and existing timeout.

@@ -29,3 +29,26 @@ Use the [existing function inventory](WINDOWS_RC9_COVERAGE.md) for unchanged fun
 ## v0100k
 
 The Windows runner includes the Translation Helper 2.0 suite. It checks the plug-in registration, settings migration, model locking, licenses, privacy and documentation. Run it with the suite selector v0100k.
+
+## Candidate results
+
+The [development artifact audit](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50390358180) confirmed these SHA-256 values for the test installers from run 50372295573. Neither file is approved for distribution.
+
+| Setup | SHA-256 |
+|---|---|
+| Full | 9090df1532e9b7a0f9496c1204884f3a38c1e6ed6be5e52da9327929554468ba |
+| Main | 78c802905e5601568a99ba2cecc388ab3e39b9c22a9f8d25a52aa04d37aea597 |
+
+- Program 35/35, setup 13/13 and layout 11/11. Four independent recovery cases passed 72 checks with an extracted GnuPG runtime. Import and Split passed 17 in 14 seconds, including the 2,000-part fixture, with the original responsiveness guard and timeout.
+- The archived logs confirm v0108b 52, v0106b 85, storyarc 49, v0990n 139, v0950f 40 and v0990e 103 passes without a failed check or SKIPPED marker. Read Aloud uses synthetic audio and a test engine here. Listening on physical hardware is outstanding.
+- The [system ledger](WINDOWS_RC10_CASES.tsv) contains 312 unique IDs across 12 shards. Both selection and result sets matched exactly. 296 were clean. Eleven Android cases were outside scope. S-F11 and S-F13 require another computer, S-F12 a coordinated WAN peer, S-F14 real model and network inputs, S-F15 a released AppImage outside this task. These 16 explicit skips kept the workflow red. No other case failed. The separate offline checks passed 61 assertions. Automated UI checks do not establish human acceptance.
+- Full regression ran 139 suites. 111 of 128 required and 9 of 11 exploratory suites were clean. The [56 failed assertions](WINDOWS_RC10_REGRESSION.tsv) are keyed to the nested suite logs in test-output.zip. The old audit also rejected any total other than 138. The corrected audit compares each suite name with the complete runner inventory or the explicitly requested subset and rejects duplicates.
+- Diagnostic run 50390357640 verified the occurrence list, documented Windows launcher variable, supported platform text, translation helper registration, transcription worker and staging, and feed fixture. It found a remaining encoding error in the search assertion and the absent model-validation workflow in v0920. No application sources changed after 03563dc.
+
+The [final focused Windows rerun](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50394972048) at b4d7607 passed fixes 35, m8 47, v0108b 52 and v0106b 85, all 219 checks. The independent audit matched the four requested suites with zero failed assertions. The import and recovery probes also passed. Together the diagnostic runs resolve 10 of the original 56 findings. The remaining 46 concern distribution, platform or release infrastructure. The original full result stands. No full green rerun or release acceptance is claimed.
+
+## Outstanding boundaries
+
+- P0. Before release, demonstrate Windows signing-key isolation, package verification, model, engine and static analysis gates, repository restrictions and system-test prerequisites. The independent Windows repository has no production release workflow. The legacy checks target different workflows, including those for other platforms. Do not copy their release credentials or publish from this branch.
+- P1. Obtain representative bidirectional peer and installed-encryption evidence and complete real-voice and human usability checks. Keep Linux and Android read-only. No Windows compatibility claim follows from a same-version number.
+- P2. The inherited distribution tests still expect a multi-platform page generator, AppImage scripts, public versioned links and legacy download cards. The Windows preview deliberately withholds the installer pending approval. Preserve these findings separately from application failures. Revalidate the actual one-installer EN/DE presentation and checksum links when distribution is authorized.
