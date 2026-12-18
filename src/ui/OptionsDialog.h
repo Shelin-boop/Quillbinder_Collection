@@ -95,7 +95,7 @@ public:
     bool showToolSection(const QString &toolId);
     QStringList toolSections() const { return m_toolSectionIds; }
     QStringList pageNames(int section) const;   // the pages (or tabs) of a section, for tests and the manual
-    // 0.109.0 (the audit of 2026-12-18, item 379): the search over the settings (the field "optionsSearch" at the top): every
+    // 0.109.0 (the audit of 2026-12-18, item 379): the search over the settings (the field "optSearch" at the top): every
     // label, check box, choice and group of every section and page whose text holds all the words; choosing a hit shows its
     // section and page and puts the keyboard on the setting
     struct SettingHit {
@@ -180,8 +180,8 @@ private:
     std::vector<std::unique_ptr<tools::OptionsSection>> m_toolSections;
     QStringList m_toolSectionIds;   // tools with a section of their own, in the order of the icon row
     QListWidget *m_pages = nullptr;             // the icon row ("optionPages")
-    QLineEdit *m_search = nullptr;              // (379) "optionsSearch"
-    QListWidget *m_hits = nullptr;              // (379) "optionsSearchHits", under the field while it holds words
+    QLineEdit *m_search = nullptr;              // (379) "optSearch"
+    QListWidget *m_hits = nullptr;              // (379) "optSearchHits", under the field while it holds words
     QList<SettingHit> m_hitList;
     QFont m_pagesFont;                          // its font as it is without fitPages()
     QStackedWidget *m_stack = nullptr;          // one widget per section, each in a scrolling area ("optionsScroll")
