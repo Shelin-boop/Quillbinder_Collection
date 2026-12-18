@@ -1,0 +1,46 @@
+result: shard 11: 28 case(s) ended, 0 with failures
+C-16 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+C-19 rc=0 verify=0 pass=8 fail=0 time=4s commit=a9ec5fab5a20 
+C-27 rc=0 verify=0 pass=21 fail=0 time=4s commit=a9ec5fab5a20 
+C-37 rc=0 verify=0 pass=14 fail=0 time=3s commit=a9ec5fab5a20 
+C-37e rc=0 verify=0 pass=14 fail=0 time=5s commit=a9ec5fab5a20 
+C-40 rc=0 verify=0 pass=23 fail=0 time=4s commit=a9ec5fab5a20 
+S-W02 rc=0 verify=0 pass=38 fail=0 time=12s commit=a9ec5fab5a20 
+S-W09 rc=0 verify=0 pass=19 fail=0 time=10s commit=a9ec5fab5a20 
+S-W15 rc=0 verify=0 pass=33 fail=0 time=106s commit=a9ec5fab5a20 
+S-K05 rc=0 verify=0 pass=20 fail=0 time=8s commit=a9ec5fab5a20 
+S-V10 rc=0 verify=0 pass=16 fail=0 time=14s commit=a9ec5fab5a20 
+S-I06 rc=0 verify=0 pass=26 fail=0 time=26s commit=a9ec5fab5a20 
+S-M03 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-L01 rc=0 verify=0 pass=25 fail=0 time=71s commit=a9ec5fab5a20 
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+S-L02 rc=0 verify=0 pass=18 fail=0 time=19s commit=a9ec5fab5a20 
+S-L03 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-A06 rc=0 verify=0 pass=17 fail=0 time=6s commit=a9ec5fab5a20 
+S-H06 rc=0 verify=0 pass=21 fail=0 time=7s commit=a9ec5fab5a20 
+S-Z07 rc=0 verify=0 pass=15 fail=0 time=4s commit=a9ec5fab5a20 
+S-J06 rc=0 verify=0 pass=19 fail=0 time=5s commit=a9ec5fab5a20 
+S-D01 rc=0 verify=0 pass=20 fail=0 time=453s commit=a9ec5fab5a20 
+    G7 S-D01 fx2-scriv, slow writer: Pass fast. Keys sent 510, handled 510, text equal: yes; median 1.1 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow li
+    PASS  G7 typing gate, S-D01 fx2-scriv, slow writer: Pass fast
+    G7 S-D01 fx2-scriv, fast writer: Pass fast. Keys sent 1430, handled 1430, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow 
+    PASS  G7 typing gate, S-D01 fx2-scriv, fast writer: Pass fast
+    G7 S-D01 fx2-qb, slow writer: Pass fast. Keys sent 334, handled 334, text equal: yes; median 1.1 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow limit
+    PASS  G7 typing gate, S-D01 fx2-qb, slow writer: Pass fast
+    G7 S-D01 fx2-qb, fast writer: Pass fast. Keys sent 691, handled 691, text equal: yes; median 0.7 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.6 ms (1 % of the fast limit, 1 % of the slow limit
+    PASS  G7 typing gate, S-D01 fx2-qb, fast writer: Pass fast
+S-F03 rc=0 verify=0 pass=60 fail=0 time=120s commit=a9ec5fab5a20 
+U-01 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-04 rc=0 verify=0 pass=15 fail=0 time=15s commit=a9ec5fab5a20 
+U-22 rc=0 verify=0 pass=27 fail=0 time=4s commit=a9ec5fab5a20 
+U-29 rc=0 verify=0 pass=11 fail=0 time=23s commit=a9ec5fab5a20 
+U-35 rc=0 verify=0 pass=26 fail=0 time=8s commit=a9ec5fab5a20 
+X-13 rc=0 verify=0 pass=40 fail=0 time=9s commit=a9ec5fab5a20 
+system test, profile full: 28 case(s), 0 done before, 28 to run; budget 200 min, 1 at a time
+system test done: 28 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=28
+run=50379671451
