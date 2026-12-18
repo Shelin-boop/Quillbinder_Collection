@@ -417,7 +417,7 @@ target_compile_definitions(qb_fuzz_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CUR
 # lead out, the socket folder, Scrivener's lock before every write, the name of this computer
 # (xvfb-run -a ./qb_audit1_tests /tmp/shots; QB_RELEASE_BINARY=<files> searches a release build for
 # test switches).
-add_executable(qb_audit1_tests audit1_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp ${QB_RESOURCES_OBJECTS})
+add_executable(qb_audit1_tests audit1_tests.cpp release_switches.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_audit1_tests PRIVATE qbui Qt6::Test)
 target_include_directories(qb_audit1_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
 target_compile_definitions(qb_audit1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
