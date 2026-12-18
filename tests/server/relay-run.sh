@@ -51,8 +51,8 @@ fi
 args="${give[*]}"
 
 # 0.109.0 (item 402): the version the script pins is the one it updates to; the 1.x release before it (with a ready-made program
-# for this processor) is installed first
-newest=$(sed -n 's/^RELAY_VERSION=\(v[0-9.]*\).*/\1/p' "$sdir/install-relay.sh")
+# for this processor) is installed first (read on this machine: the archive's folder here, not the container's /qb)
+newest=$(sed -n 's/^RELAY_VERSION=\(v[0-9.]*\).*/\1/p' "$dir/install-relay.sh")
 [ -n "$newest" ] || { echo "FAIL  install-relay.sh pins no relay version"; exit 1; }
 auth=()
 [ -z "${QB_RELAY_GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $QB_RELAY_GITHUB_TOKEN")
