@@ -27948,6 +27948,10 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
+        <source>Read Aloud volume</source>
+        <translation>Lautstärke beim Vorlesen</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Wiedergabe</translation>
     </message>

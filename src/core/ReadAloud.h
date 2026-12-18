@@ -95,6 +95,7 @@ struct Settings {
     // ---- 0.100.0 (item 141)
     QString engine = QStringLiteral("auto");   // "auto" (Automatic), "qwen" (Qwen3-TTS), "pocket" (Pocket TTS) or "phonon" (Phonon): the writer's override of the program's choice
     StylePoint point() const { return emotion >= 1 && expression >= 1 ? StylePoint{emotion, expression} : stylePoint(style); }
+    int volumePercent = 100; // playback only, independent of voice presets
     bool barShown = true;                // the toolbar (View > Toolbars > Read Aloud): Android off, else on
     bool settingsOpened = false;         // the first click of Play has opened File > Options > Read Aloud
     static Settings defaults(bool android);
@@ -115,11 +116,13 @@ class Config : public QObject
 public:
     static Config &instance();
     const Settings &get() const { return m_s; }
+    void setVolume(int percent);
     void set(const Settings &s);          // saves and tells
     void reload();                        // from QSettings (the checks change the settings' place)
     static bool isAndroid();
     static void forceAndroid(int on);     // -1: the real system; 0 / 1: the checks
 signals:
+    void volumeChanged();
     void changed();
 
 private:
@@ -347,6 +350,7 @@ public:
     virtual ~Output() = default;
     virtual bool open(int rate, QString *error) = 0;
     virtual void write(const float *samples, qint64 count) = 0;   // queued, never blocks
+    virtual void pump() {} // feed the device from the playback timer
     virtual qint64 playedMs() const = 0;                          // of what was written, played so far
     virtual void pause() = 0;
     virtual void resume() = 0;
@@ -400,6 +404,7 @@ public:
     static constexpr int kBusyMs = 30000;
 
     // what the checks look at
+    int queuedSentences() const { return m_written; } // includes the unscaled playback queue
     int generated() const { return m_generated; }          // sentences made in this reading
     int maxAhead() const { return m_maxAhead; }            // the most sentences that were made and not yet played
     int sentenceCount() const { return int(m_spans.size()); }

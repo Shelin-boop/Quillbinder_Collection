@@ -15,6 +15,9 @@ namespace qb {
 namespace readaloud {
 namespace audio {
 
+// Playback gain after voice normalization. Bound boosted peaks to the PCM range.
+void applyVolume(float *samples, qsizetype count, int percent);
+
 struct Gap {
     qint64 start = 0;   // the first sample of the gap
     qint64 end = 0;     // one past the last sample

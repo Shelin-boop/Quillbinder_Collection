@@ -20,6 +20,8 @@ Use bounded CI iterations, cached builds and independent test shards. Record sta
 
 - 17:56 UTC · Owner confirmed EN/DE with future extension support. Added the RC10 quick-search reproduction, preserved query, per-occurrence navigation, live refresh, clearing, previous/next with wraparound and both manuals. Verify v0108b mouse and v0106b keyboard behavior, including the rotated toolbar in v0106a. Prior run 50350936572 still building at 21 min. Queue a focused Windows run behind it and inspect both before broader verification.
 
+- 18:03 UTC · Added owner-requested Read Aloud volume button and slider, persisted 0–200% with 100% default, and bounded the device queue to 160 ms so volume follows during playback. Added v0990n gain, settings and playback checks. Local readiness passed. 50350936572 running, search follow-up 50354865547 pending. Run v0990n again with the volume revision after the queue advances.
+
 ## Historical RC9 campaign register · 2026-12-18 12:54 UTC
 
 - Completed 1–4 · See [findings](WINDOWS_RC9_TEST_FINDINGS.md), [coverage](WINDOWS_RC9_COVERAGE.md) and [312-case ledger](WINDOWS_RC9_CASES.tsv). Both full runs reconciled, including all skipped and unanswered cases. 50278102023 ended with failures after 2h12m26s including the queue. Audit 50296282410 captured both development installer hashes and confirmed interop checks ran.

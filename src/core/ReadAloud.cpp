@@ -113,6 +113,7 @@ static QString pick(const QString &v, const QStringList &allowed, const QString 
 
 void Settings::clamp()
 {
+    volumePercent = qBound(0, volumePercent, 200);
     if (emotion < 1 || emotion > 5 || expression < 1 || expression > 5)
         emotion = expression = 0;
     temperature = temperature > 0 ? qBound(0.1, temperature, 2.0) : 0.0;
@@ -155,6 +156,7 @@ Settings Settings::load()
     s.voice = pick(q.value(QStringLiteral("voice"), s.voice).toString(), voiceIds(), s.voice);
     s.style = pick(q.value(QStringLiteral("style"), s.style).toString(), styleIds(), s.style);
     s.speed = pick(q.value(QStringLiteral("speed"), s.speed).toString(), speedIds(), s.speed);
+    s.volumePercent = q.value(QStringLiteral("volumePercent"), 100).toInt();
     s.barShown = q.value(QStringLiteral("barShown"), s.barShown).toBool();
     s.settingsOpened = q.value(QStringLiteral("settingsOpened"), false).toBool();
     s.emotion = q.value(QStringLiteral("emotion"), s.emotion).toInt();
@@ -187,6 +189,7 @@ void Settings::save() const
     q.setValue(QStringLiteral("style"), style);
     q.setValue(QStringLiteral("speed"), speed);
     q.setValue(QStringLiteral("barShown"), barShown);
+    q.setValue(QStringLiteral("volumePercent"), volumePercent);
     q.setValue(QStringLiteral("settingsOpened"), settingsOpened);
     q.setValue(QStringLiteral("emotion"), emotion);
     q.setValue(QStringLiteral("expression"), expression);
@@ -235,6 +238,16 @@ bool Settings::readsLike(const Settings &o) const
            && qFuzzyCompare(pitch, o.pitch) && sentencePauseMs == o.sentencePauseMs && paragraphPauseMs == o.paragraphPauseMs
            && qFuzzyCompare(innerPauseFactor, o.innerPauseFactor) && qFuzzyCompare(1.0 + speedRate, 1.0 + o.speedRate)
            && presetId == o.presetId && engine == o.engine;
+}
+
+void Config::setVolume(int percent)
+{
+    percent = qBound(0, percent, 200);
+    if (m_s.volumePercent == percent)
+        return;
+    m_s.volumePercent = percent;
+    QSettings().setValue(QStringLiteral("readaloud/volumePercent"), percent);
+    emit volumeChanged();
 }
 
 void Config::set(const Settings &s)
@@ -1307,7 +1320,38 @@ public:
         }
         return true;
     }
-    void write(const float *samples, qint64 count) override { if (m_out) m_api->output_write(m_out, samples, count); }
+    void write(const float *samples, qint64 count) override
+    {
+        if (!m_out || count <= 0)
+            return;
+        m_sentences.append(QVector<float>(samples, samples + count));
+        pump();
+    }
+
+    // Keep synthesized speech unscaled until just before playback. The session polls every
+    // 40 ms. Queue 160 ms on the device so even a long sentence follows the slider.
+    void pump() override
+    {
+        if (!m_out || m_sentences.isEmpty())
+            return;
+        qint64 budget = m_rate * 160 / 1000 - (m_sent - m_api->output_played(m_out));
+        while (budget > 0 && !m_sentences.isEmpty()) {
+            const auto &sentence = m_sentences.constFirst();
+            const auto n = qMin<qint64>(budget, sentence.size() - m_offset);
+            const float *begin = sentence.constData() + m_offset;
+            QVector<float> block(begin, begin + n);
+            audio::applyVolume(block.data(), block.size(), Config::instance().get().volumePercent);
+            if (m_api->output_write(m_out, block.constData(), n) != QBAI_OK)
+                return;
+            m_sent += n;
+            m_offset += n;
+            budget -= n;
+            if (m_offset == sentence.size()) {
+                m_sentences.removeFirst();
+                m_offset = 0;
+            }
+        }
+    }
     qint64 playedMs() const override { return m_out && m_rate > 0 ? m_api->output_played(m_out) * 1000 / m_rate : 0; }
     void pause() override { if (m_out) m_api->output_pause(m_out); }
     void resume() override { if (m_out) m_api->output_resume(m_out); }
@@ -1316,6 +1360,9 @@ public:
 private:
     const qbai_api *m_api = nullptr;
     qbai_output *m_out = nullptr;
+    QList<QVector<float>> m_sentences;
+    qint64 m_sent = 0;
+    qsizetype m_offset = 0;
     int m_rate = 0;
 };
 } // namespace
@@ -1927,6 +1974,8 @@ void Session::poll()
         return;
     if (m_state != Playing && m_state != Paused)
         return;
+    if (m_state == Playing)
+        m_out->pump();
     const qint64 p = m_out->playedMs();
     int k = -1;
     for (int i = 0; i < int(m_endMs.size()); ++i)

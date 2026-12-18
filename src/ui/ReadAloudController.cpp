@@ -13,6 +13,11 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QMenu>
+#include <QWidgetAction>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QSlider>
+#include <QSignalBlocker>
 #include <QTextDocument>
 #include <QToolButton>
 
@@ -106,7 +111,7 @@ GripBar *Controller::createBar()
     m_bar->addAction(m_stop);
     m_voice = new QToolButton;
     m_voice->setObjectName(QStringLiteral("readAloudVoice"));
-    m_voice->setIcon(icons::action(QStringLiteral("player-volume")));
+    m_voice->setIcon(icons::action(QStringLiteral("audio-input-microphone")));
     m_voice->setPopupMode(QToolButton::InstantPopup);
     m_menu = new QMenu(m_voice);
     m_menu->setObjectName(QStringLiteral("readAloudVoiceMenu"));
@@ -114,6 +119,44 @@ GripBar *Controller::createBar()
     connect(m_menu, &QMenu::aboutToShow, this, [this] { fillMenu(); });
     m_voice->setMenu(m_menu);
     m_bar->addWidget(m_voice);
+
+    auto *volume = new QToolButton;
+    volume->setObjectName(QStringLiteral("readAloudVolume"));
+    volume->setAccessibleName(tr("Read Aloud volume"));
+    volume->setPopupMode(QToolButton::InstantPopup);
+    auto *menu = new QMenu(volume);
+    auto *control = new QWidgetAction(menu);
+    auto *panel = new QWidget;
+    auto *layout = new QHBoxLayout(panel);
+    auto *slider = new QSlider(Qt::Horizontal, panel);
+    slider->setObjectName(QStringLiteral("readAloudVolumeSlider"));
+    slider->setAccessibleName(volume->accessibleName());
+    slider->setRange(0, 200);
+    slider->setPageStep(10);
+    slider->setTickInterval(100);
+    slider->setTickPosition(QSlider::TicksBelow);
+    slider->setMinimumWidth(180);
+    auto *value = new QLabel(panel);
+    value->setMinimumWidth(value->fontMetrics().horizontalAdvance(QStringLiteral("200 %")));
+    layout->addWidget(slider);
+    layout->addWidget(value);
+    control->setDefaultWidget(panel);
+    menu->addAction(control);
+    volume->setMenu(menu);
+    auto syncVolume = [volume, slider, value] {
+        const int percent = Config::instance().get().volumePercent;
+        const QSignalBlocker blocker(slider);
+        slider->setValue(percent);
+        value->setText(QStringLiteral("%1 %").arg(percent));
+        volume->setToolTip(volume->accessibleName() + QStringLiteral(" · ") + value->text());
+        volume->setIcon(icons::action(percent ? QStringLiteral("player-volume") : QStringLiteral("player-volume-muted")));
+    };
+    syncVolume();
+    connect(&Config::instance(), &Config::changed, volume, syncVolume);
+    connect(&Config::instance(), &Config::volumeChanged, volume, syncVolume);
+    connect(menu, &QMenu::aboutToShow, slider, [slider] { slider->setFocus(Qt::PopupFocusReason); });
+    connect(slider, &QSlider::valueChanged, &Config::instance(), &Config::setVolume);
+    m_bar->addWidget(volume);
     refresh();
     return m_bar;
 }

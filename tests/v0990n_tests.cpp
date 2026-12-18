@@ -12,6 +12,8 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/ReadAloud.h"
+#include "core/ReadAloudAudio.h"
+#include <QSlider>
 #include "core/ReadAloudPresets.h"
 #include "core/Zip.h"
 #include "core/BinderModel.h"
@@ -207,6 +209,15 @@ int main(int argc, char **argv)
     // ======================================================================== the plain parts
     std::printf("== the choices, sentences, models\n");
     {
+        check(Settings::defaults(false).volumePercent == 100, QStringLiteral("Read Aloud starts at unity gain"));
+        QVector<float> pcm{-0.8f, -0.25f, 0.0f, 0.25f, 0.8f};
+        const auto original = pcm;
+        readaloud::audio::applyVolume(pcm.data(), pcm.size(), 100);
+        check(pcm == original, QStringLiteral("100 percent preserves normalized samples"));
+        readaloud::audio::applyVolume(pcm.data(), pcm.size(), 200);
+        check(pcm == QVector<float>({-1.0f, -0.5f, 0.0f, 0.5f, 1.0f}), QStringLiteral("200 percent doubles amplitude and bounds peaks"));
+        readaloud::audio::applyVolume(pcm.data(), pcm.size(), 0);
+        check(pcm == QVector<float>(5, 0.0f), QStringLiteral("0 percent mutes the output"));
         check(Settings::defaults(false).barShown && !Settings::defaults(true).barShown,
               QStringLiteral("the toolbar is shown by default on Linux and Windows, hidden on Android"));
         Settings s;
@@ -315,6 +326,22 @@ int main(int argc, char **argv)
     {
         check(w.readAloudBar()->isVisible() && w.findChild<QAction *>(QStringLiteral("showBarReadAloud"))->isChecked(),
               QStringLiteral("Linux and Windows: the toolbar is shown by default (View > Toolbars > Read Aloud is checked)"));
+        auto *volume = w.findChild<QToolButton *>(QStringLiteral("readAloudVolume"));
+        auto *slider = volume ? volume->findChild<QSlider *>(QStringLiteral("readAloudVolumeSlider")) : nullptr;
+        check(volume && volume->menu() && volume->popupMode() == QToolButton::InstantPopup && slider
+                  && slider->minimum() == 0 && slider->maximum() == 200 && slider->value() == 100,
+              QStringLiteral("volume button drops down a 0 to 200 percent slider at 100"));
+        if (volume && volume->menu() && slider) {
+            volume->menu()->popup(volume->mapToGlobal(QPoint(0, volume->height())));
+            settle(150);
+            check(slider->isVisible(), QStringLiteral("volume slider is visible in the menu"));
+            slider->setValue(173);
+            Config::instance().reload();
+            check(Config::instance().get().volumePercent == 173 && slider->value() == 173,
+                  QStringLiteral("volume survives a settings reload"));
+            slider->setValue(100);
+            volume->menu()->close();
+        }
         QToolButton *voice = ctl->voiceButton();
         check(voice && voice->popupMode() == QToolButton::InstantPopup && voice->menu() == ctl->voiceMenu(),
               QStringLiteral("a small Voice button with a menu"));
@@ -725,6 +752,12 @@ int main(int argc, char **argv)
         QMetaObject::Connection c3 = QObject::connect(ctl, &readaloud::Controller::statusChanged, [&](const QString &s) { statuses << s; });
         ctl->playAction()->trigger();
         check(waitFor([&] { return ctl->session().state() == Session::Playing; }), QStringLiteral("(playing)"));
+        if (auto *gain = w.findChild<QSlider *>(QStringLiteral("readAloudVolumeSlider"))) {
+            gain->setValue(0);
+            check(ctl->session().state() == Session::Playing && Config::instance().get().volumePercent == 0,
+                  QStringLiteral("muting keeps the reading in progress"));
+            gain->setValue(100);
+        }
         check(statuses.value(0) == QLatin1String("Preparing Voice") && w.readAloudStatus() == QLatin1String("Playing Voice"),
               QStringLiteral("(225) Preparing Voice until the first sound, then Playing Voice, in the bottom line"), statuses.join(QLatin1String(" | ")));
         if (MessageLine *line = w.statusLine())
@@ -876,7 +909,7 @@ int main(int argc, char **argv)
         check(session.lookAhead().ahead == 4 && session.lookAhead().prebuffer == 3, QStringLiteral("a model slower than real time: 4 ahead, 3 ready before the sound"));
         check(waitFor([&] { return session.generated() >= 4; }), QStringLiteral("(four are made)"));
         settle(600);
-        check(session.generated() == 4 && session.maxAhead() <= 4 && outWritten() >= 3 * 4800, QStringLiteral("it makes 4 ahead and no more; the sound started with 3 ready"),
+        check(session.generated() == 4 && session.maxAhead() <= 4 && session.queuedSentences() == 4 && outWritten() == outRate() * 160 / 1000, QStringLiteral("it makes 4 ahead and no more; the sound started with 3 ready"),
               QStringLiteral("%1 %2").arg(session.generated()).arg(outWritten()));
         rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("auto"), 0.0);
         // cancel while the worker is busy

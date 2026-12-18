@@ -8,6 +8,15 @@ namespace qb {
 namespace readaloud {
 namespace audio {
 
+void applyVolume(float *samples, qsizetype count, int percent)
+{
+    if (percent == 100)
+        return;
+    const float gain = float(qBound(0, percent, 200)) / 100.0f;
+    for (qsizetype i = 0; i < count; ++i)
+        samples[i] = qBound(-1.0f, samples[i] * gain, 1.0f);
+}
+
 namespace {
 
 int frameLength(int rate) { return qMax(1, rate / 100); }   // 10 ms
