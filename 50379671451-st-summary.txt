@@ -1,0 +1,581 @@
+result: run 50379671451: 12 of 12 shard(s) reported, 293 case(s) ended, 0 with failures (0 failure(s))
+ended=293
+failed=0
+
+== shard 0
+result: shard 0: 7 case(s) ended, 0 with failures
+C-22 rc=0 verify=0 pass=10 fail=0 time=4s commit=a9ec5fab5a20 
+S-H05 rc=0 verify=0 pass=20 fail=0 time=6s commit=a9ec5fab5a20 
+S-J02 rc=0 verify=0 pass=23 fail=0 time=5s commit=a9ec5fab5a20 
+S-E05 rc=0 verify=0 pass=7 fail=0 time=203s commit=a9ec5fab5a20 
+U-21 rc=0 verify=0 pass=24 fail=0 time=6s commit=a9ec5fab5a20 
+U-30 rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+U-31 rc=0 verify=0 pass=25 fail=0 time=9s commit=a9ec5fab5a20 
+system test, profile full: 7 case(s), 0 done before, 7 to run; budget 200 min, 1 at a time
+system test done: 7 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=7
+run=50379671451
+
+== shard 1
+result: shard 1: 16 case(s) ended, 0 with failures
+C-13 rc=0 verify=0 pass=10 fail=0 time=3s commit=a9ec5fab5a20 
+C-23 rc=0 verify=0 pass=10 fail=0 time=5s commit=a9ec5fab5a20 
+C-35 rc=0 verify=0 pass=4 fail=0 time=7s commit=a9ec5fab5a20 
+C-42 rc=0 verify=0 pass=15 fail=0 time=6s commit=a9ec5fab5a20 
+S-V06 rc=0 verify=0 pass=19 fail=0 time=8s commit=a9ec5fab5a20 
+S-O05 rc=0 verify=0 pass=24 fail=0 time=17s commit=a9ec5fab5a20 
+S-C05 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-A01 rc=0 verify=0 pass=20 fail=0 time=12s commit=a9ec5fab5a20 
+S-G02 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+S-G05 rc=0 verify=0 pass=28 fail=0 time=10s commit=a9ec5fab5a20 
+S-J04 rc=0 verify=0 pass=21 fail=0 time=6s commit=a9ec5fab5a20 
+S-D06 rc=0 verify=0 pass=4 fail=0 time=48s commit=a9ec5fab5a20 
+S-Y01 rc=0 verify=0 pass=35 fail=0 time=14s commit=a9ec5fab5a20 
+S-F14 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [internet, voice] needs QB_WAN_LIB, QB_VOICE_ENGINE_LIB and QB_CS_POCKET_DIR (the real parts)
+S-E01 rc=0 verify=0 pass=16 fail=0 time=3607s commit=a9ec5fab5a20 
+U-24 rc=0 verify=0 pass=29 fail=0 time=28s commit=a9ec5fab5a20 
+system test, profile full: 16 case(s), 0 done before, 16 to run; budget 200 min, 1 at a time
+system test done: 16 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=16
+run=50379671451
+
+== shard 2
+result: shard 2: 25 case(s) ended, 0 with failures
+C-08 rc=0 verify=0 pass=9 fail=0 time=6s commit=a9ec5fab5a20 
+C-28 rc=0 verify=0 pass=22 fail=0 time=4s commit=a9ec5fab5a20 
+C-36 rc=0 verify=0 pass=42 fail=0 time=13s commit=a9ec5fab5a20 
+C-36e rc=0 verify=0 pass=48 fail=0 time=20s commit=a9ec5fab5a20 
+C-38e rc=0 verify=0 pass=4 fail=0 time=6s commit=a9ec5fab5a20 
+S-P09 rc=0 verify=0 pass=15 fail=0 time=44s commit=a9ec5fab5a20 
+    UNANSWERED  Projects: (a qb::StartDialog)
+S-B01 rc=0 verify=0 pass=13 fail=0 time=71s commit=a9ec5fab5a20 
+S-B10 rc=0 verify=0 pass=28 fail=0 time=14s commit=a9ec5fab5a20 
+S-W13 rc=0 verify=0 pass=19 fail=0 time=13s commit=a9ec5fab5a20 
+S-K02 rc=0 verify=0 pass=32 fail=0 time=32s commit=a9ec5fab5a20 
+S-T06 rc=0 verify=0 pass=153 fail=0 time=98s commit=a9ec5fab5a20 
+S-V09 rc=0 verify=0 pass=23 fail=0 time=18s commit=a9ec5fab5a20 
+S-I05 rc=0 verify=0 pass=16 fail=0 time=7s commit=a9ec5fab5a20 
+S-O06 rc=0 verify=0 pass=20 fail=0 time=11s commit=a9ec5fab5a20 
+S-C03 rc=0 verify=0 pass=17 fail=0 time=30s commit=a9ec5fab5a20 
+    UNANSWERED  Compile to: (a file dialog)
+    UNANSWERED  Compile to: twice.docx already exists. Do you want to replace it?
+S-A07 rc=0 verify=0 pass=6 fail=0 time=66s commit=a9ec5fab5a20 
+    UNANSWERED  Install: Add-on "CS themes only" 1.0 installed (1 theme).
+    UNANSWERED  Install: Add-on "CS a library" 1.0 installed (no content).
+    UNANSWERED  Install: Add-on "CS a versioned library" 1.0 installed (no content).
+    UNANSWERED  Install: Add-on "CS plugins" 1.0 installed (1 plugin file).
+S-Z03 rc=0 verify=0 pass=14 fail=0 time=5s commit=a9ec5fab5a20 
+S-G01 rc=0 verify=0 pass=8 fail=0 time=4s commit=a9ec5fab5a20 
+S-J01 rc=0 verify=0 pass=22 fail=0 time=6s commit=a9ec5fab5a20 
+S-D05e rc=0 verify=0 pass=43 fail=0 time=1342s commit=a9ec5fab5a20 
+    G7 S-D05 (a) a scene of FX-1, wpm20 writer: Pass fast. Keys sent 234, handled 234, text equal: yes; median 1.3 ms; p95 1.5 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.6 ms (3 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm40 writer: Pass fast. Keys sent 267, handled 267, text equal: yes; median 1.6 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.3 ms (3 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm60 writer: Pass fast. Keys sent 301, handled 301, text equal: yes; median 2.0 ms; p95 2.4 ms (4 % of the fast limit, 2 % of the slow limit); p99 3.1 ms (3 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm90 writer: Pass fast. Keys sent 351, handled 351, text equal: yes; median 0.9 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 3.0 ms (3 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm120 writer: Pass fast. Keys sent 400, handled 400, text equal: yes; median 1.2 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.9 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm150 writer: Pass fast. Keys sent 451, handled 451, text equal: yes; median 1.6 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (3 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm200 writer: Pass fast. Keys sent 536, handled 536, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.9 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm250 writer: Pass fast. Keys sent 618, handled 618, text equal: yes; median 1.2 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm300 writer: Pass fast. Keys sent 697, handled 697, text equal: yes; median 1.7 ms; p95 2.2 ms (4 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (b) FX-2 while autosaves run, wpm20 writer: Pass fast. Keys sent 235, handled 235, text equal: yes; median 1.7 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.8 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm40 writer: Pass fast. Keys sent 268, handled 268, text equal: yes; median 1.9 ms; p95 2.6 ms (4 % of the fast limit, 3 % of the slow limit); p99 3.3 ms (3 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm60 writer: Pass fast. Keys sent 299, handled 299, text equal: yes; median 0.9 ms; p95 1.1 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.9 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm90 writer: Pass fast. Keys sent 352, handled 352, text equal: yes; median 1.1 ms; p95 1.5 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.8 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm120 writer: Pass fast. Keys sent 402, handled 402, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (3 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm150 writer: Pass fast. Keys sent 451, handled 451, text equal: yes; median 1.1 ms; p95 1.5 ms (2 % of the fast limit, 1 % of the slow limit); p99 3.0 ms (2 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm200 writer: Pass fast. Keys sent 536, handled 536, text equal: yes; median 1.2 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (2 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm250 writer: Pass fast. Keys sent 621, handled 621, text equal: yes; median 1.9 ms; p95 2.4 ms (4 % of the fast limit, 2 % of the slow limit); p99 3.2 ms (3 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm300 writer: Pass fast. Keys sent 699, handled 699, text equal: yes; median 1.0 ms; p95 1.5 ms (2 % of the fast limit, 1 % of the slow limit); p99 3.0 ms (3 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm20 writer: Pass fast. Keys sent 235, handled 235, text equal: yes; median 0.8 ms; p95 1.0 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.0 ms (1 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm40 writer: Pass fast. Keys sent 268, handled 268, text equal: yes; median 1.1 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 44.7 ms (37 % of the fast lim
+    G7 S-D05 (c) the 60,000-word document, wpm60 writer: Pass fast. Keys sent 300, handled 300, text equal: yes; median 0.8 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.5 ms (1 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm90 writer: Pass fast. Keys sent 351, handled 351, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.1 ms (3 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm120 writer: Pass fast. Keys sent 401, handled 401, text equal: yes; median 1.2 ms; p95 1.5 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (3 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm150 writer: Pass fast. Keys sent 452, handled 452, text equal: yes; median 1.7 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.2 ms (3 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm200 writer: Pass fast. Keys sent 535, handled 535, text equal: yes; median 2.3 ms; p95 2.8 ms (5 % of the fast limit, 3 % of the slow limit); p99 3.5 ms (3 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm250 writer: Pass fast. Keys sent 617, handled 617, text equal: yes; median 3.0 ms; p95 3.6 ms (6 % of the fast limit, 4 % of the slow limit); p99 3.8 ms (3 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm300 writer: Pass fast. Keys sent 703, handled 703, text equal: yes; median 2.9 ms; p95 3.6 ms (6 % of the fast limit, 4 % of the slow limit); p99 3.8 ms (3 % of the fast limi
+    G7 S-D05 (d) Combined Text of a chapter, wpm20 writer: Pass fast. Keys sent 234, handled 234, text equal: yes; median 0.7 ms; p95 1.0 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.0 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm40 writer: Pass fast. Keys sent 267, handled 267, text equal: yes; median 1.1 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.5 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm60 writer: Pass fast. Keys sent 300, handled 300, text equal: yes; median 1.5 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm90 writer: Pass fast. Keys sent 348, handled 348, text equal: yes; median 0.9 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.6 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm120 writer: Pass fast. Keys sent 403, handled 403, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.1 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm150 writer: Pass fast. Keys sent 451, handled 451, text equal: yes; median 1.7 ms; p95 2.1 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.7 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm200 writer: Pass fast. Keys sent 535, handled 535, text equal: yes; median 1.1 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.9 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm250 writer: Pass fast. Keys sent 619, handled 619, text equal: yes; median 1.5 ms; p95 1.9 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.1 ms (3 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm300 writer: Pass fast. Keys sent 701, handled 701, text equal: yes; median 2.2 ms; p95 2.8 ms (5 % of the fast limit, 3 % of the slow limit); p99 3.4 ms (3 % of the fast li
+    G7 S-D05 (e) one document in both split editors, wpm20 writer: Pass fast. Keys sent 235, handled 235, text equal: yes; median 2.3 ms; p95 2.7 ms (4 % of the fast limit, 3 % of the slow limit); p99 2.8 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm40 writer: Pass fast. Keys sent 269, handled 269, text equal: yes; median 2.2 ms; p95 2.5 ms (4 % of the fast limit, 3 % of the slow limit); p99 2.7 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm60 writer: Pass fast. Keys sent 302, handled 302, text equal: yes; median 2.2 ms; p95 2.7 ms (4 % of the fast limit, 3 % of the slow limit); p99 3.0 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm90 writer: Pass fast. Keys sent 349, handled 349, text equal: yes; median 2.1 ms; p95 2.5 ms (4 % of the fast limit, 3 % of the slow limit); p99 2.7 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm120 writer: Pass fast. Keys sent 399, handled 399, text equal: yes; median 2.3 ms; p95 2.6 ms (4 % of the fast limit, 3 % of the slow limit); p99 2.9 ms (2 % of the
+    G7 S-D05 (e) one document in both split editors, wpm150 writer: Pass fast. Keys sent 452, handled 452, text equal: yes; median 2.4 ms; p95 2.8 ms (5 % of the fast limit, 3 % of the slow limit); p99 3.0 ms (2 % of the
+    G7 S-D05 (e) one document in both split editors, wpm200 writer: Pass fast. Keys sent 534, handled 534, text equal: yes; median 1.1 ms; p95 1.5 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.6 ms (2 % of the
+    G7 S-D05 (e) one document in both split editors, wpm250 writer: Pass fast. Keys sent 619, handled 619, text equal: yes; median 1.8 ms; p95 2.3 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.8 ms (2 % of the
+    G7 S-D05 (e) one document in both split editors, wpm300 writer: Pass fast. Keys sent 699, handled 699, text equal: yes; median 2.5 ms; p95 3.0 ms (5 % of the fast limit, 3 % of the slow limit); p99 3.2 ms (3 % of the
+    G7 S-D05 (f) English with German words, spelling on, wpm20 writer: Pass fast. Keys sent 233, handled 233, text equal: yes; median 1.5 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm40 writer: Pass fast. Keys sent 267, handled 267, text equal: yes; median 1.8 ms; p95 2.2 ms (4 % of the fast limit, 2 % of the slow limit); p99 3.0 ms (2 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm60 writer: Pass fast. Keys sent 301, handled 301, text equal: yes; median 2.1 ms; p95 2.4 ms (4 % of the fast limit, 2 % of the slow limit); p99 3.3 ms (3 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm90 writer: Pass fast. Keys sent 350, handled 350, text equal: yes; median 2.4 ms; p95 2.8 ms (5 % of the fast limit, 3 % of the slow limit); p99 3.3 ms (3 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm120 writer: Pass fast. Keys sent 400, handled 400, text equal: yes; median 1.2 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.1 ms (3 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm150 writer: Pass fast. Keys sent 450, handled 450, text equal: yes; median 1.7 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.2 ms (3 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm200 writer: Pass fast. Keys sent 533, handled 533, text equal: yes; median 2.4 ms; p95 2.7 ms (5 % of the fast limit, 3 % of the slow limit); p99 3.4 ms (3 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm250 writer: Pass fast. Keys sent 618, handled 618, text equal: yes; median 1.2 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 3.2 ms (3 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm300 writer: Pass fast. Keys sent 699, handled 699, text equal: yes; median 2.0 ms; p95 2.5 ms (4 % of the fast limit, 3 % of the slow limit); p99 3.2 ms (3 % of
+S-Y02 rc=0 verify=0 pass=26 fail=0 time=18s commit=a9ec5fab5a20 
+S-F06 rc=0 verify=0 pass=32 fail=0 time=38s commit=a9ec5fab5a20 
+S-F10 rc=0 verify=0 pass=23 fail=0 time=41s commit=a9ec5fab5a20 
+U-16 rc=0 verify=0 pass=15 fail=0 time=11s commit=a9ec5fab5a20 
+X-09 rc=0 verify=0 pass=8 fail=0 time=113s commit=a9ec5fab5a20 
+system test, profile full: 25 case(s), 0 done before, 25 to run; budget 200 min, 1 at a time
+system test done: 25 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=25
+run=50379671451
+
+== shard 3
+result: shard 3: 26 case(s) ended, 0 with failures
+C-17 rc=0 verify=0 pass=7 fail=0 time=4s commit=a9ec5fab5a20 
+C-35e rc=0 verify=0 pass=4 fail=0 time=10s commit=a9ec5fab5a20 
+C-41 rc=0 verify=0 pass=34 fail=0 time=9s commit=a9ec5fab5a20 
+S-P02 rc=0 verify=0 pass=17 fail=0 time=50s commit=a9ec5fab5a20 
+S-P04 rc=0 verify=0 pass=9 fail=0 time=54s commit=a9ec5fab5a20 
+S-B03 rc=0 verify=0 pass=30 fail=0 time=13s commit=a9ec5fab5a20 
+S-W05 rc=0 verify=0 pass=21 fail=0 time=7s commit=a9ec5fab5a20 
+S-K04 rc=0 verify=0 pass=38 fail=0 time=37s commit=a9ec5fab5a20 
+S-I03 rc=0 verify=0 pass=19 fail=0 time=138s commit=a9ec5fab5a20 
+    G7 S-I03, slow writer: Pass fast. Keys sent 324, handled 324, text equal: yes; median 1.4 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-I03, slow writer: Pass fast
+    G7 S-I03, fast writer: Pass fast. Keys sent 690, handled 690, text equal: yes; median 1.5 ms; p95 1.9 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-I03, fast writer: Pass fast
+S-I11 rc=0 verify=0 pass=24 fail=0 time=11s commit=a9ec5fab5a20 
+S-I13 rc=0 verify=0 pass=26 fail=0 time=15s commit=a9ec5fab5a20 
+S-I14 rc=0 verify=0 pass=23 fail=0 time=54s commit=a9ec5fab5a20 
+S-O01 rc=0 verify=0 pass=24 fail=0 time=15s commit=a9ec5fab5a20 
+S-M05 rc=0 verify=0 pass=18 fail=0 time=161s commit=a9ec5fab5a20 
+    G7 S-M05, slow writer: Pass fast. Keys sent 325, handled 325, text equal: yes; median 1.2 ms; p95 1.5 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.8 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-M05, slow writer: Pass fast
+    G7 S-M05, fast writer: Pass fast. Keys sent 692, handled 692, text equal: yes; median 1.4 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-M05, fast writer: Pass fast
+S-R07 rc=0 verify=0 pass=28 fail=0 time=15s commit=a9ec5fab5a20 
+S-A04 rc=0 verify=0 pass=15 fail=0 time=16s commit=a9ec5fab5a20 
+S-S01 rc=0 verify=0 pass=27 fail=0 time=9s commit=a9ec5fab5a20 
+S-J11 rc=0 verify=0 pass=27 fail=0 time=7s commit=a9ec5fab5a20 
+S-D05 rc=0 verify=0 pass=40 fail=0 time=1339s commit=a9ec5fab5a20 
+    G7 S-D05 (a) a scene of FX-1, wpm20 writer: Pass fast. Keys sent 234, handled 234, text equal: yes; median 1.1 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 3.0 ms (3 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm40 writer: Pass fast. Keys sent 268, handled 268, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm60 writer: Pass fast. Keys sent 301, handled 301, text equal: yes; median 1.5 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm90 writer: Pass fast. Keys sent 348, handled 348, text equal: yes; median 1.8 ms; p95 2.1 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of the fast limit, 1 % of 
+    G7 S-D05 (a) a scene of FX-1, wpm120 writer: Pass fast. Keys sent 401, handled 401, text equal: yes; median 2.0 ms; p95 2.2 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.5 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm150 writer: Pass fast. Keys sent 449, handled 449, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm200 writer: Pass fast. Keys sent 532, handled 532, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm250 writer: Pass fast. Keys sent 617, handled 617, text equal: yes; median 1.7 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.5 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (a) a scene of FX-1, wpm300 writer: Pass fast. Keys sent 696, handled 696, text equal: yes; median 1.1 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.1 ms (2 % of the fast limit, 1 % of
+    G7 S-D05 (b) FX-2 while autosaves run, wpm20 writer: Pass fast. Keys sent 233, handled 233, text equal: yes; median 1.3 ms; p95 1.5 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.0 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm40 writer: Pass fast. Keys sent 268, handled 268, text equal: yes; median 1.1 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm60 writer: Pass fast. Keys sent 300, handled 300, text equal: yes; median 0.9 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.1 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm90 writer: Pass fast. Keys sent 351, handled 351, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (2 % of the fast limit
+    G7 S-D05 (b) FX-2 while autosaves run, wpm120 writer: Pass fast. Keys sent 401, handled 401, text equal: yes; median 0.8 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm150 writer: Pass fast. Keys sent 445, handled 445, text equal: yes; median 0.8 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm200 writer: Pass fast. Keys sent 533, handled 533, text equal: yes; median 0.8 ms; p95 1.1 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (1 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm250 writer: Pass fast. Keys sent 621, handled 621, text equal: yes; median 0.9 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (1 % of the fast limi
+    G7 S-D05 (b) FX-2 while autosaves run, wpm300 writer: Pass fast. Keys sent 704, handled 704, text equal: yes; median 1.4 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm20 writer: Pass fast. Keys sent 235, handled 235, text equal: yes; median 0.9 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 3.0 ms (2 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm40 writer: Pass fast. Keys sent 268, handled 268, text equal: yes; median 1.0 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 4.6 ms (4 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm60 writer: Pass fast. Keys sent 301, handled 301, text equal: yes; median 1.2 ms; p95 1.5 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm90 writer: Pass fast. Keys sent 351, handled 351, text equal: yes; median 1.1 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of the fast limit
+    G7 S-D05 (c) the 60,000-word document, wpm120 writer: Pass fast. Keys sent 400, handled 400, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (1 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm150 writer: Pass fast. Keys sent 451, handled 451, text equal: yes; median 1.2 ms; p95 1.5 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm200 writer: Pass fast. Keys sent 535, handled 535, text equal: yes; median 1.5 ms; p95 1.9 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.1 ms (2 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm250 writer: Pass fast. Keys sent 620, handled 620, text equal: yes; median 0.9 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.1 ms (2 % of the fast limi
+    G7 S-D05 (c) the 60,000-word document, wpm300 writer: Pass fast. Keys sent 700, handled 700, text equal: yes; median 0.9 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limi
+    G7 S-D05 (d) Combined Text of a chapter, wpm20 writer: Pass fast. Keys sent 235, handled 235, text equal: yes; median 0.8 ms; p95 1.1 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.2 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm40 writer: Pass fast. Keys sent 267, handled 267, text equal: yes; median 1.1 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.4 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm60 writer: Pass fast. Keys sent 303, handled 303, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.6 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm90 writer: Pass fast. Keys sent 348, handled 348, text equal: yes; median 1.5 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.8 ms (1 % of the fast lim
+    G7 S-D05 (d) Combined Text of a chapter, wpm120 writer: Pass fast. Keys sent 403, handled 403, text equal: yes; median 1.5 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm150 writer: Pass fast. Keys sent 451, handled 451, text equal: yes; median 1.6 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 1.9 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm200 writer: Pass fast. Keys sent 536, handled 536, text equal: yes; median 1.8 ms; p95 2.1 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm250 writer: Pass fast. Keys sent 618, handled 618, text equal: yes; median 1.9 ms; p95 2.2 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of the fast li
+    G7 S-D05 (d) Combined Text of a chapter, wpm300 writer: Pass fast. Keys sent 700, handled 700, text equal: yes; median 0.7 ms; p95 1.0 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (1 % of the fast li
+    G7 S-D05 (e) one document in both split editors, wpm20 writer: Pass fast. Keys sent 235, handled 235, text equal: yes; median 1.6 ms; p95 1.9 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.1 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm40 writer: Pass fast. Keys sent 268, handled 268, text equal: yes; median 1.7 ms; p95 2.1 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm60 writer: Pass fast. Keys sent 302, handled 302, text equal: yes; median 1.8 ms; p95 2.1 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.1 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm90 writer: Pass fast. Keys sent 351, handled 351, text equal: yes; median 1.8 ms; p95 2.1 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.3 ms (2 % of the 
+    G7 S-D05 (e) one document in both split editors, wpm120 writer: Pass fast. Keys sent 399, handled 399, text equal: yes; median 1.7 ms; p95 2.1 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.3 ms (2 % of the
+    G7 S-D05 (e) one document in both split editors, wpm150 writer: Pass fast. Keys sent 453, handled 453, text equal: yes; median 0.8 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.7 ms (1 % of the
+    G7 S-D05 (e) one document in both split editors, wpm200 writer: Pass fast. Keys sent 533, handled 533, text equal: yes; median 0.9 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.7 ms (1 % of the
+    G7 S-D05 (e) one document in both split editors, wpm250 writer: Pass fast. Keys sent 617, handled 617, text equal: yes; median 1.1 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the
+    G7 S-D05 (e) one document in both split editors, wpm300 writer: Pass fast. Keys sent 697, handled 697, text equal: yes; median 1.0 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the
+    G7 S-D05 (f) English with German words, spelling on, wpm20 writer: Pass fast. Keys sent 234, handled 234, text equal: yes; median 1.3 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm40 writer: Pass fast. Keys sent 266, handled 266, text equal: yes; median 1.4 ms; p95 1.9 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.0 ms (2 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm60 writer: Pass fast. Keys sent 301, handled 301, text equal: yes; median 1.6 ms; p95 2.0 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm90 writer: Pass fast. Keys sent 351, handled 351, text equal: yes; median 1.8 ms; p95 2.1 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of 
+    G7 S-D05 (f) English with German words, spelling on, wpm120 writer: Pass fast. Keys sent 401, handled 401, text equal: yes; median 2.1 ms; p95 2.5 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.6 ms (2 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm150 writer: Pass fast. Keys sent 453, handled 453, text equal: yes; median 1.4 ms; p95 2.5 ms (4 % of the fast limit, 2 % of the slow limit); p99 2.5 ms (2 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm200 writer: Pass fast. Keys sent 534, handled 534, text equal: yes; median 1.2 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.1 ms (2 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm250 writer: Pass fast. Keys sent 619, handled 619, text equal: yes; median 1.1 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.1 ms (2 % of
+    G7 S-D05 (f) English with German words, spelling on, wpm300 writer: Pass fast. Keys sent 698, handled 698, text equal: yes; median 0.8 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of
+S-F02 rc=0 verify=0 pass=25 fail=0 time=74s commit=a9ec5fab5a20 
+S-F09 rc=0 verify=0 pass=27 fail=0 time=39s commit=a9ec5fab5a20 
+U-08 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-12 rc=0 verify=0 pass=15 fail=0 time=57s commit=a9ec5fab5a20 
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+U-13 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-27 rc=0 verify=0 pass=25 fail=0 time=8s commit=a9ec5fab5a20 
+X-11 rc=0 verify=0 pass=10 fail=0 time=153s commit=a9ec5fab5a20 
+system test, profile full: 26 case(s), 0 done before, 26 to run; budget 200 min, 1 at a time
+system test done: 26 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=26
+run=50379671451
+
+== shard 4
+result: shard 4: 26 case(s) ended, 0 with failures
+C-14 rc=0 verify=0 pass=7 fail=0 time=3s commit=a9ec5fab5a20 
+C-18 rc=0 verify=0 pass=6 fail=0 time=5s commit=a9ec5fab5a20 
+S-P01 rc=0 verify=0 pass=16 fail=0 time=30s commit=a9ec5fab5a20 
+S-P07 rc=0 verify=0 pass=24 fail=0 time=88s commit=a9ec5fab5a20 
+    UNANSWERED  Projects: (a qb::StartDialog)
+    UNANSWERED  Projects: (a qb::StartDialog)
+S-B11 rc=0 verify=0 pass=28 fail=0 time=15s commit=a9ec5fab5a20 
+S-W01 rc=0 verify=0 pass=42 fail=0 time=146s commit=a9ec5fab5a20 
+    G7 S-W01, slow writer: Pass fast. Keys sent 326, handled 326, text equal: yes; median 1.3 ms; p95 1.6 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.4 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W01, slow writer: Pass fast
+    G7 S-W01, fast writer: Pass fast. Keys sent 691, handled 691, text equal: yes; median 1.1 ms; p95 1.7 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.2 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W01, fast writer: Pass fast
+S-K01 rc=0 verify=0 pass=23 fail=0 time=11s commit=a9ec5fab5a20 
+S-V01 rc=0 verify=0 pass=19 fail=0 time=138s commit=a9ec5fab5a20 
+    G7 S-V01, slow writer: Pass fast. Keys sent 319, handled 319, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-V01, slow writer: Pass fast
+    G7 S-V01, fast writer: Pass fast. Keys sent 696, handled 696, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-V01, fast writer: Pass fast
+S-V04 rc=0 verify=0 pass=17 fail=0 time=11s commit=a9ec5fab5a20 
+S-V07 rc=0 verify=0 pass=17 fail=0 time=10s commit=a9ec5fab5a20 
+S-I08 rc=0 verify=0 pass=18 fail=0 time=7s commit=a9ec5fab5a20 
+S-I12 rc=0 verify=0 pass=17 fail=0 time=21s commit=a9ec5fab5a20 
+S-R06 rc=0 verify=0 pass=28 fail=0 time=17s commit=a9ec5fab5a20 
+S-A03 rc=0 verify=0 pass=17 fail=0 time=65s commit=a9ec5fab5a20 
+    UNANSWERED  Install Update or Add-on: (a file dialog)
+S-Z02 rc=0 verify=0 pass=6 fail=0 time=7s commit=a9ec5fab5a20 
+S-G03 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+S-J09 rc=0 verify=0 pass=25 fail=0 time=9s commit=a9ec5fab5a20 
+S-D04 rc=0 verify=0 pass=10 fail=0 time=16s commit=a9ec5fab5a20 
+S-Y03 rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+S-F08 rc=0 verify=0 pass=27 fail=0 time=56s commit=a9ec5fab5a20 
+S-F15 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [internet, voice] needs QB_CS_APPIMAGE, QB_CS_ENGINE_PKGS and QB_CS_POCKET_DIR (a released AppImage and its parts)
+U-09 rc=0 verify=0 pass=3 fail=0 time=4s commit=a9ec5fab5a20 
+U-11 rc=0 verify=0 pass=15 fail=0 time=15s commit=a9ec5fab5a20 
+X-05 rc=0 verify=0 pass=11 fail=0 time=20s commit=a9ec5fab5a20 
+X-16 rc=0 verify=0 pass=9 fail=0 time=6s commit=a9ec5fab5a20 
+U-06 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 
+system test, profile full: 26 case(s), 0 done before, 26 to run; budget 200 min, 1 at a time
+system test done: 26 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=26
+run=50379671451
+
+== shard 5
+result: shard 5: 27 case(s) ended, 0 with failures
+C-04 rc=0 verify=0 pass=5 fail=0 time=3s commit=a9ec5fab5a20 
+C-06 rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+C-21 rc=0 verify=0 pass=12 fail=0 time=4s commit=a9ec5fab5a20 
+C-30 rc=0 verify=0 pass=13 fail=0 time=3s commit=a9ec5fab5a20 
+C-34 rc=0 verify=0 pass=4 fail=0 time=67s commit=a9ec5fab5a20 
+S-P03 rc=0 verify=0 pass=19 fail=0 time=19s commit=a9ec5fab5a20 
+S-B07 rc=0 verify=0 pass=19 fail=0 time=7s commit=a9ec5fab5a20 
+S-W11 rc=0 verify=0 pass=18 fail=0 time=148s commit=a9ec5fab5a20 
+    G7 S-W11, slow writer: Pass fast. Keys sent 331, handled 331, text equal: yes; median 0.7 ms; p95 0.9 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W11, slow writer: Pass fast
+    G7 S-W11, fast writer: Pass fast. Keys sent 690, handled 690, text equal: yes; median 0.8 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.7 ms (1 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W11, fast writer: Pass fast
+S-W12 rc=0 verify=0 pass=44 fail=0 time=45s commit=a9ec5fab5a20 
+S-W18 rc=0 verify=0 pass=35 fail=0 time=19s commit=a9ec5fab5a20 
+S-K03 rc=0 verify=0 pass=32 fail=0 time=12s commit=a9ec5fab5a20 
+S-V05 rc=0 verify=0 pass=19 fail=0 time=139s commit=a9ec5fab5a20 
+    G7 S-V05, slow writer: Pass fast. Keys sent 325, handled 325, text equal: yes; median 1.0 ms; p95 1.5 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.2 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-V05, slow writer: Pass fast
+    G7 S-V05, fast writer: Pass fast. Keys sent 695, handled 695, text equal: yes; median 1.1 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-V05, fast writer: Pass fast
+S-I04 rc=0 verify=0 pass=17 fail=0 time=9s commit=a9ec5fab5a20 
+S-I09 rc=0 verify=0 pass=26 fail=0 time=13s commit=a9ec5fab5a20 
+S-L08 rc=0 verify=0 pass=20 fail=0 time=12s commit=a9ec5fab5a20 
+S-R05 rc=0 verify=0 pass=29 fail=0 time=57s commit=a9ec5fab5a20 
+S-Z01 rc=0 verify=0 pass=19 fail=0 time=8s commit=a9ec5fab5a20 
+S-G04 rc=0 verify=0 pass=21 fail=0 time=5s commit=a9ec5fab5a20 
+S-J10 rc=0 verify=0 pass=26 fail=0 time=11s commit=a9ec5fab5a20 
+S-D03 rc=0 verify=0 pass=22 fail=0 time=17s commit=a9ec5fab5a20 
+S-F07 rc=0 verify=0 pass=24 fail=0 time=50s commit=a9ec5fab5a20 
+S-E02 rc=0 verify=0 pass=16 fail=0 time=1205s commit=a9ec5fab5a20 
+U-10 rc=0 verify=0 pass=15 fail=0 time=13s commit=a9ec5fab5a20 
+U-14 rc=0 verify=0 pass=15 fail=0 time=12s commit=a9ec5fab5a20 
+X-07 rc=0 verify=0 pass=11 fail=0 time=32s commit=a9ec5fab5a20 
+X-14 rc=0 verify=0 pass=7 fail=0 time=5s commit=a9ec5fab5a20 
+X-18 rc=0 verify=0 pass=3 fail=0 time=4s commit=a9ec5fab5a20 skipped: [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)
+system test, profile full: 27 case(s), 0 done before, 27 to run; budget 200 min, 1 at a time
+system test done: 27 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=27
+run=50379671451
+
+== shard 6
+result: shard 6: 27 case(s) ended, 0 with failures
+C-05 rc=0 verify=0 pass=6 fail=0 time=4s commit=a9ec5fab5a20 
+C-09 rc=0 verify=0 pass=10 fail=0 time=10s commit=a9ec5fab5a20 
+C-10 rc=0 verify=0 pass=14 fail=0 time=3s commit=a9ec5fab5a20 
+C-32 rc=0 verify=0 pass=12 fail=0 time=6s commit=a9ec5fab5a20 
+C-39 rc=0 verify=0 pass=25 fail=0 time=20s commit=a9ec5fab5a20 
+S-B02 rc=0 verify=0 pass=16 fail=0 time=25s commit=a9ec5fab5a20 
+S-B06 rc=0 verify=0 pass=17 fail=0 time=8s commit=a9ec5fab5a20 
+S-W06 rc=0 verify=0 pass=21 fail=0 time=49s commit=a9ec5fab5a20 
+    UNANSWERED  Link to Object: (a qb::ObjectChooser)
+S-W19 rc=0 verify=0 pass=17 fail=0 time=12s commit=a9ec5fab5a20 
+S-T02 rc=0 verify=0 pass=22 fail=0 time=12s commit=a9ec5fab5a20 
+S-T05 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-I07 rc=0 verify=0 pass=18 fail=0 time=10s commit=a9ec5fab5a20 
+S-O03 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-C02 rc=0 verify=0 pass=17 fail=0 time=37s commit=a9ec5fab5a20 
+    UNANSWERED  Compile Overview: (a qb::CompileDialog)
+    UNANSWERED  Edit Compile Format: (a qb::FormatEditorDialog)
+S-C04 rc=0 verify=0 pass=16 fail=0 time=26s commit=a9ec5fab5a20 
+    UNANSWERED  Convert File: Saved /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results/S-C04/work/convert.rtf
+S-M06 rc=0 verify=0 pass=20 fail=0 time=7s commit=a9ec5fab5a20 
+S-L05 rc=0 verify=0 pass=20 fail=0 time=18s commit=a9ec5fab5a20 
+S-A08 rc=0 verify=0 pass=32 fail=0 time=17s commit=a9ec5fab5a20 
+S-Z05 rc=0 verify=0 pass=19 fail=0 time=7s commit=a9ec5fab5a20 
+S-S03 rc=0 verify=0 pass=21 fail=0 time=8s commit=a9ec5fab5a20 
+S-J08 rc=0 verify=0 pass=29 fail=0 time=15s commit=a9ec5fab5a20 
+S-Y01e rc=0 verify=0 pass=35 fail=0 time=14s commit=a9ec5fab5a20 
+S-F12 rc=0 verify=0 pass=3 fail=0 time=4s commit=a9ec5fab5a20 skipped: [internet] one side of a test over the internet (QB_CS_ROLE, QB_CS_NONCE; .github/workflows/wan-peer.yml)
+S-Q01 rc=0 verify=0 pass=57 fail=0 time=55s commit=a9ec5fab5a20 
+U-05 rc=0 verify=0 pass=15 fail=0 time=230s commit=a9ec5fab5a20 
+U-20 rc=0 verify=0 pass=6 fail=0 time=8s commit=a9ec5fab5a20 
+X-10 rc=0 verify=0 pass=12 fail=0 time=167s commit=a9ec5fab5a20 
+system test, profile full: 27 case(s), 0 done before, 27 to run; budget 200 min, 1 at a time
+system test done: 27 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=27
+run=50379671451
+
+== shard 7
+result: shard 7: 27 case(s) ended, 0 with failures
+C-07 rc=0 verify=0 pass=7 fail=0 time=4s commit=a9ec5fab5a20 
+C-20 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+C-34e rc=0 verify=0 pass=4 fail=0 time=72s commit=a9ec5fab5a20 
+C-43 rc=0 verify=0 pass=4 fail=0 time=4s commit=a9ec5fab5a20 
+S-P08 rc=0 verify=0 pass=13 fail=0 time=9s commit=a9ec5fab5a20 
+S-B04 rc=0 verify=0 pass=37 fail=0 time=14s commit=a9ec5fab5a20 
+S-B05 rc=0 verify=0 pass=27 fail=0 time=18s commit=a9ec5fab5a20 
+S-W08 rc=0 verify=0 pass=18 fail=0 time=8s commit=a9ec5fab5a20 
+S-T03 rc=0 verify=0 pass=28 fail=0 time=10s commit=a9ec5fab5a20 
+S-O02 rc=0 verify=0 pass=16 fail=0 time=22s commit=a9ec5fab5a20 
+S-O04 rc=0 verify=0 pass=17 fail=0 time=11s commit=a9ec5fab5a20 
+S-M01 rc=0 verify=0 pass=17 fail=0 time=48s commit=a9ec5fab5a20 
+    UNANSWERED  Import: chapters.doc: Word 97–2003 files become text with the add-on “Word 97–2003 Import” (Help > Add-ons and Updates > Add-on Manager); the file was added as it is.
+S-A05 rc=0 verify=0 pass=27 fail=0 time=20s commit=a9ec5fab5a20 
+S-H01 rc=0 verify=0 pass=26 fail=0 time=6s commit=a9ec5fab5a20 
+S-H03 rc=0 verify=0 pass=21 fail=0 time=6s commit=a9ec5fab5a20 
+S-S02 rc=0 verify=0 pass=25 fail=0 time=8s commit=a9ec5fab5a20 
+S-Y03e rc=0 verify=0 pass=23 fail=0 time=8s commit=a9ec5fab5a20 
+S-Y04 rc=0 verify=0 pass=7 fail=0 time=225s commit=a9ec5fab5a20 
+S-F04 rc=0 verify=0 pass=39 fail=0 time=177s commit=a9ec5fab5a20 
+S-E04 rc=0 verify=0 pass=14 fail=0 time=122s commit=a9ec5fab5a20 
+U-02 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-15 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-19 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-25 rc=0 verify=0 pass=17 fail=0 time=5s commit=a9ec5fab5a20 
+U-28 rc=0 verify=0 pass=23 fail=0 time=10s commit=a9ec5fab5a20 
+X-01 rc=0 verify=0 pass=11 fail=0 time=278s commit=a9ec5fab5a20 
+X-12 rc=0 verify=0 pass=15 fail=0 time=141s commit=a9ec5fab5a20 
+system test, profile full: 27 case(s), 0 done before, 27 to run; budget 200 min, 1 at a time
+system test done: 27 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=27
+run=50379671451
+
+== shard 8
+result: shard 8: 28 case(s) ended, 0 with failures
+C-11 rc=0 verify=0 pass=11 fail=0 time=5s commit=a9ec5fab5a20 
+C-12 rc=0 verify=0 pass=10 fail=0 time=5s commit=a9ec5fab5a20 
+C-24 rc=0 verify=0 pass=9 fail=0 time=7s commit=a9ec5fab5a20 
+C-26 rc=0 verify=0 pass=39 fail=0 time=8s commit=a9ec5fab5a20 
+C-29 rc=0 verify=0 pass=10 fail=0 time=4s commit=a9ec5fab5a20 
+C-31 rc=0 verify=0 pass=20 fail=0 time=3s commit=a9ec5fab5a20 
+C-33 rc=0 verify=0 pass=41 fail=0 time=49s commit=a9ec5fab5a20 
+S-N04 rc=0 verify=0 pass=22 fail=0 time=6s commit=a9ec5fab5a20 
+S-B08 rc=0 verify=0 pass=16 fail=0 time=14s commit=a9ec5fab5a20 
+S-B09 rc=0 verify=0 pass=32 fail=0 time=19s commit=a9ec5fab5a20 
+S-W07 rc=0 verify=0 pass=16 fail=0 time=12s commit=a9ec5fab5a20 
+S-T04 rc=0 verify=0 pass=31 fail=0 time=11s commit=a9ec5fab5a20 
+S-V08 rc=0 verify=0 pass=16 fail=0 time=37s commit=a9ec5fab5a20 
+S-I01 rc=0 verify=0 pass=22 fail=0 time=143s commit=a9ec5fab5a20 
+    G7 S-I01, slow writer: Pass fast. Keys sent 326, handled 326, text equal: yes; median 0.8 ms; p95 0.9 ms (1 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-I01, slow writer: Pass fast
+    G7 S-I01, fast writer: Pass fast. Keys sent 693, handled 693, text equal: yes; median 0.7 ms; p95 1.0 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.1 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-I01, fast writer: Pass fast
+S-I10 rc=0 verify=0 pass=24 fail=0 time=18s commit=a9ec5fab5a20 
+S-C06 rc=0 verify=0 pass=17 fail=0 time=12s commit=a9ec5fab5a20 
+S-M02 rc=0 verify=0 pass=15 fail=0 time=30s commit=a9ec5fab5a20 
+    UNANSWERED  Import and Split: Cannot open ###
+    UNANSWERED  Import and Split: Cannot open ###
+S-A02 rc=0 verify=0 pass=7 fail=0 time=22s commit=a9ec5fab5a20 
+    UNANSWERED  Translation Helper: The add-on “Translation Helper” is not installed.
+    UNANSWERED  Speech Transcription: The add-on “Speech Transcription” is not installed.
+S-H04 rc=0 verify=0 pass=24 fail=0 time=6s commit=a9ec5fab5a20 
+S-Z06 rc=0 verify=0 pass=14 fail=0 time=6s commit=a9ec5fab5a20 
+S-J05 rc=0 verify=0 pass=21 fail=0 time=7s commit=a9ec5fab5a20 
+S-D01e rc=0 verify=0 pass=20 fail=0 time=455s commit=a9ec5fab5a20 
+    G7 S-D01 fx2-scriv, slow writer: Pass fast. Keys sent 515, handled 515, text equal: yes; median 1.1 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow li
+    PASS  G7 typing gate, S-D01 fx2-scriv, slow writer: Pass fast
+    G7 S-D01 fx2-scriv, fast writer: Pass fast. Keys sent 1433, handled 1433, text equal: yes; median 0.6 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.8 ms (2 % of the fast limit, 1 % of the slow 
+    PASS  G7 typing gate, S-D01 fx2-scriv, fast writer: Pass fast
+    G7 S-D01 fx2-qb, slow writer: Pass fast. Keys sent 326, handled 326, text equal: yes; median 1.0 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.9 ms (2 % of the fast limit, 1 % of the slow limit
+    PASS  G7 typing gate, S-D01 fx2-qb, slow writer: Pass fast
+    G7 S-D01 fx2-qb, fast writer: Pass fast. Keys sent 692, handled 692, text equal: yes; median 0.8 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.2 ms (2 % of the fast limit, 1 % of the slow limit
+    PASS  G7 typing gate, S-D01 fx2-qb, fast writer: Pass fast
+S-F01 rc=0 verify=0 pass=39 fail=0 time=134s commit=a9ec5fab5a20 
+S-F13 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)
+U-18 rc=0 verify=0 pass=4 fail=0 time=5s commit=a9ec5fab5a20 
+U-32 rc=0 verify=0 pass=32 fail=0 time=17s commit=a9ec5fab5a20 
+U-33 rc=0 verify=0 pass=27 fail=0 time=11s commit=a9ec5fab5a20 
+X-03 rc=0 verify=0 pass=11 fail=0 time=61s commit=a9ec5fab5a20 
+system test, profile full: 28 case(s), 0 done before, 28 to run; budget 200 min, 1 at a time
+system test done: 28 case(s), 0 with failures (0 failure(s)), 1 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=28
+run=50379671451
+
+== shard 9
+result: shard 9: 27 case(s) ended, 0 with failures
+C-01 rc=0 verify=0 pass=81 fail=0 time=3s commit=a9ec5fab5a20 
+C-38 rc=0 verify=0 pass=4 fail=0 time=5s commit=a9ec5fab5a20 
+S-N01 rc=0 verify=0 pass=4 fail=0 time=15s commit=a9ec5fab5a20 
+S-N02 rc=0 verify=0 pass=4 fail=0 time=9s commit=a9ec5fab5a20 
+S-N03 rc=0 verify=0 pass=25 fail=0 time=8s commit=a9ec5fab5a20 
+S-P05 rc=0 verify=0 pass=89 fail=0 time=128s commit=a9ec5fab5a20 
+S-W03 rc=0 verify=0 pass=22 fail=0 time=15s commit=a9ec5fab5a20 
+S-W16 rc=0 verify=0 pass=49 fail=0 time=20s commit=a9ec5fab5a20 
+S-T01 rc=0 verify=0 pass=53 fail=0 time=17s commit=a9ec5fab5a20 
+S-V02 rc=0 verify=0 pass=22 fail=0 time=18s commit=a9ec5fab5a20 
+S-V11 rc=0 verify=0 pass=16 fail=0 time=13s commit=a9ec5fab5a20 
+S-C01 rc=0 verify=0 pass=23 fail=0 time=27s commit=a9ec5fab5a20 
+S-M04 rc=0 verify=0 pass=17 fail=0 time=8s commit=a9ec5fab5a20 
+S-L06 rc=0 verify=0 pass=33 fail=0 time=27s commit=a9ec5fab5a20 
+    UNANSWERED  Load Options: The options were loaded. Keyboard shortcuts and toolbars from the file take effect when the program is started again.
+    UNANSWERED  Load Options: The options were loaded. Keyboard shortcuts and toolbars from the file take effect when the program is started again.
+S-L07 rc=0 verify=0 pass=6 fail=0 time=13s commit=a9ec5fab5a20 
+S-R02 rc=0 verify=0 pass=3 fail=0 time=4s commit=a9ec5fab5a20 
+S-R04 rc=0 verify=0 pass=19 fail=0 time=19s commit=a9ec5fab5a20 
+S-A09 rc=0 verify=0 pass=7 fail=0 time=12s commit=a9ec5fab5a20 
+S-H02 rc=0 verify=0 pass=28 fail=0 time=8s commit=a9ec5fab5a20 
+S-Z04 rc=0 verify=0 pass=14 fail=0 time=6s commit=a9ec5fab5a20 
+S-J03 rc=0 verify=0 pass=26 fail=0 time=6s commit=a9ec5fab5a20 
+S-Y02e rc=0 verify=0 pass=26 fail=0 time=19s commit=a9ec5fab5a20 
+U-07 rc=0 verify=0 pass=15 fail=0 time=17s commit=a9ec5fab5a20 
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+U-23 rc=0 verify=0 pass=24 fail=0 time=8s commit=a9ec5fab5a20 
+U-26 rc=0 verify=0 pass=19 fail=0 time=6s commit=a9ec5fab5a20 
+U-34 rc=0 verify=0 pass=21 fail=0 time=8s commit=a9ec5fab5a20 
+X-15 rc=0 verify=0 pass=15 fail=0 time=12s commit=a9ec5fab5a20 
+system test, profile full: 27 case(s), 0 done before, 27 to run; budget 200 min, 1 at a time
+system test done: 27 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=27
+run=50379671451
+
+== shard 10
+result: shard 10: 29 case(s) ended, 0 with failures
+C-02 rc=0 verify=0 pass=28 fail=0 time=8s commit=a9ec5fab5a20 
+C-03 rc=0 verify=0 pass=9 fail=0 time=3s commit=a9ec5fab5a20 
+C-15 rc=0 verify=0 pass=9 fail=0 time=4s commit=a9ec5fab5a20 
+C-25 rc=0 verify=0 pass=17 fail=0 time=41s commit=a9ec5fab5a20 
+S-N05 rc=0 verify=0 pass=28 fail=0 time=8s commit=a9ec5fab5a20 
+S-P06 rc=0 verify=0 pass=8 fail=0 time=12s commit=a9ec5fab5a20 
+S-W04 rc=0 verify=0 pass=26 fail=0 time=54s commit=a9ec5fab5a20 
+    UNANSWERED  Import Styles: 1 new, 0 replaced, 14 left as they are.
+    UNANSWERED  Customize Style List: (a qb::StyleListDialog)
+S-W10 rc=0 verify=0 pass=17 fail=0 time=8s commit=a9ec5fab5a20 
+S-W14 rc=0 verify=0 pass=17 fail=0 time=161s commit=a9ec5fab5a20 
+S-W17 rc=0 verify=0 pass=16 fail=0 time=13s commit=a9ec5fab5a20 
+S-V03 rc=0 verify=0 pass=20 fail=0 time=12s commit=a9ec5fab5a20 
+S-I02 rc=0 verify=0 pass=17 fail=0 time=7s commit=a9ec5fab5a20 
+S-L04 rc=0 verify=0 pass=23 fail=0 time=9s commit=a9ec5fab5a20 
+S-R01 rc=0 verify=0 pass=28 fail=0 time=215s commit=a9ec5fab5a20 
+    G7 S-R01 main editor while recording, slow writer: Pass fast. Keys sent 323, handled 323, text equal: yes; median 1.3 ms; p95 1.4 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 
+    PASS  G7 typing gate, S-R01 main editor while recording, slow writer: Pass fast
+    G7 S-R01 main editor while recording, fast writer: Pass fast. Keys sent 690, handled 690, text equal: yes; median 1.6 ms; p95 1.8 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.1 ms (2 % of the fast limit, 
+    PASS  G7 typing gate, S-R01 main editor while recording, fast writer: Pass fast
+S-R03 rc=0 verify=0 pass=18 fail=0 time=6s commit=a9ec5fab5a20 
+S-H07 rc=0 verify=0 pass=21 fail=0 time=7s commit=a9ec5fab5a20 
+S-Z08 rc=0 verify=0 pass=24 fail=0 time=7s commit=a9ec5fab5a20 
+S-J07 rc=0 verify=0 pass=37 fail=0 time=12s commit=a9ec5fab5a20 
+S-D02 rc=0 verify=0 pass=17 fail=0 time=10s commit=a9ec5fab5a20 
+S-F05 rc=0 verify=0 pass=37 fail=0 time=81s commit=a9ec5fab5a20 
+S-F11 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)
+S-E03 rc=0 verify=0 pass=37 fail=0 time=58s commit=a9ec5fab5a20 
+U-03 rc=0 verify=0 pass=15 fail=0 time=10s commit=a9ec5fab5a20 
+X-02 rc=0 verify=0 pass=34 fail=0 time=227s commit=a9ec5fab5a20 
+X-04 rc=0 verify=0 pass=16 fail=0 time=30s commit=a9ec5fab5a20 
+X-06 rc=0 verify=0 pass=8 fail=0 time=13s commit=a9ec5fab5a20 
+X-08 rc=0 verify=0 pass=10 fail=0 time=88s commit=a9ec5fab5a20 
+X-17 rc=0 verify=0 pass=3 fail=0 time=3s commit=a9ec5fab5a20 skipped: [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)
+U-17 rc=0 verify=0 pass=15 fail=0 time=6s commit=a9ec5fab5a20 
+system test, profile full: 29 case(s), 0 done before, 29 to run; budget 200 min, 1 at a time
+    UNANSWERED  Import Styles: 1 new, 0 replaced, 14 left as they are.
+system test done: 29 case(s), 0 with failures (0 failure(s)), 2 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=29
+run=50379671451
+
+== shard 11
+result: shard 11: 28 case(s) ended, 0 with failures
+C-16 rc=0 verify=0 pass=6 fail=0 time=3s commit=a9ec5fab5a20 
+C-19 rc=0 verify=0 pass=8 fail=0 time=4s commit=a9ec5fab5a20 
+C-27 rc=0 verify=0 pass=21 fail=0 time=4s commit=a9ec5fab5a20 
+C-37 rc=0 verify=0 pass=14 fail=0 time=3s commit=a9ec5fab5a20 
+C-37e rc=0 verify=0 pass=14 fail=0 time=5s commit=a9ec5fab5a20 
+C-40 rc=0 verify=0 pass=23 fail=0 time=4s commit=a9ec5fab5a20 
+S-W02 rc=0 verify=0 pass=38 fail=0 time=12s commit=a9ec5fab5a20 
+S-W09 rc=0 verify=0 pass=19 fail=0 time=10s commit=a9ec5fab5a20 
+S-W15 rc=0 verify=0 pass=33 fail=0 time=106s commit=a9ec5fab5a20 
+S-K05 rc=0 verify=0 pass=20 fail=0 time=8s commit=a9ec5fab5a20 
+S-V10 rc=0 verify=0 pass=16 fail=0 time=14s commit=a9ec5fab5a20 
+S-I06 rc=0 verify=0 pass=26 fail=0 time=26s commit=a9ec5fab5a20 
+S-M03 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-L01 rc=0 verify=0 pass=25 fail=0 time=71s commit=a9ec5fab5a20 
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+    UNANSWERED  Change Theme: You have changed 2 colors or fonts of your own on top of the current theme.
+S-L02 rc=0 verify=0 pass=18 fail=0 time=19s commit=a9ec5fab5a20 
+S-L03 rc=0 verify=0 pass=16 fail=0 time=8s commit=a9ec5fab5a20 
+S-A06 rc=0 verify=0 pass=17 fail=0 time=6s commit=a9ec5fab5a20 
+S-H06 rc=0 verify=0 pass=21 fail=0 time=7s commit=a9ec5fab5a20 
+S-Z07 rc=0 verify=0 pass=15 fail=0 time=4s commit=a9ec5fab5a20 
+S-J06 rc=0 verify=0 pass=19 fail=0 time=5s commit=a9ec5fab5a20 
+S-D01 rc=0 verify=0 pass=20 fail=0 time=453s commit=a9ec5fab5a20 
+    G7 S-D01 fx2-scriv, slow writer: Pass fast. Keys sent 510, handled 510, text equal: yes; median 1.1 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.0 ms (2 % of the fast limit, 1 % of the slow li
+    PASS  G7 typing gate, S-D01 fx2-scriv, slow writer: Pass fast
+    G7 S-D01 fx2-scriv, fast writer: Pass fast. Keys sent 1430, handled 1430, text equal: yes; median 1.0 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow 
+    PASS  G7 typing gate, S-D01 fx2-scriv, fast writer: Pass fast
+    G7 S-D01 fx2-qb, slow writer: Pass fast. Keys sent 334, handled 334, text equal: yes; median 1.1 ms; p95 1.2 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.9 ms (2 % of the fast limit, 1 % of the slow limit
+    PASS  G7 typing gate, S-D01 fx2-qb, slow writer: Pass fast
+    G7 S-D01 fx2-qb, fast writer: Pass fast. Keys sent 691, handled 691, text equal: yes; median 0.7 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 1.6 ms (1 % of the fast limit, 1 % of the slow limit
+    PASS  G7 typing gate, S-D01 fx2-qb, fast writer: Pass fast
+S-F03 rc=0 verify=0 pass=60 fail=0 time=120s commit=a9ec5fab5a20 
+U-01 rc=0 verify=0 pass=15 fail=0 time=5s commit=a9ec5fab5a20 
+U-04 rc=0 verify=0 pass=15 fail=0 time=15s commit=a9ec5fab5a20 
+U-22 rc=0 verify=0 pass=27 fail=0 time=4s commit=a9ec5fab5a20 
+U-29 rc=0 verify=0 pass=11 fail=0 time=23s commit=a9ec5fab5a20 
+U-35 rc=0 verify=0 pass=26 fail=0 time=8s commit=a9ec5fab5a20 
+X-13 rc=0 verify=0 pass=40 fail=0 time=9s commit=a9ec5fab5a20 
+system test, profile full: 28 case(s), 0 done before, 28 to run; budget 200 min, 1 at a time
+system test done: 28 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=28
+run=50379671451
