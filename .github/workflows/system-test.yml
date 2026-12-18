@@ -5,10 +5,11 @@
 # What to run is in tests/crashsafe/system-test-run.txt (shards, cases, profile, minutes); a hand start may override
 # each of them with an input. One job builds the program with the test switches, the packs and the compiler cache as
 # release.yml does; each shard (a machine of its own) runs its part of the cases (tools/system-test-shard.py: the
-# estimates of the harness's list decide) and puts its summary and its cases' logs on the pre-release "linux-st"
-# ("not for downloading"; a new run replaces what is there); the last job joins the summaries into
-# <run id>-st-summary.txt. A Claude Code session cannot read the Actions API, but it can read releases.
-# The notes of the pre-release say "status=running" and, at the end, "status=done".
+# estimates of the harness's list decide) and puts its summary and its cases' logs on the branch "ci/linux-st"
+# (tools/ci-branch.sh; a new run starts it anew); the last job joins the summaries into <run id>-st-summary.txt. A Claude Code
+# session cannot read the Actions API, but it can read the branch. Its file NOTES says "status=running" and, at the end,
+# "status=done". 0.109.0 (the audit of 2026-12-18, items 386 and 398): until then it was the pre-release "linux-st", among the
+# downloads of the Releases page; each job that writes the branch has the right to write, the workflow itself only reads.
 # Only when the writer asks for a system test.
 name: Linux system test
 
@@ -30,7 +31,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: linux-st-${{ github.ref }}
@@ -41,6 +42,8 @@ jobs:
     if: github.repository == 'Shelin-boop/Quillbinder_Collection' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: write
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       shards: ${{ steps.plan.outputs.shards }}
@@ -49,6 +52,7 @@ jobs:
       minutes: ${{ steps.plan.outputs.minutes }}
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       IN_PROFILE: ${{ github.event.inputs.profile }}
       IN_SHARDS: ${{ github.event.inputs.shards }}
       IN_CASES: ${{ github.event.inputs.cases }}
@@ -57,7 +61,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read what to run, announce the run on the pre-release linux-st
+      - name: Read what to run, announce the run on the branch ci/linux-st
         id: plan
         run: |
           f=tests/crashsafe/system-test-run.txt
@@ -82,21 +86,21 @@ jobs:
             echo "cases=$cases"
             echo "minutes=$minutes"
           } >> "$GITHUB_OUTPUT"
-          gh release delete linux-st --cleanup-tag -y || true
-          gh release create linux-st --prerelease --target "$GITHUB_SHA" --title "Linux system test: raw output, not for downloading (running)" \
-            --notes "sha=$GITHUB_SHA status=running stage=build run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
-          gh release edit linux-st --draft=false || true
+          tools/ci-branch.sh reset linux-st "sha=$GITHUB_SHA status=running stage=build run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
 
   build:
     needs: plan
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 120
+    permissions:
+      contents: write
     outputs:
       built: ${{ steps.result.outputs.built }}
     env:
       DEBIAN_FRONTEND: noninteractive
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     defaults:
       run:
         shell: bash
@@ -206,14 +210,12 @@ jobs:
           mkdir -p results
           { echo "result: $([ $built = yes ] && echo ok || echo 'the program was not built (see the run)')"; ccache -s 2>/dev/null | head -3; } > results/st-build-summary.txt
           [ -f /tmp/build.log ] && tail -c 2000000 /tmp/build.log > results/st-build.log
-          for f in results/*; do gh release upload linux-st "$f" --clobber || echo "upload failed: $f"; done
+          tools/ci-branch.sh put linux-st results/* || echo "upload failed"
           if [ $built = yes ]; then
-            gh release edit linux-st --notes "sha=$GITHUB_SHA status=running stage=cases run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            tools/ci-branch.sh notes linux-st "sha=$GITHUB_SHA status=running stage=cases run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           else
-            gh release edit linux-st --title "Linux system test: raw output, not for downloading (not built)" \
-              --notes "sha=$GITHUB_SHA status=done build=failed run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            tools/ci-branch.sh notes linux-st "sha=$GITHUB_SHA status=done build=failed run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           fi
-          gh release edit linux-st --draft=false || true
 
       - name: Hand the build to the shards
         if: steps.result.outputs.built == 'yes'
@@ -233,9 +235,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: write
     env:
       DEBIAN_FRONTEND: noninteractive
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       ST_SHARDS: ${{ needs.plan.outputs.shards }}
       ST_PROFILE: ${{ needs.plan.outputs.profile }}
       ST_CASES: ${{ needs.plan.outputs.cases }}
@@ -293,7 +298,7 @@ jobs:
           echo "runner rc=$?"
           grep -E ' rc=.* time=|^system test' /tmp/shard.log | tail -n 200
 
-      - name: Put this machine's results on the pre-release linux-st
+      - name: Put this machine's results on the branch ci/linux-st
         if: always()
         run: |
           mkdir -p out
@@ -303,14 +308,17 @@ jobs:
           echo "planned=$(cat /tmp/planned.n 2>/dev/null || echo 1)" >> "out/$ST_SHARD-st-summary.txt"
           # (Windows 0.106.0: which run wrote it, so that another run's finish does not join it; tools/system-test-join.sh)
           echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"
-          for f in out/*; do gh release upload linux-st "$f" --clobber || echo "upload failed: $f"; done
+          tools/ci-branch.sh put linux-st out/* || echo "upload failed"
 
   finish:
     needs: [plan, build, cases]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       ST_SHARDS: ${{ needs.plan.outputs.shards }}
       ST_PROFILE: ${{ needs.plan.outputs.profile }}
       ST_CASES: ${{ needs.plan.outputs.cases }}
@@ -322,18 +330,16 @@ jobs:
       - name: Join the summaries, end the run
         run: |
           mkdir -p sums
-          gh release download linux-st --pattern '*-st-summary.txt' --dir sums --clobber || true
+          tools/ci-branch.sh get linux-st '*-st-summary.txt' sums
           tools/system-test-join.sh sums "$GITHUB_RUN_ID" "$ST_SHARDS"
-          gh release upload linux-st "sums/$GITHUB_RUN_ID-st-summary.txt" --clobber
+          tools/ci-branch.sh put linux-st "sums/$GITHUB_RUN_ID-st-summary.txt"
           # 0.105.0 (item 247): the run is red when a case failed, a case never ended or a machine left no summary, and the
           # notes say so for release.yml ("failed=0", "profile=full" and "all=yes": every case of the list)
           failed=$(sed -n 's/^failed=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
           ended=$(sed -n 's/^ended=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
           [ "$CASES_RESULT" = success ] || [ "${failed:-1}" -gt 0 ] || failed=1
           all=no; [ -z "$(echo "$ST_CASES" | tr -d ' ')" ] && all=yes
-          gh release edit linux-st --title "Linux system test: raw output, not for downloading (done, ${failed:-1} failed)" \
-            --notes "sha=$GITHUB_SHA status=done profile=$ST_PROFILE all=$all cases=${ended:-0} failed=${failed:-1} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-          gh release edit linux-st --draft=false || true
+          tools/ci-branch.sh notes linux-st "sha=$GITHUB_SHA status=done profile=$ST_PROFILE all=$all cases=${ended:-0} failed=${failed:-1} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           head -1 "sums/$GITHUB_RUN_ID-st-summary.txt"
           if [ "${failed:-1}" != 0 ]; then
             echo "::error title=System test not clean::${failed:-?} case(s) failed or did not end (the summary's first line above)"

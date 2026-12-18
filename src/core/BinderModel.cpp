@@ -510,6 +510,7 @@ bool BinderModel::dropMimeData(const QMimeData *data, Qt::DropAction action, int
             return false;
         if (target == m_project->root() && row >= target->children.size())
             row = target->children.indexOf(m_project->trash()); // keep trash last
+        emit itemsAboutToMove(items);
         moveItems(items, target, row);
         emit itemsMoved(items);
         return false; // we moved ourselves; stop the view from removing rows

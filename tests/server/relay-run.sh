@@ -11,7 +11,7 @@
 # capability; 80/tcp, 443/tcp and 7842/udp open, 9090 closed; the firewall; the files' rights; the captive portal
 # check; the printed fingerprint against the served certificate; the relay's handshake (as iroh's client does it) with
 # the secret allowed in under 5 s, without it and with a wrong one denied; the log filter (lines with an address never
-# reach the journal) and the relay's own journal; the update timer, the dry run and the update to the newest 1.x; a
+# reach the journal) and the relay's own journal; the update timer, the dry run and the update to the pinned version; a
 # second run that keeps secret and certificate; --new-secret; --uninstall. "ok" or "FAIL" per check, then
 # "<n> failure(s)"; exit 1 when a check failed. QB_RELAY_GITHUB_TOKEN (optional) only raises GitHub's request limit.
 set -uo pipefail
@@ -57,20 +57,25 @@ else
 fi
 args="${give[*]}"
 
-# the two newest relay 1.x with a ready-made program for this processor: the older is installed first
+# 0.109.0 (item 402): the version the script pins is the one it updates to; the 1.x release before it (with a ready-made program
+# for this processor) is installed first
+newest=$(sed -n 's/^RELAY_VERSION=\(v[0-9.]*\).*/\1/p' "$sdir/install-relay.sh")
+[ -n "$newest" ] || { echo "FAIL  install-relay.sh pins no relay version"; exit 1; }
 auth=()
 [ -z "${QB_RELAY_GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $QB_RELAY_GITHUB_TOKEN")
-read -r prev newest < <(curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' "${auth[@]}" \
+prev=$(curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' "${auth[@]}" \
         'https://api.github.com/repos/n0-computer/iroh/releases?per_page=50' \
-    | jq -r --arg s "-$(uname -m)-unknown-linux-musl.tar.gz" '
-        [ .[] | select(.draft == false and .prerelease == false)
+    | jq -r --arg s "-$(uname -m)-unknown-linux-musl.tar.gz" --arg pin "$newest" '
+        ($pin | ltrimstr("v") | split(".") | map(tonumber)) as $p
+        | [ .[] | select(.draft == false and .prerelease == false)
               | select(.tag_name | test("^v1[.][0-9]+[.][0-9]+$")) | . as $r
               | select(any($r.assets[]; .name == "iroh-relay-" + $r.tag_name + $s and ((.digest // "") | startswith("sha256:"))))
-              | .tag_name ]
+              | .tag_name
+              | select((ltrimstr("v") | split(".") | map(tonumber)) < $p) ]
         | sort_by(ltrimstr("v") | split(".") | map(tonumber))
-        | if length > 1 then "\(.[-2]) \(.[-1])" elif length == 1 then "\(.[0]) \(.[0])" else "" end')
-[ -n "${newest:-}" ] || { echo "FAIL  GitHub's list of iroh's releases (no 1.x with a program for $(uname -m))"; exit 1; }
-echo "iroh-relay: installed first $prev, the newest is $newest"
+        | last // $pin')
+[ -n "${prev:-}" ] || { echo "FAIL  GitHub's list of iroh's releases (no 1.x with a program for $(uname -m))"; exit 1; }
+echo "iroh-relay: installed first $prev, the pinned version is $newest"
 
 # ---------------------------------------------------------------- options refused before anything is installed
 out=$(on "bash $sdir/install-relay.sh --domain sync.example.org 2>&1"); rc=$?

@@ -24,7 +24,10 @@ QString LearningStore::folder()
 static bool writeChecked(const QString &path, const QByteArray &data)
 {
     QSaveFile f(path); // (nothing is put in place unless every byte was written)
-    return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit();
+    // 0.109.0 (the audit of 2026-12-18, item 384): the writer's ink and words are readable by their owner only, as the keys and
+    // the wallet are (not the system's default rights, which let other accounts read them where the home folder is open)
+    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+           && f.write(data) == data.size() && f.commit();
 }
 
 bool LearningStore::add(const QImage &picture, const QString &correctedText)
@@ -36,6 +39,8 @@ bool LearningStore::add(const QImage &picture, const QString &correctedText)
     if (vault::active())
         return false;
     QDir().mkpath(folder());
+    // (384) the folder too, so that lines kept by an older version are closed to other accounts as well
+    QFile::setPermissions(folder(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QString base = QStringLiteral("%1/%2-%3").arg(folder(), QString::number(QDateTime::currentMSecsSinceEpoch()),
                                                         QString::number(count()));
     // item 189: the picture and its text are kept together or not at all, and every write is checked

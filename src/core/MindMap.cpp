@@ -17,6 +17,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextStream>
 #include <QUuid>
 #include <QtMath>
 
@@ -48,6 +49,11 @@ QColor Settings::effectiveTextColor() const
 QString fileName() { return QStringLiteral("mindmap.scap"); }
 QString scrivenerFileName() { return QStringLiteral("quillbinder-mindmap.scap"); }
 QString pathFor(const QString &contentDir) { return contentDir + QLatin1Char('/') + fileName(); }
+
+QString neededVersionOf(const QByteArray &boardXml)
+{
+    return boardXml.contains("<QuillbinderNote") || boardXml.contains("<QuillbinderAutoMap") ? QStringLiteral("0.108.0") : QString();
+}
 
 // ------------------------------------------------------------------ board
 
@@ -1024,6 +1030,32 @@ QPointF parsePoint(const QString &t, bool *ok)
 
 } // namespace
 
+// (item 383) an element as XML, and back into a document
+static QString xmlOf(const QDomElement &e)
+{
+    QString s;
+    QTextStream t(&s);
+    e.save(t, 0);
+    return s;
+}
+
+static void appendXml(QDomDocument &d, QDomElement parent, const QString &xml)
+{
+    QDomDocument t;
+    if (t.setContent(xml) && !t.documentElement().isNull())
+        parent.appendChild(d.importNode(t.documentElement(), true));
+}
+
+QString Board::neededVersion() const
+{
+    if (settings.autoMap)
+        return QStringLiteral("0.108.0");
+    for (const Note &n : notes)
+        if (!n.item.isEmpty() || n.autoNode || n.logic != Logic::None || n.ticked)
+            return QStringLiteral("0.108.0");
+    return QString();
+}
+
 QByteArray Board::toXml() const
 {
     QDomDocument d;
@@ -1091,8 +1123,10 @@ QByteArray Board::toXml() const
             text(e, QStringLiteral("PointsToNoteIDs"), idList(n.pointsTo));
         writeIcons(e, n.icons);
         // 0.108.0 (items 364 to 366; not a Scapple element): the linked item, the auto-map's mark, the story logic
-        if (!n.item.isEmpty() || n.autoNode || n.logic != Logic::None || n.ticked) {
+        if (!n.item.isEmpty() || n.autoNode || n.logic != Logic::None || n.ticked || !n.unknownMarks.isEmpty()) {
             QDomElement q = d.createElement(QStringLiteral("QuillbinderNote"));
+            for (const auto &a : n.unknownMarks) // (383) a newer version's marks, first, so that this version's win
+                q.setAttribute(a.first, a.second);
             if (!n.item.isEmpty())
                 q.setAttribute(QStringLiteral("Item"), n.item);
             if (n.autoNode) {
@@ -1105,6 +1139,8 @@ QByteArray Board::toXml() const
                 q.setAttribute(QStringLiteral("Ticked"), yes(true));
             e.appendChild(q);
         }
+        for (const QString &x : n.unknownXml)
+            appendXml(d, e, x);
         ns.appendChild(e);
     }
     if (!shapes.isEmpty()) {
@@ -1234,6 +1270,10 @@ QByteArray Board::toXml() const
         text(ui, QStringLiteral("PageGuides"), yes(true));
     if (settings.autoMap)
         text(ui, QStringLiteral("QuillbinderAutoMap"), yes(true)); // 0.108.0 (item 364)
+    for (const QString &x : unknownUiXml)
+        appendXml(d, ui, x);
+    for (const QString &x : unknownXml)
+        appendXml(d, root, x);
     return d.toByteArray(4);
 }
 
@@ -1265,6 +1305,8 @@ bool Board::fromXml(const QByteArray &xml, QString *error)
     styles.clear();
     lineLabels.clear();
     lineLooks.clear();
+    unknownXml.clear();
+    unknownUiXml.clear();
     settings = Settings();
     int idShift = 0;
     uuid = root.attribute(QStringLiteral("ID"));
@@ -1323,6 +1365,22 @@ bool Board::fromXml(const QByteArray &xml, QString *error)
                 if (l == logicName(k))
                     n.logic = k;
             n.ticked = isYes(q.attribute(QStringLiteral("Ticked")));
+            const QDomNamedNodeMap at = q.attributes();
+            for (int k = 0; k < at.count() && n.unknownMarks.size() < 50; ++k) {
+                const QDomAttr a = at.item(k).toAttr();
+                if (!QStringList{QStringLiteral("Item"), QStringLiteral("AutoMap"), QStringLiteral("AutoParent"), QStringLiteral("Logic"),
+                                 QStringLiteral("Ticked")}.contains(a.name()))
+                    n.unknownMarks.append({a.name(), a.value().left(10000)});
+            }
+        }
+        // (383) the note's elements this version does not know
+        {
+            static const QStringList known{QStringLiteral("Appearance"), QStringLiteral("String"), QStringLiteral("Formatting"),
+                                           QStringLiteral("Image"), QStringLiteral("ConnectedNoteIDs"), QStringLiteral("PointsToNoteIDs"),
+                                           QStringLiteral("Icons"), QStringLiteral("QuillbinderNote")};
+            for (QDomElement c = e.firstChildElement(); !c.isNull() && n.unknownXml.size() < 50; c = c.nextSiblingElement())
+                if (!known.contains(c.tagName()))
+                    n.unknownXml << xmlOf(c);
         }
         // a note made from a binder document before 0.108.0 (its title linked at the start): linked to it
         if (n.item.isEmpty())
@@ -1504,6 +1562,22 @@ bool Board::fromXml(const QByteArray &xml, QString *error)
     settings.footer = !(ui.firstChildElement(QStringLiteral("ShowFooter")).text().trimmed() == QLatin1String("No"));
     settings.pageGuides = isYes(ui.firstChildElement(QStringLiteral("PageGuides")).text());
     settings.autoMap = isYes(ui.firstChildElement(QStringLiteral("QuillbinderAutoMap")).text());
+    // 0.109.0 (the audit of 2026-12-18, item 383): what this version does not know is kept and written back
+    {
+        static const QStringList knownRoot{QStringLiteral("Notes"), QStringLiteral("BackgroundShapes"), QStringLiteral("ConnectionLabels"),
+                                           QStringLiteral("ConnectionLooks"), QStringLiteral("NoteStyles"), QStringLiteral("UISettings"),
+                                           QStringLiteral("BackgroundColor"), QStringLiteral("DefaultTextColor")};
+        static const QStringList knownUi{QStringLiteral("BackgroundColor"), QStringLiteral("BackgroundTexture"), QStringLiteral("DefaultFont"),
+                                         QStringLiteral("DefaultTextColor"), QStringLiteral("PageGuides"), QStringLiteral("PreventEditing"),
+                                         QStringLiteral("QuillbinderAutoMap"), QStringLiteral("QuillbinderBackground"),
+                                         QStringLiteral("ShowFooter"), QStringLiteral("WritingDirection")};
+        for (QDomElement c = root.firstChildElement(); !c.isNull() && unknownXml.size() < 50; c = c.nextSiblingElement())
+            if (!knownRoot.contains(c.tagName()))
+                unknownXml << xmlOf(c);
+        for (QDomElement c = ui.firstChildElement(); !c.isNull() && unknownUiXml.size() < 50; c = c.nextSiblingElement())
+            if (!knownUi.contains(c.tagName()))
+                unknownUiXml << xmlOf(c);
+    }
     return true;
 }
 #if defined(_MSC_VER) && !defined(__clang__)
@@ -1614,19 +1688,42 @@ bool Board::updateAutoMap(const QList<MapEntry> &entries, const Note &model)
     QHash<QString, int> index; // entry id -> its place in entries
     for (int i = 0; i < entries.size(); ++i)
         index.insert(entries[i].id, i);
-    // the auto-map's notes of entries still there (one per entry); the others go
+    // the auto-map's notes of entries still there (one per entry); the others go, 0.109.0 (the audit of 2026-12-18, item 375):
+    // unless the writer changed them (text of their own after the title, an arrow, story logic, a tick, an icon, a line to a
+    // note of their own): such a note stays as an ordinary note, with all of it
     QHash<QString, int> nodeOf;
-    QList<int> gone;
+    QList<int> gone, kept;
+    QSet<int> autoIds;
+    for (const Note &n : notes)
+        if (n.autoNode)
+            autoIds.insert(n.id);
+    auto writersOwn = [&](const Note &n) {
+        const int title = n.ranges.isEmpty() ? 0 : n.ranges.first().length;
+        if (n.text.trimmed().size() > title || n.ranges.size() > 1 || n.logic != Logic::None || n.ticked || !n.pointsTo.isEmpty()
+            || !n.icons.isEmpty() || !n.unknownXml.isEmpty())
+            return true;
+        for (int other : n.connected)
+            if (!autoIds.contains(other) || pointsTo(other, n.id))
+                return true;
+        return false;
+    };
     for (const Note &n : notes)
         if (n.autoNode) {
             if (index.contains(n.item) && !nodeOf.contains(n.item))
                 nodeOf.insert(n.item, n.id);
+            else if (writersOwn(n))
+                kept << n.id;
             else
                 gone << n.id;
         }
+    for (int id : kept)
+        if (Note *n = note(id)) {
+            n->autoNode = false;
+            n->autoParent.clear();
+        }
     for (int id : gone)
         remove(id);
-    changed = !gone.isEmpty();
+    changed = !gone.isEmpty() || !kept.isEmpty();
     if (entries.isEmpty())
         return changed;
 

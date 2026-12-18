@@ -153,6 +153,18 @@ static void learningTests()
     img.fill(Qt::white);
     check(LearningStore::add(img, QStringLiteral("one line")) && LearningStore::count() == 1, QStringLiteral("a line is kept"));
     check(QDir(folder).entryList(QDir::Files).size() == 2, QStringLiteral("... as two files"));
+    // 0.109.0 (the audit of 2026-12-18, item 384): the writer's ink and words are readable by their owner only, the folder too
+    {
+        const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                                | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+        bool closed = !(QFile::permissions(folder) & others);
+        QStringList open;
+        for (const QFileInfo &i : QDir(folder).entryInfoList(QDir::Files))
+            if (i.permissions() & others)
+                open << i.fileName();
+        closed = closed && open.isEmpty();
+        check(closed, QStringLiteral("384: the lines and their folder are readable by their owner only"), open.join(QLatin1Char(' ')));
+    }
     // a file that cannot be deleted: a folder with a file in it stands under the text's name
     const QString stuck = folder + QStringLiteral("/1600000000000-1");
     writeFile(stuck + QStringLiteral(".png"), "x");

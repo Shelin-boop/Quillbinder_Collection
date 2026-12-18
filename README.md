@@ -21,7 +21,7 @@
 
 **The full version** is the one file for each system: it has the extra audio and video formats and the engines of the AI functions; the AI models and voices are downloaded in the program when you choose them. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
 
-**Quillbinder is rc9 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
+**Quillbinder is rc10 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
 
 ## What it can do
 
@@ -58,7 +58,7 @@ You can plan, write, and finish a book without any connection. These functions u
 | Function | What it does | From the start |
 |---|---|---|
 | Check for updates | Fetches one small file, at most once a day, and sends nothing about you | On; the first start asks you |
-| Downloads | Updates, more spelling dictionaries, AI models | Only when you click |
+| Downloads | Updates, AI models and voices | Only when you click |
 | Import of a web page | Fetches that page | Only when you click |
 | Live Sync | Connects your own devices, at home or over the internet; your text is encrypted on its way | Off |
 

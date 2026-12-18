@@ -668,8 +668,8 @@ static void downloadPageChecks()
     }
     const QString lNew = cardOf("linux"), wOld = cardOf("windows"), aNone = cardOf("android");
     check(lNew.contains(QLatin1String("releases/download/v0.90.3-beta/Quillbinder-0.90.3-full-beta-x86_64.AppImage"))
-              && !lNew.contains(QLatin1String("v0.90.2-beta")) && !lNew.contains(QLatin1String(", version ")),
-          QStringLiteral("0.91.2: Linux from the new release, without a version note"));
+              && !lNew.contains(QLatin1String("v0.90.2-beta")) && lNew.contains(QLatin1String(", version 0.90.3 beta")),
+          QStringLiteral("0.91.2: Linux from the new release (0.109.0, item 371: every card names its own version)"));
     check(wOld.contains(QLatin1String("releases/download/v0.90.2-beta/Quillbinder-0.90.2-full-windows-x64.zip"))
               && wOld.contains(QLatin1String("releases/download/v0.90.2-beta/quillbinder-0.90.2-windows-update.qbpkg"))
               && wOld.contains(QLatin1String("version 0.90.2 beta")) && !wOld.contains(QLatin1String("Comes later")),
@@ -708,6 +708,38 @@ static void downloadPageChecks()
     const qsizetype job = flow.indexOf(QLatin1String("\n  download-page:\n"));
     check(job >= 0 && flow.mid(job).contains(QLatin1String("--also")) && flow.mid(job).contains(QLatin1String("releases?per_page=")),
           QStringLiteral("0.91.2: the release workflow's page job gives the older releases to the page"));
+    // 0.109.0 (items 371, 385, 392, 403): three release lines. An untested release (a newer number) never takes a system's card;
+    // every card names its own version; the pages name no single version in their titles; a note says which versions share a project
+    {
+        QDir().mkpath(dir.path() + QStringLiteral("/untested"));
+        for (const char *n : {"Quillbinder-0.92.0-full-untested-windows-x64-setup.exe", "Quillbinder-0.92.0-untested-android-arm64.apk"}) {
+            QFile f(dir.path() + QStringLiteral("/untested/") + QLatin1String(n));
+            f.open(QIODevice::WriteOnly);
+        }
+        QProcess pr;
+        pr.start(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/tools/download-page.py"),
+                                             dir.path() + QStringLiteral("/newer"), QStringLiteral("v0.90.3-beta"),
+                                             dir.path() + QStringLiteral("/site3"), QStringLiteral("--also"),
+                                             dir.path() + QStringLiteral("/untested"), QStringLiteral("v0.92.0-untested"),
+                                             QStringLiteral("--also"), dir.path() + QStringLiteral("/android"), QStringLiteral("v0.91.3-android-experimental"),
+                                             QStringLiteral("--also"), dir.path() + QStringLiteral("/names"), QStringLiteral("v0.90.2-beta")});
+        const bool ok = pr.waitForFinished(30000) && pr.exitCode() == 0;
+        QFile f(dir.path() + QStringLiteral("/site3/index.html"));
+        page = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        QFile af(dir.path() + QStringLiteral("/site3/addons/index.html"));
+        const QString addons = af.open(QIODevice::ReadOnly) ? QString::fromUtf8(af.readAll()) : QString();
+        const QString w = cardOf("windows"), a = cardOf("android"), l = cardOf("linux");
+        check(ok && !page.contains(QLatin1String("untested")) && w.contains(QLatin1String("version 0.90.2 beta"))
+                  && a.contains(QLatin1String("version 0.91.3 android experimental")) && l.contains(QLatin1String("version 0.90.3 beta")),
+              QStringLiteral("371/392/403: an untested release takes no card; each card names its own release's version"), w.left(300));
+        check(page.contains(QLatin1String("same first two numbers")) && page.contains(QLatin1String("update the older device first")),
+              QStringLiteral("385: the page says which versions can share a project"));
+        check(addons.contains(QLatin1String("<h1>Quillbinder: add-ons and other files</h1>")) && !addons.contains(QLatin1String("untested"))
+                  && addons.contains(QLatin1String("version 0.90.3 beta")) && addons.contains(QLatin1String("version 0.90.2 beta")),
+              QStringLiteral("371: the add-ons page names no single version in its title, each system its own"));
+        check(flow.mid(job).contains(QLatin1String("select(.prerelease | not)")),
+              QStringLiteral("403: the page job passes published releases only (no pre-release, no untested one)"));
+    }
 }
 
 int main(int argc, char **argv)

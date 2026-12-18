@@ -45,6 +45,7 @@
 #include <QJsonDocument>
 #include <QLocalSocket>
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSslCertificate>
@@ -3292,13 +3293,36 @@ void caseSF13()
 // ================================================================ S-F12 over the internet through the official server (rc8, items 272, 273)
 // Two computers that cannot reach each other directly in a network: a GitHub machine (QB_CS_ROLE=host, .github/workflows/wan-peer.yml)
 // and a VM of the writer's network (QB_CS_ROLE=guest), both through the official connecting server. The host switches sync over the
-// internet on, shares a project and invites; its code reaches the guest on the pre-release "wan-peer" (the code is good for 10 minutes
+// internet on, shares a project and invites; its code reaches the guest on the branch "ci/wan-peer" (the code is good for 10 minutes
 // and for one device; the host lets in only the device named for this run, QB_CS_NONCE). The guest asks to join with the code, the
 // host allows, the copy comes over; then Co-Op in chapter one, each side's steps following the other's words in the text. A run
 // without a direct connection between the two is reported as such (Live Sync sends no project data through the server).
 namespace {
 
-const char *kInviteUrl = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/wan-peer/invite-%1.txt";
+// 0.109.0 (item 386): on the branch ci/wan-peer (tools/ci-branch.sh), read with git (no cache between, no request limit)
+const char *kInviteRepo = "https://github.com/Shelin-boop/Quillbinder_Collection.git";
+
+// the file invite-<nonce>.txt of the branch ci/wan-peer ("" while it is not there)
+QString inviteOf(const QString &nonce)
+{
+    QTemporaryDir dir;
+    auto git = [&](const QStringList &args, QByteArray *out = nullptr) {
+        QProcess p;
+        p.setWorkingDirectory(dir.path());
+        p.start(QStringLiteral("git"), args);
+        const bool ok = p.waitForFinished(60000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+        if (out)
+            *out = p.readAllStandardOutput();
+        return ok;
+    };
+    QByteArray text;
+    if (!git({QStringLiteral("init"), QStringLiteral("-q")})
+        || !git({QStringLiteral("fetch"), QStringLiteral("-q"), QStringLiteral("--depth"), QStringLiteral("1"), QString::fromLatin1(kInviteRepo),
+                 QStringLiteral("refs/heads/ci/wan-peer")})
+        || !git({QStringLiteral("show"), QStringLiteral("FETCH_HEAD:invite-%1.txt").arg(nonce)}, &text))
+        return QString();
+    return QString::fromUtf8(text).trimmed();
+}
 
 // sync over the internet on, through the official server: File > Options > Live Sync, as a writer does it
 bool internetOn(Dev &d, QString *state)
@@ -3477,19 +3501,15 @@ void caseSF12()
     // ---- the guest: a VM of the writer's network
     if (!start(f, a, QString()))
         return;
-    step(QStringLiteral("the code from the other side (the pre-release wan-peer)"));
+    step(QStringLiteral("the code from the other side (the branch ci/wan-peer)"));
     QString code;
-    const QString url = QString::fromLatin1(kInviteUrl).arg(nonce);
     const bool got = waitFor([&] {
-        QProcess curl;
-        curl.start(QStringLiteral("curl"), {QStringLiteral("-sfL"), QStringLiteral("--max-time"), QStringLiteral("20"), url});
-        curl.waitForFinished(30000);
-        code = QString::fromUtf8(curl.readAllStandardOutput()).trimmed();
+        code = inviteOf(nonce);
         if (code.isEmpty())
             waitFor([] { return false; }, 15000);
         return !code.isEmpty();
     }, 60 * 60 * 1000);
-    check(got, QStringLiteral("the host's invitation code arrives"), url);
+    check(got, QStringLiteral("the host's invitation code arrives"), QStringLiteral("ci/wan-peer: invite-%1.txt").arg(nonce));
     if (!got)
         return;
     step(QStringLiteral("Join a Project... > Join with a Code"));
@@ -3949,7 +3969,8 @@ QProcessEnvironment appEnv(Fleet &f, Dev &d, bool fuse)
 }
 
 // the AppImage started from its file with `args`, as a writer starts it; true once its driver answers
-bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args, bool fuse)
+// (372) the first start of a full AppImage installs its add-ons, the engines among them, before its program starts: `waitMs`
+bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args, bool fuse, int waitMs = 180000)
 {
     if (d.proc) {
         delete d.proc;
@@ -3965,7 +3986,7 @@ bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args
     p->waitForStarted(10000);
     d.proc = p;
     d.pid = plat::pidOf(p);   // (Android 0.106.0: the second process behind the launcher)
-    if (!connectDriver(d, 180000)) {
+    if (!connectDriver(d, waitMs)) {
         check(false, QStringLiteral("%1: the AppImage's program starts and its window can be reached").arg(d.name), readText(d.log).right(600));
         return false;
     }
@@ -4131,7 +4152,7 @@ void caseSF15()
          QStringLiteral("%1, %2").arg(QFileInfo(app).fileName(), fuse ? QStringLiteral("mounted (FUSE)") : QStringLiteral("unpacked (no FUSE mount here)")));
 
     step(QStringLiteral("the first start of the downloaded AppImage: First Start, OK"));
-    if (!spawnApp(f, a, downloaded, {}, fuse))
+    if (!spawnApp(f, a, downloaded, {}, fuse, 600000))
         return;
     check(waitWindow(a, QStringLiteral("firstStartDialog"), 120000), QStringLiteral("the First Start window comes"));
     grabOn(a, QStringLiteral("first-start"), QStringLiteral("firstStartDialog"));

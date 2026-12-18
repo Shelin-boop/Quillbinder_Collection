@@ -264,6 +264,9 @@ def gather(files, tag, also=()):
     # among the release and the older ones (a tie goes to the earlier one in the list: this release, then the
     # newest-first "--also" ones); before, the first release that had a file of the system won
     for older_files, older_tag in also:
+        # 0.109.0 (items 371, 392, 403): never an untested release (release.yml passes published ones only)
+        if "untested" in older_tag.lower():
+            continue
         older_full, older_more, older_extra, older_addons = pick(older_files), others(older_files), extras(older_files), addon_rows(older_files)
         for key in full:
             if older_full[key] and (not full[key] or tag_version(older_tag) > tag_version(tag_of[key])):
@@ -408,6 +411,12 @@ def rows_html(key, rows, url):
                    % (html.escape(url(key, of)), what, how, html.escape(of)) for of, what, how in rows)
 
 
+# 0.109.0 (item 385): the systems are released apart; a project goes between devices only within one version line
+SHARE_NOTE = ("Each system has its own version. A project can be used on several devices (for example a computer and a tablet, "
+              "also with Live Sync) when their versions have the same first two numbers, such as 0.108.0 and 0.108.2; "
+              "otherwise update the older device first.")
+
+
 def page(files, tag, also=(), addon_bytes=0):
     """The main page (index.html). also: [(files, tag)] of older releases, newest first (0.91.2)."""
     home = cmake_var("APP_HOMEPAGE") or "https://github.com/Shelin-boop/Quillbinder_Collection"
@@ -446,8 +455,8 @@ def page(files, tag, also=(), addon_bytes=0):
     cards = []
     for key, name, detail in SYSTEMS:
         f = full[key]
-        if tag_of[key] != tag:
-            # this system's newest files are in an older release (0.91.2)
+        if f:
+            # 0.109.0 (item 371): three release lines; every system names the version of its own newest tested release
             detail += ", version %s" % shown_of(tag_of[key])
         if f:
             # 0.103.1 (item 218): the button stays in view; the steps and the other downloads are folded
@@ -473,11 +482,12 @@ def page(files, tag, also=(), addon_bytes=0):
   <div id="systems">
 %(cards)s
   </div>
+  <p class="small">%(share)s</p>
 %(server)s%(legal)s  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
-""" % {"cards": "\n".join(cards), "server": server_card(home, files, tag, also), "legal": legal_notice(), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
+""" % {"cards": "\n".join(cards), "share": SHARE_NOTE, "server": server_card(home, files, tag, also), "legal": legal_notice(), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
        "home": html.escape(home)}) + note()
     return document("Quillbinder Download", body)
 
@@ -497,7 +507,7 @@ def addons_page(files, tag, also=()):
                       "with %s, restart, and choose it in File &gt; Options &gt; Editing." % INSTALL}
     sections = []
     for key, name, detail in SYSTEMS:
-        if tag_of[key] != tag:
+        if full[key]:
             detail += ", version %s" % shown_of(tag_of[key])
         parts = []
         if addon_of[key]:
@@ -513,7 +523,7 @@ def addons_page(files, tag, also=()):
             parts.append('<p class="later">%s</p>' % ("No add-on packages of their own in this version." if full[key] else "Comes later."))
         sections.append('    <section class="system" data-system="%s" id="%s">\n      <h2>%s <span>%s</span></h2>\n      %s\n    </section>'
                         % (key, key, html.escape(name), html.escape(detail), "\n      ".join(parts)))
-    body = ("""  <h1>Quillbinder %(shown)s: add-ons and other files</h1>
+    body = ("""  <h1>Quillbinder: add-ons and other files</h1>
   <p class="lead">The full version of each system already has its add-ons: <a href="../">the downloads</a>.</p>
   <div id="systems">
 %(sections)s

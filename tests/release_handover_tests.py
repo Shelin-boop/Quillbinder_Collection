@@ -297,12 +297,16 @@ qrc_docs = set(re.findall(r">\.\./(docs/[^<]+)<", read("resources/resources.qrc"
 check("the documents the program carries count as its files", qrc_docs and all(rh.program_file(d) for d in qrc_docs),
       sorted(d for d in qrc_docs if not rh.program_file(d)))
 wfs = {f: read(".github/workflows/" + f) for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith(".yml")}
-check("only release.yml, untested-release.yml and publish-release.yml run the script",
-      sorted(f for f, t in wfs.items() if "release-handover.py" in t) == ["publish-release.yml", "release.yml", "untested-release.yml"])
-for f in ("release.yml", "untested-release.yml", "publish-release.yml"):
+# 0.109.0 (item 403): no untested releases: untested-release.yml and publish-release.yml are gone, release.yml has no untested input
+check("only release.yml runs the script, and no workflow makes an untested release",
+      sorted(f for f, t in wfs.items() if "release-handover.py" in t) == ["release.yml"]
+      and "untested-release.yml" not in wfs and "publish-release.yml" not in wfs
+      and "untested" not in wfs["release.yml"].split("\njobs:", 1)[0].split("\non:", 1)[1]
+      and "inputs.untested" not in wfs["release.yml"], [f for f in wfs if "untested" in f or f == "publish-release.yml"])
+for f in ("release.yml",):
     t = wfs[f]
     job = t.split("\n  handover:\n", 1)[1] if "\n  handover:\n" in t else ""
-    kind = "untested" if f == "untested-release.yml" else "tested"
+    kind = "tested"
     check(f"{f}: the job handover runs after the release, with --kind {kind}, puts the file on the release and commits it to main",
           job and "needs.publish.result == 'success'" in job and f"--kind {kind}" in job
           and 'gh release upload "$TAG" RELEASE_HANDOVER.md --clobber' in job and "tools/handover-commit.sh RELEASE_HANDOVER.md" in job
@@ -313,8 +317,6 @@ for f in ("release.yml", "untested-release.yml", "publish-release.yml"):
           "SHA256SUMS" not in job and "RELEASE_HANDOVER" not in sign)
 check("release.yml: its suite results go to the job handover (artifact suite-results, also when a suite failed)",
       "name: suite-results" in wfs["release.yml"] and "/tmp/tests.log" in wfs["release.yml"].split("name: suite-results")[1][:200])
-check("publish-release.yml: the results come from the run behind the tested source's linux/full",
-      "tested=$c" in wfs["publish-release.yml"] and 'gh run view "$run" --log' in wfs["publish-release.yml"])
 hc = read("tools/handover-commit.sh")
 check("tools/handover-commit.sh: the newest main, the used entries out, [skip ci], the workflow's token, a failure reported",
       "FETCH_HEAD" in hc and "git rm -q --ignore-unmatch" in hc and "[skip ci]" in hc and "x-access-token:${GH_TOKEN}" in hc

@@ -163,7 +163,13 @@ uses = re.findall(r"uses:\s*(\S+)", wf)
 check("every action is pinned to a commit", uses and all(re.match(r"[\w./-]+@[0-9a-f]{40}$", u) for u in uses), uses)
 check("it guards the repository and reads the run file", "github.repository == 'Shelin-boop/Quillbinder_Collection'" in wf
       and "tests/crashsafe/system-test-run.txt" in wf)
-check("it publishes to the pre-release linux-st and joins the summaries", "linux-st" in wf and "system-test-join.sh" in wf
+# 0.109.0 (the audit of 2026-12-18, items 386 and 398): the branch ci/linux-st, not a pre-release; read-only but for the jobs that write
+check("it writes to the branch ci/linux-st, no pre-release, and each job that writes has its own right",
+      "tools/ci-branch.sh reset linux-st" in wf and "gh release" not in wf and wf.split("\njobs:", 1)[0].count("contents: write") == 0
+      and wf.count("contents: write") == 4 and "contents: read" in wf.split("\njobs:", 1)[0])
+check("release.yml reads the system test's notes from the branch",
+      "tools/ci-branch.sh show linux-st" in read(".github/workflows/release.yml") and "release view linux-st" not in read(".github/workflows/release.yml"))
+check("it publishes to the branch ci/linux-st and joins the summaries", "linux-st" in wf and "system-test-join.sh" in wf
       and "system-test-collect.sh" in wf and "system-test-shard.py" in wf)
 check("it builds with the test switches and the compiler cache as release.yml does",
       "-DQB_TEST_SWITCHES=ON" in wf and "ccache-linux-tests-" in wf and "tools/get-whisper.sh" in wf)
