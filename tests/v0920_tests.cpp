@@ -1304,16 +1304,22 @@ int main(int argc, char **argv)
             bundle.insert(QStringLiteral("kind"), QStringLiteral("bundle"));
             bundle.insert(QStringLiteral("version"), QStringLiteral("1.0"));
             package(QStringLiteral("a-bundle.qbpkg"), bundle);
-            // the file published so far: another system's block, and an add-on of this system released on its own
-            QJsonObject oldAddon;
-            oldAddon.insert(QStringLiteral("id"), QStringLiteral("released-alone"));
-            oldAddon.insert(QStringLiteral("version"), QStringLiteral("1.4"));
+            // the file published so far: another system's block, and an add-on of this system released on its own (0.109.0,
+            // item 387: one this source has, in a newer version; one the source no longer has and one older than the source's
+            // are left out of the Linux block)
+            QJsonObject oldAddon, goneAddon, olderAddon;
+            oldAddon.insert(QStringLiteral("id"), QStringLiteral("import-web"));
+            oldAddon.insert(QStringLiteral("version"), QStringLiteral("99.4"));
+            goneAddon.insert(QStringLiteral("id"), QStringLiteral("dictionary-fr"));
+            goneAddon.insert(QStringLiteral("version"), QStringLiteral("1.0"));
+            olderAddon.insert(QStringLiteral("id"), QStringLiteral("translation-proofreading"));
+            olderAddon.insert(QStringLiteral("version"), QStringLiteral("0.1"));
             QJsonObject oldProgram;
             oldProgram.insert(QStringLiteral("version"), QStringLiteral("0.1.0"));
             oldProgram.insert(QStringLiteral("security"), QJsonArray{QStringLiteral("0.0.9")});
             QJsonObject oldSystems, oldRoot, oldLinux, oldWindows;
             oldLinux.insert(QStringLiteral("program"), oldProgram);
-            oldLinux.insert(QStringLiteral("addons"), QJsonArray{oldAddon});
+            oldLinux.insert(QStringLiteral("addons"), QJsonArray{oldAddon, goneAddon, olderAddon});
             oldWindows.insert(QStringLiteral("addons"), QJsonArray());
             oldSystems.insert(QStringLiteral("linux-x86_64"), oldLinux);
             oldSystems.insert(QStringLiteral("windows-x64"), oldWindows);
@@ -1338,7 +1344,7 @@ int main(int argc, char **argv)
             Installed here;
             here.appVersion = QStringLiteral("0.0.5");
             here.runtime = QStringLiteral(QB_RUNTIME_ID);
-            here.addons = {{QStringLiteral("feed-addon"), QStringLiteral("3.0")}, {QStringLiteral("released-alone"), QStringLiteral("1.4")},
+            here.addons = {{QStringLiteral("feed-addon"), QStringLiteral("3.0")}, {QStringLiteral("import-web"), QStringLiteral("99.4")},
                            {QStringLiteral("feed-addon-windows"), QStringLiteral("1.0")}, {QStringLiteral("a-bundle"), QStringLiteral("0.5")}};
             const QList<Offer> offers = offersFor(feed, QStringLiteral("linux-x86_64"), here);
             const Offer prog = offers.value(0), add = offers.value(1);
@@ -1348,9 +1354,10 @@ int main(int argc, char **argv)
                       && prog.file.size == QFileInfo(dist + QStringLiteral("/quillbinder-%1-update.qbpkg").arg(version)).size()
                       && add.id == QLatin1String("feed-addon") && add.version == QLatin1String("3.1") && add.whatsNew == QStringList{QStringLiteral("One thing.")}
                       && feed.systems.contains(QStringLiteral("windows-x64")) && feed.date == QDateTime::fromString(QStringLiteral("2026-11-20T10:00:00Z"), Qt::ISODate)
-                      && made.contains("released-alone"),
+                      && made.contains("\"import-web\"") && !made.contains("dictionary-fr") && !made.contains("translation-proofreading"),
                   QStringLiteral("tools/update-feed.py writes the file from a release's files: the program update with address, size and "
-                                 "SHA-256, the add-ons of this system, the security versions and the other systems of the file before"),
+                                 "SHA-256, the add-ons of this system, the security versions and the other systems of the file before "
+                                 "(387: no add-on the source no longer has, none older than the source's)"),
                   QString::fromUtf8(said) + why + QStringLiteral(" offers: %1").arg(offers.size()));
             here.runtime = QStringLiteral("another-runtime");
             here.fullAppImage = true;

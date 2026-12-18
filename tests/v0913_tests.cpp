@@ -10,6 +10,8 @@
 #include "core/Addons.h"
 #include "core/Launcher.h"
 #include "core/Signing.h"
+#include "core/Paths.h"
+#include "core/UpdateCheck.h"
 #include "ui/AddonDialogs.h"
 
 #include <QApplication>
@@ -162,6 +164,8 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     const QString W = tmp.path(), src = QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/..");
     const QString py = QStringLiteral("python3"), tool = src + QStringLiteral("/tools/make-package.py");
+    // (0.109.0: the revoked keys of item 396 are kept in the data folder: this run's own)
+    qputenv("XDG_DATA_HOME", (W + QStringLiteral("/data")).toUtf8());
 
     // the keys: a release key for this run (the test builds trust QB_TEST_SIGNING_KEY as a release key), an add-on
     // key, and a key the program does not know
@@ -185,11 +189,13 @@ int main(int argc, char **argv)
     run(py, {QStringLiteral("-I"), tool, QStringLiteral("certify"), QStringLiteral("--name"), QStringLiteral("Someone else"), addonKey, fakeCert},
         nullptr, withOther);
     const QJsonObject c = QJsonDocument::fromJson(readAll(cert)).object();
+    // (0.109.0, item 396: format 2, which runs out three years after it was issued)
     check(rc == 0 && c.value(QStringLiteral("role")).toString() == QLatin1String("addons")
               && c.value(QStringLiteral("key")).toString() == QString::fromLatin1(addonPub.toHex())
-              && c.value(QStringLiteral("by")).toString() == signing::keyId(relPub)
-              && signing::verify(signing::certificateText(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"),
-                                                          QStringLiteral("2026-11-15")),
+              && c.value(QStringLiteral("by")).toString() == signing::keyId(relPub) && c.value(QStringLiteral("format")).toInt() == 2
+              && c.value(QStringLiteral("expires")).toString() == QLatin1String("2029-11-15")
+              && signing::verify(signing::certificateText2(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"),
+                                                           QStringLiteral("2026-11-15"), QStringLiteral("2029-11-15")),
                                  QByteArray::fromBase64(c.value(QStringLiteral("signature")).toString().toLatin1()), relPub),
           QStringLiteral("make-package.py certify: the release key vouches for the add-on key, for add-ons only, in the program's own form"), out);
 
@@ -331,6 +337,58 @@ int main(int argc, char **argv)
               QStringLiteral("a certificate for another role, or with a name of two lines, vouches for nothing"));
         check(otherSigner.state == signing::State::Invalid && changedPackage.state == signing::State::Invalid,
               QStringLiteral("a package signed with another key than its certificate names, or changed after signing, is refused as changed"));
+
+        // 0.109.0 (the audit of 2026-12-18, item 396): certificates run out, and the update file can revoke an add-on key
+        auto certOf = [&](int format, const QString &issued, const QString &expires) {
+            QJsonObject o = c;
+            o.insert(QStringLiteral("format"), format);
+            o.insert(QStringLiteral("issued"), issued);
+            if (format == 2)
+                o.insert(QStringLiteral("expires"), expires);
+            else
+                o.remove(QStringLiteral("expires"));
+            const QByteArray text = format == 2 ? signing::certificateText2(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"), issued, expires)
+                                                : signing::certificateText(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"), issued);
+            o.insert(QStringLiteral("signature"), QString::fromLatin1(signRaw(rel, text, W).toBase64()));
+            return o;
+        };
+        auto stateOn = [&](const QString &day, const QJsonObject &certificate) {
+            qputenv("QB_TEST_SIGNING_TODAY", day.toLatin1());
+            const signing::Check r = signing::checkManifest(m, sigWith(certificate, addonKey));
+            qunsetenv("QB_TEST_SIGNING_TODAY");
+            return r;
+        };
+        const QJsonObject two = certOf(2, QStringLiteral("2026-11-15"), QStringLiteral("2027-11-15"));
+        const QJsonObject one = certOf(1, QStringLiteral("2026-11-15"), QString());
+        const QJsonObject tooLong = certOf(2, QStringLiteral("2026-11-15"), QStringLiteral("2040-01-01"));
+        const signing::Check inTime = stateOn(QStringLiteral("2027-11-15"), two), late = stateOn(QStringLiteral("2027-11-16"), two);
+        const signing::Check oneInTime = stateOn(QStringLiteral("2028-11-15"), one), oneLate = stateOn(QStringLiteral("2028-11-16"), one);
+        const signing::Check capped = stateOn(QStringLiteral("2031-11-16"), tooLong);
+        check(inTime.state == signing::State::Valid && late.state == signing::State::UnknownKey && late.expired,
+              QStringLiteral("396: a certificate of format 2 holds until its \"expires\"; after it the add-on counts as not signed"));
+        check(oneInTime.state == signing::State::Valid && oneLate.state == signing::State::UnknownKey && oneLate.expired,
+              QStringLiteral("396: one of format 1 (no date of its own) runs out two years after it was issued"));
+        check(capped.state == signing::State::UnknownKey && capped.expired,
+              QStringLiteral("396: a certificate holds at most five years, whatever its \"expires\" says"));
+        signing::setRevokedKeys({signing::keyId(addonPub)});
+        const signing::Check revoked = stateOn(QStringLiteral("2027-01-01"), two);
+        check(revoked.state == signing::State::UnknownKey && revoked.revoked && signing::revokedKeys().contains(signing::keyId(addonPub)),
+              QStringLiteral("396: an add-on key the update file revoked vouches for nothing any more"));
+        signing::setRevokedKeys({});
+        check(signing::revokedKeys().contains(signing::keyId(addonPub)), QStringLiteral("396: ... and stays revoked when a later file forgets it"));
+        QFile::remove(dataDir() + QStringLiteral("/revoked-keys.json"));
+        // the update file carries the list (tools/update-feed.py; updates::readFeed reads it)
+        {
+            QJsonObject feedObj{{QStringLiteral("format"), 1}, {QStringLiteral("date"), QStringLiteral("2026-12-18T00:00:00Z")},
+                                {QStringLiteral("systems"), QJsonObject()},
+                                {QStringLiteral("revoked"), QJsonArray{signing::keyId(addonPub), QStringLiteral("not a key id")}}};
+            const QByteArray feedJson = QJsonDocument(feedObj).toJson();
+            updates::Feed feed;
+            QString why;
+            const bool read = updates::readFeed(feedJson, signRaw(rel, feedJson, W), &feed, &why);
+            check(read && feed.revoked == QStringList{signing::keyId(addonPub)},
+                  QStringLiteral("396: the signed update file names revoked add-on keys (only well-formed key ids)"), why);
+        }
     }
 
     // the launcher: an installed program update only with the release key itself
