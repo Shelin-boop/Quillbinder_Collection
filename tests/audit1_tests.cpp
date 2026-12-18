@@ -1149,7 +1149,7 @@ int main(int argc, char **argv)
             QStringLiteral("QB_TP_ACCEPT_LICENSES"), QStringLiteral("QB_TP_DIR"), QStringLiteral("QB_TP_MODEL_SOURCE"),
             QStringLiteral("QB_ZOOM_DEBUG")};
         const QRegularExpression read(QStringLiteral(
-            R"((?:qEnvironmentVariable(?:IsSet|IsEmpty|IntValue)?|qgetenv|getenv)\s*\(\s*(?:QStringLiteral\(|QLatin1String\()?\s*"(QB_[A-Z0-9_]+)")"));
+            R"re((?:qEnvironmentVariable(?:IsSet|IsEmpty|IntValue)?|qgetenv|getenv)\s*\(\s*(?:QStringLiteral\(|QLatin1String\()?\s*"(QB_[A-Z0-9_]+)")re"));
         const QString root = QDir::cleanPath(QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/.."));
         QStringList found;
         int files = 0;
