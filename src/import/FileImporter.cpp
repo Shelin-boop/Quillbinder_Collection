@@ -1109,14 +1109,19 @@ static ReadRunner &readRunner()
 
 void setReadRunner(const ReadRunner &runner) { readRunner() = runner; }
 
-// (374) what one read gives; the document is made in the window's thread and deleted there, also after a read that was left
-// (the worker only fills it)
+// (374) what one read gives. The document is made in the thread that reads (a QTextDocument makes objects of its own as it
+// is filled, and they must live in its thread) and handed to the window's thread at the end of the read; it is deleted there,
+// also after a read that was left.
 struct FileRead {
-    QTextDocument *doc = new QTextDocument;
+    QTextDocument *doc = nullptr;
     QString err, titlePage;
     QStringList warnings;
     bool ok = false;
-    ~FileRead() { doc->deleteLater(); }
+    ~FileRead()
+    {
+        if (doc)
+            doc->deleteLater();
+    }
 };
 
 static QList<BinderItem *> importFilesIn(Project *p, const QStringList &paths, BinderItem *parent, int row, QStringList *warnings,
@@ -1148,10 +1153,14 @@ static QList<BinderItem *> importFilesIn(Project *p, const QStringList &paths, B
             auto r = std::make_shared<FileRead>();
             const Formatting f = p->formatting;
             const bool keep = p->storage == StorageFormat::Rtf;
-            const std::function<void()> read = [r, path, f, keep] {
+            QThread *home = QThread::currentThread();
+            const std::function<void()> read = [r, path, f, keep, home] {
                 if (const int ms = QB_TEST_ENV_INT("QB_TEST_IMPORT_DELAY_MS", nullptr); ms > 0) // (a slow file, for the tests)
                     QThread::msleep(ulong(ms));
-                r->ok = readTextFile(path, r->doc, f, keep, &r->err, &r->titlePage, &r->warnings);
+                auto *doc = new QTextDocument;
+                r->ok = readTextFile(path, doc, f, keep, &r->err, &r->titlePage, &r->warnings);
+                doc->moveToThread(home);
+                r->doc = doc;
             };
             if (readRunner() && !readRunner()(fi.fileName(), index, int(paths.size()), read)) {
                 *cancelledAt = index;
