@@ -8,3 +8,10 @@ Current phase: test campaign, not product fixes.
 6. [ ] Run complete regression, system, usability, security and installation verification on final candidate. Human usability acceptance is separate from automated tests. No unapproved waivers.
 7. [ ] Owner acceptance gate; only then prepare/publish/sign release as explicitly authorized.
 Use bounded CI iterations, cached builds and independent test shards. Record status, run IDs, elapsed time, ETA if supported by evidence, blockers and next action.
+
+## RC9 campaign register
+- Active 1 · Windows 43787aa98fcecc215a5ba575dcc1b98191a9ec88, run 50225280805, artifact 17199177518. Direct archive retrieval denied. Inspect inside Actions using source locations and counts only.
+- Active 3 · 50274891897 at 1dbcffa, 12 jobs running at 10:34 UTC (14 min elapsed). Six executing, six building. No reliable ETA. Do not duplicate. Inspect all selections and evidence after completion.
+- Queued 2, 4 · Inventory cs_list.cpp against acceptance, add tests and reconcile all outcomes.
+- Blocked · Installed candidate and human acceptance remain separate. No product edits or release activity.
+- Completed · Verified branch HEAD 5b780c3 and read governing documents. Resume with gh run list --branch windows/rc9-integration and inspect artifact audit job and shard status.

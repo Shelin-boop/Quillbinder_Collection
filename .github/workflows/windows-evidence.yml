@@ -1,0 +1,23 @@
+name: Windows RC9 evidence audit
+on:
+  push:
+    branches: ['windows/rc9-integration']
+    paths: ['.github/workflows/windows-evidence.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  regression:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50225280805
+          name: windows-development-results
+          path: evidence
+      - run: python -I tools/windows-regression-audit.py evidence/results
