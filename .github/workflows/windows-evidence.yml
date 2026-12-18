@@ -1,18 +1,35 @@
-name: Windows RC9 test prerequisite check
+name: Windows RC9 dialog evidence
 on:
   push:
     branches: ['windows/rc9-integration']
     paths: ['.github/workflows/windows-evidence.yml']
 permissions:
+  actions: read
   contents: read
 jobs:
-  gpg4win:
+  inspect:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          persist-credentials: false
-      - name: Verify the extracted native GnuPG runtime
-        shell: pwsh
-        run: ./packaging/windows/test-gpg4win.ps1
+          github-token: ${{ github.token }}
+          run-id: 50287670305
+          name: windows-system-results-dialogs
+          path: evidence
+      - shell: bash
+        run: |
+          python -I - <<'PY'
+          import json,re
+          from pathlib import Path
+          for cid in ('S-C02', 'S-W04', 'S-M02', 'U-12'):
+              folder = Path('evidence/system-results') / cid
+              facts = json.loads((folder/'facts.json').read_text(encoding='utf-8'))
+              for key in ('S-C02 formats after Duplicate','S-M02 40000.txt: parts (ms)','S-M02 2000.txt: parts (ms)','U-12 areas below 4.5 : 1'):
+                  if key in facts:
+                      print('METRIC', key, re.findall(r'\d+', str(facts[key])))
+              for i, line in enumerate((folder/'case.log').read_text(encoding='utf-8',errors='replace').splitlines(),1):
+                  for tag in ('expected window did not open', 'Customize Style List', 'customize-style-list', 'Import Styles', 'UNANSWERED', 'FAIL', 'error', 'G2'):
+                      if tag in line:
+                          print('EVENT',cid,i,tag)
+          PY
