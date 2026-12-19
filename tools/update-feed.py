@@ -42,6 +42,15 @@ def cmake_var(name):
     return m.group(1) if m else ""
 
 
+def windows_runtime():
+    # The same CMake setting read by win-ci.sh and win-check.sh.
+    with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
+        ids = re.findall(r'^\s*set\(APP_RUNTIME "(win64-[^"]+)"\)', f.read(), re.M)
+    if len(ids) != 1:
+        raise ValueError("Expected exactly one Windows runtime in CMakeLists.txt")
+    return ids[0]
+
+
 def version_var(system):
     """The line of CMakeLists.txt that holds the system's version (0.93.0: a version line per system)."""
     return {"windows": "APP_VERSION_WINDOWS", "android": "APP_VERSION_ANDROID"}.get(system.split("-")[0], "APP_VERSION")
@@ -130,16 +139,34 @@ def main():
     ap.add_argument("--previous", default="")
     ap.add_argument("--date", default="")
     ap.add_argument("--label", default="")
+    ap.add_argument("--windows-full-only", action="store_true",
+                    help="Require a fresh folder with just the full Windows installer")
     args = ap.parse_args()
 
     version = system_version(args.system)   # 0.93.0: this system's own line
     label = args.label or cmake_var(label_var(args.system))   # 0.99.0: this system's own label
-    runtime = args.runtime or cmake_var("APP_RUNTIME")
+    default_runtime = windows_runtime() if args.system == "windows-x64" else cmake_var("APP_RUNTIME")
+    runtime = args.runtime or default_runtime
+    if args.windows_full_only:
+        if args.system != "windows-x64" or runtime != default_runtime or label != cmake_var("APP_VERSION_LABEL_WINDOWS"):
+            ap.error("Windows distribution must match this build's platform, runtime and label")
+        suffix = "-" + label if label else ""
+        expected = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        setup = os.path.join(args.dist, expected)
+        if (os.listdir(args.dist) != [expected] or os.path.islink(setup)
+                or not os.path.isfile(setup) or not os.path.getsize(setup)):
+            ap.error("Expected only the nonempty full installer " + expected)
+        if os.path.realpath(args.dist) == os.path.dirname(os.path.realpath(args.out)):
+            ap.error("Write the update feed outside the distribution folder")
+        if args.previous and not os.path.isfile(args.previous):
+            ap.error("Cannot preserve prior security information without the supplied previous feed")
     previous = {}
     if args.previous and os.path.isfile(args.previous):
         with open(args.previous, encoding="utf-8") as f:
             previous = json.load(f)
         if previous.get("format") != 1:
+            if args.windows_full_only:
+                ap.error("Unrecognized previous feed format")
             previous = {}
     with open(os.path.join(ROOT, "packaging", "update-feed", "security.json"), encoding="utf-8") as f:
         security = json.load(f)

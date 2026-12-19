@@ -1,0 +1,52 @@
+import contextlib
+import hashlib
+import io
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+import zipfile
+
+
+audit = runpy.run_path("tools/windows-candidate-evidence.py")["audit"]
+
+
+class Evidence(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.setup = self.root / "Quillbinder-0.109.0-full-windows-x64-setup.exe"
+        self.setup.write_bytes(b"fixture")
+        digest = hashlib.sha256(b"fixture").hexdigest()
+        (self.root / "full-setup.sha256").write_text(f"{digest}  {self.setup.name}\n")
+        checks = ("full-built full-same-as-zip full-payload full-starts full-reinstall full-digest "
+                  "update-run update-waits-for-the-program no-admin-rights keeps-data "
+                  "refuses-folder-without-rights nothing-outside").split()
+        (self.root / "setup-run.log").write_text(
+            "".join(f"check setup-{key}: ok\n" for key in checks) + "checks: 12 ok, 0 failed\n")
+        summary = ["commit: " + "a" * 40]
+        with zipfile.ZipFile(self.root / "test-output.zip", "w") as archive:
+            for name in "v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920".split():
+                summary.append(f"{name} rc=0 pass=1 fail=0 time=1s")
+                archive.writestr(name + ".txt", b"PASS synthetic\n")
+        summary.append("result: partial ok (focused)")
+        (self.root / "summary.txt").write_text("\n".join(summary))
+
+    def test_match(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            audit(self.root, "a" * 40)
+
+    def test_wrong_commit(self):
+        with self.assertRaisesRegex(ValueError, "revision"):
+            audit(self.root, "b" * 40)
+
+    def test_wrong_bytes(self):
+        self.setup.write_bytes(b"wrong")
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "Installer"):
+            audit(self.root, "a" * 40)
+
+    def test_missing_result(self):
+        (self.root / "setup-run.log").write_text("checks: 12 ok, 0 failed\n")
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "full-built"):
+            audit(self.root, "a" * 40)

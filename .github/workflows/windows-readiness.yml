@@ -1,9 +1,17 @@
 name: Windows readiness (static only)
 on:
   push:
-    branches: [main]
+    branches: [main, windows/rc9-integration]
     paths:
-      - 'tools/windows-readiness.py'
+      - 'tools/windows-*.py'
+      - 'tools/test_windows*.py'
+      - 'tools/update-feed.py'
+      - 'docs/index.html'
+      - 'docs/de/index.html'
+      - 'docs/release-notes-template.md'
+      - 'packaging/windows/win-ci.sh'
+      - 'packaging/windows/win-release.sh'
+      - 'packaging/windows/win-setup.sh'
       - '.github/workflows/windows-readiness.yml'
       - 'tests/CMakeLists.txt'
       - 'packaging/windows/win-tests.sh'
@@ -32,6 +40,8 @@ jobs:
           LINUX_SHA: ${{ inputs.linux_sha }}
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s tools -p 'test_windows*.py'
+          for path in packaging/windows/win-{ci,release,setup}.sh; do bash -n "$path"; done
           bash -n tools/windows-dev-build.sh
           bash -n packaging/windows/win-deps-pack.sh
           args=()

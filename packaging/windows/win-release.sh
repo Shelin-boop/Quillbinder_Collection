@@ -7,7 +7,7 @@
 #   packaging/windows/win-release.sh <stage dir of win-ci.sh> <dir with the signed packages> <out dir>
 #
 # Only the full Windows installer goes to files/. Use this directory as
-# update-feed.py --dist for Windows. Keep legacy test packages, symbols and
+# update-feed.py --windows-full-only --system windows-x64 --dist. Keep legacy test packages, symbols and
 # auxiliary downloads in internal/ for review. No upload is performed here.
 # The build retains the existing checks of both setups and the signed bundle
 # and checks them with the program as released (no test switches): the setup programs (win-setup.sh), the signed

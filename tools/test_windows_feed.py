@@ -13,17 +13,52 @@ class WindowsFeed(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             name = "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
-            (root / name).write_bytes(b"synthetic full setup")
+            dist = root / "dist"
+            dist.mkdir()
+            (dist / name).write_bytes(b"synthetic full setup")
             output = root / "feed.json"
             subprocess.run([sys.executable, str(Path(__file__).with_name("update-feed.py")),
-                            "--dist", tmp, "--out", str(output), "--tag", "test",
+                            "--windows-full-only", "--dist", str(dist), "--out", str(output), "--tag", "test",
                             "--repo", "test/fixture", "--system", "windows-x64"],
                            check=True, stdout=subprocess.PIPE)
             program = json.loads(output.read_text(encoding="utf-8"))["systems"]["windows-x64"]["program"]
+            self.assertEqual(program["runtime"], "win64-qt6.12-msvc-r2")
             self.assertNotIn("setup", program)
             self.assertNotIn("update", program)
             self.assertEqual(program["setupFull"]["name"], name)
             self.assertEqual(program["setupFull"]["sha256"], hashlib.sha256(b"synthetic full setup").hexdigest())
+
+    def test_reject_incomplete_or_ambiguous_distribution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dist = root / "dist"
+            dist.mkdir()
+            output = root / "feed.json"
+            command = [sys.executable, str(Path(__file__).with_name("update-feed.py")),
+                       "--windows-full-only", "--dist", str(dist), "--out", str(output),
+                       "--tag", "test", "--repo", "test/fixture", "--system", "windows-x64"]
+
+            def refused(*args):
+                result = subprocess.run(command + list(args), capture_output=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(output.exists())
+
+            refused()
+            setup = dist / "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
+            setup.touch()
+            refused()
+            setup.write_bytes(b"test")
+            refused("--runtime", "wrong")
+            refused("--out", str(dist / "feed.json"))
+            refused("--previous", str(root / "absent.json"))
+            invalid = root / "previous.json"
+            invalid.write_text('{"format": 99}', encoding="utf-8")
+            refused("--previous", str(invalid))
+            (dist / "older.qbpkg").write_bytes(b"test")
+            refused()
+            setup.rename(dist / "wrong-setup.exe")
+            (dist / "older.qbpkg").unlink()
+            refused()
 
     def test_revocation_survives_windows_refresh(self):
         with tempfile.TemporaryDirectory() as tmp:
