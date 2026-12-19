@@ -324,11 +324,12 @@ int main(int argc, char **argv)
         QFile e(QStringLiteral(QB_TEST_SOURCE_DIR "/official-addons/transcription-model.json"));
         const QByteArray em = e.open(QIODevice::ReadOnly) ? e.readAll() : QByteArray();
         const QJsonObject entry = QJsonDocument::fromJson(em).object();
-        const QJsonObject android = entry.value(QStringLiteral("android")).toObject();
-        const QString androidSteps = QJsonDocument(android.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
-        check(em.contains("\"windows\"") && android.value(QStringLiteral("commit")).toString().size() == 40
+        // (Android 0.109.0, item 369 stage 3b: the Android line's entry describes the Android build alone, at its top)
+        const QString androidSteps = QJsonDocument(entry.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
+        check(!entry.contains(QStringLiteral("windows")) && !entry.contains(QStringLiteral("android"))
+                  && entry.value(QStringLiteral("commit")).toString().size() == 40
                   && androidSteps.contains(QLatin1String("qb-transcription-model")) && androidSteps.contains(QLatin1String("android-arm64")),
-              QStringLiteral("the add-on is registered like the other official add-ons, for Android too (its own reviewed commit and build)"));
+              QStringLiteral("the add-on is registered like the other official add-ons, for Android (its own reviewed commit and build)"));
         QString missing;
         // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))

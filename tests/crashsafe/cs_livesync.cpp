@@ -2491,11 +2491,12 @@ void caseSQ01()
     check(quit(a), QStringLiteral("the program closes"));
 }
 
-// ================================================================ X-17 Wayland and KDE: the toolbars and full screen (rc8, item 277)
-// The real program as a Wayland client of KWin (its virtual session, on a Linux computer), the pointer and the keys from outside
-// through KWin's fake input, as a writer's mouse and keyboard reach it: Status dragged by its grip to the editor's right side and
-// Labels into the binder's strip (the line around the pane while they are dragged), Reset Toolbar Places, Ctrl+Shift+F11 to full
-// screen, the Menus button clicked, Escape back.
+// ================================================================ X-17 the toolbars and full screen with a mouse and keys (rc8, item 277)
+// The real program on the tablet, in a second process of the app, the pointer and the keys from outside the program through the
+// app's test input (wl_fake_input.cpp; rc8 began it on Linux in KWin's virtual session, Android 0.109.0 keeps the tablet alone), as
+// a writer's mouse and keyboard reach it: Status dragged by its grip to the editor's right side and Labels into the binder's strip
+// (the line around the pane while they are dragged), Reset Toolbar Places, Ctrl+Shift+F11 to full screen, the Menus button
+// clicked, Escape back.
 namespace {
 
 struct Geo {
@@ -2516,31 +2517,20 @@ Geo geoOf(Dev &d, const QString &name)
 
 QString rectText(const QRect &r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); }
 
-// where a point of the program's main window is in KWin's space: the pointer is put somewhere and the program says where it arrived
+// where a point of the program's main window is on the screen: the pointer is put somewhere and the program says where it arrived
 bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 {
     QJsonObject lm;
-    bool arrived = false;
-    // (Windows 0.106.0: in the full run another window was in front of the program once, and the pointer never reached it: the
-    // program's window is brought to the front, and the pointer tried again, up to three times)
-    for (int attempt = 0; attempt < (plat::isWindows ? 3 : 1) && !arrived; ++attempt) {
-        if (attempt > 0) {
-            plat::focusMainWindow(d.pid);
-            settle(500);
-        }
-        const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
-        in.moveTo(640, 420);
-        settle(200);
-        in.moveTo(641, 421);
-        arrived = waitFor([&] {
-            lm = op(d, "lastMouse");
-            return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
-        }, 3000);
-    }
+    const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
+    in.moveTo(640, 420);
+    settle(200);
+    in.moveTo(641, 421);
+    const bool arrived = waitFor([&] {
+        lm = op(d, "lastMouse");
+        return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
+    }, 3000);
     if (arrived)
         *offset = QPointF(641, 421) - QPointF(lm.value(QStringLiteral("x")).toDouble(), lm.value(QStringLiteral("y")).toDouble());
-    else if (plat::isWindows)
-        note(QStringLiteral("(in front at the point: %1; the program's id %2)").arg(plat::windowAtPoint(641, 421)).arg(d.pid));
     return arrived;
 }
 
@@ -2548,39 +2538,27 @@ bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 
 void caseX17()
 {
-    // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
-    if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
-        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session on Linux\n");
-        return;
-    }
     FakeInput in;
     QString why;
     if (!in.open(&why)) {
-        check(false, QStringLiteral("KWin's fake input can be used"), why);
+        check(false, QStringLiteral("the app's test input can be used"), why);
         return;
     }
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
-    // the program as a Wayland client of KWin (this harness itself draws nothing); on Windows on the desktop as it is
-    if (!plat::isWindows && !plat::isAndroid)
-        qputenv("QT_QPA_PLATFORM", "wayland");
-    const bool up = start(f, a, QString());
-    if (!plat::isWindows && !plat::isAndroid)
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-    if (!up)
+    if (!start(f, a, QString()))
         return;
     const QString platform = op(a, "ping").value(QStringLiteral("platform")).toString();
     fact(QStringLiteral("X-17 platform"), platform);
-    check(platform == QLatin1String(plat::isWindows ? "windows" : plat::isAndroid ? "android" : "wayland"),
-          QString::fromLatin1(plat::isWindows ? "the program runs on Windows' own desktop" : plat::isAndroid ? "the program runs on the tablet in a second process of the app" : "the program runs as a Wayland client of KWin"), platform);
+    check(platform == QLatin1String("android"), QStringLiteral("the program runs on the tablet in a second process of the app"), platform);
 
     step(QStringLiteral("the window maximized; where the pointer arrives"));
     op(a, "window", {{"state", "maximized"}});
     waitFor([&] { return op(a, "window").value(QStringLiteral("max")).toBool(); }, 8000);
     settle(1000);
     QPointF offset;
-    check(calibrate(in, a, &offset), QStringLiteral("the pointer moved through KWin reaches the program's window"));
+    check(calibrate(in, a, &offset), QStringLiteral("the pointer moved from outside reaches the program's window"));
     auto screen = [&](const QPoint &p) { return QPointF(p) + offset; };
     in.moveTo(screen(QPoint(400, 300)).x(), screen(QPoint(400, 300)).y());
     settle(300);
@@ -2600,7 +2578,7 @@ void caseX17()
     if (!status.visible || !labels.visible)
         return;
 
-    // a toolbar by its grip with the pointer through KWin: the button down, small steps, the line looked at before the button goes up
+    // a toolbar by its grip with the pointer from outside: the button down, small steps, the line looked at before the button goes up
     auto drag = [&](const Geo &bar, const QPoint &to, const QString &label) {
         const QPoint grip = bar.r.width() >= bar.r.height() ? QPoint(bar.r.x() + 5, bar.r.center().y()) : QPoint(bar.r.center().x(), bar.r.y() + 5);
         in.moveTo(screen(grip).x(), screen(grip).y());
@@ -2667,8 +2645,8 @@ void caseX17()
         in.button(0x111, false);
         QJsonArray menus;
         waitFor([&] { return !(menus = op(a, "popups").value(QStringLiteral("popups")).toArray()).isEmpty(); }, 4000);
-        check(!menus.isEmpty(), QStringLiteral("a right-click on the grip through KWin opens the toolbar's menu"));
-        // where the menu stands in KWin's space: the pointer moved a little inside it says so
+        check(!menus.isEmpty(), QStringLiteral("a right-click on the grip from outside opens the toolbar's menu"));
+        // where the menu stands on the screen: the pointer moved a little inside it says so
         QPointF menuAt;
         bool placed = false;
         if (!menus.isEmpty()) {
@@ -2711,7 +2689,7 @@ void caseX17()
             check(!sub.isEmpty(), QStringLiteral("... Place This Toolbar opens its list of places"));
             const QJsonObject binderEntry = entryOf(sub, QStringLiteral("At the Binder's Right Side"));
             if (!sub.isEmpty() && !binderEntry.isEmpty()) {
-                // the submenu by Qt's count beside the first menu; in KWin's space from where the first menu is
+                // the submenu by Qt's count beside the first menu; on the screen from where the first menu is
                 const QPointF subAt = menuAt + QPointF(sub.value(QStringLiteral("x")).toInt() - first.value(QStringLiteral("x")).toInt(),
                                                        sub.value(QStringLiteral("y")).toInt() - first.value(QStringLiteral("y")).toInt());
                 const QPointF from(subAt.x() + 10, menuAt.y() + place.value(QStringLiteral("y")).toInt() + place.value(QStringLiteral("h")).toInt() / 2);
@@ -2736,7 +2714,7 @@ void caseX17()
             line.r = QRect(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt());
             line.visible = !line.r.isEmpty();
         }
-        check(lineShown && around(line, binderNow), QStringLiteral("item 277 (261): pointing at \"At the Binder's Right Side\" through KWin shows the line around the binder"),
+        check(lineShown && around(line, binderNow), QStringLiteral("item 277 (261): pointing at \"At the Binder's Right Side\" from outside shows the line around the binder"),
               lineAt + QStringLiteral(" / binder ") + rectText(binderNow.r));
         in.tap(1);
         settle(200);
@@ -2750,7 +2728,7 @@ void caseX17()
     settle(300);
     in.tap(87, {29, 42});
     const bool full = waitFor([&] { return op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000);
-    check(full, QStringLiteral("item 277: Ctrl+Shift+F11 through KWin: full screen"));
+    check(full, QStringLiteral("item 277: Ctrl+Shift+F11 from outside: full screen"));
     settle(1000);
     const QJsonObject mi = op(a, "window");
     const Geo menus = geoOf(a, QStringLiteral("fullScreenMenuButton"));
@@ -2781,7 +2759,7 @@ void caseX17()
     op(a, "focusEditor");
     settle(300);
     in.tap(1);
-    check(waitFor([&] { return !op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000), QStringLiteral("item 277: Escape through KWin leaves full screen"));
+    check(waitFor([&] { return !op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000), QStringLiteral("item 277: Escape from outside leaves full screen"));
     settle(800);
     grabOn(a, QStringLiteral("after"));
     in.close();
@@ -3550,35 +3528,23 @@ void caseSF12()
     quit(a);
 }
 
-// ================================================================ X-18 Wayland and KDE: the window as it was left (265), the binder beside a
-// toolbar (266) (rc8)
-// In KWin's session, maximized: View > Profiles > Shelin's, the inspector's edge moved with the pointer, closed and started again: the
+// ================================================================ X-18 the window as it was left (265), the binder beside a toolbar (266) (rc8)
+// On the tablet, maximized, with the pointer from outside the program (rc8 began it in KWin's session on Linux): View > Profiles >
+// Shelin's, the inspector's edge moved with the pointer, closed and started again: the
 // panes are as wide as they were left. Labels at the binder's right side: the binder shows no horizontal scroll bar, also after a
 // restart and with the window made smaller and maximized again.
 void caseX18()
 {
-    // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
-    if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
-        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session on Linux\n");
-        return;
-    }
     FakeInput in;
     QString why;
     if (!in.open(&why)) {
-        check(false, QStringLiteral("KWin's fake input can be used"), why);
+        check(false, QStringLiteral("the app's test input can be used"), why);
         return;
     }
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
-    auto startHere = [&] {
-        if (!plat::isWindows && !plat::isAndroid)   // (Windows 0.106.0: the desktop as it is)
-            qputenv("QT_QPA_PLATFORM", "wayland");
-        const bool up = start(f, a, QString());
-        if (!plat::isWindows && !plat::isAndroid)
-            qputenv("QT_QPA_PLATFORM", "offscreen");
-        return up;
-    };
+    auto startHere = [&] { return start(f, a, QString()); };
     auto widths = [&] {
         return QList<int>{geoOf(a, QStringLiteral("binderFrame")).r.width(), geoOf(a, QStringLiteral("editorFrame")).r.width(),
                           geoOf(a, QStringLiteral("inspectorFrame")).r.width()};

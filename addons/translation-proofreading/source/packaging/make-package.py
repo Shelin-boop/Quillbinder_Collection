@@ -7,9 +7,11 @@
 
 The package format is the one of Quillbinder's developer guide (docs/developer-guide.md of the public source, sections
 2 and 5): a ZIP file with manifest.json and payload/; the manifest lists every file of payload/ with its SHA-256 and
-size. An add-on with Linux libraries names the runtime it was built for (the Qt inside Quillbinder's AppImage) and
+size. An add-on with libraries names the runtime it was built for (the Qt inside Quillbinder for Android's APK) and
 needs at least the first program version with that runtime. Packages of this add-on are not signed (only Quillbinder's
-own packages are); the program says so when it installs one.
+own packages are); the program says so when it installs one. (Quillbinder for Android 0.109.0, to-do item 369: this
+line makes the packages for Android's tablets only, "platform" android-arm64 or android-x86_64; the Linux and Windows
+packages are made in their own lines.)
 """
 import hashlib
 import json
@@ -18,12 +20,9 @@ import re
 import sys
 import zipfile
 
-# Quillbinder's runtime: Ubuntu 24.04 with The Qt Company's Qt (APP_RUNTIME and APP_RUNTIME_SINCE in Quillbinder's
-# CMakeLists.txt). 0.93.1 (to-do item 52): read from that file when the add-on's source is inside Quillbinder's
-# (addons/translation-proofreading/source), so that the add-on's own build cannot name an older runtime than the
-# program's (it said "-r1" after Quillbinder 0.93.0 had moved to "-r2"); the values below only for a source alone.
-RUNTIME = "u2404-qt6.12-r2"
-RUNTIME_SINCE = "0.93.0"
+# 0.93.1 (to-do item 52): the runtime is read from Quillbinder's CMakeLists.txt (APP_RUNTIME, APP_RUNTIME_SINCE) when
+# the add-on's source is inside Quillbinder's (addons/translation-proofreading/source), so that the add-on's own build
+# cannot name an older runtime than the program's; the values below only for a source alone.
 # Quillbinder for Android: The Qt Company's Qt for Android in the APK; add-ons since 0.91.3. Qt 6.12.1 since Android
 # 0.93.0 ("android-qt6.12-r2"; "-r1" was Qt 6.12.0, Android 0.91.3 to 0.92.x). It must be the runtime of the APK the
 # package goes with: Quillbinder refuses an add-on with libraries of another runtime (Quillbinder's
@@ -36,17 +35,16 @@ QUILLBINDER_CMAKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..
 
 
 def quillbinder_runtimes(path=QUILLBINDER_CMAKE):
-    """(linux runtime, its first version, android runtime) of Quillbinder's CMakeLists.txt, or None without one."""
+    """(android runtime, its first version) of Quillbinder for Android's CMakeLists.txt, or None without one."""
     try:
         text = open(path, encoding="utf-8").read()
     except OSError:
         return None
-    linux = re.search(r'^set\(APP_RUNTIME "([^"]+)"\)', text, re.M)
-    since = re.search(r'^set\(APP_RUNTIME_SINCE "([^"]+)"\)', text, re.M)
     android = re.search(r'^\s*set\(APP_RUNTIME "(android-[^"]+)"\)', text, re.M)   # (indented up to Quillbinder for Android 0.108)
-    if not (linux and since and android):
-        raise SystemExit("make-package.py: %s names no runtime (APP_RUNTIME, APP_RUNTIME_SINCE)" % path)
-    return linux.group(1), since.group(1), android.group(1)
+    since = re.search(r'^\s*set\(APP_RUNTIME_SINCE "([^"]+)"\)', text, re.M)
+    if not (android and since):
+        raise SystemExit("make-package.py: %s names no Android runtime (APP_RUNTIME, APP_RUNTIME_SINCE)" % path)
+    return android.group(1), since.group(1)
 
 
 def version_key(v):
@@ -72,17 +70,17 @@ def main():
             payload.append((rel, data))
     manifest["files"] = files
     if any(f["path"].endswith(".so") or ".so." in f["path"] for f in files):
-        linux_runtime, linux_since, android_runtime = RUNTIME, RUNTIME_SINCE, ANDROID_RUNTIME
+        if not str(manifest.get("platform", "")).startswith("android-"):
+            raise SystemExit("make-package.py: a package with libraries is made for Quillbinder for Android only (platform "
+                             "android-arm64 or android-x86_64, not %r)" % manifest.get("platform", ""))
+        runtime, since = ANDROID_RUNTIME, ANDROID_RUNTIME_SINCE
         found = quillbinder_runtimes()
         if found:
-            linux_runtime, linux_since, android_runtime = found
-            if android_runtime != ANDROID_RUNTIME:
+            runtime, since = found
+            if runtime != ANDROID_RUNTIME:
                 raise SystemExit("make-package.py: Quillbinder's Android runtime is %s, this script's %s: change "
-                                 "ANDROID_RUNTIME and ANDROID_RUNTIME_SINCE together" % (android_runtime, ANDROID_RUNTIME))
-        runtime, since = linux_runtime, linux_since
-        if manifest.get("platform", "").startswith("android"):
-            # Android (2026-11-16): Quillbinder for Android's runtime (Qt 6.12.0 for Android, the NDK's C++ library)
-            runtime, since = android_runtime, ANDROID_RUNTIME_SINCE
+                                 "ANDROID_RUNTIME and ANDROID_RUNTIME_SINCE together" % (runtime, ANDROID_RUNTIME))
+        # Android (2026-11-16): Quillbinder for Android's runtime (Qt for Android, the NDK's C++ library)
         manifest["runtime"] = runtime
         if version_key(manifest.get("minApp", "0")) < version_key(since):
             manifest["minApp"] = since

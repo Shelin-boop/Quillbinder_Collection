@@ -2,6 +2,24 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: stage 3b of item 369, the rest of Linux out (2026-12-19)
+
+- **Official add-on entries** (`official-addons/*.json`, `tools/addon-entry.py`): the Android build is the entry's top level
+  (`commit`, `reviewed`, `folder`, `build` with `toolchainLibraries`); an entry with a `windows` or `android` block (the
+  former form) and a build with Ubuntu `packages`, `systemLibraries` or `redistributables` are refused; `--android` is still
+  taken (the workflow passes it) and changes nothing, `--windows` is refused. The tag stays `addon-<id>-<version>-android`,
+  which keeps the Android releases apart from the Linux and Windows ones of the same add-on in this repository. The
+  pinned commits (99439897 for Translation Helper 1.6, a97a76a7 for Transcription Model 1.0) are the ones of the former
+  "android" blocks. `tools/download-page.py` lists this line's official add-ons "for Android" (item 371 joins the lines).
+- **`addons/transcription-model/make-addon.sh`**: Android only; it passes `--runtime` to `tools/make-package.py` (which
+  refuses an Android package with a library without it, audit ANDROIDPKG-7) and no longer stops under `pipefail` when
+  only one of its two library places has the file (`ls a b | head`).
+- **System test X-17, X-18**: they ran on the tablet already (Android 0.106.0, item 343, `TestInput.java`); the Linux half
+  of `wl_fake_input.cpp` (KWin's fake input) and the KWin/Windows branches of the two cases are gone.
+- **Not part of 3b (item 370):** `resources/licenses` (the AppImage's license list, still in `resources/resources.qrc`;
+  the APK takes `resources/licenses-android` through `packaging/android/android-resources.py`) and the "ubuntu" part of
+  `tools/security-watch.json`, whose check `tests/security_watch_tests.py` compares with that list.
+
 ## Android 0.106.0 rc2: second processes, file faults, input and Android 16 on the test tablets (2026-12-15)
 
 - **Second processes of the test apps** (`tests/android/childrun.h`, `childlauncher.cpp`, `java/ChildActivity*.java`,

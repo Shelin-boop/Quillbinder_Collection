@@ -54,25 +54,18 @@ with an add-on key as an unsigned one and warns, so the release text of such an 
 3. **Catalog entry.** An accepted add-on gets an entry in Quillbinder's repository, `official-addons/<id>.json`, with
    the reviewed commit, the version, the license, the downloads for non-commercial use only, and the commands that
    build it (`official-addons/README.md`). That entry is all of the add-on that goes into Quillbinder's repository.
-4. **Build and checks.** The project's workflow "Official add-on" (`.github/workflows/addon-release.yml`) builds the
-   package from that commit for the current Quillbinder (Linux first: Ubuntu 24.04, Qt 6.12.1, runtime
-   `u2404-qt6.12-r2`), runs the add-on's own checks, checks the package against the entry and the runtime, installs it
-   into the newest released AppImage, and collects the source code of the third-party parts. A run without "Publish"
-   ends here, with the unsigned package to look at. An add-on for Windows too (since 2026-11-16) has a Windows block
-   in its entry, with its own reviewed commit and commands; the workflow "Official add-on for Windows"
-   (`.github/workflows/addon-release-windows.yml`) builds it the same way for Quillbinder for Windows (Windows 11 x64,
-   MSVC, Qt 6.12.1 for MSVC) and installs it into the newest Quillbinder for Windows. An add-on for Android's tablets
-   (since 2026-11-16) has an Android block in the same way; the workflow "Official add-on for Android"
-   (`.github/workflows/addon-release-android.yml`) builds it on Ubuntu with the Android NDK and Qt 6.12.1 for Android
-   (arm64), and checks that the package is for Quillbinder for Android (platform `android-arm64`, runtime
-   `android-qt6.12-r2`, 0.91.3 or later), that its libraries need nothing the app does not bring, and that they keep
-   to 16 KB memory pages. It cannot install the add-on there (Quillbinder for Android runs only on a tablet).
-5. **Signing and publishing.** A job that runs no code of the add-on signs the package with the add-on key, and the
-   signed package must install into the AppImage (for Windows: into Quillbinder for Windows) without
-   `--allow-unsigned`; for Android the signature is checked by the program's own rule. Then it is published on a
-   release of its own, `addon-<id>-<version>` (for example "Translation and Proofreading 1.0 (official add-on)"; for Windows
-   `addon-<id>-<version>-windows`, for Android `addon-<id>-<version>-android`), never marked as the
-   latest release, with a list of checksums and the sources. The release text names the add-on's license, its author,
+4. **Build and checks.** The project's workflow "Official add-on for Android"
+   (`.github/workflows/addon-release-android.yml`) builds the package from that commit for Quillbinder for Android's
+   tablets, on Ubuntu 24.04 with the Android NDK and Qt 6.12.1 for Android (arm64), checks it against the entry and
+   checks that it is for Quillbinder for Android (platform `android-arm64`, runtime `android-qt6.12-r2`, 0.91.3 or
+   later), that its libraries need nothing the app does not bring, and that they keep to 16 KB memory pages; it
+   collects the source code of the third-party parts. It cannot install the add-on (Quillbinder for Android runs only
+   on a tablet). A run without "Publish" ends here, with the unsigned package to look at. (Since Android 0.109.0 the
+   Android line keeps its own entries; the Linux and Windows builds of an add-on are made in their own lines.)
+5. **Signing and publishing.** A job that runs no code of the add-on signs the package with the add-on key and checks
+   the signature by the program's own rule. Then it is published on a release of its own,
+   `addon-<id>-<version>-android` (for example "Translation Helper 1.6 for Android (official add-on)"), never marked as
+   the latest release, with a list of checksums and the sources. The release text names the add-on's license, its author,
    and every download for non-commercial use only, with the sentence that the add-on must not be sold.
 6. **Listing.** This page (below) and the README list the official add-ons: name, author, what each does, and notes
    such as a model for non-commercial use only. The download page lists them too (since 0.93.0).
@@ -141,4 +134,4 @@ program's release signs the project's own add-ons with the release key, as befor
 The signing job runs in the environment "release" (in GitHub's settings it can keep the keys and be limited to the main
 branch). It deletes the release key as soon as the certificate is made, before it opens any package of the author, and it
 checks every package with the project's own tools first (one add-on of the entry's id, nothing but its manifest and
-`payload/`, no package inside it, and `tools/addon-entry.py check-package`). The same holds for Linux, Windows and Android.
+`payload/`, no package inside it, and `tools/addon-entry.py check-package`).

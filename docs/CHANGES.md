@@ -40,6 +40,14 @@ computer with 0.109 share a project.
   more: no code for those systems, no AppImage or setup scripts, no Linux workflows, no build for a PC. The app is built
   and checked on emulated tablets only; Live Sync between a tablet and a Linux computer is checked by the Linux line and
   over the internet (S-F12). Nothing changes in what the app does.
+- **The manual describes the tablet.** The manual, the quick start guide and the welcome project (English and German)
+  no longer describe the AppImage, the application menu, program updates, the Windows folder or the desktop's own
+  programs: getting the app is downloading its APK, a new version is a new APK, and the parts that differ on a tablet
+  (fonts, the scratch pad's camera, LibreOffice and Pandoc formats, the key store, removing the app) say what the tablet
+  does. The developer guide and the building notes describe the Android line.
+- **Official add-ons for Android alone.** Their entries in this source describe the Android build only, and the release
+  text of an official add-on names no other system; the add-ons page lists them as for Android. The packing script of
+  Transcription Model now names the app's runtime, which it did not, and finds its library in either place it looks.
 
 ## 0.106.2 rc8
 

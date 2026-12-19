@@ -1,173 +1,80 @@
-# Building Quillbinder
+# Building Quillbinder for Android
 
 For programmers. What the program does and where to download it: [README.md](../README.md); the user manual:
-[manual.md](manual.md). This page holds the parts of the README that are about building, testing and packaging.
+[manual.md](manual.md). This page holds the parts of the README that are about building, testing and packaging. Since
+2026-12-17 Linux, Windows and Android are code bases of their own, and since Android 0.109.0 this source holds the
+Android line alone: it builds only for Android, and there is no build for a PC.
 
 ## How the downloads are made
 
-Everything on the Releases page is built by GitHub from this source code (`.github/workflows/release.yml`). Since 0.65.0 every package and the checksum list
-(`SHA256SUMS.txt`, with its signature `SHA256SUMS.txt.sig`) are signed with the project's key
-(`packaging/quillbinder-signing-public.pem`); the program installs program updates only with that signature.
-Since 0.70.0 the release workflow runs the full test suite on every release, and since 0.81.0 nothing is published
-before it has passed; the signing key is used only in jobs of their own that run no third-party code.
-How to check a download yourself: the user manual, section 17.
+Everything on the Releases page for Android is built by GitHub from this source code. A release
+(`.github/workflows/release-android.yml`) publishes the APK of the commit whose suites passed, signed with the project's
+key for Android, with its list of checksums (`SHA256SUMS-android.txt`, signed with the project's key
+`packaging/quillbinder-signing-public.pem` in `SHA256SUMS-android.txt.sig`); no release is published with a failing
+suite, and the signing keys are used only in jobs of their own that run no third-party code. How to check a download
+yourself: the user manual, section 17.
 
-The source code of every third-party library the AppImage and the add-ons carry, in exactly the versions
-used, is in the release
-[Third-party source code](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources)
-(`tools/collect-sources.py` makes those files).
+The source code of every third-party library the APK carries, in exactly the versions used, is named in the release's
+`THIRD-PARTY-SOURCES-android.txt` and is on the release
+[Third-party source code](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources).
 
-## Build (Ubuntu 24.04; 26.04 below)
+## Build
 
-Since 0.80.0 Quillbinder is built with The Qt Company's own build of Qt (6.12.1 since 0.93.0; Ubuntu 24.04's Qt 6.4.2 is too old);
-`tools/get-qt.sh` installs it into `/opt/qt/6.12.1/gcc_64` with aqtinstall (`-DQB_QT_DIR=<folder>` names another
-place):
-
-```
-sudo apt install build-essential cmake python3-pip libhunspell-dev zlib1g-dev libgl-dev libegl-dev \
-     libxkbcommon-dev libfontconfig1-dev libxcb-cursor0
-sudo tools/get-qt.sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
-./build/quillbinder
-```
-
-### Ubuntu 26.04 and Kubuntu 26.04 (since 0.106.2)
-
-The same steps work on Ubuntu 26.04 (and its flavors such as Kubuntu), with its own compiler (GCC 15) and CMake 4. The libraries of
-Translation Helper, Speech Transcription and the encryption come as ready-made packs only for Ubuntu 24.04: on 26.04 the `tools/get-*.sh`
-scripts build them from their sources the first time (measured on a computer with four processor cores: about 35 minutes for these
-parts, then about 16 minutes for the program itself), and the speech library of Read Aloud's small voices (espeak-ng) needs the build
-tools `autoconf`, `automake` and `libtool` for that:
-
-```
-sudo apt install build-essential cmake ninja-build python3-pip libhunspell-dev zlib1g-dev libgl-dev libegl-dev \
-     libxkbcommon-dev libfontconfig1-dev libxcb-cursor0 autoconf automake libtool pkg-config
-sudo tools/get-qt.sh
-for s in get-crypto get-ai-engine get-onnxruntime get-ffmpeg get-whisper get-translator-deps get-espeak; do tools/$s.sh; done
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
-```
-
-CMake 4 no longer builds projects that ask for a CMake older than 3.5; the translator's libraries (CTranslate2 brings such a part) are
-therefore configured with `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`. The AppImage and the program update are still made on Ubuntu 24.04, so
-that they run on older systems too.
-
-A build like this behaves like a release (since 0.70.0 the test switches are off unless asked for). To run the
-test suites, configure with `-DQB_TEST_SWITCHES=ON`:
-
-```
-cmake -S . -B build -DQB_TEST_SWITCHES=ON
-```
-
-## Build on Windows (Windows 0.106.0)
-
-The Windows files are built by GitHub on its Windows Server 2025 machines (`.github/workflows/windows.yml` for the work
-branches, `release-windows.yml` for a release), with Microsoft's C++ compiler (MSVC 2022) and The Qt Company's Qt 6.12.1 for
-it. Everything runs through one script, `packaging/windows/win-ci.sh`, in Git Bash; a build on your own Windows computer
-takes the same steps:
-
-- Visual Studio 2022 or its Build Tools with "Desktop development with C++" (MSVC for x64, CMake and Ninja come with it),
-  Git for Windows (Git Bash), Python 3, 7-Zip on the PATH, Inno Setup 6 (the setup programs; `win-setup.sh` installs it
-  with Chocolatey when it is missing), and Rust (`rustup`; the WAN library of Live Sync and the small voices' engine are
-  Rust, and each names its toolchain in `rust-toolchain.toml`).
-- Qt: `bash packaging/windows/win-qt.sh 6.12.1 C:/Qt` installs `C:/Qt/6.12.1/msvc2022_64` (aqtinstall, with Qt PDF,
-  Qt Multimedia and Qt Image Formats); `QT_ROOT_DIR` names that folder for the build.
-- Hunspell and zlib: vcpkg (`VCPKG_INSTALLATION_ROOT`), moved to the pinned commit by `packaging/windows/win-vcpkg.sh`
-  and installed with the triplet `x64-windows-static-md` and the ports of `packaging/windows/vcpkg-ports`, as the step
-  "Hunspell and zlib" of `windows.yml` does it.
-- Then, in a command window where Visual Studio's `vcvars64.bat` has run:
-  `"C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results`.
-
-Without `QB_WIN_STAGE` the script makes a test build (test switches on): the program, its add-ons, the program update,
-the zip and the setup, then the checks and the suites of `packaging/windows/win-tests.sh`; `QB_WIN_STAGE=release` makes a
-build without test switches, as a release has it. `results/summary.txt` says what each step did. The program's text font
-(Noto Serif, under the SIL Open Font License) comes from `packaging/windows/fonts`, checked by its SHA-256 sums; it goes
-into the program folder's `fonts` folder.
+The APK is built by GitHub on its Ubuntu 24.04 machines (`.github/workflows/android.yml`, started by hand on a branch
+`android/...`) with The Qt Company's Qt for Android (`QB_QT_VERSION` in `CMakeLists.txt`, installed by
+`packaging/android/android-qt.sh`) and the Android NDK the workflow names (`QB_NDK`). Everything runs through one
+script, `packaging/android/android-ci.sh`: the program for arm64-v8a, packed into an APK for tablets and signed with the
+key for trial builds, then the program once more for x86_64, started on an emulated tablet
+(`packaging/android/android-emulator.sh`). A build on your own computer takes the same steps with the tools the
+workflow installs. `CMakeLists.txt` stops with a message when it is not configured with Qt's toolchain file for Android.
 
 ## Tests
 
 ```
-tools/cloud-setup.sh                         # (as root) everything to build and test on a fresh Ubuntu 24.04
-tools/run-all-tests.sh build/test-results offscreen   # every suite, one line each; "x11" instead of offscreen for a virtual display
-tools/get-ffmpeg.sh                          # once: FFmpeg for the Media Playback add-on (the runner builds the add-ons then)
-packaging/linux/e2e-appimage.sh <AppImage> dist/quillbinder-<version>-update.qbpkg   # the update in the real AppImage
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_tests               # formats, compile, import
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_ui_tests /tmp/shots  # scripted UI run + screenshots
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m6_tests /tmp/shots  # page view and copyholders
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m7_tests /tmp/shots  # drag and drop, navigation, Quick Reference panels
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m8_tests /tmp/shots  # search and replace, filters, find by formatting
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m9_tests /tmp/shots  # scriptwriting (the add-on part needs packaging/linux/build-addons.sh build build/addons-dist)
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m10_tests /tmp/shots # writing tools (installs build/addons-dist/tool-*.qbpkg; build them first as above)
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m11_tests /tmp/shots # audio and video (installs build/addons-dist/media-playback.qbpkg; needs a sound server, see below)
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m12_tests /tmp/shots # .doc and web page import, export options (installs build/addons-dist/import-*.qbpkg; serves its test pages itself)
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_m13_tests /tmp/shots # Scrivener project format, compile window and format editor, PDF / EPUB, menu audit (installs build/addons-dist/*.qbpkg when built)
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_fixes_tests /tmp/shots # corrections of 0.14.1: fonts project-wide, label tint, bookmarks, icons, search marks
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_v020_tests /tmp/shots # 0.20: the Objects sheet and the data-safety fixes (QB_SKIP_BIG_BACKUP=1: without the 4.3 GB backup)
-QT_QPA_PLATFORM=offscreen ./build/tests/qb_v040_tests /tmp/shots # 0.40: welcome project, Quick Start Guide, third-party licenses, About
-packaging/linux/e2e-old-version.sh <older AppImage>    # 0.20: a project with objects opened and saved by an older version keeps them
-QB_SCRIV_SAMPLE=/path/to/sample.scriv QT_QPA_PLATFORM=offscreen ./build/tests/qb_tests   # also round-trips a real Scrivener 3 project
-# under X11 the M6 and M7 runs also drag with the mouse: xvfb-run -a -s "-screen 0 1920x1080x24" ./build/tests/qb_m7_tests /tmp/shots
+packaging/android/android-tests.sh          # the suites on an emulated tablet (.github/workflows/android-system-test.yml, kind suites)
+packaging/android/android-system-test.sh    # the system test (tests/crashsafe/) on emulated tablets (the same workflow)
+python3 -I tests/<name>_tests.py            # the Python checks of the repository's tools, on any computer
+python3 -I tools/release-handover.py --check-entries
 ```
 
-## AppImage
+A suite that runs one of the repository's Python tools on the tablet asks the machine that controls the emulated
+tablet (`packaging/android/host-bridge.py`), because the tablet has no Python.
+
+## Add-ons
+
+Extensions are delivered as `.qbpkg` packages (see `src/core/Addons.h` and section 17 of the manual); the app itself
+comes only as an APK. Wrote an add-on of your own and want it listed as an official add-on (reviewed, built and signed
+by the project, its source staying in your repository)? See [docs/official-addons.md](official-addons.md) and the
+issue form "Add-on for the official list".
 
 ```
-packaging/linux/build-appimage.sh      # downloads linuxdeploy/appimagetool on first run
-```
-
-The result is `build-appimage/Quillbinder-<version>-x86_64.AppImage`. It uses
-the static AppImage runtime, so it does not need libfuse2. The script checks with
-`tools/collect-licenses.py --check` that every library it carries has its license text, and puts the
-texts into the AppImage (`usr/share/doc/quillbinder/licenses`).
-
-## Updates and add-ons
-
-Updates and extensions are delivered as `.qbpkg` packages (see `src/core/Addons.h` and section 17 of the manual).
-Wrote an add-on of your own and want it listed as an official add-on (reviewed, built and signed by the project, its
-source staying in your repository)? See [docs/official-addons.md](docs/official-addons.md) and the issue form "Add-on
-for the official list".
-
-```
-packaging/linux/build-update.sh "What is new ..."   # program update -> dist/quillbinder-<version>-update.qbpkg
-packaging/linux/build-addons.sh build dist          # add-ons in addons/ -> dist/<id>.qbpkg
+tools/make-package.py addon [--platform android-arm64 --runtime <APP_RUNTIME>] <folder> <out.qbpkg>
 tools/make-package.py bundle --id ... --name ... --version ... a.qbpkg b.qbpkg out.qbpkg
 ```
 
+The parts and add-ons with libraries are made by Android scripts of their own (`packaging/android/android-speech.sh`,
+`android-media.sh`, `android-engines.sh`, `android-translator.sh`); the add-ons without libraries (themes, compile
+formats, templates) are one file for every system.
+
 ## Releases
 
-Quillbinder is developed in this repository, on branches and pull requests.
-A new version on `main` (a change of `CMakeLists.txt` whose version has no release yet), or a
-tag `v<version>` (for example `v0.50.0-alpha`, the version and label of `CMakeLists.txt`) pushed from a computer, starts
-`.github/workflows/release.yml` on GitHub, which also creates the tag: in a clean Ubuntu 24.04 it builds both FFmpeg sets, the
-AppImage, the add-ons and the program update, checks the AppImage (`packaging/linux/e2e-appimage.sh`), collects the source
-code of every third-party library (`tools/collect-sources.py`, needs `tools/enable-deb-src.sh`) and publishes the
-release (`tools/publish-release.sh`; the text comes from `tools/release-notes.py` and `docs/CHANGES.md`).
-`packaging/linux/build-addons.sh` also makes `media-all-formats.qbpkg`, which installs both media add-ons in one step.
-`tools/collect-licenses.py --refresh` keeps Help > Third-Party Licenses at the library versions of the build system.
+Quillbinder for Android is developed on branches `android/...`; `android/main` gets a merge only on the project
+owner's word, and the workflows start only by hand. A release (`release-android.yml`) runs on the tested commit:
+every suite on several machines, then the tested files are published, with no new build.
 
 `src/text/PageLayout.cpp` calls a private Qt class (page margins without an entry in the undo history). The program must
-therefore run on the Qt it was built with, which is the case for the AppImage and its program updates (same `APP_RUNTIME`);
-`--selftest` tries the call, so an update that does not fit is refused when it is installed.
-
-A program update is the program binary only; it runs on the libraries inside the AppImage. `APP_RUNTIME` in
-`CMakeLists.txt` names that library set: change it (and ship a new AppImage) whenever the bundled libraries change.
-Build updates on the same system as the AppImage (Ubuntu 24.04).
+therefore run on the Qt it was built with, which the APK carries itself (`APP_RUNTIME` names it; an add-on with
+libraries is built for the same runtime).
 
 ## Writing tools (add-ons with a plugin)
 
 The name generator, the scratch pad and text statistics are Qt plugins that implement `src/tools/ToolApi.h`
 (a header of pure virtual classes: the program gives a tool a `ToolHost`; nothing is linked against the
-program). They are built into `build/tool-plugins/` and delivered as add-ons (`addons/tool-*`, whose
-`plugins.txt` names the library that `packaging/linux/build-addons.sh` copies in). To try them from the build folder:
-
-```
-QB_PLUGIN_PATH=build/tool-plugins QB_TOOL_DATA=addons/tool-name-generator/payload ./build/quillbinder
-./build/quillbinder --scratch-pad      # the scratch pad without a main window (--tool <command key>)
-```
+program). On Android they are libraries inside the APK (their data in its assets), so they have no packages of their own
+(`addons/tool-*` and their `plugins.txt` name them).
 
 The name lists are made from the Python package Faker (MIT licence) by `tools/make-name-lists.py`.
-Running instances find each other through local sockets in `$XDG_RUNTIME_DIR/quillbinder/` (`src/ui/ToolHost.h`).
+Running instances find each other through local sockets (`src/ui/ToolHost.h`).
 
 ## Audio and video (add-ons with libraries of their own)
 
@@ -179,50 +86,28 @@ decode gets a message naming its formats and the add-on (`plugins/media/impl/QtP
 `src/media/MediaApi.h` and draws the controls (`src/ui/MediaPlayback.*`, `MediaView`, `MainWindowMedia.cpp`);
 the add-on brings two libraries from `plugins/media` (a small plugin the program loads at start, and the
 player built on Qt Multimedia, loaded with the first audio or video file) plus Qt Multimedia 6.12.1 (with the
-Qt Quick and Qt QML libraries its FFmpeg backend needs) and an FFmpeg 9.1 that decodes only. To build the add-on:
-
-```
-sudo apt install nasm                              # build time only; Qt Multimedia comes with tools/get-qt.sh
-tools/get-ffmpeg.sh                                # FFmpeg 9.1 source (ffmpeg.org, signature checked) -> tools/build-ffmpeg.sh -> build/ffmpeg
-                                                   # (set "base") and build/ffmpeg-full (set "full"); applies
-                                                   # tools/ffmpeg-patches, about 10 minutes for both on 2 cores
-packaging/linux/build-addons.sh build build/addons-dist  # addons/media-*/stage.sh copy the libraries in
-```
-
-Why the parts are as they are (details in `plugins/media/MediaEngine.h` and `tools/build-ffmpeg.sh`):
-the add-on's libraries are loaded by their full path before Qt Multimedia, so the system's FFmpeg or Qt do
-not matter; Qt 6.12's own build has no GStreamer backend, so since 0.80.0 the built-in FFmpeg is the only way;
-two FFmpeg decoders are left out because Qt 6.4.2's backend crashed on them (kept so in 0.80.0); one FFmpeg patch gives
-Matroska streams a duration (else no seeking in .mkv / .webm); without a sound device the player gets no
-audio output (Qt 6.4.2's FFmpeg backend crashes otherwise). The test run needs a sound server; a null
-sink is enough: `pulseaudio -D --exit-idle-time=-1`, then `PULSE_SERVER=unix:/tmp/pulse-*/native`.
-From the build folder: `QB_PLUGIN_PATH=build/tool-plugins ./build/quillbinder` (uses the system's Qt
-Multimedia and FFmpeg).
+Qt Quick and Qt QML libraries its FFmpeg backend needs) and an FFmpeg 9.1 that decodes only. On the tablet Media Playback is a
+part of the app (`packaging/android/android-media.sh`, FFmpeg built by `packaging/android/android-ffmpeg.sh`), and the
+tablet's own decoders play H.264, H.265, AAC and the like.
 
 ## Importers: old Word files and web pages (add-ons with a plugin)
 
 `src/import/ImporterApi.h` (interface 1.0) lets an add-on read files by suffix and import web pages. An importer
 hands back plain structs (`Content`: paragraphs with runs, notes, pictures); the program makes the document
-(`src/import/ImportedContent.*`), so styles, lists, notes and pictures follow the project. Both importers are
-built into `build/tool-plugins/` and delivered as add-ons:
+(`src/import/ImportedContent.*`), so styles, lists, notes and pictures follow the project. On Android both importers are
+libraries inside the APK:
 
 - `plugins/importers/word97` → add-on "Word 97–2003 Import" (`addons/import-word97`): a reader of the Word binary
   format (compound file, piece table, character / paragraph / style properties, lists, tables, fields, footnotes,
-  endnotes, comments, inline pictures) without another program; LibreOffice (if installed) for Word 6.0 / 95.
-  `build/plugins/importers/qb_doc_dump file.doc` prints what the reader makes of a file.
+  endnotes, comments, inline pictures) without another program (a Word 6.0 / 95 file is saved as .docx on a computer first: the tablet runs no LibreOffice).
 - `plugins/importers/web` → add-on "Web Page Import" (`addons/import-web`): fetching with Qt Network, a forgiving
   HTML parser (`Html.*`), the article finder (`Article.*`, the approach of "readability" tools) and the window.
-  The add-on brings Qt's TLS plugin of Qt 6.12.1 (`addons/import-web/stage.sh`), because the AppImage has none;
-  OpenSSL 3 comes from the system. `build/plugins/importers/qb_web_extract page.html [address]` prints what the
-  article finder makes of a saved page.
-
-To try them from the build folder: `QB_PLUGIN_PATH=build/tool-plugins ./build/quillbinder` (HTTPS then uses the
-system's Qt TLS plugin).
+  The APK brings Qt's TLS plugin and OpenSSL.
 
 ## Projects in Scrivener 3 format
 
 `src/import/ScrivenerFormat.*` reads and writes `.scriv` folders (File > Save As, New Project > Format, opening a
-`.scrivx`). The window works on a working copy (an ordinary project in `~/.local/share/Quillbinder/ScrivenerProjects/`)
+`.scrivx`). The window works on a working copy (an ordinary project in `ScrivenerProjects` of the program's data folder)
 whose `Project::scrivenerPath` names the `.scriv`; `Project::save` then calls `scrivener::sync`, which writes only what
 changed (state in `settings/scrivener-sync.json`: hashes of both sides, so files Scrivener changed meanwhile are not
 overwritten). What is written follows a real Scrivener 3.4 project (the sample of github.com/writerslogic/scrivener-mcp,
@@ -237,7 +122,7 @@ incremental update), `src/compile/EpubExporter.*` (EPUB 3 with NCX, checked with
 look of a paragraph, shared by both and matching the DOCX writer), `src/ui/FormatEditor.cpp` (the nine pages of the
 format editor). Style overrides, replacements, transformations and the contents settings are part of
 `compile::Format` (`CompileFormat.h`); the compiler applies them (`Compiler::finish`). The exporter interface is 1.3
-(`ExporterApi.h`): plugins built for 1.2 must be rebuilt (the bundled Markdown plugin is part of the update).
+(`ExporterApi.h`): plugins built for 1.2 must be rebuilt (the bundled Markdown plugin is part of the app).
 
 ## Layout
 
@@ -253,4 +138,5 @@ format editor). Style overrides, replacements, transformations and the contents 
 | `plugins/` | example C++ exporter (Markdown), JSON command plugins (LibreOffice, Pandoc), writing tools (`plugins/tools/`: name generator, scratch pad, text statistics), media engine (`plugins/media/`), importers (`plugins/importers/`: Word 97–2003, web pages) |
 | `resources/` | app icon, bundled Breeze icon subset (LGPL-3.0-or-later, see `resources/icons/COPYING-BREEZE`) |
 | `addons/` | sources of the add-ons (themes, project templates, compile format, scriptwriting pack, the three writing tools, media playback, the two importers) |
-| `tools/` | `make-package.py` (builds .qbpkg), `qb-template.cpp` (project template from an outline; `--dump-script` prints a script format), `make-name-lists.py` (name lists from Faker), `build-ffmpeg.sh` and `ffmpeg-patches/` (the add-on's FFmpeg), `gen-resources.py`, `update-icon-index.sh` |
+| `tools/` | `make-package.py` (builds .qbpkg), `addon-entry.py` (the official add-ons' entries), `make-name-lists.py` (name lists from Faker), `build-ffmpeg.sh` and `ffmpeg-patches/` (FFmpeg), `gen-resources.py`, `update-icon-index.sh`, `release-handover.py`, `release-notes.py`, `download-page.py` |
+| `packaging/android/` | the APK, its parts and checks: `android-ci.sh`, `android-tests.sh`, `android-system-test.sh`, `android-*.sh` for each part |

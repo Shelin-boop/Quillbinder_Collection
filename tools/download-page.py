@@ -187,7 +187,8 @@ def size_text(n):
 
 def official_addons(root=ROOT):
     """The official add-ons (0.93.0), read from official-addons/*.json: [{name, summary, systems, builtin, id, version,
-    nonCommercial}] sorted by name. "systems" is Linux, plus Windows and Android where the entry has a block for them;
+    nonCommercial}] sorted by name. "systems" is Android: since Android 0.109.0 the Android line's entries describe the
+    Android build alone (Linux and Windows keep theirs in their own lines; to-do item 371 joins the three on one page);
     "builtin" is true for an add-on of the project's own (a folder in addons/): the full version carries it."""
     found = []
     folder = os.path.join(root, "official-addons")
@@ -201,7 +202,7 @@ def official_addons(root=ROOT):
             continue
         if not isinstance(e, dict) or not all(isinstance(e.get(k), str) and e[k] for k in ("id", "name", "version", "summary")):
             continue
-        systems = ["Linux"] + [label for key, label in (("windows", "Windows"), ("android", "Android")) if isinstance(e.get(key), dict)]
+        systems = ["Android"]
         nc = [d for d in e.get("nonCommercialData", []) if isinstance(d, dict) and d.get("name") and d.get("license")]
         found.append({"id": e["id"], "name": e["name"], "version": e["version"], "summary": e["summary"].strip(),
                       "systems": systems, "nonCommercial": nc,
