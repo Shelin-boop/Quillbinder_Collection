@@ -5103,8 +5103,8 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
 <context>
     <name>ScreenGrab</name>
     <message>
-        <source>This desktop does not let programs read the screen. On KDE Plasma, install Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad.</source>
-        <translation>Dieser Desktop lässt nicht zu, dass Programme den Bildschirm lesen. Installieren Sie unter KDE Plasma Spectacle (sudo apt install kde-spectacle); es nimmt das Bild für den Notizblock auf.</translation>
+        <source>This tablet does not let the scratch pad read the screen, so it cannot take a picture of it.</source>
+        <translation>Dieses Tablet lässt den Notizblock den Bildschirm nicht lesen, deshalb kann er kein Bild davon aufnehmen.</translation>
     </message>
 </context>
 <context>
@@ -14119,14 +14119,6 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>&amp;Schriftordner öffnen</translation>
     </message>
     <message>
-        <source>Open Font Manager of &amp;the Desktop</source>
-        <translation>&amp;Schriftenverwaltung des Desktops öffnen</translation>
-    </message>
-    <message>
-        <source>Font Manager</source>
-        <translation>Schriftenverwaltung</translation>
-    </message>
-    <message>
         <source>&amp;Reload Font List</source>
         <translation>Schriftliste &amp;neu laden</translation>
     </message>
@@ -15477,16 +15469,6 @@ If you work on it here, parts of it can be lost when it is saved. Better switch 
         <translation>Dieses Projekt wurde von einer neueren Version von %1 gespeichert. Es verwendet Dinge, die Version %2 nicht kennt (es benötigt Version %3 oder neuer).
 
 Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen. Wechseln Sie besser zuerst zur neueren Version (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung) oder arbeiten Sie an einer Kopie des Projekts.</translation>
-    </message>
-    <message>
-        <source>No font manager was found on this computer (KDE: System Settings &gt; Text &amp; Fonts &gt; Font Management; or the package “font-manager”).
-
-Fonts can be installed here with Format &gt; Font &gt; Install Font Files, or by copying them into:
-%1</source>
-        <translation>Auf diesem Computer wurde keine Schriftenverwaltung gefunden (KDE: Systemeinstellungen &gt; Text &amp; Schriften &gt; Schriftverwaltung; oder das Paket „font-manager“).
-
-Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren eingerichtet werden oder indem Sie sie in diesen Ordner kopieren:
-%1</translation>
     </message>
     <message>
         <source>&amp;Split Editor</source>

@@ -296,6 +296,18 @@ check("libqbwan's crates: OSV is asked for each at its version (crates.io); Rust
       and {"package": {"name": "tokio", "ecosystem": "crates.io"}, "version": "1.50.0"} in net.queries
       and "Rust crates in libqbwan (crates.io): 2 asked, 1 known vulnerabilities, 1 rated High or Critical" in out
       and "RUSTSEC-2026-0101" in keys, out[-900:])
+# (Android 0.109.0, item 369 stage 3b) the Android line's list names no Ubuntu package: the run asks OSV for none and says
+# nothing about them
+_saved = json.loads(json.dumps(WL))
+WL.pop("ubuntu")
+WL["osv_canaries"] = [c for c in WL["osv_canaries"] if (c.get("package") or {}).get("ecosystem") != "Ubuntu:24.04:LTS"]
+rc, out, net = run(True)
+WL.clear()
+WL.update(_saved)
+check("a list without Ubuntu packages: the run ends well, asks OSV for no Ubuntu package and reports none",
+      rc == 0 and "Ubuntu packages" not in out and "CVE-2026-3001" not in out
+      and not any(str((q.get("package") or {}).get("ecosystem", "")).startswith("Ubuntu") for q in net.queries)
+      and "FFmpeg 9.0.2:" in out, out[-900:])
 rc, out, net = run(True, maven_missing=True)
 check("Maven Central's metadata that cannot be read fails the run", rc == 1 and "Maven Central's metadata" in out, out[-300:])
 rc, out, net = run(True)
@@ -339,7 +351,8 @@ check("a version whose tag is not there fails the run", rc == 1 and "n9.0.2" in 
 # ---------------------------------------------------------------------------------------------------- the real list
 with open(os.path.join(ROOT, "tools", "security-watch.json"), encoding="utf-8") as fh:
     real = json.load(fh)
-with open(os.path.join(ROOT, "resources", "licenses", "index.json"), encoding="utf-8") as fh:
+# (Android 0.109.0) the license list of what the APK ships; the AppImage's list is the Linux line's
+with open(os.path.join(ROOT, "resources", "licenses-android", "index.json"), encoding="utf-8") as fh:
     lic = {c["name"]: c for c in json.load(fh)["components"]}
 
 
@@ -369,9 +382,14 @@ for c in [real["qt"]] + real["components"]:
     elif pinned(pin) != c["version"]:
         bad.append(f"{c['name']}: list {c['version']}, build {pinned(pin)}")
 check("every part of the watch list has the version the build uses", not bad, bad)
-ub = {c["package"]: c["version"] for c in lic.values() if c.get("package")}
-check("the watch list holds the AppImage's Ubuntu packages at their versions", ub == real["ubuntu"]["packages"],
-      set(ub.items()) ^ set(real["ubuntu"]["packages"].items()))
+check("the list names no Ubuntu package and no zlib inside Qt: the APK carries none (Android's own libz is used)",
+      "ubuntu" not in real and not any(c.get("package") for c in lic.values())
+      and not any(c["name"] == "zlib" or c.get("pin", {}).get("licenses") == "Data Compression Library (zlib) (in Qt)"
+                  for c in real["components"])
+      and not any((q.get("package") or {}).get("ecosystem", "").startswith("Ubuntu") for q in real.get("osv_canaries", [])),
+      [c["name"] for c in real["components"]])
+check("the Linux line's license list is not in this source (the APK takes resources/licenses-android)",
+      not os.path.exists(os.path.join(ROOT, "resources", "licenses")))
 check("the release asked for is newer than the Qt we ship",
       all(sw.vcmp(sw.vtuple(v), sw.vtuple(real["qt"]["version"])) > 0 for v in real["qt"].get("tell_when_released", [])))
 
@@ -403,9 +421,9 @@ check("every crate of that list is in its Cargo.lock at that version, the librar
 check("a canary for crates.io (a crate version with a known advisory)",
       {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"} in real.get("osv_canaries", []))
 names = [c["name"] for c in real["components"]]
-check("the parts inside Qt's Linux build are in the list with the versions of Qt 6.12.1's own files",
+check("the parts inside Qt's own build are in the list with the versions of Qt 6.12.1's own files",
       {c["name"]: c["version"] for c in real["components"]}.items() >= {
-          "zlib": "1.4", "HarfBuzz (in Qt)": "15.1.0", "PCRE2 (in Qt)": "10.49", "libpng (in Qt)": "1.6.59",
+          "HarfBuzz (in Qt)": "15.1.0", "PCRE2 (in Qt)": "10.49", "libpng (in Qt)": "1.6.59",
           "libjpeg-turbo (in Qt)": "3.2.1", "FreeType (in Qt)": "2.15.0", "MD4C (in Qt)": "0.6.0", "FFmpeg": "9.1"}.items()
       and real["qt"]["version"] == "6.12.1", [(c["name"], c["version"]) for c in real["components"]])
 byname = {c["name"]: c for c in real["components"]}

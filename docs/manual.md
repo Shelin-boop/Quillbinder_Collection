@@ -376,7 +376,6 @@ Choosing the project's own font or size is stored as "no font of its own": such 
 
 - **Install Font Files…**: choose font files (TTF, OTF, TTC, PFB, WOFF, or a ZIP file that holds them). They are copied into a font folder of the app's own, and the font lists of {{APP}} know them at once; other apps do not see them.
 - **Open Font Folder**: opens that folder in the file manager; fonts you put there yourself are found after **Reload Font List**.
-- **Open Font Manager of the Desktop**: a tablet has no font manager of its own; the command says so and names the font folder of {{APP}}.
 - **Reload Font List**: looks for new fonts and names them.
 
 ### Paragraph formatting

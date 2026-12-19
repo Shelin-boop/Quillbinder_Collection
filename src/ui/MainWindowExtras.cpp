@@ -70,16 +70,8 @@ void MainWindow::createExtraActions()
     connect(act(QStringLiteral("fontFolder"), tr("&Open Font Folder"), QStringLiteral("folder-open")), &QAction::triggered, this, [] {
         QDesktopServices::openUrl(QUrl::fromLocalFile(fontinstall::userFontDir()));
     });
-    connect(act(QStringLiteral("fontManager"), tr("Open Font Manager of &the Desktop"), QStringLiteral("preferences-desktop-font")),
-            &QAction::triggered, this, [this] {
-                QString which;
-                if (!fontinstall::openFontManager(&which))
-                    QMessageBox::information(this, tr("Font Manager"),
-                                             tr("No font manager was found on this computer (KDE: System Settings > Text & Fonts > "
-                                                "Font Management; or the package “font-manager”).\n\nFonts can be installed here with "
-                                                "Format > Font > Install Font Files, or by copying them into:\n%1")
-                                                 .arg(fontinstall::userFontDir()));
-            });
+    // (Android 0.109.0, item 369 stage 3b) no "Open Font Manager of the Desktop": a tablet has no font manager of a desktop, and
+    // the command only said so with the names of Linux's programs
     connect(act(QStringLiteral("reloadFonts"), tr("&Reload Font List"), QStringLiteral("view-refresh")), &QAction::triggered, this, [this] {
         const QStringList fresh = fontinstall::reload();
         QMessageBox::information(this, tr("Fonts"),
@@ -171,7 +163,7 @@ void MainWindow::createExtraActions()
 void MainWindow::createFontMenu(QMenu *fonts)
 {
     fonts->addSeparator();
-    for (const char *k : {"installFonts", "fontFolder", "fontManager", "", "reloadFonts"}) {
+    for (const char *k : {"installFonts", "fontFolder", "", "reloadFonts"}) {
         if (!*k)
             fonts->addSeparator();
         else

@@ -196,40 +196,6 @@ QStringList reload()
     return fresh;
 }
 
-QStringList fontManagerCommand()
-{
-    // KDE Plasma 6 / 5 first (the user's desktop), then others
-    const QList<QStringList> candidates = {
-        {QStringLiteral("kcmshell6"), QStringLiteral("kcm_fontinst")},
-        {QStringLiteral("systemsettings"), QStringLiteral("kcm_fontinst")},
-        {QStringLiteral("kcmshell5"), QStringLiteral("fontinst")},
-        {QStringLiteral("font-manager")},
-        {QStringLiteral("gnome-font-viewer")},
-    };
-    const QString forced = QB_TEST_ENV("QB_FONT_MANAGER"); // tests
-    if (!forced.isEmpty())
-        return forced == QLatin1String("none") ? QStringList() : forced.split(QLatin1Char(' '));
-    for (const QStringList &c : candidates) {
-        const QString exe = QStandardPaths::findExecutable(c.first());
-        if (!exe.isEmpty()) {
-            QStringList cmd = c;
-            cmd[0] = exe;
-            return cmd;
-        }
-    }
-    return {};
-}
-
-bool openFontManager(QString *which)
-{
-    const QStringList cmd = fontManagerCommand();
-    if (cmd.isEmpty())
-        return false;
-    if (which)
-        *which = QFileInfo(cmd.first()).fileName();
-    return startClean(cmd.first(), cmd.mid(1));
-}
-
 void refreshCache(const QString &dir)
 {
     const QString exe = QStandardPaths::findExecutable(QStringLiteral("fc-cache"));

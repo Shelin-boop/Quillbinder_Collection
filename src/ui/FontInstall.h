@@ -1,11 +1,10 @@
 #pragma once
 // Format > Font (0.17): adding fonts without leaving the program.
 //
-// Fonts are installed for the current user, as KDE's font manager does it for
-// "Personal" fonts: copied into ~/.local/share/fonts, which fontconfig reads at
-// every start of a program. The program registers the new files with Qt at
-// once, so the font lists show them without a restart, and asks fontconfig
-// (fc-cache) to refresh its cache for the other programs.
+// Fonts are copied into the app's own font folder (userFontDir(): "fonts" in Qt's GenericDataLocation, the app's
+// folder on a tablet). The program registers the new files with Qt at once, so the font lists show them without a
+// restart; other apps do not see them. (Android 0.109.0, item 369 stage 3b: the desktop's font manager of the Linux
+// program is the Linux line's.)
 
 #include <QString>
 #include <QStringList>
@@ -34,13 +33,6 @@ Result install(const QStringList &files, const QString &targetDir = QString());
 // ~/.fonts) that this process does not know yet: fonts installed by another
 // program while this one runs. Returns the families that are new.
 QStringList reload();
-
-// Opens the desktop's font manager (KDE: System Settings > Fonts > Font
-// Management; others: font-manager, gnome-font-viewer). False when none is
-// installed. "which" names the program that was started.
-bool openFontManager(QString *which = nullptr);
-// The command line that would be used (empty when none is found).
-QStringList fontManagerCommand();
 
 // Refreshes fontconfig's cache for the folder (fc-cache, in the background).
 void refreshCache(const QString &dir);

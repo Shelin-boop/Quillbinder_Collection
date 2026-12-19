@@ -8,9 +8,9 @@ to 0.70.0 under the Zero-Clause BSD license (0BSD); copies of those versions sta
 
 The program uses, and its AppImage carries, parts of other projects under their own licenses. None
 of them is changed by the GNU General Public License of Quillbinder. The full license texts of everything the
-AppImage carries are in `resources/licenses` (made by `tools/collect-licenses.py` from the Ubuntu
-24.04 packages the libraries come from), in the AppImage under `usr/share/doc/quillbinder/licenses`,
-and in the program under **Help > Third-Party Licenses** (also a button of **Help > About**).
+APK carries are in `resources/licenses-android` (made by `packaging/android/collect-licenses-android.py`; since Android
+0.109.0 the AppImage's list is the Linux line's alone) and in the program under **Help > Third-Party Licenses** (also a
+button of **Help > About**). (The table below still describes the AppImage; to-do item 356 makes it the APK's.)
 
 | Part | Where | License |
 |------|-------|---------|

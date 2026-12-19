@@ -48,6 +48,12 @@ computer with 0.109 share a project.
 - **Official add-ons for Android alone.** Their entries in this source describe the Android build only, and the release
   text of an official add-on names no other system; the add-ons page lists them as for Android. The packing script of
   Transcription Model now names the app's runtime, which it did not, and finds its library in either place it looks.
+- **No desktop programs of Linux on the tablet.** **Format > Font** no longer offers "Open Font Manager of the Desktop",
+  which on a tablet only said that none was found, naming Linux's programs; the scratch pad's camera, when the tablet
+  does not let it read the screen, says so instead of telling to install KDE's Spectacle.
+- **One license list.** The source keeps only the license list of what the APK ships; the AppImage's list and the
+  Ubuntu packages it carried left the security watch, and so did the zlib inside Qt's Linux build (the app uses
+  Android's own).
 
 ## 0.106.2 rc8
 

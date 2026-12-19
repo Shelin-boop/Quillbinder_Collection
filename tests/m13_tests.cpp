@@ -1071,6 +1071,15 @@ int main(int argc, char **argv)
         // (Android 0.106.0, item 340: Help has no Uninstall on a tablet; since Android 0.109.0 the manual names it without a menu path)
         missing.removeAll(QStringLiteral("Help > Uninstall..."));
         check(missing.isEmpty(), QStringLiteral("every menu place the manual names is in the menus"), missing.join(QLatin1String("; ")));
+        // (Android 0.109.0, item 369 stage 3b) nothing on the tablet sends the writer to a desktop program of Linux: Format > Font
+        // has no "Open Font Manager of the Desktop", and the scratch pad's camera names no Spectacle and no apt when the screen
+        // cannot be read
+        {
+            const QString grab = QString::fromUtf8(readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/../plugins/tools/scratch-pad/ScreenGrab.cpp")));
+            check(!w.findChild<QAction *>(QStringLiteral("fontManager")) && !grab.isEmpty() && !grab.contains(QLatin1String("pectacle"))
+                      && !grab.contains(QLatin1String("apt install")) && grab.contains(QLatin1String("This tablet does not let the scratch pad read the screen")),
+                  QStringLiteral("no desktop program of Linux is offered or named: no font manager command, the camera's message is the tablet's"));
+        }
 
         // every command once, with the project open, on a text with a selected word in the
         // editor that has the keyboard: no crash, the window still there, and something happens

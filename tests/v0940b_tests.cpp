@@ -214,7 +214,7 @@ static void menus(MainWindow &w)
     QMenu *format = topMenu(w, QStringLiteral("Format"));
     QMenu *font = subMenu(format, QStringLiteral("Font"));
     check(!subMenu(nav, QStringLiteral("Fonts")) && font && texts(font).contains(QStringLiteral("Install Font Files"))
-              && texts(font).contains(QStringLiteral("Open Font Folder")) && texts(font).contains(QStringLiteral("Open Font Manager of the Desktop"))
+              && texts(font).contains(QStringLiteral("Open Font Folder")) && !texts(font).contains(QStringLiteral("Open Font Manager of the Desktop"))
               && texts(font).contains(QStringLiteral("Reload Font List")) && texts(font).contains(QStringLiteral("Bold")),
           QStringLiteral("Navigate > Fonts is in Format > Font"), texts(font).join(QStringLiteral(" | ")));
 

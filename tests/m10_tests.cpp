@@ -223,7 +223,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-    qputenv("QB_NO_SPECTACLE", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     QApplication app(argc, argv);

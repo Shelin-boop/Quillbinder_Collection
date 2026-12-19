@@ -90,7 +90,6 @@ int main(int argc, char **argv)
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
-    qputenv("QB_FONT_MANAGER", "none");
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderMmOverviewTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderMmOverviewTest"));
     QApplication app(argc, argv);

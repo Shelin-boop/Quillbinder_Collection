@@ -378,7 +378,6 @@ Die Wahl der eigenen Schrift oder Größe des Projekts wird als „keine eigene 
 
 - **Schriftdateien installieren…**: Wählen Sie Schriftdateien (TTF, OTF, TTC, PFB, WOFF oder eine ZIP-Datei, die sie enthält). Sie werden in einen eigenen Schriftordner der App kopiert, und die Schriftlisten von {{APP}} kennen sie sofort; andere Apps sehen sie nicht.
 - **Schriftordner öffnen**: öffnet diesen Ordner im Dateimanager; Schriften, die Sie selbst dorthin legen, werden nach **Schriftliste neu laden** gefunden.
-- **Schriftenverwaltung des Desktops öffnen**: Ein Tablet hat keine eigene Schriftenverwaltung; der Befehl sagt das und nennt den Schriftordner von {{APP}}.
 - **Schriftliste neu laden**: sucht nach neuen Schriften und macht sie bekannt.
 
 ### Absatzformatierung

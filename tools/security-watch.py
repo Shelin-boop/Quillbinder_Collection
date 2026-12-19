@@ -7,7 +7,8 @@ It reads only its watch list (tools/security-watch.json), never the rest of the 
   has no repository to read: its releases come from Maven Central's maven-metadata.xml and OSV is asked for that Maven
   package and version; 0.99.0, ONNX Runtime), and the commit of the version we ship (a part with
   "commit": true in the list is pinned by a commit, "version" is that commit: no tags are read, no newer release named);
-- OSV.dev: the known vulnerabilities of those commits, of the Ubuntu packages inside the AppImage and (1.0, item 173) of the
+- OSV.dev: the known vulnerabilities of those commits, of the Ubuntu packages a list names (the AppImage's, in the Linux
+  line; the Android line's list names none since Android 0.109.0, the APK carries no Ubuntu package) and (1.0, item 173) of the
   Rust crates inside libqbwan, the library of Live Sync over the internet, and libqbvoice, the engine of Read Aloud's
   small voices (crates.io, RustSec's advisories; the list
   names each crate at the version of the library's Cargo.lock, and the suite secwatch compares them);
@@ -801,7 +802,7 @@ class Watch:
                 continue
             comps.append((c, tags))
         # OSV: the commits we ship, the Ubuntu packages, and the queries that must find something
-        ub = wl["ubuntu"]
+        ub = wl.get("ubuntu") or {}   # (Android 0.109.0: none in the Android line's list)
         queries, owners = [], []
         for c, tags in comps:
             if c.get("maven"):
@@ -810,7 +811,7 @@ class Watch:
             elif c.get("osv", True) and tag_of(c) in tags:
                 queries.append({"commit": tags[tag_of(c)]})
                 owners.append((self.part(c), self.group(c), c))
-        for pkg, ver in sorted(ub["packages"].items()):
+        for pkg, ver in sorted((ub.get("packages") or {}).items()):
             queries.append({"package": {"name": pkg, "ecosystem": ub["ecosystem"]}, "version": ver})
             owners.append((f"{pkg} {ver} (Ubuntu, in the AppImage)", f"ubuntu: {pkg}", None))
         cr = wl.get("crates") or {}
@@ -875,9 +876,10 @@ class Watch:
                      + (": " + ", ".join(f"{k} {self.rating(self.findings[k])}" for k in top) if top else ""))
         ub_parts = [o[0] for o in owners if o and o[1].startswith("ubuntu: ")]
         ub_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(ub_parts)]
-        self.say(f"Ubuntu packages in the AppImage ({ub['ecosystem']}): {len(ub_parts)} asked, "
-                 f"{sum(osv_count.get(p, 0) for p in ub_parts)} known vulnerabilities, "
-                 f"{sum(1 for k in ub_keys if self.is_high(self.findings[k]))} rated High or Critical")
+        if ub:
+            self.say(f"Ubuntu packages in the AppImage ({ub['ecosystem']}): {len(ub_parts)} asked, "
+                     f"{sum(osv_count.get(p, 0) for p in ub_parts)} known vulnerabilities, "
+                     f"{sum(1 for k in ub_keys if self.is_high(self.findings[k]))} rated High or Critical")
         cr_parts = [o[0] for o in owners if o and o[1].startswith("crate: ")]
         if cr_parts:
             cr_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(cr_parts)]

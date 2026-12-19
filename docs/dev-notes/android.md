@@ -16,9 +16,22 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   only one of its two library places has the file (`ls a b | head`).
 - **System test X-17, X-18**: they ran on the tablet already (Android 0.106.0, item 343, `TestInput.java`); the Linux half
   of `wl_fake_input.cpp` (KWin's fake input) and the KWin/Windows branches of the two cases are gone.
-- **Not part of 3b (item 370):** `resources/licenses` (the AppImage's license list, still in `resources/resources.qrc`;
-  the APK takes `resources/licenses-android` through `packaging/android/android-resources.py`) and the "ubuntu" part of
-  `tools/security-watch.json`, whose check `tests/security_watch_tests.py` compares with that list.
+- **One license list**: `resources/licenses` (the AppImage's) is gone and `tools/gen-resources.py` lists no license folder
+  in `resources/resources.qrc`; the APK takes `resources/licenses-android` under `:/licenses/` through
+  `packaging/android/android-resources.py`, as before. `tools/security-watch.json` has no "ubuntu" block, no Ubuntu
+  canary and no "zlib" (in Qt's Linux build; the APK uses Android's libz, `collect-licenses-android.py`); its "licenses"
+  pins are checked against `resources/licenses-android/index.json`; `tools/security-watch.py` takes a list without an
+  "ubuntu" block (it stopped with a KeyError). The watch's other parts and texts are item 370's (each line's own watch):
+  several still name Linux's builds (FFmpeg, whisper.cpp, the AI engine pack, espeak-ng, PDFium), with pins to
+  `tools/get-*.sh`. `packaging/android/collect-licenses-android.py` still reads `resources/licenses-windows`, which left
+  with stage 2: it cannot make the list anew until that is settled.
+- **Desktop programs**: `fontinstall::openFontManager()`/`fontManagerCommand()` and the action `fontManager` are gone;
+  `ScreenGrab` reads the screen with Qt only (no Spectacle, no `QB_NO_SPECTACLE`), its message says "This tablet does
+  not let the scratch pad read the screen ..." (German in `translations/quillbinder_de.ts`, `.qm` made with lrelease,
+  byte for byte as before for the unchanged entries). m13 checks both. Still compiled but never shown on a tablet: the
+  application menu entry (`AppMenuEntry`, Help's hidden "integrate"), Help > Uninstall's code, the AppImage and setup
+  paths of `UpdateChecker`; the LibreOffice choice of File > Options > Sharing > Conversion stays (it falls back to the
+  add-on's reader; hiding it touches the settings search, `v0950c`).
 
 ## Android 0.106.0 rc2: second processes, file faults, input and Android 16 on the test tablets (2026-12-15)
 

@@ -39,9 +39,6 @@
     {"name": "Hunspell", "version": "1.7.6", "repo": "https://github.com/hunspell/hunspell", "tag": "v{v}",
      "uses": "Windows and Android: the spelling check (Linux uses Ubuntu's package, below)",
      "pin": {"file": "packaging/android/android-hunspell.sh", "pattern": "VERSION=([0-9.]+)"}},
-    {"name": "zlib", "version": "1.4", "repo": "https://github.com/madler/zlib", "tag": "v{v}",
-     "uses": "packed files, inside Qt's own build (Linux; Windows has its own: the next entry)",
-     "pin": {"licenses": "Data Compression Library (zlib) (in Qt)"}},
     {"name": "Monocypher", "version": "4.0.3", "repo": "https://github.com/LoupVaillant/Monocypher", "tag": "{v}",
      "uses": "the check of package signatures, inside the program on every system",
      "pin": {"licenses": "Monocypher"}},
@@ -126,24 +123,6 @@
      "note": "Upstream's 1.51 had CVE-2023-49990 to CVE-2023-49994 (fixed upstream in 1.52); Ubuntu's tracker lists noble's 1.51+dfsg-12 as not affected (Debian bug 1059060), so the pinned source carries the fixes: a finding under the name espeak-ng for 1.51 is checked against Ubuntu's package, not taken as it stands.",
      "pin": {"file": "tools/get-espeak.sh", "pattern": "\\nVERSION=([0-9.]+)"}}
   ],
-  "ubuntu": {
-    "ecosystem": "Ubuntu:24.04:LTS",
-    "comment": "The Ubuntu 24.04 source packages whose libraries the AppImage carries, at the versions it was built with (resources/licenses/index.json, the entries with a 'package').",
-    "packages": {
-      "glib2.0": "2.80.0-6ubuntu3.10",
-      "hunspell": "1.7.2+really1.7.2-10build3",
-      "libpng1.6": "1.6.43-5ubuntu0.7",
-      "libxcb": "1.15-1ubuntu2",
-      "libxkbcommon": "1.6.0-1build1",
-      "wayland": "1.22.0-2.1build1",
-      "xcb-util": "0.4.0-1build3",
-      "xcb-util-cursor": "0.1.4-1build1",
-      "xcb-util-image": "0.4.0-2build1",
-      "xcb-util-keysyms": "0.4.0-1build4",
-      "xcb-util-renderutil": "0.3.9-1build4",
-      "xcb-util-wm": "0.4.1-1.1build3"
-    }
-  },
   "crates_qbvoice": {
     "ecosystem": "crates.io",
     "comment": "0.102.0 (item 199): the Rust crates libqbvoice (the engine of Read Aloud's small voices, engines/qbvoice) is built from, at the versions of engines/qbvoice/Cargo.lock; made by tools/security-watch.py --crates engines/qbvoice.",
@@ -605,7 +584,6 @@
   ],
   "osv_canaries": [
     {"commit_of": "FFmpeg", "tag": "n4.0"},
-    {"package": {"name": "libpng1.6", "ecosystem": "Ubuntu:24.04:LTS"}, "version": "1.6.0-1"},
     {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"}
   ]
 }
