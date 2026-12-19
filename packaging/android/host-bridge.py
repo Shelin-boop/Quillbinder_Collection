@@ -13,6 +13,7 @@ Written for the system test only.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,10 @@ def handle(req_name, work):
         elif k == "f":
             os.makedirs(os.path.dirname(h), exist_ok=True)
             adb("pull", p, h)
+            # (Android 0.109.0) a program the suite made (v0913's stand-in for readelf) runs here as there: its mode comes along
+            mode = sh("stat -c %%a '%s' 2>/dev/null" % p).strip()
+            if re.fullmatch(r"[0-7]{3,4}", mode) and os.path.isfile(h):
+                os.chmod(h, int(mode, 8))
         else:
             os.makedirs(os.path.dirname(h), exist_ok=True)
         mapped[p] = (h, k)
