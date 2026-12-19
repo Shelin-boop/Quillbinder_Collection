@@ -132,10 +132,6 @@ public:
     // Project > Delete Old Snapshots (0.61.1); ask: confirm first. Returns the snapshots deleted.
     int deleteOldSnapshots(bool ask = true);
     void showStartDialog(bool recentFirst);
-    // First start from an AppImage: offer to add the program to the application menu.
-    void offerDesktopIntegration();
-    // 0.94.0: what the page of the first start chose about the application menu (Linux AppImage)
-    void applyFirstStartMenuChoice(bool add, bool moveAppImage);
     // Install a .qbpkg file (program update, add-on or bundle).
     void installPackage(const QString &file);
     // Message from the start-up loader (an update was switched off).
@@ -182,7 +178,6 @@ public:
     // project; false when it was shown before (or QB_NO_WELCOME is set).
     bool openWelcomeOnFirstStart();
     void showAbout();
-    void uninstallProgram();   // 0.104.0 (item 235): Help > Uninstall
     // Help > About at the tab "AI models", at a part of it (an add-on's "Details..." link calls it by name: Q_INVOKABLE)
     Q_INVOKABLE void showAboutPart(const QString &part);
     void showPlaceholders();
@@ -575,11 +570,6 @@ private:
     void printPreview(const PrintSettings *settings = nullptr);
     void showPrintSettings();
     bool canPrint() const;
-    void integrateDesktop(bool quiet);
-    void addToApplicationMenu(bool moveAppImage, bool quiet);
-    void removeFromApplicationMenu();
-    void updateApplicationMenuAction();
-    void askApplicationMenu(const QString &title, const QString &text, bool canDecline);
     void restartApplication();
     // Windows 0.92.0 (the check for updates hands over to the setup program): closes the project as a restart does,
     // then calls run. When run succeeded the program ends; else the project is opened again and the program stays.

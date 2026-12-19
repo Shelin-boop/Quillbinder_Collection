@@ -21,7 +21,6 @@
 #include "ui/TargetSpinBox.h"
 #include "ui/ToolDialogs.h"
 #include "ui/WritingProgress.h"
-#include "ui/AppMenuEntry.h"
 #include "ui/SpellChecker.h"
 #include "ui/AppSettings.h"
 #include "ui/FirstStartDialog.h"

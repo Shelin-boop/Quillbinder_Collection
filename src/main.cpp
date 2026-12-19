@@ -537,15 +537,10 @@ int main(int argc, char **argv)
             qb::FirstStartDialog first(&w);
             first.exec();
             first.take();
-            // 0.94.0: the application menu and the check for updates were asked on the same page
+            // 0.94.0: the check for updates is asked on the same page (Android 0.109.0: a tablet has no application menu of a
+            // desktop, so the page asks nothing about one)
             if (first.hasUpdateQuestion() && w.updateChecker())
                 w.updateChecker()->firstStartAnswered(first.checkForUpdates());
-            if (first.hasMenuQuestion())
-                w.applyFirstStartMenuChoice(first.addToMenu(), first.moveAppImage());
-            else
-                w.offerDesktopIntegration();
-        } else {
-            w.offerDesktopIntegration();
         }
         if (!toInstall.isEmpty()) {
             if (!w.isVisible())

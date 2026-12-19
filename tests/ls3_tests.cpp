@@ -957,7 +957,6 @@ static const AuditEntry kAudit[] = {
     {"src/core/SettingsLayer.cpp", "outside", "settings/options.ini is a device-local class (the project's own program settings are not shared)"},
     {"src/core/Snapshots.cpp", "gated", "index.json and the snapshot texts are written through safesave::writeFile and removed through safesave::removeFile (the gate refuses a follower's folder); a follower's changes are host jobs (RemoteJobs, collab/HostBackup.h)"},
     {"src/core/SyncSafety.cpp", "outside", "the copies kept in settings/conflicts (device-local) and the stamps"},
-    {"src/core/Uninstall.cpp", "outside", "Help > Uninstall (0.104.0): removes the program's own folders (settings, data, caches) and the AppImage; every project, the backups and the emergency copies stay"},
     {"src/core/UpdateCheck.cpp", "outside", "the update file in the data folder"},
     {"src/core/WebArchive.cpp", "outside", "saves a web page into a temporary place; it joins a project through the import (gated)"},
     {"src/core/WorkMarks.cpp", "skipped", "the work marks of the sync-program lock (device-local settings/lock*): replaced by Live Sync's locks while shared"},
@@ -974,7 +973,6 @@ static const AuditEntry kAudit[] = {
     {"src/text/RtfIO.cpp", "outside", "an image encoded in memory"},
     {"src/text/Script.cpp", "outside", "removes leftover files of the program's own fonts/scripts"},
     {"src/ui/AiDownloads.cpp", "outside", "model downloads in the data folder"},
-    {"src/ui/AppMenuEntry.cpp", "outside", "the desktop menu entry"},
     {"src/ui/CompileDialog.cpp", "outside", "a compile output the writer chooses"},
     {"src/ui/CrashDialogs.cpp", "outside", "crash reports"},
     {"src/ui/DragDrop.cpp", "gated", "its own writeFile goes through safesave::write and commit; a dropped picture goes to a temporary folder"},
@@ -998,7 +996,6 @@ static const AuditEntry kAudit[] = {
     {"src/ui/handwriting/HandLearning.cpp", "outside", "0.105.0: the writer's words and mix-ups (handwriting-hand.json) in the data folder"},
     {"src/ui/handwriting/LearningStore.cpp", "outside", "the handwriting store in the data folder"},
     {"src/ui/ProjectCryptoUi.cpp", "skipped", "0.109.0 (item 397): the project file renamed to project.qbx after encrypting; (en|de)crypting a project is not available while it is shared"},
-    {"src/ui/UninstallDialog.cpp", "outside", "0.109.0 (item 381): Save a Copy... copies the personal dictionary and the own compile formats into a folder the writer chooses"},
     {"src/ui/handwriting/OnnxRecognizer.cpp", "outside", "0.105.0: the writer's own last layer (handwriting-layer.bin) in the data folder"},
 };
 

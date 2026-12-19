@@ -10,8 +10,6 @@
 #include "ui/MainWindow.h"
 #include "ui/BatteryWarning.h"
 #include <cstdlib>
-#include "ui/UninstallDialog.h"
-#include "core/Uninstall.h"
 #include "ui/ReadAloudController.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/ProjectCryptoUi.h"
@@ -65,7 +63,6 @@
 #include "core/CrashGuard.h"
 #include "core/Launcher.h"
 #include "ui/AddonDialogs.h"
-#include "ui/AppMenuEntry.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/BookmarkList.h"
@@ -2352,25 +2349,6 @@ void MainWindow::createActions()
         QDir().mkpath(d);
         QDesktopServices::openUrl(QUrl::fromLocalFile(d));
     });
-    QAction *integrate = act(QStringLiteral("integrate"), tr("Add to &Application Menu…"));
-    connect(integrate, &QAction::triggered, this, [this] {
-        if (appmenu::hasEntry()) {
-            removeFromApplicationMenu();
-        } else if (appmenu::canMove()) {
-            askApplicationMenu(tr("Add to Application Menu"),
-                               tr("Add %1 to the application menu, so that you can start it like any other program and open "
-                                  "projects by double-clicking them?")
-                                   .arg(QLatin1String(QB_APP_NAME)),
-                               false);
-        } else {
-            addToApplicationMenu(false, false);
-        }
-    });
-    // Linux desktop files mean nothing on Windows; the installer registers the program there (port, W4). (Android 0.106.0, found by
-    // v0940b's Android form: Help offered "Add to Application Menu" on a tablet, which has no application menu of a desktop; the app is
-    // in Android's own list of apps)
-    integrate->setVisible(false);
-    integrate->setEnabled(false);
     connect(act(QStringLiteral("installPackage"), tr("Install &Update or Add-on…"), QStringLiteral("system-software-update")),
             &QAction::triggered, this, [this] {
                 const QString f = QFileDialog::getOpenFileName(
@@ -5828,122 +5806,6 @@ void MainWindow::showStartNotice()
         QMessageBox::warning(this, tr("Program Update"), notice);
 }
 
-// 0.94.0: the question about the application menu is part of the first start's page (FirstStartDialog); this is the
-// one for a program that was started before and has not answered it yet
-void MainWindow::offerDesktopIntegration()
-{
-    if (!appmenu::runsFromAppImage())
-        return;
-    const QString appimage = appmenu::appImagePath();
-    QSettings s;
-    const QString done = s.value(QStringLiteral("app/integrated")).toString();
-    if (done == appimage) {
-        integrateDesktop(true); // refresh silently (icon, mime type)
-        return;
-    }
-    if (s.value(QStringLiteral("app/integrationDeclined")).toString() == appimage)
-        return;
-    askApplicationMenu(tr("Application Menu"),
-                       tr("Add %1 to the application menu so you can start it like any other program and open "
-                          "projects by double-clicking them?\n\nYou can do this later with Help > Add to Application Menu.")
-                           .arg(QLatin1String(QB_APP_NAME)),
-                       true);
-}
-
-// The question with the check box for the move to ~/Applications; yes: the entry is made.
-void MainWindow::askApplicationMenu(const QString &title, const QString &text, bool canDecline)
-{
-    QMessageBox box(QMessageBox::Question, title, text, QMessageBox::NoButton, this);
-    QCheckBox *move = nullptr;
-    if (appmenu::canMove()) {
-        move = new QCheckBox(tr("Move the AppImage to %1, a fixed place the menu entry starts it from")
-                                 .arg(QDir::toNativeSeparators(appmenu::applicationsFolder())),
-                             &box);
-        move->setObjectName(QStringLiteral("moveAppImage"));
-        move->setChecked(true);
-        box.setCheckBox(move);
-    }
-    QPushButton *yes = box.addButton(tr("Add to Application Menu"), QMessageBox::AcceptRole);
-    box.addButton(canDecline ? tr("Not Now") : tr("Cancel"), QMessageBox::RejectRole);
-    box.setDefaultButton(yes);
-    box.exec();
-    if (box.clickedButton() == yes)
-        addToApplicationMenu(move && move->isChecked(), false);
-    else if (canDecline)
-        QSettings().setValue(QStringLiteral("app/integrationDeclined"), appmenu::appImagePath());
-}
-
-void MainWindow::applyFirstStartMenuChoice(bool add, bool moveAppImage)
-{
-    if (!appmenu::runsFromAppImage())
-        return;
-    if (add)
-        addToApplicationMenu(moveAppImage, true); // no box when it worked
-    else
-        QSettings().setValue(QStringLiteral("app/integrationDeclined"), appmenu::appImagePath());
-}
-
-void MainWindow::integrateDesktop(bool quiet) { addToApplicationMenu(false, quiet); }
-
-// Makes the entry (and moves the AppImage first when asked). A failure gets a message; success only a note in the
-// footer, none when quiet.
-void MainWindow::addToApplicationMenu(bool moveAppImage, bool quiet)
-{
-    QList<appmenu::ToolAction> tools;
-    // writing tools that run on their own (the scratch pad) become actions of the menu entry; the desktop can
-    // give them a shortcut that works in every program
-    for (const tools::Command &c : toolhost::host().allCommands()) {
-        if (!c.standalone)
-            continue;
-        appmenu::ToolAction t;
-        t.id = c.key;
-        t.id.replace(QLatin1Char('.'), QLatin1Char('-'));
-        t.name = c.text;
-        t.name.remove(QLatin1Char('&'));
-        if (t.name.endsWith(QChar(0x2026)))
-            t.name.chop(1);
-        t.key = c.key;
-        tools << t;
-    }
-    const appmenu::Result r = appmenu::add(moveAppImage, tools);
-    updateApplicationMenuAction();
-    if (!r.ok) {
-        QMessageBox::warning(this, tr("Application Menu"), tr("The menu entry could not be made.\n\n%1").arg(r.error));
-        return;
-    }
-    QStringList problems;
-    if (!r.moveError.isEmpty())
-        problems << tr("The AppImage could not be moved to %1 (%2). The menu entry starts it where it is; if you move the "
-                       "file yourself, choose Help > Remove From Application Menu and then Add to Application Menu again.")
-                        .arg(QDir::toNativeSeparators(appmenu::applicationsFolder()), r.moveError);
-    if (!r.iconCopied)
-        problems << tr("The program's icon could not be copied, so the menu entry shows no icon.");
-    if (!problems.isEmpty())
-        QMessageBox::warning(this, tr("Application Menu"), problems.join(QStringLiteral("\n\n")));
-    else if (!quiet)
-        showStatusNote(tr("%1 is in the application menu now (%2).").arg(QLatin1String(QB_APP_NAME), QDir::toNativeSeparators(r.exec)), 8000);
-}
-
-void MainWindow::removeFromApplicationMenu()
-{
-    QString err;
-    if (!appmenu::remove(&err)) {
-        QMessageBox::warning(this, tr("Application Menu"), tr("The menu entry could not be removed.\n\n%1").arg(err));
-        return;
-    }
-    updateApplicationMenuAction();
-    showStatusNote(tr("%1 is no longer in the application menu.").arg(QLatin1String(QB_APP_NAME)), 8000);
-}
-
-// Help > Add to Application Menu / Remove From Application Menu follows the state of the entry
-void MainWindow::updateApplicationMenuAction()
-{
-    QAction *ac = a.value(QStringLiteral("integrate"));
-    if (!ac)
-        return;
-    ac->setText(appmenu::hasEntry() ? tr("Remove From &Application Menu") : tr("Add to &Application Menu…"));
-}
-
 // ------------------------------------------------------------------ options carried out here (0.21)
 
 bool MainWindow::manualSave()
@@ -6054,25 +5916,6 @@ bool MainWindow::autoQuitDue() const
     return s.autoQuit && !m_closing && m_lastInput.isValid()
            && m_lastInput.secsTo(QDateTime::currentDateTime()) >= qint64(qMax(1, s.autoQuitMinutes)) * 60
            && !QApplication::activeModalWidget();
-}
-
-// 0.104.0 (item 235): Help > Uninstall (ui/UninstallDialog.h, core/Uninstall.h)
-void MainWindow::uninstallProgram()
-{
-    const uninstall::Plan plan = uninstall::plan(uninstallui::keptPlaces(this));
-    UninstallDialog dlg(plan, uninstallui::hasKeys(), this);
-    if (dlg.exec() != QDialog::Accepted)
-        return;
-    const bool exitAfter = !QB_TEST_ENV_SET("QB_TEST_UNINSTALL_NO_EXIT");
-    QStringList failed;
-    if (uninstallui::run(this, plan, exitAfter, &failed) || failed.isEmpty())
-        return;   // (everything went: the program ended; or the project was not closed: nothing was removed)
-    QMessageBox::warning(this, tr("Uninstall %1").arg(QLatin1String(QB_APP_NAME)),
-                         tr("These could not be removed; delete them by hand:\n%1").arg(failed.join(QLatin1Char('\n'))));
-    if (exitAfter) {
-        std::fflush(nullptr);
-        std::_Exit(1);   // (the rest is gone: nothing may be written again)
-    }
 }
 
 } // namespace qb

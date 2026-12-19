@@ -2,7 +2,7 @@
 // number of failed checks):
 //   - 228: the spelling language of a first start follows the program's language
 //   - 233: the source of power (Linux's rule), the energy-saving mode, the battery warning, the processor and the small voice in the mode
-//   - 235: what Help > Uninstall removes and what stays, and its window; 244 (0.105.0): the invitation links' registration on Linux
+//   - 235: no Help > Uninstall on a tablet, and no code for one (Android 0.109.0); 244 (0.105.0): the invitation links' registration
 //   - 236: the connecting server's Legal Notice in English and German; U2: the official server's refusal no longer says "not open yet"
 //   - 230, 231: the inspector's bottom row in the window's color under a theme with other strips (Shelin's Dark Theme), no Zoom list
 //   - 234: the built-in profile's toolbars, and a profile file from before 0.104.0 de-cluttered when it is read
@@ -15,7 +15,6 @@
 #include "core/Power.h"
 #include "core/ReadAloud.h"
 #include "core/SettingsLayer.h"
-#include "core/Uninstall.h"
 #include "core/collab/WanNode.h"
 #include "core/ProjectTypes.h"
 #include "text/MarkdownIO.h"
@@ -30,7 +29,6 @@
 #include "ui/Profiles.h"
 #include "ui/SpellChecker.h"
 #include "ui/Theme.h"
-#include "ui/UninstallDialog.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -201,104 +199,7 @@ static void powerTests(const QString &tmp)
     qunsetenv("QB_TEST_POWER");
 }
 
-// ------------------------------------------------------------------ 235
-static void uninstallTests(const QString &home)
-{
-    std::printf("== 235: Help > Uninstall\n");
-    // (Android 0.106.0, item 340) the program has no Uninstall on Android (Help has none there): an app is removed through Android's own
-    // settings, which take its folders with it
-    Q_UNUSED(home);
-    std::printf("SKIP  235: Help > Uninstall: Android removes an app through its own settings; the program has no Uninstall there\n");
-    return;
-    const QString data = dataDir();
-    check(data.startsWith(home), QStringLiteral("(the data folder is the test's own)"), data);
-    if (!data.startsWith(home))
-        return;
-    writeFile(data + QStringLiteral("/Backups/Novel #ab12c/2026-12-11.zip"), "backup");
-    writeFile(data + QStringLiteral("/Emergency/notice.txt"), "emergency");
-    writeFile(data + QStringLiteral("/ScrivenerProjects/Old.qbx/project.xml"), "project");
-    writeFile(data + QStringLiteral("/Welcome/Welcome.qbx/project.xml"), "welcome");
-    writeFile(data + QStringLiteral("/addons/sticky-notes/manifest.json"), "{}");
-    writeFile(data + QStringLiteral("/profiles/Mine.qbprofile"), "[profile]\nversion=2\n");
-    writeFile(data + QStringLiteral("/keyring/key.asc"), "key");
-    writeFile(data + QStringLiteral("/wallet.qbw"), "wallet");
-    writeFile(data + QStringLiteral("/livesync/registry.json"), "{}");
-    const QString project = home + QStringLiteral("/Documents/Novel/Novel.qbx/project.xml");
-    writeFile(project, "my novel");
-    {
-        QSettings s;
-        s.setValue(QStringLiteral("v0104a/marker"), true);
-        s.sync();
-    }
-    const QString settingsFile = settingslayer::programFile();
-    const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    // (the portable Windows program keeps no cache there: its session folder is in data)
-    writeFile(cache + QStringLiteral("/web pages/x/page.html"), "cache");
-    const QString appimage = home + QStringLiteral("/Applications/Quillbinder-0.104.0-rc4-x86_64.AppImage");
-    writeFile(appimage, "appimage");
-    writeFile(appimage + QStringLiteral(".before-update"), "old");
-    qputenv("QB_TEST_APPIMAGE", appimage.toUtf8());
-    const uninstall::Plan plan = uninstall::plan({data + QStringLiteral("/Welcome")});
-    auto has = [](const QStringList &l, const QString &p) { return l.contains(QDir::cleanPath(p)); };
-    check(has(plan.keep, data + QStringLiteral("/Backups")) && has(plan.keep, data + QStringLiteral("/Emergency"))
-              && has(plan.keep, data + QStringLiteral("/ScrivenerProjects")) && has(plan.keep, data + QStringLiteral("/Welcome")),
-          QStringLiteral("the plan keeps the backups, the emergency copies, the Scrivener working copies and the welcome project"), plan.keep.join(QLatin1String("; ")));
-    check(has(plan.remove, data + QStringLiteral("/addons")) && has(plan.remove, data + QStringLiteral("/profiles"))
-              && has(plan.remove, data + QStringLiteral("/keyring")) && has(plan.remove, data + QStringLiteral("/wallet.qbw"))
-              && has(plan.remove, data + QStringLiteral("/livesync")) && !plan.remove.contains(QDir::cleanPath(data)),
-          QStringLiteral("... and removes the add-ons, profiles, keys, wallet and Live Sync's data, but not the data folder itself"),
-          plan.remove.join(QLatin1String("; ")));
-    bool settingsGo = has(plan.remove, settingsFile);
-    for (const QString &p : plan.remove)
-        settingsGo |= QDir::cleanPath(settingsFile).startsWith(p + QLatin1Char('/'));   // (or a folder it is in: Windows' data\settings)
-    check(!settingsFile.isEmpty() && settingsGo, QStringLiteral("... the settings file (or a folder of the program's that holds it)"), settingsFile);
-    check(!plan.remove.isEmpty() && plan.remove.last() == QDir::cleanPath(appimage) && plan.program == QDir::cleanPath(appimage)
-              && has(plan.remove, appimage + QStringLiteral(".before-update")),
-          QStringLiteral("... and the AppImage last, with the copy an update left"), plan.remove.isEmpty() ? QString() : plan.remove.last());
-    QStringList outside;
-    for (const QString &p : plan.remove)
-        if (!p.startsWith(home))
-            outside << p;
-    check(outside.isEmpty() && !has(plan.remove, home + QStringLiteral("/Documents")), QStringLiteral("... nothing outside the user's folder, no project"),
-          outside.join(QLatin1String("; ")));
-
-    // the window: Uninstall waits for the keys
-    {
-        UninstallDialog dlg(plan, true);
-        dlg.show();
-        settle(100);
-        auto *run = dlg.findChild<QPushButton *>(QStringLiteral("uninstallRun"));
-        auto *noCopy = dlg.findChild<QCheckBox *>(QStringLiteral("uninstallNoCopy"));
-        const bool waited = run && !run->isEnabled();
-        if (noCopy)
-            noCopy->setChecked(true);
-        check(waited && run->isEnabled() && dlg.findChild<QPushButton *>(QStringLiteral("uninstallSaveKeys"))
-                  && dlg.listText().contains(QDir::toNativeSeparators(data + QStringLiteral("/Backups"))),
-              QStringLiteral("the window: with keys on the computer Uninstall waits until they were saved or the writer ticks that no copy is needed; "
-                             "it names the places that stay"));
-        shot(&dlg, QStringLiteral("02-uninstall"));
-        UninstallDialog none(plan, false);
-        auto *run2 = none.findChild<QPushButton *>(QStringLiteral("uninstallRun"));
-        check(run2 && run2->isEnabled() && none.findChild<QPushButton *>(QStringLiteral("uninstallSaveKeys"))->isHidden(),
-              QStringLiteral("... without keys no question about them"));
-    }
-
-    QStringList failed;
-    const bool ok = uninstall::run(plan, &failed);
-    QStringList still;
-    for (const QString &p : {data + QStringLiteral("/addons"), data + QStringLiteral("/wallet.qbw"), settingsFile, cache + QStringLiteral("/web pages"),
-                             appimage, appimage + QStringLiteral(".before-update")})
-        if (QFileInfo::exists(p))
-            still << p;
-    check(ok && failed.isEmpty() && still.isEmpty(),
-          QStringLiteral("run: everything of the plan is gone (add-ons, wallet, settings, cache, the AppImage)"),
-          failed.join(QLatin1String("; ")) + QStringLiteral(" | still there: ") + still.join(QLatin1String("; ")));
-    check(QFileInfo::exists(data + QStringLiteral("/Backups/Novel #ab12c/2026-12-11.zip")) && QFileInfo::exists(data + QStringLiteral("/Emergency/notice.txt"))
-              && QFileInfo::exists(data + QStringLiteral("/ScrivenerProjects/Old.qbx/project.xml"))
-              && QFileInfo::exists(data + QStringLiteral("/Welcome/Welcome.qbx/project.xml")) && QFileInfo::exists(project),
-          QStringLiteral("... the backups, the emergency copies, the Scrivener working copies, the welcome project and the projects stay"));
-    qunsetenv("QB_TEST_APPIMAGE");
-}
+// ------------------------------------------------------------------ 235: uninstallTests() below readSource()
 
 // ------------------------------------------------------------------ 236, U2
 static void legalTests()
@@ -403,6 +304,18 @@ static QString readSource(const QString &rel)
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
 
+// (Android 0.109.0) Help > Uninstall is the desktop's: Android removes an app through its own settings, which take its folders
+// with it; the code of Uninstall (core/Uninstall, ui/UninstallDialog) left the Android line
+static void uninstallTests()
+{
+    std::printf("== 235: Help > Uninstall (none on a tablet)\n");
+    const QString mw = readSource(QStringLiteral("src/ui/MainWindow.cpp"));
+    check(!mw.isEmpty() && !mw.contains(QLatin1String("uninstallProgram")) && !mw.contains(QLatin1String("UninstallDialog"))
+              && !QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/src/core/Uninstall.cpp"))
+              && !QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/src/ui/UninstallDialog.cpp")),
+          QStringLiteral("Android: the app has no Uninstall of its own (Android's settings remove it with its folders), and no code for one"));
+}
+
 static void launcherTests()
 {
     const QByteArray old = qgetenv("APPIMAGE");
@@ -500,7 +413,7 @@ int main(int argc, char **argv)
     markdownSuperscriptTests();
     profileTests();
     launcherTests();
-    uninstallTests(home);   // (last: it removes the settings and the data folder of this run)
+    uninstallTests();
     std::printf("%d failure(s)\n", failures);
     return failures;
 }

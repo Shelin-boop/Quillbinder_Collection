@@ -5,7 +5,6 @@
 #include "core/Backup.h"
 #include "core/SettingsLayer.h"
 #include "core/UpdateCheck.h"
-#include "ui/AppMenuEntry.h"
 #include "ui/AppSettings.h"
 #include "ui/HintLabel.h"
 #include "ui/Language.h"
@@ -124,35 +123,7 @@ FirstStartDialog::FirstStartDialog(QWidget *parent, bool again) : QDialog(parent
     enable(m_backup->isChecked());
     v->addWidget(backups);
 
-    // 0.94.0: the application menu (the AppImage on Linux) and the check for updates, on this page too, so that the
-    // first start has one window and one OK
-    if (!again && appmenu::runsFromAppImage()) {
-        auto *menu = new QGroupBox(tr("Application Menu"), body);
-        auto *mv = new QVBoxLayout(menu);
-        m_menuAdd = new QCheckBox(tr("Add %1 to the application menu, so that you can start it like any other program and "
-                                     "open projects by double-clicking them")
-                                      .arg(QLatin1String(QB_APP_NAME)),
-                                  menu);
-        m_menuAdd->setObjectName(QStringLiteral("firstMenuAdd"));
-        m_menuAdd->setChecked(true);
-        mv->addWidget(m_menuAdd);
-        if (appmenu::canMove()) {
-            m_menuMove = new QCheckBox(tr("Move the AppImage to %1, a fixed place the menu entry starts it from")
-                                           .arg(QDir::toNativeSeparators(appmenu::applicationsFolder())),
-                                       menu);
-            m_menuMove->setObjectName(QStringLiteral("firstMenuMove"));
-            m_menuMove->setChecked(true);
-            mv->addWidget(m_menuMove);
-            connect(m_menuAdd, &QCheckBox::toggled, m_menuMove, &QWidget::setEnabled);
-        }
-        auto *later = new QLabel(tr("Help > Add to Application Menu or Remove From Application Menu changes this later. If you move the AppImage "
-                                "yourself, add it to the menu again."), menu);
-        later->setObjectName(QStringLiteral("firstMenuHint"));
-        later->setWordWrap(true);
-        hintlabel::style(later);
-        mv->addWidget(later);
-        v->addWidget(menu);
-    }
+    // 0.94.0: the check for updates, on this page too, so that the first start has one window and one OK
     if (!again && !qEnvironmentVariableIsSet("QB_NO_UPDATE_CHECK") && !updates::State::load().noteShown) {
         auto *upd = new QGroupBox(tr("Check for Updates"), body);
         auto *uv = new QVBoxLayout(upd);
@@ -200,10 +171,6 @@ void FirstStartDialog::take()
     s.save();
     markDone();
 }
-
-bool FirstStartDialog::addToMenu() const { return m_menuAdd && m_menuAdd->isChecked(); }
-
-bool FirstStartDialog::moveAppImage() const { return addToMenu() && m_menuMove && m_menuMove->isChecked(); }
 
 bool FirstStartDialog::checkForUpdates() const { return m_updates && m_updates->isChecked(); }
 

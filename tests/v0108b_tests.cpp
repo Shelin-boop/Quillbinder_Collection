@@ -7,7 +7,7 @@
 //   - 378: a very large Combined Text shows a note while it is put together
 //   - 379: File > Options has a search over the settings; Help > Find Command leads to it
 //   - 380: the documents the panes show go with the automatic save (this computer's file of the layout)
-//   - 381: Help > Uninstall names the personal dictionary and the own compile formats and copies them on request
+//   - 381: (Help > Uninstall's own files: the desktop's; a tablet has no Uninstall, v0104a)
 //   - 390: the First Start window has no empty band above its first line and says that the server sees the address
 //   - 391: with no text open the format bar's font, size and spacing fields stay empty
 #include "AppInfo.h"
@@ -28,7 +28,6 @@
 #include "ui/OptionsDialog.h"
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
-#include "ui/UninstallDialog.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -451,30 +450,6 @@ static void openDocumentKept(MainWindow &w)
           QString::fromUtf8(ui.left(300)));
 }
 
-// ---------------------------------------------------------------- 381
-
-static void uninstallOwn(MainWindow &w, const QString &tmp)
-{
-    std::printf("== 381: Uninstall names the writer's own files and copies them\n");
-    writeFile(dataDir() + QStringLiteral("/personal-dictionary.txt"), "Quillbinder\nInkwords\n");
-    writeFile(dataDir() + QStringLiteral("/CompileFormats/My Format.qbformat"), "{\"name\": \"My Format\"}");
-    const QStringList own = UninstallDialog::ownFiles();
-    check(own.size() == 2, QStringLiteral("381: the personal dictionary and the own compile format are found"), own.join(QLatin1Char(' ')));
-    uninstall::Plan plan;
-    UninstallDialog dlg(plan, false, &w);
-    dlg.show();
-    settle(150);
-    auto *label = dlg.findChild<QLabel *>(QStringLiteral("uninstallOwn"));
-    check(label && label->text().contains(QLatin1String("personal-dictionary.txt")) && label->text().contains(QLatin1String("My Format.qbformat"))
-              && dlg.findChild<QWidget *>(QStringLiteral("uninstallSaveOwn")),
-          QStringLiteral("381: the window names them, with Save a Copy..."));
-    shot(&dlg, QStringLiteral("uninstall-own"));
-    QString made;
-    const bool copied = dlg.copyOwnFiles(tmp, &made);
-    check(copied && QFile::exists(made + QStringLiteral("/personal-dictionary.txt")) && QFile::exists(made + QStringLiteral("/CompileFormats/My Format.qbformat")),
-          QStringLiteral("381: Save a Copy... copies them into a folder of their own"), made);
-}
-
 // ---------------------------------------------------------------- 390
 
 static void firstStartWindow()
@@ -578,7 +553,6 @@ int main(int argc, char **argv)
     settingsSearch(w);
     openDocumentKept(w);
     emptyFormatBar(w);
-    uninstallOwn(w, tmp.path());
 
     std::printf("%d failure(s)\n", failures);
     return failures;

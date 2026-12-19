@@ -50,7 +50,9 @@ computer with 0.109 share a project.
   Transcription Model now names the app's runtime, which it did not, and finds its library in either place it looks.
 - **No desktop programs of Linux on the tablet.** **Format > Font** no longer offers "Open Font Manager of the Desktop",
   which on a tablet only said that none was found, naming Linux's programs; the scratch pad's camera, when the tablet
-  does not let it read the screen, says so instead of telling to install KDE's Spectacle.
+  does not let it read the screen, says so instead of telling to install KDE's Spectacle. The app no longer carries the
+  code of a desktop's application menu entry or of Help > Uninstall, which a tablet never showed: Android lists the app
+  and removes it with its folders.
 - **One license list.** The source keeps only the license list of what the APK ships; the AppImage's list and the
   Ubuntu packages it carried left the security watch, and so did the zlib inside Qt's Linux build (the app uses
   Android's own).

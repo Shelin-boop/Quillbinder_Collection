@@ -9,7 +9,7 @@
 //     the filter on a text field types { [ and keeps a window's Ctrl+Alt+7 command from running; 315: a dead key types nothing by itself
 //   - 312 (Windows): the link folder of the writing tools: a junction is refused, a folder open to everyone is closed to the
 //     user and SYSTEM, the user's own closed folder is kept
-//   - 319: the uninstall takes a link in the data folder (a junction on Windows) as a link: the files it points to stay
+//   - 319: the uninstall and links (none on a tablet: Android removes the app with its folders; skipped)
 //   - S-F02 (Windows): a save puts a file in place that a reader holds open for a moment (Windows refuses the replacement while
 //     it is open), once the reader has let it go
 //   - C-34 (Windows): a save in a folder whose files' paths are longer than 260 characters (Windows' old limit for its own file
@@ -19,7 +19,6 @@
 #include "core/PathSafety.h"
 #include "core/Project.h"
 #include "core/SaveBatch.h"
-#include "core/Uninstall.h"
 #include "core/ProjectTypes.h"
 #include "text/DisplayFormat.h"
 #include "ui/AppSettings.h"
@@ -191,57 +190,12 @@ static void linkFolder(const QString &tmp)
     skip(QStringLiteral("312: the link folder's Windows check (Linux: owner and mode, since 0.64.1)"));
 }
 
-// a link to a folder: a junction on Windows, a symbolic link elsewhere
-static bool folderLink(const QString &target, const QString &link)
-{
-    QDir().mkpath(QFileInfo(link).absolutePath());
-    return QFile::link(target, link);
-}
-
-static void uninstallLinks(const QString &tmp)
+static void uninstallLinks()
 {
     // (Android 0.106.0, item 340) the program has no Uninstall on Android (Help has none there: an app is removed through Android's own
-    // settings, which take its folders with it), so a link in its data folder is never followed by it
-    Q_UNUSED(tmp);
+    // settings, which take its folders with it), so a link in its data folder is never followed by it (Android 0.109.0: the code of
+    // Uninstall left the Android line)
     skip(QStringLiteral("319: the uninstall and links: Android removes an app through its own settings; the program has no Uninstall there"));
-    return;
-    // the data folder (Windows: QB_DATA_DIR; Linux: $XDG_DATA_HOME/Quillbinder) holds a kept place, a file of its own and a link
-    // to a folder elsewhere
-    const QString outside = tmp + QStringLiteral("/u319-outside");
-    QDir().mkpath(outside);
-    QFile f(outside + QStringLiteral("/precious.txt"));
-    if (f.open(QIODevice::WriteOnly))
-        f.write("must stay");
-    f.close();
-    // (in the home folder: the uninstall plans only places there on Linux)
-    const QString data = QDir::homePath() + QStringLiteral("/u319-xdg/" QB_APP_NAME);
-    const QByteArray oldData = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", (QDir::homePath() + QStringLiteral("/u319-xdg")).toUtf8());
-    QDir().mkpath(data + QStringLiteral("/Backups"));
-    QFile own(data + QStringLiteral("/own.txt"));
-    if (own.open(QIODevice::WriteOnly))
-        own.write("goes");
-    own.close();
-    const QString link = QDir::cleanPath(data + QStringLiteral("/linked"));
-    check(folderLink(outside, link), QStringLiteral("(a link to a folder elsewhere in the data folder: a junction on Windows)"));
-    const uninstall::Plan all = uninstall::plan({});
-    uninstall::Plan pl;   // (only the data folder's part: the suite's own settings and the system's lists stay)
-    pl.keep = all.keep;
-    bool through = false;
-    for (const QString &r : all.remove) {
-        if (r.startsWith(QDir::cleanPath(data) + QLatin1Char('/')))
-            pl.remove << r;
-        through = through || r.startsWith(link + QLatin1Char('/'));
-    }
-    check(pl.remove.contains(link) && !through, QStringLiteral("319: the uninstall lists a link in the data folder as a link, nothing through it"),
-          pl.remove.join(QLatin1String(", ")));
-    QStringList failed;
-    uninstall::run(pl, &failed);
-    check(!pathsafety::isLink(QFileInfo(link)) && !QFileInfo::exists(data + QStringLiteral("/own.txt"))
-              && QFileInfo::exists(outside + QStringLiteral("/precious.txt")),
-          QStringLiteral("319: the uninstall removes the link and the data folder's files, never the files the link points to"),
-          failed.join(QLatin1String(", ")));
-    qputenv("XDG_DATA_HOME", oldData);
 }
 
 static void replaceWhileRead(const QString &tmp)
@@ -320,7 +274,7 @@ int main(int argc, char **argv)
     builtInNames(tmp.path());
     ctrlAltKeys();
     linkFolder(tmp.path());
-    uninstallLinks(tmp.path());
+    uninstallLinks();
     replaceWhileRead(tmp.path());
     longPathSave(tmp.path());
     std::printf("\n%d failure(s)\n", failures);

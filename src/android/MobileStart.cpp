@@ -171,11 +171,8 @@ void startTablet(QMainWindow *window)
     if (!window)
         return;
     // The program comes as one APK (no program updates); add-ons come as packages since 0.91.3 (the writer, 2026-11-16:
-    // signed add-ons allowed); the application menu is the Linux desktop's.
-    for (const char *name : {"integrate"}) {
-        if (auto *action = window->findChild<QAction *>(QLatin1String(name)))
-            action->setVisible(false);
-    }
+    // signed add-ons allowed). (Android 0.109.0: Help's application menu command, hidden here before, is gone from the
+    // program.)
     // Android puts the app away (Home, another app, the screen off) and may end it there without a word
     QObject::connect(qApp, &QGuiApplication::applicationStateChanged, window, [window](Qt::ApplicationState state) {
         static bool away = false;

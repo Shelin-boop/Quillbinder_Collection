@@ -268,10 +268,7 @@ static void names(MainWindow &w)
         check(a && plain(a->text()) == QLatin1String(n.text), QStringLiteral("%1 is called \"%2\"").arg(QLatin1String(n.key), QLatin1String(n.text)),
               a ? a->text() : QStringLiteral("(no such command)"));
     }
-    emit act(w, "integrate")->changed();
-    check(act(w, "integrate") && (plain(act(w, "integrate")->text()) == QLatin1String("Add to Application Menu") ||
-                                  plain(act(w, "integrate")->text()) == QLatin1String("Remove From Application Menu")),
-          QStringLiteral("Help: \"Add to Application Menu\" / \"Remove From Application Menu\""), act(w, "integrate")->text());
+    // (Android 0.109.0: Help has no application menu command on a tablet: v0940b)
 
     // the sub-menus of Navigate > Open and Documents > Split: every entry starts with a capital
     QMenu *open = subMenu(topMenu(w, QStringLiteral("Navigate")), QStringLiteral("Open"));
@@ -644,7 +641,7 @@ static void audit(MainWindow &w)
         check(a && !a->text().endsWith(QChar(0x2026)) && !a->text().endsWith(QLatin1String("...")),
               QStringLiteral("%1 only shows something: no \"…\"").arg(QLatin1String(k)), a ? a->text() : QStringLiteral("(no such command)"));
     }
-    for (const char *k : {"integrate"}) {
+    for (const char *k : {"installPackage"}) {
         QAction *a = act(w, k);
         check(a && a->text().endsWith(QChar(0x2026)), QStringLiteral("%1 asks first: \"…\"").arg(QLatin1String(k)), a ? a->text() : QString());
     }

@@ -719,9 +719,6 @@ void MainWindow::createMenus()
     QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("Add-&ons and Updates"));
     addons->setObjectName(QStringLiteral("addonsMenu"));
     add(addons, {"addonManager", "installPackage", "", "updateCheckNow", "updateCheckAuto"});
-    add(help, {"integrate"});
-    connect(help, &QMenu::aboutToShow, this, &MainWindow::updateApplicationMenuAction);
-    updateApplicationMenuAction();
     QMenu *trouble = help->addMenu(icons::action(QStringLiteral("dialog-information")), tr("&Troubleshooting and Development"));
     trouble->setObjectName(QStringLiteral("troubleMenu"));
     add(trouble, {"systemInfo", "crashReports", "", "pluginFolder", "developerGuide"});

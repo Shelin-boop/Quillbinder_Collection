@@ -25,11 +25,8 @@ public:
     static bool due();
     static void markDone();
 
-    // 0.94.0: the one page also asks about the application menu (Linux, from an AppImage) and takes the place of the
-    // note about the check for updates; the main window carries these two out after take()
-    bool hasMenuQuestion() const { return m_menuAdd != nullptr; }
-    bool addToMenu() const;
-    bool moveAppImage() const;
+    // 0.94.0: the one page takes the place of the note about the check for updates; the main window carries the answer out
+    // after take() (Android 0.109.0: nothing about an application menu, which a tablet does not have)
     bool hasUpdateQuestion() const { return m_updates != nullptr; }
     bool checkForUpdates() const;
 
@@ -38,8 +35,6 @@ private:
     QCheckBox *m_backup;
     QSpinBox *m_keep;
     QLineEdit *m_folder;
-    QCheckBox *m_menuAdd = nullptr;
-    QCheckBox *m_menuMove = nullptr;
     QCheckBox *m_updates = nullptr;
 };
 

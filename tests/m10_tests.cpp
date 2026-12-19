@@ -1048,16 +1048,9 @@ int main(int argc, char **argv)
               QStringLiteral("closing the project closes Text Statistics and disables it; the scratch pad stays available"));
     }
 
-    // ================================================================ desktop entry
-    {
-        withModal<QMessageBox>(800, [](QMessageBox *mb) { mb->accept(); });
-        w.findChild<QAction *>(QStringLiteral("integrate"))->trigger();
-        settle(300);
-        const QString desktop = fileText(home.path() + QStringLiteral("/data/applications/quillbinder.desktop"));
-        check(desktop.contains(QLatin1String("Actions=scratch-pad-show;")) && desktop.contains(QLatin1String("[Desktop Action scratch-pad-show]"))
-                  && desktop.contains(QLatin1String("--tool scratch-pad.show")),
-              QStringLiteral("Help > Add to Application Menu: the menu entry has the action \"Scratch Pad\" (a desktop shortcut can call it)"));
-    }
+    // (Android 0.109.0: the desktop's menu entry with the action "Scratch Pad" is the Linux line's; a tablet has no application menu
+    // of a desktop, and Help no command for one)
+    check(!w.findChild<QAction *>(QStringLiteral("integrate")), QStringLiteral("Android: no Add to Application Menu (no desktop entry to carry the scratch pad)"));
 
     std::printf("\n%d failure(s)\n", failures);
     QTimer::singleShot(0, &app, [&] { w.close(); });
