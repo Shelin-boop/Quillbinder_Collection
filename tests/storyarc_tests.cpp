@@ -316,11 +316,14 @@ static void longDraft(MainWindow &w, QAction *act, QObject *tool, const QString 
 static void window(const QString &tmp)
 {
     std::printf("== the window\n");
+    QString err;
+#ifndef Q_OS_ANDROID
     const QString pkg = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/addons-dist/tool-story-arc.qbpkg");
     QStringList log;
-    QString err;
     bool restart = false;
     check(addons::install(pkg, &log, &err, &restart), QStringLiteral("the part's package installs"), err);
+#endif
+    // (Android 0.109.0: the app carries the part inside the APK, where the plugin manager finds it; Android installs no package)
     compile::PluginManager::instance().load();
     QObject *tool = arcTool();
     check(tool != nullptr, QStringLiteral("the plugin manager loads the Story Arc Analyzer"),
