@@ -56,8 +56,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `REL` was `android-suites` only for a push), while `release-android.yml`'s gate reads `android-suites`. The build job's plan
   step now sets `REL=android-suites` for a start by hand with "kind: suites", hands it on as the output `rel` (job env of
   `cases` and `finish`) and to its own later steps as `REL_RUN` (a name of its own: whether `GITHUB_ENV` overrides a
-  workflow-level `env` of the same name was not certain). Both kinds still share one queue when started by hand (a new start
-  ends the running one). v050 checks it.
+  workflow-level `env` of the same name was not certain). Since d568bfc's successor, the kind is an input of the start by hand
+  (`kind: suites | system`), written into the run file in all three jobs (as a work branch's push did): the committed run file no
+  longer decides, so the suites and the system test run on one source tree, and each kind has its own queue. v050 checks it.
 
 ## Android 0.109.0 rc2: the leftover Linux code out (2026-12-19, the user's word)
 

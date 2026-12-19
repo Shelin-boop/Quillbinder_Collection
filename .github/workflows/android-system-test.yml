@@ -21,6 +21,15 @@ name: Android system test
 on:
   # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
+    # (Android 0.109.0) what the run does is chosen when it is started, not by the committed run file: the release needs the suites
+    # and the system test on the same source tree, which two different run files would not be (a work branch's push did the
+    # same with "kind: suites" before 2026-12-17)
+    inputs:
+      kind:
+        description: "suites (every suite on six tablets) or system (the full system test, every case)"
+        type: choice
+        options: [suites, system]
+        default: suites
 
 permissions:
   contents: write
@@ -36,7 +45,7 @@ env:
 # (Android 0.100.0, audit ANDROIDFLOW-10) one run at a time per pre-release (Android 0.106.0, item 350: the suites and the system
 # test each in a queue of their own)
 concurrency:
-  group: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
+  group: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || (((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) || inputs.kind == 'suites') && 'android-suites' || 'android-st') }}
   cancel-in-progress: true
 
 jobs:
@@ -75,6 +84,17 @@ jobs:
         if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
+
+      # (Android 0.109.0) a start by hand: the kind chosen at the start, written into the run file of this run only
+      - name: A start by hand runs what it was started for
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        env:
+          KIND: ${{ inputs.kind }}
+        run: |
+          case "$KIND" in
+            system) printf 'kind: system\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+          esac
 
       # (Android 0.106.0, item 341) a branch android-wan-peer/<word> runs S-F12 over the internet with this tablet as the host (the
       # guest: the Linux line's program on a computer elsewhere, its case S-F12 with QB_CS_ROLE=guest QB_CS_NONCE=<word>), its results
@@ -282,6 +302,17 @@ jobs:
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
 
+      # (Android 0.109.0) a start by hand: the kind chosen at the start (as in the build job)
+      - name: A start by hand runs what it was started for
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        env:
+          KIND: ${{ inputs.kind }}
+        run: |
+          case "$KIND" in
+            system) printf 'kind: system\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+          esac
+
       # (item 341) a wan-peer branch runs S-F12 (as in the build job)
       - name: A wan-peer branch runs S-F12
         if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
@@ -357,7 +388,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       # (Android 0.109.0) the pre-release the build job chose; the workflow's own when the build job ended before it chose one
-      REL: ${{ needs.build.outputs.rel || (startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st')) }}
+      REL: ${{ needs.build.outputs.rel || (startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || (((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) || inputs.kind == 'suites') && 'android-suites' || 'android-st')) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -369,6 +400,17 @@ jobs:
         if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
+
+      # (Android 0.109.0) a start by hand: the kind chosen at the start (as in the build job)
+      - name: A start by hand runs what it was started for
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        env:
+          KIND: ${{ inputs.kind }}
+        run: |
+          case "$KIND" in
+            system) printf 'kind: system\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+          esac
 
       # (item 341) a wan-peer branch runs S-F12 (as in the build job)
       - name: A wan-peer branch runs S-F12

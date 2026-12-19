@@ -572,6 +572,10 @@ int main(int argc, char **argv)
                   && st.contains(QLatin1String("[ \"$GITHUB_EVENT_NAME\" = workflow_dispatch ] && [ \"$kind\" = suites ]; then REL=android-suites; fi"))
                   && st.contains(QLatin1String("rel: ${{ steps.plan.outputs.rel }}")) && st.contains(QLatin1String("REL: ${{ needs.build.outputs.rel }}")),
               QStringLiteral("Android: a suites run started by hand writes android-suites, where the release's gate reads it"));
+        // (Android 0.109.0) the kind is chosen at the start, in all three jobs, so the suites and the system test run on one source tree
+        check(st.contains(QLatin1String("options: [suites, system]")) && st.count(QLatin1String("name: A start by hand runs what it was started for")) == 3
+                  && st.contains(QLatin1String("|| inputs.kind == 'suites') && 'android-suites' || 'android-st'")),
+              QStringLiteral("Android: a run started by hand does the kind chosen at its start, in its own queue, whatever the run file says"));
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         check(readme.contains(QLatin1String("## Download"))
