@@ -6,9 +6,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
 
 namespace qb {
 namespace pathsafety {
@@ -113,14 +110,6 @@ bool isLink(const QFileInfo &fi)
 
 bool removeLink(const QString &path)
 {
-#ifdef Q_OS_WIN
-    // a link to a folder (a junction, a folder's symbolic link) goes with RemoveDirectory, which takes the link and leaves
-    // its folder; DeleteFile refuses it
-    const std::wstring native = platform::winPath(path);   // (also past 260 characters)
-    const DWORD attr = ::GetFileAttributesW(native.c_str());
-    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
-        return ::RemoveDirectoryW(native.c_str()) != 0;
-#endif
     return QFile::remove(path);
 }
 

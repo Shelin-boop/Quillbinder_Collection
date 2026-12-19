@@ -1281,9 +1281,6 @@ QByteArray Board::toXml() const
 // garbage (the place was right, and the same lines compiled in a test were right, with and without the optimizer; GCC
 // and the MSVC 14.51 build were right too, and Qt 6.12.1 did not change it): with MSVC this one function is compiled
 // without the optimizer. It runs once per board read, so the time it costs is not to be noticed.
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma optimize("", off)
-#endif
 bool Board::fromXml(const QByteArray &xml, QString *error)
 {
     QDomDocument d;
@@ -1580,9 +1577,6 @@ bool Board::fromXml(const QByteArray &xml, QString *error)
     }
     return true;
 }
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma optimize("", on)
-#endif
 
 bool Board::save(const QString &path, QString *error) const
 {

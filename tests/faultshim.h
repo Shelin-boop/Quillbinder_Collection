@@ -28,9 +28,5 @@ inline QString shimLibrary() { return QDir::toNativeSeparators(QStringLiteral(QB
 // the reason Qt and the system give for a full disk (Linux "No space left on device"; Windows, in English, ERROR_DISK_FULL)
 inline QString diskFullText()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("There is not enough space on the disk");
-#else
     return QStringLiteral("No space left on device");
-#endif
 }

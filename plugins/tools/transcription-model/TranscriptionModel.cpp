@@ -32,9 +32,6 @@
 #include <sys/resource.h>
 #include <unistd.h>
 #endif
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
 
 using namespace qb::tools;
 
@@ -237,9 +234,6 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
             ::close(fd);
         }
     });
-#endif
-#ifdef Q_OS_WIN
-    m_process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= BELOW_NORMAL_PRIORITY_CLASS; });
 #endif
     connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
         const QString out = QString::fromUtf8(m_process->readAllStandardOutput());

@@ -471,25 +471,7 @@ int main(int argc, char **argv)
     // ================================================================ the license list names the source files
     const QJsonObject index = licenseIndex();
     const QJsonArray comps = index.value(QStringLiteral("components")).toArray();
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 301) Windows' list (resources/licenses-windows): no Ubuntu libraries and no AppImage runtime; every entry
-    // names where its source is, or is a part Windows brings (Microsoft's C++ runtime)
-    {
-        QStringList bad;
-        int withFile = 0;
-        for (const QJsonValue &v : comps) {
-            const QJsonObject c = v.toObject();
-            if (!c.value(QStringLiteral("sourceFile")).toString().isEmpty())
-                ++withFile;
-            if (c.value(QStringLiteral("source")).toString().trimmed().isEmpty()
-                && !c.value(QStringLiteral("name")).toString().contains(QLatin1String("Microsoft")))
-                bad << c.value(QStringLiteral("name")).toString();
-        }
-        check(comps.size() >= 40 && withFile >= 30 && bad.isEmpty(),
-              QStringLiteral("Windows' license list: every entry says where its source is (Microsoft's C++ runtime aside)"),
-              QStringLiteral("%1 entries, %2 with a source file in the release, without a source: %3").arg(comps.size()).arg(withFile).arg(bad.join(QLatin1String(", "))));
-    }
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340, as on Windows) the APK's list (resources/licenses-android): no Ubuntu libraries and no AppImage runtime;
     // every entry names where its source is
     {
@@ -636,80 +618,7 @@ int main(int argc, char **argv)
 #endif
 
     // ================================================================ the two media add-ons
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 301) Windows' packages (packaging/windows/win-addons.sh): Media Playback decodes with Windows' own codecs
-    // and carries no FFmpeg; the extra formats bring FFmpeg's five DLLs and Qt's FFmpeg backend
-    const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR");
-    const QString base = addonsDir + QStringLiteral("/media-playback-windows.qbpkg");
-    const QString extra = addonsDir + QStringLiteral("/media-extra-formats-windows.qbpkg");
-    {
-        const addons::PackageInfo b = addons::inspect(base);
-        const addons::PackageInfo x = addons::inspect(extra);
-        check(b.isValid() && b.manifest.version == QLatin1String("2.1") && x.isValid() && x.manifest.id == kExtraId
-                  && x.manifest.name == QLatin1String("Extra Video and Audio Formats") && x.manifest.version == QLatin1String("2.1")
-                  && QFileInfo(base).size() < 30LL * 1024 * 1024 && QFileInfo(extra).size() < 30LL * 1024 * 1024,
-              QStringLiteral("Media Playback 2.1 and Extra Video and Audio Formats 2.1 (Windows) are valid packages below the 30 MiB delivery limit"),
-              QStringLiteral("%1 %2 / %3 %4, %5 and %6 bytes").arg(b.manifest.version, b.error, x.manifest.version, x.error)
-                  .arg(QFileInfo(base).size()).arg(QFileInfo(extra).size()));
-        QStringList bf, xf;
-        for (const addons::FileEntry &fe : b.manifest.files)
-            bf << fe.path;
-        for (const addons::FileEntry &fe : x.manifest.files)
-            xf << fe.path;
-        bool noDecoders = true;
-        for (const QString &p : bf)
-            noDecoders = noDecoders && !p.contains(QLatin1String("avcodec")) && !p.contains(QLatin1String("ffmpeg"));
-        check(noDecoders && bf.contains(QStringLiteral("media/qtplugins/multimedia/windowsmediaplugin.dll")),
-              QStringLiteral("Media Playback (Windows) decodes with Windows' own codecs: no FFmpeg in it"), bf.join(QLatin1String(", ")));
-        int ffDlls = 0;
-        bool onlyThose = true;
-        for (const QString &p : xf) {
-            if (p.startsWith(QLatin1String("media-extra/lib/")) && p.endsWith(QLatin1String(".dll")))
-                ++ffDlls;
-            onlyThose = onlyThose && (p.startsWith(QLatin1String("media-extra/lib/")) || p.startsWith(QLatin1String("media-extra/licenses/"))
-                                      || p == QLatin1String("media-extra/qtplugins/multimedia/ffmpegmediaplugin.dll"));
-        }
-        bool five = true;
-        for (const char *n : {"avcodec-", "avformat-", "avutil-", "swresample-", "swscale-"}) {
-            bool found = false;
-            for (const QString &p : xf)
-                found = found || p.startsWith(QStringLiteral("media-extra/lib/") + QLatin1String(n));
-            five = five && found;
-        }
-        check(five && ffDlls == 5 && onlyThose && xf.contains(QStringLiteral("media-extra/qtplugins/multimedia/ffmpegmediaplugin.dll")),
-              QStringLiteral("the extra formats (Windows) are FFmpeg's five DLLs, Qt's FFmpeg backend and their licence notes, nothing else"),
-              xf.join(QLatin1String(", ")));
-        const QString build = zipEntry(extra, QStringLiteral("payload/media-extra/licenses/ffmpeg-build.txt"));
-        check(build.contains(QLatin1String("License: LGPL")) && !build.contains(QLatin1String("--enable-gpl")) && !build.contains(QLatin1String("--enable-nonfree")),
-              QStringLiteral("the extra formats' FFmpeg is an LGPL build (no GPL or non-free parts), as its own report says"), build.left(400));
-        const QString bReadme = zipEntry(base, QStringLiteral("payload/media/licenses/README.txt"));
-        const QString xReadme = zipEntry(extra, QStringLiteral("payload/media-extra/licenses/README.txt"));
-        check(bReadme.contains(QLatin1String("download.qt.io")) && bReadme.contains(QLatin1String("Media Foundation"))
-                  && xReadme.contains(QLatin1String("Third-party source code")) && xReadme.contains(QLatin1String("ffmpeg.org"))
-                  && xReadme.contains(QLatin1String("patents")),
-              QStringLiteral("both add-ons' licence notes say where the sources of their libraries are"), bReadme.left(400) + QLatin1String(" | ") + xReadme.left(400));
-        const QString web = addonsDir + QStringLiteral("/import-web-windows.qbpkg");
-        const QString wReadme = zipEntry(web, QStringLiteral("payload/licenses/README.txt"));
-        check(wReadme.contains(QLatin1String("Schannel")) && wReadme.contains(QLatin1String("comes with")),
-              QStringLiteral("the web import add-on's licence note says that Qt's TLS plugin for Windows comes with the program"), wReadme.left(500));
-    }
-    {
-        // installed, switched off and removed in the Add-on Manager
-        QTemporaryDir data;
-        const QByteArray old = qgetenv("QB_DATA_DIR");
-        qputenv("QB_DATA_DIR", QDir::toNativeSeparators(data.path()).toUtf8());
-        QStringList log;
-        QString err;
-        bool restart = false;
-        const bool installed = addons::install(extra, &log, &err, &restart);
-        addons::setEnabled(kExtraId, false);
-        addons::setEnabled(kExtraId, true);
-        const bool removed = installed && addons::removeAddon(kExtraId, &err);
-        check(installed && removed && !QFileInfo::exists(addons::addonsRoot() + QLatin1Char('/') + kExtraId),
-              QStringLiteral("the extra formats can be removed in the Add-on Manager"), err);
-        qputenv("QB_DATA_DIR", old);
-    }
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) Android's part Media Playback (packaging/android/android-media.sh, which the APK carries): its plug-in and
     // player; Qt Multimedia, its FFmpeg backend and FFmpeg are the APK's own, and the tablet's own decoders play H.264, AAC and the like, so
     // there is no add-on with extra formats on Android. Playing is m11's and the system test's (A-M01) there.
@@ -822,25 +731,7 @@ int main(int argc, char **argv)
 #endif
 
     // ================================================================ release text, workflow, descriptions
-#ifdef Q_OS_WIN
-    {
-        // (Windows 0.106.0, item 301) Windows' release: release-windows.yml (started by hand, from main, its own files and text) and
-        // the README's Windows line; the AppImage's text, its AppStream description and release.yml are Linux's
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-windows.yml")));
-        check(wf.contains(QLatin1String("workflow_dispatch")) && wf.contains(QLatin1String("runs-on: windows-2025"))
-                  && wf.contains(QLatin1String("packaging/windows/win-release.sh")) && wf.contains(QLatin1String("win-st"))
-                  && wf.contains(QLatin1String("contents: read")),
-              QStringLiteral("the Windows release workflow builds, checks, needs a clean Windows system test and publishes from main"));
-        const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
-        const QString third = QString::fromUtf8(readAll(kSource + QStringLiteral("/THIRD-PARTY.md")));
-        const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
-        check(readme.contains(QLatin1String("## Download")) && readme.contains(QStringLiteral("**Windows** (%1)").arg(label))
-                  && readme.contains(QStringLiteral("Quillbinder-%1-full-%2-windows-x64").arg(QLatin1String(QB_APP_VERSION), label))
-                  && readme.contains(QLatin1String("releases/tag/third-party-sources")) && third.contains(QLatin1String("releases/tag/third-party-sources"))
-                  && third.contains(QLatin1String("Windows")),
-              QStringLiteral("README names the Windows download (%1) and where the sources are; THIRD-PARTY.md names Windows' parts").arg(label));
-    }
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     {
         // (Android 0.106.0, item 340, as on Windows) Android's release: release-android.yml (started by hand, from main, with the gate of a
         // clean system test and suites run of the same source) and the README's Android line; the AppImage's text, its AppStream description

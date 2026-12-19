@@ -131,7 +131,7 @@ say "qbwan: rc=$?, $(grep -E '^(library|test relay|version):' "$OUT/st-qbwan.log
 cp "$PWD/.qbwan/$ABI/bin/qbwan-testrelay" "$OUT/" 2>/dev/null
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"; mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)($(mins))"
 . packaging/android/android-trial-key.sh
 cmake -S . -B "$B" -G Ninja \

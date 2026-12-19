@@ -10,9 +10,6 @@
 
 #include <atomic>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
@@ -103,14 +100,7 @@ Source readSource()
     if (test.startsWith(QLatin1String("sysfs:")))
         return readSysfs(test.mid(6));
 #endif
-#if defined(Q_OS_WIN)
-    SYSTEM_POWER_STATUS st;
-    if (!GetSystemPowerStatus(&st))
-        return Source::Unknown;
-    if (st.BatteryFlag == 128 || st.BatteryFlag == 255)   // no system battery, or unknown
-        return Source::Mains;
-    return st.ACLineStatus == 0 ? Source::Battery : Source::Mains;
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     return readAndroid();
 #elif defined(Q_OS_LINUX)
     return readSysfs(QStringLiteral("/sys/class/power_supply"));

@@ -680,16 +680,9 @@ int main(int argc, char **argv)
     if (false)
 #endif
     {
-#ifdef Q_OS_WIN
-        // W4c: a batch file (about 2 s: ping waits a second between its tries)
-        const QString script = W + QStringLiteral("/fake-converter.cmd");
-        writeAll(script, "@echo off\r\nrem %1: the input, %2: the output, %3: exit status\r\nping -n 3 127.0.0.1 > nul\r\n"
-                         "echo partial> \"%~2\"\r\nexit /b %3\r\n");
-#else
         const QString script = W + QStringLiteral("/fake-converter.sh");
         writeAll(script, "#!/bin/sh\n# $1: the input, $2: the output, $3: exit status\nsleep 1.5\necho partial > \"$2\"\nexit \"$3\"\n");
         QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#endif
         auto exporter = [&](int status) {
             QJsonObject def;
             def.insert(QStringLiteral("id"), QStringLiteral("fake"));
@@ -884,11 +877,7 @@ int main(int argc, char **argv)
         for (const QString &id : {QStringLiteral("tool-scratch-pad")}) {
             // W4c: on the Windows runner the add-ons of the run (QB_TEST_ADDONS_DIR, <id>-windows.qbpkg)
             const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR", buildDir + QStringLiteral("/addons-dist"));
-#ifdef Q_OS_WIN
-            const QString pkg = addonsDir + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#else
             const QString pkg = addonsDir + QLatin1Char('/') + id + QStringLiteral(".qbpkg");
-#endif
             QStringList log;
             QString e;
             bool restart = false;

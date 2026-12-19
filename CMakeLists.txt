@@ -13,12 +13,10 @@ set(APP_VERSION "0.106.2")
 # tests pass. "APP_VERSION" is the Linux line (the AppImage, the update package; every script that reads it for
 # Linux keeps reading it); the Windows and the Android builds use their own line below: the build takes it as
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
-# APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
-set(APP_VERSION_WINDOWS "0.106.0")
+# APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
+# (Android 0.109.0: the Android line holds no Windows line; Windows is a code base of its own since 2026-12-17)
 set(APP_VERSION_ANDROID "0.109.0")
-if(WIN32)
-  set(APP_VERSION "${APP_VERSION_WINDOWS}")
-elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
+if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
   # (ANDROID and the system's name are only known after project(), when the toolchain file has run: before it, the
   # toolchain file's path tells, Qt's own for Android in <Qt>/<version>/android_<abi>/; Android 0.93.1, whose
   # configure stopped at the check below with the Linux line)
@@ -33,11 +31,8 @@ endif()
 # APP_VERSION_LABEL, so that the program, AppInfo.h and the shown version see one label. A normal release has an
 # empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
 set(APP_VERSION_LABEL "rc8")
-set(APP_VERSION_LABEL_WINDOWS "experimental")
 set(APP_VERSION_LABEL_ANDROID "rc2")
-if(WIN32)
-  set(APP_VERSION_LABEL "${APP_VERSION_LABEL_WINDOWS}")
-elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
+if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
   set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")
 endif()
 if(APP_VERSION_LABEL)
@@ -63,24 +58,13 @@ set(QB_QTPDF_VERSION "6.140.0")
 # The day that Qt version was released (its tag in qt/qtbase): Help > System Information shows the runtime's age
 # (the external audit of 2026-11-09, X-7).
 set(APP_RUNTIME_DATE "2026-11-23")
-if(WIN32)
-  # Windows (port, W2; Qt 6.12.0 since W4a, 2026-11-11, the same Qt as Linux): The Qt Company's build of
-  # QB_QT_VERSION for MSVC with its DLLs in the program folder; program updates for Windows must be built with the
-  # same Qt (.github/workflows/windows.yml pins it). The test builds of 0.60.5 had win64-qt6.8.3-msvc-r1; Qt 6.12.0 (0.80.0 to
-  # 0.92.x) win64-qt6.12-msvc-r1; Qt 6.12.1 since Windows 0.93.0 -r2 (its DLLs carry the fixes of zlib, HarfBuzz and PCRE2,
-  # so a Windows program update, which carries only quillbinder.exe, must not go into a folder with Qt 6.12.0's DLLs: the
-  # check for updates offers the new setup program instead, src/core/UpdateCheck.cpp).
-  set(APP_RUNTIME "win64-qt6.12-msvc-r2")
-endif()
 # The public project page (0.50): downloads, and the release "Third-party source code" with the
 # source of every library the AppImage and the add-ons carry (Help > Third-Party Licenses).
 set(APP_HOMEPAGE "https://github.com/Shelin-boop/Quillbinder_Collection")
 
 project(${APP_ID} VERSION ${APP_VERSION} LANGUAGES C CXX) # C: Monocypher (src/core/third_party, 0.65.0)
 # a build must carry its own system's line: stop loudly rather than build a program with another system's number
-if(WIN32 AND NOT APP_VERSION STREQUAL APP_VERSION_WINDOWS)
-  message(FATAL_ERROR "Windows build: APP_VERSION must be APP_VERSION_WINDOWS (${APP_VERSION_WINDOWS}), not ${APP_VERSION}")
-elseif(ANDROID AND NOT APP_VERSION STREQUAL APP_VERSION_ANDROID)
+if(ANDROID AND NOT APP_VERSION STREQUAL APP_VERSION_ANDROID)
   message(FATAL_ERROR "Android build: APP_VERSION must be APP_VERSION_ANDROID (${APP_VERSION_ANDROID}), not ${APP_VERSION}")
 endif()
 
@@ -141,22 +125,10 @@ set(CMAKE_AUTORCC ON)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
-# Windows with MSVC (the port, W1): the sources are UTF-8, M_PI comes from <cmath>, and
-# windows.h must not define min/max. Linux builds are not affected.
-if(MSVC)
-  add_compile_options(/utf-8 /bigobj)
-  add_compile_definitions(_USE_MATH_DEFINES NOMINMAX)
-  # a symbols file (.pdb) for every release build (W2): crash reports name program offsets, the
-  # .pdb turns them into function names. /Z7 keeps the debug data in the objects (sccache can cache
-  # them); the linker writes the .pdb.
-  add_compile_options($<$<CONFIG:Release>:/Z7>)
-  add_link_options($<$<CONFIG:Release>:/DEBUG> $<$<CONFIG:Release>:/OPT:REF> $<$<CONFIG:Release>:/OPT:ICF>)
-endif()
-
 # Linux (0.80.0): build with the Qt named above. QB_QT_DIR (cache or environment) names another folder of the
 # same version; tools/get-qt.sh fetches it in a cloud session.
 # Not on Android (A0): there Qt comes from Qt's toolchain file (packaging/android/android-ci.sh).
-if(NOT WIN32 AND NOT ANDROID)
+if(NOT ANDROID)
   if(NOT QB_QT_DIR)
     if(DEFINED ENV{QB_QT_DIR})
       set(QB_QT_DIR "$ENV{QB_QT_DIR}")
@@ -177,17 +149,13 @@ if(NOT TARGET Qt6::GuiPrivate)
   message(FATAL_ERROR "The private Qt GUI headers are missing (Qt ${QB_QT_VERSION}: tools/get-qt.sh).")
 endif()
 if(NOT Qt6_VERSION VERSION_EQUAL QB_QT_VERSION)
-  if(WIN32)
-    message(FATAL_ERROR "Qt ${Qt6_VERSION} found in ${Qt6_DIR}; the runtime ${APP_RUNTIME} needs Qt ${QB_QT_VERSION} "
-                        "(the Windows workflow installs it, .github/workflows/windows.yml)")
-  endif()
   message(FATAL_ERROR "Qt ${Qt6_VERSION} found in ${Qt6_DIR}; the runtime ${APP_RUNTIME} needs Qt ${QB_QT_VERSION} "
                       "(tools/get-qt.sh, or -DQB_QT_DIR=<folder of Qt ${QB_QT_VERSION}>)")
 endif()
 find_package(ZLIB REQUIRED)
 # 0.99.0 (to-do item 113): the built-in encryption, OpenPGP through RNP with Botan, linked statically from a prefix
 # (QB_CRYPTO_DIR, default build/crypto) so that the program gets no new shared library. The prefix comes from
-# tools/get-crypto.sh on Linux, packaging/windows/win-crypto.sh on Windows (MSVC .lib files) and
+# tools/get-crypto.sh on Linux and
 # packaging/android/android-crypto.sh on Android (the NDK's static .a files, one prefix per ABI).
 # Linux: RNP takes the system's zlib (already the program's; the pack's own libz.a is for shared objects only) and the
 # pack's bzip2; the archives' symbols are not exported by the program (--exclude-libs), so that no library the program
@@ -208,12 +176,8 @@ set(QB_CRYPTO_ARCHIVES rnp sexpp botan-3 json-c bz2)
 set(QB_CRYPTO_FILES "")
 set(QB_CRYPTO_MISSING "")
 foreach(lib ${QB_CRYPTO_ARCHIVES})
-  # the file names per system: lib<name>.a (Linux, Android); MSVC's .lib files with or without the "lib" prefix
-  if(WIN32)
-    set(_names "lib${lib}.lib" "${lib}.lib" "${lib}-static.lib")
-  else()
-    set(_names "lib${lib}.a")
-  endif()
+  # the file names: lib<name>.a (Linux, Android)
+  set(_names "lib${lib}.a")
   set(_found "")
   foreach(n ${_names})
     if(NOT _found AND EXISTS "${QB_CRYPTO_DIR}/lib/${n}")
@@ -232,17 +196,12 @@ endif()
 if(QB_HAVE_RNP)
   add_library(qb_rnp INTERFACE)
   target_include_directories(qb_rnp SYSTEM INTERFACE "${QB_CRYPTO_DIR}/include")
-  if(WIN32)
-    target_compile_definitions(qb_rnp INTERFACE RNP_STATIC)
-    target_link_libraries(qb_rnp INTERFACE ${QB_CRYPTO_FILES} ZLIB::ZLIB bcrypt advapi32 crypt32 user32 ws2_32)
-  else()
-    find_package(Threads REQUIRED)
-    # (as link items, not link options: they reach the programs through the static qbcore too; "-lz" once more after the
-    # archives, because CMake keeps only the first place of the zlib that qbcore names before them; on Android it is the
-    # NDK's zlib)
-    target_link_libraries(qb_rnp INTERFACE ${QB_CRYPTO_FILES} -lz Threads::Threads
-                          "-Wl,--exclude-libs,librnp.a:libsexpp.a:libbotan-3.a:libjson-c.a:libbz2.a")
-  endif()
+  find_package(Threads REQUIRED)
+  # (as link items, not link options: they reach the programs through the static qbcore too; "-lz" once more after the
+  # archives, because CMake keeps only the first place of the zlib that qbcore names before them; on Android it is the
+  # NDK's zlib)
+  target_link_libraries(qb_rnp INTERFACE ${QB_CRYPTO_FILES} -lz Threads::Threads
+                        "-Wl,--exclude-libs,librnp.a:libsexpp.a:libbotan-3.a:libjson-c.a:libbz2.a")
   message(STATUS "Encryption: RNP and Botan from ${QB_CRYPTO_DIR}")
   # Live Sync (0.99.0): Botan's own headers (TLS 1.3, X.509, Argon2) for src/core/collab and the wallet; a pack built
   # without the modules x509 and tls13 (tools/get-crypto.sh) has no tls.h: then those parts build as "not available"
@@ -296,9 +255,6 @@ list(FILTER CORE_SOURCES EXCLUDE REGEX "src/core/(SystemMemory(Linux|Win|Android
 if(ANDROID)
   list(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/core/SystemMemoryAndroid.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/core/KeepAliveAndroid.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/collab/net/MulticastLockAndroid.cpp)
-elseif(WIN32)
-  list(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/core/SystemMemoryWin.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/core/KeepAliveNone.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/collab/net/MulticastLockNone.cpp)
 else()
   list(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/core/SystemMemoryLinux.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/core/KeepAliveNone.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/collab/net/MulticastLockNone.cpp)
@@ -321,7 +277,7 @@ if(QB_HAVE_RNP)
     set_source_files_properties(
       src/core/crypto/Wallet.cpp src/core/collab/net/DeviceIdentity.cpp src/core/collab/net/TlsLink.cpp
       src/core/collab/net/Pairing.cpp
-      PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/std:c++20,-std=c++20>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fvisibility=hidden>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fvisibility-inlines-hidden>")
+      PROPERTIES COMPILE_OPTIONS "-std=c++20;-fvisibility=hidden;-fvisibility-inlines-hidden")
     # (hidden: the inline parts of Botan's headers that these files instantiate must not be exported by a program that
     # exports its symbols for plugins; qb_v0990e_tests checks that no Botan name is exported)
   endif()
@@ -348,15 +304,11 @@ if(QB_ZXING)
   add_subdirectory(src/third_party/zxing-cpp)
   target_link_libraries(qbui PRIVATE ZXing)
   target_compile_definitions(qbui PRIVATE QB_HAVE_ZXING=1)
-  set_source_files_properties(src/ui/QrCode.cpp PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/std:c++20,-std=c++20>")
+  set_source_files_properties(src/ui/QrCode.cpp PROPERTIES COMPILE_OPTIONS "-std=c++20")
 endif()
 
 # Windows (W3): the same resources with the license list of the Windows program (tools/gen-resources.py)
-if(WIN32)
-  set(QB_RESOURCES_QRC ${CMAKE_SOURCE_DIR}/resources/resources-windows.qrc)
-else()
-  set(QB_RESOURCES_QRC ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
-endif()
+set(QB_RESOURCES_QRC ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 if(ANDROID)
   # Android (2026-11-14): the same resources with the license list of what the APK ships (resources/licenses-android,
   # packaging/android/collect-licenses-android.py); the resource file is written into the build folder.
@@ -432,20 +384,6 @@ else()
   add_executable(${APP_ID} src/main.cpp ${QB_RESOURCES_OBJECTS} ${QB_TRANSLATIONS_QRC})
 endif()
 target_link_libraries(${APP_ID} PRIVATE qbui)
-if(WIN32)
-  set_target_properties(${APP_ID} PROPERTIES WIN32_EXECUTABLE ON) # no console window
-  # W4b: the program icon for Explorer, shortcuts and the Start menu; the Start menu entry, the desktop shortcut and the
-  # project file types (src/ui/WinShell.cpp) use Windows' shell (COM) and the registry
-  target_sources(${APP_ID} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder.rc)
-  # Windows 0.100.0: UTF-8 as the program's narrow code page (the engines' file names; resources/app/quillbinder-utf8.manifest)
-  target_sources(${APP_ID} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
-  # Windows 0.100.0: 8 MB of stack for each thread, as Linux gives (Windows' 1 MB ended the program on a .scriv whose binder
-  # is 200 levels deep: the system test's C-06); threads made without a size of their own take the program's
-  if(MSVC)
-    target_link_options(${APP_ID} PRIVATE /STACK:8388608)
-  endif()
-  target_link_libraries(qbui PRIVATE ole32 uuid shell32)
-endif()
 if(QB_HUNSPELL_TARGET)
   target_link_libraries(qbcore PUBLIC ${QB_HUNSPELL_TARGET})
   target_compile_definitions(qbcore PUBLIC QB_HAVE_HUNSPELL=1)
@@ -484,7 +422,7 @@ endif()
 # against the packs of packaging/windows/win-ai-engine.sh and win-espeak.sh. Android 0.100.0: also on Android, against the
 # pack of packaging/android/android-ai-engine.sh (the environment's QB_AI_ENGINE_DIR);
 # packaging/android/android-engines.sh packs them, they are no part of the APK.
-if((UNIX AND NOT APPLE) OR WIN32)
+if(UNIX AND NOT APPLE)
   add_subdirectory(engines/qbai)
   # 0.100.0: libqbkokoro (Read Aloud's Kokoro): since 0.102.0 libqbvoice (engines/qbvoice, tools/build-qbvoice.sh) is in its place,
   # built outside CMake (Windows since its 0.104.0, Android since its 0.106.0). engines/kokoro is no longer built anywhere.
@@ -561,12 +499,7 @@ if(QB_BUILD_TESTS AND NOT QB_TEST_SWITCHES)
   message(STATUS "The test suites need the test switches: configure with -DQB_TEST_SWITCHES=ON to run them")
 endif()
 if(QB_BUILD_TESTS)
-  if(WIN32)
-    # Windows (W3): only the suites packaging/windows/win-tests.sh names are built (cmake --build build --target ...)
-    add_subdirectory(tests EXCLUDE_FROM_ALL)
-  else()
-    add_subdirectory(tests)
-  endif()
+  add_subdirectory(tests)
 endif()
 if(QB_FUZZ)
   add_subdirectory(tests/fuzz)

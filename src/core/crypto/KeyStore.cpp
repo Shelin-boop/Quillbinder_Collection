@@ -280,9 +280,7 @@ class SystemStore : public KeyStore {
 public:
     QString name() const override
     {
-#if defined(Q_OS_WIN)
-        return say(QT_TRANSLATE_NOOP("qb::crypto", "Windows Credential Manager"));
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
         return say(QT_TRANSLATE_NOOP("qb::crypto", "Android Keystore"));
 #else
         return say(QT_TRANSLATE_NOOP("qb::crypto", "KWallet or the Secret Service"));

@@ -259,7 +259,7 @@ static void menus(MainWindow &w)
 #endif
     check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
     for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
-                          "developerGuide", "crashReports", "thisComputer", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
+                          "developerGuide", "crashReports", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
         check(w.findChild<QAction *>(QLatin1String(k)) != nullptr, QStringLiteral("the action's object name stays: %1").arg(QLatin1String(k)));
     // every command of the menus has a place (the registry of the commands knows the same list)
     check(!help->actions().isEmpty() && help->actions().first()->objectName() == QLatin1String("findCommand"),
@@ -346,18 +346,6 @@ static void appMenu(MainWindow &w, const QString &home)
         check(integrate && !integrate->isVisible() && !integrate->isEnabled(), QStringLiteral("Android: Help shows no \"Add to Application Menu\""));
         qputenv("APPIMAGE", (home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage")).toUtf8());
         check(!appmenu::runsFromAppImage() && !appmenu::canMove(), QStringLiteral("Android: $APPIMAGE set makes no AppImage of the program and offers no move"));
-        qunsetenv("APPIMAGE");
-        return;
-    }
-#endif
-#ifdef Q_OS_WIN
-    // Windows 0.94.0: no AppImage and no application menu of the Linux desktop; the command is hidden (the setup program
-    // and the portable program's guide make the Start menu entry)
-    {
-        QAction *integrate = w.findChild<QAction *>(QStringLiteral("integrate"));
-        check(integrate && !integrate->isVisible() && !integrate->isEnabled(), QStringLiteral("Windows: Help shows no \"Add to Application Menu\""));
-        qputenv("APPIMAGE", (home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage")).toUtf8());
-        check(!appmenu::runsFromAppImage() && !appmenu::canMove(), QStringLiteral("Windows: $APPIMAGE set makes no AppImage of the program and offers no move"));
         qunsetenv("APPIMAGE");
         return;
     }
@@ -605,11 +593,7 @@ static void fullInstall(const QString &work)
     QFile::remove(dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION));
 
     // the program's own call (--install-folder), with the window and without a display
-#ifdef Q_OS_WIN
-    const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder.exe");
-#else
     const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
-#endif
     if (QFile::exists(program)) {
         for (const bool display : {true, false}) {
             QProcess p;

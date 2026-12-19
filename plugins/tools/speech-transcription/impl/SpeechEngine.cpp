@@ -42,11 +42,7 @@ using speech::EngineSettings;
 // writer's name); elsewhere the file system's encoding.
 QByteArray pathBytes(const QString &path)
 {
-#ifdef Q_OS_WIN
-    return QDir::toNativeSeparators(path).toUtf8();
-#else
     return QFile::encodeName(path);
-#endif
 }
 
 // a WAV file (PCM 8/16/24/32 bit or float) as 16 kHz mono: the checked reader of core/WavRead.h (TRANSCRIPTION-6)

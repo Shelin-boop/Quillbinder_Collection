@@ -472,10 +472,8 @@ int main(int argc, char **argv)
         };
         const QList<QPair<QString, QStringList>> keyed = {
             {QStringLiteral("release.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-checksums")}},
-            {QStringLiteral("release-windows.yml"), {QStringLiteral("sign-packages")}},
             {QStringLiteral("release-android.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
             {QStringLiteral("addon-release.yml"), {QStringLiteral("sign")}},
-            {QStringLiteral("addon-release-windows.yml"), {QStringLiteral("sign")}},
             {QStringLiteral("addon-release-android.yml"), {QStringLiteral("sign")}}};
         for (const auto &k : keyed) {
             const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/") + k.first)).remove(QLatin1Char('\r'));
@@ -641,19 +639,8 @@ int main(int argc, char **argv)
         QFile::copy(pkg, signedPkg);
         run(py, {QStringLiteral("-I"), tool, QStringLiteral("sign"), signedPkg}, nullptr, withRel);
         const QString o3 = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), good, signedPkg}, &signedRc);
-#ifdef Q_OS_WIN
-        // (Windows 0.91.3: official add-ons are built on Ubuntu for the AppImage, so the tool names the AppImage's runtime,
-        // the first APP_RUNTIME of CMakeLists.txt, not this program's)
-        QFile cm(src + QStringLiteral("/CMakeLists.txt"));
-        const QString cmText = cm.open(QIODevice::ReadOnly) ? QString::fromUtf8(cm.readAll()) : QString();
-        const QRegularExpressionMatch rm = QRegularExpression(QStringLiteral("^set\\(APP_RUNTIME\\s+\"([^\"]+)\"\\)"),
-                                                              QRegularExpression::MultilineOption).match(cmText);
-        check(fits == 0 && rm.hasMatch() && o1.contains(rm.captured(1)) && wrong == 1 && o2.contains(QLatin1String("version"))
-                  && signedRc == 1 && o3.contains(QLatin1String("signed already")),
-#else
         check(fits == 0 && o1.contains(QLatin1String(QB_RUNTIME_ID)) && wrong == 1 && o2.contains(QLatin1String("version"))
                   && signedRc == 1 && o3.contains(QLatin1String("signed already")),
-#endif
               QStringLiteral("addon-entry.py check-package: the built package fits its entry and the AppImage's runtime; another version, "
                              "or a package signed before the signing job, is refused"),
               o1 + o2 + o3);
@@ -742,29 +729,7 @@ int main(int argc, char **argv)
                                  "Windows package must name windows-x64, a Linux one is refused for Windows"),
                   linuxView + winView + noWin + made + o1 + o2);
 
-            const QString wfw = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-windows.yml"))).remove(QLatin1Char('\r'));
-            QMap<QString, QString> wb;
-            for (int i = 0; i < jobs.size(); ++i) {
-                const qsizetype a = wfw.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));
-                const qsizetype e = i + 1 < jobs.size() ? wfw.indexOf(QStringLiteral("\n  ") + jobs.at(i + 1) + QStringLiteral(":\n")) : wfw.size();
-                wb.insert(jobs.at(i), a >= 0 && e > a ? wfw.mid(a, e - a) : QString());
-            }
-            bool wshape = true;
-            for (const QString &j : jobs) {
-                wshape = wshape && !wb.value(j).isEmpty();
-                wshape = wshape && wb.value(j).contains(QLatin1String("secrets.")) == (j == QLatin1String("sign"));
-                wshape = wshape && wb.value(j).contains(QLatin1String("contents: write")) == (j == QLatin1String("publish"));
-            }
-            const QString wsign = wb.value(QStringLiteral("sign"));
-            check(wshape && wsign.contains(QLatin1String("if: inputs.publish")) && !wsign.contains(QLatin1String("container:"))
-                      && !wsign.contains(QLatin1String("addon-entry.py run"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("addon-entry.py run"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("--windows"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("runs-on: windows-"))
-                      && wb.value(QStringLiteral("publish")).contains(QLatin1String("--latest=false"))
-                      && wfw.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
-                  QStringLiteral("workflow Official add-on for Windows: the same rules (the author's commands only in the Windows build job, "
-                                 "without secrets; the keys only in the signing job, on request; never Latest)"));
+            // (Android 0.109.0: the workflow "Official add-on for Windows" is not part of the Android line)
         }
 
         // Android (2026-11-16): the entry's "android" block and the workflow "Official add-on for Android": a package for
@@ -855,7 +820,6 @@ int main(int argc, char **argv)
             auto checkPkg = [&](const QString &package, int *rc, const QProcessEnvironment &env) {
                 return run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), aEntry, package, QStringLiteral("--android")}, rc, env);
             };
-#ifndef Q_OS_WIN
             // (not on Windows: the stand-in for readelf is a shell script, which Windows does not start as a program;
             // the tool runs on Linux in the Android add-on's workflow)
             const QString fits = checkPkg(aPkg, &p1, withReadelf);
@@ -873,9 +837,6 @@ int main(int argc, char **argv)
                                  "libraries' needs and 16 KB pages); refused: a library that needs a Linux library or has 4 KB pages, no "
                                  "readelf to look with, the Linux runtime, a Windows or a Linux package"),
                   made + rewritten + fits + badLibs + unchecked + wrongRuntime + windowsPkg + linuxPkg);
-#else
-            Q_UNUSED(rz); Q_UNUSED(p1); Q_UNUSED(p2); Q_UNUSED(p3); Q_UNUSED(p4); Q_UNUSED(p5); Q_UNUSED(p6);
-#endif
 
             // sources and release text for Android
             const QString aFiles = W + QStringLiteral("/android-files");

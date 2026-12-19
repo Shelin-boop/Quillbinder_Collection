@@ -194,7 +194,7 @@ fi
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/dictionaries.log" 2>&1
 rc=$?
 # (the note beside the license texts is written for the Windows program)
 [ -f "$ASSETS/dictionaries/licenses/README.txt" ] && sed -i -e '1s/.*/Spelling dictionaries of Quillbinder for Android/' -e '2s/.*/================================================/' "$ASSETS/dictionaries/licenses/README.txt"
@@ -218,23 +218,9 @@ else
   [ $rc -ne 0 ] && { echo "---- translator.log (end)"; tail -30 "$OUT/translator.log"; } >> "$OUT/errors.txt"
 fi
 
-# ---- the spelling dictionaries of the nine other languages (Android 0.95.0, to-do item 102): the add-ons of Linux and
-# Windows (addons/dictionary-*, LibreOffice's files at a pinned tag, checked against sources.txt by their stage.sh),
-# without a platform and without libraries, so the same content installs on the tablet. Not in the APK (English and
-# German are its assets): a writer installs the one language. The release names them <id>-android.qbpkg.
+# (Android 0.109.0, item 369: English and German only; the nine other languages' dictionary add-ons are gone, English and
+# German are the APK's assets)
 mkdir -p "$OUT/addons"
-dmade=0; dfailed=""
-for dir in addons/dictionary-*/; do
-  id=$(basename "$dir"); st="$OUT/stage/$id"
-  rm -rf "$st"; mkdir -p "$st/payload"; cp "$dir/manifest.json" "$st/"
-  if bash "$dir/stage.sh" "$OUT" "$st" >> "$OUT/dictionary-addons.log" 2>&1 \
-     && python3 -I tools/make-package.py addon "$st" "$OUT/addons/$id-android.qbpkg" >> "$OUT/dictionary-addons.log" 2>&1; then
-    dmade=$((dmade + 1))
-  else
-    dfailed="$dfailed $id"
-  fi
-done
-say "dictionary add-ons: $dmade made${dfailed:+, failed:$dfailed} ($(mins))"
 
 # ---- the program's parts without libraries (Android 0.100.0, item 145 on Android): the compile format, the
 # scriptwriting pack, the memoir template and the extra themes, the same packages as on Linux and Windows (no platform),
@@ -251,7 +237,6 @@ for id in format-paperback-a5 scriptwriting-pack template-memoir themes-extra; d
   python3 -I tools/make-package.py addon "$st" "$ASSETS/builtin-addons/$id.qbpkg" >> "$OUT/parts.log" 2>&1 && pmade="$pmade $id"
 done
 say "parts in the APK: $(ls "$ASSETS/builtin-addons" | tr '\n' ' ') (data parts:$pmade)"
-[ -n "$dfailed" ] && { echo "---- dictionary-addons.log (end)"; tail -20 "$OUT/dictionary-addons.log"; } >> "$OUT/errors.txt"
 
 # ---- 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x), built
 # with cargo-ndk (tools/build-qbwan.sh) into .qbwan/<abi>, from where the build puts it into the APK (CMakeLists.txt); the
@@ -484,33 +469,9 @@ for id in translation-proofreading speech-transcription media-playback format-pa
   grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \
     && ok "the part $id is in the APK (assets/builtin-addons)" || bad "the part $id is missing in the APK"
 done
-# (Android 0.95.0) the nine dictionary add-ons: no platform, no runtime, no libraries, a .dic and an .aff each, and a
-# program version they need that this APK has
-dcheck=$(python3 -I - "$OUT/addons" "$ver" <<'PY'
-import glob, json, os, sys, zipfile
-def key(v): return [int(x) for x in str(v).split(".") if x.isdigit()]
-bad = []
-pkgs = sorted(glob.glob(os.path.join(sys.argv[1], "dictionary-*-android.qbpkg")))
-for p in pkgs:
-    try:
-        with zipfile.ZipFile(p) as z:
-            m = json.loads(z.read("manifest.json"))
-            names = z.namelist()
-    except Exception as e:
-        bad.append("%s: %s" % (os.path.basename(p), e)); continue
-    paths = [f.get("path", "") for f in m.get("files") or []]
-    if m.get("platform") or m.get("runtime") or any(x.endswith(".so") for x in paths):
-        bad.append("%s: platform/runtime/libraries" % m.get("id"))
-    if not any(x.endswith(".dic") for x in paths) or not any(x.endswith(".aff") for x in paths):
-        bad.append("%s: no .dic/.aff" % m.get("id"))
-    if key(m.get("minApp") or "0") > key(sys.argv[2]):
-        bad.append("%s: needs %s" % (m.get("id"), m.get("minApp")))
-print("%d %s" % (len(pkgs), "; ".join(bad)))
-PY
-)
-dn=${dcheck%% *}; dbad=${dcheck#* }; [ "$dbad" = "$dcheck" ] && dbad=""
-[ "$dn" = 9 ] && [ -z "$dbad" ] && ok "the nine spelling dictionaries as add-ons (no platform, no libraries, for this version)" \
-  || bad "dictionary add-ons: $dn packages${dbad:+; $dbad}"
+# (Android 0.109.0, item 369) English and German only: no dictionary add-on is made
+ls "$OUT/addons"/dictionary-*.qbpkg > /dev/null 2>&1 && bad "a dictionary add-on was made (the app has English and German only)" \
+  || ok "no dictionary add-ons (English and German are inside the APK)"
 if [ "$RELEASE" = 1 ]; then
   # unsigned here: the job "sign-apk" of the release workflow aligns and signs it with the project's Android key and
   # checks the result (signer, schemes, 16 KB borders)

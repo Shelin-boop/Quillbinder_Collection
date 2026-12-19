@@ -321,8 +321,6 @@ int main(int argc, char **argv)
 #ifdef Q_OS_ANDROID
         check(!watching && mon.method().isEmpty(), QStringLiteral("... Android: no low-memory signal to watch (the figures are read before each load)"),
               mon.method());
-#elif defined(Q_OS_WIN)
-        check(watching && mon.method() == QLatin1String("notification"), QStringLiteral("... Windows: the low-memory notification is watched"), mon.method());
 #else
         check(!watching || mon.method() == QLatin1String("psi"), QStringLiteral("... Linux: the pressure trigger, where the system allows one"), mon.method());
 #endif
@@ -351,9 +349,6 @@ int main(int argc, char **argv)
 #else
         const QString asset = QStringLiteral("ai-engine-android-arm64.qbpkg");
 #endif
-#elif defined(Q_OS_WIN)
-        const QString want = QStringLiteral("v" QB_APP_VERSION "-windows") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
-        const QString asset = QStringLiteral("ai-engine-windows.qbpkg");
 #else
         const QString want = QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
         const QString asset = QStringLiteral("ai-engine.qbpkg");

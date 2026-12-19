@@ -247,9 +247,6 @@ int main(int argc, char **argv)
     // and save of the settings), and the emulated tablet's is en_US (US Letter, inches: the run of a97a76a); the Linux runs
     // have the C locale, which is metric. The suite stands in a metric system locale (Germany's) for the tablet's.
     static MetricSystemLocale metric;
-#elif defined(Q_OS_WIN)
-    // (Windows 0.106.0, item 301) the same on GitHub's Windows machine, whose system locale is en_US (US Letter: the first run)
-    static MetricSystemLocale metric;
 #endif
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);

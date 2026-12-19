@@ -103,7 +103,7 @@ say "qbvoice: rc=$?, $(grep -E '^(library|version):' "$OUT/st-qbvoice.log" | sed
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)args: ${HUNARGS:+hunspell }${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
 . packaging/android/android-trial-key.sh
 B="build-android-st-$ABI"

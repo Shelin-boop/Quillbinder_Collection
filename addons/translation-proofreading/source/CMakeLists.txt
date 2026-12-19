@@ -46,13 +46,7 @@ target_compile_definitions(qb-translation-proofreading PRIVATE TP_VERSION="${TP_
 # the add-on's catalog was not found because its call went to the program's function).
 set_target_properties(qb-translation-proofreading PROPERTIES PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/addon/plugins
   CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-if(WIN32)
-  # Windows (2026-11-16): a DLL shows only what it exports (Q_DECL_EXPORT), and Quillbinder's Windows plugins carry no
-  # "lib" in their names
-  set_target_properties(qb-translation-proofreading PROPERTIES PREFIX "")
-else()
 target_link_options(qb-translation-proofreading PRIVATE "LINKER:-Bsymbolic" "LINKER:-z,noexecstack")
-endif()
 if(ANDROID)
   # Android (2026-11-16): the plain name (Qt's Android build would add the ABI to it) and pages of 16 KB, which
   # Android 15 and later devices may use (Quillbinder's APK is built the same way)
@@ -81,12 +75,6 @@ file(GLOB TP_CT2_DEPS ${TP_DEPS_DIR}/lib/ct2-deps/*.a)
 if(TP_CT2_DEPS)
   set(TP_DNNL_LIB "-Wl,--start-group" ${TP_CT2_DEPS} "-Wl,--end-group")
 endif()
-elseif(WIN32)
-# Windows (2026-11-16): the static libraries of packaging/build-deps-windows.sh (MSVC)
-find_library(TP_CT2_LIB NAMES ctranslate2 PATHS ${TP_DEPS_DIR}/lib NO_DEFAULT_PATH)
-find_library(TP_DNNL_LIB NAMES dnnl PATHS ${TP_DEPS_DIR}/lib NO_DEFAULT_PATH)
-find_library(TP_SPM_LIB NAMES sentencepiece PATHS ${TP_DEPS_DIR}/lib NO_DEFAULT_PATH)
-find_library(TP_CPUF_LIB NAMES cpu_features PATHS ${TP_DEPS_DIR}/lib NO_DEFAULT_PATH)
 else()
 find_library(TP_CT2_LIB NAMES libctranslate2.a PATHS ${TP_DEPS_DIR}/lib ${TP_DEPS_DIR}/lib64 NO_DEFAULT_PATH)
 find_library(TP_DNNL_LIB NAMES libdnnl.a PATHS ${TP_DEPS_DIR}/lib ${TP_DEPS_DIR}/lib64 NO_DEFAULT_PATH)
@@ -111,18 +99,7 @@ if(TP_CT2_INCLUDE AND TP_SPM_INCLUDE AND TP_CT2_LIB AND TP_DNNL_LIB AND TP_SPM_L
   endif()
   target_link_libraries(qb-tp-engine PRIVATE Qt6::Core ${TP_CT2_LIB} ${_cpuf} ${TP_DNNL_LIB} ${TP_SPM_LIB}
     OpenMP::OpenMP_CXX Threads::Threads ${CMAKE_DL_LIBS})
-  if(WIN32)
-  # Windows (2026-11-16): MSVC's OpenMP (vcomp140.dll of the Visual C++ redistributable files) beside the engine; the
-  # tool loads the engine with the altered search path, which looks in the engine's folder first
-  file(GLOB TP_VCOMP "$ENV{VCToolsRedistDir}/x64/Microsoft.VC*.OpenMP/vcomp140.dll")
-  if(NOT TP_VCOMP)
-    message(FATAL_ERROR "vcomp140.dll not found under VCToolsRedistDir (run in MSVC's environment)")
-  endif()
-  list(GET TP_VCOMP 0 TP_VCOMP)
-  add_custom_command(TARGET qb-tp-engine POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${TP_VCOMP}" ${CMAKE_BINARY_DIR}/addon/translation-proofreading/vcomp140.dll
-    VERBATIM)
-  elseif(ANDROID)
+  if(ANDROID)
   # Android (2026-11-16): LLVM's OpenMP of the NDK linked in (Android loads libraries an add-on carries only by their
   # full path, so the engine must not need one beside it); the static libraries' symbols stay inside; 16 KB pages
   target_link_options(qb-tp-engine PRIVATE "-static-openmp" "LINKER:--exclude-libs,ALL" "LINKER:--as-needed"
@@ -145,9 +122,6 @@ if(TP_CT2_INCLUDE AND TP_SPM_INCLUDE AND TP_CT2_LIB AND TP_DNNL_LIB AND TP_SPM_L
   set_target_properties(qb-tp-engine PROPERTIES PREFIX "lib" CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/addon/translation-proofreading
     BUILD_RPATH "$ORIGIN/lib" INSTALL_RPATH "$ORIGIN/lib")
-  if(WIN32)
-    set_target_properties(qb-tp-engine PROPERTIES PREFIX "")
-  endif()
   message(STATUS "Engine: ${TP_CT2_LIB}")
 else()
   message(WARNING "No engine: oneDNN, CTranslate2 or SentencePiece missing in ${TP_DEPS_DIR} (packaging/build-deps.sh)")
@@ -166,12 +140,7 @@ if(TP_TEST_SWITCHES)
     resources/translation-proofreading.qrc)
   target_include_directories(tp_logic_tests PRIVATE src src/engine)
   target_link_libraries(tp_logic_tests PRIVATE Qt6::Core Qt6::Test)
-  if(WIN32)
-    # (Windows: the check programs' output did not reach CTest, 2026-11-16; it goes into a file the workflow prints)
-    add_test(NAME logic COMMAND tp_logic_tests -o ${CMAKE_BINARY_DIR}/test-logic.txt,txt)
-  else()
   add_test(NAME logic COMMAND tp_logic_tests)
-  endif()
 
   # 2.0: the Translation Helper rebuilt (I148): job queue, the registry path of a run (item 144), the four panes, the
   # single word's lists, Translate back, Into Editor, the separate window, the update from 1.6
@@ -180,11 +149,7 @@ if(TP_TEST_SWITCHES)
   target_include_directories(tp_helper_tests PRIVATE src third_party/quillbinder tests)
   target_link_libraries(tp_helper_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
   target_compile_definitions(tp_helper_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
-  if(WIN32)
-    add_test(NAME helper COMMAND tp_helper_tests -o ${CMAKE_BINARY_DIR}/test-helper.txt,txt)
-  else()
-    add_test(NAME helper COMMAND tp_helper_tests)
-  endif()
+  add_test(NAME helper COMMAND tp_helper_tests)
 
   # 2.0: the real engine with a real model (skipped without TP_REAL_MODEL)
   add_executable(tp_real_tests tests/real_tests.cpp tests/FakeHost.h ${TP_TOOL_SOURCES})
@@ -208,16 +173,7 @@ if(TP_TEST_SWITCHES)
   target_include_directories(tp_plugin_tests PRIVATE third_party/quillbinder tests)
   target_link_libraries(tp_plugin_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
   target_compile_definitions(tp_plugin_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}")
-  if(WIN32)
-    # (Windows: the check programs' output did not reach CTest, 2026-11-16; it goes into a file the workflow prints)
-    add_test(NAME plugin COMMAND tp_plugin_tests -o ${CMAKE_BINARY_DIR}/test-plugin.txt,txt)
-  else()
   add_test(NAME plugin COMMAND tp_plugin_tests)
-  endif()
   # the libraries show the program nothing but their entry points (see above)
-  if(WIN32)
-    add_test(NAME exports COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check-exports-windows.sh ${CMAKE_BINARY_DIR})
-  else()
   add_test(NAME exports COMMAND ${CMAKE_SOURCE_DIR}/tests/check-exports.sh ${CMAKE_BINARY_DIR})
-  endif()
 endif()

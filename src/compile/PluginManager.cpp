@@ -229,14 +229,9 @@ QStringList PluginManager::searchDirs() const
                         QDir::cleanPath(appDir + QLatin1String("/../lib/" QB_APP_ID "/plugins")),
                         QDir::cleanPath(appDir + QLatin1String("/../share/" QB_APP_ID "/plugins"))};
     const QString image = launcher::appDir();
-#ifdef Q_OS_WIN
-    // the program folder's plugins (the Markdown exporter), also when a program update runs (W3)
-    dirs << QDir::cleanPath(image + QLatin1String("/plugins"));
-#else
     if (!image.isEmpty())
         dirs << QDir::cleanPath(image + QLatin1String("/usr/lib/" QB_APP_ID "/plugins"))
              << QDir::cleanPath(image + QLatin1String("/usr/share/" QB_APP_ID "/plugins"));
-#endif
     dirs << addons::contentDirs(QStringLiteral("plugins")) << userPluginDir();
 #ifdef Q_OS_ANDROID
     // Android (2026-11-14): an APK keeps every library in one folder, which Qt's loader names in QT_PLUGIN_PATH

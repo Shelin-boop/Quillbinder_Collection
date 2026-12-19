@@ -663,15 +663,8 @@ private:
 
 static QMap<QString, QString> runLocale(const QString &lcAll, const QString &language, const QString &home)
 {
-#ifdef Q_OS_WIN
-    // (the program keeps its settings in a file on Windows too: AppSettings.cpp makes the file the default before main(), and the
-    // child reads that file; the second round wrote into the registry, which the child never reads)
-    QSettings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("QuillbinderV0106bLocale"), QStringLiteral("QuillbinderV0106bLocale"))
-        .setValue(QStringLiteral("app/language"), language);
-#else
     QSettings(home + QStringLiteral("/.config/QuillbinderV0106bLocale/QuillbinderV0106bLocale.conf"), QSettings::IniFormat)
         .setValue(QStringLiteral("app/language"), language);
-#endif
     QProcess pr;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("QB_V0106B_LOCALE"), QStringLiteral("1"));
@@ -912,11 +905,7 @@ static void keyStoreStopped(MainWindow &w)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
-    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
-#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     if (qEnvironmentVariableIsSet("QB_V0106B_LOCALE")) {
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));

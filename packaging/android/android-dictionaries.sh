@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Spelling dictionaries of the Windows program (port, W3, 2026-11-08): English (United States, United
-# Kingdom) and German (Germany, Austria, Switzerland) from LibreOffice's dictionary repository at a
-# fixed tag, checked against packaging/windows/win-dictionaries.sha256. Linux uses the system's dictionaries.
+# Spelling dictionaries of the Android app (from the Windows port's script of W3, 2026-11-08; Android 0.109.0: the
+# Android line's own copy, packaging/windows is not part of it): English (United States, United Kingdom) and German
+# (Germany, Austria, Switzerland) from LibreOffice's dictionary repository at a fixed tag, checked against
+# packaging/android/android-dictionaries.sha256.
 #
-#   packaging/windows/win-dictionaries.sh <program folder>      -> <program folder>/dictionaries/
+#   packaging/android/android-dictionaries.sh <assets folder>      -> <assets folder>/dictionaries/
 #
 # The files are unchanged; the German ones are renamed from de_XX_frami to de_XX (as Ubuntu links
 # them). Their license notes go to dictionaries/licenses/ (Help > Third-Party Licenses lists them too).
@@ -13,14 +14,14 @@ TAG=libreoffice-25.8.7.3
 OUT="$1/dictionaries"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-tr -d '\r' < "$ROOT/packaging/windows/win-dictionaries.sha256" > "$WORK/sums"
+tr -d '\r' < "$ROOT/packaging/android/android-dictionaries.sha256" > "$WORK/sums"
 
 git -c core.autocrlf=false clone -q --depth 1 --branch "$TAG" --filter=blob:none --no-checkout https://github.com/LibreOffice/dictionaries "$WORK/lo" 2> /dev/null
 (
     cd "$WORK/lo"
     git config core.autocrlf false
     # patterns without a leading slash: Git Bash would turn /en/... into C:/Program Files/Git/en/...
-    MSYS_NO_PATHCONV=1 git sparse-checkout set --no-cone $(awk '{print $2}' "$WORK/sums") > /dev/null
+    git sparse-checkout set --no-cone $(awk '{print $2}' "$WORK/sums") > /dev/null
     git -c advice.detachedHead=false checkout -q
     sha256sum -c --quiet "$WORK/sums"
 )
@@ -35,7 +36,7 @@ cp "$WORK/lo/en/README.txt" "$OUT/licenses/README_en.txt"
 cp "$WORK/lo/en/license.txt" "$OUT/licenses/license_en.txt"
 cp "$WORK/lo/de/README_de_DE_frami.txt" "$WORK/lo/de/COPYING_GPLv2" "$WORK/lo/de/COPYING_GPLv3" "$OUT/licenses/"
 cat > "$OUT/licenses/README.txt" <<TEXT
-Spelling dictionaries of Quillbinder for Windows
+Spelling dictionaries of Quillbinder for Android
 ================================================
 
 From LibreOffice's dictionary repository (https://github.com/LibreOffice/dictionaries, tag $TAG),

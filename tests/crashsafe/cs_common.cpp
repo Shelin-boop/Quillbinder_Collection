@@ -798,11 +798,6 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     QWidget *win = e->window();
     win->raise();
     win->activateWindow();
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) activateWindow does not take the foreground from another program there; the sender's keys go to the
-    // foreground window
-    plat::focusWindow(QString::number(quintptr(win->winId())));
-#endif
     (void)QTest::qWaitForWindowActive(win, 3000);
     e->setFocus(Qt::OtherFocusReason);
     settle(300);
@@ -1041,14 +1036,6 @@ void setUpProgram()
     as.capitalizeI = false;
     as.save();
     theme::apply();
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 310) as src/main.cpp: a character the layout types with Ctrl+Alt wins over a shortcut
-    static bool winKeys = false;
-    if (!winKeys) {
-        winKeys = true;
-        qb::winkeys::install(qApp);
-    }
-#endif
 #ifdef Q_OS_ANDROID
     // (Android 0.100.0) the tablet's own start, as src/main.cpp makes it: Back and the windows that fit, the finger's
     // scrolling, then the shared folders' settings and the dictionaries out of the APK (A-F01 found the folders missing:
@@ -1375,24 +1362,6 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
     QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
     QMenu *m = top->menu();
     bool opened = waitFor([m] { return m->isVisible(); }, 1500);
-#ifdef Q_OS_WIN
-    // Windows 0.104.0 (S-B05: Documents did not open 2 times in 10): a click on the menu bar is lost now and then too, as one on
-    // an entry (below). Once more by a click, then the bar opens the menu itself (QMenuBar::setActiveAction, as the keyboard
-    // does); a note says so: the cases test the program, not the test library's mouse
-    if (!opened) {
-        closePopups();
-        QTest::mouseMove(mb, mb->actionGeometry(top).center());
-        QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
-        opened = waitFor([m] { return m->isVisible(); }, 1500);
-        if (!opened) {
-            closePopups();
-            mb->setActiveAction(top);
-            opened = waitFor([m] { return m->isVisible(); }, 1500);
-        }
-        note(QStringLiteral("(Windows: the click on the menu %1 did not open it: %2)")
-                 .arg(path.first(), opened ? QStringLiteral("opened the second time") : QStringLiteral("not opened")));
-    }
-#endif
     if (!opened) {
         note(QStringLiteral("menu did not open: %1").arg(path.first()));
         closePopups();
@@ -1416,51 +1385,10 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
             }
             m = sub;
         } else {
-#ifdef Q_OS_WIN
-            // (Windows 0.100.0) on the Windows runners a click sent by the test library sometimes does not reach a menu
-            // entry (S-P02, S-C01, S-B01, S-W08: the entry did nothing, no window opened). When it did not act, the
-            // entry is chosen directly and a note says so: the cases test the program, not the test library's mouse.
-            // (a menu filled when it opens deletes its entries when it closes or changes: guarded pointers, and the entry found
-            // again by its name; S-W04 crashed on a deleted entry of Format > Style)
-            bool fired = false;
-            QPointer<QAction> ap(a);
-            QPointer<QMenu> mp(m);
-            const QString objName = a->objectName(), entryText = a->text();
-            const QMetaObject::Connection fc = QObject::connect(a, &QAction::triggered, qApp, [&fired] { fired = true; });
-            QTest::mouseMove(m, c);
-            QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
-            settle(100);
-            if (!fired)
-                waitFor([&fired] { return fired; }, 600);
-            QObject::disconnect(fc);
-            if (!fired) {
-                const bool open = mp && mp->isVisible();
-                note(QStringLiteral("(Windows: the click on %1 did not act (menu %2): chosen directly)")
-                         .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed")));
-                if (open)
-                    closePopups();
-                settle(50);
-                QAction *again = ap.data();
-                if (!again && !objName.isEmpty())
-                    again = w->findChild<QAction *>(objName);
-                if (!again && mp)
-                    for (QAction *x : mp->actions())
-                        if (x->text() == entryText)
-                            again = x;
-                if (!again) {
-                    note(QStringLiteral("(Windows: the entry %1 is gone: not chosen)").arg(path.join(QLatin1String(" > "))));
-                    return false;
-                }
-                again->trigger();
-            }
-            settle(100);
-            return true;
-#else
             QTest::mouseMove(m, c);
             QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
             settle(100);
             return true;
-#endif
         }
     }
     closePopups();

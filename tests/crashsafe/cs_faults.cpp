@@ -42,11 +42,7 @@
 #include <QTextDocument>
 #include <QUuid>
 
-#ifndef Q_OS_WIN
 #include <dlfcn.h>
-#else
-#include <windows.h>
-#endif
 #include <random>
 
 namespace cs {
@@ -55,18 +51,7 @@ using namespace qb;
 using namespace qb::compile;
 
 // ---------------------------------------------------------------- the fault library
-#ifdef Q_OS_WIN
-// (Windows 0.106.0, item 303) the fault hooks: qbfault.dll, which the test build loads when QB_TEST_PRELOAD names it (core/TestPreload.h)
-QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/qbfault.dll"); }
-
-static void (*faultReload())()
-{
-    HMODULE h = GetModuleHandleW(L"qbfault.dll");
-    return h ? reinterpret_cast<void (*)()>(reinterpret_cast<void *>(GetProcAddress(h, "qbfault_reload"))) : nullptr;
-}
-
-bool faultsLoaded() { return faultReload() != nullptr; }
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
 // Android 0.106.0 (item 342): the fault rules are part of the system test's app (faultinject_android.cpp); a sub-run whose
 // QB_TEST_PRELOAD names "qbfault" puts them into the libraries' call tables at its start (crashsafe_tests.cpp)
 extern "C" int qbfault_installed(void);
@@ -108,12 +93,8 @@ void setFaults(const QStringList &rules)
     if (faultsLoaded())
         qbfault_reload();
     else
-#elif !defined(Q_OS_WIN)
-    if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
-        reload();
-    else
 #else
-    if (auto reload = faultReload())
+    if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
         reload();
     else
 #endif

@@ -41,7 +41,6 @@
 #include "ui/JoinLinks.h"
 #include "ui/NetStatusIcons.h"
 #include "ui/QrCode.h"
-#include "ui/WinShell.h"
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QPixmap>
@@ -195,9 +194,6 @@ static bool startRelay(Relay *r, QString *why)
     QString bin = qEnvironmentVariable("QB_WAN_TESTRELAY");
     if (bin.isEmpty())
         bin = QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay")
-#ifdef Q_OS_WIN
-              + QStringLiteral(".exe")
-#endif
             ;
     if (!QFileInfo::exists(bin)) {
         *why = QStringLiteral("no test relay at ") + bin + QStringLiteral(" (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1)");
@@ -831,17 +827,6 @@ static void testHandler()
     check(waitFor([&] { return opened > 0; }, 15000) && livesync::takePendingJoinCode() == link,
           QStringLiteral("Android: a VIEW intent with a quillbinder:// link reaches the Join window's code"));
     check(joinlink::unregisterHandler(&why) && !joinlink::isRegistered(), QStringLiteral("Android: switched off again"), why);
-#elif defined(Q_OS_WIN)
-    qputenv("QB_TEST_SHELL_CLASSES", QStringLiteral("HKEY_CURRENT_USER\\Software\\QuillbinderTest%1\\Classes").arg(QCoreApplication::applicationPid()).toUtf8());
-    QString why;
-    check(joinlink::registerHandler(&why) && joinlink::isRegistered(), QStringLiteral("Windows: the registry keys for quillbinder:// links are made"), why);
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    check(reg.childGroups().contains(QStringLiteral("quillbinder")) && reg.contains(QStringLiteral("quillbinder/URL Protocol")) &&
-              reg.value(QStringLiteral("quillbinder/shell/open/command/Default")).toString().endsWith(QStringLiteral("\"%1\"")),
-          QStringLiteral("... with \"URL Protocol\" and the command with the link"));
-    check(joinlink::unregisterHandler(&why) && !joinlink::isRegistered() && !QSettings(winshell::classesKey(), QSettings::NativeFormat).childGroups().contains(QStringLiteral("quillbinder")),
-          QStringLiteral("Windows: removed again"), why);
-    QSettings(QStringLiteral("HKEY_CURRENT_USER\\Software"), QSettings::NativeFormat).remove(QStringLiteral("QuillbinderTest%1").arg(QCoreApplication::applicationPid()));
 #else
     const QString mime = joinlink::mimeAppsFile();
     QDir().mkpath(QFileInfo(mime).absolutePath());
@@ -914,11 +899,7 @@ int main(int argc, char **argv)
     qputenv("QB_WAN_LIB", "qbwan");
 #else
     qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/"
-#ifdef Q_OS_WIN
-                          QBWAN_LIBRARY_WINDOWS
-#else
                           QBWAN_LIBRARY_LINUX
-#endif
     );
 #endif
     QString err;

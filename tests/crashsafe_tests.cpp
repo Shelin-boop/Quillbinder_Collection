@@ -20,7 +20,6 @@
 #include "core/Addons.h"
 #include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
-#include "core/Portable.h"
 #include "ui/MainWindow.h"
 
 #include <QDir>
@@ -140,22 +139,6 @@ static int csMain(int argc, char **argv)
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) Qt's own file dialogs, as the Linux runs have them: Windows' own are no Qt windows, so the cases could not
-    // answer them (the first Windows system test: S-C01, S-P02 "the expected window did not open")
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-    // (Windows 0.100.0) the settings where the program keeps them, <data folder>\settings (src/main.cpp: portable): the
-    // cases' settings (corrections off, first start done ...) reach the programs they start, and the programs' settings
-    // reach the cases (system test round 5: the started programs had smart quotes on, X-07 read another file)
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    qb::portable::useProgramFolder();
-    // (Windows 0.106.0, items 304, 310) the keyboard as the program has it (src/main.cpp): AltGr is AltGr, not Ctrl+Alt
-    {
-        const QByteArray withAltGr = qb::platform::qpaWithAltGr(qgetenv("QT_QPA_PLATFORM"));
-        if (!withAltGr.isEmpty())
-            qputenv("QT_QPA_PLATFORM", withAltGr);
-    }
-#endif
 #ifdef Q_OS_ANDROID
     // as the program's main() on Android: Qt's own dialogs, and the menu bar as a part of the window (the first
     // shakedown had neither: no menu opened, and a case stood still at a window of Android's own)

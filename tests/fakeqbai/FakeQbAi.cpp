@@ -644,11 +644,7 @@ extern "C" const qbai_api *qbai_get_api(int version)
 // the last synthesize call: the parameter struct's size, the temperature it carried (-1: not in the struct), the seed, the
 // text, the language; the number of calls
 // (Windows 0.100.0) the test hooks exported from the DLL as from the shared library on Linux
-#if defined(_WIN32)
-#define QB_FAKE_EXPORT __declspec(dllexport)
-#else
 #define QB_FAKE_EXPORT __attribute__((visibility("default")))
-#endif
 extern "C" QB_FAKE_EXPORT void qbai_fake_last_synth(int *size, double *temperature, long long *seed, int *calls)
 {
     std::lock_guard<std::mutex> g(g_lastLock);

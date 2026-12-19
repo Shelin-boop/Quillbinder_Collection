@@ -211,15 +211,7 @@ int main(int argc, char **argv)
             missing << v.toObject().value(QStringLiteral("text")).toString();
     check(names.size() > 10 && missing.isEmpty(), QStringLiteral("every license text the list names is in the program (%1 parts)").arg(names.size()),
           missing.join(QLatin1String(", ")));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0: Hunspell 1.7.6, the encryption's libraries and QtKeychain)
-    const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.6"), QStringLiteral("Microsoft Visual C++ Runtime"),
-                              QStringLiteral("Botan 3."), QStringLiteral("RNP (with sexpp)"), QStringLiteral("QtKeychain"),
-                              QStringLiteral("German (Germany, Austria, Switzerland) spelling dictionaries"), QStringLiteral("PDFium (in Qt PDF)"),
-                              // (Windows 0.93.1: Qt PDF is a part of its own, the Qt Extensions release of Qt WebEngine's source)
-                              QStringLiteral("Qt PDF 6.")};
-    const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("qt6-base"));
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) the APK's own list (resources/licenses-android): Hunspell of the Android build, Qt PDF's parts
     const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.6"), QStringLiteral("PDFium (in Qt PDF)")};
     const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("Microsoft Visual C++"))
@@ -237,16 +229,6 @@ int main(int argc, char **argv)
     // ---- spelling
     SpellChecker &sp = SpellChecker::instance();
     const QStringList five = {QStringLiteral("en_US"), QStringLiteral("en_GB"), QStringLiteral("de_DE"), QStringLiteral("de_AT"), QStringLiteral("de_CH")};
-#ifdef Q_OS_WIN
-    {
-        const QStringList langs = sp.availableLanguages();
-        QStringList lack;
-        for (const QString &l : five)
-            if (!langs.contains(l))
-                lack << l;
-        check(lack.isEmpty(), QStringLiteral("Windows: the dictionaries beside the program are found"), QStringLiteral("missing: ") + lack.join(QLatin1Char(' ')));
-    }
-#endif
     const QString given = qEnvironmentVariable("QB_TEST_DICTIONARIES");
     if (!given.isEmpty()) {
         const QString to = dataDir() + QLatin1String("/dictionaries");

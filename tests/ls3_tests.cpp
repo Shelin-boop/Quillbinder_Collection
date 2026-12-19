@@ -220,12 +220,6 @@ static void testPathClasses()
     check(symlinkOnTheWay(t.path(), QStringLiteral("link/f.txt")) && !symlinkOnTheWay(t.path(), QStringLiteral("real/f.txt"))
               && !symlinkOnTheWay(t.path(), QStringLiteral("real/new/f.txt")),
           QStringLiteral("a symbolic link on the way is found; none on a plain way or a way that does not exist yet"));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) a junction leads elsewhere too
-    check(qbtest::makeJunction(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/junction"))
-              && symlinkOnTheWay(t.path(), QStringLiteral("junction/f.txt")),
-          QStringLiteral("a junction on the way is found as well"));
-#endif
 }
 
 // ---------------------------------------------------------------- 2. Live Sync off

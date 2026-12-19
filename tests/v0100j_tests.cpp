@@ -672,7 +672,7 @@ int main(int argc, char **argv)
             texts.insert(hint->toPlainText());
             each = each && hint->toPlainText().size() > 150;
         }
-        check(hl->count() == 7 && texts.size() == 7 && each, QStringLiteral("a help text for each of the seven languages, each its own"), QString::number(texts.size()));
+        check(hl->count() == 2 && texts.size() == 2 && each, QStringLiteral("a help text for English and for German, each its own (0.108.0; Android 0.109.0)"), QString::number(texts.size()));
         hl->setCurrentIndex(hl->findData(QStringLiteral("de")));
         check(hint->toPlainText().contains(QLatin1String("sch")) && PronunciationDialog::hintFor(QStringLiteral("xx")).size() > 50, QStringLiteral("the German hint speaks of German spellings; another language gets the general hint"));
         shot(&dlg, QStringLiteral("pronunciation-dialog"));

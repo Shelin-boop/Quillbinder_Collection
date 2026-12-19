@@ -10,9 +10,6 @@
 #include <QSettings>
 #include <QStandardPaths>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
 
 namespace qb {
 namespace keyboardlayout {
@@ -86,35 +83,6 @@ QString linuxLayout()
 }
 #endif
 
-#ifdef Q_OS_WIN
-QString windowsLayout()
-{
-    // the language of the keyboard layout of the thread that has the keyboard: 0x07 = German (sub-language 1 Germany,
-    // 3 Austria); the other languages are not told apart
-    const HKL hkl = GetKeyboardLayout(0);
-    const unsigned lang = unsigned(reinterpret_cast<quintptr>(hkl)) & 0xFFFFu;
-    const unsigned primary = lang & 0x3FFu;
-    const unsigned sub = lang >> 10;
-    if (primary == 0x07)
-        return sub == 3 ? QStringLiteral("at") : sub == 1 ? QStringLiteral("de") : QStringLiteral("de-other");
-    if (primary == 0x09)
-        return QStringLiteral("en");
-    // 0.95.0 (item 102): the other languages of the program (the layout is the language's usual one)
-    switch (primary) {
-    case 0x0C: return QStringLiteral("fr");
-    case 0x0A: return QStringLiteral("es");
-    case 0x10: return QStringLiteral("it");
-    case 0x16: return sub == 1 ? QStringLiteral("br") : QStringLiteral("pt");
-    case 0x1F: return QStringLiteral("tr");
-    case 0x13: return QStringLiteral("nl");
-    case 0x15: return QStringLiteral("pl");
-    case 0x19: return QStringLiteral("ru");
-    case 0x21: return QStringLiteral("id");
-    default: break;
-    }
-    return QStringLiteral("other");
-}
-#endif
 
 } // namespace
 
@@ -125,9 +93,7 @@ QString systemLayout()
         const QString v = QB_TEST_ENV("QB_KEYBOARD_LAYOUT").trimmed().toLower();
         return v == QLatin1String("none") ? QString() : v;
     }
-#if defined(Q_OS_WIN)
-    return windowsLayout();
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     // the language of the input method; the language says "German", the layout is the keyboard's German one
     if (QGuiApplication::instance())
         if (QInputMethod *im = QGuiApplication::inputMethod()) {

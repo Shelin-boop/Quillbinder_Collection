@@ -6,7 +6,6 @@
 #include "ui/ReadAloudController.h"
 #include "ui/UndoNames.h"
 #include "core/Backup.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
 #include "ui/MenuClear.h"
@@ -247,8 +246,7 @@ void MainWindow::createMenus()
     // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups
     connect(bk, &QMenu::aboutToShow, this, [this] {
         const AppSettings &s = AppSettings::instance();
-        const bool can = m_project && (!portable::active() || !s.backupDir.trimmed().isEmpty())
-                         && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
+        const bool can = m_project && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
         a[QStringLiteral("moveOldBackups")]->setEnabled(can);
     });
     file->addSeparator();
@@ -730,7 +728,7 @@ void MainWindow::createMenus()
     updateApplicationMenuAction();
     QMenu *trouble = help->addMenu(icons::action(QStringLiteral("dialog-information")), tr("&Troubleshooting and Development"));
     trouble->setObjectName(QStringLiteral("troubleMenu"));
-    add(trouble, {"systemInfo", "thisComputer", "crashReports", "", "pluginFolder", "developerGuide"});
+    add(trouble, {"systemInfo", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
 #ifndef Q_OS_ANDROID
     add(help, {"", "uninstall"});   // 0.104.0 (item 235)

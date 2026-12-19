@@ -477,11 +477,7 @@ int main(int argc, char **argv)
               QStringLiteral("Third-Party Licenses: %1 entries, the first is %2 itself with its GNU GPL version 3 text").arg(names.size()).arg(appName),
               names.join(QLatin1String(", ")));
         // (0.50: the source is named as a file of the release "Third-party source code", qb_v050_tests checks it)
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0, item 301) Windows' list: the DLLs beside the program, The Qt Company's own build for Windows
-        check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("The Qt Company's own build"))
-                  && qt.contains(QLatin1String("Qt6Core")),
-#elif defined(Q_OS_ANDROID)
+#if defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the APK's own list (resources/licenses-android): Qt's libraries inside the APK
         check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("libQt6Core")) && qt.contains(QLatin1String("inside the APK")),
 #else
@@ -504,14 +500,7 @@ int main(int argc, char **argv)
         }
         const QString all = where.join(QLatin1String(", "));
         QStringList absent;
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0, item 301) Windows' list: the DLLs and plugins beside the program, the WAN library and the text font
-        for (const char *lib : {"Qt6Core", "Qt6Widgets", "Qt6Pdf", "qwindows", "qbwan", "Noto"})
-            if (!all.contains(QLatin1String(lib), Qt::CaseInsensitive))
-                absent << QLatin1String(lib);
-        check(absent.isEmpty() && unreadable.isEmpty(),
-              QStringLiteral("... the libraries, plugins and the font beside the program are all listed, every text can be read"),
-#elif defined(Q_OS_ANDROID)
+#if defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the APK's list: Qt's libraries, Qt PDF, FFmpeg, OpenSSL and libqbwan inside the APK, Hunspell, and
         // the Java part
         for (const char *lib : {"libQt6Core", "libQt6Widgets", "libQt6Pdf", "libavcodec.so", "libssl_3.so", "libqbwan.so", "spelling", "classes.dex"})
@@ -896,13 +885,7 @@ int main(int argc, char **argv)
         p = w.project();
         const bool fresh = p && find(p, QStringLiteral("Welcome")) && !find(p, QStringLiteral("Changed by the reader"));
         bool trashed = false;
-#ifdef Q_OS_WIN
-        // (Windows 0.106.0, item 301) Windows' Recycle Bin of the folder's drive: the old project's files in it ($R... folders)
-        QDirIterator t(folder.left(2) + QLatin1String("/$Recycle.Bin"), {QStringLiteral("*Welcome to*")},
-                       QDir::Files | QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-        while (t.hasNext())
-            trashed = !t.next().isEmpty() || trashed;
-#elif defined(Q_OS_ANDROID)
+#if defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) a tablet has no trash for files: the old copy keeps a dated name beside the fresh one (the program's
         // own way where there is no trash; the question says so there)
         for (const QFileInfo &fi : QFileInfo(folder).absoluteDir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))

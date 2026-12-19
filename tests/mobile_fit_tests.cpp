@@ -242,7 +242,7 @@ static void windowChecks(MainWindow &w)
 {
     info(QStringLiteral("---- every window a command opens (%1)").arg(sizeName));
     const QSet<QString> help = {QStringLiteral("manual"), QStringLiteral("quickStart"), QStringLiteral("placeholders"),
-                                QStringLiteral("keyboardShortcuts"), QStringLiteral("addonManager"), QStringLiteral("thisComputer"),
+                                QStringLiteral("keyboardShortcuts"), QStringLiteral("addonManager"),
                                 QStringLiteral("mindMapHelp"), QStringLiteral("developerGuide"), QStringLiteral("systemInfo"),
                                 QStringLiteral("crashReports"), QStringLiteral("licenses"), QStringLiteral("about"),
                                 QStringLiteral("objectsWindow")};

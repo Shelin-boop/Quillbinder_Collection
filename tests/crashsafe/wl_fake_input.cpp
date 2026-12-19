@@ -15,9 +15,6 @@
 #include <QThread>
 #include <iterator>
 #endif
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
 
 #if !defined(Q_OS_WIN) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <dlfcn.h>
@@ -220,91 +217,6 @@ void FakeInput::close()
         dlclose(m_lib);
     m_lib = nullptr;
 }
-
-#elif defined(Q_OS_WIN)
-
-// Windows 0.106.0 (item 302): the same pointer and keys on the Windows machine's own desktop, through SendInput, as a writer's mouse
-// and keyboard reach the program there (X-17, X-18); Linux's key codes are mapped to Windows' virtual keys
-
-namespace {
-
-WORD vkOfLinux(unsigned code)
-{
-    switch (code) {
-    case 1: return VK_ESCAPE;
-    case 28: return VK_RETURN;
-    case 29: return VK_LCONTROL;
-    case 42: return VK_LSHIFT;
-    case 56: return VK_LMENU;
-    case 57: return VK_SPACE;
-    case 15: return VK_TAB;
-    case 87: return VK_F11;
-    case 88: return VK_F12;
-    case 103: return VK_UP;
-    case 108: return VK_DOWN;
-    case 105: return VK_LEFT;
-    case 106: return VK_RIGHT;
-    default: return 0;
-    }
-}
-
-void sendOne(INPUT in)
-{
-    SendInput(1, &in, sizeof in);
-}
-
-} // namespace
-
-bool FakeInput::open(QString *why)
-{
-    Q_UNUSED(why);
-    m_input = reinterpret_cast<void *>(1);   // (no connection to make: SendInput reaches the desktop the case runs on)
-    return true;
-}
-void FakeInput::flush() { QThread::msleep(15); }
-void FakeInput::moveTo(double x, double y)
-{
-    // in the desktop's own pixels; the case calibrates where the pointer arrives in the program's window
-    SetCursorPos(int(x + 0.5), int(y + 0.5));
-    INPUT in = {};
-    in.type = INPUT_MOUSE;
-    in.mi.dwFlags = MOUSEEVENTF_MOVE;   // a move of no distance, so that the window under the pointer hears of it
-    sendOne(in);
-    flush();
-}
-void FakeInput::button(unsigned code, bool down)
-{
-    INPUT in = {};
-    in.type = INPUT_MOUSE;
-    in.mi.dwFlags = code == 0x111 ? (down ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP) : (down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP);
-    sendOne(in);
-    flush();
-}
-void FakeInput::key(unsigned code, bool down)
-{
-    const WORD vk = vkOfLinux(code);
-    if (!vk)
-        return;
-    INPUT in = {};
-    in.type = INPUT_KEYBOARD;
-    in.ki.wVk = vk;
-    in.ki.wScan = WORD(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
-    in.ki.dwFlags = down ? 0 : KEYEVENTF_KEYUP;
-    if (vk == VK_UP || vk == VK_DOWN || vk == VK_LEFT || vk == VK_RIGHT)
-        in.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
-    sendOne(in);
-    flush();
-}
-void FakeInput::tap(unsigned code, std::initializer_list<unsigned> held)
-{
-    for (unsigned h : held)
-        key(h, true);
-    key(code, true);
-    key(code, false);
-    for (auto it = std::rbegin(held); it != std::rend(held); ++it)
-        key(*it, false);
-}
-void FakeInput::close() { m_input = nullptr; }
 
 #elif defined(Q_OS_ANDROID)
 

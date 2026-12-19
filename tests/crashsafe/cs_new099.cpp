@@ -807,16 +807,7 @@ void caseSS01()   // switching on and off restores the window
         return;
     for (bool upright : {false, true}) {
         const QString what = upright ? QStringLiteral("upright") : QStringLiteral("wide");
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0) Windows keeps a window within the screen's height (1080 px on the build machines): the upright
-        // window is as tall as the screen allows and narrower than it is tall (as in v0990l)
-        QSize tall(1080, 1920);
-        if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
-            const int h = sc->availableGeometry().height() - 80;
-            tall = QSize(h * 9 / 16, h);
-        }
-        w->resize(upright ? tall : QSize(1280, 800));
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
         // F1 (item 160): an app's window fills the screen: the upright window is the tablet turned (a resize was not kept,
         // and the panes' sizes taken before the turn differed from those after it)
         check(plat::turnScreen(w, upright), QStringLiteral("%1: (the tablet is turned %1)").arg(what), QStringLiteral("%1 x %2").arg(w->width()).arg(w->height()));
@@ -943,15 +934,7 @@ void caseSS02()   // the round buttons
 
 void caseSS03()   // upright
 {
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) Windows keeps a window within the screen's height: an upright window that fits the screen (S-S01)
-    QSize tall(1080, 1920);
-    if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
-        const int h = sc->availableGeometry().height() - 80;
-        tall = QSize(h * 9 / 16, h);
-    }
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), tall.width(), tall.height());
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     // F1 (item 160): the tablet turned upright, as a writer turns it (an app's window fills the screen)
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (w && w->project())

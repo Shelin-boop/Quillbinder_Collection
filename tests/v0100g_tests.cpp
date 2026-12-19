@@ -50,10 +50,8 @@
 #include <QtEndian>
 #include <cmath>
 #include <cstdio>
-#ifndef Q_OS_WIN
 #include <fcntl.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -520,7 +518,6 @@ int main(int argc, char **argv)
         // another device than the run before: the model is loaded again, so that the load's steps are timed
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("cpu"));
         qputenv("QB_SPEECH_HEADER_MS", "1500");   // the model file takes 1.5 s to answer (a slow network drive)
-#ifndef Q_OS_WIN
         // the program's and the add-on's timing lines of this run (QB_TIMING) into a file
         const QString timingFile = home.path() + QStringLiteral("/timing.txt");
         std::fflush(stderr);
@@ -530,7 +527,6 @@ int main(int argc, char **argv)
             ::dup2(timingFd, 2);
             ::close(timingFd);
         }
-#endif
         QElapsedTimer t;
         t.start();
         bool started = false;
@@ -548,7 +544,6 @@ int main(int argc, char **argv)
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("auto"));
         check(started && ended && QFileInfo::exists(text4) && !readAll(text4).trimmed().isEmpty(),
               QStringLiteral("... the run reads the header in the work thread and completes with its text"), readAll(text4).left(200));
-#ifndef Q_OS_WIN
         std::fflush(stderr);
         if (savedErr >= 0) {
             ::dup2(savedErr, 2);
@@ -601,7 +596,6 @@ int main(int argc, char **argv)
               QStringLiteral("... and the run's watch names a held-up window thread with what the work thread was doing then"), late);
         check(!lineWith(QStringLiteral("timing: speech run ")).isEmpty() && !lineWith(QStringLiteral("timing: speech model ready ")).isEmpty(),
               QStringLiteral("... and the run's end and the moment the model was ready"), lineWith(QStringLiteral("timing: speech run ")));
-#endif
         writeWav(audio, 2);
     }
 

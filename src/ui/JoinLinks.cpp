@@ -6,7 +6,6 @@
 #include "core/collab/JoinCode.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/ToolHost.h"
-#include "ui/WinShell.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -34,12 +33,8 @@ const char *kDesktop = "quillbinder-join.desktop";
 
 QString programFile()
 {
-#if defined(Q_OS_WIN)
-    return QDir::toNativeSeparators(QFileInfo(launcher::startProgram()).absoluteFilePath());
-#else
     const QString appImage = qEnvironmentVariable("APPIMAGE"); // (the AppImage, not the file inside its mount)
     return appImage.isEmpty() ? QCoreApplication::applicationFilePath() : appImage;
-#endif
 }
 
 #if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
@@ -148,13 +143,9 @@ QString mimeAppsFile()
 
 QString openCommand()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("\"%1\" \"%2\"").arg(programFile(), QStringLiteral("%1"));
-#else
     QString p = programFile();
     p.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('"'), QStringLiteral("\\\""));
     return QStringLiteral("\"%1\" %u").arg(p);
-#endif
 }
 
 bool registerHandler(QString *why)
@@ -163,19 +154,6 @@ bool registerHandler(QString *why)
     if (!switchAlias(true)) {
         if (why)
             *why = QCoreApplication::translate("JoinLinks", "Android did not take the link handler.");
-        return false;
-    }
-    return true;
-#elif defined(Q_OS_WIN)
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    reg.setValue(QStringLiteral("quillbinder/Default"), QStringLiteral("URL:Quillbinder invitation"));
-    reg.setValue(QStringLiteral("quillbinder/URL Protocol"), QString());
-    reg.setValue(QStringLiteral("quillbinder/DefaultIcon/Default"), QStringLiteral("\"%1\",0").arg(programFile()));
-    reg.setValue(QStringLiteral("quillbinder/shell/open/command/Default"), openCommand());
-    reg.sync();
-    if (reg.status() != QSettings::NoError || !isRegistered()) {
-        if (why)
-            *why = QCoreApplication::translate("JoinLinks", "The registry entries could not be written.");
         return false;
     }
     return true;
@@ -200,12 +178,6 @@ bool unregisterHandler(QString *why)
 #if defined(Q_OS_ANDROID)
     Q_UNUSED(why)
     return switchAlias(false);
-#elif defined(Q_OS_WIN)
-    Q_UNUSED(why)
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    reg.remove(QStringLiteral("quillbinder"));
-    reg.sync();
-    return !isRegistered();
 #else
     bool ok = true;
     if (QFileInfo::exists(desktopFile()) && !QFile::remove(desktopFile())) {
@@ -229,9 +201,6 @@ bool isRegistered()
                     QJniObject::fromString(QStringLiteral("io.github.shelin_boop.quillbinder.JoinLink")).object<jstring>());
     return pm.isValid() && comp.isValid()
            && pm.callMethod<jint>("getComponentEnabledSetting", "(Landroid/content/ComponentName;)I", comp.object()) == 1;
-#elif defined(Q_OS_WIN)
-    QSettings reg(winshell::classesKey(), QSettings::NativeFormat);
-    return reg.value(QStringLiteral("quillbinder/shell/open/command/Default")).toString().compare(openCommand(), Qt::CaseInsensitive) == 0;
 #else
     QFile f(desktopFile());
     if (!f.open(QIODevice::ReadOnly))

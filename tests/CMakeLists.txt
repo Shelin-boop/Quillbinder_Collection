@@ -327,10 +327,9 @@ target_compile_definitions(qb_v0920_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # backups that cannot be deleted, the wording of a restore (xvfb-run -a ./qb_v0930_tests /tmp/shots)
 add_executable(qb_v0930_tests v0930_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0930_tests PRIVATE qbui Qt6::Test)
-if(NOT WIN32) # the fault library is an LD_PRELOAD library: the child runs are on Linux only (as v0903)
-  target_compile_definitions(qb_v0930_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
-  add_dependencies(qb_v0930_tests qbfaultshim)
-endif()
+# (the fault library is an LD_PRELOAD library, as v0903)
+target_compile_definitions(qb_v0930_tests PRIVATE QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
+add_dependencies(qb_v0930_tests qbfaultshim)
 
 # 0.93.0, second suite: fixes in shared code (exports that keep the old file, four limits for prepared input, the main
 # window's undo watcher at its end) (xvfb-run -a ./qb_v0930b_tests /tmp/shots)
@@ -424,13 +423,8 @@ target_compile_definitions(qb_audit1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
                            QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>")
 # write() / fsync() failing below one folder (LD_PRELOAD, for qb_audit1_tests' child runs); (Windows 0.106.0, item 301) on Windows
 # a library that QB_TEST_PRELOAD loads (tests/faultshim_win.cpp, the import tables patched; tests/faultshim.h)
-if(WIN32)
-  add_library(qbfaultshim MODULE faultshim_win.cpp)
-  set_target_properties(qbfaultshim PROPERTIES PREFIX "" AUTOMOC OFF)
-else()
-  add_library(qbfaultshim SHARED faultshim.cpp)
-  target_link_libraries(qbfaultshim PRIVATE dl)
-endif()
+add_library(qbfaultshim SHARED faultshim.cpp)
+target_link_libraries(qbfaultshim PRIVATE dl)
 add_dependencies(qb_audit1_tests qbfaultshim)
 # Windows port, step W2: what it changed in the code Linux runs too (packages' platform, the process
 # check, pruning reports with memory dumps). No window (xvfb-run -a ./qb_w2_tests /tmp/shots).
@@ -443,11 +437,6 @@ target_compile_definitions(qb_w2_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRE
 add_executable(qb_w3_tests w3_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_w3_tests PRIVATE qbui)
 target_compile_definitions(qb_w3_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-# Windows port, step W4b (Linux with QB_TEST_PORTABLE, and the Windows runner): the portable program, the guide of the
-# first start, This Computer in Help and Options, no standard backup folder, the shell items (xvfb-run -a ./qb_w4_tests).
-add_executable(qb_w4_tests w4_tests.cpp ${QB_RESOURCES_OBJECTS})
-target_link_libraries(qb_w4_tests PRIVATE qbui Qt6::Test)
-target_compile_definitions(qb_w4_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # Windows port, step W4c (Linux and the Windows runner): the add-on "Speech Transcription" installed and run, also from
 # folders named with letters outside ASCII; a real model with QB_SPEECH_MODEL_FILE (xvfb-run -a ./qb_w4c_tests).
 add_executable(qb_w4c_tests w4c_tests.cpp)
@@ -457,38 +446,24 @@ target_compile_definitions(qb_w4c_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 # The system test (crash safety and usability): only on the writer's request, started by tools/run-system-test.sh
 # (all cases) or tools/run-crashsafe.sh (some); not in tools/run-all-tests.sh or tests/check-counts.txt.
 # Specification: the project document claude/quillbinder-test-procedure-crashsafe.md. Linux only (0.90.0: in main).
-# 0.99.0: the Windows run builds it too, with -DQB_SYSTEM_TEST_WINDOWS=ON (crashsafe/cs_plat.cpp holds what differs).
-option(QB_SYSTEM_TEST_WINDOWS "Build the system test's program on Windows" OFF)
-# (Windows 0.100.0: outside the default target there, built on its own by packaging/windows/win-ci.sh)
-if(WIN32)
-  set(QB_CS_EXCLUDE EXCLUDE_FROM_ALL)
-else()
-  set(QB_CS_EXCLUDE "")
-endif()
 # (Android 0.100.0: not in the suites' test app; Android builds the system test as an app of its own, tests/android)
-if((NOT WIN32 OR QB_SYSTEM_TEST_WINDOWS) AND NOT ANDROID)
-add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
+if(NOT ANDROID)
+add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
                crashsafe/cs_cases.cpp crashsafe/cs_process.cpp crashsafe/cs_sync.cpp
                crashsafe/cs_list.cpp crashsafe/cs_component.cpp crashsafe/cs_component2.cpp crashsafe/cs_component3.cpp
                crashsafe/cs_sys_common.cpp crashsafe/cs_sys_projects.cpp crashsafe/cs_sys_writing.cpp
                crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
-               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
+               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp
                crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp crashsafe/wl_fake_input.cpp
-               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp crashsafe/cs_win0106.cpp
+               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp
                crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
 target_link_libraries(qb_crashsafe_tests PRIVATE qbui Qt6::Test Qt6::Network)
-if(WIN32)
-  # (Windows 0.106.0) the sockets of a process (S-F06) and Windows' own windows through UI Automation (item 305)
-  target_link_libraries(qb_crashsafe_tests PRIVATE iphlpapi ole32 oleaut32 uuid)
-endif()
 # line numbers in the crash reports of the system test (addr2line); the program itself is unchanged
-if(NOT MSVC)
-  target_compile_options(qb_crashsafe_tests PRIVATE -g1)
-endif()
+target_compile_options(qb_crashsafe_tests PRIVATE -g1)
 target_compile_definitions(qb_crashsafe_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 # Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure); Windows: libraries loaded by the test build (0.106.0).
@@ -502,17 +477,6 @@ if(UNIX AND NOT APPLE)
   add_library(qbdriver MODULE crashsafe/driver.cpp)
   target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
   set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
-  add_dependencies(qb_crashsafe_tests qbdriver)
-elseif(WIN32)
-  # Windows 0.106.0 (items 302, 303): the same two, as libraries that a test build loads when QB_TEST_PRELOAD names them
-  # (core/TestPreload.h): the fault hooks (crashsafe/faultinject_win.cpp: the imports of Windows' file functions) and the driver
-  # (the same driver.cpp). <build>/tests/qbfault.dll and qbdriver.dll; never part of a release
-  add_library(qbfault MODULE EXCLUDE_FROM_ALL crashsafe/faultinject_win.cpp)
-  set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "")
-  add_dependencies(qb_crashsafe_tests qbfault)
-  add_library(qbdriver MODULE EXCLUDE_FROM_ALL crashsafe/driver.cpp)
-  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
-  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "" AUTOMOC OFF)
   add_dependencies(qb_crashsafe_tests qbdriver)
 endif()
 endif()
@@ -632,11 +596,6 @@ if(TARGET qb_crashsafe_tests)
 endif()
 if(TARGET qbai)
   add_dependencies(qb_v0990h_tests qbai)
-  # (Windows 0.106.0, item 302) S-F14 reads aloud with the real AI engine (<build>/qbai/qbai.dll): the Windows build of the system test
-  # makes only its own targets, so the engine comes with it (Linux builds everything)
-  if(WIN32 AND TARGET qb_crashsafe_tests)
-    add_dependencies(qb_crashsafe_tests qbai)
-  endif()
 endif()
 
 # 0.99.0: Speech Transcription 1.10 (the recognition through the program's AI engine, the device list with the cards, the shared AI settings,
@@ -959,7 +918,7 @@ target_compile_definitions(qb_v0100t_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
 # (Windows 0.100.0: a Linux mechanism, the session bus of KWallet and the Secret Service; Windows' key store is Credential
 # Manager, which never waits on another program)
-if(NOT WIN32 AND NOT ANDROID)
+if(NOT ANDROID)
   add_executable(qb_v0100d_tests v0100d_tests.cpp)
   target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
 endif()
@@ -1017,19 +976,3 @@ target_link_libraries(qb_v0100x_tests PRIVATE qbcore Qt6::Widgets)
 
 # (Windows 0.100.0) on Windows the suites are built by name (packaging/windows/win-tests.sh), not by the default target: a
 # suite that does not compile there stops only itself, not the program's build
-if(WIN32)
-  get_property(QB_TEST_TARGETS_WIN DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
-  foreach(t IN LISTS QB_TEST_TARGETS_WIN)
-    get_target_property(QB_T_TYPE ${t} TYPE)
-    if(QB_T_TYPE STREQUAL "EXECUTABLE")
-      set_target_properties(${t} PROPERTIES EXCLUDE_FROM_ALL ON)
-      # (audit WINwintest-5) the program's code page, UTF-8, for the suites too: paths from the environment and the command
-      # line keep every letter
-      target_sources(${t} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
-      # (Windows 0.100.0) the program's 8 MB of stack (CMakeLists.txt), for the parts the suites run in their own process
-      if(MSVC)
-        target_link_options(${t} PRIVATE /STACK:8388608)
-      endif()
-    endif()
-  endforeach()
-endif()

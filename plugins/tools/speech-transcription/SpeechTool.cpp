@@ -51,11 +51,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#else
 #include <dlfcn.h>
-#endif
 #include <memory>
 
 using namespace qb::tools;
@@ -64,30 +60,6 @@ namespace {
 
 // The engine and the Qt Multimedia of the add-on are loaded by their full path (Windows: W4a, 2026-11-11; the
 // libraries they need are looked for beside them first, as MediaEngineWin.cpp does).
-#ifdef Q_OS_WIN
-const QString kImplFile = QStringLiteral("/qb-speech-impl.dll");
-const QString kMultimediaFile = QStringLiteral("/Qt6Multimedia.dll");
-void *openLibrary(const QString &path, bool /*global*/)
-{
-    return ::LoadLibraryExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()), nullptr,
-                            LOAD_WITH_ALTERED_SEARCH_PATH);
-}
-void *librarySymbol(void *h, const char *name)
-{
-    return reinterpret_cast<void *>(::GetProcAddress(static_cast<HMODULE>(h), name));
-}
-QString libraryError()
-{
-    const DWORD code = ::GetLastError();
-    wchar_t *msg = nullptr;
-    ::FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
-                     code, 0, reinterpret_cast<LPWSTR>(&msg), 0, nullptr);
-    const QString text = msg ? QString::fromWCharArray(msg).trimmed() : QString();
-    if (msg)
-        ::LocalFree(msg);
-    return QStringLiteral("%1 (%2)").arg(text).arg(code);
-}
-#else
 const QString kImplFile = QStringLiteral("/libqb-speech-impl.so");
 const QString kMultimediaFile = QStringLiteral("/lib/libQt6Multimedia.so.6");
 void *openLibrary(const QString &path, bool global)
@@ -96,7 +68,6 @@ void *openLibrary(const QString &path, bool global)
 }
 void *librarySymbol(void *h, const char *name) { return dlsym(h, name); }
 QString libraryError() { return QString::fromLocal8Bit(dlerror()); }
-#endif
 
 const QString kRecord = QStringLiteral("speech-transcription.record");
 const QString kRecordOnly = QStringLiteral("speech-transcription.record-only");

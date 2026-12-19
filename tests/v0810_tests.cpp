@@ -72,18 +72,7 @@ static QString outDir;
 // elsewhere (Windows 0.106.0); a junction to a folder that is not there is made through a folder made and removed again
 static bool folderLink(const QString &target, const QString &link)
 {
-#ifdef Q_OS_WIN
-    const bool made = !QFileInfo::exists(target) && QDir().mkpath(target);
-    QProcess mk;
-    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
-                                     QDir::toNativeSeparators(target)});
-    mk.waitForFinished(30000);
-    if (made)
-        QDir().rmdir(target);
-    return QFileInfo(link).isJunction();
-#else
     return QFile::link(target, link);
-#endif
 }
 
 static void check(bool ok, const QString &what, const QString &detail = QString())
@@ -891,13 +880,7 @@ static void releaseChecks(const QString &src)
     check(needs.contains(QLatin1String("tests")) && needs.contains(QLatin1String("code-check")) && needs.contains(QLatin1String("sign-checksums")),
           QStringLiteral("S-02, S-11: the release is published only after the full test suite and the code check have passed"), needs);
     // (Windows 0.106.0: Windows has no executable bit, a .sh is never "executable" there: the mode Git keeps for it is read)
-#ifdef Q_OS_WIN
-    QProcess git;
-    git.setWorkingDirectory(src);
-    git.start(QStringLiteral("git"), {QStringLiteral("ls-files"), QStringLiteral("-s"), QStringLiteral("--"), QStringLiteral("tools/code-check.sh")});
-    git.waitForFinished(30000);
-    const bool runnable = QString::fromUtf8(git.readAllStandardOutput()).startsWith(QLatin1String("100755"));
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) the source on the tablet's shared storage keeps no modes: the checkout's file is asked on the test
     // machine (tests/qbtest_host.h)
     int rc = -1;

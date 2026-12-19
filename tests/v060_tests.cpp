@@ -82,11 +82,7 @@ static QString run(const QString &program, const QStringList &args, int *rc = nu
     p.waitForFinished(600000);
     if (rc)
         *rc = p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
-#ifdef Q_OS_WIN
-    return QString::fromUtf8(p.readAll()).remove(QLatin1Char('\r'));   // (Windows 0.100.0: Python writes CR LF there)
-#else
     return QString::fromUtf8(p.readAll());
-#endif
 }
 
 static QString runIn(const QString &program, const QStringList &args, const QProcessEnvironment &env, int *rc)
@@ -413,9 +409,6 @@ int main(int argc, char **argv)
               QStringLiteral("the add-ons page lists the official add-ons: name, one line, the systems, the license note for data, a link to the entry"),
               addonsPage.mid(addonsPage.indexOf(QLatin1String("official-addons")), 800));
         QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-#ifdef Q_OS_WIN
-        wf.remove(QLatin1Char('\r'));   // (Windows 0.100.0: the checkout there has CR LF)
-#endif
         const qsizetype job = wf.indexOf(QLatin1String("\n  download-page:\n"));
         // (0.108.0: up to the next job, the job handover of item 367, which may write)
         const qsizetype nextJob = job > 0 ? wf.indexOf(QRegularExpression(QStringLiteral("\n  [a-z-]+:\n")), job + 1) : -1;
@@ -425,9 +418,7 @@ int main(int argc, char **argv)
                   && !pageJob.contains(QLatin1String("contents: write")) && !pageJob.contains(QLatin1String("QB_SIGNING_KEY")),
               QStringLiteral("the release workflow puts the download page on GitHub Pages after publishing, without write access to the release"));
         check(QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/test-release.yml"))
-#ifdef Q_OS_WIN
-                  && QFileInfo::exists(kSource + QStringLiteral("/tools/test-release.sh")),   // (Windows 0.100.0: no execute bit there)
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
                   // (Android 0.106.0, item 340: the source on the tablet's shared storage keeps no modes: the checkout's file, on the test machine)
                   && qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
                                                                  kSource + QStringLiteral("/tools/test-release.sh")}).trimmed() == QLatin1String("True"),

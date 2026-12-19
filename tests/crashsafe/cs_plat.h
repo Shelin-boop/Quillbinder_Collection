@@ -16,11 +16,7 @@ namespace cs {
 namespace plat {
 
 constexpr bool isWindows =
-#ifdef Q_OS_WIN
-    true;
-#else
     false;
-#endif
 // (Android 0.106.0) the system test's app on a tablet
 constexpr bool isAndroid =
 #ifdef Q_OS_ANDROID

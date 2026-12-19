@@ -13,10 +13,8 @@
 
 #include "cs_plat.h"
 
-#ifndef Q_OS_WIN
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -39,11 +37,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
-#ifndef Q_OS_WIN
 #include <csignal>
 #include <unistd.h>
 #include <sys/resource.h>
-#endif
 
 namespace cs {
 
@@ -212,7 +208,6 @@ QString plainOf(const QString &sent)
 // the first 3 s showed other windows with the focus; the same keys on another machine arrived whole. A key sent while
 // another window has the focus never reaches the program: the case waits for the focus before typing, records it over
 // the whole typing on the sender's clock, and a key may be missing from the saved text only when it was sent then.
-#ifndef Q_OS_WIN
 // the program's main window (its largest visible window), as plat::focusMainWindow chooses it
 QString mainWindowOf(qint64 pid)
 {
@@ -282,7 +277,6 @@ private:
     std::mutex m_mutex;
     std::vector<std::pair<qint64, QString>> m_samples;
 };
-#endif
 
 // for each key: may it have been sent while another window than the program's main window had the focus (a sample
 // within 120 ms of its press names another window)?
@@ -450,7 +444,6 @@ void caseX02()
         }
         check(focusProgram(proc), QStringLiteral("round %1: (the program's window found and focused)").arg(n));
         QString mainWindow;
-#ifndef Q_OS_WIN
         // 0.100.0 (STF2): the typing starts once the main window has had the focus for 1.5 s without a break (focused again
         // at most three times)
         {
@@ -479,7 +472,6 @@ void caseX02()
         }
         FocusRecord focusRecord;
         focusRecord.start();
-#endif
         const QString base = ctx().dir + QStringLiteral("/x02-round%1").arg(n);
         // 0.100.0 (STF2): the key presses the X server delivers to the main window, logged by a client of its own
         QProcess *keyLog = nullptr;
@@ -544,12 +536,8 @@ void caseX02()
             keyLog->waitForFinished(3000);
             delete keyLog;
         }
-#ifndef Q_OS_WIN
         focusRecord.stop();
         const std::vector<std::pair<qint64, QString>> focusSamples = focusRecord.samples();
-#else
-        const std::vector<std::pair<qint64, QString>> focusSamples;
-#endif
         settle(500);
         const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(pid);
         const bool markerLeft = QFile::exists(marker);
@@ -931,10 +919,6 @@ void caseX04()
     // by someone else, as a link, or open to everyone. The runner gives each case a runtime folder of its own.
     // (Windows 0.106.0, item 304: the folder is "quillbinder" in the user's temporary folder there; another account's folder, a junction,
     // and one open to Everyone; the program's own place instead is "link" in its data folder)
-#ifdef Q_OS_WIN
-    const QString linkDir = QDir::tempPath() + QStringLiteral("/quillbinder");
-    const QString cacheLink = QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR")) + QStringLiteral("/link");
-#else
     const QString runtime = QString::fromLocal8Bit(qgetenv("XDG_RUNTIME_DIR"));
     if (runtime.isEmpty()) {
         note(QStringLiteral("(no XDG_RUNTIME_DIR: the link folder steps are left out)"));
@@ -942,7 +926,6 @@ void caseX04()
     }
     const QString linkDir = runtime + QStringLiteral("/quillbinder");
     const QString cacheLink = QDir::homePath() + QStringLiteral("/.cache/quillbinder/link");
-#endif
     const QString elsewhere = ctx().work + QStringLiteral("/elsewhere");
     QString ownerWhy;
     struct Variant {
@@ -1103,36 +1086,10 @@ void caseX07()
         if (start == 2)
             check(!firstWindow, QStringLiteral("... and never again"), names.join(QLatin1String(" | ")));
         if (firstWindow) {
-#ifdef Q_OS_WIN
-            // (Windows 0.100.0) keys go to the foreground window there: the first-start window is brought to the front
-            for (const QString &n : names)
-                if (n.contains(QLatin1String("Welcome")) || n.contains(QLatin1String("First")) || n.contains(QLatin1String("Backup"))) {
-                    plat::focusWindowTitled(plat::pidOf(proc), n);
-                    break;
-                }
-#endif
             plat::pressKey(QStringLiteral("Return"));
             settle(2000);
-#ifdef Q_OS_WIN
-            // the window is still there: Return posted to it straight (it did not get the foreground)
-            for (const QString &n : windowNames(proc))
-                if (n.contains(QLatin1String("First Start")) || n.contains(QLatin1String("Welcome"))) {
-                    note(QStringLiteral("(Windows: the first-start window did not take the key from the foreground: Return posted to it)"));
-                    plat::returnToWindowTitled(plat::pidOf(proc), n);
-                    settle(2000);
-                    break;
-                }
-            fact(QStringLiteral("X-07 start %1: windows after Return").arg(start), windowNames(proc).join(QLatin1String(" | ")));
-#endif
         }
         // the desktop question, if it comes, is answered No (Escape)
-#ifdef Q_OS_WIN
-        for (const QString &n : windowNames(proc))
-            if (!n.contains(QLatin1String("Quillbinder")) || n.contains(QLatin1String("?"))) {
-                plat::focusWindowTitled(plat::pidOf(proc), n);
-                break;
-            }
-#endif
         plat::pressKey(QStringLiteral("Escape"));
         settle(1500);
         check(proc->state() == QProcess::Running || start == 3, QStringLiteral("start %1: the program runs").arg(start));
@@ -1384,12 +1341,7 @@ private:
                     f.setFileTime(QFileInfo(from).lastModified(), QFileDevice::FileModificationTime);
                     f.close();
                 }
-#ifdef Q_OS_WIN
-                QFile::remove(to);   // QFile::rename does not replace a file
-                QFile::rename(part, to);
-#else
                 ::rename(QFile::encodeName(part).constData(), QFile::encodeName(to).constData());
-#endif
             }
             m_base.insert(rel, hash);
         }

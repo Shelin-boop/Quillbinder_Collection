@@ -14,9 +14,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLibrary>
-#if defined(Q_OS_WIN)
-#include "core/WinDll.h"
-#endif
 #include <QMutexLocker>
 #include <QPointer>
 #include <QSet>
@@ -160,10 +157,7 @@ QString onnxRuntimeLibrary()
     const PackageState p = package(handwritingEngineId());
     if (!p.usable())
         return QString();
-#if defined(Q_OS_WIN)
-    const QString f = engineLibDir(p) + QStringLiteral("/onnxruntime.dll");
-    return QFileInfo::exists(f) ? f : QString();
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     const QString f = engineLibDir(p) + QStringLiteral("/libonnxruntime.so");   // (Android 0.100.0: the AAR's library)
     return QFileInfo::exists(f) ? f : QString();
 #else
@@ -305,9 +299,7 @@ QString Engine::libraryPath() const
     const PackageState p = package(aiEngineId());
     if (!p.usable())
         return QString();
-#if defined(Q_OS_WIN)
-    const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_WINDOWS);
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_ANDROID);
 #else
     const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_LINUX);
@@ -351,9 +343,7 @@ bool Engine::ensureLoaded(QString *error)
                           .arg(foreign.join(QLatin1String(", "))));
     if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
         QThread::msleep(ms);
-#if defined(Q_OS_WIN)
-    qb::win::loadWithOwnFolder(path);   // Windows 0.100.0: ggml, whisper.cpp and qwentts.cpp lie beside qbai.dll (core/WinDll.h)
-#elif defined(Q_OS_ANDROID)
+#if   defined(Q_OS_ANDROID)
     preloadEngineParts(path, {QStringLiteral("libggml-base.so"), QStringLiteral("libggml.so"), QStringLiteral("libwhisper.so"),
                               QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
 #endif

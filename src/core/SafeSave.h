@@ -25,8 +25,6 @@
 #ifdef Q_OS_UNIX
 #include <cerrno>
 #include <unistd.h>
-#elif defined(Q_OS_WIN)
-#include <io.h>
 #endif
 
 namespace qb {
@@ -104,15 +102,6 @@ inline bool commit(QSaveFile &f)
             f.cancelWriting();
             return false;
         }
-    }
-#elif defined(Q_OS_WIN)
-#ifdef QB_SAFESAVE_VAULT
-    if (fd >= 0 && !platform::commitFile(fd)) {   // (Windows 0.106.0: a file system that cannot sync is no error, as above)
-#else
-    if (fd >= 0 && ::_commit(fd) != 0) {   // (the add-ons, header-only: they link no part of the program)
-#endif
-        f.cancelWriting();
-        return false;
     }
 #endif
     const bool done = f.commit();

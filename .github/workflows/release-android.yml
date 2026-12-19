@@ -276,13 +276,10 @@ jobs:
           fi
           mkdir -p unsigned
           mv results/Quillbinder-*-android-*.apk unsigned/
-          # (Android 0.95.0, to-do item 102) the nine spelling dictionaries as add-ons, and (Android 0.100.0) the three
-          # engine packages for the tablets, for the job "sign-packages". The parts of the program (Translation Helper,
-          # Speech Transcription, Media Playback and the parts without libraries) are inside the APK, as Linux's are
-          # inside the AppImage: no release files of their own
+          # (Android 0.100.0) the three engine packages for the tablets, for the job "sign-packages" (Android 0.109.0, item 369:
+          # English and German only, so no dictionary add-ons). The parts of the program (Translation Helper, Speech
+          # Transcription, Media Playback and the parts without libraries) are inside the APK: no release files of their own
           mkdir -p unsigned-packages
-          cp results/addons/dictionary-*-android.qbpkg unsigned-packages/
-          [ "$(ls unsigned-packages/dictionary-*-android.qbpkg | wc -l)" = 9 ] || { echo "::error::not nine dictionary add-ons"; exit 1; }
           # (Android 0.106.0, item 199: voice-engine in place of kokoro-engine)
           for e in ai-engine handwriting-engine voice-engine; do
             cp "results/addons/$e-android-arm64.qbpkg" unsigned-packages/ || { echo "::error::the package $e-android-arm64 was not built"; exit 1; }
@@ -727,11 +724,9 @@ jobs:
               a = next((a for a in blk.get("addons") or [] if a.get("id") == e), None)
               if not a or not str((a.get("file") or {}).get("url", "")).endswith("/%s-android-arm64.qbpkg" % e):
                   sys.exit("the update file's Android block does not name this release's %s-android-arm64.qbpkg: %r" % (e, a))
-          # (Android 0.95.0) the nine spelling dictionaries, from this release's own packages
-          dicts = [a for a in blk.get("addons") or [] if str(a.get("id", "")).startswith("dictionary-")]
-          if len(dicts) != 9 or any("-android.qbpkg" not in str((a.get("file") or {}).get("url", "")) for a in dicts):
-              sys.exit("the update file's Android block does not name the nine dictionaries of this release: %r"
-                       % [(a.get("id"), (a.get("file") or {}).get("url")) for a in dicts])
+          # (Android 0.109.0, item 369) English and German only: the Android block names no dictionary add-on
+          if any(str(a.get("id", "")).startswith("dictionary-") for a in blk.get("addons") or []):
+              sys.exit("the update file's Android block names a dictionary add-on (the app has English and German only)")
           # (audit ANDROIDFLOW-1) the published file is the start: without it, or without Linux's block, no release
           if not os.path.isfile(sys.argv[2]):
               sys.exit("no published update file to start from")
@@ -845,9 +840,6 @@ jobs:
               [ -f "$f" ] || continue
               f=${f#./}
               case "$f" in
-                dictionary-*)
-                  lang=$(unzip -p "$f" manifest.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("name",""))')
-                  echo "| $f | $lang, an add-on: install it with **Help > Add-ons and Updates > Install Update or Add-on**, restart, then choose it in File > Options > Editing |" ;;
                 ai-engine-*)
                   echo "| $f | the engine of Read Aloud and Speech Transcription on the tablet; their settings pages install it, this file is for a tablet without a connection (no models inside) |" ;;
                 handwriting-engine-*)

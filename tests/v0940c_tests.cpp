@@ -448,10 +448,6 @@ static QStringList runChild(const QString &home, const QString &layout, const QS
     env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/config"));
     env.insert(QStringLiteral("XDG_DATA_HOME"), home + QStringLiteral("/data"));
     env.insert(QStringLiteral("QB_KEYBOARD_LAYOUT"), layout);
-#ifdef Q_OS_WIN
-    // Windows: the data folder (QB_DATA_DIR; the runner sets one for the whole suite) is the child's own too
-    env.insert(QStringLiteral("QB_DATA_DIR"), home + QStringLiteral("/data"));
-#endif
     env.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
     env.insert(QStringLiteral("QB_NO_DIALOGS"), QStringLiteral("1"));
     p.setProcessEnvironment(env);
@@ -646,11 +642,6 @@ int main(int argc, char **argv)
         qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
         qputenv("QB_KEYBOARD_LAYOUT", "us");
     }
-#ifdef Q_OS_WIN
-    // Windows: Qt keeps the settings file in the user's roaming application data, whatever XDG_CONFIG_HOME says; here it
-    // follows XDG_CONFIG_HOME as on Linux, so that every child run has settings of its own
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, qEnvironmentVariable("XDG_CONFIG_HOME"));
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0940cTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0940cTest"));

@@ -78,21 +78,9 @@ int compareVersions(const QString &a, const QString &b)
 
 bool moveIntoPlace(const QString &from, const QString &to, int tries, int waitMs)
 {
-#ifdef Q_OS_WIN
-    for (int i = 0; i < qMax(1, tries); ++i) {
-        if (i > 0)
-            QThread::msleep(static_cast<unsigned long>(qMax(0, waitMs)));
-        if (QDir().rename(from, to))
-            return true;
-        if (!QFileInfo::exists(from))
-            return false;   // nothing to wait for
-    }
-    return false;
-#else
     Q_UNUSED(tries);
     Q_UNUSED(waitMs);
     return QDir().rename(from, to);
-#endif
 }
 
 namespace {
@@ -328,15 +316,9 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
         return info;
 #endif
         if (m.runtime != QLatin1String(QB_RUNTIME_ID)) {
-#ifdef Q_OS_WIN
-            info.error = tr("This program update does not fit your installed program (it needs runtime \"%1\", you have "
-                            "\"%2\"). A new download of the program is required.")
-                             .arg(m.runtime, QLatin1String(QB_RUNTIME_ID));
-#else
             info.error = tr("This program update does not fit your AppImage (it needs runtime \"%1\", you have \"%2\"). "
                             "A new AppImage is required.")
                              .arg(m.runtime, QLatin1String(QB_RUNTIME_ID));
-#endif
             return info;
         }
         bool hasBinary = false;
@@ -356,11 +338,7 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
             return info;
         }
         if (compareVersions(m.version, launcher::builtInVersion()) <= 0) {
-#ifdef Q_OS_WIN
-            info.error = tr("Your installed program already is version %1 or newer.").arg(m.version);
-#else
             info.error = tr("Your AppImage already contains version %1 or newer.").arg(m.version);
-#endif
             return info;
         }
         info.note = c > 0   ? tr("Updates the program from %1 to %2.").arg(QStringLiteral(QB_APP_VERSION), m.version)
@@ -1142,11 +1120,6 @@ QStringList builtinFolders()
     } else if (!app.isEmpty() && QCoreApplication::applicationDirPath().startsWith(QDir::cleanPath(app) + QLatin1Char('/'))) {
         add(app + QStringLiteral("/usr/share/quillbinder/builtin-addons")); // the AppImage
     }
-#elif defined(Q_OS_WIN)
-    if (launcher::isOverlay())
-        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
-    else
-        add(launcher::appDir() + QStringLiteral("/builtin-addons"));
 #elif defined(Q_OS_ANDROID)
     // Android 0.100.0 (item 145 on Android): the APK carries the parts in its assets (assets/builtin-addons). The installer
     // reads a package as a file of the file system, which an asset is not: the packages are copied once per APK into
@@ -1372,17 +1345,12 @@ bool removeAddon(const QString &id, QString *error)
 
 bool fitsRuntime(const Manifest &m)
 {
-#ifdef Q_OS_WIN
-    Q_UNUSED(m)
-    return true; // the Windows add-ons name their system only (W2); one Qt so far
-#else
     if (m.kind != QLatin1String("addon") || m.platform.startsWith(QLatin1String("windows")))
         return true;
     bool libs = false;
     for (const FileEntry &fe : m.files)
         libs = libs || fe.path.endsWith(QLatin1String(".so")) || fe.path.contains(QLatin1String(".so."));
     return !libs || m.runtime == QLatin1String(QB_RUNTIME_ID);
-#endif
 }
 
 QStringList contentDirs(const QString &kind)
