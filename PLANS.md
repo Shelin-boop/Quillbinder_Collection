@@ -17,6 +17,9 @@ Active step 6. Verify retained per-occurrence quick search (v0109a and existing 
 - Fixed the Windows update feed generator defaulting to the Linux runtime unless overridden. Use --system windows-x64 --windows-full-only with the files directory and keep feed output separate. Retain the previous verified feed when refreshing. The public route, production keys and signing workflow remain unverified. No publication.
 - 22 offline tests passed including EN/DE preview structure and links, distribution rejection, candidate digest and installer evidence. After the second build download windows-development-results in a read-only evidence job. Run python -I tools/windows-candidate-evidence.py evidence/results bb4df943389f08d1f01fac937667e8f56677f597 to compare the archived development installer and test log with an offline full-file update offer. Never publish this development build.
 
+- 05:57 UTC · First native build 50449027981 completed red after 28 minutes. Passed 35 program, 13 setup and 11 layout checks, 470 checks across eight suites and 89 import/recovery assertions. MSVC C2039 at v0990n_tests.cpp:918 referred to the removed 160 ms playback queue. Of the two failures, the archive traceback was a consequence of that missing test executable. 50450215774 was cancelled on startup to avoid the same compile error. Use the new run instead of bb4df94 for the archive audit.
+- Restored the Linux RC10 minimum three-sentence buffer assertion with the four-ahead limit. Kept Windows volume, legacy preferences and slider checks. The archive audit now diagnoses every missing suite log before failing. Resume with gh run list -w windows-dev.yml -b windows/rc9-integration and inspect the new ten-suite job, full installer checks and project artifact.
+
 ## Earlier campaign
 
 Current phase: step 6, automated RC10 campaign concluded with outstanding acceptance gates.

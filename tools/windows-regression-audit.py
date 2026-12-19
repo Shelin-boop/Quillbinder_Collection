@@ -14,7 +14,12 @@ summary = (root / "tests-run.log").read_text(errors="replace", encoding="utf-8")
 rows = re.findall(r"^([\w-]+) rc=([\d-]+)(.*)$", summary, re.M)
 archive = zipfile.ZipFile(root / "test-output.zip")
 checked = 0
+missing = []
 for suite, rc, row in rows:
+    if suite + ".txt" not in archive.namelist():
+        print("MISSING suite log", suite, "rc", rc)
+        missing.append(suite)
+        continue
     lines = archive.read(suite + ".txt").decode("utf-8", "replace").splitlines()
     failures = [(i, s[4:].strip()) for i, s in enumerate(lines, 1) if s.startswith("FAIL")]
     count = re.search(r"fail=(\d+)", row)
@@ -55,3 +60,5 @@ if len(known) != len(targets) or not set(expected) <= known or len(set(expected)
     sys.exit("Invalid or duplicate suite selection")
 if Counter(suite for suite, _, _ in rows) != Counter(expected):
     sys.exit("Regression suite inventory mismatch")
+if missing:
+    sys.exit("Missing suite evidence: " + ", ".join(missing))

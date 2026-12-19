@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 
-def audit(results, commit):
+def audit(results, commit, installer_only=False):
     summary = (results / "summary.txt").read_text(encoding="utf-8", errors="replace").splitlines()
     if not re.fullmatch(r"[a-f0-9]{40}", commit) or summary.count("commit: " + commit) != 1:
         raise ValueError("Wrong source revision")
@@ -50,6 +50,8 @@ def audit(results, commit):
                 or item["size"] != full.stat().st_size or item["name"] != named.name):
             raise ValueError("Unexpected update offer")
         print("Verified single full-file offer", program["version"], program["label"], program["runtime"])
+    if installer_only:
+        return
     with zipfile.ZipFile(results / "test-output.zip") as archive:
         for name in ("v0109a", "v0108b", "v0106b", "fixes", "m8", "storyarc", "v0100c", "v0990n", "v0950f", "v0920"):
             lines = archive.read(name + ".txt").splitlines()
@@ -68,5 +70,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
     parser.add_argument("commit")
+    parser.add_argument("--installer-only", action="store_true")
     args = parser.parse_args()
-    audit(args.results, args.commit)
+    audit(args.results, args.commit, args.installer_only)

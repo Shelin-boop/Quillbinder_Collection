@@ -243,6 +243,15 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Verify the full setup digest and update metadata
+        if: always() && hashFiles('results/full-setup.sha256') != ''
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd results && sha256sum -c full-setup.sha256 && cat full-setup.sha256)
+          python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" --installer-only
+
       - name: Reconcile regression checks with archived suite logs
         if: always() && hashFiles('results/test-output.zip') != ''
         shell: bash
