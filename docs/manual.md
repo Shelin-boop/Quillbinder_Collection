@@ -1061,7 +1061,7 @@ Formatting stays as it is: the new text takes over the formatting of the text it
 - **Project > Project Statistics**: words and characters in the Draft, in the compiled text, and in the whole project, plus an estimate of the page count. In a large project the counting takes a moment; the busy pointer shows it.
 - **Project > Writing History**: how many words you wrote on each day.
 
-The writing tools below are built-in parts of {{APP}} since 0.100.0 (section 17): **Name Generator**, **Scratch Pad**, **Text Statistics** and **Speech Transcription**; each can be switched off in **Help > Add-ons and Updates > Add-on Manager**, where **Repair Parts** installs a part again that is missing or damaged (from the program's own files). Without them, **Edit > Writing Tools** says so; the Add-on Manager is in the Help menu.
+The writing tools below are built-in parts of {{APP}} since 0.100.0 (section 17): **Name Generator**, **Scratch Pad**, **Text Statistics**, **Speech Transcription** and (since 0.108.0) **Story Arc Analyzer**; each can be switched off in **Help > Add-ons and Updates > Add-on Manager**, where **Repair Parts** installs a part again that is missing or damaged (from the program's own files). Without them, **Edit > Writing Tools** says so; the Add-on Manager is in the Help menu.
 
 ### Text Statistics
 
@@ -1081,6 +1081,33 @@ The window has four tabs:
 - **Documents**: a table of the documents with words, characters, sentences, words per sentence, and their share of the whole. Click a column heading to sort; double-click a document to open it.
 
 **Export Table…** saves the table of the current tab as a CSV file for a spreadsheet.
+
+### Story Arc Analyzer
+
+**Project > Story Arc Analyzer…** (since 0.108.0) draws the tension of the Draft as a graph: one point for each document
+of the Draft, in the binder's order, from 0 (calm) to 100 (most tense). It works on this computer with word lists of its
+own, needs no AI model and no connection, and reads English and German texts: the list of languages at the top takes
+**Each document's own language** or treats them all as English or as German. A document with fewer than 12 words gets no value.
+
+- **The graph.** **By document** spaces the points evenly, **By words** by the length of each document. The folders of
+  the Draft are bands above the graph. The boxes beside the legend add the curves of **Emotion**, **Action**,
+  **Explanation** and **Dialogue**. A click on a point
+  selects its document in the list below; **Open Document** (or a double-click) opens it in the editor. **Reference** lays
+  a schematic curve under the graph to compare with (Freytag, three acts, the hero's journey, the Fichtean curve,
+  Kishotenketsu, a beat sheet, episodic, escalation); it is a pattern, not a target. **Zoom** widens the graph.
+- **The list.** Each document with its tension, its **Role** (Introduction, Exposition / Worldbuilding, Character
+  development, Build-up, Conflict, Turning point, Climax, Resolution, Denouement, Transition, Reflection, or Uncertain when
+  the words do not decide), its strongest feature, and **Why**: the words of the lists that were found in it.
+- **Method.** **A: Rules** weighs the features found (conflict, suspense, action, emotion, dialogue, pace and others).
+  **B: Learns from your corrections** compares each document with the documents you corrected and ticked **Use as an
+  example for B**; the more examples, the more they count.
+- **Correcting.** **Correct…** sets a document's role and tension yourself. The correction is kept with the project (in
+  its own data, not in the text) and stays when the document changes; it is shown as "corrected by you".
+- **Refresh after edits** measures a document again when its text changed; **Analyze Draft** measures everything anew.
+- **Export CSV…** saves the analysis as a table, **Export PNG…** the graph as a picture.
+
+The values are estimates from words, not a judgment of the story: a quiet scene can be the strongest of a book. Like the
+other writing tools, the Story Arc Analyzer is a built-in part and can be switched off in the Add-on Manager.
 
 ### Name Generator
 
