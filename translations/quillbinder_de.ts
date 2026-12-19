@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="de" sourcelanguage="en">
 <context>
     <name>EncryptionPage</name>
@@ -12,11 +11,11 @@
         <translation>Dieses System hat keinen Schlüsselspeicher, daher wird die Passphrase einmal pro Sitzung abgefragt.</translation>
     </message>
     <message>
-        <source>The system&apos;s key store refused to keep the passphrase, so it is asked for once in each session.</source>
+        <source>The system's key store refused to keep the passphrase, so it is asked for once in each session.</source>
         <translation>Der Schlüsselspeicher des Systems hat es abgelehnt, die Passphrase zu behalten, daher wird sie einmal pro Sitzung abgefragt.</translation>
     </message>
     <message>
-        <source>The passphrase could not be confirmed as kept in the system&apos;s key store, so it is asked for once in each session.</source>
+        <source>The passphrase could not be confirmed as kept in the system's key store, so it is asked for once in each session.</source>
         <translation>Es konnte nicht bestätigt werden, dass die Passphrase im Schlüsselspeicher des Systems abgelegt wurde, daher wird sie einmal pro Sitzung abgefragt.</translation>
     </message>
     <message>
@@ -39,7 +38,7 @@
         <translation>Quillbinder bittet um die Erlaubnis, das Mikrofon zu verwenden. Erlauben Sie es und drücken Sie dann erneut auf „Aufnehmen“.</translation>
     </message>
     <message>
-        <source>The microphone is not allowed for Quillbinder. Allow it in the system&apos;s settings.</source>
+        <source>The microphone is not allowed for Quillbinder. Allow it in the system's settings.</source>
         <translation>Das Mikrofon ist für Quillbinder nicht erlaubt. Erlauben Sie es in den Einstellungen des Systems.</translation>
     </message>
     <message>
@@ -47,7 +46,7 @@
         <translation>Es wurde kein Mikrofon gefunden.</translation>
     </message>
     <message>
-        <source>The microphone &quot;%1&quot; could not be opened.</source>
+        <source>The microphone "%1" could not be opened.</source>
         <translation>Das Mikrofon „%1“ konnte nicht geöffnet werden.</translation>
     </message>
     <message>
@@ -109,7 +108,7 @@
         <translation>Die Registrierungseinträge konnten nicht geschrieben werden.</translation>
     </message>
     <message>
-        <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
+        <source>Opens Quillbinder's invitation links in the Join window</source>
         <translation>Öffnet die Einladungslinks von Quillbinder im Beitrittsfenster</translation>
     </message>
     <message>
@@ -140,11 +139,11 @@
         <translation>Problem</translation>
     </message>
     <message>
-        <source>Stop sharing &quot;%1&quot;? The other devices keep their copies as projects of their own that no longer follow this one.</source>
+        <source>Stop sharing "%1"? The other devices keep their copies as projects of their own that no longer follow this one.</source>
         <translation>Das Teilen von „%1“ beenden? Die anderen Geräte behalten ihre Kopien als eigene Projekte, die diesem nicht mehr folgen.</translation>
     </message>
     <message>
-        <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
+        <source>Leave "%1"? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
         <translation>„%1“ verlassen? Die Kopie auf diesem Gerät bleibt als eigenes Projekt bestehen, das dem Host nicht mehr folgt. Noch nicht gesendete Änderungen werden als Wiederherstellungsentwürfe behalten.</translation>
     </message>
     <message numerus="yes">
@@ -242,7 +241,7 @@
         <translation>Der offizielle Verbindungsserver (%1) hat dieses Gerät abgewiesen. Versuchen Sie es später erneut oder verwenden Sie einen eigenen Sync-Server.</translation>
     </message>
     <message>
-        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
+        <source>The sync server (%1) does not answer. Check the address and this device's internet connection, try again later, or set up a sync server of your own.</source>
         <translation>Der Sync-Server (%1) antwortet nicht. Prüfen Sie die Adresse und die Internetverbindung dieses Geräts, versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
     </message>
     <message>
@@ -274,7 +273,7 @@
         <translation>Live Sync über das Internet synchronisiert nur über eine direkte Verbindung zwischen den Geräten; der Sync-Server findet sie nur und überträgt nie Projektdaten.</translation>
     </message>
     <message>
-        <source>No direct connection to &quot;%1&quot; could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
+        <source>No direct connection to "%1" could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
         <translation>Zu „%1“ konnte keine direkte Verbindung hergestellt werden, deshalb synchronisiert dieses Gerät jetzt nicht mit ihm. Ihre Änderungen bleiben erhalten und werden gesendet, sobald die Geräte verbunden sind.</translation>
     </message>
     <message>
@@ -286,11 +285,11 @@
         <translation>Live Sync über das Internet ist aus.</translation>
     </message>
     <message>
-        <source>This device&apos;s addresses: none known yet.</source>
+        <source>This device's addresses: none known yet.</source>
         <translation>Adressen dieses Geräts: noch keine bekannt.</translation>
     </message>
     <message>
-        <source>This device&apos;s addresses: %1</source>
+        <source>This device's addresses: %1</source>
         <translation>Adressen dieses Geräts: %1</translation>
     </message>
     <message>
@@ -318,7 +317,7 @@
         <translation>Was Sie auf beiden Geräten versuchen können</translation>
     </message>
     <message>
-        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router&apos;s port sharing, for each device or for the whole network.</source>
+        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router's port sharing, for each device or for the whole network.</source>
         <translation>Erlauben Sie Geräten, selbst Ports im Router zu öffnen (UPnP oder PCP). Bei vielen Routern ist das eine Einstellung der Portfreigabe des Routers, pro Gerät oder für das ganze Netzwerk.</translation>
     </message>
     <message>
@@ -326,7 +325,7 @@
         <translation>Schalten Sie IPv6 im Router und auf dem Gerät ein, auf beiden Seiten.</translation>
     </message>
     <message>
-        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone&apos;s hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
+        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone's hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
         <translation>Öffentliches WLAN (Hotels, Züge, Cafés) blockiert direkte Verbindungen oft: Nutzen Sie ein anderes Netzwerk oder den Hotspot eines Telefons. Auch ein Mobilfunknetz kann sie blockieren, wenn der Anbieter eine Adresse unter vielen Kunden teilt (CGNAT).</translation>
     </message>
     <message>
@@ -338,11 +337,11 @@
         <translation>ein Dokument</translation>
     </message>
     <message>
-        <source>the binder&apos;s structure</source>
+        <source>the binder's structure</source>
         <translation>die Struktur des Binders</translation>
     </message>
     <message>
-        <source>the project&apos;s settings</source>
+        <source>the project's settings</source>
         <translation>die Einstellungen des Projekts</translation>
     </message>
     <message>
@@ -369,7 +368,7 @@
         <translation>Live Sync</translation>
     </message>
     <message>
-        <source>Keys are kept in a file in the program&apos;s data folder, locked with your Quillbinder PIN (File &gt; Options &gt; Encryption).</source>
+        <source>Keys are kept in a file in the program's data folder, locked with your Quillbinder PIN (File &gt; Options &gt; Encryption).</source>
         <translation>Die Schlüssel liegen in einer Datei im Datenordner des Programms, gesperrt mit Ihrer Quillbinder-PIN (Datei &gt; Einstellungen &gt; Verschlüsselung).</translation>
     </message>
     <message>
@@ -377,11 +376,11 @@
         <translation>Dieses Gerät hat keinen Ort für Schlüssel: Das System hat keinen Schlüsselspeicher, und dieses Programm hat keine Wallet.</translation>
     </message>
     <message>
-        <source>Keys are kept in the Quillbinder wallet: a file in the program&apos;s data folder, locked with a master passphrase that is asked once each time you start Quillbinder.</source>
+        <source>Keys are kept in the Quillbinder wallet: a file in the program's data folder, locked with a master passphrase that is asked once each time you start Quillbinder.</source>
         <translation>Die Schlüssel liegen in der Quillbinder-Wallet: einer Datei im Datenordner des Programms, gesperrt mit einer Master-Passphrase, die bei jedem Start von Quillbinder einmal abgefragt wird.</translation>
     </message>
     <message>
-        <source>Keys are kept in the system&apos;s key store (%1); where a device has none, Quillbinder keeps them in its own wallet, locked with a master passphrase.</source>
+        <source>Keys are kept in the system's key store (%1); where a device has none, Quillbinder keeps them in its own wallet, locked with a master passphrase.</source>
         <translation>Die Schlüssel liegen im Schlüsselspeicher des Systems (%1); wo ein Gerät keinen hat, bewahrt Quillbinder sie in einer eigenen Wallet auf, gesperrt mit einer Master-Passphrase.</translation>
     </message>
     <message>
@@ -396,7 +395,7 @@
         <translation>Interne Protokollkonsole</translation>
     </message>
     <message>
-        <source>The program&apos;s messages since it was started (the last 1000). They help to find out why something did not work.</source>
+        <source>The program's messages since it was started (the last 1000). They help to find out why something did not work.</source>
         <translation>Die Meldungen des Programms seit dem Start (die letzten 1000). Sie helfen herauszufinden, warum etwas nicht funktioniert hat.</translation>
     </message>
     <message>
@@ -415,7 +414,7 @@
         <translation>Ordner</translation>
     </message>
     <message>
-        <source>The tablet&apos;s Files app cannot show this folder from here. It is:
+        <source>The tablet's Files app cannot show this folder from here. It is:
 
 %1</source>
         <translation>Die Dateien-App des Tablets kann diesen Ordner von hier aus nicht zeigen. Er ist:
@@ -439,11 +438,11 @@
         <translation>Wo Ihre Arbeit liegt</translation>
     </message>
     <message>
-        <source>&lt;p&gt;Quillbinder keeps your projects and their backups in this tablet&apos;s Documents folder:&lt;/p&gt;</source>
+        <source>&lt;p&gt;Quillbinder keeps your projects and their backups in this tablet's Documents folder:&lt;/p&gt;</source>
         <translation>&lt;p&gt;Quillbinder legt Ihre Projekte und deren Sicherungen im Ordner „Dokumente“ dieses Tablets ab:&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>&lt;p&gt;There they stay when the app is removed, and the tablet&apos;s Files app, other apps and a computer can reach them.&lt;/p&gt;</source>
+        <source>&lt;p&gt;There they stay when the app is removed, and the tablet's Files app, other apps and a computer can reach them.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Dort bleiben sie erhalten, wenn die App entfernt wird, und die Dateien-App des Tablets, andere Apps und ein Computer erreichen sie.&lt;/p&gt;</translation>
     </message>
     <message>
@@ -459,7 +458,7 @@
         <translation>&lt;p&gt;Dafür muss Android Quillbinder den Zugriff auf alle Dateien erlauben. Tippen Sie auf die erste Schaltfläche, schalten Sie auf der Seite, die sich öffnet, &lt;b&gt;Zugriff zum Verwalten aller Dateien zulassen&lt;/b&gt; ein und kommen Sie zurück.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>&lt;p&gt;For this, Android has to allow Quillbinder access to files. Tap the first button and answer Android&apos;s question with &lt;b&gt;Allow&lt;/b&gt;.&lt;/p&gt;</source>
+        <source>&lt;p&gt;For this, Android has to allow Quillbinder access to files. Tap the first button and answer Android's question with &lt;b&gt;Allow&lt;/b&gt;.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Dafür muss Android Quillbinder den Zugriff auf Dateien erlauben. Tippen Sie auf die erste Schaltfläche und beantworten Sie Androids Frage mit &lt;b&gt;Zulassen&lt;/b&gt;.&lt;/p&gt;</translation>
     </message>
     <message>
@@ -475,7 +474,7 @@
         <translation>OK</translation>
     </message>
     <message>
-        <source>Allow in Android&apos;s Settings</source>
+        <source>Allow in Android's Settings</source>
         <translation>In Androids Einstellungen erlauben</translation>
     </message>
     <message>
@@ -514,7 +513,7 @@
         <translation>Die Kamera kann jetzt nicht verwendet werden. Schließen Sie dieses Fenster und fügen Sie stattdessen den Code ein.</translation>
     </message>
     <message>
-        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
+        <source>Quillbinder may not use the camera (Android's settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
         <translation>Quillbinder darf die Kamera nicht verwenden (Android-Einstellungen, Apps, Quillbinder, Berechtigungen). Fügen Sie stattdessen den Code ein.</translation>
     </message>
 </context>
@@ -525,11 +524,11 @@
         <translation>der Speicher der Grafikkarte %1</translation>
     </message>
     <message>
-        <source>the computer&apos;s memory</source>
+        <source>the computer's memory</source>
         <translation>der Arbeitsspeicher des Computers</translation>
     </message>
     <message>
-        <source>Not enough memory for the model &quot;%1&quot; (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.</source>
+        <source>Not enough memory for the model "%1" (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.</source>
         <translation>Nicht genug Speicher für das Modell „%1“ (%2 MB): %3 ist zu %4 % belegt, und das Modell würde die Belegung über %5 % bringen.</translation>
     </message>
     <message>
@@ -639,7 +638,7 @@
         <translation>Nachnamen: häufig ↔ selten</translation>
     </message>
     <message>
-        <source>Share of names whose surname starts with the forename&apos;s letter (Peter Parker)</source>
+        <source>Share of names whose surname starts with the forename's letter (Peter Parker)</source>
         <translation>Anteil der Namen, deren Nachname mit dem Buchstaben des Vornamens beginnt (Peter Parker)</translation>
     </message>
     <message>
@@ -849,7 +848,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
 <context>
     <name>Portable</name>
     <message>
-        <source>the folder &quot;data&quot; cannot be made in %1</source>
+        <source>the folder "data" cannot be made in %1</source>
         <translation>der Ordner „data“ in %1 nicht angelegt werden kann</translation>
     </message>
     <message>
@@ -988,7 +987,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Datentyp konnte nicht bestimmt werden: %1; %2</translation>
     </message>
     <message>
-        <source>Unknown kwallet entry type &apos;%1&apos;</source>
+        <source>Unknown kwallet entry type '%1'</source>
         <translation>Unbekannter KWallet-Eintragstyp „%1“</translation>
     </message>
     <message>
@@ -1174,7 +1173,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
 %1</translation>
     </message>
     <message>
-        <source>This format needs the program &quot;%1&quot;, which is not installed.</source>
+        <source>This format needs the program "%1", which is not installed.</source>
         <translation>Dieses Format benötigt das Programm „%1“, das nicht installiert ist.</translation>
     </message>
     <message>
@@ -1246,11 +1245,11 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Das Projekt konnte vorher nicht gespeichert werden, daher wurde keine Sicherung erstellt: %1</translation>
     </message>
     <message>
-        <source>the project&apos;s keys are not named in %1</source>
+        <source>the project's keys are not named in %1</source>
         <translation>die Schlüssel des Projekts sind in %1 nicht benannt</translation>
     </message>
     <message>
-        <source>the key %1 is not in Quillbinder&apos;s key ring</source>
+        <source>the key %1 is not in Quillbinder's key ring</source>
         <translation>der Schlüssel %1 ist nicht im Schlüsselbund von Quillbinder</translation>
     </message>
     <message>
@@ -1278,7 +1277,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>die verschlüsselte Sicherung ist nicht vollständig</translation>
     </message>
     <message>
-        <source>Backing up &quot;%1&quot;...</source>
+        <source>Backing up "%1"...</source>
         <translation>„%1“ wird gesichert...</translation>
     </message>
     <message>
@@ -1301,7 +1300,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         </translation>
     </message>
     <message>
-        <source>Decrypting &quot;%1&quot;...</source>
+        <source>Decrypting "%1"...</source>
         <translation>„%1“ wird entschlüsselt...</translation>
     </message>
     <message>
@@ -1597,7 +1596,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Objekte</translation>
     </message>
     <message>
-        <source>A project called &quot;%1&quot; already exists in this folder.</source>
+        <source>A project called "%1" already exists in this folder.</source>
         <translation>In diesem Ordner gibt es bereits ein Projekt namens „%1“.</translation>
     </message>
     <message>
@@ -1845,7 +1844,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>der Datenträger ist möglicherweise voll</translation>
     </message>
     <message>
-        <source>%1 is not part of a shared project&apos;s files and was not written.</source>
+        <source>%1 is not part of a shared project's files and was not written.</source>
         <translation>%1 gehört nicht zu den Dateien eines geteilten Projekts und wurde nicht geschrieben.</translation>
     </message>
     <message>
@@ -2026,7 +2025,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         </translation>
     </message>
     <message>
-        <source>Compile: no document or folder “%1” for the %2 here; the project&apos;s choice stays.</source>
+        <source>Compile: no document or folder “%1” for the %2 here; the project's choice stays.</source>
         <translation>Kompilieren: kein Dokument oder Ordner „%1“ für %2 vorhanden; die Wahl des Projekts bleibt bestehen.</translation>
     </message>
     <message>
@@ -2061,7 +2060,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Unbenannte Momentaufnahme</translation>
     </message>
     <message>
-        <source>The snapshot&apos;s file cannot be read: %1</source>
+        <source>The snapshot's file cannot be read: %1</source>
         <translation>Die Datei der Momentaufnahme kann nicht gelesen werden: %1</translation>
     </message>
     <message>
@@ -2069,7 +2068,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>sie ist nicht mehr vorhanden</translation>
     </message>
     <message>
-        <source>The snapshot&apos;s file could not be read whole (%1 of %2 bytes).</source>
+        <source>The snapshot's file could not be read whole (%1 of %2 bytes).</source>
         <translation>Die Datei der Momentaufnahme konnte nicht vollständig gelesen werden (%1 von %2 Bytes).</translation>
     </message>
     <message>
@@ -2091,7 +2090,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>abgebrochen</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; was changed after the comparison and was left alone.</source>
+        <source>"%1" was changed after the comparison and was left alone.</source>
         <translation>„%1“ wurde nach dem Vergleich geändert und blieb unangetastet.</translation>
     </message>
     <message>
@@ -2163,7 +2162,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>„%1“: Die Seite konnte nicht in das Projekt kopiert werden und wurde nicht hinzugefügt (%2).</translation>
     </message>
     <message>
-        <source>“%1”: some of the page&apos;s pictures could not be copied; the page was added without them.</source>
+        <source>“%1”: some of the page's pictures could not be copied; the page was added without them.</source>
         <translation>„%1“: Einige Bilder der Seite konnten nicht kopiert werden; die Seite wurde ohne sie hinzugefügt.</translation>
     </message>
     <message>
@@ -2274,7 +2273,7 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
 %1</translation>
     </message>
     <message>
-        <source>The Scrivener project was changed elsewhere and had to be read again, but a file that only this computer&apos;s working copy holds could not be copied over:
+        <source>The Scrivener project was changed elsewhere and had to be read again, but a file that only this computer's working copy holds could not be copied over:
 %1
 
 Nothing was changed: the working copy is as it was, and so is the Scrivener project. The project was not opened. Check that the disk is not full and can be written, then open the project again.</source>
@@ -2295,7 +2294,7 @@ Es wurde nichts geändert: Die Arbeitskopie ist, wie sie war, und das Scrivener-
         <translation>Die Arbeitskopie in %1 kann nicht eingerichtet werden</translation>
     </message>
     <message>
-        <source>Scrivener has opened this project (%1) while it is open here. So that the two programs do not write over each other&apos;s changes, nothing more is written into the Scrivener project %2. Your changes are kept in this program&apos;s working copy: close the project in Scrivener, then save here again (File &gt; Save).</source>
+        <source>Scrivener has opened this project (%1) while it is open here. So that the two programs do not write over each other's changes, nothing more is written into the Scrivener project %2. Your changes are kept in this program's working copy: close the project in Scrivener, then save here again (File &gt; Save).</source>
         <translation>Scrivener hat dieses Projekt (%1) geöffnet, während es hier geöffnet ist. Damit sich die beiden Programme nicht gegenseitig Änderungen überschreiben, wird nichts mehr in das Scrivener-Projekt %2 geschrieben. Ihre Änderungen bleiben in der Arbeitskopie dieses Programms erhalten: Schließen Sie das Projekt in Scrivener und speichern Sie dann hier erneut (Datei &gt; Speichern).</translation>
     </message>
     <message>
@@ -2317,23 +2316,23 @@ Es wurde nichts geändert: Die Arbeitskopie ist, wie sie war, und das Scrivener-
         <translation>Die Projektdatei kann nicht nach %1 kopiert werden: %2</translation>
     </message>
     <message>
-        <source>The index card picture of &quot;%1&quot; could not be copied (%2).</source>
+        <source>The index card picture of "%1" could not be copied (%2).</source>
         <translation>Das Karteikartenbild von „%1“ konnte nicht kopiert werden (%2).</translation>
     </message>
     <message>
-        <source>The mind map of &quot;%1&quot; could not be copied (%2).</source>
+        <source>The mind map of "%1" could not be copied (%2).</source>
         <translation>Die Mindmap von „%1“ konnte nicht kopiert werden (%2).</translation>
     </message>
     <message>
-        <source>The file of &quot;%1&quot; (%2) could not be copied (%3).</source>
+        <source>The file of "%1" (%2) could not be copied (%3).</source>
         <translation>Die Datei von „%1“ (%2) konnte nicht kopiert werden (%3).</translation>
     </message>
     <message>
-        <source>A file of the page &quot;%1&quot; (%2) could not be copied (%3).</source>
+        <source>A file of the page "%1" (%2) could not be copied (%3).</source>
         <translation>Eine Datei der Seite „%1“ (%2) konnte nicht kopiert werden (%3).</translation>
     </message>
     <message>
-        <source>Media file of &quot;%1&quot; was not found.</source>
+        <source>Media file of "%1" was not found.</source>
         <translation>Die Mediendatei von „%1“ wurde nicht gefunden.</translation>
     </message>
     <message>
@@ -2473,7 +2472,7 @@ Was bisher geschrieben wurde, liegt in %2. Am Scrivener-Projekt wurde nichts ge�
         <translation>Enthält:</translation>
     </message>
     <message>
-        <source>What&apos;s new:</source>
+        <source>What's new:</source>
         <translation>Neuerungen:</translation>
     </message>
     <message>
@@ -2481,7 +2480,7 @@ Was bisher geschrieben wurde, liegt in %2. Am Scrivener-Projekt wurde nichts ge�
         <translation>Installieren</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; cannot be installed.
+        <source>"%1" cannot be installed.
 
 %2</source>
         <translation>„%1“ kann nicht installiert werden.
@@ -2497,7 +2496,7 @@ Was bisher geschrieben wurde, liegt in %2. Am Scrivener-Projekt wurde nichts ge�
         <translation>Vom Quillbinder-Projekt signiert: Es ist das vom Projekt veröffentlichte Paket, unverändert.</translation>
     </message>
     <message>
-        <source>Signed with the add-on key &quot;%1&quot;, which the Quillbinder project vouches for: it is the add-on as published, unchanged.</source>
+        <source>Signed with the add-on key "%1", which the Quillbinder project vouches for: it is the add-on as published, unchanged.</source>
         <translation>Signiert mit dem Add-on-Schlüssel „%1“, für den das Quillbinder-Projekt bürgt: Es ist das Add-on, wie es veröffentlicht wurde, unverändert.</translation>
     </message>
     <message>
@@ -2769,8 +2768,8 @@ Was bisher geschrieben wurde, liegt in %2. Am Scrivener-Projekt wurde nichts ge�
         <translation>Lizenzen von Drittanbietern</translation>
     </message>
     <message>
-        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;GNU General Public License, version 3 or later&lt;/b&gt;: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code; its text and the NOTICE file, which names the project and its source, are the first entry. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 selbst steht unter der &lt;b&gt;GNU General Public License, Version 3 oder später&lt;/b&gt;: Jeder darf es verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz stehen und mit ihrem Quellcode weitergegeben werden; ihr Text und die Datei NOTICE, die das Projekt und seinen Quellcode nennt, sind der erste Eintrag. Das AppImage enthält außerdem Teile anderer Projekte, jeweils unter eigener Lizenz; sie sind hier mit ihren vollständigen Lizenztexten aufgeführt (dieselben Texte liegen im AppImage unter &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt ist der eigene Build von The Qt Company von Qt %3; die übrigen Bibliotheken stammen aus Ubuntu 24.04. Der Quellcode jeder Bibliothek, genau in der verwendeten Version, befindet sich im Release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; auf der Projektseite, in der Datei, die unter der jeweiligen Lizenz genannt ist (das Ubuntu-Archiv enthält ihn ebenfalls). Sie dürfen die Bibliotheken im AppImage durch eigene Builds ersetzen. Erweiterungen bringen ihre eigenen Lizenzdateien mit.&lt;/p&gt;</translation>
+        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;GNU General Public License, version 3 or later&lt;/b&gt;: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code; its text and the NOTICE file, which names the project and its source, are the first entry. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company's own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href="%2"&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu's archive has Ubuntu's as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;%1 selbst steht unter der &lt;b&gt;GNU General Public License, Version 3 oder später&lt;/b&gt;: Jeder darf es verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz stehen und mit ihrem Quellcode weitergegeben werden; ihr Text und die Datei NOTICE, die das Projekt und seinen Quellcode nennt, sind der erste Eintrag. Das AppImage enthält außerdem Teile anderer Projekte, jeweils unter eigener Lizenz; sie sind hier mit ihren vollständigen Lizenztexten aufgeführt (dieselben Texte liegen im AppImage unter &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt ist der eigene Build von The Qt Company von Qt %3; die übrigen Bibliotheken stammen aus Ubuntu 24.04. Der Quellcode jeder Bibliothek, genau in der verwendeten Version, befindet sich im Release &lt;a href="%2"&gt;Third-party source code&lt;/a&gt; auf der Projektseite, in der Datei, die unter der jeweiligen Lizenz genannt ist (das Ubuntu-Archiv enthält ihn ebenfalls). Sie dürfen die Bibliotheken im AppImage durch eigene Builds ersetzen. Erweiterungen bringen ihre eigenen Lizenzdateien mit.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1
@@ -2827,7 +2826,7 @@ Quelle: %1</translation>
         <translation> (eigene Farbe)</translation>
     </message>
     <message>
-        <source>The Theme&apos;s Color</source>
+        <source>The Theme's Color</source>
         <translation>Die Farbe des Designs</translation>
     </message>
     <message>
@@ -2875,7 +2874,7 @@ Quelle: %1</translation>
         <translation>Schrift</translation>
     </message>
     <message>
-        <source>The Theme&apos;s Font</source>
+        <source>The Theme's Font</source>
         <translation>Die Schrift des Designs</translation>
     </message>
     <message>
@@ -3305,11 +3304,11 @@ Quelle: %1</translation>
         <translation>Noch keine Zeichenformatierung.</translation>
     </message>
     <message>
-        <source>Like body text: everything follows the project&apos;s formatting.</source>
+        <source>Like body text: everything follows the project's formatting.</source>
         <translation>Wie Fließtext: Alles folgt der Formatierung des Projekts.</translation>
     </message>
     <message>
-        <source>Everything else follows the project&apos;s formatting.</source>
+        <source>Everything else follows the project's formatting.</source>
         <translation>Alles andere folgt der Formatierung des Projekts.</translation>
     </message>
     <message>
@@ -4010,11 +4009,11 @@ Quelle: %1</translation>
         <translation>Die Datei ist zu kurz für ein Modell.</translation>
     </message>
     <message>
-        <source>The file is not a model in whisper.cpp&apos;s format (ggml).</source>
+        <source>The file is not a model in whisper.cpp's format (ggml).</source>
         <translation>Die Datei ist kein Modell im Format von whisper.cpp (ggml).</translation>
     </message>
     <message>
-        <source>The model&apos;s description in the file makes no sense (it may be damaged).</source>
+        <source>The model's description in the file makes no sense (it may be damaged).</source>
         <translation>Die Beschreibung des Modells in der Datei ergibt keinen Sinn (sie ist möglicherweise beschädigt).</translation>
     </message>
     <message>
@@ -4022,7 +4021,7 @@ Quelle: %1</translation>
         <translation>Das Modell kennt nur Englisch.</translation>
     </message>
     <message>
-        <source>The file holds the model &quot;%1&quot;, not &quot;%2&quot;.</source>
+        <source>The file holds the model "%1", not "%2".</source>
         <translation>Die Datei enthält das Modell „%1“, nicht „%2“.</translation>
     </message>
     <message>
@@ -4074,7 +4073,7 @@ Quelle: %1</translation>
         <translation>%1 konnte nicht als ZIP-Datei gelesen werden (%2). Wenn die Datei vollständig ist, kann ein Archivprogramm Ihres Systems sie vielleicht trotzdem entpacken.</translation>
     </message>
     <message>
-        <source>Restoring &quot;%1&quot;...</source>
+        <source>Restoring "%1"...</source>
         <translation>„%1“ wird wiederhergestellt...</translation>
     </message>
     <message>
@@ -4245,7 +4244,7 @@ Sie liegt in %3, und die nächste Sicherung bringt sie an ihren Platz.</translat
         <translation>die Kopie weicht von der Sicherung ab</translation>
     </message>
     <message>
-        <source>This project folder is a copy of %1, made outside the program: both had the same backup ID, so their backups would have replaced each other&apos;s. This copy now has an ID of its own (#%2); its backups are kept apart from now on.</source>
+        <source>This project folder is a copy of %1, made outside the program: both had the same backup ID, so their backups would have replaced each other's. This copy now has an ID of its own (#%2); its backups are kept apart from now on.</source>
         <translation>Dieser Projektordner ist eine Kopie von %1, außerhalb des Programms angelegt: Beide hatten dieselbe Sicherungs-ID, sodass ihre Sicherungen einander ersetzt hätten. Diese Kopie hat jetzt eine eigene ID (#%2); ihre Sicherungen werden von nun an getrennt aufbewahrt.</translation>
     </message>
     <message>
@@ -4895,11 +4894,11 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>nicht der ganze Ton konnte geschrieben werden</translation>
     </message>
     <message>
-        <source>the recording&apos;s header could not be written</source>
+        <source>the recording's header could not be written</source>
         <translation>der Kopf der Aufnahme konnte nicht geschrieben werden</translation>
     </message>
     <message>
-        <source>This format needs the program &quot;%1&quot;, which does not run on a tablet.</source>
+        <source>This format needs the program "%1", which does not run on a tablet.</source>
         <translation>Dieses Format benötigt das Programm „%1“, das auf einem Tablet nicht läuft.</translation>
     </message>
     <message>
@@ -5130,11 +5129,11 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Eine Quillbinder-PIN</translation>
     </message>
     <message>
-        <source>The system&apos;s key store (%1)</source>
+        <source>The system's key store (%1)</source>
         <translation>Der Schlüsselspeicher des Systems (%1)</translation>
     </message>
     <message>
-        <source>Works without your system&apos;s key store. If you forget it, you have to set up your saved secrets again.</source>
+        <source>Works without your system's key store. If you forget it, you have to set up your saved secrets again.</source>
         <translation>Funktioniert ohne den Schlüsselspeicher Ihres Systems. Wenn Sie sie vergessen, müssen Sie Ihre gespeicherten Geheimnisse neu einrichten.</translation>
     </message>
     <message>
@@ -5154,7 +5153,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Diese Quillbinder-Version kann Geheimnisse nicht unter einer PIN aufbewahren.</translation>
     </message>
     <message>
-        <source>The system&apos;s key store still holds a copy of what was moved. You can delete it there: the entries under &quot;%1&quot;.</source>
+        <source>The system's key store still holds a copy of what was moved. You can delete it there: the entries under "%1".</source>
         <translation>Der Schlüsselspeicher des Systems enthält noch eine Kopie dessen, was verschoben wurde. Sie können sie dort löschen: die Einträge unter „%1“.</translation>
     </message>
     <message>
@@ -5162,7 +5161,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Dieses System hat keinen Schlüsselspeicher, den Quillbinder verwenden kann, daher bleibt die PIN.</translation>
     </message>
     <message>
-        <source>The system&apos;s key store could not be opened, so the PIN stays.</source>
+        <source>The system's key store could not be opened, so the PIN stays.</source>
         <translation>Der Schlüsselspeicher des Systems konnte nicht geöffnet werden, daher bleibt die PIN.</translation>
     </message>
 </context>
@@ -5221,7 +5220,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Das Gesagte neben einer Übersetzung in Klammern behalten (dauert länger)</translation>
     </message>
     <message>
-        <source>Names and words you use, in the main language&apos;s spelling: Eleanor, Brackwater, Bahnhof ...</source>
+        <source>Names and words you use, in the main language's spelling: Eleanor, Brackwater, Bahnhof ...</source>
         <translation>Namen und Wörter, die Sie verwenden, in der Schreibweise der Hauptsprache: Eleanor, Brackwater, Bahnhof ...</translation>
     </message>
     <message>
@@ -5301,7 +5300,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Den vorigen Text als Kontext für das nächste Stück verwenden (flüssiger, aber Fehler können sich wiederholen)</translation>
     </message>
     <message>
-        <source>The system&apos;s default input</source>
+        <source>The system's default input</source>
         <translation>Der Standardeingang des Systems</translation>
     </message>
     <message>
@@ -5369,7 +5368,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Download-Fenster …</translation>
     </message>
     <message>
-        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
+        <source>The program's window that downloads, checks and removes the models of the AI functions</source>
         <translation>Das Fenster des Programms, das die Modelle der KI-Funktionen herunterlädt, prüft und entfernt</translation>
     </message>
     <message>
@@ -5377,7 +5376,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>noch kein Modell („Transkribieren“ ist durchgestrichen, bis es heruntergeladen ist)</translation>
     </message>
     <message>
-        <source>%1 (%2), provided by the add-on &quot;Transcription Model&quot;</source>
+        <source>%1 (%2), provided by the add-on "Transcription Model"</source>
         <translation>%1 (%2), bereitgestellt vom Add-on „Transcription Model“</translation>
     </message>
     <message>
@@ -5401,7 +5400,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
     </message>
     <message>
-        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp's model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on "Transcription Model".</source>
         <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
     </message>
     <message>
@@ -5440,7 +5439,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Mikrofon</translation>
     </message>
     <message>
-        <source>The System&apos;s Default Input</source>
+        <source>The System's Default Input</source>
         <translation>Der Standardeingang des Systems</translation>
     </message>
     <message>
@@ -5460,7 +5459,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Diese Version der Erweiterung benötigt Quillbinder 0.99.0 oder neuer.</translation>
     </message>
     <message>
-        <source>The add-on&apos;s speech engine is missing (install the add-on again).</source>
+        <source>The add-on's speech engine is missing (install the add-on again).</source>
         <translation>Die Spracherkennungs-Engine der Erweiterung fehlt (installieren Sie die Erweiterung erneut).</translation>
     </message>
     <message>
@@ -5476,7 +5475,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Die Spracherkennungs-Engine ist beschädigt (kein Einstiegspunkt).</translation>
     </message>
     <message>
-        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <source>Quillbinder may not use the microphone. Allow it in Android's settings: Apps, Quillbinder, Permissions.</source>
         <translation>Quillbinder darf das Mikrofon nicht verwenden. Erlauben Sie es in den Android-Einstellungen: Apps, Quillbinder, Berechtigungen.</translation>
     </message>
     <message>
@@ -5516,19 +5515,19 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen, oder warten Sie, bis sie fertig ist.</translation>
     </message>
     <message>
-        <source>The text of &quot;%1&quot; could not be written: %2 The recording is kept and can be transcribed again.</source>
+        <source>The text of "%1" could not be written: %2 The recording is kept and can be transcribed again.</source>
         <translation>Der Text von „%1“ konnte nicht geschrieben werden: %2 Die Aufnahme bleibt erhalten und kann erneut transkribiert werden.</translation>
     </message>
     <message>
-        <source>The text of &quot;%1&quot; could not be saved. The recording is kept.</source>
+        <source>The text of "%1" could not be saved. The recording is kept.</source>
         <translation>Der Text von „%1“ konnte nicht gespeichert werden. Die Aufnahme bleibt erhalten.</translation>
     </message>
     <message>
-        <source>The recording &quot;%1&quot; was kept: no text was found in it.</source>
+        <source>The recording "%1" was kept: no text was found in it.</source>
         <translation>Die Aufnahme „%1“ bleibt erhalten: Es wurde kein Text darin gefunden.</translation>
     </message>
     <message>
-        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
+        <source>The recording "%1" was kept: the trash cannot take it on this drive.</source>
         <translation>Die Aufnahme „%1“ bleibt erhalten: Der Papierkorb kann sie auf diesem Laufwerk nicht aufnehmen.</translation>
     </message>
     <message>
@@ -5538,6 +5537,21 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The text file cannot be written: %1</source>
         <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
+</context>
+<context>
+    <name>StoryArcTool</name>
+    <message>
+        <source>Story Arc Analyzer</source>
+        <translation>Spannungsbogen-Analyse</translation>
+    </message>
+    <message>
+        <source>Story Arc Analyzer…</source>
+        <translation>Spannungsbogen-Analyse…</translation>
+    </message>
+    <message>
+        <source>The tension of the Draft, document by document, on this computer</source>
+        <translation>Die Spannung des Entwurfs, Dokument für Dokument, auf diesem Computer</translation>
     </message>
 </context>
 <context>
@@ -5979,7 +5993,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Spracherkennung</translation>
     </message>
     <message>
-        <source>Move &quot;%1&quot; to the trash?</source>
+        <source>Move "%1" to the trash?</source>
         <translation>„%1“ in den Papierkorb verschieben?</translation>
     </message>
     <message>
@@ -6043,7 +6057,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen.</translation>
     </message>
     <message>
-        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
+        <source>The trash cannot take "%1" on this drive. Delete it for good?</source>
         <translation>Der Papierkorb kann „%1“ auf diesem Laufwerk nicht aufnehmen. Endgültig löschen?</translation>
     </message>
     <message>
@@ -6133,7 +6147,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Das Standardmodell wird wieder verwendet.</translation>
     </message>
     <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program's download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
         <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
     </message>
     <message>
@@ -6255,13 +6269,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
 </context>
 <context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync läuft nicht.</translation>
-    </message>
-</context>
-<context>
     <name>main</name>
     <message>
         <source>Quillbinder keeps its settings, add-ons and updates in its own folder, and it cannot work there because %1.
@@ -6285,7 +6292,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
 <context>
     <name>playback</name>
     <message>
-        <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <source>Playing audio and video inside the program needs the part "Media Playback", which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
         <translation>Das Abspielen von Audio und Video im Programm braucht den Teil „Medienwiedergabe“, der ausgeschaltet ist oder fehlt (Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager).</translation>
     </message>
     <message>
@@ -6293,7 +6300,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Audio und Video können hier nicht abgespielt werden: %1</translation>
     </message>
     <message>
-        <source>Not installed: audio and video files open with the desktop&apos;s default application.</source>
+        <source>Not installed: audio and video files open with the desktop's default application.</source>
         <translation>Nicht installiert: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
     </message>
     <message>
@@ -6380,7 +6387,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Programmversion %1 von diesem Computer entfernen?</translation>
     </message>
     <message>
-        <source>Remove the add-on &quot;%1&quot;?</source>
+        <source>Remove the add-on "%1"?</source>
         <translation>Die Erweiterung „%1“ entfernen?</translation>
     </message>
     <message>
@@ -6408,8 +6415,8 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Für ein älteres Programm gebaut: Installieren Sie die neue Version (ihr Code wird nicht geladen)</translation>
     </message>
     <message>
-        <source>&lt;span style=&apos;color:gray&apos;&gt;No add-ons installed. Add-ons are files ending in .qbpkg; choose &quot;Install From File…&quot; or double-click the file.&lt;/span&gt;</source>
-        <translation>&lt;span style=&apos;color:gray&apos;&gt;Keine Erweiterungen installiert. Erweiterungen sind Dateien mit der Endung .qbpkg; wählen Sie „Aus Datei installieren…“ oder doppelklicken Sie auf die Datei.&lt;/span&gt;</translation>
+        <source>&lt;span style='color:gray'&gt;No add-ons installed. Add-ons are files ending in .qbpkg; choose "Install From File…" or double-click the file.&lt;/span&gt;</source>
+        <translation>&lt;span style='color:gray'&gt;Keine Erweiterungen installiert. Erweiterungen sind Dateien mit der Endung .qbpkg; wählen Sie „Aus Datei installieren…“ oder doppelklicken Sie auf die Datei.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Install Update or Add-on</source>
@@ -6432,7 +6439,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Teile reparieren</translation>
     </message>
     <message>
-        <source>Installs the parts of the program again that are missing or damaged, from the program&apos;s own files.</source>
+        <source>Installs the parts of the program again that are missing or damaged, from the program's own files.</source>
         <translation>Installiert die Teile des Programms neu, die fehlen oder beschädigt sind, aus den eigenen Dateien des Programms.</translation>
     </message>
     <message>
@@ -6487,7 +6494,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>%1 ist installiert.</translation>
     </message>
     <message>
-        <source>This copy of %1 cannot make a secure connection, so it cannot download. Download the current AppImage once from the project&apos;s page.</source>
+        <source>This copy of %1 cannot make a secure connection, so it cannot download. Download the current AppImage once from the project's page.</source>
         <translation>Diese Kopie von %1 kann keine sichere Verbindung herstellen und daher nichts herunterladen. Laden Sie einmal das aktuelle AppImage von der Seite des Projekts herunter.</translation>
     </message>
     <message>
@@ -6546,7 +6553,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Engine installieren</translation>
     </message>
     <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <source>Downloads the engine of this version from the project's release page and installs it</source>
         <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
     </message>
     <message>
@@ -6602,7 +6609,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Quillbinder-Pakete (*.qbpkg)</translation>
     </message>
     <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project's own. Install it only when you trust where it comes from.</source>
         <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
     </message>
     <message>
@@ -6629,7 +6636,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Engine installieren</translation>
     </message>
     <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <source>Downloads the engine of this version from the project's release page and installs it</source>
         <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
     </message>
     <message>
@@ -6741,7 +6748,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Quillbinder-Pakete (*.qbpkg)</translation>
     </message>
     <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project's own. Install it only when you trust where it comes from.</source>
         <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
     </message>
     <message>
@@ -7033,35 +7040,35 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
 <context>
     <name>qb::BarDock</name>
     <message>
-        <source>at the window&apos;s left edge</source>
+        <source>at the window's left edge</source>
         <translation>am linken Fensterrand</translation>
     </message>
     <message>
-        <source>at the window&apos;s right edge</source>
+        <source>at the window's right edge</source>
         <translation>am rechten Fensterrand</translation>
     </message>
     <message>
-        <source>at the binder&apos;s left side</source>
+        <source>at the binder's left side</source>
         <translation>an der linken Seite des Binders</translation>
     </message>
     <message>
-        <source>at the binder&apos;s right side</source>
+        <source>at the binder's right side</source>
         <translation>an der rechten Seite des Binders</translation>
     </message>
     <message>
-        <source>at the editor&apos;s left side</source>
+        <source>at the editor's left side</source>
         <translation>an der linken Seite des Editors</translation>
     </message>
     <message>
-        <source>at the editor&apos;s right side</source>
+        <source>at the editor's right side</source>
         <translation>an der rechten Seite des Editors</translation>
     </message>
     <message>
-        <source>at the inspector&apos;s left side</source>
+        <source>at the inspector's left side</source>
         <translation>an der linken Seite des Inspektors</translation>
     </message>
     <message>
-        <source>at the inspector&apos;s right side</source>
+        <source>at the inspector's right side</source>
         <translation>an der rechten Seite des Inspektors</translation>
     </message>
     <message>
@@ -7197,7 +7204,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Lösen</translation>
     </message>
     <message>
-        <source>Release the fixed mind map: the inspector&apos;s Mind Map tab follows the selected item again</source>
+        <source>Release the fixed mind map: the inspector's Mind Map tab follows the selected item again</source>
         <translation>Die angeheftete Mindmap lösen: Der Reiter „Mindmap“ des Inspektors folgt wieder dem ausgewählten Element</translation>
     </message>
     <message>
@@ -7321,11 +7328,11 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Nur in der Binder-Auswahl suchen</translation>
     </message>
     <message>
-        <source>Search &quot;Included&quot; Documents</source>
+        <source>Search "Included" Documents</source>
         <translation>In „eingeschlossenen“ Dokumenten suchen</translation>
     </message>
     <message>
-        <source>Search &quot;Excluded&quot; Documents</source>
+        <source>Search "Excluded" Documents</source>
         <translation>In „ausgeschlossenen“ Dokumenten suchen</translation>
     </message>
     <message>
@@ -7349,7 +7356,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Mindmap angeheftet: %1</translation>
     </message>
     <message>
-        <source>The inspector&apos;s Mind Map tab shows this item&apos;s mind map whatever is selected.</source>
+        <source>The inspector's Mind Map tab shows this item's mind map whatever is selected.</source>
         <translation>Der Reiter „Mindmap“ des Inspektors zeigt die Mindmap dieses Elements, egal was ausgewählt ist.</translation>
     </message>
     <message>
@@ -7388,11 +7395,11 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
 <context>
     <name>qb::BinderTree</name>
     <message>
-        <source>The inspector&apos;s Mind Map tab is fixed on this item. Click to release it.</source>
+        <source>The inspector's Mind Map tab is fixed on this item. Click to release it.</source>
         <translation>Der Reiter „Mindmap“ des Inspektors ist an dieses Element angeheftet. Klicken, um ihn zu lösen.</translation>
     </message>
     <message>
-        <source>Fix the inspector&apos;s Mind Map tab on this item: it then shows this item&apos;s mind map whatever is selected.</source>
+        <source>Fix the inspector's Mind Map tab on this item: it then shows this item's mind map whatever is selected.</source>
         <translation>Den Reiter „Mindmap“ des Inspektors an dieses Element anheften: Er zeigt dann die Mindmap dieses Elements, egal was ausgewählt ist.</translation>
     </message>
 </context>
@@ -7474,7 +7481,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Befehl suchen</translation>
     </message>
     <message>
-        <source>Type part of a command&apos;s name or of its menu. Return or a double-click runs it.</source>
+        <source>Type part of a command's name or of its menu. Return or a double-click runs it.</source>
         <translation>Geben Sie einen Teil des Befehlsnamens oder seines Menüs ein. Eingabetaste oder Doppelklick führt ihn aus.</translation>
     </message>
     <message>
@@ -7557,7 +7564,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Übertragen</translation>
     </message>
     <message>
-        <source>Shown: what happens to the &lt;b&gt;project&lt;/b&gt;. %1 is taken from the file, %2 goes, %3 gets the file&apos;s bold, italic or underline. Every changed document gets a snapshot first.</source>
+        <source>Shown: what happens to the &lt;b&gt;project&lt;/b&gt;. %1 is taken from the file, %2 goes, %3 gets the file's bold, italic or underline. Every changed document gets a snapshot first.</source>
         <translation>Angezeigt: was mit dem &lt;b&gt;Projekt&lt;/b&gt; geschieht. %1 wird aus der Datei übernommen, %2 entfällt, %3 erhält Fett, Kursiv oder Unterstreichung aus der Datei. Jedes geänderte Dokument bekommt vorher eine Momentaufnahme.</translation>
     </message>
     <message>
@@ -7573,7 +7580,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>blau</translation>
     </message>
     <message>
-        <source>Shown: what happens to the &lt;b&gt;file&lt;/b&gt;. %1 is taken from the project, %2 goes, %3 gets the project&apos;s bold, italic or underline. The file itself stays as it is: the program writes a copy, %4.</source>
+        <source>Shown: what happens to the &lt;b&gt;file&lt;/b&gt;. %1 is taken from the project, %2 goes, %3 gets the project's bold, italic or underline. The file itself stays as it is: the program writes a copy, %4.</source>
         <translation>Angezeigt: was mit der &lt;b&gt;Datei&lt;/b&gt; geschieht. %1 wird aus dem Projekt übernommen, %2 entfällt, %3 erhält Fett, Kursiv oder Unterstreichung aus dem Projekt. Die Datei selbst bleibt, wie sie ist: Das Programm schreibt eine Kopie, %4.</translation>
     </message>
     <message>
@@ -7648,7 +7655,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Nichts weicht ab.</translation>
     </message>
     <message>
-        <source>Change %1 of %2, in &quot;%3&quot;</source>
+        <source>Change %1 of %2, in "%3"</source>
         <translation>Änderung %1 von %2, in „%3“</translation>
     </message>
     <message numerus="yes">
@@ -7788,7 +7795,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Kompilieren</translation>
     </message>
     <message>
-        <source>Built-in formats cannot be changed. Use &quot;+&quot; (Duplicate &amp; Edit) to make your own copy.</source>
+        <source>Built-in formats cannot be changed. Use "+" (Duplicate &amp; Edit) to make your own copy.</source>
         <translation>Mitgelieferte Formate können nicht geändert werden. Mit „+“ (Duplizieren &amp;&amp; Bearbeiten) erstellen Sie eine eigene Kopie.</translation>
     </message>
     <message>
@@ -7796,7 +7803,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Format löschen</translation>
     </message>
     <message>
-        <source>Delete the compile format &quot;%1&quot;?</source>
+        <source>Delete the compile format "%1"?</source>
         <translation>Das Kompilierformat „%1“ löschen?</translation>
     </message>
     <message>
@@ -8104,11 +8111,11 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Vorschau wird vorbereitet...</translation>
     </message>
     <message>
-        <source>Author&apos;s Name</source>
+        <source>Author's Name</source>
         <translation>Name der Autorin oder des Autors</translation>
     </message>
     <message>
-        <source>The title page names the author. Who is the author? The name is kept with the author information in File &gt; Options &gt; General. Left empty, the title page has no &quot;by&quot; line.</source>
+        <source>The title page names the author. Who is the author? The name is kept with the author information in File &gt; Options &gt; General. Left empty, the title page has no "by" line.</source>
         <translation>Die Titelseite nennt die Autorin oder den Autor. Wie lautet der Name? Er wird bei den Angaben zur Autorin oder zum Autor in Datei &gt; Optionen &gt; Allgemein gespeichert. Bleibt das Feld leer, hat die Titelseite keine „von“-Zeile.</translation>
     </message>
     <message>
@@ -8193,12 +8200,12 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Gerade Anführungszeichen in &amp;typografische umwandeln:</translation>
     </message>
     <message>
-        <source>Typographic quotes to &amp;straight quotes (&quot; &apos;)</source>
-        <translation>Typografische Anführungszeichen in &amp;gerade umwandeln (&quot; &apos;)</translation>
+        <source>Typographic quotes to &amp;straight quotes (" ')</source>
+        <translation>Typografische Anführungszeichen in &amp;gerade umwandeln (" ')</translation>
     </message>
     <message>
-        <source>An apostrophe inside a word becomes ’. A straight mark with a space on both sides stays as it is; an apostrophe at the start of a word (&apos;tis) becomes an opening mark.</source>
-        <translation>Ein Apostroph innerhalb eines Worts wird zu ’. Ein gerades Zeichen mit Leerzeichen auf beiden Seiten bleibt unverändert; ein Apostroph am Wortanfang (&apos;tis) wird zu einem öffnenden Zeichen.</translation>
+        <source>An apostrophe inside a word becomes ’. A straight mark with a space on both sides stays as it is; an apostrophe at the start of a word ('tis) becomes an opening mark.</source>
+        <translation>Ein Apostroph innerhalb eines Worts wird zu ’. Ein gerades Zeichen mit Leerzeichen auf beiden Seiten bleibt unverändert; ein Apostroph am Wortanfang ('tis) wird zu einem öffnenden Zeichen.</translation>
     </message>
     <message>
         <source>Convert in</source>
@@ -8522,7 +8529,7 @@ Dies kann nicht als Ganzes rückgängig gemacht werden.%3</translation>
         <translation>Das ist seit dem letzten normalen Ende %1-mal passiert.</translation>
     </message>
     <message>
-        <source>Your work is saved up to the last automatic save, a few seconds before the end. If something is missing, look at the document&apos;s snapshots or at the newest backup (File &gt; Back Up &gt; Show Backup Folder).</source>
+        <source>Your work is saved up to the last automatic save, a few seconds before the end. If something is missing, look at the document's snapshots or at the newest backup (File &gt; Back Up &gt; Show Backup Folder).</source>
         <translation>Ihre Arbeit ist bis zum letzten automatischen Speichern, einige Sekunden vor dem Ende, gesichert. Fehlt etwas, sehen Sie in den Momentaufnahmen des Dokuments oder in der neuesten Sicherung nach (Datei &gt; Sichern &gt; Sicherungsordner anzeigen).</translation>
     </message>
     <message>
@@ -8624,7 +8631,7 @@ Dies kann nicht als Ganzes rückgängig gemacht werden.%3</translation>
         <translation>Ein Bild von %1 konnte nicht gespeichert werden: %2</translation>
     </message>
     <message>
-        <source>%1 was changed elsewhere (another computer or program), and that version could not be kept (no copy in %2, no snapshot), so it was not replaced with this computer&apos;s version. Check that the project folder is writable and the disk is not full.</source>
+        <source>%1 was changed elsewhere (another computer or program), and that version could not be kept (no copy in %2, no snapshot), so it was not replaced with this computer's version. Check that the project folder is writable and the disk is not full.</source>
         <translation>%1 wurde anderswo geändert (anderer Computer oder anderes Programm), und diese Version konnte nicht aufbewahrt werden (keine Kopie in %2, keine Momentaufnahme); sie wurde daher nicht durch die Version dieses Computers ersetzt. Prüfen Sie, ob der Projektordner beschreibbar und der Datenträger nicht voll ist.</translation>
     </message>
     <message>
@@ -8680,11 +8687,11 @@ Dies kann nicht als Ganzes rückgängig gemacht werden.%3</translation>
         <translation>seine Datei kann nicht gelesen werden</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; cannot be changed here: %2, and its place is kept for it. Close the project and open it again once the sync program is done.</source>
+        <source>"%1" cannot be changed here: %2, and its place is kept for it. Close the project and open it again once the sync program is done.</source>
         <translation>„%1“ kann hier nicht geändert werden: %2, und sein Platz bleibt ihm vorbehalten. Schließen Sie das Projekt und öffnen Sie es wieder, wenn das Synchronisationsprogramm fertig ist.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; cannot be changed here: %2, and such a file is never written over. Check the file&apos;s permissions or the drive it is on, then close and reopen the project.</source>
+        <source>"%1" cannot be changed here: %2, and such a file is never written over. Check the file's permissions or the drive it is on, then close and reopen the project.</source>
         <translation>„%1“ kann hier nicht geändert werden: %2, und eine solche Datei wird nie überschrieben. Prüfen Sie die Rechte der Datei oder das Laufwerk, auf dem sie liegt, und schließen und öffnen Sie das Projekt dann erneut.</translation>
     </message>
     <message>
@@ -8696,7 +8703,7 @@ Dies kann nicht als Ganzes rückgängig gemacht werden.%3</translation>
         <translation>%1 Text (beschädigt)</translation>
     </message>
     <message>
-        <source>The damaged file of &quot;%1&quot; could not be kept as a copy in %2, so it was not replaced. Check that the project folder is writable and the disk is not full.</source>
+        <source>The damaged file of "%1" could not be kept as a copy in %2, so it was not replaced. Check that the project folder is writable and the disk is not full.</source>
         <translation>Die beschädigte Datei von „%1“ konnte nicht als Kopie in %2 aufbewahrt werden, darum wurde sie nicht ersetzt. Prüfen Sie, ob der Projektordner beschreibbar und der Datenträger nicht voll ist.</translation>
     </message>
     <message>
@@ -8954,7 +8961,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Die Wörter der angezeigten Elemente und von allem darin (für Details klicken)</translation>
     </message>
     <message>
-        <source>The words of this item&apos;s own text and of everything inside it (click for details)</source>
+        <source>The words of this item's own text and of everything inside it (click for details)</source>
         <translation>Die Wörter des eigenen Textes dieses Elements und von allem darin (für Details klicken)</translation>
     </message>
     <message>
@@ -9038,7 +9045,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Kein Ziel</translation>
     </message>
     <message>
-        <source>Target for &quot;%1&quot;:</source>
+        <source>Target for "%1":</source>
         <translation>Ziel für „%1“:</translation>
     </message>
     <message>
@@ -9053,7 +9060,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Die Sicherungen eines verschlüsselten Projekts sind immer verschlüsselt.</translation>
     </message>
     <message>
-        <source>Encryption locks the files of a project and its backups with your key, in the OpenPGP format that Kleopatra, Gpg4win and GnuPG open without Quillbinder (see the manual&apos;s page on opening your files without Quillbinder).</source>
+        <source>Encryption locks the files of a project and its backups with your key, in the OpenPGP format that Kleopatra, Gpg4win and GnuPG open without Quillbinder (see the manual's page on opening your files without Quillbinder).</source>
         <translation>Die Verschlüsselung sperrt die Dateien eines Projekts und seiner Sicherungen mit Ihrem Schlüssel, im OpenPGP-Format, das Kleopatra, Gpg4win und GnuPG auch ohne Quillbinder öffnen (siehe die Seite des Handbuchs über das Öffnen Ihrer Dateien ohne Quillbinder).</translation>
     </message>
     <message>
@@ -9145,11 +9152,11 @@ Seiten (250 Wörter): %5</translation>
         <translation>Erstellen oder importieren Sie zuerst Schlüssel: Die Schalter brauchen Ihren Schlüssel und den Wiederherstellungsschlüssel.</translation>
     </message>
     <message>
-        <source>A project in Scrivener&apos;s format cannot be encrypted: Scrivener could not open its files. Its backups can be encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of the project.</source>
+        <source>A project in Scrivener's format cannot be encrypted: Scrivener could not open its files. Its backups can be encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of the project.</source>
         <translation>Ein Projekt im Format von Scrivener kann nicht verschlüsselt werden: Scrivener könnte seine Dateien nicht öffnen. Seine Sicherungen können verschlüsselt werden; dieser Schalter gilt für jeden Computer einzeln, schalten Sie ihn also auf jedem Computer ein, der Sicherungen des Projekts erstellt.</translation>
     </message>
     <message>
-        <source>The switch &quot;%1&quot; could not be changed.</source>
+        <source>The switch "%1" could not be changed.</source>
         <translation>Der Schalter „%1“ konnte nicht geändert werden.</translation>
     </message>
     <message>
@@ -9169,7 +9176,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Ihr Schlüssel ist jetzt auf diesem Gerät.</translation>
     </message>
     <message>
-        <source>Your key is on this device for this session only: it could not be saved (%1), so it will be gone at the next start. Check the free space and the rights of the program&apos;s data folder, then import it again.</source>
+        <source>Your key is on this device for this session only: it could not be saved (%1), so it will be gone at the next start. Check the free space and the rights of the program's data folder, then import it again.</source>
         <translation>Ihr Schlüssel ist nur für diese Sitzung auf diesem Gerät: Er konnte nicht gespeichert werden (%1) und ist nach dem nächsten Start weg. Prüfen Sie den freien Platz und die Rechte des Datenordners des Programms und importieren Sie ihn dann erneut.</translation>
     </message>
     <message>
@@ -9209,7 +9216,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Der öffentliche Schlüssel ist auf diesem Gerät. Er ist weder Ihr Schlüssel noch der Wiederherstellungsschlüssel.</translation>
     </message>
     <message>
-        <source>The key is on this device for this session only: it could not be saved (%1), so it will be gone at the next start. Check the free space and the rights of the program&apos;s data folder, then import it again.</source>
+        <source>The key is on this device for this session only: it could not be saved (%1), so it will be gone at the next start. Check the free space and the rights of the program's data folder, then import it again.</source>
         <translation>Der Schlüssel ist nur für diese Sitzung auf diesem Gerät: Er konnte nicht gespeichert werden (%1) und ist nach dem nächsten Start weg. Prüfen Sie den freien Platz und die Rechte des Datenordners des Programms und importieren Sie ihn dann erneut.</translation>
     </message>
     <message>
@@ -9221,7 +9228,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Schlüssel exportieren</translation>
     </message>
     <message>
-        <source>The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a README.txt. The recovery key&apos;s secret part is only in the folder that Create Keys made.</source>
+        <source>The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a README.txt. The recovery key's secret part is only in the folder that Create Keys made.</source>
         <translation>Die Schlüssel liegen im Ordner %1. Er enthält Ihren Schlüssel (durch Ihre Passphrase gesperrt), die öffentlichen Teile und eine README.txt. Der geheime Teil des Wiederherstellungsschlüssels liegt nur im Ordner, den „Schlüssel erstellen“ angelegt hat.</translation>
     </message>
     <message>
@@ -9237,7 +9244,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Die Passphrase ist auf diesem Gerät vergessen.</translation>
     </message>
     <message>
-        <source>The system&apos;s key store would not remove the passphrase: %1</source>
+        <source>The system's key store would not remove the passphrase: %1</source>
         <translation>Der Schlüsselspeicher des Systems wollte die Passphrase nicht entfernen: %1</translation>
     </message>
 </context>
@@ -9470,7 +9477,7 @@ Seiten (250 Wörter): %5</translation>
         <translation>Hilfe &gt; Zum Anwendungsmenü hinzufügen oder Aus dem Anwendungsmenü entfernen ändert dies später. Wenn Sie das AppImage selbst verschieben, fügen Sie es dem Menü erneut hinzu.</translation>
     </message>
     <message>
-        <source>%1 fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. Nothing about you is sent; as with every connection, the server (GitHub) sees your computer&apos;s internet address. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
+        <source>%1 fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. Nothing about you is sent; as with every connection, the server (GitHub) sees your computer's internet address. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
         <translation>%1 ruft höchstens einmal am Tag eine kleine Datei ab und sagt Ihnen Bescheid, wenn es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet; wie bei jeder Verbindung sieht der Server (GitHub) die Internetadresse Ihres Computers. Sie können das jederzeit mit Hilfe &gt; Erweiterungen und Updates &gt; Beim Start nach Updates suchen aus- oder einschalten.</translation>
     </message>
     <message>
@@ -9486,25 +9493,25 @@ Seiten (250 Wörter): %5</translation>
         <translation>Alles in einem Ordner</translation>
     </message>
     <message>
-        <source>Quillbinder keeps its settings, add-ons, program updates, fonts and crash reports in the folder &quot;data&quot; inside its own folder:
+        <source>Quillbinder keeps its settings, add-ons, program updates, fonts and crash reports in the folder "data" inside its own folder:
 %1
 
-Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. Program updates are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; to move to a version you downloaded anew, unpack it and copy the folder &quot;data&quot; into it. Your projects stay wherever you keep them.</source>
+Nothing is written into Windows' own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. Program updates are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; to move to a version you downloaded anew, unpack it and copy the folder "data" into it. Your projects stay wherever you keep them.</source>
         <translation>Quillbinder bewahrt seine Einstellungen, Erweiterungen, Programmaktualisierungen, Schriften und Absturzberichte im Ordner „data“ in seinem eigenen Ordner auf:
 %1
 
 In die Ordner von Windows und in die Registrierung wird nichts geschrieben, außer Sie wünschen es unten. Der ganze Ordner lässt sich verschieben oder kopieren, auf einen USB-Stick oder einen anderen Computer, und wer ihn löscht, entfernt das Programm. Programmaktualisierungen werden mit Hilfe &gt; Erweiterungen und Updates &gt; Programmaktualisierung oder Erweiterung installieren eingespielt; um zu einer neu heruntergeladenen Version zu wechseln, entpacken Sie sie und kopieren den Ordner „data“ hinein. Ihre Projekte bleiben, wo Sie sie aufbewahren.</translation>
     </message>
     <message>
-        <source>The program&apos;s folder is inside your %1 folder. That works, but the sync service copies the program&apos;s own files back and forth and may keep them only online. Better: the program&apos;s folder outside it (for example C:\Users\&lt;your name&gt;\Quillbinder), your projects inside it.</source>
+        <source>The program's folder is inside your %1 folder. That works, but the sync service copies the program's own files back and forth and may keep them only online. Better: the program's folder outside it (for example C:\Users\&lt;your name&gt;\Quillbinder), your projects inside it.</source>
         <translation>Der Ordner des Programms liegt in Ihrem %1-Ordner. Das geht, aber der Sync-Dienst kopiert die eigenen Dateien des Programms hin und her und hält sie vielleicht nur online vor. Besser: der Ordner des Programms außerhalb (zum Beispiel C:\Users\&lt;Ihr Name&gt;\Quillbinder), Ihre Projekte darin.</translation>
     </message>
     <message>
-        <source>The program&apos;s folder has a long path. Windows limits most paths to 260 characters; a short place such as C:\Users\&lt;your name&gt;\Quillbinder leaves room for updates and add-ons.</source>
+        <source>The program's folder has a long path. Windows limits most paths to 260 characters; a short place such as C:\Users\&lt;your name&gt;\Quillbinder leaves room for updates and add-ons.</source>
         <translation>Der Ordner des Programms hat einen langen Pfad. Windows begrenzt die meisten Pfade auf 260 Zeichen; ein kurzer Ort wie C:\Users\&lt;Ihr Name&gt;\Quillbinder lässt Platz für Aktualisierungen und Erweiterungen.</translation>
     </message>
     <message>
-        <source>Windows may warn when the program starts for the first time, because it is not signed (SmartScreen: &quot;More info&quot;, then &quot;Run anyway&quot;). That happens again for each new download.</source>
+        <source>Windows may warn when the program starts for the first time, because it is not signed (SmartScreen: "More info", then "Run anyway"). That happens again for each new download.</source>
         <translation>Windows warnt vielleicht beim ersten Start des Programms, weil es nicht signiert ist (SmartScreen: „Weitere Informationen“, dann „Trotzdem ausführen“). Das geschieht bei jedem neuen Download wieder.</translation>
     </message>
     <message>
@@ -9607,7 +9614,7 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Großbuchstaben</translation>
     </message>
     <message>
-        <source>Distance between the letters: 100 % is the font&apos;s own spacing</source>
+        <source>Distance between the letters: 100 % is the font's own spacing</source>
         <translation>Abstand zwischen den Buchstaben: 100 % ist der eigene Abstand der Schrift</translation>
     </message>
     <message>
@@ -9685,7 +9692,7 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Formatname:</translation>
     </message>
     <message>
-        <source>Use the project&apos;s editor formatting instead of the settings below</source>
+        <source>Use the project's editor formatting instead of the settings below</source>
         <translation>Die Editorformatierung des Projekts statt der Einstellungen unten verwenden</translation>
     </message>
     <message>
@@ -9853,7 +9860,7 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Abschnittslayouts</translation>
     </message>
     <message>
-        <source>Which layout a section type uses by default in this format (by section type name; projects can override this in the Compile window). &quot;*&quot; matches every type.</source>
+        <source>Which layout a section type uses by default in this format (by section type name; projects can override this in the Compile window). "*" matches every type.</source>
         <translation>Welches Layout ein Abschnittstyp in diesem Format standardmäßig verwendet (nach Name des Abschnittstyps; Projekte können dies im Kompilierfenster überschreiben). „*“ passt auf jeden Typ.</translation>
     </message>
     <message>
@@ -9869,7 +9876,7 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Zuweisungen</translation>
     </message>
     <message>
-        <source>How the styles of the text look in this format. Styles not in the list keep their look (own styles) or get the format&apos;s (headings, title, block quote ...).</source>
+        <source>How the styles of the text look in this format. Styles not in the list keep their look (own styles) or get the format's (headings, title, block quote ...).</source>
         <translation>Wie die Formatvorlagen des Textes in diesem Format aussehen. Formatvorlagen, die nicht in der Liste stehen, behalten ihr Aussehen (eigene Vorlagen) oder erhalten das des Formats (Überschriften, Titel, Blockzitat ...).</translation>
     </message>
     <message>
@@ -10137,7 +10144,7 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Fußnoten und Kommentare</translation>
     </message>
     <message>
-        <source>Replaced in the compiled text only; the project stays as it is. With &quot;Regular expression&quot;, \1 … \9 in &quot;With&quot; stand for the parts in brackets.</source>
+        <source>Replaced in the compiled text only; the project stays as it is. With "Regular expression", \1 … \9 in "With" stand for the parts in brackets.</source>
         <translation>Wird nur im kompilierten Text ersetzt; das Projekt bleibt unverändert. Bei „Regulärer Ausdruck“ stehen \1 … \9 in „Durch“ für die Teile in Klammern.</translation>
     </message>
     <message>
@@ -10169,12 +10176,12 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Ersetzungen</translation>
     </message>
     <message>
-        <source>Straight quotes (“ ” ‘ ’ become &quot; &apos;)</source>
-        <translation>Gerade Anführungszeichen (“ ” ‘ ’ werden zu &quot; &apos;)</translation>
+        <source>Straight quotes (“ ” ‘ ’ become " ')</source>
+        <translation>Gerade Anführungszeichen (“ ” ‘ ’ werden zu " ')</translation>
     </message>
     <message>
-        <source>Typographic quotes (&quot; &apos; become “ ” ‘ ’, English)</source>
-        <translation>Typografische Anführungszeichen (&quot; &apos; werden zu “ ” ‘ ’, englisch)</translation>
+        <source>Typographic quotes (" ' become “ ” ‘ ’, English)</source>
+        <translation>Typografische Anführungszeichen (" ' werden zu “ ” ‘ ’, englisch)</translation>
     </message>
     <message>
         <source>Dashes as hyphens (— becomes --, – becomes -)</source>
@@ -10229,7 +10236,7 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Ebenen:</translation>
     </message>
     <message>
-        <source>The table of contents lists the headings of the section layouts and the headings in the text. E-books always have one in the reader&apos;s menu; title, author, cover and the like are set under Compile &gt; Metadata.</source>
+        <source>The table of contents lists the headings of the section layouts and the headings in the text. E-books always have one in the reader's menu; title, author, cover and the like are set under Compile &gt; Metadata.</source>
         <translation>Das Inhaltsverzeichnis listet die Überschriften der Abschnittslayouts und die Überschriften im Text auf. E-Books haben immer eines im Menü des Lesegeräts; Titel, Autor, Cover und Ähnliches werden unter Kompilieren &gt; Metadaten festgelegt.</translation>
     </message>
     <message>
@@ -10489,7 +10496,7 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Standardsatz</translation>
     </message>
     <message>
-        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <source>The icons of this profile's standard set (the program's own until one is saved)</source>
         <translation>Die Icons des Standardsatzes dieses Profils (bis einer gespeichert ist, die des Programms)</translation>
     </message>
     <message>
@@ -10497,7 +10504,7 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Als Standardsatz speichern</translation>
     </message>
     <message>
-        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <source>The icons on the right become this profile's standard set: Standard Set gives them back</source>
         <translation>Die Icons rechts werden zum Standardsatz dieses Profils: „Standardsatz“ gibt sie zurück</translation>
     </message>
     <message>
@@ -10823,7 +10830,7 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Geändert:</translation>
     </message>
     <message>
-        <source>The words of this item&apos;s own text and of everything inside it</source>
+        <source>The words of this item's own text and of everything inside it</source>
         <translation>Die Wörter des eigenen Textes dieses Elements und von allem darin</translation>
     </message>
     <message>
@@ -10943,11 +10950,11 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Momentaufnahme löschen</translation>
     </message>
     <message>
-        <source>Delete the snapshot &quot;%1&quot;?</source>
+        <source>Delete the snapshot "%1"?</source>
         <translation>Die Momentaufnahme „%1“ löschen?</translation>
     </message>
     <message>
-        <source>Replace the current text with the snapshot &quot;%1&quot;?
+        <source>Replace the current text with the snapshot "%1"?
 
 Do you want to take a snapshot of the current text first?</source>
         <translation>Den aktuellen Text durch die Momentaufnahme „%1“ ersetzen?
@@ -10963,7 +10970,7 @@ The current text was not changed.</source>
 Der aktuelle Text wurde nicht geändert.</translation>
     </message>
     <message>
-        <source>The snapshot &quot;%1&quot; holds no text (it may be damaged). Replace the current text with an empty one?</source>
+        <source>The snapshot "%1" holds no text (it may be damaged). Replace the current text with an empty one?</source>
         <translation>Die Momentaufnahme „%1“ enthält keinen Text (sie ist möglicherweise beschädigt). Den aktuellen Text durch einen leeren ersetzen?</translation>
     </message>
     <message>
@@ -11167,14 +11174,14 @@ Der aktuelle Text wurde nicht geändert.</translation>
         <translation>Strg + Mausrad über einem Bereich ändert den Zoom dieses Bereichs. Rechtsklick: ein Zoom für die Reiter Metadaten und Kommentare oder je einer.</translation>
     </message>
     <message>
-        <source>The snapshot&apos;s new title could not be stored: %1</source>
+        <source>The snapshot's new title could not be stored: %1</source>
         <translation>Der neue Titel der Momentaufnahme konnte nicht gespeichert werden: %1</translation>
     </message>
     <message>
         <source>The file of this text was damaged. It was kept as a copy:
 %1
 
-The text of the snapshot &quot;%2&quot; is now the document&apos;s text; it can be edited again and is saved with the next save.</source>
+The text of the snapshot "%2" is now the document's text; it can be edited again and is saved with the next save.</source>
         <translation>Die Datei dieses Textes war beschädigt. Sie wurde als Kopie aufbewahrt:
 %1
 
@@ -11240,7 +11247,7 @@ Der Text des Schnappschusses „%2“ ist jetzt der Text des Dokuments; er kann 
         <translation>Wo die Schlüssel aufbewahrt werden</translation>
     </message>
     <message>
-        <source>Quillbinder writes the folder &quot;%1&quot; there. A USB stick is best; project, backup and sync folders are refused.</source>
+        <source>Quillbinder writes the folder "%1" there. A USB stick is best; project, backup and sync folders are refused.</source>
         <translation>Quillbinder schreibt dort den Ordner „%1“. Am besten ist ein USB-Stick; Projekt-, Sicherungs- und Sync-Ordner werden abgelehnt.</translation>
     </message>
     <message>
@@ -11308,7 +11315,7 @@ Der Text des Schnappschusses „%2“ ist jetzt der Text des Dokuments; er kann 
         <translation>Die Schlüssel konnten nicht auf diesem Gerät abgelegt werden.</translation>
     </message>
     <message>
-        <source>The keys could not be saved on this device (%1). Nothing was changed; check the free space and the rights of the program&apos;s data folder, and try again.</source>
+        <source>The keys could not be saved on this device (%1). Nothing was changed; check the free space and the rights of the program's data folder, and try again.</source>
         <translation>Die Schlüssel konnten nicht auf diesem Gerät gespeichert werden (%1). Es wurde nichts geändert; prüfen Sie den freien Platz und die Rechte des Datenordners des Programms und versuchen Sie es erneut.</translation>
     </message>
     <message>
@@ -11529,7 +11536,7 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>Stichwort löschen</translation>
     </message>
     <message>
-        <source>Delete &quot;%1&quot; and remove it from all documents?</source>
+        <source>Delete "%1" and remove it from all documents?</source>
         <translation>„%1“ löschen und aus allen Dokumenten entfernen?</translation>
     </message>
 </context>
@@ -11675,7 +11682,7 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>es wird auf %1 bearbeitet</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is now edited on another device. Your unsaved changes there are kept as a draft.</source>
+        <source>"%1" is now edited on another device. Your unsaved changes there are kept as a draft.</source>
         <translation>„%1“ wird jetzt auf einem anderen Gerät bearbeitet. Ihre dort nicht gespeicherten Änderungen werden als Entwurf behalten.</translation>
     </message>
     <message>
@@ -11695,7 +11702,7 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>Nicht verbunden. Ihre Änderungen bleiben auf diesem Gerät erhalten.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; cannot be edited here now: %2</source>
+        <source>"%1" cannot be edited here now: %2</source>
         <translation>„%1“ kann hier jetzt nicht bearbeitet werden: %2</translation>
     </message>
     <message>
@@ -11772,7 +11779,7 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>Nicht gespeichert: %1.</translation>
     </message>
     <message>
-        <source>The program tries again by itself, and the status bar shows &quot;Not saved&quot; until a save works. Check that the disk is not full and the project folder is writable, or save the texts into another folder.</source>
+        <source>The program tries again by itself, and the status bar shows "Not saved" until a save works. Check that the disk is not full and the project folder is writable, or save the texts into another folder.</source>
         <translation>Das Programm versucht es von selbst erneut, und die Statusleiste zeigt „Nicht gespeichert“, bis das Speichern gelingt. Prüfen Sie, ob der Datenträger voll ist und ob der Projektordner beschreibbar ist, oder speichern Sie die Texte in einem anderen Ordner.</translation>
     </message>
     <message>
@@ -11832,7 +11839,7 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>Speichern &amp;unter…</translation>
     </message>
     <message>
-        <source>Save the project under another name or in another place, in Scrivener 3 format or in %1&apos;s own format; the window works on the new project from then on</source>
+        <source>Save the project under another name or in another place, in Scrivener 3 format or in %1's own format; the window works on the new project from then on</source>
         <translation>Das Projekt unter einem anderen Namen oder an einem anderen Ort speichern, im Format von Scrivener 3 oder in %1s eigenem Format; das Fenster arbeitet danach am neuen Projekt</translation>
     </message>
     <message>
@@ -11882,7 +11889,7 @@ dieses Fenster konnte das Original aber nicht verlassen. Öffnen Sie das neue Pr
         <translation>Beschreibung:</translation>
     </message>
     <message>
-        <source>The template &quot;%1&quot; is now available under File ▸ New Project.</source>
+        <source>The template "%1" is now available under File ▸ New Project.</source>
         <translation>Die Vorlage „%1“ ist jetzt unter Datei ▸ Neues Projekt verfügbar.</translation>
     </message>
     <message>
@@ -11971,7 +11978,7 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>%1 wird importiert...</translation>
     </message>
     <message numerus="yes">
-        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
+        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project's content readable for anyone who can use this computer. Please delete them by hand:
 
 %1</source>
         <translation>
@@ -12648,7 +12655,7 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>Literaturverzeichnis/Zitate</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; could not be started. Check the program under File &gt; Options &gt; General &gt; Citations.</source>
+        <source>"%1" could not be started. Check the program under File &gt; Options &gt; General &gt; Citations.</source>
         <translation>„%1“ konnte nicht gestartet werden. Prüfen Sie das Programm unter Datei &gt; Einstellungen &gt; Allgemein &gt; Zitate.</translation>
     </message>
     <message>
@@ -12756,7 +12763,7 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>Schlüssel entsperren</translation>
     </message>
     <message>
-        <source>The %1 of &quot;%2&quot; cannot be read because the key is locked.
+        <source>The %1 of "%2" cannot be read because the key is locked.
 
 It is shown empty and cannot be edited, so that the file is not overwritten. Close the project and open it again, then enter the passphrase.</source>
         <translation>%1 von „%2“ kann nicht gelesen werden, weil der Schlüssel gesperrt ist.
@@ -12789,7 +12796,7 @@ Es wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei nicht �
         <translation>Programm, Versionen und Computer auf einen Blick, zum Kopieren in einen Problembericht</translation>
     </message>
     <message>
-        <source>Opens the project&apos;s page for reports of problems and wishes in your browser</source>
+        <source>Opens the project's page for reports of problems and wishes in your browser</source>
         <translation>Öffnet die Seite des Projekts für Problemmeldungen und Wünsche im Browser</translation>
     </message>
     <message>
@@ -12913,11 +12920,11 @@ Es wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei nicht �
         <translation> (Programmaktualisierung; AppImage %1)</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings FFmpeg&apos;s libraries (avcodec, avformat, avutil, swresample, swscale) in the project&apos;s own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company's own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft's Visual C++ runtime files, passed on unchanged under Microsoft's terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on "Extra Video and Audio Formats" also brings FFmpeg's libraries (avcodec, avformat, avutil, swresample, swscale) in the project's own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release "Third-party source code" of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der GNU General Public License, Version 3 oder jeder späteren Version: Jeder darf sie verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz stehen und mit ihrem Quellcode weitergegeben werden. Versionen vor 0.100.0 standen unter der Apache-Lizenz 2.0. Der Lizenztext und die Datei NOTICE, die das Projekt und seinen Quellcode nennt, sind der erste Eintrag unter &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt;. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jedes unter seiner eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; unten (auch im Menü Hilfe) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Windows, unter der GNU LGPL Version 3. Seine Bibliotheken sind die einzelnen Qt6*.dll-Dateien und Plugin-Ordner neben dem Programm; jede kann durch einen anderen Build derselben Version ersetzt werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1) und zlib, ins Programm eingebaut.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die Laufzeitdateien von Microsoft Visual C++, unverändert weitergegeben unter den Microsoft-Bedingungen für weitergabefähigen Code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Die Erweiterungen für Audio und Video bringen Qt Multimedia mit (GNU LGPL Version 3). Die Erweiterung „Extra Video and Audio Formats“ bringt außerdem die Bibliotheken von FFmpeg mit (avcodec, avformat, avutil, swresample, swscale), im eigenen Build des Projekts ohne GPL- oder nicht freie Teile, lizenziert unter der GNU LGPL 2.1 oder später und als einzelne DLL-Dateien ersetzbar; ihre Hinweise nennen die Version und die Art des Builds. Ob für das Abspielen einiger ihrer Formate eine Patentlizenz nötig ist, hängt vom Land ab.&lt;/p&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, liegt im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, weder von Literature &amp;amp; Latte hergestellt noch mit Literature &amp;amp; Latte verbunden; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release "Third-party source code" of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der GNU General Public License, Version 3 oder jeder späteren Version: Jeder darf sie verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz stehen und mit ihrem Quellcode weitergegeben werden. Versionen vor 0.100.0 standen unter der Apache-Lizenz 2.0. Der Lizenztext und die Datei NOTICE, die das Projekt und seinen Quellcode nennt, sind der erste Eintrag unter &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt;. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte (Qt, Hunspell, ICU, die Breeze-Symbole und mehr), jeweils unter ihrer eigenen Lizenz. &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf.&lt;/p&gt;&lt;p&gt;Die Erweiterungen für Audio und Video verwenden Code von FFmpeg, lizenziert unter der GNU LGPL 2.1 oder später; ihr Quellcode, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
     </message>
     <message>
@@ -13054,10 +13061,10 @@ Es gibt eine Kopie davon vom %2, dem letzten Öffnen des Projekts. Diese Kopie v
         <translation>Dokument kann nicht gelesen werden</translation>
     </message>
     <message>
-        <source>The %1 of &quot;%2&quot; cannot be read (%3):
+        <source>The %1 of "%2" cannot be read (%3):
 %4
 
-It is shown empty and cannot be edited, so that the file is not overwritten. Check the file&apos;s permissions or the drive it is on, then close and reopen the project.</source>
+It is shown empty and cannot be edited, so that the file is not overwritten. Check the file's permissions or the drive it is on, then close and reopen the project.</source>
         <translation>Fehler beim Lesen von %1 aus „%2“ (%3):
 %4
 
@@ -13084,7 +13091,7 @@ Der Inhalt wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei
         <translation>Dokument schreibgeschützt geöffnet</translation>
     </message>
     <message>
-        <source>The %1 of &quot;%2&quot; cannot be read as it should: %3.
+        <source>The %1 of "%2" cannot be read as it should: %3.
 %4
 
 It is shown as well as it could be read, and it cannot be edited, so that the file is not changed. To keep working on the text, select it, copy it, and paste it into a new document; or repair the file (save it in UTF-8 in the program that wrote it), then close and reopen the project.</source>
@@ -13094,7 +13101,7 @@ It is shown as well as it could be read, and it cannot be edited, so that the fi
 Der Inhalt wird so gut wie möglich gelesen angezeigt und kann nicht bearbeitet werden, damit die Datei nicht verändert wird. Um am Text weiterzuarbeiten, markieren und kopieren Sie ihn und fügen ihn in ein neues Dokument ein; oder reparieren Sie die Datei (in UTF-8 speichern im Programm, das sie geschrieben hat), dann schließen Sie das Projekt und öffnen es erneut.</translation>
     </message>
     <message numerus="yes">
-        <source>%n control character(s) in the %1 of &quot;%2&quot; cannot be stored and were left out.</source>
+        <source>%n control character(s) in the %1 of "%2" cannot be stored and were left out.</source>
         <translation>
             <numerusform>%n Steuerzeichen (%1 von „%2“) kann nicht gespeichert werden und wurde weggelassen.</numerusform>
             <numerusform>%n Steuerzeichen (%1 von „%2“) können nicht gespeichert werden und wurden weggelassen.</numerusform>
@@ -13151,7 +13158,7 @@ Der Inhalt wird so gut wie möglich gelesen angezeigt und kann nicht bearbeitet 
     <message>
         <source>%1
 
-Close the project here anyway? The changes stay in this program&apos;s working copy. When you open the project here again after Scrivener has closed it, they go into the Scrivener project; where Scrivener changed something meanwhile, its version is read.</source>
+Close the project here anyway? The changes stay in this program's working copy. When you open the project here again after Scrivener has closed it, they go into the Scrivener project; where Scrivener changed something meanwhile, its version is read.</source>
         <translation>%1
 
 Das Projekt hier trotzdem schließen? Die Änderungen bleiben in der Arbeitskopie dieses Programms. Wenn Sie das Projekt hier erneut öffnen, nachdem Scrivener es geschlossen hat, gehen sie in das Scrivener-Projekt; wo Scrivener inzwischen etwas geändert hat, wird dessen Version gelesen.</translation>
@@ -13179,7 +13186,7 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>beim Schließen des Projekts</translation>
     </message>
     <message>
-        <source>The Mind Map tab of the inspector now stays on &quot;%1&quot;.</source>
+        <source>The Mind Map tab of the inspector now stays on "%1".</source>
         <translation>Der Reiter „Mindmap“ des Inspektors bleibt jetzt bei „%1“.</translation>
     </message>
     <message>
@@ -13201,7 +13208,7 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>Als das Programm beendet wurde (durch Abmelden, Herunterfahren oder einen Befehl), konnte ein verschlüsseltes Projekt nicht gespeichert werden. (Sein Name und der Grund sind in diesem Hinweis weggelassen, weil er eine einfache Datei ist.)</translation>
     </message>
     <message>
-        <source>When the program was ended (by logging out, shutting down or a command), the project &quot;%1&quot; could not be saved: %2</source>
+        <source>When the program was ended (by logging out, shutting down or a command), the project "%1" could not be saved: %2</source>
         <translation>Beim Beenden des Programms (durch Abmelden, Herunterfahren oder einen Befehl) konnte das Projekt „%1“ nicht gespeichert werden: %2</translation>
     </message>
     <message>
@@ -13247,7 +13254,7 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>Wählen Sie den Text aus, der als Titel des neuen Dokuments dienen soll.</translation>
     </message>
     <message>
-        <source>A document cannot be split inside a table or a picture&apos;s caption. Put the cursor before or after the table or the picture, then split again.</source>
+        <source>A document cannot be split inside a table or a picture's caption. Put the cursor before or after the table or the picture, then split again.</source>
         <translation>Ein Dokument kann nicht innerhalb einer Tabelle oder der Bildunterschrift eines Bildes geteilt werden. Setzen Sie den Cursor vor oder hinter die Tabelle oder das Bild und teilen Sie dann erneut.</translation>
     </message>
     <message>
@@ -13255,7 +13262,7 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>Dokumente zusammenführen</translation>
     </message>
     <message>
-        <source>Merge %1 documents into &quot;%2&quot;? The others are moved to the Trash.</source>
+        <source>Merge %1 documents into "%2"? The others are moved to the Trash.</source>
         <translation>%1 Dokumente zu „%2“ zusammenführen? Die übrigen werden in den Papierkorb verschoben.</translation>
     </message>
     <message>
@@ -13327,7 +13334,7 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>Aus Sicherung wiederherstellen</translation>
     </message>
     <message>
-        <source>The backups of &quot;%1&quot;, newest first. The one you choose is unpacked into a new folder beside the project and opened from there; the project you have open now is not changed.</source>
+        <source>The backups of "%1", newest first. The one you choose is unpacked into a new folder beside the project and opened from there; the project you have open now is not changed.</source>
         <translation>Die Sicherungen von „%1“, die neueste zuerst. Die gewählte wird in einen neuen Ordner neben dem Projekt entpackt und von dort geöffnet; das jetzt geöffnete Projekt wird nicht geändert.</translation>
     </message>
     <message>
@@ -13499,7 +13506,7 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>&amp;Projektformatierungseinstellungen…</translation>
     </message>
     <message numerus="yes">
-        <source>Scrivener&apos;s style marks were taken out of %Ln document(s).</source>
+        <source>Scrivener's style marks were taken out of %Ln document(s).</source>
         <translation>
             <numerusform>Die Formatmarkierungen von Scrivener wurden aus %Ln Dokument entfernt.</numerusform>
             <numerusform>Die Formatmarkierungen von Scrivener wurden aus %Ln Dokumenten entfernt.</numerusform>
@@ -13740,7 +13747,7 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>Autor</translation>
     </message>
     <message>
-        <source>Author&apos;s last name</source>
+        <source>Author's last name</source>
         <translation>Nachname des Autors</translation>
     </message>
     <message>
@@ -13832,27 +13839,27 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>Unten</translation>
     </message>
     <message>
-        <source>At the Binder&apos;s Left Side</source>
+        <source>At the Binder's Left Side</source>
         <translation>An der linken Seite des Binders</translation>
     </message>
     <message>
-        <source>At the Binder&apos;s Right Side</source>
+        <source>At the Binder's Right Side</source>
         <translation>An der rechten Seite des Binders</translation>
     </message>
     <message>
-        <source>At the Editor&apos;s Left Side</source>
+        <source>At the Editor's Left Side</source>
         <translation>An der linken Seite des Editors</translation>
     </message>
     <message>
-        <source>At the Editor&apos;s Right Side</source>
+        <source>At the Editor's Right Side</source>
         <translation>An der rechten Seite des Editors</translation>
     </message>
     <message>
-        <source>At the Inspector&apos;s Left Side</source>
+        <source>At the Inspector's Left Side</source>
         <translation>An der linken Seite des Inspektors</translation>
     </message>
     <message>
-        <source>At the Inspector&apos;s Right Side</source>
+        <source>At the Inspector's Right Side</source>
         <translation>An der rechten Seite des Inspektors</translation>
     </message>
     <message>
@@ -14288,7 +14295,7 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>Beim Start nach Updates suchen</translation>
     </message>
     <message>
-        <source>Look once a day, at the program&apos;s start, whether a newer version of the program or of an installed add-on exists. Nothing about you is sent; the server sees your computer&apos;s internet address, as with every connection. Off: the program contacts nothing.</source>
+        <source>Look once a day, at the program's start, whether a newer version of the program or of an installed add-on exists. Nothing about you is sent; the server sees your computer's internet address, as with every connection. Off: the program contacts nothing.</source>
         <translation>Einmal am Tag beim Programmstart nachsehen, ob es eine neuere Version des Programms oder einer installierten Erweiterung gibt. Über Sie wird nichts gesendet; der Server sieht, wie bei jeder Verbindung, die Internetadresse Ihres Computers. Aus: Das Programm nimmt keinerlei Verbindung auf.</translation>
     </message>
     <message>
@@ -14368,7 +14375,7 @@ Die Schriften können sofort verwendet werden; andere Programme sehen sie nach i
 %1</translation>
     </message>
     <message>
-        <source>Only %1 % of the text of &quot;%2&quot; is in what Compile makes of this project; 65 % are needed to call them related.
+        <source>Only %1 % of the text of "%2" is in what Compile makes of this project; 65 % are needed to call them related.
 
 The file may belong to another project, or Compile leaves out what the file has (documents with Include in Compile switched off, another compile group).</source>
         <translation>Nur %1 % des Textes von „%2“ sind in dem enthalten, was „Kompilieren“ aus diesem Projekt macht; 65 % sind nötig, damit beide als zusammengehörig gelten.
@@ -14452,7 +14459,7 @@ Die Datei gehört möglicherweise zu einem anderen Projekt, oder „Kompilieren�
         <translation>Scrivener-Projekt öffnen</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a Scrivener project.
+        <source>"%1" is a Scrivener project.
 
 Work in Scrivener format: %2 saves your changes into the .scriv, so you can go on in Scrivener as well (not both programs at the same time).
 
@@ -14492,7 +14499,7 @@ Wenn beide Programme gleichzeitig daran arbeiten, gehen Änderungen verloren. Tr
         <translation>%1 Dokumente wurden seit dem letzten Mal außerhalb von %2 geändert; ihr neuer Text wurde gelesen.</translation>
     </message>
     <message>
-        <source>This project is encrypted, and Scrivener cannot read encrypted files. To save it in Scrivener format, turn off the encryption of the project first (File &gt; Options &gt; Encryption); a copy in Quillbinder&apos;s format stays encrypted.</source>
+        <source>This project is encrypted, and Scrivener cannot read encrypted files. To save it in Scrivener format, turn off the encryption of the project first (File &gt; Options &gt; Encryption); a copy in Quillbinder's format stays encrypted.</source>
         <translation>Dieses Projekt ist verschlüsselt, und Scrivener kann verschlüsselte Dateien nicht lesen. Um es im Scrivener-Format zu speichern, schalten Sie zuerst die Verschlüsselung des Projekts aus (Datei &gt; Einstellungen &gt; Verschlüsselung); eine Kopie im Format von Quillbinder bleibt verschlüsselt.</translation>
     </message>
     <message>
@@ -14522,7 +14529,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
         <translation>Kopie als %1-Projekt speichern</translation>
     </message>
     <message>
-        <source>A copy of the project was saved in %1&apos;s own format:
+        <source>A copy of the project was saved in %1's own format:
 %2
 
 The project you are working on stays where it is.</source>
@@ -14546,7 +14553,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
 %1</translation>
     </message>
     <message>
-        <source>Open it as you left it, or make a fresh copy to start over. A fresh copy replaces this one: what you changed in it goes to the desktop&apos;s trash.</source>
+        <source>Open it as you left it, or make a fresh copy to start over. A fresh copy replaces this one: what you changed in it goes to the desktop's trash.</source>
         <translation>Öffnen Sie es so, wie Sie es verlassen haben, oder erstellen Sie eine frische Kopie, um neu zu beginnen. Eine frische Kopie ersetzt dieses Projekt: Was Sie darin geändert haben, landet im Papierkorb des Desktops.</translation>
     </message>
     <message>
@@ -14598,7 +14605,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
         <translation>EINS, ZWEI, DREI …</translation>
     </message>
     <message>
-        <source>a counter of its own called &quot;name&quot; (works with every number above: &lt;$W:chapter&gt;)</source>
+        <source>a counter of its own called "name" (works with every number above: &lt;$W:chapter&gt;)</source>
         <translation>ein eigener Zähler namens „name“ (funktioniert mit jeder Zahl oben: &lt;$W:chapter&gt;)</translation>
     </message>
     <message>
@@ -14650,7 +14657,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
         <translation>die Wortanzahl, auf Hunderter gerundet (auch &lt;$wc1000&gt; und weitere)</translation>
     </message>
     <message>
-        <source>today&apos;s date (yyyy-mm-dd)</source>
+        <source>today's date (yyyy-mm-dd)</source>
         <translation>das heutige Datum (yyyy-mm-dd)</translation>
     </message>
     <message>
@@ -14686,7 +14693,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
         <translation>Webseiten werden vom Teil „Webseiten-Import“ importiert, der ausgeschaltet ist oder fehlt.</translation>
     </message>
     <message>
-        <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
+        <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and "Repair Parts" there installs it again.</source>
         <translation>Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager schaltet ihn ein, und „Teile reparieren“ dort installiert ihn erneut.</translation>
     </message>
     <message>
@@ -14762,7 +14769,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
         <translation>&amp;Medien</translation>
     </message>
     <message>
-        <source>Audio and video need the add-on &quot;Media Playback&quot;</source>
+        <source>Audio and video need the add-on "Media Playback"</source>
         <translation>Audio und Video benötigen die Erweiterung „Medienwiedergabe“</translation>
     </message>
     <message>
@@ -14832,7 +14839,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
 %1</translation>
     </message>
     <message>
-        <source>Use the script format &quot;%1&quot; in this project?
+        <source>Use the script format "%1" in this project?
 
 The scripts of the project get the new layout. Elements keep their text; an element the new format does not have becomes the element of the same kind.</source>
         <translation>Das Drehbuchformat „%1“ in diesem Projekt verwenden?
@@ -14860,7 +14867,7 @@ Für %1 gibt es kein Element derselben Art. Deren Absätze werden zu allgemeinem
         <translation>In diesem Editor nicht gefunden.</translation>
     </message>
     <message>
-        <source>In &quot;%1&quot;.</source>
+        <source>In "%1".</source>
         <translation>In „%1“.</translation>
     </message>
     <message>
@@ -14953,7 +14960,7 @@ Für %1 gibt es kein Element derselben Art. Deren Absätze werden zu allgemeinem
         <translation>%1 kann nicht geschrieben werden: %2</translation>
     </message>
     <message>
-        <source>The project&apos;s settings were saved to %1.</source>
+        <source>The project's settings were saved to %1.</source>
         <translation>Die Einstellungen des Projekts wurden in %1 gespeichert.</translation>
     </message>
     <message>
@@ -14965,11 +14972,11 @@ Für %1 gibt es kein Element derselben Art. Deren Absätze werden zu allgemeinem
         <translation>Projekteinstellungen (*.qbsettings);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <source>The project&apos;s settings are the same as in the file. Nothing was changed.</source>
+        <source>The project's settings are the same as in the file. Nothing was changed.</source>
         <translation>Die Einstellungen des Projekts stimmen mit denen in der Datei überein. Es wurde nichts geändert.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
+        <source>%n section(s) of the project's settings (was|were) changed.</source>
         <translation>
             <numerusform>%n Abschnitt der Projekteinstellungen wurde geändert.</numerusform>
             <numerusform>%n Abschnitte der Projekteinstellungen wurden geändert.</numerusform>
@@ -15130,7 +15137,7 @@ Ausrichtung: %6</translation>
 %1</translation>
     </message>
     <message>
-        <source>Make the formatting at the cursor the main text style of the project (&quot;No Style&quot;)?
+        <source>Make the formatting at the cursor the main text style of the project ("No Style")?
 
 %1
 
@@ -15152,7 +15159,7 @@ Zweimaliges Öffnen kann zu verlorenen Änderungen führen. Trotzdem öffnen?</t
     <message>
         <source>This project is open on the computer “%1”%2 since %3 (its last sign of life: %4).
 
-If it is open here as well, the two computers can overwrite each other&apos;s work. Close it there first and let your sync program finish, then open it here.</source>
+If it is open here as well, the two computers can overwrite each other's work. Close it there first and let your sync program finish, then open it here.</source>
         <translation>Dieses Projekt ist auf dem Computer „%1“%2 geöffnet (seit: %3; letztes Lebenszeichen: %4).
 
 Wenn es auch hier geöffnet ist, können die beiden Computer gegenseitig ihre Arbeit überschreiben. Schließen Sie es zuerst dort, lassen Sie Ihr Sync-Programm fertig werden und öffnen Sie es dann hier.</translation>
@@ -15184,7 +15191,7 @@ Wenn das Projekt dort geschlossen oder der Computer ausgeschaltet ist, öffnen S
     <message>
         <source>The project was opened on the computer “%1” at %2 while it is open here.
 
-Work on it on one computer at a time: changes made on both can get in each other&apos;s way. Your changes up to now are saved. Close the project here?</source>
+Work on it on one computer at a time: changes made on both can get in each other's way. Your changes up to now are saved. Close the project here?</source>
         <translation>Das Projekt wurde auf dem Computer „%1“ um %2 geöffnet, während es hier geöffnet ist.
 
 Arbeiten Sie jeweils nur an einem Computer daran: Änderungen auf beiden können sich in die Quere kommen. Ihre bisherigen Änderungen sind gespeichert. Das Projekt hier schließen?</translation>
@@ -15272,7 +15279,7 @@ Sie werden leer angezeigt, können nicht bearbeitet werden und werden nie übers
 
 %2
 
-A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. To avoid this, work on the project on one computer at a time.</source>
+A snapshot can be compared with the text in the inspector's Snapshots tab. To avoid this, work on the project on one computer at a time.</source>
         <translation>Einige Dateien des Projekts wurden anderswo geändert (auf einem anderen Computer über Ihr Sync-Programm oder durch ein anderes Programm), nachdem %1 sie gelesen hatte, und wurden auch hier geändert. Die anderen Versionen wurden aufbewahrt, bevor Ihre Änderungen gespeichert wurden:
 
 %2
@@ -15280,7 +15287,7 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
 Eine Momentaufnahme lässt sich auf der Registerkarte „Momentaufnahmen“ des Inspektors mit dem Text vergleichen. Um dies zu vermeiden, arbeiten Sie jeweils nur an einem Computer am Projekt.</translation>
     </message>
     <message>
-        <source>Don&apos;t Show Again Until %1 Is Closed</source>
+        <source>Don't Show Again Until %1 Is Closed</source>
         <translation>Nicht mehr anzeigen, bis %1 beendet wird</translation>
     </message>
     <message>
@@ -15368,11 +15375,11 @@ Eine Momentaufnahme lässt sich auf der Registerkarte „Momentaufnahmen“ des 
         <translation>Die letzte Sitzung wurde beendet, bevor ihre Sicherung erstellt werden konnte (Herunterfahren oder ein Befehl zum Beenden); die Sicherung wurde jetzt erstellt: %1</translation>
     </message>
     <message>
-        <source>The %1 of &quot;%2&quot; was changed, but it cannot be saved: its file cannot be read, and such a file is never written over. The change could not be kept as a copy either (is the disk full?); it exists only in this window. Copy the text into a new document to keep it.</source>
+        <source>The %1 of "%2" was changed, but it cannot be saved: its file cannot be read, and such a file is never written over. The change could not be kept as a copy either (is the disk full?); it exists only in this window. Copy the text into a new document to keep it.</source>
         <translation>%1 von „%2“ wurde geändert, kann aber nicht gespeichert werden: Seine Datei kann nicht gelesen werden, und eine solche Datei wird nie überschrieben. Die Änderung konnte auch nicht als Kopie aufbewahrt werden (ist der Datenträger voll?); sie besteht nur in diesem Fenster. Kopieren Sie den Text in ein neues Dokument, um ihn zu behalten.</translation>
     </message>
     <message>
-        <source>The %1 of &quot;%2&quot; was changed, but it is not saved in its place: its file cannot be read, and such a file is never written over. The changed text was kept as a copy:
+        <source>The %1 of "%2" was changed, but it is not saved in its place: its file cannot be read, and such a file is never written over. The changed text was kept as a copy:
 %3
 
 Open it in a word processor, or repair the document (Roll Back to a snapshot in the inspector) and take the change over.</source>
@@ -15386,15 +15393,15 @@ Open it in a word processor, or repair the document (Roll Back to a snapshot in 
         <translation>Änderung nicht an ihrem Platz gespeichert</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; cannot be split: %2, and such a file is never written over. Repair it first (Roll Back to a snapshot in the inspector, or repair the file in the program that wrote it).</source>
+        <source>"%1" cannot be split: %2, and such a file is never written over. Repair it first (Roll Back to a snapshot in the inspector, or repair the file in the program that wrote it).</source>
         <translation>„%1“ kann nicht geteilt werden: %2, und eine solche Datei wird nie überschrieben. Reparieren Sie es zuerst (Zurücksetzen auf einen Schnappschuss im Inspektor, oder reparieren Sie die Datei in dem Programm, das sie geschrieben hat).</translation>
     </message>
     <message>
-        <source>&quot;%1&quot;: %2</source>
+        <source>"%1": %2</source>
         <translation>„%1“: %2</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; (notes): %2</source>
+        <source>"%1" (notes): %2</source>
         <translation>„%1“ (Notizen): %2</translation>
     </message>
     <message>
@@ -15455,7 +15462,7 @@ Am besten auf einem anderen Laufwerk (USB-Stick, zweite Festplatte, ein Ordner, 
         <source>Installed for Quillbinder (in %1):
 %2
 
-The fonts can be used at once. They stay in the program&apos;s folder: other programs do not see them (to use them elsewhere too, install them with Windows: right-click the font file &gt; Install).</source>
+The fonts can be used at once. They stay in the program's folder: other programs do not see them (to use them elsewhere too, install them with Windows: right-click the font file &gt; Install).</source>
         <translation>Für Quillbinder installiert (in %1):
 %2
 
@@ -15525,7 +15532,7 @@ Die Schriften sind sofort nutzbar. Sie bleiben im Ordner des Programms: Andere P
         <translation>Plät&amp;ze der Symbolleisten zurücksetzen</translation>
     </message>
     <message>
-        <source> (in the folder &quot;%1&quot;)</source>
+        <source> (in the folder "%1")</source>
         <translation> (im Ordner „%1“)</translation>
     </message>
     <message>
@@ -15582,12 +15589,12 @@ Die Schriften sind sofort nutzbar. Sie bleiben im Ordner des Programms: Andere P
         <translation>Sicherung wiederherstellen: nicht wiederhergestellt</translation>
     </message>
     <message>
-        <source>The title of the restored project could not be marked &quot;(restored ...)&quot;, so it has the title of the project it was made from: %1</source>
-        <translation>Der Titel des wiederhergestellten Projekts konnte nicht mit &quot;(wiederhergestellt ...)&quot; gekennzeichnet werden und ist der Titel des Projekts, aus dem es entstand: %1</translation>
+        <source>The title of the restored project could not be marked "(restored ...)", so it has the title of the project it was made from: %1</source>
+        <translation>Der Titel des wiederhergestellten Projekts konnte nicht mit "(wiederhergestellt ...)" gekennzeichnet werden und ist der Titel des Projekts, aus dem es entstand: %1</translation>
     </message>
     <message>
-        <source>The restored project could not be opened to mark its title &quot;(restored ...)&quot;: %1</source>
-        <translation>Das wiederhergestellte Projekt ließ sich nicht öffnen, um seinen Titel mit &quot;(wiederhergestellt ...)&quot; zu kennzeichnen: %1</translation>
+        <source>The restored project could not be opened to mark its title "(restored ...)": %1</source>
+        <translation>Das wiederhergestellte Projekt ließ sich nicht öffnen, um seinen Titel mit "(wiederhergestellt ...)" zu kennzeichnen: %1</translation>
     </message>
     <message>
         <source>The backup was restored INCOMPLETELY into:
@@ -15683,7 +15690,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
 %1</translation>
     </message>
     <message>
-        <source>The program&apos;s icon could not be copied, so the menu entry shows no icon.</source>
+        <source>The program's icon could not be copied, so the menu entry shows no icon.</source>
         <translation>Das Programmsymbol konnte nicht kopiert werden, der Menüeintrag zeigt daher kein Symbol.</translation>
     </message>
     <message>
@@ -15966,7 +15973,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Die Kopie konnte nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <source>The draft is kept as the new document &quot;%1&quot;.</source>
+        <source>The draft is kept as the new document "%1".</source>
         <translation>Der Entwurf wurde als neues Dokument „%1“ behalten.</translation>
     </message>
     <message>
@@ -15978,15 +15985,15 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Der Entwurf kann nicht angezeigt werden: %1</translation>
     </message>
     <message>
-        <source>Recovery draft of &quot;%1&quot;</source>
+        <source>Recovery draft of "%1"</source>
         <translation>Wiederherstellungsentwurf von „%1“</translation>
     </message>
     <message>
-        <source>The draft is shown for reading only: &quot;%1&quot; cannot be changed here now (%2).</source>
+        <source>The draft is shown for reading only: "%1" cannot be changed here now (%2).</source>
         <translation>Der Entwurf wird nur zum Lesen angezeigt: „%1“ kann hier jetzt nicht geändert werden (%2).</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; cannot be taken over now: %2.</source>
+        <source>"%1" cannot be taken over now: %2.</source>
         <translation>„%1“ kann jetzt nicht übernommen werden: %2.</translation>
     </message>
     <message>
@@ -15998,11 +16005,11 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Es wurde nichts geändert: Die Momentaufnahme des gegenwärtigen Textes konnte nicht erstellt werden (%1).</translation>
     </message>
     <message>
-        <source>The draft&apos;s text could not be saved: %1</source>
+        <source>The draft's text could not be saved: %1</source>
         <translation>Der Text des Entwurfs konnte nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
+        <source>The draft's text is now the text of "%1"; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Der Text des Entwurfs ist jetzt der Text von „%1“; eine Momentaufnahme des früheren Textes bleibt erhalten. Der Entwurf bleibt in der Liste.</translation>
     </message>
     <message>
@@ -16010,7 +16017,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Stimme</translation>
     </message>
     <message>
-        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and &quot;Repair Parts&quot; there installs it again when it is missing or damaged.</source>
+        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and "Repair Parts" there installs it again when it is missing or damaged.</source>
         <translation>Es ist ein Teil des Programms. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet ihn ein und aus, und „Teile reparieren“ dort installiert ihn neu, wenn er fehlt oder beschädigt ist.</translation>
     </message>
     <message>
@@ -16034,7 +16041,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Diese Kopie ist schreibgeschützt: %1 hostet das Projekt, und Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Einstellungen &gt; Live Sync ein, um daran zu arbeiten.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on "%1" through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on "Keep hosting when the last window is closed" in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n anderes Gerät arbeitet über dieses Gerät an „%1“. Wenn Sie das letzte Fenster schließen, endet das Hosting hier: Ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden, und bis dahin kann das Projekt nicht geändert werden. Schalten Sie „Hosting fortsetzen, wenn das letzte Fenster geschlossen wird“ unter Datei &gt; Einstellungen &gt; Live Sync ein, um weiter zu hosten.</numerusform>
             <numerusform>%n andere Geräte arbeiten über dieses Gerät an „%1“. Wenn Sie das letzte Fenster schließen, endet das Hosting hier: Ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden, und bis dahin kann das Projekt nicht geändert werden. Schalten Sie „Hosting fortsetzen, wenn das letzte Fenster geschlossen wird“ unter Datei &gt; Einstellungen &gt; Live Sync ein, um weiter zu hosten.</numerusform>
@@ -16053,11 +16060,11 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Bearbeiten...</translation>
     </message>
     <message>
-        <source>The app &quot;%1&quot; could not be opened. Check the app under File &gt; Options &gt; General &gt; Citations.</source>
+        <source>The app "%1" could not be opened. Check the app under File &gt; Options &gt; General &gt; Citations.</source>
         <translation>Die App „%1“ konnte nicht geöffnet werden. Prüfen Sie die App unter Datei &gt; Einstellungen &gt; Allgemein &gt; Zitate.</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;FFmpeg (audio and video in the editor, through Qt Multimedia): the project&apos;s own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later; its libraries are separate files inside the APK.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company's own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;FFmpeg (audio and video in the editor, through Qt Multimedia): the project's own build without GPL or non-free parts, licensed under the GNU LGPL 2.1 or later; its libraries are separate files inside the APK.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android's NDK (LLVM) and the AndroidX and Kotlin libraries of the app's Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release "Third-party source code" of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der GNU General Public License, Version 3 oder jeder späteren Version: Jeder darf sie verwenden, kopieren, ändern und weitergeben, solange Kopien und Änderungen unter derselben Lizenz stehen und mit ihrem Quellcode weitergegeben werden. Versionen vor 0.100.0 standen unter der Apache-Lizenz 2.0. Der Lizenztext und die Datei NOTICE, die das Projekt und seinen Quellcode nennt, sind der erste Eintrag unter &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt;. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jeweils unter ihrer eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Android, unter der GNU LGPL Version 3. Seine Bibliotheken sind separate Dateien in der APK; jede kann durch einen anderen Build derselben Version ersetzt oder die APK aus dem Quellcode neu gebaut werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1), in das Programm eingebaut.&lt;/li&gt;&lt;li&gt;OpenSSL (sichere Verbindungen für den Import von Webseiten) unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;li&gt;FFmpeg (Audio und Video im Editor, über Qt Multimedia): der eigene Build des Projekts ohne GPL- oder nicht freie Teile, lizenziert unter der GNU LGPL 2.1 oder später; seine Bibliotheken sind separate Dateien in der APK.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die C++-Laufzeitbibliothek von Androids NDK (LLVM) sowie die AndroidX- und Kotlin-Bibliotheken im Java-Teil der App, unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
     </message>
     <message>
@@ -16072,7 +16079,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Symbole verwalten</translation>
     </message>
     <message>
-        <source>The icons of this project (kept in the project, so they travel with it; in Scrivener format they go into the project&apos;s Icons folder).</source>
+        <source>The icons of this project (kept in the project, so they travel with it; in Scrivener format they go into the project's Icons folder).</source>
         <translation>Die Symbole dieses Projekts (im Projekt gespeichert, sodass sie mit ihm wandern; im Scrivener-Format kommen sie in den Ordner „Icons“ des Projekts).</translation>
     </message>
     <message>
@@ -16193,7 +16200,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Ursprüngliche Adresse öffnen</translation>
     </message>
     <message>
-        <source>Opens the page&apos;s address in your web browser: the page as it is today.</source>
+        <source>Opens the page's address in your web browser: the page as it is today.</source>
         <translation>Öffnet die Adresse der Seite in Ihrem Webbrowser: die Seite, wie sie heute ist.</translation>
     </message>
     <message>
@@ -17858,7 +17865,7 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <translation>Ctrl+Alt+0</translation>
     </message>
     <message>
-        <source>The board&apos;s own background for %1 themes; crossed out: the default of File &gt; Options &gt; Extras &gt; Mind Map (a click shows the colors)</source>
+        <source>The board's own background for %1 themes; crossed out: the default of File &gt; Options &gt; Extras &gt; Mind Map (a click shows the colors)</source>
         <translation>Der eigene Hintergrund der Tafel für %1 Designs; durchgestrichen: der Standard aus Datei &gt; Einstellungen &gt; Extras &gt; Mindmap (ein Klick zeigt die Farben)</translation>
     </message>
     <message>
@@ -18032,7 +18039,7 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <translation>Unbenannt</translation>
     </message>
     <message>
-        <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
+        <source>This is the mind map of "%1", not of the selected item. The pin button releases it.</source>
         <translation>Das ist die Mindmap von „%1“, nicht die des ausgewählten Elements. Der Knopf mit der Nadel löst sie.</translation>
     </message>
 </context>
@@ -18137,7 +18144,7 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <translation>Host: Dieses Gerät hostet das Projekt; %1 weitere Geräte sind verbunden.</translation>
     </message>
     <message>
-        <source>Client: this device works on a copy of the host&apos;s project.</source>
+        <source>Client: this device works on a copy of the host's project.</source>
         <translation>Client: Dieses Gerät arbeitet an einer Kopie des Projekts des Hosts.</translation>
     </message>
     <message>
@@ -18187,7 +18194,7 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <translation>Farbe</translation>
     </message>
     <message>
-        <source>Use the Category&apos;s Color</source>
+        <source>Use the Category's Color</source>
         <translation>Farbe der Kategorie verwenden</translation>
     </message>
     <message>
@@ -18541,7 +18548,7 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <translation>Öffnen Sie ein Projekt, um ihm eigene Einstellungen zu geben.</translation>
     </message>
     <message>
-        <source>Projects&apos; own settings are not used: File &gt; Options &gt; General, &quot;Which settings come first&quot;.</source>
+        <source>Projects' own settings are not used: File &gt; Options &gt; General, "Which settings come first".</source>
         <translation>Eigene Einstellungen von Projekten werden nicht verwendet: Datei &gt; Einstellungen &gt; Allgemein, „Welche Einstellungen Vorrang haben“.</translation>
     </message>
     <message>
@@ -18553,11 +18560,11 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <translation>Programmeinstellungen verwenden</translation>
     </message>
     <message>
-        <source>This project keeps no settings of its own: the program&apos;s settings apply again.</source>
+        <source>This project keeps no settings of its own: the program's settings apply again.</source>
         <translation>Dieses Projekt hat keine eigenen Einstellungen: Es gelten wieder die Einstellungen des Programms.</translation>
     </message>
     <message>
-        <source>This project&apos;s own settings are removed; the program&apos;s settings apply to it again. Its look (Appearance) stays as it is.
+        <source>This project's own settings are removed; the program's settings apply to it again. Its look (Appearance) stays as it is.
 
 Go on?</source>
         <translation>Die eigenen Einstellungen dieses Projekts werden entfernt; es gelten wieder die Einstellungen des Programms. Sein Aussehen (Erscheinungsbild) bleibt unverändert.
@@ -18617,11 +18624,11 @@ Fortfahren?</translation>
         <translation>Standardwerte</translation>
     </message>
     <message>
-        <source>Set every option back to the program&apos;s standard</source>
+        <source>Set every option back to the program's standard</source>
         <translation>Alle Einstellungen auf den Standard des Programms zurücksetzen</translation>
     </message>
     <message>
-        <source>Choose &quot;All projects&quot; at the top to set the program&apos;s options back to the standard</source>
+        <source>Choose "All projects" at the top to set the program's options back to the standard</source>
         <translation>Wählen Sie oben „Alle Projekte“, um die Einstellungen des Programms auf den Standard zurückzusetzen</translation>
     </message>
     <message>
@@ -18633,7 +18640,7 @@ Fortfahren?</translation>
         <translation>Was Sie hier ändern, wird mit diesem Projekt gespeichert; es hat noch keine eigenen Einstellungen.</translation>
     </message>
     <message>
-        <source>Projects&apos; own settings are not used (General &gt; Which settings come first).</source>
+        <source>Projects' own settings are not used (General &gt; Which settings come first).</source>
         <translation>Eigene Einstellungen von Projekten werden nicht verwendet (Allgemein &gt; Welche Einstellungen Vorrang haben).</translation>
     </message>
     <message>
@@ -18649,7 +18656,7 @@ Fortfahren?</translation>
         <translation>Standard</translation>
     </message>
     <message>
-        <source>This Project&apos;s Own Settings</source>
+        <source>This Project's Own Settings</source>
         <translation>Eigene Einstellungen dieses Projekts</translation>
     </message>
     <message>
@@ -18661,7 +18668,7 @@ Fortfahren?</translation>
         <translation>Das beim Beenden des Programms geöffnete Projekt wieder öffnen</translation>
     </message>
     <message>
-        <source>Use the desktop&apos;s file dialogs (KDE/GNOME portal; needs a restart)</source>
+        <source>Use the desktop's file dialogs (KDE/GNOME portal; needs a restart)</source>
         <translation>Dateidialoge des Desktops verwenden (KDE/GNOME-Portal; Neustart erforderlich)</translation>
     </message>
     <message>
@@ -18669,11 +18676,11 @@ Fortfahren?</translation>
         <translation>Ohne ein zu öffnendes Projekt bietet das Startfenster die Vorlagen und die zuletzt geöffneten Projekte an.</translation>
     </message>
     <message>
-        <source>Which settings come first: a project&apos;s own settings (what a project does not set comes from the program)</source>
+        <source>Which settings come first: a project's own settings (what a project does not set comes from the program)</source>
         <translation>Welche Einstellungen Vorrang haben: die eigenen Einstellungen eines Projekts (was ein Projekt nicht festlegt, kommt vom Programm)</translation>
     </message>
     <message>
-        <source>Ticked, a project can keep settings of its own (choose &quot;This project&quot; at the top of this window); they apply while it is open. Unticked, the program&apos;s settings apply to every project, also its look; what projects keep stays in them for later.</source>
+        <source>Ticked, a project can keep settings of its own (choose "This project" at the top of this window); they apply while it is open. Unticked, the program's settings apply to every project, also its look; what projects keep stays in them for later.</source>
         <translation>Angehakt kann ein Projekt eigene Einstellungen behalten (wählen Sie oben in diesem Fenster „Dieses Projekt“); sie gelten, solange es geöffnet ist. Nicht angehakt gelten die Einstellungen des Programms für jedes Projekt, auch für sein Aussehen; was Projekte behalten, bleibt für später in ihnen gespeichert.</translation>
     </message>
     <message>
@@ -18705,7 +18712,7 @@ Fortfahren?</translation>
         <translation>Name dieses Computers in geteilten Ordnern:</translation>
     </message>
     <message>
-        <source>A project in a synced folder (Dropbox, Nextcloud, Syncthing ...) holds a lock while it is open here, and the copies of versions changed elsewhere are named after the computer. Empty: the computer&apos;s own name and your user name on it. A name of your own (&quot;Laptop&quot;) is written instead, and the user name is left out.</source>
+        <source>A project in a synced folder (Dropbox, Nextcloud, Syncthing ...) holds a lock while it is open here, and the copies of versions changed elsewhere are named after the computer. Empty: the computer's own name and your user name on it. A name of your own ("Laptop") is written instead, and the user name is left out.</source>
         <translation>Ein Projekt in einem synchronisierten Ordner (Dropbox, Nextcloud, Syncthing ...) hält eine Sperre, solange es hier geöffnet ist, und die Kopien andernorts geänderter Versionen werden nach dem Computer benannt. Leer: der eigene Name des Computers und Ihr Benutzername darauf. Ein eigener Name („Laptop“) wird stattdessen geschrieben, und der Benutzername entfällt.</translation>
     </message>
     <message>
@@ -18965,7 +18972,7 @@ Fortfahren?</translation>
         <translation>Warnungen zurückgesetzt</translation>
     </message>
     <message>
-        <source>Questions you answered with &quot;Don&apos;t ask again&quot; are asked again (for example the folder of new bookmarked documents).</source>
+        <source>Questions you answered with "Don't ask again" are asked again (for example the folder of new bookmarked documents).</source>
         <translation>Fragen, die Sie mit „Nicht mehr fragen“ beantwortet haben, werden wieder gestellt (zum Beispiel der Ordner neuer Dokumente mit Lesezeichen).</translation>
     </message>
     <message>
@@ -18973,7 +18980,7 @@ Fortfahren?</translation>
         <translation>Warnungen</translation>
     </message>
     <message>
-        <source>Reload the main editors&apos; last selected zoom on startup</source>
+        <source>Reload the main editors' last selected zoom on startup</source>
         <translation>Beim Start den zuletzt gewählten Zoom der Haupteditoren wiederherstellen</translation>
     </message>
     <message>
@@ -19253,7 +19260,7 @@ Fortfahren?</translation>
         <translation>Mit den Unterdokumenten (Ordner werden zu Ordnern)</translation>
     </message>
     <message>
-        <source>Inside the program: drag a document onto text to link it, with Alt to insert its text, onto an editor&apos;s header bar to open it there (with Alt: in the copyholder), onto the Quick Reference or Bookmarks button of the toolbar, or onto a collection.</source>
+        <source>Inside the program: drag a document onto text to link it, with Alt to insert its text, onto an editor's header bar to open it there (with Alt: in the copyholder), onto the Quick Reference or Bookmarks button of the toolbar, or onto a collection.</source>
         <translation>Innerhalb des Programms: ein Dokument auf Text ziehen, um es zu verknüpfen, mit Alt, um seinen Text einzufügen; auf die Kopfleiste eines Editors, um es dort zu öffnen (mit Alt: im Manuskripthalter); auf die Schaltfläche „Schnellansicht“ oder „Lesezeichen“ der Symbolleiste oder auf eine Sammlung.</translation>
     </message>
     <message>
@@ -19305,7 +19312,7 @@ Fortfahren?</translation>
         <translation>Dekodierung:</translation>
     </message>
     <message>
-        <source>&quot;Pause and rewind&quot; must be switched on in the footer bar of the player.</source>
+        <source>"Pause and rewind" must be switched on in the footer bar of the player.</source>
         <translation>„Pause und Zurückspulen“ muss in der Fußzeile des Players eingeschaltet sein.</translation>
     </message>
     <message>
@@ -19389,7 +19396,7 @@ Fortfahren?</translation>
         <translation>%1 (Meine Version)</translation>
     </message>
     <message>
-        <source>A theme sets the colors and fonts of every area. Changes you make here sit on top of the theme; &quot;Save as Theme&quot; turns the result into a theme of your own.</source>
+        <source>A theme sets the colors and fonts of every area. Changes you make here sit on top of the theme; "Save as Theme" turns the result into a theme of your own.</source>
         <translation>Ein Design legt die Farben und Schriften jedes Bereichs fest. Ihre Änderungen hier liegen über dem Design; „Als Design speichern“ macht daraus ein eigenes Design.</translation>
     </message>
     <message>
@@ -19425,7 +19432,7 @@ Fortfahren?</translation>
         <translation> px</translation>
     </message>
     <message>
-        <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
+        <source>Qt's standard is 20 px; the program uses 12 px</source>
         <translation>Der Standard von Qt ist 20 px; das Programm verwendet 12 px</translation>
     </message>
     <message>
@@ -19453,7 +19460,7 @@ Fortfahren?</translation>
         <translation>Rand neben dem Text:</translation>
     </message>
     <message>
-        <source>Paper left and right of the text, in the paper&apos;s color (at 100 % zoom)</source>
+        <source>Paper left and right of the text, in the paper's color (at 100 % zoom)</source>
         <translation>Papier links und rechts vom Text, in der Farbe des Papiers (bei 100 % Zoom)</translation>
     </message>
     <message>
@@ -19473,7 +19480,7 @@ Fortfahren?</translation>
         <translation>Schriften</translation>
     </message>
     <message>
-        <source>Back to the theme&apos;s font</source>
+        <source>Back to the theme's font</source>
         <translation>Zurück zur Schrift des Designs</translation>
     </message>
     <message>
@@ -19485,7 +19492,7 @@ Fortfahren?</translation>
         <translation>Farben</translation>
     </message>
     <message>
-        <source>Back to the theme&apos;s color</source>
+        <source>Back to the theme's color</source>
         <translation>Zurück zur Farbe des Designs</translation>
     </message>
     <message>
@@ -19529,7 +19536,7 @@ Fortfahren?</translation>
         <translation>Großschreibung am Satzanfang korrigieren</translation>
     </message>
     <message>
-        <source>Capitalize &quot;i&quot;</source>
+        <source>Capitalize "i"</source>
         <translation>Das englische „i“ großschreiben</translation>
     </message>
     <message>
@@ -19549,7 +19556,7 @@ Fortfahren?</translation>
         <translation>In gerade Anführungszeichen umwandeln…</translation>
     </message>
     <message>
-        <source>The quote marks already in this project&apos;s texts, titles, synopses and notes</source>
+        <source>The quote marks already in this project's texts, titles, synopses and notes</source>
         <translation>Die bereits vorhandenen Anführungszeichen in den Texten, Titeln, Synopsen und Notizen dieses Projekts</translation>
     </message>
     <message>
@@ -19681,7 +19688,7 @@ Fortfahren?</translation>
         <translation>Fokusmodus</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever "Settings for" says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
         <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
     </message>
     <message>
@@ -19697,7 +19704,7 @@ Fortfahren?</translation>
         <translation>Persönliche Wortliste</translation>
     </message>
     <message>
-        <source>Words added with &quot;Learn Spelling&quot; in the right-click menu of the text.</source>
+        <source>Words added with "Learn Spelling" in the right-click menu of the text.</source>
         <translation>Wörter, die mit „Rechtschreibung lernen“ im Kontextmenü des Textes hinzugefügt wurden.</translation>
     </message>
     <message>
@@ -19753,7 +19760,7 @@ Fortfahren?</translation>
         <translation>Dieselben Auswahlmöglichkeiten wie im Fenster Datei &gt; Exportieren &gt; Dateien, das sich Ihre letzte Wahl merkt.</translation>
     </message>
     <message>
-        <source>The program&apos;s own reader (add-on &quot;Word 97-2003 Import&quot;)</source>
+        <source>The program's own reader (add-on "Word 97-2003 Import")</source>
         <translation>Der programmeigene Reader (Erweiterung „Word 97-2003 Import“)</translation>
     </message>
     <message>
@@ -19913,7 +19920,7 @@ Fortfahren?</translation>
         <translation>Dunkle Designs:</translation>
     </message>
     <message>
-        <source>A board&apos;s own color is chosen by right-clicking an empty place of the board &gt; Background Color; it is kept for the kind of theme in use (light or dark), the other kind keeps its own.</source>
+        <source>A board's own color is chosen by right-clicking an empty place of the board &gt; Background Color; it is kept for the kind of theme in use (light or dark), the other kind keeps its own.</source>
         <translation>Die eigene Farbe einer Tafel wählen Sie per Rechtsklick auf eine leere Stelle der Tafel &gt; Hintergrundfarbe; sie wird für die jeweils verwendete Art von Design (hell oder dunkel) gespeichert, die andere Art behält ihre eigene.</translation>
     </message>
     <message>
@@ -19929,7 +19936,7 @@ Fortfahren?</translation>
         <translation>Mindmap</translation>
     </message>
     <message>
-        <source>Your own templates (saved with &quot;Use for New Projects&quot;)</source>
+        <source>Your own templates (saved with "Use for New Projects")</source>
         <translation>Eigene Vorlagen (gespeichert mit „Für neue Projekte verwenden“)</translation>
     </message>
     <message>
@@ -19945,7 +19952,7 @@ Fortfahren?</translation>
         <translation>Standardvorlagen für neue Projekte verwenden</translation>
     </message>
     <message>
-        <source>The categories, fields and colors of a project are changed under Project &gt; Object Templates and Colors; &quot;Use for New Projects&quot; there makes them the templates of new projects.</source>
+        <source>The categories, fields and colors of a project are changed under Project &gt; Object Templates and Colors; "Use for New Projects" there makes them the templates of new projects.</source>
         <translation>Die Kategorien, Felder und Farben eines Projekts ändern Sie unter Projekt &gt; Objektvorlagen und Farben; „Für neue Projekte verwenden“ macht sie dort zu den Vorlagen neuer Projekte.</translation>
     </message>
     <message>
@@ -20053,7 +20060,7 @@ Sollen diese ebenfalls übernommen werden? Übernehmen Sie sie nur, wenn Sie die
         <translation>Die Einstellungen wurden geladen. Tastenkürzel und Symbolleisten aus der Datei gelten nach dem nächsten Programmstart.</translation>
     </message>
     <message>
-        <source>Set every option back to the program&apos;s standard?
+        <source>Set every option back to the program's standard?
 
 Your recent projects, themes of your own, layouts, toolbars and keyboard shortcuts stay as they are.</source>
         <translation>Alle Einstellungen auf die Standardwerte des Programms zurücksetzen?
@@ -20127,17 +20134,17 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Fortschritt von Entwurf und Sitzung als zwei dünne Linien unter dem Schnellsuchfeld zeigen (die Fußzeile zeigt ihn ebenfalls)</translation>
     </message>
     <message numerus="yes">
-        <source>What you change here is kept with this project. Its own settings: &lt;a href=&quot;show&quot;&gt;%Ln setting(s)&lt;/a&gt;.</source>
+        <source>What you change here is kept with this project. Its own settings: &lt;a href="show"&gt;%Ln setting(s)&lt;/a&gt;.</source>
         <translation>
-            <numerusform>Was Sie hier ändern, wird mit diesem Projekt aufbewahrt. Seine eigenen Einstellungen: &lt;a href=&quot;show&quot;&gt;%Ln Einstellung&lt;/a&gt;.</numerusform>
-            <numerusform>Was Sie hier ändern, wird mit diesem Projekt aufbewahrt. Seine eigenen Einstellungen: &lt;a href=&quot;show&quot;&gt;%Ln Einstellungen&lt;/a&gt;.</numerusform>
+            <numerusform>Was Sie hier ändern, wird mit diesem Projekt aufbewahrt. Seine eigenen Einstellungen: &lt;a href="show"&gt;%Ln Einstellung&lt;/a&gt;.</numerusform>
+            <numerusform>Was Sie hier ändern, wird mit diesem Projekt aufbewahrt. Seine eigenen Einstellungen: &lt;a href="show"&gt;%Ln Einstellungen&lt;/a&gt;.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>The open project has &lt;a href=&quot;show&quot;&gt;%Ln setting(s)&lt;/a&gt; of its own, which it keeps.</source>
+        <source>The open project has &lt;a href="show"&gt;%Ln setting(s)&lt;/a&gt; of its own, which it keeps.</source>
         <translation>
-            <numerusform>Das geöffnete Projekt hat &lt;a href=&quot;show&quot;&gt;%Ln eigene Einstellung&lt;/a&gt;, die es behält.</numerusform>
-            <numerusform>Das geöffnete Projekt hat &lt;a href=&quot;show&quot;&gt;%Ln eigene Einstellungen&lt;/a&gt;, die es behält.</numerusform>
+            <numerusform>Das geöffnete Projekt hat &lt;a href="show"&gt;%Ln eigene Einstellung&lt;/a&gt;, die es behält.</numerusform>
+            <numerusform>Das geöffnete Projekt hat &lt;a href="show"&gt;%Ln eigene Einstellungen&lt;/a&gt;, die es behält.</numerusform>
         </translation>
     </message>
     <message>
@@ -20215,7 +20222,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Die Farbe der Hervorhebungs-Schaltfläche beim Start des Programms</translation>
     </message>
     <message>
-        <source>Back to the program&apos;s standard labels and colors</source>
+        <source>Back to the program's standard labels and colors</source>
         <translation>Zurück zu den Standard-Etiketten und -Farben des Programms</translation>
     </message>
     <message>
@@ -20287,11 +20294,11 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>%1 (%2), in der Erweiterungsverwaltung ausgeschaltet</translation>
     </message>
     <message>
-        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
+        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI's work runs at a low priority.</source>
         <translation>Eine Einstellung für jede KI-Funktion. Standard sind drei Viertel der Kerne (abgerundet); ein Computer mit 6 oder weniger Kernen lässt einen Kern frei. Die Arbeit der KI läuft mit niedriger Priorität.</translation>
     </message>
     <message>
-        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
+        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer's memory or a graphics card's) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
         <translation>Ein nicht benutztes Modell wird nach dieser Zeit entladen. Bevor ein Modell geladen wird, wird das am längsten ungenutzte Modell zuerst entladen, wenn mehr als die Hälfte des Speichers, den es braucht (Arbeitsspeicher des Computers oder einer Grafikkarte), belegt ist; würde das neue Modell diesen Speicher dann noch immer über 80 % bringen, wird es nicht geladen, und die Meldungszeile unter dem Inspektor nennt den Grund. Meldet das System Speichermangel, werden ungenutzte Modelle sofort entladen.</translation>
     </message>
     <message>
@@ -20299,11 +20306,11 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Keine (eine App, zum Beispiel org.zotero.android)</translation>
     </message>
     <message>
-        <source>Format &gt; Bibliography/Citations... opens this app (its package name; Choose... lists the tablet&apos;s apps), so that you can copy a citation from it into your text.</source>
+        <source>Format &gt; Bibliography/Citations... opens this app (its package name; Choose... lists the tablet's apps), so that you can copy a citation from it into your text.</source>
         <translation>Format &gt; Bibliografie/Zitate... öffnet diese App (ihr Paketname; Auswählen... listet die Apps des Tablets auf), damit Sie ein Zitat daraus in Ihren Text kopieren können.</translation>
     </message>
     <message>
-        <source>Android names no other apps. Type the app&apos;s package name instead.</source>
+        <source>Android names no other apps. Type the app's package name instead.</source>
         <translation>Android nennt keine anderen Apps. Geben Sie stattdessen den Paketnamen der App ein.</translation>
     </message>
     <message>
@@ -20582,7 +20589,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Im Ordner „Dokumente“</translation>
     </message>
     <message>
-        <source>In the program&apos;s folder</source>
+        <source>In the program's folder</source>
         <translation>Im Ordner des Programms</translation>
     </message>
     <message>
@@ -20594,7 +20601,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Auswählen…</translation>
     </message>
     <message>
-        <source>Your notes of the Scratch Pad and the texts of Speech Transcription are your writing: in Documents or a folder of your own they stay when the program&apos;s folder is deleted or replaced. A change here gives both tools the new place; what they wrote so far stays where it is.</source>
+        <source>Your notes of the Scratch Pad and the texts of Speech Transcription are your writing: in Documents or a folder of your own they stay when the program's folder is deleted or replaced. A change here gives both tools the new place; what they wrote so far stays where it is.</source>
         <translation>Ihre Notizen des Notizblocks und die Texte der Spracherkennung sind Ihr Geschriebenes: Im Ordner „Dokumente“ oder in einem eigenen Ordner bleiben sie erhalten, wenn der Ordner des Programms gelöscht oder ersetzt wird. Eine Änderung hier gibt beiden Werkzeugen den neuen Ort; was sie bisher geschrieben haben, bleibt, wo es ist.</translation>
     </message>
     <message>
@@ -20614,7 +20621,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Verknüpfung auf dem Desktop</translation>
     </message>
     <message>
-        <source>Project files: .qbx files open with Quillbinder; it is offered in &quot;Open with&quot; for Scrivener&apos;s .scrivx files</source>
+        <source>Project files: .qbx files open with Quillbinder; it is offered in "Open with" for Scrivener's .scrivx files</source>
         <translation>Projektdateien: .qbx-Dateien öffnen sich mit Quillbinder; für Scriveners .scrivx-Dateien wird es unter „Öffnen mit“ angeboten</translation>
     </message>
     <message>
@@ -20626,7 +20633,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Das ließ sich nicht hinzufügen: %1.</translation>
     </message>
     <message>
-        <source>These are the only things the program puts outside its folder, and only when you ask for them here. Remove them before you delete or move the program&apos;s folder. To pin Quillbinder to the taskbar: start it, then right-click its button in the taskbar and choose &quot;Pin to taskbar&quot;.</source>
+        <source>These are the only things the program puts outside its folder, and only when you ask for them here. Remove them before you delete or move the program's folder. To pin Quillbinder to the taskbar: start it, then right-click its button in the taskbar and choose "Pin to taskbar".</source>
         <translation>Nur diese Dinge legt das Programm außerhalb seines Ordners an, und nur, wenn Sie es hier wünschen. Entfernen Sie sie, bevor Sie den Ordner des Programms löschen oder verschieben. Quillbinder an die Taskleiste heften: starten, dann mit der rechten Maustaste auf seine Schaltfläche in der Taskleiste klicken und „An Taskleiste anheften“ wählen.</translation>
     </message>
     <message>
@@ -20837,7 +20844,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Doppelt (Platz für Korrekturen)</translation>
     </message>
     <message>
-        <source>Script documents keep their script layout. The selected text alone: choose &quot;Selection&quot; in the print window.</source>
+        <source>Script documents keep their script layout. The selected text alone: choose "Selection" in the print window.</source>
         <translation>Drehbuchdokumente behalten ihr Drehbuchlayout. Nur den markierten Text: Wählen Sie im Druckfenster „Auswahl“.</translation>
     </message>
     <message>
@@ -20909,7 +20916,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Schrift:</translation>
     </message>
     <message>
-        <source>The cards of the corkboard in the order shown. Only some: select them and choose &quot;Selection&quot; in the print window.</source>
+        <source>The cards of the corkboard in the order shown. Only some: select them and choose "Selection" in the print window.</source>
         <translation>Die Karten der Pinnwand in der angezeigten Reihenfolge. Nur einige: Wählen Sie sie aus und dann im Druckfenster „Auswahl“.</translation>
     </message>
     <message>
@@ -20949,7 +20956,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Ein Punkt in der &amp;Etikettenfarbe</translation>
     </message>
     <message>
-        <source>The columns of the outliner in their order and widths (View &gt; Outliner Options); with many columns, Landscape on the Page tab gives them more room. Only some rows: select them and choose &quot;Selection&quot; in the print window.</source>
+        <source>The columns of the outliner in their order and widths (View &gt; Outliner Options); with many columns, Landscape on the Page tab gives them more room. Only some rows: select them and choose "Selection" in the print window.</source>
         <translation>Die Spalten der Gliederung in ihrer Reihenfolge und Breite (Ansicht &gt; Gliederungseinstellungen); bei vielen Spalten gibt ihnen Querformat auf der Registerkarte „Seite“ mehr Platz. Nur einige Zeilen: Wählen Sie sie aus und dann im Druckfenster „Auswahl“.</translation>
     </message>
     <message>
@@ -21082,7 +21089,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 <context>
     <name>qb::Project</name>
     <message>
-        <source>This project&apos;s folder holds other project files beside &quot;%1&quot;, which was opened: %2. A sync program may have made them (a copy from another computer kept beside yours). Compare them before you go on, and open another one with File &gt; Open Project if it holds your latest work.</source>
+        <source>This project's folder holds other project files beside "%1", which was opened: %2. A sync program may have made them (a copy from another computer kept beside yours). Compare them before you go on, and open another one with File &gt; Open Project if it holds your latest work.</source>
         <translation>Im Ordner dieses Projekts liegen neben „%1“, das geöffnet wurde, weitere Projektdateien: %2. Ein Sync-Programm kann sie erzeugt haben (eine Kopie von einem anderen Computer, neben Ihrer abgelegt). Vergleichen Sie sie, bevor Sie weitermachen, und öffnen Sie eine andere mit Datei &gt; Projekt öffnen, wenn sie Ihre neueste Arbeit enthält.</translation>
     </message>
     <message>
@@ -21158,7 +21165,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>%1: die Dokumente dieses Projekts und ihre Dateien</translation>
     </message>
     <message>
-        <source>Written by %1 with each save that changes it, so that a document&apos;s files can be found outside the program. The program itself never reads this file.</source>
+        <source>Written by %1 with each save that changes it, so that a document's files can be found outside the program. The program itself never reads this file.</source>
         <translation>Wird von %1 bei jedem Speichern geschrieben, das etwas ändert, damit die Dateien eines Dokuments auch außerhalb des Programms gefunden werden können. Das Programm selbst liest diese Datei nie.</translation>
     </message>
     <message>
@@ -21166,7 +21173,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>(unbenannt)</translation>
     </message>
     <message>
-        <source>The project could not be saved. This folder holds what was not saved yet: texts and notes as RTF files (named by the number of the document: the folder content/&lt;number&gt; of the project holds the document), mind map boards, changed objects (in the folder &quot;objects&quot;) and the project file as it was in memory (the binder, titles and labels), as %1. Copy what you need back into the project. (Titles and names are left out of this note and of the names in this folder, because the project is encrypted.)
+        <source>The project could not be saved. This folder holds what was not saved yet: texts and notes as RTF files (named by the number of the document: the folder content/&lt;number&gt; of the project holds the document), mind map boards, changed objects (in the folder "objects") and the project file as it was in memory (the binder, titles and labels), as %1. Copy what you need back into the project. (Titles and names are left out of this note and of the names in this folder, because the project is encrypted.)
 
 </source>
         <translation>Das Projekt konnte nicht gespeichert werden. Dieser Ordner enthält, was noch nicht gespeichert war: Texte und Notizen als RTF-Dateien (benannt nach der Nummer des Dokuments: Der Ordner content/&lt;Nummer&gt; des Projekts enthält das Dokument), Mindmap-Tafeln, geänderte Objekte (im Ordner „objects“) und die Projektdatei, wie sie im Speicher war (der Binder, Titel und Etiketten), als %1. Kopieren Sie zurück ins Projekt, was Sie brauchen. (Titel und Namen sind in diesem Hinweis und in den Namen in diesem Ordner weggelassen, weil das Projekt verschlüsselt ist.)
@@ -21174,7 +21181,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 </translation>
     </message>
     <message>
-        <source>To put the project file back: close the project, rename the project file in the project folder (so that it is kept), copy the file %1 of this folder there and give it the old file&apos;s name. Then open the project again. (The copy&apos;s name ends in .copy so that this folder is not taken for a project.)
+        <source>To put the project file back: close the project, rename the project file in the project folder (so that it is kept), copy the file %1 of this folder there and give it the old file's name. Then open the project again. (The copy's name ends in .copy so that this folder is not taken for a project.)
 
 </source>
         <translation>Um die Projektdatei zurückzulegen: Schließen Sie das Projekt, benennen Sie die Projektdatei im Projektordner um (damit sie erhalten bleibt), kopieren Sie die Datei %1 dieses Ordners dorthin und geben Sie ihr den Namen der alten Datei. Öffnen Sie dann das Projekt erneut. (Der Name der Kopie endet auf .copy, damit dieser Ordner nicht für ein Projekt gehalten wird.)
@@ -21241,7 +21248,7 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Die Projektdatei ist beschädigt (%1, Zeile %2).</translation>
     </message>
     <message>
-        <source>%1 is not a project file of %2 (it holds &quot;%3&quot;). It was not opened and is not changed.</source>
+        <source>%1 is not a project file of %2 (it holds "%3"). It was not opened and is not changed.</source>
         <translation>%1 ist keine Projektdatei von %2 (sie enthält „%3“). Sie wurde nicht geöffnet und nicht verändert.</translation>
     </message>
     <message numerus="yes">
@@ -21275,11 +21282,11 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Noch nicht gespeichert: %1 hat um %2 ein Speichern dieses Projekts begonnen, und dieses Speichern ist hier noch nicht vollständig (seine Dateien kommen vielleicht noch über den Synchronisationsordner an). Dieser Computer speichert, sobald es vollständig ist, spätestens 15 Minuten nach seinem Beginn; er versucht es von selbst wieder.</translation>
     </message>
     <message>
-        <source>The encryption of this project&apos;s files was not finished; some files are still plain. It is finished at the next opening.</source>
+        <source>The encryption of this project's files was not finished; some files are still plain. It is finished at the next opening.</source>
         <translation>Die Verschlüsselung der Dateien dieses Projekts wurde nicht abgeschlossen; einige Dateien sind noch unverschlüsselt. Sie wird beim nächsten Öffnen abgeschlossen.</translation>
     </message>
     <message>
-        <source>The decryption of this project&apos;s files was not finished; some files are still encrypted. It is finished at the next opening.</source>
+        <source>The decryption of this project's files was not finished; some files are still encrypted. It is finished at the next opening.</source>
         <translation>Die Entschlüsselung der Dateien dieses Projekts wurde nicht abgeschlossen; einige Dateien sind noch verschlüsselt. Sie wird beim nächsten Öffnen abgeschlossen.</translation>
     </message>
     <message>
@@ -21335,15 +21342,15 @@ Nicht geschrieben:
         <translation>Noch nicht gespeichert: Das Journal eines früheren Speicherns, %1, kann nicht gelesen werden und ließ sich nicht beiseite legen; dieses Speichern würde es überschreiben. Es wurde nichts geschrieben; Ihre Änderungen bleiben erhalten, solange das Projekt offen ist. Machen Sie den Ordner %2 beschreibbar (die Dateien dieses Speicherns, im Projektordner als *.qbstage benannt, bleiben unverändert); das Programm legt das Journal dann beiseite und speichert von selbst.</translation>
     </message>
     <message>
-        <source>The project &quot;%1&quot; (%2) could not be saved. This folder holds what was not saved yet: texts and notes as RTF files (Word, LibreOffice and %3 open them), mind map boards, changed objects (in the folder &quot;objects&quot;) and the project file as it was in memory (the binder, titles and labels), as %4. Copy what you need back into the project.
+        <source>The project "%1" (%2) could not be saved. This folder holds what was not saved yet: texts and notes as RTF files (Word, LibreOffice and %3 open them), mind map boards, changed objects (in the folder "objects") and the project file as it was in memory (the binder, titles and labels), as %4. Copy what you need back into the project.
 
 </source>
-        <translation>Das Projekt &quot;%1&quot; (%2) konnte nicht gespeichert werden. Dieser Ordner enthält, was noch nicht gespeichert war: Texte und Notizen als RTF-Dateien (Word, LibreOffice und %3 öffnen sie), Mind-Map-Tafeln, geänderte Objekte (im Ordner &quot;objects&quot;) und die Projektdatei, wie sie im Speicher war (Gliederung, Titel und Farbmarken), als %4. Kopieren Sie, was Sie brauchen, zurück ins Projekt.
+        <translation>Das Projekt "%1" (%2) konnte nicht gespeichert werden. Dieser Ordner enthält, was noch nicht gespeichert war: Texte und Notizen als RTF-Dateien (Word, LibreOffice und %3 öffnen sie), Mind-Map-Tafeln, geänderte Objekte (im Ordner "objects") und die Projektdatei, wie sie im Speicher war (Gliederung, Titel und Farbmarken), als %4. Kopieren Sie, was Sie brauchen, zurück ins Projekt.
 
 </translation>
     </message>
     <message>
-        <source>To put the project file back: close the project, rename the project file %1 in the project folder %2 (so that it is kept), copy the file %3 of this folder there and rename it to %1. Then open the project again. (The copy&apos;s name ends in .copy so that this folder is not taken for a project.)
+        <source>To put the project file back: close the project, rename the project file %1 in the project folder %2 (so that it is kept), copy the file %3 of this folder there and rename it to %1. Then open the project again. (The copy's name ends in .copy so that this folder is not taken for a project.)
 
 </source>
         <translation>So spielen Sie die Projektdatei zurück: Schließen Sie das Projekt, benennen Sie die Projektdatei %1 im Projektordner %2 um (damit sie erhalten bleibt), kopieren Sie die Datei %3 dieses Ordners dorthin und benennen Sie sie in %1 um. Öffnen Sie danach das Projekt wieder. (Der Name der Kopie endet auf .copy, damit dieser Ordner nicht für ein Projekt gehalten wird.)
@@ -21369,7 +21376,7 @@ The copy is complete: %2 of %2 files were written, with the project file as it i
 Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projektdatei, wie sie im Speicher ist, als *.copy benannt (die README in diesem Ordner sagt, wie sie zurückgespielt wird).</translation>
     </message>
     <message>
-        <source>No copy was needed: nothing was waiting to be written into the project&apos;s own folder.</source>
+        <source>No copy was needed: nothing was waiting to be written into the project's own folder.</source>
         <translation>Es war keine Kopie nötig: Nichts wartete darauf, in den eigenen Ordner des Projekts geschrieben zu werden.</translation>
     </message>
     <message>
@@ -21408,7 +21415,7 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
         <translation>&amp;Regulärer Ausdruck</translation>
     </message>
     <message>
-        <source>&quot;Replace&quot; is a regular expression; &quot;With&quot; may use \1 to \9 for its groups.</source>
+        <source>"Replace" is a regular expression; "With" may use \1 to \9 for its groups.</source>
         <translation>„Suchen“ ist ein regulärer Ausdruck; „Ersetzen durch“ darf \1 bis \9 für seine Gruppen verwenden.</translation>
     </message>
     <message>
@@ -21480,7 +21487,7 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
         <translation>Nur ausgewählte &amp;Dokumente (%1, mit allem darin)</translation>
     </message>
     <message>
-        <source>Before replacing &quot;%1&quot;</source>
+        <source>Before replacing "%1"</source>
         <translation>Vor dem Ersetzen von „%1“</translation>
     </message>
     <message>
@@ -21565,7 +21572,7 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
         <translation>nichts (der Text wird entfernt)</translation>
     </message>
     <message>
-        <source>Replace &quot;%1&quot; with %2?
+        <source>Replace "%1" with %2?
 
 %3
 
@@ -21636,7 +21643,7 @@ Das lässt sich als Ganzes nicht rückgängig machen.%4</translation>
         <translation>Einstellungen jetzt übernehmen; der Text des Projekts ändert sich sofort</translation>
     </message>
     <message>
-        <source>Name of the &quot;Label&quot; field (e.g. POV):</source>
+        <source>Name of the "Label" field (e.g. POV):</source>
         <translation>Name des Feldes „Etikett“ (z. B. POV):</translation>
     </message>
     <message>
@@ -21672,7 +21679,7 @@ Das lässt sich als Ganzes nicht rückgängig machen.%4</translation>
         <translation>Neues Etikett</translation>
     </message>
     <message>
-        <source>Name of the &quot;Status&quot; field:</source>
+        <source>Name of the "Status" field:</source>
         <translation>Name des Feldes „Status“:</translation>
     </message>
     <message>
@@ -21688,7 +21695,7 @@ Das lässt sich als Ganzes nicht rückgängig machen.%4</translation>
         <translation>Neuer Status</translation>
     </message>
     <message>
-        <source>Section types tell Compile what each document is (part, chapter, scene …). &quot;Default types by structure&quot; assigns them automatically from the binder level; level 0 is the Draft folder itself.</source>
+        <source>Section types tell Compile what each document is (part, chapter, scene …). "Default types by structure" assigns them automatically from the binder level; level 0 is the Draft folder itself.</source>
         <translation>Abschnittstypen sagen dem Kompilieren, was jedes Dokument ist (Teil, Kapitel, Szene …). „Standardtypen nach Struktur“ weist sie automatisch anhand der Binder-Ebene zu; Ebene 0 ist der Ordner „Entwurf“ selbst.</translation>
     </message>
     <message>
@@ -21904,7 +21911,7 @@ Das lässt sich als Ganzes nicht rückgängig machen.%4</translation>
         <translation>Jedes Mal nach dem Ordner fragen</translation>
     </message>
     <message>
-        <source>Used by the &quot;+&quot; button below the bookmarks of a Quick Reference panel: the new document is created in this folder and added to the project bookmarks.</source>
+        <source>Used by the "+" button below the bookmarks of a Quick Reference panel: the new document is created in this folder and added to the project bookmarks.</source>
         <translation>Wird von der Schaltfläche „+“ unter den Lesezeichen eines Schnellansicht-Fensters verwendet: Das neue Dokument wird in diesem Ordner erstellt und zu den Projektlesezeichen hinzugefügt.</translation>
     </message>
     <message>
@@ -21983,32 +21990,32 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
 <context>
     <name>qb::PronunciationDialog</name>
     <message>
-        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter (&quot;ee&quot; as in &quot;meet&quot;, &quot;oo&quot; as in &quot;moon&quot;, &quot;ay&quot; as in &quot;day&quot;). A short vowel: one letter (&quot;a&quot; as in &quot;cat&quot;, &quot;i&quot; as in &quot;sit&quot;). Stress: write the stressed piece in capitals (&quot;ba-NA-na&quot;). A hard &quot;g&quot; is &quot;g&quot;, a soft one &quot;j&quot;. Example: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie es klingt, in kurzen Stücken, die durch Bindestriche oder Leerzeichen verbunden sind. Ein langer Vokal: verdoppeln Sie ihn oder fügen Sie einen Buchstaben hinzu (&quot;ee&quot; wie in &quot;meet&quot;, &quot;oo&quot; wie in &quot;moon&quot;, &quot;ay&quot; wie in &quot;day&quot;). Ein kurzer Vokal: ein Buchstabe (&quot;a&quot; wie in &quot;cat&quot;, &quot;i&quot; wie in &quot;sit&quot;). Betonung: Schreiben Sie das betonte Stück in Großbuchstaben (&quot;ba-NA-na&quot;). Ein hartes &quot;g&quot; ist &quot;g&quot;, ein weiches &quot;j&quot;. Beispiel: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</translation>
+        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter ("ee" as in "meet", "oo" as in "moon", "ay" as in "day"). A short vowel: one letter ("a" as in "cat", "i" as in "sit"). Stress: write the stressed piece in capitals ("ba-NA-na"). A hard "g" is "g", a soft one "j". Example: "colonel" -&gt; "KER-nul".</source>
+        <translation>Schreiben Sie das Wort so, wie es klingt, in kurzen Stücken, die durch Bindestriche oder Leerzeichen verbunden sind. Ein langer Vokal: verdoppeln Sie ihn oder fügen Sie einen Buchstaben hinzu ("ee" wie in "meet", "oo" wie in "moon", "ay" wie in "day"). Ein kurzer Vokal: ein Buchstabe ("a" wie in "cat", "i" wie in "sit"). Betonung: Schreiben Sie das betonte Stück in Großbuchstaben ("ba-NA-na"). Ein hartes "g" ist "g", ein weiches "j". Beispiel: "colonel" -&gt; "KER-nul".</translation>
     </message>
     <message>
-        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein deutscher Leser es spricht. Langer Vokal: ein Vokal vor einem einzelnen Konsonanten oder mit &quot;h&quot; oder einem doppelten Vokal (&quot;Ruhe&quot;, &quot;Beet&quot;); kurzer Vokal: vor einem doppelten Konsonanten (&quot;Bett&quot;, &quot;Mutter&quot;). Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-ne&quot;). Deutsche Schreibweisen von Lauten: &quot;sch&quot; für den Sch-Laut, &quot;z&quot; für ts, &quot;w&quot; für das englische v, &quot;j&quot; für das englische y, &quot;ch&quot; wie in &quot;ich&quot; oder &quot;ach&quot;. Beispiel: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
+        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with "h" or a doubled vowel ("Ruhe", "Beet"); short vowel: before a doubled consonant ("Bett", "Mutter"). Stress: the stressed syllable in capitals ("ba-NA-ne"). German spellings of sounds: "sch" for the sh sound, "z" for ts, "w" for English v, "j" for English y, "ch" as in "ich" or "ach". Example: "Orange" -&gt; "o-RANG-sche".</source>
+        <translation>Schreiben Sie das Wort so, wie ein deutscher Leser es spricht. Langer Vokal: ein Vokal vor einem einzelnen Konsonanten oder mit "h" oder einem doppelten Vokal ("Ruhe", "Beet"); kurzer Vokal: vor einem doppelten Konsonanten ("Bett", "Mutter"). Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-ne"). Deutsche Schreibweisen von Lauten: "sch" für den Sch-Laut, "z" für ts, "w" für das englische v, "j" für das englische y, "ch" wie in "ich" oder "ach". Beispiel: "Orange" -&gt; "o-RANG-sche".</translation>
     </message>
     <message>
-        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein spanischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Spanisch hat fünf Vokale (a e i o u) und keine langen oder kurzen. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Spanische Schreibweisen von Lauten: &quot;j&quot; für das kehlige h, &quot;gu&quot; vor e oder i für ein hartes g, &quot;qu&quot; oder &quot;k&quot; für k, &quot;ll&quot; oder &quot;y&quot; für den j-Laut, &quot;gü&quot; für gw; &quot;h&quot; bleibt stumm. Beispiel: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
+        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals ("ba-NA-na"). Spanish spellings of sounds: "j" for the throaty h, "gu" before e or i for a hard g, "qu" or "k" for k, "ll" or "y" for the y sound, "gü" for gw; "h" is silent. Example: "whisky" -&gt; "güis-ki".</source>
+        <translation>Schreiben Sie das Wort so, wie ein spanischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Spanisch hat fünf Vokale (a e i o u) und keine langen oder kurzen. Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-na"). Spanische Schreibweisen von Lauten: "j" für das kehlige h, "gu" vor e oder i für ein hartes g, "qu" oder "k" für k, "ll" oder "y" für den j-Laut, "gü" für gw; "h" bleibt stumm. Beispiel: "whisky" -&gt; "güis-ki".</translation>
     </message>
     <message>
-        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein französischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Vokale: &quot;é&quot; (geschlossen) und &quot;è&quot; (offen) unterscheiden sich, &quot;ou&quot; ist der U-Laut, &quot;u&quot; der gerundete I-Laut, &quot;eu&quot; das gerundete e. Nasale Vokale schreibt man &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Die Betonung liegt auf der letzten Silbe einer Gruppe: Schreiben Sie sie in Großbuchstaben (&quot;ba-na-NE&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;j&quot; der stimmhafte Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
+        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: "é" (closed) and "è" (open) differ, "ou" is the oo sound, "u" the rounded ee sound, "eu" the rounded e. Nasal vowels are written "an", "on", "in". Stress falls on the last syllable of a group: write it in capitals ("ba-na-NE"). "ch" is the sh sound, "j" the zh sound, "gn" the ny sound. Example: "week-end" -&gt; "ouik-ènd".</source>
+        <translation>Schreiben Sie das Wort so, wie ein französischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Vokale: "é" (geschlossen) und "è" (offen) unterscheiden sich, "ou" ist der U-Laut, "u" der gerundete I-Laut, "eu" das gerundete e. Nasale Vokale schreibt man "an", "on", "in". Die Betonung liegt auf der letzten Silbe einer Gruppe: Schreiben Sie sie in Großbuchstaben ("ba-na-NE"). "ch" ist der Sch-Laut, "j" der stimmhafte Sch-Laut, "gn" der nj-Laut. Beispiel: "week-end" -&gt; "ouik-ènd".</translation>
     </message>
     <message>
-        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein portugiesischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Offene und geschlossene Vokale: &quot;é&quot; und &quot;ó&quot; sind offen, &quot;ê&quot; und &quot;ô&quot; geschlossen. Nasallaute: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;lh&quot; der lj-Laut, &quot;nh&quot; der nj-Laut, &quot;ss&quot; ein scharfes s, ein einzelnes &quot;s&quot; zwischen Vokalen klingt wie ein weiches s. Beispiel: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
+        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: "é" and "ó" are open, "ê" and "ô" closed. Nasal sounds: "ão", "ã", "em", "om". Stress: the stressed syllable in capitals ("ba-NA-na"). "ch" is the sh sound, "lh" the ly sound, "nh" the ny sound, "ss" a sharp s, a single "s" between vowels sounds like z. Example: "mouse" -&gt; "mau-zi".</source>
+        <translation>Schreiben Sie das Wort so, wie ein portugiesischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Offene und geschlossene Vokale: "é" und "ó" sind offen, "ê" und "ô" geschlossen. Nasallaute: "ão", "ã", "em", "om". Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-na"). "ch" ist der Sch-Laut, "lh" der lj-Laut, "nh" der nj-Laut, "ss" ein scharfes s, ein einzelnes "s" zwischen Vokalen klingt wie ein weiches s. Beispiel: "mouse" -&gt; "mau-zi".</translation>
     </message>
     <message>
-        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein italienischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Doppelte Konsonanten hört man (&quot;pala&quot; und &quot;palla&quot; unterscheiden sich). &quot;e&quot; und &quot;o&quot; können offen (&quot;è&quot;, &quot;ò&quot;) oder geschlossen (&quot;é&quot;, &quot;ó&quot;) sein. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Italienische Schreibweisen von Lauten: &quot;c&quot; und &quot;g&quot; vor e oder i sind weich (tsch- und dsch-Laut), &quot;ch&quot; und &quot;gh&quot; halten sie hart, &quot;sc&quot; vor e oder i ist der Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
+        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard ("pala" and "palla" differ). "e" and "o" can be open ("è", "ò") or closed ("é", "ó"). Stress: the stressed syllable in capitals ("ba-NA-na"). Italian spellings of sounds: "c" and "g" before e or i are soft (ch and j sounds), "ch" and "gh" keep them hard, "sc" before e or i is the sh sound, "gn" the ny sound. Example: "weekend" -&gt; "uìk-end".</source>
+        <translation>Schreiben Sie das Wort so, wie ein italienischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Doppelte Konsonanten hört man ("pala" und "palla" unterscheiden sich). "e" und "o" können offen ("è", "ò") oder geschlossen ("é", "ó") sein. Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-na"). Italienische Schreibweisen von Lauten: "c" und "g" vor e oder i sind weich (tsch- und dsch-Laut), "ch" und "gh" halten sie hart, "sc" vor e oder i ist der Sch-Laut, "gn" der nj-Laut. Beispiel: "weekend" -&gt; "uìk-end".</translation>
     </message>
     <message>
-        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
-        <translation>Schreiben Sie das Wort kyrillisch so, wie ein russischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Betonung: die betonte Silbe in Großbuchstaben (&quot;ба-НА-н&quot;). Unbetontes &quot;о&quot; klingt wie &quot;а&quot; und unbetontes &quot;е&quot; wie &quot;и&quot;: Schreiben Sie, was Sie hören. Harte und weiche Konsonanten bestimmt der Vokal danach: &quot;а, о, у, ы, э&quot; lassen den Konsonanten hart, &quot;я, ё, ю, и, е&quot; machen ihn weich. Beispiel: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
+        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals ("ба-НА-н"). Unstressed "о" sounds like "а" and unstressed "е" like "и": write what you hear. Hard and soft consonants are set by the vowel after them: "а, о, у, ы, э" keep the consonant hard, "я, ё, ю, и, е" make it soft. Example: "хот-дог" -&gt; "хот-ДОГ".</source>
+        <translation>Schreiben Sie das Wort kyrillisch so, wie ein russischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Betonung: die betonte Silbe in Großbuchstaben ("ба-НА-н"). Unbetontes "о" klingt wie "а" und unbetontes "е" wie "и": Schreiben Sie, was Sie hören. Harte und weiche Konsonanten bestimmt der Vokal danach: "а, о, у, ы, э" lassen den Konsonanten hart, "я, ё, ю, и, е" machen ihn weich. Beispiel: "хот-дог" -&gt; "хот-ДОГ".</translation>
     </message>
     <message>
         <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
@@ -22221,7 +22228,7 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
         <translation>Neues Dokument erstellen in:</translation>
     </message>
     <message>
-        <source>Don&apos;t ask again</source>
+        <source>Don't ask again</source>
         <translation>Nicht mehr fragen</translation>
     </message>
     <message>
@@ -22479,8 +22486,8 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
         <translation>Tab nach Text wechselt zu:</translation>
     </message>
     <message>
-        <source>If this is filled in, Tab types it instead of going to another element (scene headings: &quot; - &quot; before the time of day)</source>
-        <translation>Wenn dies ausgefüllt ist, tippt Tab es, statt zu einem anderen Element zu wechseln (Szenenüberschriften: &quot; - &quot; vor der Tageszeit)</translation>
+        <source>If this is filled in, Tab types it instead of going to another element (scene headings: " - " before the time of day)</source>
+        <translation>Wenn dies ausgefüllt ist, tippt Tab es, statt zu einem anderen Element zu wechseln (Szenenüberschriften: " - " vor der Tageszeit)</translation>
     </message>
     <message>
         <source>…or Tab types:</source>
@@ -22543,12 +22550,12 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
         <translation>(nichts)</translation>
     </message>
     <message>
-        <source>There is an element called &quot;%1&quot; already.</source>
+        <source>There is an element called "%1" already.</source>
         <translation>Es gibt bereits ein Element namens „%1“.</translation>
     </message>
     <message>
-        <source>An element name cannot be empty or contain the characters : &quot; &lt; &gt; \ { } ; /</source>
-        <translation>Ein Elementname darf nicht leer sein und keines der Zeichen : &quot; &lt; &gt; \ { } ; / enthalten</translation>
+        <source>An element name cannot be empty or contain the characters : " &lt; &gt; \ { } ; /</source>
+        <translation>Ein Elementname darf nicht leer sein und keines der Zeichen : " &lt; &gt; \ { } ; / enthalten</translation>
     </message>
     <message>
         <source>New Element</source>
@@ -22591,11 +22598,11 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
         <translation>Zur Verwendung in anderen Projekten speichern</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is now in the list of formats under Format &gt; Scriptwriting &gt; Script Format in every project.</source>
+        <source>"%1" is now in the list of formats under Format &gt; Scriptwriting &gt; Script Format in every project.</source>
         <translation>„%1“ steht nun in jedem Projekt in der Formatliste unter Format &gt; Drehbuchschreiben &gt; Drehbuchformat.</translation>
     </message>
     <message>
-        <source>Remove &quot;%1&quot; From My Formats</source>
+        <source>Remove "%1" From My Formats</source>
         <translation>„%1“ aus meinen Formaten entfernen</translation>
     </message>
     <message>
@@ -22632,11 +22639,11 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Im Projekt und in der Datei gleich.</translation>
     </message>
     <message>
-        <source>The project&apos;s settings are the same as in the file.</source>
+        <source>The project's settings are the same as in the file.</source>
         <translation>Die Einstellungen des Projekts sind dieselben wie in der Datei.</translation>
     </message>
     <message numerus="yes">
-        <source>The project&apos;s settings differ from the file in %n section(s). Choose for each what to do; “Quillbinder default” is what a new project gets. Labels, status, section types, keywords, custom metadata and styles that documents use are always kept.</source>
+        <source>The project's settings differ from the file in %n section(s). Choose for each what to do; “Quillbinder default” is what a new project gets. Labels, status, section types, keywords, custom metadata and styles that documents use are always kept.</source>
         <translation>
             <numerusform>Die Einstellungen des Projekts unterscheiden sich von der Datei in %n Abschnitt. Wählen Sie, was geschehen soll; „Quillbinder-Standard“ ist das, was ein neues Projekt erhält. Etiketten, Status, Abschnittstypen, Stichwörter, eigene Metadaten und von Dokumenten verwendete Formatvorlagen bleiben immer erhalten.</numerusform>
             <numerusform>Die Einstellungen des Projekts unterscheiden sich von der Datei in %n Abschnitten. Wählen Sie für jeden, was geschehen soll; „Quillbinder-Standard“ ist das, was ein neues Projekt erhält. Etiketten, Status, Abschnittstypen, Stichwörter, eigene Metadaten und von Dokumenten verwendete Formatvorlagen bleiben immer erhalten.</numerusform>
@@ -22663,7 +22670,7 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Aus der Datei übernehmen</translation>
     </message>
     <message>
-        <source>Keep the Project&apos;s</source>
+        <source>Keep the Project's</source>
         <translation>Die des Projekts behalten</translation>
     </message>
     <message>
@@ -22675,7 +22682,7 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Alle aus der Datei übernehmen</translation>
     </message>
     <message>
-        <source>Keep All of the Project&apos;s</source>
+        <source>Keep All of the Project's</source>
         <translation>Alle des Projekts behalten</translation>
     </message>
     <message>
@@ -22790,7 +22797,7 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Wählen Sie den Ordner, in dem das neue Projekt gespeichert werden soll.</translation>
     </message>
     <message>
-        <source>Where is &quot;%1&quot; now?</source>
+        <source>Where is "%1" now?</source>
         <translation>Wo ist „%1“ jetzt?</translation>
     </message>
     <message>
@@ -22888,8 +22895,8 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Absatzformatierung der Formatvorlage</translation>
     </message>
     <message>
-        <source>Please enter a name of up to 60 characters without : &quot; &lt; &gt; \ { } ;</source>
-        <translation>Bitte geben Sie einen Namen mit bis zu 60 Zeichen ohne : &quot; &lt; &gt; \ { } ; ein</translation>
+        <source>Please enter a name of up to 60 characters without : " &lt; &gt; \ { } ;</source>
+        <translation>Bitte geben Sie einen Namen mit bis zu 60 Zeichen ohne : " &lt; &gt; \ { } ; ein</translation>
     </message>
     <message>
         <source>There is a style named “%1” already.</source>
@@ -22951,8 +22958,8 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Aller Text im Projekt, der die Formatvorlage verwendet, wird aktualisiert.</translation>
     </message>
     <message>
-        <source>Please enter a name of up to 60 characters without : &quot; &lt; &gt; \ { } ;</source>
-        <translation>Bitte geben Sie einen Namen mit bis zu 60 Zeichen ohne : &quot; &lt; &gt; \ { } ; ein</translation>
+        <source>Please enter a name of up to 60 characters without : " &lt; &gt; \ { } ;</source>
+        <translation>Bitte geben Sie einen Namen mit bis zu 60 Zeichen ohne : " &lt; &gt; \ { } ; ein</translation>
     </message>
     <message>
         <source>There is a style named “%1” already. Choose another name, or use Redefine Style From Selection to change that style.</source>
@@ -23041,7 +23048,7 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Keine Formatvorlage</translation>
     </message>
     <message>
-        <source>Body text: follows the project&apos;s formatting.</source>
+        <source>Body text: follows the project's formatting.</source>
         <translation>Fließtext: folgt der Formatierung des Projekts.</translation>
     </message>
     <message>
@@ -23363,7 +23370,7 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Allgemeiner Text</translation>
     </message>
     <message>
-        <source>types &quot;%1&quot;</source>
+        <source>types "%1"</source>
         <translation>schreibt „%1“</translation>
     </message>
     <message>
@@ -23449,11 +23456,11 @@ Strg+Klick zum Öffnen</translation>
         <translation>(keine Vorschläge)</translation>
     </message>
     <message>
-        <source>Add &quot;%1&quot; to Dictionary</source>
+        <source>Add "%1" to Dictionary</source>
         <translation>„%1“ zum Wörterbuch hinzufügen</translation>
     </message>
     <message>
-        <source>Ignore &quot;%1&quot;</source>
+        <source>Ignore "%1"</source>
         <translation>„%1“ ignorieren</translation>
     </message>
     <message>
@@ -23841,7 +23848,7 @@ Strg+Klick zum Öffnen</translation>
         <translation>%1 deinstallieren</translation>
     </message>
     <message>
-        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync's data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
         <translation>Dadurch werden %1 und alles entfernt, was es auf diesem Computer angelegt hat: seine Einstellungen und Profile, Ihre eigenen Designs, Layouts und Vorlagen, die Erweiterungen und eingebauten Teile, die KI-Modelle und -Engines, die Wörterbücher, die Handschriftdaten, die Daten von Live Sync und seine Geheimnisse im Schlüsselspeicher, die Zwischenspeicher und Absturzberichte, der Eintrag im Anwendungsmenü und die von ihm registrierten Dateitypen und zuletzt die Programmdatei selbst.</translation>
     </message>
     <message>
@@ -23855,6 +23862,26 @@ Strg+Klick zum Öffnen</translation>
     <message>
         <source>The program folder itself stays: delete it after the program has ended.</source>
         <translation>Der Programmordner selbst bleibt erhalten: Löschen Sie ihn, nachdem das Programm beendet wurde.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Your own files that go too:&lt;/b&gt; your personal dictionary (the words you added to the spelling check) and the compile formats you made. Save a copy of them first if you want to keep them:&lt;br&gt;%1</source>
+        <translation>&lt;b&gt;Ihre eigenen Dateien, die mit entfernt werden:&lt;/b&gt; Ihr persönliches Wörterbuch (die Wörter, die Sie der Rechtschreibprüfung hinzugefügt haben) und die Kompilierformate, die Sie angelegt haben. Sichern Sie zuerst eine Kopie davon, wenn Sie sie behalten möchten:&lt;br&gt;%1</translation>
+    </message>
+    <message>
+        <source>Save a Copy...</source>
+        <translation>Kopie sichern...</translation>
+    </message>
+    <message>
+        <source>Save a Copy Into</source>
+        <translation>Kopie sichern in</translation>
+    </message>
+    <message>
+        <source>Your files were copied into %1.</source>
+        <translation>Ihre Dateien wurden nach %1 kopiert.</translation>
+    </message>
+    <message>
+        <source>Your files could not all be copied into %1.</source>
+        <translation>Ihre Dateien konnten nicht alle nach %1 kopiert werden.</translation>
     </message>
     <message>
         <source>Save Keys...</source>
@@ -23895,7 +23922,7 @@ Strg+Klick zum Öffnen</translation>
         <translation>Ihre Schlüssel wurden in %1 gespeichert. Bewahren Sie diesen Ordner sicher auf.</translation>
     </message>
     <message>
-        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in Windows&apos; Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync's data and its secrets in Windows' Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
         <translation>Dadurch werden %1 und alles entfernt, was es auf diesem Computer angelegt hat: seine Einstellungen und Profile, Ihre eigenen Designs, Layouts und Vorlagen, die Erweiterungen und eingebauten Teile, die KI-Modelle und -Engines, die Wörterbücher, die Handschriftdaten, die Daten von Live Sync und seine Geheimnisse in der Windows-Anmeldeinformationsverwaltung, die Absturzberichte, der Eintrag im Startmenü, die Desktopverknüpfung, die von ihm registrierten Dateitypen und Einladungslinks und zuletzt der Programmordner mit dem Programm selbst.</translation>
     </message>
     <message>
@@ -23926,7 +23953,7 @@ Strg+Klick zum Öffnen</translation>
         <translation>Nach Updates suchen</translation>
     </message>
     <message>
-        <source>%1 looks for updates when it starts. Nothing about you is sent; as with every connection, the server (GitHub) sees your computer&apos;s internet address.
+        <source>%1 looks for updates when it starts. Nothing about you is sent; as with every connection, the server (GitHub) sees your computer's internet address.
 
 It fetches one small file, at most once a day, and tells you when a newer version of the program or of an installed add-on is there. You can switch this off or on at any time with Help &gt; Add-ons and Updates &gt; Check for Updates at Startup.</source>
         <translation>%1 sucht beim Start nach Updates. Über Sie wird nichts gesendet; wie bei jeder Verbindung sieht der Server (GitHub) die Internetadresse Ihres Computers.
@@ -23946,11 +23973,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <source>This copy of %1 cannot make a secure connection, so it cannot look for updates. Download the current AppImage once from the project&apos;s page; from then on the check works.</source>
+        <source>This copy of %1 cannot make a secure connection, so it cannot look for updates. Download the current AppImage once from the project's page; from then on the check works.</source>
         <translation>Diese Kopie von %1 kann keine sichere Verbindung aufbauen und daher nicht nach Updates suchen. Laden Sie einmal das aktuelle AppImage von der Seite des Projekts herunter; danach funktioniert die Suche.</translation>
     </message>
     <message>
-        <source>No update information was found at the project&apos;s address.</source>
+        <source>No update information was found at the project's address.</source>
         <translation>Unter der Adresse des Projekts wurden keine Update-Informationen gefunden.</translation>
     </message>
     <message>
@@ -24002,12 +24029,20 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Funktionen</translation>
     </message>
     <message>
-        <source>The new program version needs a new AppImage. %1 downloads it, puts it in the place of the AppImage you started (%2), keeps the one you have now beside it as &quot;%3&quot;, and starts again.</source>
+        <source>The new program version needs a new AppImage. %1 downloads it, puts it in the place of the AppImage you started (%2), keeps the one you have now beside it as "%3", and starts again.</source>
         <translation>Die neue Programmversion braucht ein neues AppImage. %1 lädt es herunter, setzt es an die Stelle des AppImage, das Sie gestartet haben (%2), bewahrt das bisherige daneben als „%3“ auf und startet neu.</translation>
     </message>
     <message>
         <source>The new program version needs a new AppImage. It is saved in your Downloads folder; close %1, put the new file in the place of the old one and start it.</source>
         <translation>Die neue Programmversion braucht ein neues AppImage. Es wird in Ihrem Download-Ordner gespeichert; beenden Sie %1, setzen Sie die neue Datei an die Stelle der alten und starten Sie sie.</translation>
+    </message>
+    <message>
+        <source>The new program version needs the whole program anew. %1 downloads its setup program, checks it and closes; the setup program then unpacks the new version into the folder of this one (%2) and starts it. Your settings, your add-ons and everything else in "data" stay as they are.</source>
+        <translation>Die neue Programmversion braucht das ganze Programm neu. %1 lädt das zugehörige Setup-Programm herunter, prüft es und beendet sich; das Setup-Programm entpackt dann die neue Version in den Ordner dieser Version (%2) und startet sie. Ihre Einstellungen, Ihre Erweiterungen und alles andere in „data“ bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>The new version for Android is a new app file (APK). %1 opens its download in your browser; install it from there or from your Downloads folder. Your projects, your settings and your add-ons stay as they are.</source>
+        <translation>Die neue Version für Android ist eine neue App-Datei (APK). %1 öffnet ihren Download in Ihrem Browser; installieren Sie sie von dort oder aus Ihrem Download-Ordner. Ihre Projekte, Ihre Einstellungen und Ihre Erweiterungen bleiben, wie sie sind.</translation>
     </message>
     <message>
         <source>Delay: you are reminded again in %1. Each further delay waits longer (1 day, 1 week, 2 weeks, then every 4 weeks). A security update cannot be ignored, and its reminders do not end.</source>
@@ -24016,6 +24051,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>Delay: you are reminded again in %1. Each further delay waits longer (1 day, 1 week, 2 weeks, 4 weeks); after that there is one last reminder, and then the reminders for this version end.</source>
         <translation>Später: Sie werden in %1 wieder erinnert. Jedes weitere Verschieben wartet länger (1 Tag, 1 Woche, 2 Wochen, 4 Wochen); danach gibt es eine letzte Erinnerung, und dann enden die Erinnerungen an diese Version.</translation>
+    </message>
+    <message>
+        <source>Open the Download in the Browser</source>
+        <translation>Download im Browser öffnen</translation>
     </message>
     <message>
         <source>Download and Install (recommended: security)</source>
@@ -24042,6 +24081,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Später (%1)</translation>
     </message>
     <message>
+        <source>%1 %2: its download is open in your browser. Install the file from there; your projects and settings stay.</source>
+        <translation>%1 %2: Der Download ist in Ihrem Browser geöffnet. Installieren Sie die Datei von dort; Ihre Projekte und Einstellungen bleiben.</translation>
+    </message>
+    <message>
+        <source>%1 %2: the browser could not be opened. The file is %3</source>
+        <translation>%1 %2: Der Browser konnte nicht geöffnet werden. Die Datei ist %3</translation>
+    </message>
+    <message>
         <source>%1: %2 could not be written.</source>
         <translation>%1: %2 konnte nicht geschrieben werden.</translation>
     </message>
@@ -24066,6 +24113,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1: Die heruntergeladene Datei ist nicht die, die die signierte Liste nennt, und wurde daher nicht installiert.</translation>
     </message>
     <message>
+        <source>%1 %2: its setup program is downloaded and checked.</source>
+        <translation>%1 %2: Das Setup-Programm ist heruntergeladen und geprüft.</translation>
+    </message>
+    <message>
         <source>%1 %2 is in the place of your AppImage. The one you had is kept as %3; delete it when the new version works for you.</source>
         <translation>%1 %2 steht jetzt an der Stelle Ihres AppImage. Das bisherige ist als %3 aufbewahrt; löschen Sie es, wenn die neue Version bei Ihnen funktioniert.</translation>
     </message>
@@ -24086,12 +24137,34 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Es wurde nichts installiert.</translation>
     </message>
     <message>
+        <source>%1 closes now, and the setup program unpacks the new version into this folder and starts it. With "Later" nothing changes, and the update is offered again.</source>
+        <translation>%1 wird jetzt beendet, und das Setup-Programm entpackt die neue Version in diesen Ordner und startet sie. Mit „Später“ ändert sich nichts, und das Update wird wieder angeboten.</translation>
+    </message>
+    <message>
+        <source>Close and Update Now</source>
+        <translation>Jetzt beenden und aktualisieren</translation>
+    </message>
+    <message>
         <source>The new version is used after a restart.</source>
         <translation>Die neue Version wird nach einem Neustart verwendet.</translation>
     </message>
     <message>
         <source>Restart Now</source>
         <translation>Jetzt neu starten</translation>
+    </message>
+    <message>
+        <source>The setup program could not be started (%1). Windows may block it because it carries no signature. Nothing was changed.
+
+You can close %2 and start the file yourself:
+%3
+
+Or download the current version from the project's page.</source>
+        <translation>Das Setup-Programm konnte nicht gestartet werden (%1). Windows blockiert es möglicherweise, weil es keine Signatur trägt. Es wurde nichts geändert.
+
+Sie können %2 beenden und die Datei selbst starten:
+%3
+
+Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</translation>
     </message>
     <message>
         <source>Later</source>
@@ -24146,11 +24219,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 / %2 heute</translation>
     </message>
     <message>
-        <source>Today&apos;s writing: %1 of %2 characters (click for Project Targets)</source>
+        <source>Today's writing: %1 of %2 characters (click for Project Targets)</source>
         <translation>Heute geschrieben: %1 von %2 Zeichen (klicken für Projektziele)</translation>
     </message>
     <message>
-        <source>Today&apos;s writing: %1 of %2 words (click for Project Targets)</source>
+        <source>Today's writing: %1 of %2 words (click for Project Targets)</source>
         <translation>Heute geschrieben: %1 von %2 Wörtern (klicken für Projektziele)</translation>
     </message>
     <message>
@@ -24328,7 +24401,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Das Paket hat keine lesbare Beschreibung (manifest.json).</translation>
     </message>
     <message>
-        <source>The package&apos;s signature does not match: it was changed after it was signed, or it is damaged. It cannot be installed; download it again from the project&apos;s release page.</source>
+        <source>The package's signature does not match: it was changed after it was signed, or it is damaged. It cannot be installed; download it again from the project's release page.</source>
         <translation>Die Signatur des Pakets stimmt nicht: Es wurde nach dem Signieren geändert oder ist beschädigt. Es kann nicht installiert werden; laden Sie es von der Release-Seite des Projekts erneut herunter.</translation>
     </message>
     <message>
@@ -24352,11 +24425,15 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Diese Erweiterung wurde für Windows erstellt; sie funktioniert auf diesem System nicht.</translation>
     </message>
     <message>
+        <source>This add-on was made for Linux; it does not work on this system. Use its Windows version.</source>
+        <translation>Diese Erweiterung wurde für Linux erstellt; sie funktioniert auf diesem System nicht. Verwenden Sie ihre Windows-Version.</translation>
+    </message>
+    <message>
         <source>This add-on needs program version %1 or newer (you have %2).</source>
         <translation>Diese Erweiterung benötigt Programmversion %1 oder neuer (Sie haben %2).</translation>
     </message>
     <message>
-        <source>This add-on was built for the libraries of another program version (runtime &quot;%1&quot;; this program has &quot;%2&quot;). Download the add-on&apos;s version for this program from the release page of the project.</source>
+        <source>This add-on was built for the libraries of another program version (runtime "%1"; this program has "%2"). Download the add-on's version for this program from the release page of the project.</source>
         <translation>Diese Erweiterung wurde für die Bibliotheken einer anderen Programmversion gebaut (Laufzeit „%1“; dieses Programm hat „%2“). Laden Sie die Version der Erweiterung für dieses Programm von der Release-Seite des Projekts herunter.</translation>
     </message>
     <message>
@@ -24376,11 +24453,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Diese Version ist bereits installiert; sie wird erneut installiert.</translation>
     </message>
     <message>
-        <source>This program update does not fit your installed program (it needs runtime &quot;%1&quot;, you have &quot;%2&quot;). A new download of the program is required.</source>
+        <source>This program update does not fit your installed program (it needs runtime "%1", you have "%2"). A new download of the program is required.</source>
         <translation>Diese Programmaktualisierung passt nicht zu Ihrem installierten Programm (sie benötigt die Laufzeitumgebung „%1“, Sie haben „%2“). Ein neuer Download des Programms ist erforderlich.</translation>
     </message>
     <message>
-        <source>This program update does not fit your AppImage (it needs runtime &quot;%1&quot;, you have &quot;%2&quot;). A new AppImage is required.</source>
+        <source>This program update does not fit your AppImage (it needs runtime "%1", you have "%2"). A new AppImage is required.</source>
         <translation>Diese Programmaktualisierung passt nicht zu Ihrem AppImage (sie benötigt die Laufzeitumgebung „%1“, Sie haben „%2“). Ein neues AppImage ist erforderlich.</translation>
     </message>
     <message>
@@ -24436,7 +24513,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 kann nicht geschrieben werden: %2</translation>
     </message>
     <message>
-        <source>Cannot write the package&apos;s signature into %1: %2</source>
+        <source>Cannot write the package's signature into %1: %2</source>
         <translation>Die Signatur des Pakets kann nicht in %1 geschrieben werden: %2</translation>
     </message>
     <message>
@@ -24452,11 +24529,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Programmversion %1 installiert. Sie startet beim nächsten Öffnen des Programms.</translation>
     </message>
     <message>
-        <source>Add-on &quot;%1&quot; was unpacked, but it could not be switched on (%2). Free some space or check the folder, then switch it on in the Add-on Manager.</source>
+        <source>Add-on "%1" was unpacked, but it could not be switched on (%2). Free some space or check the folder, then switch it on in the Add-on Manager.</source>
         <translation>Die Erweiterung „%1“ wurde entpackt, konnte aber nicht eingeschaltet werden (%2). Schaffen Sie Platz oder prüfen Sie den Ordner und schalten Sie sie dann in der Erweiterungsverwaltung ein.</translation>
     </message>
     <message>
-        <source>Add-on &quot;%1&quot; %2 installed (%3).</source>
+        <source>Add-on "%1" %2 installed (%3).</source>
         <translation>Erweiterung „%1“ %2 installiert (%3).</translation>
     </message>
     <message>
@@ -24472,7 +24549,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>die zuvor installierte Version liegt in %1</translation>
     </message>
     <message>
-        <source>the version installed before could not be put back and is in %1 (rename that folder to &quot;%2&quot;)</source>
+        <source>the version installed before could not be put back and is in %1 (rename that folder to "%2")</source>
         <translation>die zuvor installierte Version konnte nicht zurückgelegt werden und liegt in %1 (benennen Sie diesen Ordner in „%2“ um)</translation>
     </message>
     <message>
@@ -24484,11 +24561,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 kann nicht ersetzt werden</translation>
     </message>
     <message>
-        <source>This program update is not signed by the Quillbinder project, so it is not installed. Program updates are installed only with the project&apos;s signature; download the update from the project&apos;s release page.</source>
+        <source>This program update is not signed by the Quillbinder project, so it is not installed. Program updates are installed only with the project's signature; download the update from the project's release page.</source>
         <translation>Diese Programmaktualisierung ist nicht vom Quillbinder-Projekt signiert und wird daher nicht installiert. Programmaktualisierungen werden nur mit der Signatur des Projekts installiert; laden Sie die Aktualisierung von der Release-Seite des Projekts herunter.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is not signed by the Quillbinder project. To install it anyway from the command line, add --allow-unsigned.</source>
+        <source>"%1" is not signed by the Quillbinder project. To install it anyway from the command line, add --allow-unsigned.</source>
         <translation>„%1“ ist nicht vom Quillbinder-Projekt signiert. Um es dennoch über die Befehlszeile zu installieren, fügen Sie --allow-unsigned hinzu.</translation>
     </message>
     <message>
@@ -24532,7 +24609,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Programmversion %1 wurde nicht entfernt: Die Liste der Versionen konnte nicht aktualisiert werden (%2).</translation>
     </message>
     <message>
-        <source>Part &quot;%1&quot; is there already.</source>
+        <source>Part "%1" is there already.</source>
         <translation>Der Teil „%1“ ist schon vorhanden.</translation>
     </message>
     <message>
@@ -24540,16 +24617,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Dies ist ein Teil des Programms: Er kann ausgeschaltet, aber nicht entfernt werden.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
+        <source>"%1" is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
         <translation>„%1“ ist ein Teil des Programms. Ein Paket, das nicht vom Quillbinder-Projekt signiert ist, kann ihn nicht ersetzen.</translation>
-    </message>
-    <message>
-        <source>This add-on was made for Android; it does not work on this system.</source>
-        <translation>Diese Erweiterung wurde für Android erstellt; sie funktioniert auf diesem System nicht.</translation>
-    </message>
-    <message>
-        <source>This add-on was made for another system; it does not work on this one.</source>
-        <translation>Diese Erweiterung wurde für ein anderes System erstellt; sie funktioniert auf diesem nicht.</translation>
     </message>
     <message>
         <source>This replaces a part of the program (version %1).</source>
@@ -24607,7 +24676,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Energiesparmodus: Der Prozessor wird verwendet.</translation>
     </message>
     <message>
-        <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
+        <source>The graphics card "%1" was not found; the processor is used.</source>
         <translation>Die Grafikkarte „%1“ wurde nicht gefunden; der Prozessor wird verwendet.</translation>
     </message>
     <message>
@@ -24635,7 +24704,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die installierte KI-Engine ist älter, als diese Version von Quillbinder braucht. Installieren Sie die Engine erneut auf der Einstellungsseite.</translation>
     </message>
     <message>
-        <source>The model &quot;%1&quot; could not be loaded: %2</source>
+        <source>The model "%1" could not be loaded: %2</source>
         <translation>Das Modell „%1“ konnte nicht geladen werden: %2</translation>
     </message>
     <message>
@@ -24655,7 +24724,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Braucht keinen eigenen Speicher</translation>
     </message>
     <message>
-        <source>Not known: this computer&apos;s memory cannot be read</source>
+        <source>Not known: this computer's memory cannot be read</source>
         <translation>Unbekannt: Der Speicher dieses Computers lässt sich nicht auslesen</translation>
     </message>
     <message>
@@ -24685,6 +24754,18 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The model wrote no text for the test recording.</source>
         <translation>Das Modell hat für die Testaufnahme keinen Text geschrieben.</translation>
+    </message>
+    <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Der Ordner für die Test-Transkription kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Der Auftrag für die Test-Transkription kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>Der Auftrag für die Test-Transkription ist nicht vorhanden.</translation>
     </message>
     <message>
         <source>The small voices need a processor made after about 2009.</source>
@@ -24750,7 +24831,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::collab</name>
     <message>
-        <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
+        <source>An unknown device tried to take over hosting of '%1'. It was refused.</source>
         <translation>Ein unbekanntes Gerät hat versucht, das Hosting von „%1“ zu übernehmen. Es wurde abgelehnt.</translation>
     </message>
     <message>
@@ -24839,7 +24920,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Das Dokument wird auf %1 bearbeitet.</translation>
     </message>
     <message>
-        <source>Rolling back needs the document&apos;s edit lock.</source>
+        <source>Rolling back needs the document's edit lock.</source>
         <translation>Für das Zurücksetzen wird die Bearbeitungssperre des Dokuments gebraucht.</translation>
     </message>
     <message>
@@ -24866,11 +24947,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::collab::Service</name>
     <message>
-        <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <source>This device runs another version of Quillbinder's Live Sync. Update both devices to the same version.</source>
         <translation>Dieses Gerät verwendet eine andere Version von Quillbinders Live-Sync. Aktualisieren Sie beide Geräte auf dieselbe Version.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; was changed by the other devices while this device was away for a long time, and this device can no longer follow them. Leave the project and join it again.</source>
+        <source>"%1" was changed by the other devices while this device was away for a long time, and this device can no longer follow them. Leave the project and join it again.</source>
         <translation>„%1“ wurde von den anderen Geräten geändert, während dieses Gerät lange abwesend war, und dieses Gerät kann ihnen nicht mehr folgen. Verlassen Sie das Projekt und treten Sie ihm erneut bei.</translation>
     </message>
     <message>
@@ -24878,15 +24959,15 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Das Teilen endete, bevor der Host es bestätigt hat</translation>
     </message>
     <message>
-        <source>Hosting &quot;%1&quot; could not start: %2</source>
+        <source>Hosting "%1" could not start: %2</source>
         <translation>Das Hosten von „%1“ konnte nicht gestartet werden: %2</translation>
     </message>
     <message>
-        <source>The list of devices of &quot;%1&quot; could not be saved: %2</source>
+        <source>The list of devices of "%1" could not be saved: %2</source>
         <translation>Die Geräteliste von „%1“ konnte nicht gespeichert werden: %2</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <source>"%1" is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
         <translation>„%1“ wird nicht mehr mit diesem Gerät geteilt: Der Host hat das Teilen beendet oder dieses Gerät entfernt. Die Kopie auf diesem Gerät bleibt als eigenes Projekt bestehen.</translation>
     </message>
     <message>
@@ -24898,11 +24979,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Ein abgebrochener Auftrag für eine Momentaufnahme konnte nicht beendet werden: %1</translation>
     </message>
     <message>
-        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <source>This device, the host of "%1", could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
         <translation>Dieses Gerät, der Host von „%1“, konnte eine Änderung nicht speichern (%2). Änderungen von allen Geräten warten; Live Sync versucht es alle 30 Sekunden erneut und macht von selbst weiter, wenn das Speichern gelingt.</translation>
     </message>
     <message>
-        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <source>Saving works again for "%1": the changes that waited are taken now.</source>
         <translation>Das Speichern für „%1“ funktioniert wieder: Die wartenden Änderungen werden jetzt übernommen.</translation>
     </message>
     <message>
@@ -24910,11 +24991,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Live Sync läuft nicht.</translation>
     </message>
     <message>
-        <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
+        <source>Only projects in Quillbinder's own format can be shared.</source>
         <translation>Nur Projekte im eigenen Format von Quillbinder können geteilt werden.</translation>
     </message>
     <message>
-        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder "livesync" in the project's folder.</source>
         <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn kein Gerät es mehr teilt, löschen Sie den Ordner „livesync“ im Ordner des Projekts.</translation>
     </message>
     <message>
@@ -24930,15 +25011,15 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Der Ordner für die Kopie konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <source>The copy of &quot;%1&quot; cannot be used: %2</source>
+        <source>The copy of "%1" cannot be used: %2</source>
         <translation>Die Kopie von „%1“ kann nicht verwendet werden: %2</translation>
     </message>
     <message>
-        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
+        <source>The host of "%1" has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host's state; what was changed on this device since then is kept under Recovery Drafts.</source>
         <translation>Der Host von „%1“ hat einen älteren Stand des Projekts, als dieses Gerät hatte (eine Sicherung oder ein Sync-Programm hat seinen Ordner möglicherweise zurückgesetzt). Dieses Gerät übernimmt jetzt den Stand des Hosts; was seitdem auf diesem Gerät geändert wurde, bleibt unter „Wiederherstellungsentwürfe“ erhalten.</translation>
     </message>
     <message>
-        <source>The host&apos;s list of devices cannot be used: %1</source>
+        <source>The host's list of devices cannot be used: %1</source>
         <translation>Die Geräteliste des Hosts kann nicht verwendet werden: %1</translation>
     </message>
     <message>
@@ -24990,7 +25071,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Schalten Sie zuerst die Synchronisierung über das Internet ein (Datei &gt; Einstellungen &gt; Live Sync).</translation>
     </message>
     <message>
-        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project&apos;s own in the inspector&apos;s Live Sync tab.</source>
+        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project's own in the inspector's Live Sync tab.</source>
         <translation>Wählen Sie zuerst einen Sync-Server: Datei &gt; Einstellungen &gt; Live Sync oder den eigenen des Projekts im Reiter Live Sync des Inspektors.</translation>
     </message>
     <message>
@@ -25156,11 +25237,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Quillbinder-Wallet</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system&apos;s key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <source>You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it after all, it is removed again. Where the system's key store does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
         <translation>Sie haben nicht länger auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt. Wenn der Schlüsselspeicher des Systems nicht antwortet, wählen Sie unter Datei &gt; Einstellungen &gt; Verschlüsselung eine Quillbinder-PIN.</translation>
     </message>
     <message>
-        <source>You stopped waiting for the system&apos;s key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
+        <source>You stopped waiting for the system's key store. Where it does not answer, choose a Quillbinder PIN in File &gt; Options &gt; Encryption.</source>
         <translation>Sie haben nicht länger auf den Schlüsselspeicher des Systems gewartet. Wenn er nicht antwortet, wählen Sie unter Datei &gt; Einstellungen &gt; Verschlüsselung eine Quillbinder-PIN.</translation>
     </message>
     <message>
@@ -25168,11 +25249,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>kein Schlüsselspeicher</translation>
     </message>
     <message>
-        <source>The system&apos;s key store did not answer in time.</source>
+        <source>The system's key store did not answer in time.</source>
         <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
     </message>
     <message>
-        <source>This build of Quillbinder has no access to the system&apos;s key store.</source>
+        <source>This build of Quillbinder has no access to the system's key store.</source>
         <translation>Diese Quillbinder-Version hat keinen Zugriff auf den Schlüsselspeicher des Systems.</translation>
     </message>
     <message>
@@ -25192,11 +25273,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>KWallet oder der Secret Service</translation>
     </message>
     <message>
-        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <source>The system's key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
         <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet, daher ist nicht sicher, ob die Passphrase gespeichert wurde. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
     </message>
     <message>
-        <source>The system&apos;s key store is busy.</source>
+        <source>The system's key store is busy.</source>
         <translation>Der Schlüsselspeicher des Systems ist beschäftigt.</translation>
     </message>
     <message>
@@ -25240,7 +25321,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Es gibt bereits eine Wallet.</translation>
     </message>
     <message>
-        <source>The wallet&apos;s passphrase must not be empty.</source>
+        <source>The wallet's passphrase must not be empty.</source>
         <translation>Die Passphrase der Wallet darf nicht leer sein.</translation>
     </message>
     <message>
@@ -25304,7 +25385,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Datei enthält keinen OpenPGP-Schlüssel.</translation>
     </message>
     <message>
-        <source>The key is not in Quillbinder&apos;s key ring.</source>
+        <source>The key is not in Quillbinder's key ring.</source>
         <translation>Der Schlüssel ist nicht im Schlüsselbund von Quillbinder.</translation>
     </message>
     <message>
@@ -25360,11 +25441,11 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 konnte nicht entfernt werden.</translation>
     </message>
     <message>
-        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <source>The project needs the writer's key and the recovery key.</source>
         <translation>Das Projekt braucht den Schlüssel des Autors und den Wiederherstellungsschlüssel.</translation>
     </message>
     <message>
-        <source>The key %1 is not in Quillbinder&apos;s key ring.</source>
+        <source>The key %1 is not in Quillbinder's key ring.</source>
         <translation>Der Schlüssel %1 ist nicht im Schlüsselbund von Quillbinder.</translation>
     </message>
     <message>
@@ -25392,19 +25473,19 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Eine Speicherung von einem anderen Computer trifft noch im Projektordner ein (settings/journal.json). Öffnen Sie das Projekt einmal oder versuchen Sie es in einigen Minuten erneut.</translation>
     </message>
     <message>
-        <source>%1 is not Quillbinder&apos;s encryption marker.</source>
+        <source>%1 is not Quillbinder's encryption marker.</source>
         <translation>%1 ist nicht die Verschlüsselungsmarkierung von Quillbinder.</translation>
     </message>
     <message>
-        <source>The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <source>The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program's version history).</source>
         <translation>Die Datei %1 dieses Projekts, die angibt, ob seine Dateien und Sicherungen verschlüsselt sind, kann nicht gelesen werden. Es wurde nichts geändert, und es wird keine Sicherung erstellt, bis sie wieder da ist (eine frühere Version davon liegt vielleicht in einer Sicherung oder im Versionsverlauf Ihres Sync-Programms).</translation>
     </message>
     <message>
-        <source>The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <source>The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program's version history).</source>
         <translation>Die Datei %1 dieses Projekts nennt nicht beide Schlüssel des Projekts. Es wurde nichts geändert, und es wird keine Sicherung erstellt, bis sie wieder da ist (eine frühere Version davon liegt vielleicht in einer Sicherung oder im Versionsverlauf Ihres Sync-Programms).</translation>
     </message>
     <message>
-        <source>The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <source>The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program's version history).</source>
         <translation>Die Projektdatei dieses Projekts ist verschlüsselt, aber ihre Datei %1 fehlt. Es wurde nichts geändert, und es wird keine Sicherung erstellt, bis sie wieder da ist (eine frühere Version davon liegt vielleicht in einer Sicherung oder im Versionsverlauf Ihres Sync-Programms).</translation>
     </message>
     <message>
@@ -25412,7 +25493,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Sicherungen eines verschlüsselten Projekts sind immer verschlüsselt.</translation>
     </message>
     <message>
-        <source>The backups of an encrypted project are always encrypted, to the project&apos;s keys.</source>
+        <source>The backups of an encrypted project are always encrypted, to the project's keys.</source>
         <translation>Die Sicherungen eines verschlüsselten Projekts sind immer verschlüsselt, und zwar für die Schlüssel des Projekts.</translation>
     </message>
     <message>
@@ -25420,7 +25501,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Ein Projekt im Scrivener-Format kann nicht verschlüsselt werden: Scrivener kann verschlüsselte Dateien nicht lesen. Seine Sicherungen können verschlüsselt werden.</translation>
     </message>
     <message>
-        <source>Another computer or another Quillbinder window has this project open. Close it there first: its saves would otherwise reach the project&apos;s folder in the old way while its files are converted.</source>
+        <source>Another computer or another Quillbinder window has this project open. Close it there first: its saves would otherwise reach the project's folder in the old way while its files are converted.</source>
         <translation>Ein anderer Computer oder ein anderes Quillbinder-Fenster hat dieses Projekt geöffnet. Schließen Sie es dort zuerst: Seine Speicherungen würden sonst auf die alte Weise in den Ordner des Projekts gelangen, während seine Dateien umgewandelt werden.</translation>
     </message>
     <message>
@@ -25461,7 +25542,7 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
         <translation>Wählen Sie zuerst einen Ordner.</translation>
     </message>
     <message>
-        <source>This is a project&apos;s folder. Keys must not be kept with the files they lock. Choose another place, for example a USB stick.</source>
+        <source>This is a project's folder. Keys must not be kept with the files they lock. Choose another place, for example a USB stick.</source>
         <translation>Dies ist der Ordner eines Projekts. Schlüssel dürfen nicht bei den Dateien aufbewahrt werden, die sie sperren. Wählen Sie einen anderen Ort, zum Beispiel einen USB-Stick.</translation>
     </message>
     <message>
@@ -25525,7 +25606,7 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
         <translation>Mit gpg in der Befehlszeile: gpg --import my-key-secret.asc, dann gpg --output backup.zip --decrypt backup.zip.gpg (gpg fragt nach der Passphrase), dann unzip backup.zip. Für den Wiederherstellungsschlüssel verwenden Sie recovery-key-secret.asc und die Wiederherstellungs-Passphrase.</translation>
     </message>
     <message>
-        <source>On another computer or phone: in Quillbinder choose File &gt; Options &gt; Encryption &gt; Import Keys, pick this folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; the recovery key&apos;s secret part stays on the stick.</source>
+        <source>On another computer or phone: in Quillbinder choose File &gt; Options &gt; Encryption &gt; Import Keys, pick this folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; the recovery key's secret part stays on the stick.</source>
         <translation>Auf einem anderen Computer oder Telefon: Wählen Sie in Quillbinder Datei &gt; Einstellungen &gt; Verschlüsselung &gt; Schlüssel importieren, wählen Sie diesen Ordner und geben Sie einmal Ihre Passphrase ein. Quillbinder übernimmt Ihren Schlüssel und den öffentlichen Teil des Wiederherstellungsschlüssels; der geheime Teil des Wiederherstellungsschlüssels bleibt auf dem Stick.</translation>
     </message>
     <message>
@@ -25553,7 +25634,7 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
         <translation>Eine Schlüsseldatei konnte nicht wieder eingelesen werden.</translation>
     </message>
     <message>
-        <source>This folder has no %1. Choose the folder &quot;Quillbinder Keys ...&quot; that Create Keys wrote.</source>
+        <source>This folder has no %1. Choose the folder "Quillbinder Keys ..." that Create Keys wrote.</source>
         <translation>In diesem Ordner gibt es kein %1. Wählen Sie den Ordner „Quillbinder Keys ...“, den „Schlüssel erstellen“ geschrieben hat.</translation>
     </message>
     <message>
@@ -25565,7 +25646,7 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
         <translation>Im Ordner fehlt %1: Dateien können erst für den Wiederherstellungsschlüssel gesperrt werden, wenn er hinzugefügt ist.</translation>
     </message>
     <message>
-        <source>This is the secret part of the recovery key. It is not your key and is not kept on a device: use your key&apos;s file (my-key-secret.asc) instead. Nothing was imported.</source>
+        <source>This is the secret part of the recovery key. It is not your key and is not kept on a device: use your key's file (my-key-secret.asc) instead. Nothing was imported.</source>
         <translation>Dies ist der geheime Teil des Wiederherstellungsschlüssels. Er ist nicht Ihr Schlüssel und wird nicht auf einem Gerät aufbewahrt: Verwenden Sie stattdessen die Datei Ihres Schlüssels (my-key-secret.asc). Es wurde nichts importiert.</translation>
     </message>
 </context>
@@ -25782,7 +25863,7 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Tintenbreite:</translation>
     </message>
     <message>
-        <source>Grid (in the inspector&apos;s pad)</source>
+        <source>Grid (in the inspector's pad)</source>
         <translation>Raster (im Feld des Inspektors)</translation>
     </message>
     <message>
@@ -25858,7 +25939,7 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Ohne Stift schreibt ein Finger (zwei Finger scrollen)</translation>
     </message>
     <message>
-        <source>The pen&apos;s side button selects text</source>
+        <source>The pen's side button selects text</source>
         <translation>Die Seitentaste des Stifts wählt Text aus</translation>
     </message>
     <message>
@@ -25985,7 +26066,7 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
 <context>
     <name>qb::handwriting::OnnxRecognizer</name>
     <message>
-        <source>The model&apos;s output has an unexpected shape.</source>
+        <source>The model's output has an unexpected shape.</source>
         <translation>Die Ausgabe des Modells hat eine unerwartete Form.</translation>
     </message>
     <message>
@@ -25993,11 +26074,11 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Handschrift ist nicht installiert.</translation>
     </message>
     <message>
-        <source>The handwriting model&apos;s files could not be read.</source>
+        <source>The handwriting model's files could not be read.</source>
         <translation>Die Dateien des Handschriftmodells konnten nicht gelesen werden.</translation>
     </message>
     <message>
-        <source>The handwriting model&apos;s codec could not be read: %1</source>
+        <source>The handwriting model's codec could not be read: %1</source>
         <translation>Der Codec des Handschriftmodells konnte nicht gelesen werden: %1</translation>
     </message>
     <message>
@@ -26160,7 +26241,7 @@ Opening it connects to that computer, which may then learn your user name. Open 
 Beim Öffnen wird eine Verbindung zu diesem Computer hergestellt, der dabei Ihren Benutzernamen erfahren kann. Öffnen?</translation>
     </message>
     <message>
-        <source>This link is not a web or mail address; it is handed to whatever program is set up on this computer for &quot;%1&quot;:
+        <source>This link is not a web or mail address; it is handed to whatever program is set up on this computer for "%1":
 
 %2
 
@@ -26231,7 +26312,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Ein Gerät bittet um Beitritt</translation>
     </message>
     <message>
-        <source>&quot;%1&quot;, a device paired with this one, asks to join a project that you share. Allow it?</source>
+        <source>"%1", a device paired with this one, asks to join a project that you share. Allow it?</source>
         <translation>„%1“, ein mit diesem Gerät gekoppeltes Gerät, bittet darum, einem von Ihnen geteilten Projekt beizutreten. Erlauben?</translation>
     </message>
     <message>
@@ -26302,7 +26383,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Schließen</translation>
     </message>
     <message>
-        <source>Take over this draft? The document is locked for you, a snapshot of its present text is made first, and the draft&apos;s text replaces it.</source>
+        <source>Take over this draft? The document is locked for you, a snapshot of its present text is made first, and the draft's text replaces it.</source>
         <translation>Diesen Entwurf übernehmen? Das Dokument wird für Sie gesperrt, zuerst wird eine Momentaufnahme seines gegenwärtigen Textes erstellt, und der Text des Entwurfs ersetzt ihn.</translation>
     </message>
     <message>
@@ -26404,7 +26485,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Über das Internet einladen</translation>
     </message>
     <message>
-        <source>Invite a device to &quot;%1&quot; over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
+        <source>Invite a device to "%1" over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
         <translation>Laden Sie ein Gerät über das Internet zu „%1“ ein. Wählen Sie auf dem anderen Gerät im Menü Live Sync „Einem Projekt beitreten...“ und fügen Sie den Code ein oder öffnen Sie den Link (senden Sie ihn in einer Nachricht, der Sie vertrauen), oder scannen Sie den QR-Code mit dem Tablet. Der Code gilt 10 Minuten und für ein Gerät; Sie werden gefragt, bevor das Gerät hereinkommt.</translation>
     </message>
     <message>
@@ -26440,11 +26521,11 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Schließen</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is paired with this device and has its access. Its copy of the project is being made.</source>
+        <source>"%1" is paired with this device and has its access. Its copy of the project is being made.</source>
         <translation>„%1“ ist mit diesem Gerät gekoppelt und hat seinen Zugriff. Seine Kopie des Projekts wird erstellt.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; did not join.</source>
+        <source>"%1" did not join.</source>
         <translation>„%1“ ist nicht beigetreten.</translation>
     </message>
     <message>
@@ -26460,7 +26541,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Noch %1:%2 gültig, für ein Gerät.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; wants to join &quot;%2&quot;. Let it in only if you sent the code to this device.</source>
+        <source>"%1" wants to join "%2". Let it in only if you sent the code to this device.</source>
         <translation>„%1“ möchte „%2“ beitreten. Lassen Sie es nur herein, wenn Sie den Code an dieses Gerät gesendet haben.</translation>
     </message>
     <message>
@@ -26547,7 +26628,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Beitritt anfragen</translation>
     </message>
     <message>
-        <source>Asking at &quot;%1&quot;. Allow it there: Quillbinder shows the question on that device.</source>
+        <source>Asking at "%1". Allow it there: Quillbinder shows the question on that device.</source>
         <translation>Es wird bei „%1“ angefragt. Erlauben Sie es dort: Quillbinder zeigt die Frage auf jenem Gerät.</translation>
     </message>
     <message>
@@ -26586,7 +26667,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Schreibgeschützt: %1</translation>
     </message>
     <message>
-        <source>%1 asks to edit &quot;%2&quot;.</source>
+        <source>%1 asks to edit "%2".</source>
         <translation>%1 bittet darum, „%2“ bearbeiten zu dürfen.</translation>
     </message>
     <message>
@@ -26602,7 +26683,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>ein anderes Gerät</translation>
     </message>
     <message>
-        <source>%1 has not answered. You can take over &quot;%2&quot;; the changes %1 has not saved stay on %1 as a recovery draft.</source>
+        <source>%1 has not answered. You can take over "%2"; the changes %1 has not saved stay on %1 as a recovery draft.</source>
         <translation>%1 hat nicht geantwortet. Sie können „%2“ übernehmen; die Änderungen, die %1 nicht gespeichert hat, bleiben auf %1 als Wiederherstellungsentwurf erhalten.</translation>
     </message>
     <message>
@@ -26614,11 +26695,11 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is being worked on on %2.</source>
+        <source>"%1" is being worked on on %2.</source>
         <translation>An „%1“ wird auf %2 gearbeitet.</translation>
     </message>
     <message>
-        <source>Asked %1 to let you edit &quot;%2&quot;...</source>
+        <source>Asked %1 to let you edit "%2"...</source>
         <translation>%1 wurde gebeten, Ihnen die Bearbeitung von „%2“ zu überlassen...</translation>
     </message>
     <message>
@@ -26713,7 +26794,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Der Beitritt wurde abgebrochen.</translation>
     </message>
     <message>
-        <source>The host runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <source>The host runs another version of Quillbinder's Live Sync. Update both devices to the same version.</source>
         <translation>Der Host verwendet eine andere Version von Quillbinders Live Sync. Aktualisieren Sie beide Geräte auf dieselbe Version.</translation>
     </message>
     <message>
@@ -26736,7 +26817,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Dieses Gerät wurde mit einer Version vor 0.100.0 gekoppelt, mit der Live-Sync dieser Version nicht zusammenarbeitet. Aktualisieren Sie es auf 0.100.0 oder neuer, entfernen Sie es hier und koppeln Sie beide erneut.</translation>
     </message>
     <message>
-        <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
+        <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device's own encryption and an encrypted backup drive.</source>
         <translation>Live Sync hält ein Projekt auf mehreren Ihrer Geräte im selben Netzwerk gleich, solange sie verbunden sind. Es ist aus, bis Sie es einschalten. Inhalte werden zwischen Ihren gekoppelten Geräten verschlüsselt übertragen; die Dateien eines nicht verschlüsselten Projekts bleiben auf jedem Gerät lesbar, ebenso ZIP-Sicherungen eines solchen Projekts: Nutzen Sie die Verschlüsselung Ihres Geräts und ein verschlüsseltes Sicherungslaufwerk.</translation>
     </message>
     <message>
@@ -26752,7 +26833,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Jetzt starten</translation>
     </message>
     <message>
-        <source>This device&apos;s name:</source>
+        <source>This device's name:</source>
         <translation>Name dieses Geräts:</translation>
     </message>
     <message>
@@ -26760,11 +26841,11 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Standard</translation>
     </message>
     <message>
-        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device&apos;s name beside it.</source>
+        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device's name beside it.</source>
         <translation>Wenn Sie in einem geteilten Dokument schreiben, sehen die anderen Ihren Cursor und Ihren neuen Text in dieser Farbe, daneben den Namen dieses Geräts.</translation>
     </message>
     <message>
-        <source>This device&apos;s standard color</source>
+        <source>This device's standard color</source>
         <translation>Standardfarbe dieses Geräts</translation>
     </message>
     <message>
@@ -26852,7 +26933,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Servercode einfügen...</translation>
     </message>
     <message>
-        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
+        <source>The server code that the sync server's install script printed: it holds the server's address, its key fingerprint and its secret.</source>
         <translation>Der Servercode, den das Installationsskript des Sync-Servers ausgegeben hat: Er enthält die Adresse des Servers, seinen Schlüssel-Fingerabdruck und sein Geheimnis.</translation>
     </message>
     <message>
@@ -26912,7 +26993,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Gerät entfernen</translation>
     </message>
     <message>
-        <source>Remove &quot;%1&quot;? It loses access to every project of this device at once, and has to be paired again to take part.</source>
+        <source>Remove "%1"? It loses access to every project of this device at once, and has to be paired again to take part.</source>
         <translation>„%1“ entfernen? Es verliert sofort den Zugriff auf jedes Projekt dieses Geräts und muss erneut gekoppelt werden, um teilzunehmen.</translation>
     </message>
     <message>
@@ -26920,7 +27001,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Einladungslinks</translation>
     </message>
     <message>
-        <source>Should invitation links (quillbinder://join?...) open Quillbinder&apos;s Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
+        <source>Should invitation links (quillbinder://join?...) open Quillbinder's Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
         <translation>Sollen Einladungslinks (quillbinder://join?...) das Beitrittsfenster von Quillbinder auf diesem Gerät öffnen? Nichts tritt von selbst bei: Sie bestätigen jeden Beitritt. Der Link-Handler wird entfernt, wenn Sie die Synchronisierung über das Internet ausschalten.</translation>
     </message>
     <message>
@@ -26932,7 +27013,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Servercode einfügen</translation>
     </message>
     <message>
-        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <source>The server code (it starts with "qbserver1~"):</source>
         <translation>Der Servercode (er beginnt mit „qbserver1~“):</translation>
     </message>
     <message>
@@ -26984,7 +27065,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Es ist kein Sync-Server festgelegt: Fügen Sie seinen Servercode ein.</translation>
     </message>
     <message>
-        <source>No direct connection to &quot;%1&quot; the last time.</source>
+        <source>No direct connection to "%1" the last time.</source>
         <translation>Beim letzten Mal keine direkte Verbindung zu „%1“.</translation>
     </message>
     <message>
@@ -27031,7 +27112,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Sync-Server...</translation>
     </message>
     <message>
-        <source>Over the internet this project uses the program&apos;s sync server, or a server of its own.</source>
+        <source>Over the internet this project uses the program's sync server, or a server of its own.</source>
         <translation>Über das Internet verwendet dieses Projekt den Sync-Server des Programms oder einen eigenen.</translation>
     </message>
     <message>
@@ -27051,7 +27132,7 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Bearbeitung beenden</translation>
     </message>
     <message>
-        <source>The program&apos;s sync server</source>
+        <source>The program's sync server</source>
         <translation>Der Sync-Server des Programms</translation>
     </message>
     <message>
@@ -27071,15 +27152,15 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Servercode einfügen</translation>
     </message>
     <message>
-        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <source>The server code (it starts with "qbserver1~"):</source>
         <translation>Der Servercode (er beginnt mit „qbserver1~“):</translation>
     </message>
     <message>
-        <source>Sync server over the internet: %1 (this project&apos;s own).</source>
+        <source>Sync server over the internet: %1 (this project's own).</source>
         <translation>Sync-Server über das Internet: %1 (eigener Server dieses Projekts).</translation>
     </message>
     <message>
-        <source>Sync server over the internet: the program&apos;s.</source>
+        <source>Sync server over the internet: the program's.</source>
         <translation>Sync-Server über das Internet: der des Programms.</translation>
     </message>
     <message>
@@ -27138,19 +27219,19 @@ Zustand: %3</translation>
         <translation>Es ist kein Dokument ausgewählt.</translation>
     </message>
     <message>
-        <source>Nobody is editing &quot;%1&quot;.</source>
+        <source>Nobody is editing "%1".</source>
         <translation>Niemand bearbeitet „%1“.</translation>
     </message>
     <message>
-        <source>You are editing &quot;%1&quot;.</source>
+        <source>You are editing "%1".</source>
         <translation>Sie bearbeiten „%1“.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is held by %2, who has not been reachable since %3.</source>
+        <source>"%1" is held by %2, who has not been reachable since %3.</source>
         <translation>„%1“ wird von %2 gehalten, das seit %3 nicht erreichbar ist.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is being edited on %2.</source>
+        <source>"%1" is being edited on %2.</source>
         <translation>„%1“ wird auf %2 bearbeitet.</translation>
     </message>
     <message>
@@ -27213,7 +27294,7 @@ Zustand: %3</translation>
         <translation>Live Sync</translation>
     </message>
     <message>
-        <source>An unknown device tried to take over hosting of &quot;%1&quot;. It was refused.</source>
+        <source>An unknown device tried to take over hosting of "%1". It was refused.</source>
         <translation>Ein unbekanntes Gerät hat versucht, das Hosting von „%1“ zu übernehmen. Es wurde abgelehnt.</translation>
     </message>
     <message>
@@ -27283,7 +27364,7 @@ Zustand: %3</translation>
         <translation>Geräte mit offenem Kopplungsfenster</translation>
     </message>
     <message>
-        <source>Open this window on both devices, in the same network: each then shows in the other&apos;s list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
+        <source>Open this window on both devices, in the same network: each then shows in the other's list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
         <translation>Öffnen Sie dieses Fenster auf beiden Geräten im selben Netzwerk: Jedes erscheint dann in der Liste des anderen. Wählen Sie auf einem von beiden das andere Gerät aus. Beide zeigen dieselben sechs Ziffern: Vergleichen Sie sie und bestätigen Sie.</translation>
     </message>
     <message>
@@ -27343,7 +27424,7 @@ Zustand: %3</translation>
         <translation>Noch nichts gefunden. Ist dieses Fenster auch auf dem anderen Gerät geöffnet, und sind beide im selben Netzwerk? Ein Gastnetzwerk und manche Router halten ihre Geräte getrennt.</translation>
     </message>
     <message>
-        <source>You can also press Connect by Address... on the other device and type this device&apos;s address: %1</source>
+        <source>You can also press Connect by Address... on the other device and type this device's address: %1</source>
         <translation>Sie können auch auf dem anderen Gerät „Per Adresse verbinden...“ drücken und die Adresse dieses Geräts eingeben: %1</translation>
     </message>
     <message>
@@ -27367,15 +27448,15 @@ Zustand: %3</translation>
         <translation>Dieses Gerät ist jetzt nicht auffindbar. Drücken Sie „Dieses Gerät auffindbar machen“ oder verbinden Sie per Adresse.</translation>
     </message>
     <message>
-        <source>The other device has access to &quot;%1&quot; now. There, choose Join a Project... in the Live Sync menu.</source>
+        <source>The other device has access to "%1" now. There, choose Join a Project... in the Live Sync menu.</source>
         <translation>Das andere Gerät hat jetzt Zugriff auf „%1“. Wählen Sie dort im Menü „Live Sync“ „Projekt beitreten...“.</translation>
     </message>
     <message>
-        <source>The device you pair now gets access to &quot;%1&quot; as a reader. Open Pair a Device... on it too.</source>
+        <source>The device you pair now gets access to "%1" as a reader. Open Pair a Device... on it too.</source>
         <translation>Das Gerät, das Sie jetzt koppeln, erhält Zugriff auf „%1“ als Leser. Öffnen Sie auch dort „Gerät koppeln...“.</translation>
     </message>
     <message>
-        <source>The device you pair now gets access to &quot;%1&quot; as an editor. Open Pair a Device... on it too.</source>
+        <source>The device you pair now gets access to "%1" as an editor. Open Pair a Device... on it too.</source>
         <translation>Das Gerät, das Sie jetzt koppeln, erhält Zugriff auf „%1“ als Bearbeiter. Öffnen Sie auch dort „Gerät koppeln...“.</translation>
     </message>
     <message>
@@ -27478,7 +27559,7 @@ Zustand: %3</translation>
         <translation>Live Sync läuft nicht.</translation>
     </message>
     <message>
-        <source>Another program of this device runs Live Sync&apos;s service.</source>
+        <source>Another program of this device runs Live Sync's service.</source>
         <translation>Ein anderes Programm dieses Geräts führt den Dienst von Live Sync aus.</translation>
     </message>
     <message>
@@ -27538,7 +27619,7 @@ Zustand: %3</translation>
         <translation>Dieser Entwurf kann nicht verwendet werden.</translation>
     </message>
     <message>
-        <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
+        <source>Open the project "%1" in a window first: the draft's text is taken into it from there.</source>
         <translation>Öffnen Sie zuerst das Projekt „%1“ in einem Fenster: Der Text des Entwurfs wird von dort aus in das Projekt übernommen.</translation>
     </message>
 </context>
@@ -27647,7 +27728,7 @@ Zustand: %3</translation>
         <translation>Die Objektdatei %1 konnte nicht gelesen werden; sie bleibt unverändert.</translation>
     </message>
     <message>
-        <source>Objects of the unknown category &quot;%1&quot; were found; the category was added.</source>
+        <source>Objects of the unknown category "%1" were found; the category was added.</source>
         <translation>Objekte der unbekannten Kategorie „%1“ wurden gefunden; die Kategorie wurde hinzugefügt.</translation>
     </message>
     <message>
@@ -27686,11 +27767,11 @@ Zustand: %3</translation>
         <translation>Teil des Aussehens: vom Programm als Aussehen für neue Projekte gespeichert. Ein geöffnetes Projekt hat ein eigenes Aussehen.</translation>
     </message>
     <message>
-        <source>Part of the look: kept with this project, as chosen in &quot;Show and change the look of&quot; above.</source>
+        <source>Part of the look: kept with this project, as chosen in "Show and change the look of" above.</source>
         <translation>Teil des Aussehens: mit diesem Projekt gespeichert, wie oben bei „Aussehen anzeigen und ändern für“ gewählt.</translation>
     </message>
     <message>
-        <source>Part of the look: kept by the program as the look for new projects, as chosen in &quot;Show and change the look of&quot; above.</source>
+        <source>Part of the look: kept by the program as the look for new projects, as chosen in "Show and change the look of" above.</source>
         <translation>Teil des Aussehens: vom Programm als Aussehen für neue Projekte gespeichert, wie oben bei „Aussehen anzeigen und ändern für“ gewählt.</translation>
     </message>
     <message>
@@ -27698,11 +27779,11 @@ Zustand: %3</translation>
         <translation>Fest: vom Programm für alle Projekte gespeichert. Ein Projekt kann hier keinen eigenen Wert haben.</translation>
     </message>
     <message>
-        <source>Depends on the setting: kept by the program for all projects. An open project can keep a value of its own: &quot;Settings for: This project&quot;.</source>
+        <source>Depends on the setting: kept by the program for all projects. An open project can keep a value of its own: "Settings for: This project".</source>
         <translation>Hängt von der Einstellung ab: vom Programm für alle Projekte gespeichert. Ein geöffnetes Projekt kann einen eigenen Wert haben: „Einstellungen für: Dieses Projekt“.</translation>
     </message>
     <message>
-        <source>Depends on the setting: kept by the program for all projects. Projects&apos; own values are not used now (General &gt; Which settings come first).</source>
+        <source>Depends on the setting: kept by the program for all projects. Projects' own values are not used now (General &gt; Which settings come first).</source>
         <translation>Hängt von der Einstellung ab: vom Programm für alle Projekte gespeichert. Eigene Werte von Projekten werden zurzeit nicht verwendet (Allgemein &gt; Welche Einstellungen Vorrang haben).</translation>
     </message>
     <message>
@@ -27718,7 +27799,7 @@ Zustand: %3</translation>
         <translation>Hängt von der Einstellung ab: hier ändern Sie den Wert für alle Projekte. Dieses Projekt hat einen eigenen Wert, der gilt, solange es geöffnet ist.</translation>
     </message>
     <message>
-        <source>Depends on the setting: kept by the program for all projects. A project can keep a value of its own: &quot;Settings for: This project&quot;.</source>
+        <source>Depends on the setting: kept by the program for all projects. A project can keep a value of its own: "Settings for: This project".</source>
         <translation>Hängt von der Einstellung ab: vom Programm für alle Projekte gespeichert. Ein Projekt kann einen eigenen Wert haben: „Einstellungen für: Dieses Projekt“.</translation>
     </message>
 </context>
@@ -27880,7 +27961,7 @@ Zustand: %3</translation>
         <translation>Stimme noch nicht installiert.</translation>
     </message>
     <message>
-        <source>The voice&apos;s reference clip cannot be read.</source>
+        <source>The voice's reference clip cannot be read.</source>
         <translation>Der Referenzclip der Stimme kann nicht gelesen werden.</translation>
     </message>
     <message>
@@ -27971,6 +28052,22 @@ Zustand: %3</translation>
         <translation>Stopp</translation>
     </message>
     <message>
+        <source>Volume</source>
+        <translation>Lautstärke</translation>
+    </message>
+    <message>
+        <source>Read Aloud volume</source>
+        <translation>Lautstärke von Vorlesen</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Read Aloud volume: %1</source>
+        <translation>Lautstärke von Vorlesen: %1</translation>
+    </message>
+    <message>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
@@ -28034,7 +28131,7 @@ Zustand: %3</translation>
         <translation>Stimme entfernen</translation>
     </message>
     <message>
-        <source>Remove the voice &quot;%1&quot;? This cannot be undone.</source>
+        <source>Remove the voice "%1"? This cannot be undone.</source>
         <translation>Die Stimme „%1“ entfernen? Das kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
@@ -28050,7 +28147,7 @@ Zustand: %3</translation>
         <translation>Sprache:</translation>
     </message>
     <message>
-        <source>Automatic: the graphics card when the model fits into its free memory, else the computer&apos;s memory and processor.</source>
+        <source>Automatic: the graphics card when the model fits into its free memory, else the computer's memory and processor.</source>
         <translation>Automatisch: die Grafikkarte, wenn das Modell in ihren freien Speicher passt, sonst der Arbeitsspeicher und der Prozessor des Computers.</translation>
     </message>
     <message>
@@ -28166,7 +28263,7 @@ Zustand: %3</translation>
         <translation>Emotion:</translation>
     </message>
     <message>
-        <source>From whiny to happy: five steps of the voice&apos;s own style</source>
+        <source>From whiny to happy: five steps of the voice's own style</source>
         <translation>Von weinerlich bis fröhlich: fünf Stufen im eigenen Stil der Stimme</translation>
     </message>
     <message>
@@ -28182,7 +28279,7 @@ Zustand: %3</translation>
         <translation>Ausdruck:</translation>
     </message>
     <message>
-        <source>From calm to active: five steps of the voice&apos;s own style</source>
+        <source>From calm to active: five steps of the voice's own style</source>
         <translation>Von ruhig bis aktiv: fünf Stufen im eigenen Stil der Stimme</translation>
     </message>
     <message>
@@ -28266,7 +28363,7 @@ Zustand: %3</translation>
         <translation>Lebendigkeit:</translation>
     </message>
     <message>
-        <source>How much the voice varies from reading to reading; the middle step is the model&apos;s own</source>
+        <source>How much the voice varies from reading to reading; the middle step is the model's own</source>
         <translation>Wie stark die Stimme von Lesung zu Lesung variiert; die mittlere Stufe ist die des Modells</translation>
     </message>
     <message>
@@ -28399,7 +28496,7 @@ Zustand: %3</translation>
         <translation>Ihre gespeicherten Passwörter und Schlüssel sind jetzt mit der PIN gesperrt.</translation>
     </message>
     <message>
-        <source>Your saved passwords and keys are kept in the system&apos;s key store now.</source>
+        <source>Your saved passwords and keys are kept in the system's key store now.</source>
         <translation>Ihre gespeicherten Passwörter und Schlüssel werden jetzt im Schlüsselspeicher des Systems aufbewahrt.</translation>
     </message>
     <message>
@@ -28666,11 +28763,11 @@ Zustand: %3</translation>
         <translation>Gehe zu</translation>
     </message>
     <message>
-        <source>The note&apos;s document is not in the project any more</source>
+        <source>The note's document is not in the project any more</source>
         <translation>Das Dokument der Notiz ist nicht mehr im Projekt</translation>
     </message>
     <message>
-        <source>Opens the note&apos;s document and shows the note</source>
+        <source>Opens the note's document and shows the note</source>
         <translation>Öffnet das Dokument der Notiz und zeigt die Notiz</translation>
     </message>
     <message>
@@ -28744,7 +28841,7 @@ Zustand: %3</translation>
         <translation>Es ist kein Projekt geöffnet.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <source>"%1" is no name for a tool's data.</source>
         <translation>„%1“ ist kein Name für die Daten eines Werkzeugs.</translation>
     </message>
     <message>
@@ -28834,11 +28931,11 @@ Zustand: %3</translation>
         <translation>%1 ist mit Schlüsseln verschlüsselt, deren geheimer Teil nicht auf diesem Gerät ist (Schlüssel-IDs %2). Importieren Sie Ihren Schlüssel auf diesem Gerät, um zu entschlüsseln. Es wurde nichts geändert.</translation>
     </message>
     <message>
-        <source>Encrypting the project&apos;s files...</source>
+        <source>Encrypting the project's files...</source>
         <translation>Die Dateien des Projekts werden verschlüsselt...</translation>
     </message>
     <message>
-        <source>Decrypting the project&apos;s files...</source>
+        <source>Decrypting the project's files...</source>
         <translation>Die Dateien des Projekts werden entschlüsselt...</translation>
     </message>
     <message>
@@ -28854,7 +28951,7 @@ Zustand: %3</translation>
         <translation>Projekt entschlüsseln</translation>
     </message>
     <message>
-        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <source>The project needs the writer's key and the recovery key.</source>
         <translation>Das Projekt braucht den Schlüssel des Autors und den Wiederherstellungsschlüssel.</translation>
     </message>
     <message>
@@ -28866,7 +28963,7 @@ Zustand: %3</translation>
         <translation>Warten auf den Schlüsselspeicher</translation>
     </message>
     <message>
-        <source>Quillbinder is waiting for the system&apos;s key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <source>Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
         <translation>Quillbinder wartet auf den Schlüsselspeicher des Systems (%1). Möglicherweise fragt er in einem eigenen Fenster nach dem Passwort Ihrer Wallet oder Ihres Schlüsselbunds.</translation>
     </message>
     <message>
@@ -28896,7 +28993,7 @@ Zustand: %3</translation>
 <context>
     <name>qb::vault</name>
     <message>
-        <source>%1: the encryption failed (a test&apos;s switch)</source>
+        <source>%1: the encryption failed (a test's switch)</source>
         <translation>%1: Die Verschlüsselung ist fehlgeschlagen (Schalter eines Tests)</translation>
     </message>
     <message>
@@ -28919,19 +29016,19 @@ Zustand: %3</translation>
         <translation>Dieser Link ist kein vollständiger Beitrittslink. Bitten Sie den Host um einen neuen.</translation>
     </message>
     <message>
-        <source>Paste the join code or the link that the host&apos;s invitation shows.</source>
+        <source>Paste the join code or the link that the host's invitation shows.</source>
         <translation>Fügen Sie den Beitrittscode oder den Link ein, den die Einladung des Hosts zeigt.</translation>
     </message>
     <message>
-        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host&apos;s invitation.</source>
+        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host's invitation.</source>
         <translation>Das ist ein Servercode, kein Beitrittscode. Ein Servercode gehört in Datei &gt; Einstellungen &gt; Live Sync; der Beitrittscode stammt aus der Einladung des Hosts.</translation>
     </message>
     <message>
-        <source>This is not a join code. It starts with &quot;qbjoin1~&quot;; the host&apos;s invitation shows it.</source>
+        <source>This is not a join code. It starts with "qbjoin1~"; the host's invitation shows it.</source>
         <translation>Das ist kein Beitrittscode. Er beginnt mit „qbjoin1~“; die Einladung des Hosts zeigt ihn.</translation>
     </message>
     <message>
-        <source>The join code does not name the host&apos;s device. Ask the host for a new one.</source>
+        <source>The join code does not name the host's device. Ask the host for a new one.</source>
         <translation>Der Beitrittscode nennt nicht das Gerät des Hosts. Bitten Sie den Host um einen neuen.</translation>
     </message>
     <message>
@@ -28943,7 +29040,7 @@ Zustand: %3</translation>
         <translation>Der Beitrittscode nennt kein Projekt. Bitten Sie den Host um einen neuen.</translation>
     </message>
     <message>
-        <source>This is not a server code. It starts with &quot;qbserver1~&quot; and is printed by the sync server&apos;s install script.</source>
+        <source>This is not a server code. It starts with "qbserver1~" and is printed by the sync server's install script.</source>
         <translation>Das ist kein Servercode. Er beginnt mit „qbserver1~“ und wird vom Installationsskript des Sync-Servers ausgegeben.</translation>
     </message>
     <message>
@@ -28951,11 +29048,11 @@ Zustand: %3</translation>
         <translation>Der Servercode nennt keine gültige Serveradresse.</translation>
     </message>
     <message>
-        <source>The server code&apos;s key fingerprint is not valid.</source>
+        <source>The server code's key fingerprint is not valid.</source>
         <translation>Der Schlüssel-Fingerabdruck des Servercodes ist ungültig.</translation>
     </message>
     <message>
-        <source>The server code&apos;s secret is not valid.</source>
+        <source>The server code's secret is not valid.</source>
         <translation>Das Geheimnis des Servercodes ist ungültig.</translation>
     </message>
     <message>
@@ -28963,11 +29060,11 @@ Zustand: %3</translation>
         <translation>Es ist kein Sync-Server festgelegt.</translation>
     </message>
     <message>
-        <source>The server&apos;s secret could not be kept in the key store: %1</source>
+        <source>The server's secret could not be kept in the key store: %1</source>
         <translation>Das Geheimnis des Servers konnte nicht im Schlüsselspeicher abgelegt werden: %1</translation>
     </message>
     <message>
-        <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
+        <source>The part "Live Sync over the Internet" is not installed or switched off (Add-on Manager).</source>
         <translation>Der Teil „Live Sync über das Internet“ ist nicht installiert oder ausgeschaltet (Add-on-Manager).</translation>
     </message>
     <message>
@@ -28999,7 +29096,7 @@ Zustand: %3</translation>
         <translation>Der Internetschlüssel fehlt.</translation>
     </message>
     <message>
-        <source>The sync server&apos;s address or its key fingerprint is not valid.</source>
+        <source>The sync server's address or its key fingerprint is not valid.</source>
         <translation>Die Adresse des Sync-Servers oder der Fingerabdruck seines Schlüssels ist ungültig.</translation>
     </message>
     <message>
@@ -29018,11 +29115,11 @@ Zustand: %3</translation>
         <translation>sie verwendet %1, was die eingebaute Dekodierung nicht abspielen kann. Wandeln Sie die Datei in ein anderes Format um, um sie hier abzuspielen.</translation>
     </message>
     <message>
-        <source>it uses %1, formats licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
+        <source>it uses %1, formats licensed under patents, which the add-on "Media Playback" leaves out. Install the add-on "Extra Video and Audio Formats" (a separate download).</source>
         <translation>sie verwendet %1, patentrechtlich lizenzierte Formate, die die Erweiterung „Media Playback“ auslässt. Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (ein eigener Download).</translation>
     </message>
     <message>
-        <source>it uses %1, a format licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
+        <source>it uses %1, a format licensed under patents, which the add-on "Media Playback" leaves out. Install the add-on "Extra Video and Audio Formats" (a separate download).</source>
         <translation>sie verwendet %1, ein patentrechtlich lizenziertes Format, das die Erweiterung „Media Playback“ auslässt. Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (ein eigener Download).</translation>
     </message>
     <message>
@@ -29038,11 +29135,11 @@ Zustand: %3</translation>
         <translation>Es wurde keine Tonausgabe gefunden (läuft PipeWire oder PulseAudio?).</translation>
     </message>
     <message>
-        <source>No sound output was found (are speakers or headphones connected and switched on in Windows&apos; sound settings?).</source>
+        <source>No sound output was found (are speakers or headphones connected and switched on in Windows' sound settings?).</source>
         <translation>Es wurde keine Tonausgabe gefunden (sind Lautsprecher oder Kopfhörer angeschlossen und in den Soundeinstellungen von Windows eingeschaltet?).</translation>
     </message>
     <message>
-        <source>Qt&apos;s %1 backend is missing (%2).</source>
+        <source>Qt's %1 backend is missing (%2).</source>
         <translation>Das %1-Backend von Qt fehlt (%2).</translation>
     </message>
     <message>
@@ -29077,11 +29174,11 @@ Zustand: %3</translation>
         <translation>Auf diesem System fehlt: %1</translation>
     </message>
     <message>
-        <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (add-on &quot;Extra Video and Audio Formats&quot;).</source>
+        <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (add-on "Extra Video and Audio Formats").</source>
         <translation>Spielt gängige Audio- und Videodateien ohne andere Programme ab, auch H.264, H.265 und AAC (Erweiterung „Extra Video and Audio Formats“).</translation>
     </message>
     <message>
-        <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the add-on &quot;Extra Video and Audio Formats&quot;.</source>
+        <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the add-on "Extra Video and Audio Formats".</source>
         <translation>Spielt freie Formate ohne andere Programme ab (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC und andere durch Patente geschützte Formate benötigen die Erweiterung „Extra Video and Audio Formats“.</translation>
     </message>
     <message>
@@ -29093,7 +29190,7 @@ Zustand: %3</translation>
         <translation>Eingebaut (FFmpeg 9.0, kommt mit der Erweiterung)</translation>
     </message>
     <message>
-        <source>Not available since %1 0.80.0: the Qt it uses (The Qt Company&apos;s own build of Qt 6.12) plays through FFmpeg only. The built-in way plays the same formats (H.264, H.265 and AAC with the add-on &quot;Extra Video and Audio Formats&quot;).</source>
+        <source>Not available since %1 0.80.0: the Qt it uses (The Qt Company's own build of Qt 6.12) plays through FFmpeg only. The built-in way plays the same formats (H.264, H.265 and AAC with the add-on "Extra Video and Audio Formats").</source>
         <translation>Seit %1 0.80.0 nicht verfügbar: Das verwendete Qt (der eigene Build von The Qt Company von Qt 6.12) spielt nur über FFmpeg ab. Der eingebaute Weg spielt dieselben Formate (H.264, H.265 und AAC mit der Erweiterung „Extra Video and Audio Formats“).</translation>
     </message>
     <message>
@@ -29101,7 +29198,7 @@ Zustand: %3</translation>
         <translation>%1 kann nicht geladen werden: %2</translation>
     </message>
     <message>
-        <source>Unknown way of playing &quot;%1&quot;.</source>
+        <source>Unknown way of playing "%1".</source>
         <translation>Unbekannte Art der Wiedergabe „%1“.</translation>
     </message>
     <message>
@@ -29133,11 +29230,11 @@ Zustand: %3</translation>
         <translation>Spielt ab, was Windows abspielt (MP3, AAC, H.264, WMA, WAV, FLAC ...); weitere Formate kommen mit Codec-Erweiterungen aus dem Microsoft Store.</translation>
     </message>
     <message>
-        <source>Qt&apos;s Windows backend is missing in the add-on (%1).</source>
+        <source>Qt's Windows backend is missing in the add-on (%1).</source>
         <translation>Das Windows-Backend von Qt fehlt in der Erweiterung (%1).</translation>
     </message>
     <message>
-        <source>FFmpeg (add-on &quot;Extra Video and Audio Formats&quot;)</source>
+        <source>FFmpeg (add-on "Extra Video and Audio Formats")</source>
         <translation>FFmpeg (Erweiterung „Extra Video and Audio Formats“)</translation>
     </message>
     <message>
@@ -29145,7 +29242,7 @@ Zustand: %3</translation>
         <translation>Spielt mehr Formate ab (auch Ogg, Opus, WebM, Matroska ...) mit den FFmpeg-Bibliotheken, die diese Erweiterung mitbringt.</translation>
     </message>
     <message>
-        <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>
+        <source>Install the add-on "Extra Video and Audio Formats" (and switch it on) to use it.</source>
         <translation>Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (und schalten Sie sie ein), um es zu verwenden.</translation>
     </message>
     <message>
@@ -29153,18 +29250,18 @@ Zustand: %3</translation>
         <translation>Es ist keine Art der Wiedergabe verfügbar.</translation>
     </message>
     <message>
-        <source>Built in (FFmpeg and the tablet&apos;s own decoders)</source>
+        <source>Built in (FFmpeg and the tablet's own decoders)</source>
         <translation>Eingebaut (FFmpeg und die eigenen Decoder des Tablets)</translation>
     </message>
     <message>
-        <source>Plays common audio and video files without other apps: the free formats (MP3, Ogg, Opus, FLAC, WAV, WebM ...) through FFmpeg, H.264, H.265, AAC and the like through the tablet&apos;s own decoders.</source>
+        <source>Plays common audio and video files without other apps: the free formats (MP3, Ogg, Opus, FLAC, WAV, WebM ...) through FFmpeg, H.264, H.265, AAC and the like through the tablet's own decoders.</source>
         <translation>Spielt gängige Audio- und Videodateien ohne andere Apps ab: die freien Formate (MP3, Ogg, Opus, FLAC, WAV, WebM ...) über FFmpeg, H.264, H.265, AAC und Ähnliches über die eigenen Decoder des Tablets.</translation>
     </message>
 </context>
 <context>
     <name>qbweb::Loader</name>
     <message>
-        <source>Secure web pages (https) cannot be fetched: the TLS support is missing (the add-on&apos;s TLS plugin or the system&apos;s OpenSSL 3, package libssl3).</source>
+        <source>Secure web pages (https) cannot be fetched: the TLS support is missing (the add-on's TLS plugin or the system's OpenSSL 3, package libssl3).</source>
         <translation>Sichere Webseiten (https) können nicht abgerufen werden: Die TLS-Unterstützung fehlt (das TLS-Plugin der Erweiterung oder das OpenSSL 3 des Systems, Paket libssl3).</translation>
     </message>
     <message>
@@ -29207,7 +29304,7 @@ Zustand: %3</translation>
         <translation>%1 Bilder wurden ausgelassen: Ihre Adressen liegen auf diesem Computer oder in einem privaten Netz, die Seite aber kommt aus dem Internet.</translation>
     </message>
     <message>
-        <source>The page builds its text with a script; the text was taken from the page&apos;s data, without formatting and pictures.</source>
+        <source>The page builds its text with a script; the text was taken from the page's data, without formatting and pictures.</source>
         <translation>Die Seite baut ihren Text mit einem Skript auf; der Text wurde den Daten der Seite entnommen, ohne Formatierung und Bilder.</translation>
     </message>
     <message>
@@ -29304,7 +29401,7 @@ Zustand: %3</translation>
         <translation>von %1</translation>
     </message>
     <message>
-        <source>The page builds its text with a script: the text comes from the page&apos;s data.</source>
+        <source>The page builds its text with a script: the text comes from the page's data.</source>
         <translation>Die Seite baut ihren Text mit einem Skript auf: Der Text stammt aus den Daten der Seite.</translation>
     </message>
 </context>
@@ -29324,6 +29421,325 @@ Zustand: %3</translation>
     <message>
         <source>%1 copy</source>
         <translation>%1 Kopie</translation>
+    </message>
+</context>
+<context>
+    <name>storyarc::ArcPlot</name>
+    <message>
+        <source>The Draft has no text yet.</source>
+        <translation>Der Entwurf hat noch keinen Text.</translation>
+    </message>
+    <message>
+        <source>Position in the manuscript by words</source>
+        <translation>Stelle im Manuskript nach Wörtern</translation>
+    </message>
+    <message>
+        <source>Order of the documents</source>
+        <translation>Reihenfolge der Dokumente</translation>
+    </message>
+    <message>
+        <source>Words: %1</source>
+        <translation>Wörter: %1</translation>
+    </message>
+</context>
+<context>
+    <name>storyarc::ArcWindow</name>
+    <message>
+        <source>Story Arc Analyzer: Draft</source>
+        <translation>Spannungsbogen-Analyse: Entwurf</translation>
+    </message>
+    <message>
+        <source>A: Rules</source>
+        <translation>A: Regeln</translation>
+    </message>
+    <message>
+        <source>B: Learns from your corrections</source>
+        <translation>B: Lernt aus Ihren Korrekturen</translation>
+    </message>
+    <message>
+        <source>Each document's own language</source>
+        <translation>Die eigene Sprache jedes Dokuments</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <translation>Englisch</translation>
+    </message>
+    <message>
+        <source>German</source>
+        <translation>Deutsch</translation>
+    </message>
+    <message>
+        <source>No reference curve</source>
+        <translation>Keine Vergleichskurve</translation>
+    </message>
+    <message>
+        <source>By document</source>
+        <translation>Nach Dokumenten</translation>
+    </message>
+    <message>
+        <source>By words</source>
+        <translation>Nach Wörtern</translation>
+    </message>
+    <message>
+        <source>Analyze Draft</source>
+        <translation>Entwurf analysieren</translation>
+    </message>
+    <message>
+        <source>Zoom:</source>
+        <translation>Zoom:</translation>
+    </message>
+    <message>
+        <source>Zoom: at the left end the whole Draft; the mouse wheel over the graph zooms too, and the graph can be dragged</source>
+        <translation>Zoom: am linken Ende der ganze Entwurf; das Mausrad über der Grafik zoomt auch, und die Grafik lässt sich ziehen</translation>
+    </message>
+    <message>
+        <source>Refresh after edits</source>
+        <translation>Nach Änderungen neu messen</translation>
+    </message>
+    <message>
+        <source>Draft / document</source>
+        <translation>Entwurf / Dokument</translation>
+    </message>
+    <message>
+        <source>Role</source>
+        <translation>Rolle</translation>
+    </message>
+    <message>
+        <source>Tension</source>
+        <translation>Spannung</translation>
+    </message>
+    <message>
+        <source>Why</source>
+        <translation>Grund</translation>
+    </message>
+    <message>
+        <source>Words found</source>
+        <translation>Gefundene Wörter</translation>
+    </message>
+    <message>
+        <source>Reference</source>
+        <translation>Vergleich</translation>
+    </message>
+    <message>
+        <source>Correct…</source>
+        <translation>Korrigieren…</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Dokument öffnen</translation>
+    </message>
+    <message>
+        <source>Export CSV…</source>
+        <translation>CSV exportieren…</translation>
+    </message>
+    <message>
+        <source>Export PNG…</source>
+        <translation>PNG exportieren…</translation>
+    </message>
+    <message>
+        <source>Export the Analysis</source>
+        <translation>Analyse exportieren</translation>
+    </message>
+    <message>
+        <source>Export the Graph</source>
+        <translation>Grafik exportieren</translation>
+    </message>
+    <message>
+        <source>The picture could not be saved.</source>
+        <translation>Das Bild konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>No project.</source>
+        <translation>Kein Projekt.</translation>
+    </message>
+    <message>
+        <source>Analyzing…</source>
+        <translation>Wird analysiert…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s)</source>
+        <translation>
+            <numerusform>%n Dokument</numerusform>
+            <numerusform>%n Dokumente</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n example(s) for B</source>
+        <translation>
+            <numerusform>%n Beispiel für B</numerusform>
+            <numerusform>%n Beispiele für B</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft only · %1 · %2 · the values are estimates; the reference curves are schematic.</source>
+        <translation>Nur der Entwurf · %1 · %2 · die Werte sind Schätzungen; die Vergleichskurven sind schematisch.</translation>
+    </message>
+    <message>
+        <source>Too little text (under 12 words).</source>
+        <translation>Zu wenig Text (unter 12 Wörtern).</translation>
+    </message>
+    <message>
+        <source>Few words of the lists.</source>
+        <translation>Wenige Wörter der Listen.</translation>
+    </message>
+    <message>
+        <source>Strongest: %1</source>
+        <translation>Am stärksten: %1</translation>
+    </message>
+    <message>
+        <source>; second choice: %1</source>
+        <translation>; zweite Wahl: %1</translation>
+    </message>
+    <message>
+        <source>; your examples count %1 %</source>
+        <translation>; Ihre Beispiele zählen zu %1 %</translation>
+    </message>
+    <message>
+        <source>; corrected by you</source>
+        <translation>; von Ihnen korrigiert</translation>
+    </message>
+    <message>
+        <source>; role unclear</source>
+        <translation>; Rolle unklar</translation>
+    </message>
+    <message>
+        <source>peak %1</source>
+        <translation>Höchstwert %1</translation>
+    </message>
+    <message>
+        <source>Corrections need Quillbinder with tool interface 1.5 or later.</source>
+        <translation>Korrekturen brauchen Quillbinder mit der Werkzeug-Schnittstelle 1.5 oder später.</translation>
+    </message>
+    <message>
+        <source>Correct the Analysis</source>
+        <translation>Analyse korrigieren</translation>
+    </message>
+    <message>
+        <source>Use as an example for B</source>
+        <translation>Als Beispiel für B verwenden</translation>
+    </message>
+    <message>
+        <source>Role:</source>
+        <translation>Rolle:</translation>
+    </message>
+    <message>
+        <source>Tension:</source>
+        <translation>Spannung:</translation>
+    </message>
+</context>
+<context>
+    <name>storyarc::Names</name>
+    <message>
+        <source>Introduction</source>
+        <translation>Einleitung</translation>
+    </message>
+    <message>
+        <source>Exposition / Worldbuilding</source>
+        <translation>Exposition / Weltenbau</translation>
+    </message>
+    <message>
+        <source>Character development</source>
+        <translation>Figurenentwicklung</translation>
+    </message>
+    <message>
+        <source>Build-up</source>
+        <translation>Steigerung</translation>
+    </message>
+    <message>
+        <source>Conflict</source>
+        <translation>Konflikt</translation>
+    </message>
+    <message>
+        <source>Turning point</source>
+        <translation>Wendepunkt</translation>
+    </message>
+    <message>
+        <source>Climax</source>
+        <translation>Höhepunkt</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <source>Denouement</source>
+        <translation>Ausklang</translation>
+    </message>
+    <message>
+        <source>Transition</source>
+        <translation>Übergang</translation>
+    </message>
+    <message>
+        <source>Reflection</source>
+        <translation>Reflexion</translation>
+    </message>
+    <message>
+        <source>Uncertain</source>
+        <translation>Unklar</translation>
+    </message>
+    <message>
+        <source>Suspense</source>
+        <translation>Suspense</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <source>Emotion</source>
+        <translation>Gefühl</translation>
+    </message>
+    <message>
+        <source>Explanation</source>
+        <translation>Erklärung</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <source>Pace</source>
+        <translation>Tempo</translation>
+    </message>
+    <message>
+        <source>Dialogue</source>
+        <translation>Dialog</translation>
+    </message>
+    <message>
+        <source>Surprise</source>
+        <translation>Überraschung</translation>
+    </message>
+    <message>
+        <source>Freytag</source>
+        <translation>Freytag</translation>
+    </message>
+    <message>
+        <source>Three-act</source>
+        <translation>Drei Akte</translation>
+    </message>
+    <message>
+        <source>Hero's journey</source>
+        <translation>Heldenreise</translation>
+    </message>
+    <message>
+        <source>Fichtean curve</source>
+        <translation>Fichte-Kurve</translation>
+    </message>
+    <message>
+        <source>Kishotenketsu</source>
+        <translation>Kishōtenketsu</translation>
+    </message>
+    <message>
+        <source>Beat sheet</source>
+        <translation>Beat Sheet</translation>
+    </message>
+    <message>
+        <source>Episodic</source>
+        <translation>Episodisch</translation>
+    </message>
+    <message>
+        <source>Escalation</source>
+        <translation>Eskalation</translation>
     </message>
 </context>
 <context>
@@ -29355,6 +29771,10 @@ Zustand: %3</translation>
     <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Das Programm konnte für die Test-Transkription nicht gestartet werden: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Die Test-Transkription konnte auf diesem Tablet nicht gestartet werden (ihr Dienst ist nicht angelaufen).</translation>
     </message>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
