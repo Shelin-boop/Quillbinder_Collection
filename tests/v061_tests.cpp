@@ -183,7 +183,7 @@ static QObject *speechTool()
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("speech-transcription"))
-            return dynamic_cast<QObject *>(t);
+            return compile::PluginManager::instance().toolObject(t);   // (Android: no dynamic_cast across the plug-in's library)
     return nullptr;
 }
 

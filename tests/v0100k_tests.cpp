@@ -69,8 +69,8 @@ int main(int argc, char **argv)
         if (id.startsWith(QLatin1String("wiktionary-")))
             ++dictionaries;
     }
-    check(noOld && ids.size() == 2 + dictionaries && dictionaries == 10,
-          QStringLiteral("OPUS-MT and CoEdIT are out of the catalog; the ten dictionaries stay"));
+    check(noOld && ids.size() == 2 + dictionaries && dictionaries == 1 && ids.contains(QStringLiteral("wiktionary-de")),
+          QStringLiteral("OPUS-MT and CoEdIT are out of the catalog; the German dictionary stays (0.108.0: English and German)"));
     bool qwenOk = true;
     for (const QJsonValue &v : models) {
         const QJsonObject o = v.toObject();

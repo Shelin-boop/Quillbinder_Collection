@@ -90,7 +90,7 @@ static QObject *toolObject(const QString &id)
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == id)
-            return dynamic_cast<QObject *>(t);
+            return compile::PluginManager::instance().toolObject(t);   // (Android: no dynamic_cast across the plug-in's library)
     return nullptr;
 }
 static bool callBool(QObject *o, const char *slot)

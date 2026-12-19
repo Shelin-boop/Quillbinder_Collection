@@ -329,7 +329,8 @@ int main(int argc, char **argv)
                 || (!m.licenseUrl.isEmpty() && !html.contains(m.licenseUrl.toHtmlEscaped())) || !html.contains(m.credit.toHtmlEscaped()))
                 missing << m.id;
         }
-        check(models >= 20 && missing.isEmpty(), QStringLiteral("the tab AI models lists every model of the catalog (%1) with title, maker and license").arg(models),
+        // (0.108.0, the Android line since 0.109.0: the catalog has the models of English and German, 13)
+        check(models >= 12 && missing.isEmpty(), QStringLiteral("the tab AI models lists every model of the catalog (%1) with title, maker and license").arg(models),
               missing.join(QLatin1String(", ")));
         for (const QString &part : {aboutdialog::partGeneral(), aboutdialog::partReadAloud(), aboutdialog::partSpeech(),
                                     aboutdialog::partHandwriting(), aboutdialog::partTranslation()})

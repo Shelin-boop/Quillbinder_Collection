@@ -2,6 +2,26 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: the first suites run of the branch (2026-12-19, run 50499602056 on d766647)
+
+- **Done on 5 of 6 tablets:** m13, v0100o, v018 pass (items 245, 291; v0950d of 357 passed in the cancelled run 50493956414);
+  24 suites failed. Sorted:
+  - **wrong on the tablet, fixed:** v0100s, v0100k, v0100l (counts of eleven languages; the Linux line's lines of 0.108.0),
+    storyarc, v0100g, v0100p, v061, v0990b, v0990m, w4c (`dynamic_cast<QObject *>(t)` on a tool finds nothing across a plug-in's
+    library on Android, where type information is compared by address; the program uses `PluginManager::toolObject`, the suites
+    now too), v0106a (the Windows resource list; now the app's own `:/welcome/...`), v017 (the developer guide's self-test, a
+    computer's).
+  - **caused by this branch, fixed:** m10's "Text Statistics follows Project Statistics": the Story Arc Analyzer, new in the APK,
+    loads before it (one folder, name order); `MainWindowBars.cpp` puts `tool:text-statistics.show` first among the Project
+    menu's tools.
+  - **the Linux line's tool, a question for the user:** v0100h's release text check (and v0904's download and release texts) run
+    `tools/release-notes.py`, the Linux and Windows release text, which the Android release does not use.
+  - **the tablet's environment, item 340 (not caused here as far as checked):** v0100e (`cmake` on the tablet), v0904's page
+    (the bridge ran download-page.py with rc 0, the page did not come back; the tool writes it on a PC), m10's second
+    processes and `--scratch-pad`/`--tool`, v019 (the crash report's child process), v0913 and v0990h (a program update or an
+    unsigned engine on the tablet), v0903 and audit1 (a full disk through the fault shim), v0990n (a model loaded twice), m14,
+    wan1 (libqbwan mapped while WAN is off), v0401 (a font family), v0106b (rows when wide again), v0100l's speech part.
+
 ## Android 0.109.0 rc2: the build file, and a configure without the tablet (2026-12-19)
 
 - The fast build of 2c70109 (run 50491253980) ended "configure failed": two comments of `CMakeLists.txt` had lost their first

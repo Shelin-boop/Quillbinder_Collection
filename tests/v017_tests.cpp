@@ -1373,7 +1373,8 @@ int main(int argc, char **argv)
                 if (auto *x = tl->findChild<QTextBrowser *>(QStringLiteral("developerGuide")))
                     tb = x;
         const QString text = tb ? tb->toPlainText() : QString();
-        check(text.contains(QStringLiteral("manifest.json")) && text.contains(QStringLiteral("selftest")) && text.contains(QStringLiteral("make-package.py"))
+        // (Android 0.109.0: no "selftest": the self-test of a program update is a computer's; a new version of the app is a new APK)
+        check(text.contains(QStringLiteral("manifest.json")) && text.contains(QStringLiteral("make-package.py"))
                   && text.contains(QStringLiteral("ToolInterface/1.0")) && !text.contains(QStringLiteral("{{")),
               QStringLiteral("... it explains the package file, the installation, the loader, the plugins and the tools"));
         if (tb)

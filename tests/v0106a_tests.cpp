@@ -622,14 +622,15 @@ static void welcomePage(const QString &tmp)
     {
         const QString res = QStringLiteral(QB_TEST_SOURCE_DIR "/../resources/");
         const QStringList all = welcomeAliases(res + QStringLiteral("resources.qrc"));
-        const QStringList windows = welcomeAliases(res + QStringLiteral("resources-windows.qrc"));
+        // (Android 0.109.0: the Windows resource list left with the Windows parts; the app's own resources hold the welcome project, which
+        // the APK of 2026-12-19 run 50493954094 lacked when the build file had lost its resource list)
         if (!all.isEmpty()) {
             QStringList missing;
             for (const QString &a : all)
-                if (!windows.contains(a))
+                if (!QFile::exists(QStringLiteral(":/") + a))
                     missing << a;
             check(all.contains(QStringLiteral("welcome/docs/01a-toolbars.md")) && missing.isEmpty(),
-                  QStringLiteral("Windows' resource list has every file of the welcome project (%1)").arg(all.size()), missing.join(QLatin1Char(' ')));
+                  QStringLiteral("the app's resources have every file of the welcome project (%1)").arg(all.size()), missing.join(QLatin1Char(' ')));
         }
     }
     for (const QString &code : language::available()) {

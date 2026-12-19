@@ -14,6 +14,7 @@
 #include "ui/QuickSearchKeys.h"
 #include "ui/FocusLine.h"
 #include "ui/SideBar.h"
+#include <algorithm>
 #include <QSettings>
 #include <QMimeData>
 #include "ui/QuickRef.h"
@@ -539,7 +540,12 @@ void MainWindow::createMenus()
         }
     });
     add(proj, {"", "projectSettings", "settingsExport", "settingsImport", "", "targets", "keywords", "objectTemplates", "statistics"});
-    for (QAction *ac : toolActionsAt(QStringLiteral("project")))
+    // (Android 0.109.0) Text Statistics right after Project Statistics, as on Linux: on the tablet every tool is a library of the APK and
+    // loads in the order of the names, which put the Story Arc Analyzer between the two (m10)
+    QList<QAction *> projectTools = toolActionsAt(QStringLiteral("project"));
+    std::stable_partition(projectTools.begin(), projectTools.end(),
+                          [](QAction *ac) { return ac->objectName() == QLatin1String("tool:text-statistics.show"); });
+    for (QAction *ac : projectTools)
         proj->addAction(ac);
     add(proj, {"history", "", "emptyTrash", "deleteSnapshots"});
     connect(proj, &QMenu::aboutToShow, this, &MainWindow::updateSnapshotAction);
