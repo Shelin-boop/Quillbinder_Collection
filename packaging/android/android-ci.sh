@@ -447,10 +447,10 @@ grep -q "lib/$ABI/libplugins_platforms_qtforandroid_$ABI.so" "$OUT/apk-files.txt
   || bad "Qt's Android platform plugin is missing"
 # what the Linux program gets as add-ons: the plug-ins as libraries, the dictionaries as assets
 missing=""
-for l in libmarkdown-exporter libqb-name-generator libqb-scratch-pad libqb-sticky-notes libqb-text-statistics libqb-transcription-model libqb-import-word97 libqb-import-web; do
+for l in libmarkdown-exporter libqb-name-generator libqb-scratch-pad libqb-sticky-notes libqb-story-arc libqb-text-statistics libqb-transcription-model libqb-import-word97 libqb-import-web; do
   grep -q "lib/$ABI/$l.so" "$OUT/apk-files.txt" || missing="$missing $l"
 done
-[ -z "$missing" ] && ok "the writing tools, the two importers (Word 97-2003, web pages) and the Markdown exporter are in the APK" \
+[ -z "$missing" ] && ok "the writing tools (the Story Arc Analyzer among them), the two importers (Word 97-2003, web pages) and the Markdown exporter are in the APK" \
   || bad "plug-ins missing in the APK:$missing"
 # 1.0 (item 164): the WAN library and its crates' licenses
 grep -q "lib/$ABI/libqbwan.so" "$OUT/apk-files.txt" && grep -q "assets/licenses/THIRD-PARTY-qbwan.txt" "$OUT/apk-files.txt" \

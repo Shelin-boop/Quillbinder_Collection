@@ -15,7 +15,7 @@ set(APP_VERSION "0.106.2")
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
 set(APP_VERSION_WINDOWS "0.106.0")
-set(APP_VERSION_ANDROID "0.106.0")
+set(APP_VERSION_ANDROID "0.109.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -518,7 +518,7 @@ if(ANDROID)
   # androiddeployqt puts that folder's libraries beside the program's inside the APK (QT_ANDROID_EXTRA_PLUGINS),
   # where compile/PluginManager.cpp finds them by their names.
   set(QB_APK_PLUGINS "")
-  foreach(plugin markdown-exporter qb-name-generator qb-scratch-pad qb-sticky-notes qb-text-statistics qb-transcription-model qb-import-word97 qb-import-web)
+  foreach(plugin markdown-exporter qb-name-generator qb-scratch-pad qb-sticky-notes qb-story-arc qb-text-statistics qb-transcription-model qb-import-word97 qb-import-web)
     if(TARGET ${plugin})
       set_target_properties(${plugin} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/apk-plugins")
       list(APPEND QB_APK_PLUGINS ${plugin})
