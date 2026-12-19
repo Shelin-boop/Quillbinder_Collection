@@ -1456,6 +1456,23 @@ int main(int argc, char **argv)
                   QStringLiteral("Windows: on another runtime the new version is offered as its setup program, the full one to the full "
                                  "version; a file that names no Windows program offers Windows none"),
                   QStringLiteral("%1 / %2").arg(plainW.value(0).file.url, fullW.value(0).file.url));
+            // The independent Windows release stages only the full installer.
+            // Legacy folders must also receive it when the runtime has not changed.
+            Feed fullOnly = feedW;
+            QJsonObject programOnly = progW;
+            programOnly.remove(QStringLiteral("setup"));
+            programOnly.remove(QStringLiteral("update"));
+            fullOnly.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), programOnly}});
+            hereW.runtime = winRuntime;
+            for (bool alreadyFull : {false, true}) {
+                hereW.fullAppImage = alreadyFull;
+                const auto offers = offersFor(fullOnly, QStringLiteral("windows-x64"), hereW);
+                check(offers.size() == 1 && offers.first().kind == Offer::Kind::NewSetup
+                          && offers.first().file.url == fullW.value(0).file.url
+                          && offers.first().file.sha256 == fullW.value(0).file.sha256,
+                      alreadyFull ? QStringLiteral("a full installation gets the full-file upgrade")
+                                  : QStringLiteral("an older minimal installation gets the full-file upgrade"));
+            }
             check(UpdateChecker::setupArguments(QStringLiteral("C:/Schöne Bücher/Quill binder/"))
                           == QStringLiteral("/SILENT /NOCANCEL /QBUPDATE=1 /DIR=\"C:\\Schöne Bücher\\Quill binder\"")
                       || QDir::separator() != QLatin1Char('\\'),

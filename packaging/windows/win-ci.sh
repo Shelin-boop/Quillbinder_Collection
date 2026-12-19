@@ -339,7 +339,9 @@ say "plugin dlls: $(ls build/tool-plugins build/tool-plugins/media build/tool-pl
 # ---- add-ons for Windows (W2)
 mkdir -p "$OUT/addons"
 bash packaging/windows/win-addons.sh build "$QT" "$OUT/addons" > "$OUT/addons.log" 2>&1
-say "addons: rc=$? $(ls "$OUT/addons" | grep -c '\.qbpkg$') packages ($(mins))"
+addon_rc=$?
+[ "$addon_rc" -eq 0 ] || MISSING_PACKS="$MISSING_PACKS addon-build"
+say "addons: rc=$addon_rc $(ls "$OUT/addons" | grep -c '\.qbpkg$') packages ($(mins))"
 grep -E '^translation-proofreading: ' "$OUT/addons.log" >> "$SUM"
 
 # ---- the program's own parts (Windows 0.100.0, item 145; packaging/builtin-addons.txt): the former official add-ons are
@@ -498,10 +500,10 @@ rm -rf "$OUT/addons" "$OUT/c-update" "$OUT/c-linux-addon" "$OUT/core.qbpkg" full
 xfail=$(sed -n 's/^tests: .*(explore: \([0-9]*\) of .*/\1/p' "$OUT/tests-run.log" | tail -1)
 xnote=""
 [ -n "$xfail" ] && [ "$xfail" != 0 ] && xnote=", explore suites with failures: $xfail"
-if [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ "$ONLY" = suites ]; then
+if [ -n "$MISSING_PACKS$MISSING_PARTS" ]; then
+  say "result: incomplete build, missing packs:$MISSING_PACKS parts:$MISSING_PARTS"
+elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ "$ONLY" = suites ]; then
   say "result: partial ok (only: $PICK; not a run before a merge$xnote)"
-elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$MISSING_PACKS" ]; then
-  say "result: checks passed, packs missing:$MISSING_PACKS"
 elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$xnote" ]; then
   # (Windows 0.100.0, audit WINwinpack-5) a run before a merge or a release has no explore suite left with failures
   say "result: checks passed, explore suites with failures: $xfail (not a run before a merge)"

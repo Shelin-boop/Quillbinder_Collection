@@ -1,4 +1,5 @@
 """Offline Windows feed checks with synthetic files and no signing."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -8,6 +9,22 @@ import unittest
 
 
 class WindowsFeed(unittest.TestCase):
+    def test_full_installer_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
+            (root / name).write_bytes(b"synthetic full setup")
+            output = root / "feed.json"
+            subprocess.run([sys.executable, str(Path(__file__).with_name("update-feed.py")),
+                            "--dist", tmp, "--out", str(output), "--tag", "test",
+                            "--repo", "test/fixture", "--system", "windows-x64"],
+                           check=True, stdout=subprocess.PIPE)
+            program = json.loads(output.read_text(encoding="utf-8"))["systems"]["windows-x64"]["program"]
+            self.assertNotIn("setup", program)
+            self.assertNotIn("update", program)
+            self.assertEqual(program["setupFull"]["name"], name)
+            self.assertEqual(program["setupFull"]["sha256"], hashlib.sha256(b"synthetic full setup").hexdigest())
+
     def test_revocation_survives_windows_refresh(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

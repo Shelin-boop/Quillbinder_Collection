@@ -6,17 +6,10 @@
 #
 #   packaging/windows/win-release.sh <stage dir of win-ci.sh> <dir with the signed packages> <out dir>
 #
-# Makes in <out dir>/files, named as the release carries them (QB_WIN_NAME, "experimental" by the writer's choice of
-# 2026-11-14; the version's label stands in its place when the variable is empty):
-#   Quillbinder-<v>-<name>-windows-x64.zip, -setup.exe            the program alone
-#   Quillbinder-<v>-full-<name>-windows-x64.zip, -setup.exe       with every add-on in full-addons\
-#   quillbinder-<v>-<name>-windows-update.qbpkg                    the program update and every add-on (signed)
-#   media-all-formats-windows.qbpkg                                the audio and video add-ons (signed), if built
-#   Quillbinder-<v>-<name>-windows-x64-symbols.zip                 for crash reports
-#   quillbinder-<v>-<name>-windows-program.qbpkg            the program update alone (signed; Windows 0.92.0)
-#   <id>-windows.qbpkg                                             every add-on on its own (signed; Windows 0.92.0)
-# The last two kinds are what the program's check for updates offers: the program update when the libraries stay
-# the same, and an add-on only where it is installed (tools/update-feed.py names them in the update file).
+# Only the full Windows installer goes to files/. Use this directory as
+# update-feed.py --dist for Windows. Keep legacy test packages, symbols and
+# auxiliary downloads in internal/ for review. No upload is performed here.
+# The build retains the existing checks of both setups and the signed bundle
 # and checks them with the program as released (no test switches): the setup programs (win-setup.sh), the signed
 # bundle goes in without --allow-unsigned, an unsigned package is refused, the full version installs its add-ons at
 # its first start. Lines "check <name>: ok|FAIL <why>" and "checks: ..." in <out dir>/summary.txt; exit status 0
@@ -25,9 +18,11 @@ set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 STAGE=$(cd "$1" && pwd)
 SIGNED=$(cd "$2" && pwd)
-mkdir -p "$3/files"
+mkdir -p "$3" || exit 1
+# Refuse stale artifacts, including any earlier partial program update.
+mkdir "$3/files" "$3/internal" || exit 1
 OUT=$(cd "$3" && pwd)
-FILES="$OUT/files"
+FILES="$OUT/internal"
 SUM="$OUT/summary.txt"
 : > "$SUM"
 say() { echo "$*" | tee -a "$SUM"; }
@@ -144,7 +139,7 @@ marker=$(ls "$CF/data"/full-addons-installed-* 2>/dev/null | wc -l)
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 rm -rf "$C"
 
-# ---- the files under the names the release carries
+# ---- internal test and support artifacts
 cp "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64.zip"
 cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64.zip" "$FILES/Quillbinder-$ver-full$sfx-windows-x64.zip"
 cp "$WORK/build-names/Quillbinder-$ver-windows-x64-setup.exe" "$FILES/Quillbinder-$ver$sfx-windows-x64-setup.exe"
@@ -171,6 +166,18 @@ nsingles=$(echo $singles | wc -w)
     && [ -f "$FILES/handwriting-engine-windows.qbpkg" ] && [ "$(ls "$FILES" | grep -c '^dictionary-[a-z]*\.qbpkg$')" -eq 9 ] && pass files \
     || fail files "$n files (expected at least $((7 + nsingles))); small: $small; engines: $(ls "$FILES" | grep -c 'engine-windows'); dictionaries: $(ls "$FILES" | grep -c '^dictionary-')"
 ( cd "$FILES" && ls -l ) >> "$SUM"
+# Keep the signed package checks above. Stage exactly the installer tested by
+# win-setup.sh, only once every check has passed. No feed or signing key here.
+if [ "$failed" -eq 0 ]; then
+    installer="Quillbinder-$ver-full$sfx-windows-x64-setup.exe"
+    source="$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe"
+    if cp "$source" "$OUT/files/$installer" && cmp -s "$source" "$OUT/files/$installer" \
+        && ( cd "$OUT/files" && sha256sum "$installer" > "$OUT/full-setup.sha256" ); then
+        pass full-installer-only
+    else
+        fail full-installer-only "could not stage the verified full setup"
+    fi
+fi
 say "checks: $ok ok, $failed failed"
 if [ $failed -eq 0 ]; then say "result: ok"; else say "result: checks failed"; fi
 [ $failed -eq 0 ]

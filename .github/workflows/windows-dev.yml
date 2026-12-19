@@ -68,7 +68,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 330
     env:
-      QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'fixes m8 v0108b v0106b layout setup' || inputs.suites || '' }}
+      QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 layout setup' || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -220,6 +220,28 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
         # The focused input is passed through the environment and read by the wrapper.
+
+      - name: Open, edit and reopen the Linux RC10 fixture on Windows
+        if: ${{ !cancelled() && hashFiles('build/quillbinder.exe') != '' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/build:$PATH"
+          QT_QPA_PLATFORM=offscreen build/qb_roundtrip.exe tests/interop kit/Windows outbound
+          mkdir -p kit/Linux
+          cp -r "tests/interop/Harbor Test.quillbinder" kit/Linux/
+          cp tests/interop/README.md tests/interop/REPORT.txt kit/
+          echo "$GITHUB_SHA" > kit/windows-commit.txt
+
+      - name: Preserve synthetic projects and device test instructions
+        if: always() && hashFiles('kit/windows-commit.txt') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-linux-roundtrip
+          path: kit/
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Reconcile regression checks with archived suite logs
         if: always() && hashFiles('results/test-output.zip') != ''

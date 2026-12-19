@@ -16,7 +16,7 @@ VER=$1
 MAIN=$(cd "$2" && pwd)
 FULL=$(cd "$3" && pwd)
 OUT=$(cd "$4" && pwd)
-LABEL=$(sed -n 's/^set(APP_VERSION_LABEL "\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
+LABEL=$(sed -n 's/^set(APP_VERSION_LABEL_WINDOWS "\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
 ok=0
 failed=0
 pass() { echo "check $1: ok"; ok=$((ok + 1)); }
@@ -197,6 +197,37 @@ if [ $rc -eq 0 ] && [ "$n" -gt 0 ] && cmp -s "$WORK/full-zip.txt" "$WORK/full-se
     pass setup-full-same-as-zip
 else
     fail setup-full-same-as-zip "rc=$rc, $n add-on packages, $(wc -l < "$WORK/full-zip.txt") files in the zip's folder, $(wc -l < "$WORK/full-setup.txt") unpacked"
+fi
+
+# Check the actual full install. Comparing against the staging folder alone
+# cannot detect the same missing component in both folders.
+if python -I "$ROOT/tools/windows-full-setup.py" "$TF" > "$OUT/setup-payload.txt" 2>&1; then
+    pass setup-full-payload
+else
+    fail setup-full-payload "see setup-payload.txt"
+fi
+if ( cd "$TF" && QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 QB_NO_DIALOGS=1 timeout 180 ./quillbinder.exe --selftest > "$OUT/setup-full-selftest.txt" 2>&1 ) \
+    && grep -q 'selftest ok' "$OUT/setup-full-selftest.txt"; then
+    pass setup-full-starts
+else
+    fail setup-full-starts "installed application self-test failed"
+fi
+# Reinstall the full setup over user data and verify it restores a missing
+# program file while retaining the settings and the optional packages.
+mkdir -p "$TF/data/settings"
+echo "keep" > "$TF/data/settings/full-setup-probe.txt"
+rm -f "$TF/LICENSE.txt"
+if unpack "$OUT/$FULL_EXE.exe" "$TF" "$OUT/setup-full-reinstall.log" \
+    && grep -qx 'keep' "$TF/data/settings/full-setup-probe.txt" \
+    && tree "$TF" > "$WORK/full-reinstalled.txt" && cmp -s "$WORK/full-zip.txt" "$WORK/full-reinstalled.txt"; then
+    pass setup-full-reinstall
+else
+    fail setup-full-reinstall "full setup did not restore the program or preserve data"
+fi
+if ( cd "$OUT" && sha256sum "$FULL_EXE.exe" > full-setup.sha256 ); then
+    pass setup-full-digest
+else
+    fail setup-full-digest "could not hash full setup"
 fi
 
 # ---- a folder that cannot be written (as Program Files for a user without admin rights): refused, nothing unpacked
