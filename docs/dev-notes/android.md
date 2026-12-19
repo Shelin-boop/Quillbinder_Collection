@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: the build file, and a configure without the tablet (2026-12-19)
+
+- The fast build of 2c70109 (run 50491253980) ended "configure failed": two comments of `CMakeLists.txt` had lost their first
+  words in stage 3 (lines 241 and 339). The job itself is green when configure fails; the result is in the notes of `android-ci`
+  (`result=`, `errors.txt`), so read those, not the job's colour.
+- **Every build file parses** when run as a script (`cd /tmp && cmake -P <file>`: CMake reads the whole file before it runs a
+  command, so a parse error comes first). A configure on a PC with Ubuntu's Qt 6.4 and `-DANDROID=ON` gets through the whole
+  script (and the suites' with `-DQB_ANDROID_SUITES=ON`, 140 suites) once the Qt version check is switched off, Qt's
+  `qt6_android_apply_arch_suffix` is stubbed and `qb_test_package` returns at once; what stops it then (Qt 6.4's private headers,
+  `qbcore` with and without WHOLE_ARCHIVE in `qbsuitebase`) stops `android/main` 414871c7 the same way, which built on GitHub.
+- **The suites' result and the release:** a suites run started by hand writes `android-st` (the workflow's `REL` is
+  `android-suites` only for a push, and the workflows start by hand only since 2026-12-17), while `release-android.yml`'s gate
+  reads the suites from `android-suites`: no release can pass that gate until one of the two changes (a question for the user).
+
 ## Android 0.109.0 rc2: the leftover Linux code out (2026-12-19, the user's word)
 
 - **Gone:** `src/ui/AppMenuEntry.*` (the desktop's menu entry, Help's hidden "integrate", the first start's question about it:

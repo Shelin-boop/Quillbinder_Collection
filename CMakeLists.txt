@@ -238,7 +238,7 @@ target_link_libraries(qb_resources PRIVATE Qt6::Core)
 set(QB_RESOURCES_OBJECTS $<TARGET_OBJECTS:qb_resources>)
 # 0.70.0: the German texts (translations/README.md)
 set(QB_TRANSLATIONS_QRC ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
-: Qt's own command makes the program a library that the app's Java part loads, and
+# Android: Qt's own command makes the program a library that the app's Java part loads, and
 # adds the targets that pack the APK (androiddeployqt; "cmake --build <dir> --target quillbinder_make_apk").
 # The package's own files (manifest, icons) are in packaging/android/package.
 if(COMMAND qt_policy)
@@ -336,7 +336,7 @@ endif()
 # dependency: core/WanEngine opens it while WAN sync is on): .qbwan/<abi>
 set(QB_QBWAN_DIR "${CMAKE_SOURCE_DIR}/.qbwan/${ANDROID_ABI}" CACHE PATH "libqbwan's folder (tools/build-qbwan.sh)")
 
- is one full package: the writing tools, the importers and the Markdown exporter are
+# Android: the APK is one full package: the writing tools, the importers and the Markdown exporter are
 # built into one folder, and Qt's
 # androiddeployqt puts that folder's libraries beside the program's inside the APK (QT_ANDROID_EXTRA_PLUGINS),
 # where compile/PluginManager.cpp finds them by their names.
