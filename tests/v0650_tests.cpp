@@ -1169,7 +1169,8 @@ int main(int argc, char **argv)
     {
         const QString manual = QString::fromUtf8(readAll(src + QStringLiteral("/docs/manual.md")));
         // (0.99.0: since the built-in encryption the manual says what it protects and what not, in place of "not encrypted by")
-        check(manual.contains(QLatin1String("What encryption protects, and what it does not")) && manual.contains(QLatin1String("SHA256SUMS.txt.sig")),
+        // (Android 0.109.0: the Android release's files, SHA256SUMS-android.txt and its signature, as release-android.yml names them)
+        check(manual.contains(QLatin1String("What encryption protects, and what it does not")) && manual.contains(QLatin1String("SHA256SUMS-android.txt.sig")),
               QStringLiteral("the manual says what encryption protects and how a download's signature is checked (audit F21, F12)"));
     }
 

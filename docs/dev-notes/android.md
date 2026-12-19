@@ -10,13 +10,17 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
     storyarc, v0100g, v0100p, v061, v0990b, v0990m, w4c (`dynamic_cast<QObject *>(t)` on a tool finds nothing across a plug-in's
     library on Android, where type information is compared by address; the program uses `PluginManager::toolObject`, the suites
     now too), v0106a (the Windows resource list; now the app's own `:/welcome/...`), v017 (the developer guide's self-test, a
-    computer's).
+    computer's), and after tablet 1: v0930e (the Quick Start's AppImage name) and v0650's manual check
+    (`SHA256SUMS-android.txt.sig`, the Android release's name).
   - **caused by this branch, fixed:** m10's "Text Statistics follows Project Statistics": the Story Arc Analyzer, new in the APK,
     loads before it (one folder, name order); `MainWindowBars.cpp` puts `tool:text-statistics.show` first among the Project
     menu's tools.
   - **the Linux line's tool, a question for the user:** v0100h's release text check (and v0904's download and release texts) run
     `tools/release-notes.py`, the Linux and Windows release text, which the Android release does not use.
-  - **the tablet's environment, item 340 (not caused here as far as checked):** v0100e (`cmake` on the tablet), v0904's page
+  - **tablet 1 (v0950d of item 357 passes):** v0403, v0990b and v0100g ran into the 600 s limit with empty logs and the app idle in
+    its Java loop (no suite started; they ran in run 50493956414, v0403 in 28 s): the runner's start, to be seen in the next run.
+  - **the tablet's environment, item 340 (not caused here as far as checked):** v0650's and v0913's program updates (refused on
+    a tablet since 0.106.0), v0902 (the download page through the bridge), v0990l (the small interface in a profile), ls9, v0930, v0100e (`cmake` on the tablet), v0904's page
     (the bridge ran download-page.py with rc 0, the page did not come back; the tool writes it on a PC), m10's second
     processes and `--scratch-pad`/`--tool`, v019 (the crash report's child process), v0913 and v0990h (a program update or an
     unsigned engine on the tablet), v0903 and audit1 (a full disk through the fault shim), v0990n (a model loaded twice), m14,
