@@ -145,6 +145,11 @@ void MindMapView::setZoom(double factor, const QPointF &anchor, bool anchored)
     const QPoint keepView = anchored ? mapFromScene(anchor) : viewport()->rect().center();
     setTransform(QTransform::fromScale(factor, factor));
     updateSceneRect();
+    // (Android 0.109.0, found by v0100e on the tablet's large window) the board reaches as far as the view must go for the anchor to
+    // stay: near the board's edge the scroll bars were at their end, and the point under the pointer moved
+    const QRectF want(keepScene - QPointF(keepView) / factor, QSizeF(viewport()->size()) / factor);
+    if (!sceneRect().contains(want))
+        setSceneRect(sceneRect().united(want));
     // the anchor stays where it was in the view
     const QPointF now = mapToScene(keepView);
     const QPointF d = (now - keepScene) * factor;

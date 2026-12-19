@@ -1135,11 +1135,12 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
     const QString cmake = QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt")));
     check(cmake.contains(QLatin1String("option(QB_TEST_SWITCHES \"Honor the test switches that load plugins from other folders or skip checks (test builds only)\" OFF)")),
           QStringLiteral("the test switches are off unless a build asks for them (a build as the README says behaves like a release)"));
-    // the release workflow (Android 0.109.0: the Android line's, release-android.yml): the key only in the two signing jobs
+    // the release workflow (Android 0.109.0: the Android line's, release-android.yml): the release key only in the job that signs the
+    // checksums and the update file (items 354, 355 and 404: no package is signed there any more; the APK's own key is in sign-apk)
     {
         // (without carriage returns: Git on Windows checks the file out with CRLF; W4c)
         const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release-android.yml"))).remove(QLatin1Char('\r'));
-        const QStringList jobs = {QStringLiteral("version"), QStringLiteral("build"), QStringLiteral("sign-packages"), QStringLiteral("sign-apk"),
+        const QStringList jobs = {QStringLiteral("version"), QStringLiteral("build"), QStringLiteral("sign-apk"),
                                   QStringLiteral("start-apk"), QStringLiteral("sources"), QStringLiteral("sign-checksums"), QStringLiteral("publish"),
                                   QStringLiteral("download-page")};
         QMap<QString, QString> body;
@@ -1150,12 +1151,14 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
         }
         bool keyOnlyThere = true;
         for (const QString &j : jobs)
-            if (body.value(j).contains(QLatin1String("secrets.QB_SIGNING_KEY")) != (j == QLatin1String("sign-packages") || j == QLatin1String("sign-checksums")))
+            if (body.value(j).contains(QLatin1String("secrets.QB_SIGNING_KEY")) != (j == QLatin1String("sign-checksums")))
                 keyOnlyThere = false;
-        const bool noThirdParty = !body.value(QStringLiteral("sign-packages")).contains(QLatin1String("container:"))
-                                  && !body.value(QStringLiteral("sign-packages")).contains(QLatin1String("cloud-setup"))
-                                  && !body.value(QStringLiteral("sign-checksums")).contains(QLatin1String("cloud-setup"));
-        check(keyOnlyThere && noThirdParty, QStringLiteral("release workflow: the signing key reaches only the two signing jobs, which run no third-party code"));
+        const bool noThirdParty = !body.value(QStringLiteral("sign-checksums")).contains(QLatin1String("container:"))
+                                  && !body.value(QStringLiteral("sign-checksums")).contains(QLatin1String("cloud-setup"))
+                                  && !body.value(QStringLiteral("sign-apk")).contains(QLatin1String("container:"))
+                                  && !body.value(QStringLiteral("sign-apk")).contains(QLatin1String("cloud-setup"));
+        check(keyOnlyThere && noThirdParty && !wf.contains(QLatin1String("\n  sign-packages:\n")),
+              QStringLiteral("release workflow: the release key reaches only the job that signs the checksums, which runs no third-party code"));
     }
     // make-package.py sign, and what the program says about the signature
     {

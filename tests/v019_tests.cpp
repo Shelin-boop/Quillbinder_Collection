@@ -473,16 +473,6 @@ static bool waitUntilUp(QProcess *proc, const Env &env, const QString &lockFile,
     return false;
 }
 
-// keeps the main thread busy without answering events (a freeze for the watchdog)
-[[gnu::noinline]] static void busyMainThread(int ms)
-{
-    QElapsedTimer t;
-    t.start();
-    volatile double x = 0;
-    while (t.elapsed() < ms)
-        x = x + 1;
-}
-
 static QString readAll(const QString &file)
 {
     QFile f(file);
@@ -872,77 +862,9 @@ int main(int argc, char **argv)
         QFile::remove(fake);
     }
 
-    // ---- freeze reports: the main thread stops answering for a while
-    {
-        crash::install(); // in this test process (the program does it in main)
-        crash::note(QStringLiteral("before the freeze"));
-        crash::startWatchdog(2);
-        settle(600);
-        busyMainThread(5000); // 5 s without answering
-        settle(2500);         // it answers again; the watchdog adds how long the freeze was
-        crash::startWatchdog(3600); // no more reports in the rest of this run
-        crash::Report fr;
-        for (const crash::Report &r : crash::reports())
-            if (r.kind == QLatin1String("freeze") && r.pid == QCoreApplication::applicationPid())
-                fr = r;
-        const QString t = readAll(fr.file);
-        const QString trace = t.section(QLatin1String("== Where the main thread is (innermost first)\n"), 1).section(QLatin1String("\n== "), 0, 0);
-        check(!fr.file.isEmpty() && QFileInfo(fr.file).fileName().startsWith(QLatin1String("freeze-"))
-                  && t.startsWith(QLatin1String("Quillbinder freeze report\n")) && t.contains(QLatin1String("Not responding for: "))
-                  && t.contains(QLatin1String("== Program and system")) && t.contains(QLatin1String("== Recent actions"))
-                  && t.contains(QLatin1String("before the freeze")),
-              QStringLiteral("a freeze of the main thread writes a freeze report with snapshot and recent actions"), t.left(800));
-        check(trace.count(QLatin1String("qb_v019_tests")) >= 2 && trace.contains(QLatin1String("[0x")),
-              QStringLiteral("... and where the main thread was stuck (its backtrace, taken while it was frozen)"), trace.left(1500));
-        static const QRegularExpression after(QStringLiteral("== Responded again after (\\d+) s"));
-        const auto m = after.match(t);
-        check(m.hasMatch() && m.captured(1).toInt() >= 4 && m.captured(1).toInt() <= 8 && fr.recovered,
-              QStringLiteral("... when it answers again, the report says after how long (about 5 s)"), t.right(300));
-        // listed in Help > Troubleshooting and Development > Crash Reports
-        QStringList items;
-        withModal<CrashReportsDialog>(400, [&](CrashReportsDialog *d) {
-            for (QListWidget *l : d->findChildren<QListWidget *>())
-                for (int i = 0; i < l->count(); ++i)
-                    items << l->item(i)->text();
-            d->select(fr.file);
-            settle(100);
-            d->grab().save(outDir + QLatin1String("/v019-15-freeze-report.png"));
-            d->reject();
-        });
-        w.findChild<QAction *>(QStringLiteral("crashReports"))->trigger();
-        settle(200);
-        check(items.join(QLatin1Char('|')).contains(QLatin1String("freeze (recovered)")),
-              QStringLiteral("... Help > Troubleshooting and Development > Crash Reports lists it as \"freeze (recovered)\""), items.join(QLatin1String(" | ")));
-        // a freeze the program did not come out of (it was ended from outside): the next start says so
-        const QString stuck = crash::reportDir() + QStringLiteral("/freeze-%1-4343.txt").arg(QDateTime::currentSecsSinceEpoch() - 100);
-        {
-            QFile f(stuck);
-            f.open(QIODevice::WriteOnly);
-            f.write(t.section(QLatin1String("\n== Responded again"), 0, 0).toUtf8());
-        }
-        crash::PreviousEnd e;
-        e.pid = 4343;
-        e.started = QDateTime::currentDateTime().addSecs(-400);
-        e.crashed = QDateTime::currentDateTime().addSecs(-100);
-        e.version = QStringLiteral(QB_APP_VERSION);
-        e.report = stuck;
-        QString text;
-        QStringList buttons;
-        withModal<QMessageBox>(400, [&](QMessageBox *mb) {
-            text = mb->text();
-            for (QAbstractButton *b : mb->buttons())
-                buttons << b->text();
-            mb->grab().save(outDir + QLatin1String("/v019-16-notice-freeze.png"));
-            mb->accept();
-        });
-        showPreviousEnds(&w, {e}, true);
-        check(text.contains(QLatin1String("stopped responding")) && text.contains(QLatin1String("freeze report"))
-                  && buttons.contains(QStringLiteral("Show Freeze Report")) && !crash::readHeader(stuck).recovered,
-              QStringLiteral("notice after a freeze the program did not come out of: \"stopped responding\", Show Freeze Report"),
-              text + QLatin1String(" | ") + buttons.join(QLatin1Char(',')));
-        QFile::remove(stuck);
-        QFile::remove(fr.file);
-    }
+    // ---- freeze reports: (Android 0.109.0) a tablet has no watchdog of the program's own (core/CrashGuardAndroid.cpp): Android itself
+    // ends an app that does not answer and keeps a record of it, which becomes a report at the next start (F1 below)
+    std::printf("SKIP  freeze reports of the program's watchdog: a computer's (Android's record of \"not responding\": F1 below)\n");
 
     // ============================================================ F1: Android's record of the app's last ends (tablet case A-C01@java)
     {

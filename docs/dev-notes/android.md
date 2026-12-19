@@ -54,6 +54,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the app's own environment.
 - **v0990m**: whisper.cpp's `samples/jfk.wav` at the engine's commit is put into `<build>/tool-plugins/speech/samples`; an add-on
   that needs a newer program is not offered with a program update on a tablet (the app comes as a new APK).
+- **Run 50529774147 (df1a0f8): 7 suites left.** `QFile::moveToTrash` always fails on Android: Speech Transcription's Delete and
+  its "delete the recording" option use `QFile::remove` now (one question that says so). `MindMapView::setZoom` widens the scene
+  rect to where the view must go for its anchor (the scroll bars were at their end near the board's edge). The release signs
+  no package any more: v0700 and v0913 check that the release key is in `sign-checksums` only and that no add-on key reaches the
+  release. v0913 makes the other author's repository in one bridge call (git's words in the detail when it fails). v0650: the
+  scratch pad is a library in the APK, not a package. v0401: on the tablet DejaVu Sans holds its Condensed design (no
+  fontconfig), which the separation splits off; Liberation Serif is the one-design family. v019: no watchdog on a tablet.
 
 ## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
 

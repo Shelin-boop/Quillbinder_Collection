@@ -866,27 +866,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the window: scratch pad, Scrivener, notices
-    {
-        QStringList problems;
-        for (const QString &id : {QStringLiteral("tool-scratch-pad")}) {
-            // (Android 0.109.0) a part of the app: its package from the APK's built-in parts (addons::builtinFolders copies them out of
-            // assets/builtin-addons); QB_TEST_ADDONS_DIR names another folder
-            QString pkg;
-            const QStringList dirs = qEnvironmentVariableIsSet("QB_TEST_ADDONS_DIR") ? QStringList{qEnvironmentVariable("QB_TEST_ADDONS_DIR")}
-                                                                                      : addons::builtinFolders();
-            for (const QString &dir : dirs)
-                for (const QFileInfo &fi : QDir(dir).entryInfoList({id + QStringLiteral("*.qbpkg")}, QDir::Files))
-                    pkg = fi.absoluteFilePath();
-            if (pkg.isEmpty())
-                pkg = dirs.value(0) + QLatin1Char('/') + id + QStringLiteral(".qbpkg");   // (named in the failure)
-            QStringList log;
-            QString e;
-            bool restart = false;
-            if (!addons::install(pkg, &log, &e, &restart))
-                problems << id + QLatin1String(": ") + e;
-        }
-        check(problems.isEmpty(), QStringLiteral("(the scratch pad's add-on installs)"), problems.join(QLatin1String("; ")));
-    }
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -902,6 +881,10 @@ int main(int argc, char **argv)
     w.show();
     w.activateWindow();
     (void)QTest::qWaitForWindowActive(&w, 2000);
+    // (Android 0.109.0) the scratch pad is a part of the app: its library is inside the APK and the plug-in loader has it (no package
+    // to install, as on a computer)
+    check(w.findChild<QAction *>(QStringLiteral("tool:scratch-pad.show")) != nullptr, QStringLiteral("(the scratch pad is there, a part of the app)"),
+          compile::PluginManager::instance().messages().join(QLatin1String("; ")));
 
     // ---------------------------------------------------------------- scratch pad (F01)
     if (QAction *spAction = w.findChild<QAction *>(QStringLiteral("tool:scratch-pad.show"))) {

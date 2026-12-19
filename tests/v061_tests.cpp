@@ -59,6 +59,7 @@
 #include <QStyleFactory>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
@@ -750,8 +751,11 @@ int main(int argc, char **argv)
         recFile = future;
         const QString text = readFile(recFile);
         check(wrote && QFileInfo(recFile).fileName().startsWith(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")))
-                  && QFileInfo(recFile).absolutePath() == home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"),
-              QStringLiteral("it writes into a new file named by date and time in ~/Documents/Quillbinder Transcriptions"), recFile);
+                  // (Android 0.109.0: the tool's standard folder is in the documents folder Qt names, which does not follow HOME on a
+                  // tablet; the app moves it into Documents/Quillbinder/Transcriptions once it may: android/MobileFiles.cpp)
+                  && QFileInfo(recFile).absolutePath()
+                         == QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/Quillbinder Transcriptions"),
+              QStringLiteral("it writes into a new file named by date and time in the documents folder's Quillbinder Transcriptions"), recFile);
         check(text.contains(QRegularExpression(QStringLiteral("^Piece 1 \\(1\\.\\d s\\) Piece 2 \\(1\\.\\d s\\)\\n\\nPiece 3 \\(1\\.\\d s\\)$"))),
               QStringLiteral("three pieces in the file: the first two joined, the third after a long pause in a new paragraph"),
               text);
@@ -1019,7 +1023,7 @@ int main(int argc, char **argv)
         const QString shown = callString(panel, "currentFile");
         bool removed = false;
         QMetaObject::invokeMethod(panel, "remove", Qt::DirectConnection, Q_RETURN_ARG(bool, removed), Q_ARG(bool, false));
-        check(removed && !shown.isEmpty() && !QFileInfo::exists(shown), QStringLiteral("a transcription can be moved to the trash"),
+        check(removed && !shown.isEmpty() && !QFileInfo::exists(shown), QStringLiteral("a transcription can be deleted (a tablet has no trash)"),
               QStringLiteral("file '%1', busy %2").arg(shown).arg(tool ? callBool(tool, "isBusy") : false));
     }
     delete wp;

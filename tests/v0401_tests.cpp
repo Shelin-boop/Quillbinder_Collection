@@ -166,6 +166,7 @@ static void fontListChecks()
 
     const QStringList before = QFontDatabase::styles(kFamily);
     const QStringList dejaVuBefore = QFontDatabase::styles(QStringLiteral("DejaVu Sans"));
+    const QStringList liberationBefore = QFontDatabase::styles(QStringLiteral("Liberation Serif"));
     // Qt 6.4 lists 60 faces, or 56 when the font as a whole comes first and the five regular faces
     // become one (the order depends on fontconfig); the separation reads the faces from the file
     check(before.size() == 60 || before.size() == 56, QStringLiteral("(the test font is installed: one family with its faces of 5 designs)"),
@@ -236,14 +237,27 @@ static void fontListChecks()
     info(QStringLiteral("widths of the sample at 12 pt: default %1 px, SmText %2 px, Display %3 px, Display Bold %4 px")
              .arg(wDefault, 0, 'f', 1).arg(wSmText, 0, 'f', 1).arg(wDisplay, 0, 'f', 1).arg(wDisplayBold, 0, 'f', 1));
     check(fontfaces::separate() == 0, QStringLiteral("separating again changes nothing"));
-    // (Android 0.109.0: the order of the styles Qt lists may change when it reads its fonts again; the faces are what counts)
-    QStringList dejaVuAfter = QFontDatabase::styles(QStringLiteral("DejaVu Sans")), dejaVuSorted = dejaVuBefore;
+    // (Android 0.109.0) the order of the styles Qt lists may change when it reads its fonts again; the faces are what counts. On the
+    // tablet the files of DejaVu Sans Condensed come under the family "DejaVu Sans" (no fontconfig to name them), so DejaVu Sans has
+    // two designs there, and its Condensed faces become a family of their own as the test font's designs do; Liberation Serif is the
+    // family with one design that stays as it was
+    QStringList liberationAfter = QFontDatabase::styles(QStringLiteral("Liberation Serif")), liberationSorted = liberationBefore;
+    liberationAfter.sort();
+    liberationSorted.sort();
+    check(!liberationSorted.isEmpty() && liberationAfter == liberationSorted && !made.values().contains(QStringLiteral("Liberation Serif")),
+          QStringLiteral("a family with one design (Liberation Serif: Regular, Bold, Italic, Bold Italic) stays as it was"),
+          QStringLiteral("now %1; before %2").arg(liberationAfter.join(QLatin1String(", ")), liberationSorted.join(QLatin1String(", "))));
+    QStringList dejaVuAfter = QFontDatabase::styles(QStringLiteral("DejaVu Sans")), dejaVuKept;
+    for (const QString &st : dejaVuBefore)
+        if (!st.startsWith(QLatin1String("Condensed")))
+            dejaVuKept << st;
     dejaVuAfter.sort();
-    dejaVuSorted.sort();
-    check(dejaVuAfter == dejaVuSorted && !made.values().contains(QStringLiteral("DejaVu Sans")),
-          QStringLiteral("a family with one design (DejaVu Sans: Book, Bold, Oblique ...) stays as it was"),
-          QStringLiteral("now %1; before %2; made from it: %3").arg(dejaVuAfter.join(QLatin1String(", ")), dejaVuSorted.join(QLatin1String(", ")),
-                                                                    made.keys(QStringLiteral("DejaVu Sans")).join(QLatin1String(", "))));
+    dejaVuKept.sort();
+    const bool condensed = dejaVuKept.size() < dejaVuBefore.size();
+    check(dejaVuAfter == dejaVuKept && (!condensed || made.value(QStringLiteral("DejaVu Sans Condensed")) == QLatin1String("DejaVu Sans")),
+          QStringLiteral("DejaVu Sans keeps its own faces; its Condensed design, where it shares the family, becomes DejaVu Sans Condensed"),
+          QStringLiteral("now %1; kept %2; made from it: %3").arg(dejaVuAfter.join(QLatin1String(", ")), dejaVuKept.join(QLatin1String(", ")),
+                                                                 made.keys(QStringLiteral("DejaVu Sans")).join(QLatin1String(", "))));
 
     // Fonts added and removed while the program runs (Format > Font > Add Fonts): Qt 6.4 adds a
     // font to its list, and reads all fonts anew when one is removed; the families are made again

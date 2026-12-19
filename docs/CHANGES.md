@@ -73,6 +73,10 @@ computer with 0.109 share a project.
   settings or profile) gives way to FFmpeg instead of an error.
 - **Live Sync over the internet reads the tablet's DNS servers**, so a sync server named by its host name is reached;
   before, the connection library stopped one of its parts at the first connection.
+- **Speech Transcription deletes on the tablet.** A tablet has no trash: **Delete** in the list removes a transcription and
+  its recording after one question, and the option that deletes a recording once its text is written works there (before,
+  both tried the trash, and every recording was kept).
+- **Mind maps zoom around the pointer near the board's edge too.**
 
 ## 0.106.2 rc8
 

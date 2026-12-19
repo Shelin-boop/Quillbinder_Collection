@@ -447,16 +447,12 @@ int main(int argc, char **argv)
     // the release workflow: the add-on key reaches only the signing job, which signs program updates with the release
     // key and checks every signature by the program's rule before the packages are handed on
     {
-        // (Android 0.109.0: the Android line's release)
+        // (Android 0.109.0, items 354, 355 and 404) the Android line's release publishes the tested APK alone, the full version with the
+        // engines inside: it signs no package, so the add-on key does not reach it at all (official add-ons: addon-release-android.yml)
         const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release-android.yml"))).remove(QLatin1Char('\r'));
-        const qsizetype a = wf.indexOf(QLatin1String("\n  sign-packages:\n")), b = wf.indexOf(QLatin1String("\n  sign-apk:\n"));
-        const QString job = a >= 0 && b > a ? wf.mid(a, b - a) : QString();
-        const QString rest = wf.left(qMax<qsizetype>(a, 0)) + wf.mid(qMax<qsizetype>(b, 0));
-        check(!job.isEmpty() && job.contains(QLatin1String("secrets.QB_ADDON_KEY")) && !rest.contains(QLatin1String("QB_ADDON_KEY"))
-                  && job.contains(QLatin1String("make-package.py certify")) && job.contains(QLatin1String("make-package.py verify --release-key"))
-                  && job.indexOf(QLatin1String("make-package.py verify")) > job.indexOf(QLatin1String("make-package.py sign ")),
-              QStringLiteral("release workflow: the add-on key (secret QB_ADDON_KEY) reaches only the signing job, which certifies it, "
-                             "signs and then checks every package by the program's rule"));
+        check(!wf.isEmpty() && !wf.contains(QLatin1String("QB_ADDON_KEY")) && !wf.contains(QLatin1String("\n  sign-packages:\n"))
+                  && !wf.contains(QLatin1String("make-package.py sign")),
+              QStringLiteral("release workflow: the add-on key (secret QB_ADDON_KEY) does not reach it; it signs no package (the APK alone)"));
     }
 
     // (audits WINwinflow-1, -2, -6, for every system since 1.0) every job that holds a key runs in the environment "release"
@@ -473,7 +469,7 @@ int main(int argc, char **argv)
             return wf.mid(a, (m.hasMatch() ? m.capturedStart() : wf.size()) - a);
         };
         const QList<QPair<QString, QStringList>> keyed = {
-            {QStringLiteral("release-android.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
+            {QStringLiteral("release-android.yml"), {QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
             {QStringLiteral("addon-release-android.yml"), {QStringLiteral("sign")}}};
         for (const auto &k : keyed) {
             const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/") + k.first)).remove(QLatin1Char('\r'));
@@ -520,20 +516,20 @@ int main(int argc, char **argv)
         writeAll(repo + QStringLiteral("/stage/manifest.json"),
                  R"({"id": "check-official", "name": "Check Official", "version": "2.1", "description": "For the checks.", "minApp": "0.80.0", "whatsNew": ["First version"]})");
         writeAll(repo + QStringLiteral("/stage/payload/plugins/libcheck.so"), "not really a library");
-        // (Android 0.109.0) the tablet has no git: it runs on the test machine, through the bridge's python3 (tests/qbtest_host.h), which
-        // copies the repository there and back
-        auto git = [&](const QStringList &args) {
-            return run(QStringLiteral("python3"),
-                       QStringList{QStringLiteral("-I"), QStringLiteral("-c"),
-                                   QStringLiteral("import subprocess, sys; r = subprocess.run(['git'] + sys.argv[1:], capture_output=True, "
-                                                  "text=True); print(r.stdout + r.stderr, end=''); sys.exit(r.returncode)"),
-                                   QStringLiteral("-C"), repo} + args).trimmed();
-        };
-        git({QStringLiteral("init"), QStringLiteral("-q")});
-        git({QStringLiteral("-c"), QStringLiteral("user.name=c"), QStringLiteral("-c"), QStringLiteral("user.email=c@c"), QStringLiteral("add"), QStringLiteral(".")});
-        git({QStringLiteral("-c"), QStringLiteral("user.name=c"), QStringLiteral("-c"), QStringLiteral("user.email=c@c"), QStringLiteral("commit"),
-             QStringLiteral("-qm"), QStringLiteral("one")});
-        const QString commit = git({QStringLiteral("rev-parse"), QStringLiteral("HEAD")});
+        // (Android 0.109.0) the tablet has no git: the repository is made on the test machine, in one call of the bridge's python3
+        // (tests/qbtest_host.h), which copies the folder there and back; its answer is the commit, or what git said
+        const QString made = run(QStringLiteral("python3"),
+                                 {QStringLiteral("-I"), QStringLiteral("-c"),
+                                  QStringLiteral("import subprocess, sys\n"
+                                                 "def g(*a):\n"
+                                                 "    return subprocess.run(['git', '-C', sys.argv[1], '-c', 'user.name=c', '-c', 'user.email=c@c', *a],\n"
+                                                 "                          capture_output=True, text=True)\n"
+                                                 "log = [g('init', '-q'), g('add', '.'), g('commit', '-qm', 'one'), g('rev-parse', 'HEAD')]\n"
+                                                 "out = log[-1].stdout.strip()\n"
+                                                 "print(out if len(out) == 40 else ' | '.join((r.stdout + r.stderr).strip() for r in log))\n"),
+                                  repo}).trimmed();
+        const QString commit = made.section(QLatin1Char('\n'), -1).trimmed();
+        check(commit.size() == 40, QStringLiteral("(the other author's repository is made, with a commit)"), made.left(600));
         QJsonObject entry{{QStringLiteral("format"), 1},
                           {QStringLiteral("id"), QStringLiteral("check-official")},
                           {QStringLiteral("name"), QStringLiteral("Check Official")},

@@ -689,11 +689,12 @@ void SpeechTool::finishRecordingText()
             QFile::remove(part);
             notice = tr("The text of \"%1\" could not be saved. The recording is kept.").arg(name);
         } else if (setting(QStringLiteral("deleteRecording"), false).toBool()) {
-            // only after a run without a fault and with a text; never for good when the trash fails
+            // only after a run without a fault and with a text. (Android 0.109.0) a tablet has no trash (QFile::moveToTrash always
+            // failed there, so the option kept every recording): the option deletes it, as it says
             if (QFileInfo(text).size() <= 0)
                 notice = tr("The recording \"%1\" was kept: no text was found in it.").arg(name);
-            else if (QFileInfo::exists(wav) && !QFile::moveToTrash(wav))
-                notice = tr("The recording \"%1\" was kept: the trash cannot take it on this drive.").arg(name);
+            else if (QFileInfo::exists(wav) && !QFile::remove(wav))
+                notice = tr("The recording \"%1\" was kept: it could not be deleted.").arg(name);
         }
     }
     m_transcribeStopped = false;
@@ -804,7 +805,7 @@ TranscriptPanel::TranscriptPanel(SpeechTool *tool, QWidget *parent) : QWidget(pa
                       "speechInsert");
     m_insert->setText(tr("Insert at Cursor"));
     m_insert->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_delete = button(QStringLiteral("edit-delete"), tr("Move the transcription to the trash"), "speechDelete");
+    m_delete = button(QStringLiteral("edit-delete"), tr("Delete the transcription and its recording"), "speechDelete");
     m_transcribeAll = button(QStringLiteral("document-edit"), tr("Write the text of every recording that has none yet"),
                              "speechTranscribeAll");
     m_transcribeAll->setText(tr("Transcribe All"));
@@ -1096,9 +1097,13 @@ bool TranscriptPanel::remove(bool ask)
 {
     if (m_file.isEmpty() || (m_file == m_recordingFile && m_tool->isBusy()))
         return false;
+    // (Android 0.109.0) a tablet has no trash: the question says that the files are deleted for good (before, it offered the trash,
+    // which could never take them, then asked again for each file)
     if (ask && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
         && qb::ask::question(this, tr("Speech Transcription"),
-                                 tr("Move \"%1\" to the trash?").arg(QFileInfo(m_file).completeBaseName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Move to Trash"))
+                                 tr("Delete \"%1\" and its recording? A tablet has no trash: they cannot be brought back.")
+                                     .arg(QFileInfo(m_file).completeBaseName()),
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete"))
                != QMessageBox::Yes)
         return false;
     m_saveTimer->stop();
@@ -1108,22 +1113,11 @@ bool TranscriptPanel::remove(bool ask)
     const QString wav = QFileInfo(f).absolutePath() + QLatin1Char('/') + QFileInfo(f).completeBaseName() + QStringLiteral(".wav");
     m_tool->forgetQueued(wav);   // TRANSCRIPTION-15
     QStringList kept;
-    for (const QString &x : {f, wav}) {
-        if (!QFileInfo::exists(x) || QFile::moveToTrash(x))
-            continue;
-        // TRANSCRIPTION-7: the trash cannot take it (a USB stick, a network drive): never deleted for good without asking
-        const bool forGood = ask && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
-                             && qb::ask::question(this, tr("Speech Transcription"),
-                                                  tr("The trash cannot take \"%1\" on this drive. Delete it for good?").arg(QFileInfo(x).fileName()),
-                                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete for Good"))
-                                    == QMessageBox::Yes;
-        if (forGood)
-            QFile::remove(x);
-        else
+    for (const QString &x : {f, wav})
+        if (QFileInfo::exists(x) && !QFile::remove(x))
             kept << QFileInfo(x).fileName();
-    }
     if (!kept.isEmpty())
-        m_status->setText(tr("Kept, because the trash cannot take it: %1").arg(kept.join(QStringLiteral(", "))));
+        m_status->setText(tr("Kept, because it could not be deleted: %1").arg(kept.join(QStringLiteral(", "))));
     m_loading = true;
     m_edit->clear();
     m_loading = false;

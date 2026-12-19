@@ -5489,16 +5489,16 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Die Aufnahme „%1“ bleibt erhalten: Es wurde kein Text darin gefunden.</translation>
     </message>
     <message>
-        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
-        <translation>Die Aufnahme „%1“ bleibt erhalten: Der Papierkorb kann sie auf diesem Laufwerk nicht aufnehmen.</translation>
-    </message>
-    <message>
         <source>Not started: %1 (%2)</source>
         <translation>Nicht gestartet: %1 (%2)</translation>
     </message>
     <message>
         <source>The text file cannot be written: %1</source>
         <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: it could not be deleted.</source>
+        <translation>Die Aufnahme „%1“ wurde behalten: Sie konnte nicht gelöscht werden.</translation>
     </message>
 </context>
 <context>
@@ -5891,10 +5891,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>An Cursorposition einfügen</translation>
     </message>
     <message>
-        <source>Move the transcription to the trash</source>
-        <translation>Die Transkription in den Papierkorb verschieben</translation>
-    </message>
-    <message>
         <source>Write the text of every recording that has none yet</source>
         <translation>Den Text jeder Aufnahme schreiben, die noch keinen hat</translation>
     </message>
@@ -5955,14 +5951,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Spracherkennung</translation>
     </message>
     <message>
-        <source>Move &quot;%1&quot; to the trash?</source>
-        <translation>„%1“ in den Papierkorb verschieben?</translation>
-    </message>
-    <message>
-        <source>Move to Trash</source>
-        <translation>In den Papierkorb verschieben</translation>
-    </message>
-    <message>
         <source>The text is on the clipboard.</source>
         <translation>Der Text befindet sich in der Zwischenablage.</translation>
     </message>
@@ -6019,16 +6007,20 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen.</translation>
     </message>
     <message>
-        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
-        <translation>Der Papierkorb kann „%1“ auf diesem Laufwerk nicht aufnehmen. Endgültig löschen?</translation>
+        <source>Delete the transcription and its recording</source>
+        <translation>Die Transkription und ihre Aufnahme löschen</translation>
     </message>
     <message>
-        <source>Delete for Good</source>
-        <translation>Endgültig löschen</translation>
+        <source>Delete &quot;%1&quot; and its recording? A tablet has no trash: they cannot be brought back.</source>
+        <translation>„%1“ und die Aufnahme löschen? Ein Tablet hat keinen Papierkorb: Sie lassen sich nicht zurückholen.</translation>
     </message>
     <message>
-        <source>Kept, because the trash cannot take it: %1</source>
-        <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Kept, because it could not be deleted: %1</source>
+        <translation>Behalten, weil es nicht gelöscht werden konnte: %1</translation>
     </message>
 </context>
 <context>
