@@ -1,14 +1,16 @@
 # Windows release execution plan
 
+## Combined Text performance • verified 2026-12-19 15:53 UTC
+
+[Windows development run 50504497271](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271) at f82251b84f0771091f82b061063ba602bf9bd244 passed, including independent archive verification and static readiness 50504497252. [Installer ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271/artifacts/17317666168) expires December 26. Setup EXE SHA-256 c5c8c2ea65a01af3036194b157ea07e5531e3205bbc341dbab8c01f899d8102d.
+
+- Synthetic 150 documents, 134,250 words on the Windows runner. First opening 10,771 ms, return from Single after an edit 87 ms. One measurement. Initial assembly remains expensive.
+- Each pane can retain one group of 32–256 editors up to two million UTF-16 units for 60 seconds. Existing documents only. No disk cache. Encrypted projects and active vaults bypass reuse. Verified shared edits, undo/redo, order mismatch, lock, project detach and vault bypass.
+- 737 focused checks passed across ten suites, one optional real voice skip. Import 17 and independent recovery 72 passed. Run 50501590624 had passed those focused checks but lacked unzip for reporting. The audit now reads timings via Python. No active build remains. Prior release restrictions and external verification requirements still apply.
+
 ## Active reference • 2026-12-19
 
 Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa38207`. Verified published RELEASE_HANDOVER.md SHA-256 `1ac02faa648220a6807591af79567cd511711852ccc0c198804eec1f81ca67f0`. Windows remains 0.109.0 RC10 on its independent patch line. Use windows/rc9-integration from 1ca7281. The earlier references and campaign results below are historical.
-
-## Combined Text performance • in verification
-
-Owner requested a Windows development build with bounded in-memory editor reuse. Test a synthetic 150-document group, shared edits, undo and redo, order changes, lock and project detach, and vault bypass. Record cold and return times from the Windows runner. No changes to project storage or release permissions.
-
-Run 50501590624 passed 737 focused checks. The timing report failed because unzip was unavailable. Reuse the audit’s Python ZIP reader and repeat native validation.
 
 ## Previous Windows development build • 2026-12-19 12:39 UTC
 
