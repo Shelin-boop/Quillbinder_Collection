@@ -544,9 +544,9 @@ int main(int argc, char **argv)
     QObject *t12 = toolObject(QStringLiteral("tool-12"));
     QObject *t10 = toolObject(QStringLiteral("old-tool"));
     check(t13 != nullptr, QStringLiteral("the test tool of interface 1.3 is loaded"), compile::PluginManager::instance().messages().join(QLatin1String("; ")));
-    check(t12 != nullptr && toolhost::Host::models(dynamic_cast<tools::ToolInterface *>(t12)) == nullptr,
+    check(t12 != nullptr && toolhost::Host::models(qobject_cast<tools::ToolInterface *>(t12)) == nullptr,
           QStringLiteral("a tool built for 1.2 is loaded and has no 1.3 part (ToolModels)"));
-    check(t13 && toolhost::Host::models(dynamic_cast<tools::ToolInterface *>(t13)) != nullptr,
+    check(t13 && toolhost::Host::models(qobject_cast<tools::ToolInterface *>(t13)) != nullptr,
           QStringLiteral("the 1.3 tool has the ToolModels part"));
     (void)t10;
     if (t12) {

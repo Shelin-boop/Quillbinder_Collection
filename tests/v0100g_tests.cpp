@@ -296,7 +296,7 @@ int main(int argc, char **argv)
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     if (!tool || !addon)
         return failures ? failures : 1;
-    auto *ti = dynamic_cast<tools::ToolInterface *>(tool);
+    auto *ti = qobject_cast<tools::ToolInterface *>(tool);
     check(ti && ti->version() == QLatin1String("1.11") && toolhost::host().apiVersion() >= 140,
           QStringLiteral("Speech Transcription has a new version number (1.11) and asks for the interface 1.4"), ti ? ti->version() : QString());
     {
@@ -605,7 +605,7 @@ int main(int argc, char **argv)
         QTemporaryDir content;
         qputenv("QB_TOOL_DATA", content.path().toUtf8());
         QDir().mkpath(content.path() + QStringLiteral("/transcription-model"));   // as the folder of the installed, enabled add-on
-        dynamic_cast<tools::ToolInterface *>(addon)->run(QStringLiteral("transcription-model.show"));
+        qobject_cast<tools::ToolInterface *>(addon)->run(QStringLiteral("transcription-model.show"));
         settle(300);
         QWidget *win = modelWindow();
         check(win != nullptr, QStringLiteral("the add-on's window opens"));

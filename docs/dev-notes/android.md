@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
+
+- Pass now: v0100s, v0100k, v0100l, storyarc, w4c, v0106a, v017, v0930e, v0403 (ran this time), v0650's manual check, m10's
+  Project menu; m13, v0100o, v0950d, v018 (items 245, 357, 291) still pass.
+- v0100g, v0990m, v0990b and v061 found their tool now and went further, to `dynamic_cast<tools::ToolInterface *>(tool)`, which finds
+  nothing on Android either (v0100g then called `run()` on it and aborted, rc=134): now `qobject_cast`, as the program
+  (Q_DECLARE_INTERFACE compares the interface's name); not yet run on a tablet.
+- Left (the tablet's environment, item 340): the recordings of v0100p and v061 (0 bytes from the emulated microphone), m10's second
+  processes and command line, v019, v0913, v0990h, v0650's program updates, v0903, audit1, v0990n, m14, ls9, m11, v0930, v0902,
+  v0904, v0990l, wan1, v0401, v0100e (`cmake` on the tablet), v0106b; v0100h (`tools/release-notes.py`, a question for the user).
+
 ## Android 0.109.0 rc2: the first suites run of the branch (2026-12-19, run 50499602056 on d766647)
 
 - **Done on 5 of 6 tablets:** m13, v0100o, v018 pass (items 245, 291; v0950d of 357 passed in the cancelled run 50493956414);
