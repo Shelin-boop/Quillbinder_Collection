@@ -23,9 +23,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   from `resources/licenses-android` and the Android scripts (no `packaging/linux/licenses` paths any more; the texts are
   `resources/licenses-android/texts/*`); it adds Translation Helper's CTranslate2, Ruy and SentencePiece, which the old
   table did not name. No store texts exist for Android.
-- **Not changed (a question for the user):** `release-android.yml`'s "Linux leads" gate (a published Linux release at the
-  same first two numbers) and its release text, which names that Linux release; `tools/release-notes.py` (the Linux and
-  Windows release text, unused by the Android release; the suites v060, v0100h and v0904 read it).
+- **`release-android.yml`** (the user, 2026-12-19: "the linux release is master, android follows, manually triggered"):
+  "version" no longer looks for a published Linux release of the same first two numbers (the output `linux-tag` is gone);
+  the release text says when a tablet and a computer share a project instead of linking that release; the download page's
+  job still builds the shared page around the newest Linux release (item 371) and stops with a message when there is none.
+  The update file's check that Linux's block is there stays (it keeps an Android release from dropping Linux's updates).
+  v050 checks it. Not changed: `tools/release-notes.py` (the Linux and Windows release text, unused by the Android
+  release; the suites v060, v0100h and v0904 read it).
 
 ## Android 0.109.0 rc2: stage 3b of item 369, the rest of Linux out (2026-12-19)
 

@@ -559,6 +559,12 @@ int main(int argc, char **argv)
         check(wf.contains(QLatin1String("workflow_dispatch")) && wf.contains(QLatin1String("gate android-st kind=system profile=full all=yes"))
                   && wf.contains(QLatin1String("contents: read")) && wf.contains(QLatin1String("start-apk")),
               QStringLiteral("Android: the release workflow builds, needs a clean system test of the same source, starts its signed APK and publishes"));
+        // (Android 0.109.0, the user 2026-12-19) Linux is the master line and Android follows, started by hand: the release needs no
+        // Linux release of the same first two numbers, and its text names none
+        check(!wf.contains(QLatin1String("linux-tag")) && !wf.contains(QLatin1String("LINUX_TAG"))
+                  && !wf.contains(QLatin1String("needs a published Linux version"))
+                  && wf.contains(QLatin1String("share a project when the\"")),
+              QStringLiteral("Android: the release needs no Linux release, and its text says when a tablet and a computer share a project"));
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         check(readme.contains(QLatin1String("## Download"))

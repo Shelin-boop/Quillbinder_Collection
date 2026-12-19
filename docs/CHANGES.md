@@ -60,6 +60,8 @@ computer with 0.109 share a project.
 - **README and third-party list for the tablet.** The README offers the APK alone and says that a tablet and a computer
   share a project when the first two numbers of their versions match; the list of third-party parts names what the app
   and its engine packages carry, where they are and their licenses.
+- **The Android release follows Linux by hand.** It no longer waits for a Linux release of the same level, and its text
+  says when a tablet and a computer share a project instead of linking a Linux release.
 
 ## 0.106.2 rc8
 
