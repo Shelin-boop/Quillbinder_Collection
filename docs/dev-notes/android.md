@@ -12,9 +12,17 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   script (and the suites' with `-DQB_ANDROID_SUITES=ON`, 140 suites) once the Qt version check is switched off, Qt's
   `qt6_android_apply_arch_suffix` is stubbed and `qb_test_package` returns at once; what stops it then (Qt 6.4's private headers,
   `qbcore` with and without WHOLE_ARCHIVE in `qbsuitebase`) stops `android/main` 414871c7 the same way, which built on GitHub.
-- **The suites' result and the release:** a suites run started by hand writes `android-st` (the workflow's `REL` is
-  `android-suites` only for a push, and the workflows start by hand only since 2026-12-17), while `release-android.yml`'s gate
-  reads the suites from `android-suites`: no release can pass that gate until one of the two changes (a question for the user).
+- **The resources** (`set(QB_RESOURCES_QRC ${CMAKE_BINARY_DIR}/resources-android.qrc)`) were lost in stage 3 as well: the program
+  and the suites' app had no resources at all (run 50493954094: the APK started and "ran through all steps", but its buttons had
+  no icons; the suites run 50493956414 failed in v050's license list, v0930e's manual, v0650, v0104a's legal texts and more, and
+  was cancelled). The line is back, with a FATAL_ERROR when the list is missing. The start test does not look at icons: a green
+  start test is no proof that the resources are inside.
+- **The suites' result and the release** (the user, 2026-12-19): a suites run started by hand wrote `android-st` (the workflow's
+  `REL` was `android-suites` only for a push), while `release-android.yml`'s gate reads `android-suites`. The build job's plan
+  step now sets `REL=android-suites` for a start by hand with "kind: suites", hands it on as the output `rel` (job env of
+  `cases` and `finish`) and to its own later steps as `REL_RUN` (a name of its own: whether `GITHUB_ENV` overrides a
+  workflow-level `env` of the same name was not certain). Both kinds still share one queue when started by hand (a new start
+  ends the running one). v050 checks it.
 
 ## Android 0.109.0 rc2: the leftover Linux code out (2026-12-19, the user's word)
 

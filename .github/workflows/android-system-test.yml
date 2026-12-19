@@ -27,7 +27,9 @@ permissions:
   statuses: write   # (S0) the commit status "android/suites"
 
 # Android 0.106.0 (item 350): the pre-release of this run: a work branch's suites write "android-suites", a system test (an
-# android-st/ branch, or a start by hand) "android-st"
+# android-st/ branch, or a start by hand) "android-st". Android 0.109.0 (the user, 2026-12-19): a start by hand whose run file says
+# "kind: suites" writes "android-suites", where release-android.yml's gate reads the suites (the workflows start by hand only
+# since 2026-12-17, so no suites run reached it); the build job's plan step decides it and hands it to the other jobs.
 env:
   REL: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
 
@@ -45,6 +47,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       built: ${{ steps.result.outputs.built }}
+      rel: ${{ steps.plan.outputs.rel }}
     env:
       SCCACHE_GHA_ENABLED: 'true'
       QB_NDK: 30.0.16248370
@@ -87,6 +90,10 @@ jobs:
         id: plan
         run: |
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
+          # (Android 0.109.0) a start by hand of the suites writes android-suites, as a work branch's push did
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$kind" = suites ]; then REL=android-suites; fi
+          echo "REL_RUN=$REL" >> "$GITHUB_ENV"   # (a name of its own: the later steps of this job read it, not the workflow's REL)
+          echo "rel=$REL" >> "$GITHUB_OUTPUT"
           gh release delete "$REL" --cleanup-tag -y || true
           gh release create "$REL" --prerelease --target "$GITHUB_SHA" --title "Android ${kind:-system test}: raw output, not for downloading (running)" \
             --notes "sha=$GITHUB_SHA status=running stage=build kind=${kind:-system} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
@@ -225,16 +232,16 @@ jobs:
           for f in results/st-build.log results/st-configure.log results/st-apk.log; do [ -f "$f" ] && tail -c 3000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
           find results -type f -empty -delete
           for f in $(find results -maxdepth 1 -type f ! -name '*.apk' | sort); do
-            gh release upload "$REL" "$f" --clobber || echo "upload failed: $f"
+            gh release upload "$REL_RUN" "$f" --clobber || echo "upload failed: $f"
           done
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
           if [ $built = yes ]; then
-            gh release edit "$REL" --notes "sha=$GITHUB_SHA status=running stage=cases kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            gh release edit "$REL_RUN" --notes "sha=$GITHUB_SHA status=running stage=cases kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           else
-            gh release edit "$REL" --title "Android ${kind:-system test}: raw output, not for downloading ($result)" \
+            gh release edit "$REL_RUN" --title "Android ${kind:-system test}: raw output, not for downloading ($result)" \
               --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           fi
-          gh release edit "$REL" --draft=false || true
+          gh release edit "$REL_RUN" --draft=false || true
 
       - name: Hand the test program to the tablets
         if: steps.result.outputs.built == 'yes'
@@ -258,6 +265,8 @@ jobs:
     if: needs.build.outputs.built == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    env:
+      REL: ${{ needs.build.outputs.rel }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
@@ -347,6 +356,8 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
+      # (Android 0.109.0) the pre-release the build job chose; the workflow's own when the build job ended before it chose one
+      REL: ${{ needs.build.outputs.rel || (startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st')) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

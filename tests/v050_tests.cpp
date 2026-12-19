@@ -565,6 +565,13 @@ int main(int argc, char **argv)
                   && !wf.contains(QLatin1String("needs a published Linux version"))
                   && wf.contains(QLatin1String("share a project when the\"")),
               QStringLiteral("Android: the release needs no Linux release, and its text says when a tablet and a computer share a project"));
+        // (Android 0.109.0, the user 2026-12-19) the workflows start by hand only: a suites run started so writes android-suites, where the
+        // release's gate reads the suites (it wrote android-st, the system test's, so no suites result ever reached the gate)
+        const QString st = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/android-system-test.yml")));
+        check(wf.contains(QLatin1String("gate android-suites kind=suites"))
+                  && st.contains(QLatin1String("[ \"$GITHUB_EVENT_NAME\" = workflow_dispatch ] && [ \"$kind\" = suites ]; then REL=android-suites; fi"))
+                  && st.contains(QLatin1String("rel: ${{ steps.plan.outputs.rel }}")) && st.contains(QLatin1String("REL: ${{ needs.build.outputs.rel }}")),
+              QStringLiteral("Android: a suites run started by hand writes android-suites, where the release's gate reads it"));
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         check(readme.contains(QLatin1String("## Download"))
