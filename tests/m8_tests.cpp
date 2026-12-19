@@ -486,10 +486,11 @@ int main(int argc, char **argv)
               QStringLiteral("shown %1: %2 [%3]").arg(shown).arg(found, resultsTitle()));
         const bool picked = pick(logbook);
         TextEditor *e = firstEditor();
-        const bool highlighted = e && e->item() == logbook && e->searchMatchCount() == 2 && e->extraSelections().size() == 2;
+        // (0.108.0, item 363: the hit the result opens at is marked stronger: one more selection than the matches)
+        const bool highlighted = e && e->item() == logbook && e->searchMatchCount() == 2 && e->extraSelections().size() == 3;
         check(picked && pane0->items() == QList<BinderItem *>({logbook}) && highlighted,
-              QStringLiteral("a result opens in the editor with the matches highlighted"),
-              QStringLiteral("matches %1").arg(e ? e->searchMatchCount() : -1));
+              QStringLiteral("a result opens in the editor with the matches highlighted, its first hit marked stronger"),
+              QStringLiteral("matches %1, selections %2").arg(e ? e->searchMatchCount() : -1).arg(e ? int(e->extraSelections().size()) : -1));
         shot(&w, QStringLiteral("m8-01-project-search"));
         e->moveCursor(QTextCursor::Start);
         byKey(&w, QStringLiteral("findNext"))->trigger();
@@ -504,6 +505,16 @@ int main(int argc, char **argv)
         check(first == QLatin1String("keeper") && secondPos > firstPos && e->textCursor().selectionStart() == firstPos,
               QStringLiteral("Find Next (F3) and Find Previous walk through the matches of the project search"),
               QStringLiteral("'%1' %2 %3").arg(first).arg(firstPos).arg(secondPos));
+        {
+            // 0.108.0: the search run again (after an edit, a replace, or the field's own timer) keeps the result the writer
+            // is at, so that F3 goes on from there (it went back to the first result, and the editor it had was replaced)
+            const int rowBefore = results->currentRow();
+            binder->runSearch(binder->searchQuery());
+            settle(100);
+            check(rowBefore >= 0 && results->currentRow() == rowBefore && firstEditor() == e && pane0->items() == QList<BinderItem *>({logbook}),
+                  QStringLiteral("the search run again keeps the result the writer is at, and the document stays open"),
+                  QStringLiteral("%1 -> %2").arg(rowBefore).arg(results->currentRow()));
+        }
         byKey(&w, QStringLiteral("find"))->trigger();
         settle(200);
         auto *findField = pane0->findChild<QLineEdit *>(QStringLiteral("findField"));
