@@ -54,6 +54,9 @@ computer with 0.109 share a project.
 - **One license list.** The source keeps only the license list of what the APK ships; the AppImage's list and the
   Ubuntu packages it carried left the security watch, and so did the zlib inside Qt's Linux build (the app uses
   Android's own).
+- **The security watch follows the app's own parts.** Each part it watches is named by what it does in the app, and the
+  parts the app does not carry (an older whisper.cpp with its ggml copy, espeak-ng, Qt's Wayland part) are no longer
+  watched. The script that keeps the app's license list works again; it read a list that left with the other systems.
 
 ## 0.106.2 rc8
 

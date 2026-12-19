@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Writes resources/licenses-android/ (Help > Third-Party Licenses of the Android program; 2026-11-14).
 
-The APK ships other files than the AppImage and the Windows program: The Qt Company's build of Qt 6.12.1 for Android
-with the third-party code compiled into its libraries, Hunspell linked into the program, OpenSSL (for https),
-the C++ runtime of Android's NDK, the Java libraries Qt's Android part needs, and the spelling dictionaries. The list
-has the format of resources/licenses/index.json and is compiled into the Android program under the same resource
-names (packaging/android/android-resources.py writes the resource file at build time).
+The APK ships The Qt Company's build of Qt 6.12.1 for Android with the third-party code compiled into its libraries,
+Hunspell linked into the program, OpenSSL (for https), the C++ runtime of Android's NDK, the Java libraries Qt's
+Android part needs, and the spelling dictionaries. The list is compiled into the program under :/licenses/
+(packaging/android/android-resources.py writes the resource file at build time).
 
-It is made from the Windows list (resources/licenses-windows, the same Qt version and the same Qt PDF 6.140.0, a part
-of its own with the source of Qt WebEngine since Windows 0.93.1: the texts of Qt's parts, of Qt PDF's parts, of
-Hunspell, Monocypher and the dictionaries are the same files) and from a folder with the texts only
-the Android build needs:
+(Android 0.109.0, item 370) The list itself is the base: every entry the script does not make (Qt's parts, Qt PDF's
+parts, Hunspell, Monocypher, the encryption's parts, the dictionaries and the others) is kept as it stands, text and
+all, and the parts below are made anew from a folder with their texts. Until stage 2 of item 369 the base was the
+Windows list (resources/licenses-windows), which left the Android line with Windows; a changed kept part (another Qt
+version, a new dictionary) is changed in the list by hand.
 
   <extra>/forkfd/qt_attribution.json, LICENSE      qtbase v6.12.1, src/3rdparty/forkfd
   <extra>/libtiff/qt_attribution.json, COPYRIGHT   qtimageformats v6.12.1, src/3rdparty/libtiff
@@ -23,17 +23,16 @@ the Android build needs:
   <extra>/ffmpeg/COPYING.LGPLv2.1, LICENSE.md       FFmpeg n9.1 (the project's own build in the APK, to-do item 120)
   (all from raw.githubusercontent.com/<project>/<repository>/<tag>/<path>)
 
-Android 0.100.0: the crypto parts (Botan, RNP with sexpp, json-c, bzip2, QtKeychain, the EFF word list) come from the
-Windows list as the program carries them there; Qt Multimedia is in the APK (the microphone of Speech Transcription,
-the media in the editor) with Qt's FFmpeg plug-in, which uses the project's FFmpeg 9.1 (packaging/android/android-ffmpeg.sh).
+Qt Multimedia is in the APK (the microphone of Speech Transcription, the media in the editor) with Qt's FFmpeg plug-in,
+which uses the project's FFmpeg 9.1 (packaging/android/android-ffmpeg.sh).
 
 Which of Qt's third-party parts the Android build carries is Qt's own statement: the SBOM that comes with the build
 (<Qt for Android>/sbom/qtbase-6.12.0.spdx and qtimageformats-6.12.0.spdx; the Android workflow keeps the package
 names as qt-sbom.txt). SBOM below is that list (run 20 of the workflow, 2026-11-14); the script stops when an entry
-of it has no text here. Against the Windows list: no zlib inside Qt and none linked in (Android's own libz is used,
-a part of the system), no Direct3D memory allocator, no Wintab, no Microsoft runtime; forkfd and libtiff are added.
+of it has no text here, and when the list holds one of Qt's parts that the SBOM does not name (no zlib inside Qt and
+none linked in: Android's own libz is used, a part of the system).
 
-  packaging/android/collect-licenses-android.py <extra>
+  packaging/android/collect-licenses-android.py <extra> [<list folder>]   (default: resources/licenses-android)
 """
 import json
 import os
@@ -41,8 +40,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-WIN = os.path.join(ROOT, "resources", "licenses-windows")
-OUT = os.path.join(ROOT, "resources", "licenses-android")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "resources", "licenses-android")
 EXTRA = sys.argv[1]
 QT_VERSION = "6.12.1"
 SOURCES = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources"
@@ -60,45 +58,10 @@ SBOM = [
     # "_Attribution_pffft" and "_Attribution_eigen", "FFmpegMediaPluginImplPrivate_Attribution_signalsmith-stretch"
     "dr_libs", "resonance-audio", "pffft", "eigen", "signalsmith-stretch",
 ]
-NOT_ON_ANDROID = {"qt-zlib.txt", "qt-d3d12memoryallocator.txt", "qt-wintab.txt", "zlib.txt", "msvc-runtime.txt",
-                  "dirent.txt"}
-WHERE = {  # the Windows list's places -> the APK's
-    "Qt6Core.dll": "libQt6Core (inside the APK)",
-    "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)":
-        "libQt6Gui (inside the APK; and the Android platform plugin, the image plugins)",
-    "Qt6Network.dll": "libQt6Network (inside the APK)",
-    "Qt6Svg.dll, qsvg.dll, qsvgicon.dll": "libQt6Svg and the SVG plugins (inside the APK)",
-    "the image plugin qwebp.dll": "the image plugin for WebP (inside the APK)",
-    "Qt6Pdf.dll (showing PDF files)": "libQt6Pdf (inside the APK; showing PDF files)",
-    # Android 0.93.2 (to-do item 48): Qt PDF 6.140.0 is a part of its own since Linux and Windows 0.93.1
-    "Qt6Pdf.dll, Qt6PdfWidgets.dll (beside the program) and the image plugin qpdf.dll":
-        "libQt6Pdf, libQt6PdfWidgets and the image plugin for PDF (libraries inside the APK)",
-    "spelling (linked into quillbinder.exe)": "spelling (linked into the program's library)",
-    "the check of package signatures (Ed25519), compiled into quillbinder.exe":
-        "the check of package signatures (Ed25519), compiled into the program's library",
-    "dictionaries/en_US.aff, en_US.dic": "en_US.aff, en_US.dic (the APK's assets, copied into the app's data folder)",
-    "dictionaries/en_GB.aff, en_GB.dic": "en_GB.aff, en_GB.dic (the APK's assets, copied into the app's data folder)",
-    "dictionaries/de_DE, de_AT, de_CH (.aff, .dic)":
-        "de_DE, de_AT, de_CH (.aff, .dic; the APK's assets, copied into the app's data folder)",
-    # (Android 0.100.0) the built-in encryption, as on Linux and Windows (packaging/android/android-crypto.sh)
-    "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into quillbinder.exe (0.99.0)":
-        "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into the program's library (Android 0.100.0)",
-    "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into quillbinder.exe (0.99.0)":
-        "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into the program's "
-        "library (Android 0.100.0)",
-    "reading and writing JSON for RNP, compiled into quillbinder.exe (0.99.0)":
-        "reading and writing JSON for RNP, compiled into the program's library (Android 0.100.0)",
-    "reading bzip2-compressed OpenPGP data for RNP, compiled into quillbinder.exe (0.99.0)":
-        "reading bzip2-compressed OpenPGP data for RNP, compiled into the program's library (Android 0.100.0)",
-    "keeping the passwords of the built-in encryption in the system's key store, linked into quillbinder.exe (Windows: Credential Manager) (0.99.0)":
-        "keeping the passwords of the built-in encryption in the system's key store, compiled into the program's "
-        "library (Android: the Android Keystore) (Android 0.100.0)",
-    # 1.0 (card N4)
-    "the QR code of Live Sync's invitations, compiled into quillbinder.exe (1.0)":
-        "the QR code of Live Sync's invitations (written, and read by the camera), compiled into the program's library (1.0)",
-    "Live Sync over the internet: qbwan.dll beside the program, loaded only while sync over the internet is on (1.0)":
-        "Live Sync over the internet: libqbwan.so inside the APK, loaded only while sync over the internet is on (1.0)",
-}
+# the texts this script makes; every other entry of the list is kept as it stands
+MADE_HERE = {"qt-forkfd.txt", "qt-libtiff.txt", "qt-dr_libs.txt", "qt-resonance-audio.txt", "qt-pffft.txt",
+             "qt-eigen.txt", "qt-signalsmith-stretch.txt", "ffmpeg.txt", "openssl.txt", "libcxx.txt", "androidx.txt",
+             "kotlin.txt", "guava-jspecify.txt"}
 
 
 def read(path):
@@ -107,39 +70,30 @@ def read(path):
 
 
 def main():
-    win = json.loads(read(os.path.join(WIN, "index.json")))
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
-    os.makedirs(os.path.join(OUT, "texts"))
+    # the list as it stands: its entries and texts are read before the folder is written anew
+    base = json.loads(read(os.path.join(OUT, "index.json")))
+    old_texts = {name: read(os.path.join(OUT, "texts", name)) for name in os.listdir(os.path.join(OUT, "texts"))}
     texts = {}
 
     def add_text(name, body):
         texts[name] = body.rstrip() + "\n"
         return name
 
-    def win_text(name):
-        return add_text(name, read(os.path.join(WIN, "texts", name)))
+    def kept_text(name):
+        if name not in old_texts:
+            sys.exit(f"the list names a text that its folder does not hold: {name}")
+        return add_text(name, old_texts[name])
 
     qtsrc = f"qt-everywhere-src-{QT_VERSION}.tar.xz"
     components = []
     have = set()
-    for c in win["components"]:
-        if c["text"] in NOT_ON_ANDROID:
+    for c in base["components"]:
+        if c["text"] in MADE_HERE:
             continue
         c = dict(c)
-        if c["text"] == "qt.txt":
-            c["where"] = ("libQt6Core, libQt6Gui, libQt6Widgets, libQt6Network, libQt6Xml, libQt6Svg, libQt6PrintSupport, "
-                          "libQt6Concurrent, libQt6Multimedia (libraries inside the APK; Qt PDF: below), Qt's plugins (the "
-                          "Android platform plugin, styles, image formats, icon engine, TLS, network information, Qt "
-                          "Multimedia's Android and FFmpeg plugins) and Qt's Java part (in "
-                          "the APK's classes). The libraries are The Qt Company's own build for Android, unchanged; each "
-                          "can be replaced by another build of the same version (an APK is a ZIP archive: the library "
-                          "replaced, the archive aligned and signed again), or the APK built anew from the source.")
-        elif c.get("where") in WHERE:
-            c["where"] = WHERE[c["where"]]
-        elif any(word in c.get("where", "") for word in (".dll", ".exe", "Windows")):
-            sys.exit(f"a place of the Windows list has no Android wording: {c['name']}: {c['where']}")
-        win_text(c["text"])
+        if any(word in c.get("where", "") for word in (".dll", ".exe", "AppImage", "Windows")):
+            sys.exit(f"an entry names a place of another system: {c['name']}: {c['where']}")
+        kept_text(c["text"])
         if c["text"].startswith("qt-") and c["text"] != "qt-pdf.txt":  # (Qt PDF itself is a module, not a part of Qt's)
             have.add(c["text"][3:-4])
         components.append(c)
@@ -258,16 +212,19 @@ def main():
          "https://github.com/google/guava, https://github.com/jspecify/jspecify")
 
     common = []
-    for c in win["commonLicenses"]:
-        common.append({"name": c["name"], "text": win_text(c["text"])})
+    for c in base["commonLicenses"]:
+        common.append({"name": c["name"], "text": kept_text(c["text"])})
     index = {
-        "note": "Made by packaging/android/collect-licenses-android.py from the Windows list (the same Qt " + QT_VERSION
-                + "), Qt's own list of the parts of its Android build (its SBOM), Qt Multimedia's parts, FFmpeg 9.1, "
-                "OpenSSL 3.5.10, the NDK's C++ runtime and the Java libraries Gradle put into the APK (sources pinned in "
-                "the script).",
+        "note": "Kept by packaging/android/collect-licenses-android.py (Qt " + QT_VERSION + "): the list is its own base; "
+                "the script checks it against Qt's own list of the parts of its Android build (its SBOM) and makes anew "
+                "Qt Multimedia's parts, forkfd, libtiff, FFmpeg 9.1, OpenSSL 3.5.10, the NDK's C++ runtime and the Java "
+                "libraries Gradle put into the APK (sources pinned in the script).",
         "components": components,
         "commonLicenses": common,
     }
+    if os.path.isdir(os.path.join(OUT, "texts")):
+        shutil.rmtree(os.path.join(OUT, "texts"))
+    os.makedirs(os.path.join(OUT, "texts"))
     for name, body in texts.items():
         with open(os.path.join(OUT, "texts", name), "w", encoding="utf-8", newline="\n") as f:
             f.write(body)

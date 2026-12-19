@@ -2,6 +2,24 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: item 370, the APK's own security watch and license script (2026-12-19)
+
+- **`tools/security-watch.json`** names only what the APK carries, each part by its use there: whisper.cpp 1.9.5 and
+  "ggml (in whisper.cpp)" are out (Speech Transcription runs on the AI engine package's whisper.cpp 1.9.6; 1.9.5 of
+  `tools/get-whisper.sh` is only `models-6.yml`'s command line on the build machine), espeak-ng is out (libqbvoice took the
+  place of Kokoro in 0.106.0, item 199), `qtwayland` left Qt's modules (the filter of Qt's list of known flaws); the other
+  modules stay, since a module too many only reports more. ONNX Runtime keeps its Maven coordinate
+  `com.microsoft.onnxruntime:onnxruntime` (the same versions as the Android AAR). secwatch checks that no part's use or note
+  and no handled finding names another system's build.
+- **`packaging/android/collect-licenses-android.py <extra> [<list folder>]`**: the committed list is its base; every entry
+  whose text it does not make (`MADE_HERE`) is kept with its text, the rest (forkfd, libtiff, Qt Multimedia's parts, FFmpeg,
+  OpenSSL, libc++, AndroidX, Kotlin, Guava) is made anew from `<extra>` and checked against Qt's SBOM as before; an entry
+  that names a `.dll`, `.exe`, the AppImage or Windows stops it. A kept part that changes (another Qt version, a dictionary)
+  is changed in `index.json` and its text by hand. secwatch runs it on a copy with stand-in texts.
+- **Not changed (a question for the user):** `release-android.yml`'s "Linux leads" gate (a published Linux release at the
+  same first two numbers) and its release text, which names that Linux release; `tools/release-notes.py` (the Linux and
+  Windows release text, unused by the Android release; the suites v060, v0100h and v0904 read it).
+
 ## Android 0.109.0 rc2: stage 3b of item 369, the rest of Linux out (2026-12-19)
 
 - **Official add-on entries** (`official-addons/*.json`, `tools/addon-entry.py`): the Android build is the entry's top level
@@ -22,9 +40,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   canary and no "zlib" (in Qt's Linux build; the APK uses Android's libz, `collect-licenses-android.py`); its "licenses"
   pins are checked against `resources/licenses-android/index.json`; `tools/security-watch.py` takes a list without an
   "ubuntu" block (it stopped with a KeyError). The watch's other parts and texts are item 370's (each line's own watch):
-  several still name Linux's builds (FFmpeg, whisper.cpp, the AI engine pack, espeak-ng, PDFium), with pins to
-  `tools/get-*.sh`. `packaging/android/collect-licenses-android.py` still reads `resources/licenses-windows`, which left
-  with stage 2: it cannot make the list anew until that is settled.
+  several still named Linux's builds (FFmpeg, whisper.cpp, the AI engine pack, espeak-ng, PDFium), with pins to
+  `tools/get-*.sh`; `packaging/android/collect-licenses-android.py` read `resources/licenses-windows`, which left
+  with stage 2 (both settled by item 370, the section above).
 - **Desktop programs**: `fontinstall::openFontManager()`/`fontManagerCommand()` and the action `fontManager` are gone;
   `ScreenGrab` reads the screen with Qt only (no Spectacle, no `QB_NO_SPECTACLE`), its message says "This tablet does
   not let the scratch pad read the screen ..." (German in `translations/quillbinder_de.ts`, `.qm` made with lrelease,
@@ -615,7 +633,7 @@ try the first release. #69 is merged (main b7a46e8). All of this is Android's ow
   `vnd.android.document/directory`), a file goes on to Qt (inside the handler `QDesktopServices::openUrl` reaches
   the platform: Qt's file provider covers the whole shared storage). Not seen working yet.
 - **License list** `resources/licenses-android` (`packaging/android/collect-licenses-android.py <extra>`: made from
-  the Windows list and checked against Qt's own list of the parts of its Android build, the SBOM
+  the Windows list (since Android 0.109.0, item 370: from the list itself) and checked against Qt's own list of the parts of its Android build, the SBOM
   `<Qt>/sbom/qtbase-6.12.0.spdx`, kept by the workflow as `qt-sbom.txt`; `gradle-dependencies.txt` names the Java
   libraries). `packaging/android/android-resources.py` writes `<build>/resources-android.qrc` at configure time
   (`QB_RESOURCES_QRC`). `MainWindow::aboutText()` has an Android text inside `Q_OS_ANDROID`. For a release:

@@ -390,6 +390,66 @@ check("the list names no Ubuntu package and no zlib inside Qt: the APK carries n
       [c["name"] for c in real["components"]])
 check("the Linux line's license list is not in this source (the APK takes resources/licenses-android)",
       not os.path.exists(os.path.join(ROOT, "resources", "licenses")))
+
+# (Android 0.109.0, item 370) packaging/android/collect-licenses-android.py keeps the APK's list with the list itself as its
+# base (it read the Windows list, which left with stage 2 of item 369, and stopped): run on a copy, with stand-in texts for
+# the parts it makes, it keeps every other entry and text as they stand and gives the same entries in the same order
+import shutil
+import subprocess
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    lst = os.path.join(tmp, "list")
+    shutil.copytree(os.path.join(ROOT, "resources", "licenses-android"), lst)
+    extra = os.path.join(tmp, "extra")
+    by_text = {c["text"]: c for c in json.load(open(os.path.join(lst, "index.json"), encoding="utf-8"))["components"]}
+
+    def put(rel, body):
+        os.makedirs(os.path.dirname(os.path.join(extra, rel)), exist_ok=True)
+        with open(os.path.join(extra, rel), "w", encoding="utf-8") as fh:
+            fh.write(body)
+    for pid, lic_file in (("forkfd", "LICENSE"), ("libtiff", "COPYRIGHT")):
+        name = by_text[f"qt-{pid}.txt"]["name"].replace(" (in Qt)", "")
+        put(f"{pid}/qt_attribution.json", json.dumps({"Name": name, "Version": "1", "Copyright": "(c) them", "License": "MIT"}))
+        put(f"{pid}/{lic_file}", "license text")
+    for pid in ("dr_libs", "resonance-audio", "pffft", "eigen", "signalsmith-stretch"):
+        name = by_text[f"qt-{pid}.txt"]["name"].replace(" (in Qt Multimedia)", "")
+        put(f"{pid}/qt_attribution.json", json.dumps({"Name": name, "License": "MIT", "LicenseFile": "LICENSE",
+                                                       "Copyright": "(c) them"}))
+        put(f"{pid}/LICENSE", "license text")
+    for rel in ("ffmpeg/LICENSE.md", "ffmpeg/COPYING.LGPLv2.1", "openssl/LICENSE.txt", "libcxx/LICENSE.TXT"):
+        put(rel, "license text")
+    p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "packaging", "android", "collect-licenses-android.py"),
+                        extra, lst], capture_output=True, text=True)
+    before = json.load(open(os.path.join(ROOT, "resources", "licenses-android", "index.json"), encoding="utf-8"))
+    after = json.load(open(os.path.join(lst, "index.json"), encoding="utf-8")) if p.returncode == 0 else {"components": []}
+    made = ("qt-forkfd.txt", "qt-libtiff.txt", "qt-dr_libs.txt", "qt-resonance-audio.txt", "qt-pffft.txt", "qt-eigen.txt",
+            "qt-signalsmith-stretch.txt", "ffmpeg.txt", "openssl.txt", "libcxx.txt", "androidx.txt", "kotlin.txt",
+            "guava-jspecify.txt")
+    kept = [c for c in before["components"] if c["text"] not in made]
+
+    def same_text(name):
+        with open(os.path.join(ROOT, "resources", "licenses-android", "texts", name), encoding="utf-8") as a, \
+                open(os.path.join(lst, "texts", name), encoding="utf-8") as b:
+            return a.read() == b.read()
+    check("the license script runs without the Windows list and keeps the APK's list as its base",
+          p.returncode == 0 and not os.path.exists(os.path.join(ROOT, "resources", "licenses-windows")),
+          (p.stdout + p.stderr)[-400:])
+    check("it gives the same entries in the same order, keeps every entry it does not make as it stands, text and all",
+          [c["name"] for c in after["components"]] == [c["name"] for c in before["components"]]
+          and [c for c in after["components"] if c["text"] not in made] == kept
+          and after.get("commonLicenses") == before["commonLicenses"]
+          and all(same_text(c["text"]) for c in kept + before["commonLicenses"]),
+          [c["name"] for c in after["components"]][:5])
+    # an entry that names another system's place is refused
+    shutil.rmtree(lst)
+    shutil.copytree(os.path.join(ROOT, "resources", "licenses-android"), lst)
+    idx = json.load(open(os.path.join(lst, "index.json"), encoding="utf-8"))
+    idx["components"][2]["where"] = "Qt6Core.dll"
+    json.dump(idx, open(os.path.join(lst, "index.json"), "w", encoding="utf-8"))
+    p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "packaging", "android", "collect-licenses-android.py"),
+                        extra, lst], capture_output=True, text=True)
+    check("an entry that names a place of another system (a .dll) stops the script", p.returncode != 0
+          and "another system" in p.stderr, p.stderr[-300:])
 check("the release asked for is newer than the Qt we ship",
       all(sw.vcmp(sw.vtuple(v), sw.vtuple(real["qt"]["version"])) > 0 for v in real["qt"].get("tell_when_released", [])))
 
@@ -428,15 +488,27 @@ check("the parts inside Qt's own build are in the list with the versions of Qt 6
       and real["qt"]["version"] == "6.12.1", [(c["name"], c["version"]) for c in real["components"]])
 byname = {c["name"]: c for c in real["components"]}
 # (Android 0.109.0: the AppImage runtime and oneDNN are the Linux line's; they left this list with the Linux parts)
-check("PDFium and the ggml inside whisper.cpp are watched, each with its note on what the databases know; no AppImage runtime",
-      all(n in byname and byname[n].get("note") for n in ("PDFium (in Qt PDF)", "ggml (in whisper.cpp)"))
-      and byname["PDFium (in Qt PDF)"]["version"] == "140.0.7339.264" and byname["ggml (in whisper.cpp)"]["version"] == "0.26.0"
+check("PDFium is watched, with its note on what the databases know; no AppImage runtime",
+      "PDFium (in Qt PDF)" in byname and byname["PDFium (in Qt PDF)"].get("note")
+      and byname["PDFium (in Qt PDF)"]["version"] == "140.0.7339.264"
       and "AppImage runtime (type2-runtime)" not in byname and "oneDNN" not in byname
       and "1afaa1a380fcd06cec420f3e5b6ec1d2ccb920dc" in byname["PDFium (in Qt PDF)"]["note"], list(byname))
-check("the ggml copy named in the list is the one of whisper.cpp's tag",
-      byname["ggml (in whisper.cpp)"]["pin"] == {"comes_with": "whisper.cpp " + byname["whisper.cpp"]["version"]})
-check("a part that no database names is not asked from OSV", all(byname[n].get("osv") is False
-                                                                   for n in ("PDFium (in Qt PDF)", "ggml (in whisper.cpp)")))
+check("a part that no database names is not asked from OSV", byname["PDFium (in Qt PDF)"].get("osv") is False)
+# (Android 0.109.0, item 370) the list names what the APK carries: Speech Transcription uses the AI engine's whisper.cpp 1.9.6
+# (whisper.cpp 1.9.5 of tools/get-whisper.sh is only the models workflow's command line on the build machine, and its ggml
+# copy with it), and libqbvoice took the place of Kokoro and espeak-ng (Android 0.106.0, item 199); no part's use or note
+# names another system's build, and Qt's modules are the APK's (no Wayland)
+check("the list watches only what the APK carries: no whisper.cpp 1.9.5 or its ggml copy, no espeak-ng; the AI engine's parts are",
+      not {"whisper.cpp", "ggml (in whisper.cpp)", "espeak-ng"} & set(byname)
+      and all(n in byname for n in ("ggml (AI engine)", "whisper.cpp (AI engine)", "qwentts.cpp", "Sonic", "ONNX Runtime",
+                                    "FFmpeg", "Qt PDF", "Hunspell", "OpenSSL")), list(byname))
+others = [c["name"] for c in [real["qt"]] + real["components"]
+          if re.search(r"Linux|Windows|AppImage|Ubuntu|\.exe|\.dll", c.get("uses", "") + " " + c.get("note", ""))]
+others += [h["key"] for h in real.get("handled", []) if re.search(r"Linux|Windows|win-crypto", h["reason"])]
+others += ["crates"] if re.search(r"Linux|Windows", real["crates"]["comment"]) else []
+check("no part's use or note, no handled finding names the build of another system", not others, others)
+check("Qt's modules are the APK's: no Wayland", "qtwayland" not in real["qt"]["modules"]
+      and {"qtbase", "qtpdf", "qtmultimedia"} <= set(real["qt"]["modules"]), real["qt"]["modules"])
 
 # ---------------------------------------------------------------------------------------------------- the quiet repository
 rc, out, net = run(True, last_commit_days=3)
@@ -625,9 +697,9 @@ check("the real list: RNP's two CVEs and PCRE2's two JIT advisories are handled,
 check("the real list: OpenSSL follows its 3.5 line, PDFium follows no Chromium tags, PCRE2 names its security notes",
       byname["OpenSSL"].get("line") == "3.5" and byname["PDFium (in Qt PDF)"].get("newer") is False
       and byname["PCRE2 (in Qt)"].get("security_notes", "").endswith("SECURITY.md"))
-check("the real list: RNP's note names the Windows patch, ONNX Runtime's use names the handwriting engine on all three systems",
-      "since 0.104.0 the Windows build" in byname["RNP"]["note"]
-      and "handwriting engine on Linux, Windows and Android" in byname["ONNX Runtime"]["uses"])
+check("the real list: RNP's note names the Android build's patch, ONNX Runtime's use names the handwriting engine",
+      "the Android build carries the fix of CVE-2026-144690" in byname["RNP"]["note"]
+      and "handwriting engine" in byname["ONNX Runtime"]["uses"])
 with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
     wf = fh.read()
 check("a second start on the same day does nothing once the day's run succeeded (the Android line starts it by hand only)",
