@@ -8,6 +8,10 @@ Manual in the program) describes every function.
 The Android app takes over the functions and fixes of Linux 0.107.0 to 0.109.1 rc10, so that a tablet with 0.109 and a
 computer with 0.109 share a project.
 
+- **English and German only**, as on Linux since 0.108.0: the interface, the manual, the quick start guide, the welcome
+  project, spelling, dictation, Read Aloud, handwriting and Translation Helper. A tablet set to one of the nine other
+  languages starts in English (or German, when the tablet's language is German); the dictionary add-ons of those languages
+  are no longer offered.
 - **Story Arc Analyzer** (**Project > Story Arc Analyzer...**): the tension of the Draft as a graph, one point for each
   document, with the role of each document and the words that decided it. It works on the tablet with word lists of its
   own, needs no AI model, and reads English and German. The graph opens with the whole Draft across the window; the zoom
