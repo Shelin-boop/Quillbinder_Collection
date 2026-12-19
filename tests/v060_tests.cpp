@@ -212,46 +212,9 @@ int main(int argc, char **argv)
 
     // ================================================================ release text, README, workflow
     {
-        QTemporaryDir dist;
-        const QString v = QStringLiteral(QB_APP_VERSION);
-        // 0.99.0: a release without a label (1.0.0 and later) has names without the dash and the word
+        // (Android 0.109.0: the release text of the Linux and Windows lines and its what's-new lines, tools/release-notes.py, left the
+        // Android line; the Android release writes its own text in release-android.yml)
         const QString dashLabel = QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL);
-        for (const QString &n : {QStringLiteral("Quillbinder-%1%2-x86_64.AppImage").arg(v, dashLabel), QStringLiteral("quillbinder-%1-update.qbpkg").arg(v),
-                                 QStringLiteral("SHA256SUMS.txt")})
-            writeFile(dist.path() + QLatin1Char('/') + n, QByteArray());
-        writeFile(dist.path() + QStringLiteral("/Quillbinder-%1-full%2-x86_64.AppImage").arg(v, dashLabel), QByteArray());
-        for (const QString &n : {QStringLiteral("media-playback.qbpkg"), QStringLiteral("media-extra-formats.qbpkg"),
-                                 QStringLiteral("media-all-formats.qbpkg"), QStringLiteral("themes-extra.qbpkg")}) {
-            const QString built = kBuild + QStringLiteral("/addons-dist/") + n;
-            if (!QFile::exists(built) || !QFile::copy(built, dist.path() + QLatin1Char('/') + n))
-                writeFile(dist.path() + QLatin1Char('/') + n, QByteArray());
-        }
-        int rc = 0;
-        const QString notes = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), dist.path()}, &rc);
-        const int at = notes.indexOf(QLatin1String("| media-all-formats.qbpkg"));
-        check(rc == 0 && notes.contains(QLatin1String("download **media-all-formats.qbpkg**")) && at > 0
-                  && at < notes.indexOf(QLatin1String("| media-extra-formats.qbpkg")) && !notes.contains(QLatin1String("| media-playback.qbpkg")) // (0.100.0: Media Playback is a part of the program)
-                  && notes.contains(QLatin1String("one package for the commonly used formats"))
-                  && notes.contains(QStringLiteral("| Quillbinder-%1-full%2-x86_64.AppImage | **The full version**").arg(v, dashLabel))
-                  && notes.contains(QLatin1String("the full version, which also has the extra video and audio formats and the engine packages")),
-              QStringLiteral("the release text names the one media package in the steps and first among the add-ons"), notes.left(2500));
-        const QString news = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), QStringLiteral("--whats-new")}, &rc);
-        // the newest section of docs/CHANGES.md (0.60.0: "one package"; later versions: their first item)
-        const QString changes = QString::fromUtf8(readAll(kSource + QStringLiteral("/docs/CHANGES.md")));
-        // (the section of this version, as release-notes.py takes it: "## <version> ..."; the section "Next version" above it is
-        // not released yet, item 170 found the check taking its first line)
-        // (the version as release-notes.py reads it: CMakeLists.txt's version line, the Android line's alone since 0.109.0)
-        const QRegularExpressionMatch line = QRegularExpression(QStringLiteral("set\\(APP_VERSION_ANDROID \"([0-9.]+)\"\\)"))
-                                                 .match(QString::fromUtf8(readAll(kSource + QStringLiteral("/CMakeLists.txt"))));
-        const qsizetype own = changes.indexOf(QStringLiteral("\n## ") + (line.hasMatch() ? line.captured(1) : v));
-        const QRegularExpressionMatch first = QRegularExpression(QStringLiteral("\\n- \\*\\*([^*]+)\\*\\*")).match(changes, qMax(qsizetype(0), own));
-        // (0.101.0 rc1: a bold title that ends with a full stop; the short line drops it, as for every first sentence)
-        QString title = first.hasMatch() ? first.captured(1).trimmed() : QString();
-        while (title.endsWith(QLatin1Char('.')))
-            title.chop(1);
-        check(rc == 0 && news.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() >= 3 && !title.isEmpty()
-                  && news.contains(title),
-              QStringLiteral("the what's-new lines of this version come from the newest section of docs/CHANGES.md"), news);
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         // (0.103.1, item 218: the media package is on the download page; the README is short)
         check(!readme.contains(QLatin1String("Known issues in 0.50"))
@@ -298,22 +261,7 @@ int main(int argc, char **argv)
                 writeFile(dist.path() + QLatin1Char('/') + n, QByteArray());
         }
         int rc = 0;
-        const QString notes = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), dist.path()}, &rc);
-        const qsizetype atLinux = notes.indexOf(QLatin1String("\n## Linux\n")), atWindows = notes.indexOf(QLatin1String("\n## Windows\n")),
-                        atChecking = notes.indexOf(QLatin1String("\n## Checking the files"));
-        check(rc == 0 && atLinux > 0 && atWindows > atLinux && atChecking > atWindows
-                  && notes.indexOf(QStringLiteral("| Quillbinder-%1-full-windows-x64.zip | **The full version** for Windows").arg(v)) > atWindows
-                  && notes.indexOf(QStringLiteral("| quillbinder-%1-update.qbpkg").arg(v)) > atLinux
-                  && notes.indexOf(QStringLiteral("| quillbinder-%1-update.qbpkg").arg(v)) < atWindows
-                  && notes.indexOf(QLatin1String("| SHA256SUMS.txt.sig")) > atChecking && notes.contains(QLatin1String("Linux (x86_64) and Windows 11 (64-bit)"))
-                  && notes.contains(QLatin1String("GPL-3.0-or-later since 0.100.0")) && !notes.left(notes.indexOf(QLatin1String("\n## What is new"))).contains(QLatin1String("Zero-Clause")),
-              QStringLiteral("the release text lists the files under a short headline per system, then the files for checking; "
-                             "the license is GPL-3.0-or-later"),
-              notes.left(3000));
-        const QString test = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), dist.path(), QStringLiteral("--test")}, &rc);
-        check(rc == 0 && test.contains(QLatin1String("\n## Windows\n")) && !test.contains(QLatin1String("## Source code"))
-                  && !test.contains(QLatin1String("## What is new")),
-              QStringLiteral("a test build's text has the files only (tools/test-release.sh)"));
+        // (Android 0.109.0: the release text per system, tools/release-notes.py, left the Android line; the shared download page stays)
         // the download page: one button per system for the full version, "comes later" for the others
         QTemporaryDir site;
         run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("download-page.py"), dist.path(), QStringLiteral("v1.2.3-test"), site.path()}, &rc);

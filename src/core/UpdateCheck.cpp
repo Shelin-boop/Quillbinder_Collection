@@ -195,15 +195,6 @@ QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed 
     return out;
 }
 
-QString setupDownloadDir() { return dataDir() + QLatin1String("/update-setup"); }
-
-void clearSetupDownload()
-{
-    QDir dir(setupDownloadDir());
-    if (dir.exists())
-        dir.removeRecursively();
-}
-
 // ---------------------------------------------------------------- state
 
 QString State::file() { return dataDir() + QLatin1String("/updates-state.json"); }

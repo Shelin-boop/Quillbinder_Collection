@@ -43,7 +43,7 @@ for path, want in [("packaging/windows/win-ffmpeg.sh", True), ("src/ui/WinKeys.h
     check("other_system(%s) is %s" % (path, want), rh.other_system(path) is want)
 check("the program's files: src, addons, the manual; not tests, tools, workflows or the other systems' files",
       rh.program_file("src/core/Backup.cpp") and rh.program_file("addons/x/manifest.json") and rh.program_file("docs/manual.md")
-      and not rh.program_file("tests/m8_tests.cpp") and not rh.program_file("tools/release-notes.py")
+      and not rh.program_file("tests/m8_tests.cpp") and not rh.program_file("tools/download-page.py")
       and not rh.program_file(".github/workflows/release.yml") and not rh.program_file("packaging/windows/win.sh")
       and not rh.program_file("docs/dev-notes/ui.md"))
 good = "kind: changed\nareas: ui, behavior\nfiles: src/a.cpp\nsuites: x\nstate: finished\n\nOne sentence. Two sentences.\n"

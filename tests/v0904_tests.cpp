@@ -210,12 +210,7 @@ static void downloadTexts(const QString &W)
     check(card2.contains(QLatin1String("Unpack the zip file completely")) && card2.contains(QLatin1String("/Quillbinder-0.90.4-full-windows-x64.zip"))
               && !card2.contains(QLatin1String("The full version as a zip file")) && !card2.contains(QLatin1String("setup")),
           L + QStringLiteral("a release without setup programs: the zip on the button, as before"), out.left(300) + card2.left(1200));
-    // the release text (tools/release-notes.py <folder> --test): how to use the setup programs, and their rows
-    QString notes;
-    const bool wrote = runPython({QStringLiteral("-I"), src + QLatin1String("/tools/release-notes.py"), dist, QStringLiteral("--test")}, &notes, src);
-    check(wrote && notes.contains(QLatin1String("Quillbinder-0.90.4-full-windows-x64-setup.exe")) && notes.contains(QLatin1String("needs no admin rights"))
-              && notes.contains(QLatin1String("| Quillbinder-0.90.4-windows-x64-setup.exe |")) && notes.contains(QLatin1String("The zip files hold the same folders")),
-          L + QStringLiteral("the release text explains the setup programs and lists them"), notes.left(2500));
+    // (Android 0.109.0: the release text of the Windows line, tools/release-notes.py, left the Android line)
 }
 
 int main(int argc, char **argv)

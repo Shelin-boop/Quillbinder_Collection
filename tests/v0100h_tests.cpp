@@ -6,7 +6,7 @@
 //    id is replaced, its on/off state is kept, a part that is there in this or a newer version is not installed again, once per version.
 //  - A part can be switched off (its content leaves the lists) and on again; it cannot be removed.
 //  - The Add-on Manager: a section for the parts, ticks, no Remove for a part.
-//  - tools/release-notes.py and tools/download-page.py list the right files; the packaging scripts name the parts.
+//  - tools/download-page.py lists the right files; the packaging scripts name the parts (Android 0.109.0: no release-notes.py).
 // (xvfb-run -a ./qb_v0100h_tests /tmp/shots)
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
@@ -316,18 +316,9 @@ int main(int argc, char **argv)
         QDir().mkpath(dist);
         for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("voice-engine"), QStringLiteral("transcription-model")})
             makePackage(work, id, id, QStringLiteral("1.0"), QStringLiteral("scripts/x.json"), "{}", dist + QLatin1Char('/') + id + QStringLiteral(".qbpkg"));
-        writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-x86_64.AppImage"), "x");
-        writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-full-x86_64.AppImage"), "x");
         int code = 0;
-        const QString notes = runPython({kSource + QStringLiteral("/tools/release-notes.py"), dist}, &code);
-        bool noParts = code == 0;
-        for (const QString &id : addons::builtinIds())
-            noParts = noParts && !notes.contains(id + QStringLiteral(".qbpkg"));
-        check(noParts && notes.contains(QLatin1String("media-extra-formats.qbpkg")) && notes.contains(QLatin1String("ai-engine.qbpkg")),
-              QStringLiteral("release-notes.py: no line for a part of the program, lines for the extra formats and the engine"), notes.left(300));
-        check(notes.contains(QLatin1String("with its add-ons built in")) && notes.contains(QLatin1String("their spelling dictionaries come from your system"))
-                  && !notes.contains(QLatin1String("dictionar(y|ies) of the program's languages are downloaded")),
-              QStringLiteral("... and says that the add-ons are built in and English and German spelling comes from the system"));
+        // (Android 0.109.0: tools/release-notes.py, the release text of the Linux and Windows lines, left the Android line; the Android
+        // release writes its own text, release-android.yml)
         // (Android 0.109.0: the checks of the AppImage's scripts, the full version's size and release.yml are the Linux line's)
         // the program update: make-package.py core --builtin
         const QString fake = work + QStringLiteral("/fake-binary");

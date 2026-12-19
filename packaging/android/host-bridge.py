@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The test machine's programs for the suites on the emulated tablet (Android 0.106.0, item 340).
 
-The tablet has no Python, so a suite that runs one of the repository's Python tools on Linux (make-package.py, release-notes.py,
+The tablet has no Python, so a suite that runs one of the repository's Python tools on Linux (make-package.py,
 download-page.py ...) asks this bridge instead (tests/qbtest_host.h): it writes <dev>/host/req-<id>.json with the program, its
 arguments, the directory it runs in and the environment variables it set. The bridge copies every argument that names a path of
 the tablet to this machine (the source folder of the suite is this checkout), runs the program here, copies back what it made or

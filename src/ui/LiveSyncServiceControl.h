@@ -13,10 +13,6 @@
 namespace qb {
 namespace livesync {
 
-// Windows 0.100.0 (audit WINwincode-4): before the program ends for a setup program that replaces it (true), or after the
-// setup did not start (false)
-void prepareForSetup(bool on);
-
 // 1.0 (card N3): what the service needs to switch WAN on with the program's settings (the device's internet key from the key
 // store, the program's server, the secrets of projects' own servers); `on` false with *error when the key cannot be had
 collab::Service::WanConfig wanConfigFromSettings(bool on, QString *error = nullptr);

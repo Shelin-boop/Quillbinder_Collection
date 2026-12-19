@@ -82,7 +82,7 @@ check("... in the scripts that name the runtime of a package", not bad, bad)
 
 # ---------------------------------------------------------------- the Python tools
 values = {}
-for tool in ("update-feed", "release-notes", "download-page", "make-package", "addon-entry"):
+for tool in ("update-feed", "download-page", "make-package", "addon-entry"):   # (Android 0.109.0: no release-notes.py)
     spec = importlib.util.spec_from_file_location(tool.replace("-", "_"), os.path.join(ROOT, "tools", tool + ".py"))
     mod = importlib.util.module_from_spec(spec)
     argv, sys.argv = sys.argv, [tool]
