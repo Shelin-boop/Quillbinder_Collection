@@ -229,6 +229,12 @@ execute_process(COMMAND python3 ${CMAKE_SOURCE_DIR}/packaging/android/android-re
 if(NOT QB_ANDROID_RESOURCES_RC EQUAL 0)
   message(FATAL_ERROR "packaging/android/android-resources.py failed")
 endif()
+# (Android 0.109.0: this line was lost when the Linux parts left the file, and the APK of 2026-12-19 run 50493954094 had no icons,
+# manual, welcome project or license list; the check below stops a build without them)
+set(QB_RESOURCES_QRC ${CMAKE_BINARY_DIR}/resources-android.qrc)
+if(NOT EXISTS "${QB_RESOURCES_QRC}")
+  message(FATAL_ERROR "The program's resource list ${QB_RESOURCES_QRC} is missing")
+endif()
 # 2026-11-15 (build optimization P6): the resources (about 1,800 files) are compiled once, into an object library that
 # the program and every test program take their objects from, instead of one copy per test program (54 copies of an
 # 11 MB generated file, about 5 s each). Built only for a target that needs it: the suites' app (tests/android/suites); the
