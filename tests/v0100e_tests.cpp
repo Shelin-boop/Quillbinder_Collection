@@ -519,11 +519,11 @@ static void versions()
         "    except BaseException as e:\n"
         "        res[name] = 'error: %r' % (e,)\n"
         "try:\n"
-        "    tv = func('tools/download-page.py', 'tag_version')\n"
+        "    key = func('tools/update-feed.py', 'version_key')\n"
         "    tags = ['v0.99.0-beta', 'v0.100.0-beta', 'v0.100.1-windows-experimental', 'v1.0.0']\n"
-        "    res['download-page'] = sorted(reversed(tags), key=tv) == tags\n"
+        "    res['windows-feed-tags'] = sorted(reversed(tags), key=lambda tag: key(tag[1:])) == tags\n"
         "except BaseException as e:\n"
-        "    res['download-page'] = 'error: %r' % (e,)\n"
+        "    res['windows-feed-tags'] = 'error: %r' % (e,)\n"
         "try:\n"
         "    vt, vc = func('tools/security-watch.py', 'vtuple'), None\n"
         "    src = open(root + '/tools/security-watch.py', encoding='utf-8').read()\n"
@@ -539,7 +539,7 @@ static void versions()
     const QString out = pythonOut(script, {root}, &ran);
     check(ran, QStringLiteral("(the tools' version functions were loaded)"), out);
     for (const QString &tool : {QStringLiteral("update-feed"), QStringLiteral("make-package"), QStringLiteral("addon-entry"),
-                                QStringLiteral("addon-make-package"), QStringLiteral("download-page"), QStringLiteral("security-watch")})
+                                QStringLiteral("addon-make-package"), QStringLiteral("windows-feed-tags"), QStringLiteral("security-watch")})
         check(out.contains(tool + QStringLiteral("=True")), QStringLiteral("tools: %1 sorts 0.100.0 after 0.99.x and before 1.0.0").arg(tool),
               out);
     // sort -V (the workflows and e2e scripts)

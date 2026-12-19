@@ -15,6 +15,7 @@ rows = re.findall(r"^([\w-]+) rc=([\d-]+)(.*)$", summary, re.M)
 archive = zipfile.ZipFile(root / "test-output.zip")
 checked = 0
 missing = []
+unclean = []
 for suite, rc, row in rows:
     if suite + ".txt" not in archive.namelist():
         print("MISSING suite log", suite, "rc", rc)
@@ -33,6 +34,7 @@ for suite, rc, row in rows:
     checked += len(failures)
     if rc == "0" and not failures and " 0 failure(s)" in row and "pass=0 " not in row:
         continue
+    unclean.append(suite)
     print("SUITE", suite, rc, len(failures), "explore" if "(explore)" in row else "required")
     for number, message in failures:
         # Match static test labels even if the diagnostic appends actual values.
@@ -67,3 +69,5 @@ if Counter(suite for suite, _, _ in rows) != Counter(expected):
     sys.exit("Regression suite inventory mismatch")
 if missing:
     sys.exit("Missing suite evidence: " + ", ".join(missing))
+if unclean:
+    sys.exit("Unclean regression suites: " + ", ".join(unclean))

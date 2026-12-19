@@ -12,6 +12,7 @@
 //   xvfb-run -a ./qb_v0902_tests /tmp/shots
 // Exit code = number of failed checks.
 
+#include "WindowsDistribution.h"
 #include "compile/PluginManager.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -580,6 +581,12 @@ static void dialogAfterDeletionChecks()
 // ---- the download page
 static void downloadPageChecks()
 {
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Preview"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Preview"), failure);
+    }
+#else
     const QString src = QDir::cleanPath(QStringLiteral(QB_TEST_SOURCE_DIR "/.."));
     QTemporaryDir dir;
     QDir(dir.path()).mkpath(QStringLiteral("names"));
@@ -707,6 +714,7 @@ static void downloadPageChecks()
     const qsizetype job = flow.indexOf(QLatin1String("\n  download-page:\n"));
     check(job >= 0 && flow.mid(job).contains(QLatin1String("--also")) && flow.mid(job).contains(QLatin1String("releases?per_page=")),
           QStringLiteral("0.91.2: the release workflow's page job gives the older releases to the page"));
+#endif
 }
 
 int main(int argc, char **argv)

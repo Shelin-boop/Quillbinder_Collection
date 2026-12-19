@@ -6,6 +6,7 @@
 // given as first argument).
 //
 //   xvfb-run -a ./qb_v0913_tests /tmp/shots
+#include "WindowsDistribution.h"
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/Launcher.h"
@@ -438,6 +439,12 @@ int main(int argc, char **argv)
     }
     qunsetenv("QB_TEST_SIGNING_KEY");
 
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Isolation"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Isolation"), failure);
+    }
+#else
     // the release workflow: the add-on key reaches only the signing job, which signs program updates with the release
     // key and checks every signature by the program's rule before the packages are handed on
     {
@@ -491,6 +498,7 @@ int main(int argc, char **argv)
                                                 "key after the certificate and checks the packages with the project's own tools before it signs"),
               missing.join(QStringLiteral(", ")));
     }
+#endif
 
     // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release.yml)
     {
@@ -679,6 +687,10 @@ int main(int argc, char **argv)
                              "Quillbinder it needs, the reviewed commit, not connected with Literature & Latte"),
               notes);
 
+#ifdef Q_OS_WIN
+        const QString packageError = windowsDistributionFailure(QStringLiteral("Addon"));
+        check(packageError.isEmpty(), QStringLiteral("Unsigned Windows add-on payload and manifest"), packageError);
+#else
         // the workflow: the keys only in the signing job, write permission only in the publishing job, both only on request
         const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release.yml"))).remove(QLatin1Char('\r'));
         const QStringList jobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("check-signed"),
@@ -703,6 +715,7 @@ int main(int argc, char **argv)
                   && wf.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
               QStringLiteral("workflow Official add-on: the author's commands run only in the build job, which has no secret; the keys only "
                              "in the signing job (on request, no container); published only on request, never as Latest"));
+#endif
 
         // Windows (2026-11-16): the entry's "windows" block (its own reviewed commit and build) and the workflow "Official
         // add-on for Windows" with the same rules
@@ -737,6 +750,12 @@ int main(int argc, char **argv)
                                  "Windows package must name windows-x64, a Linux one is refused for Windows"),
                   linuxView + winView + noWin + made + o1 + o2);
 
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Offer"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Offer"), failure);
+    }
+#else
             const QString wfw = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-windows.yml"))).remove(QLatin1Char('\r'));
             QMap<QString, QString> wb;
             for (int i = 0; i < jobs.size(); ++i) {
@@ -760,6 +779,7 @@ int main(int argc, char **argv)
                       && wfw.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
                   QStringLiteral("workflow Official add-on for Windows: the same rules (the author's commands only in the Windows build job, "
                                  "without secrets; the keys only in the signing job, on request; never Latest)"));
+#endif
         }
 
         // Android (2026-11-16): the entry's "android" block and the workflow "Official add-on for Android": a package for
@@ -889,6 +909,10 @@ int main(int argc, char **argv)
                                  "comes from in SOURCES.txt; the release text tells how to install on the tablet"),
                   srcOut + notesOut + sourcesTxt.left(600) + aText.left(600));
 
+#ifdef Q_OS_WIN
+            check(!QFileInfo::exists(src + QStringLiteral("/.github/workflows/addon-release-android.yml")),
+                  QStringLiteral("Windows cannot publish Android add-ons"));
+#else
             // the workflow: the same rules (no install check: Quillbinder for Android runs only on a tablet)
             const QString wfa = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-android.yml"))).remove(QLatin1Char('\r'));
             const QStringList ajobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("publish")};
@@ -918,6 +942,7 @@ int main(int argc, char **argv)
                   QStringLiteral("workflow Official add-on for Android: the same rules (the author's commands only in the build job, without "
                                  "secrets; NDK and Qt for Android arm64; sdkmanager without pipefail; the keys only in the signing job, on "
                                  "request; never Latest)"));
+#endif
         }
     }
 

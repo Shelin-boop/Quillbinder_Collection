@@ -293,9 +293,9 @@ static void labelChecks(MainWindow &w)
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
 #ifdef Q_OS_WIN
-    // (Windows 0.100.0) Windows' own version and label: the README's Windows download names them; its Linux links are Linux's check
-    check(readme.contains(QStringLiteral("Quillbinder-%1-full-%2-windows-x64").arg(QLatin1String(QB_APP_VERSION), label)),
-          QStringLiteral("the README names Windows' version and label in its Windows download"));
+    check(readme.contains(QStringLiteral("first independent Windows release is not yet available"))
+              && !readme.contains(QStringLiteral("/releases/download/")),
+          QStringLiteral("The README withholds unapproved Windows versions"));
 #elif defined(Q_OS_ANDROID)
     // (F1, item 158) Android's own version and label: the README's APK names them; its Linux links are Linux's check
     check(readme.contains(QStringLiteral("Quillbinder-%1-%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label)),

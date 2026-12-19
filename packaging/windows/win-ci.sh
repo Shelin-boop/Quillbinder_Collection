@@ -341,6 +341,10 @@ mkdir -p "$OUT/addons"
 bash packaging/windows/win-addons.sh build "$QT" "$OUT/addons" > "$OUT/addons.log" 2>&1
 addon_rc=$?
 [ "$addon_rc" -eq 0 ] || MISSING_PACKS="$MISSING_PACKS addon-build"
+# A full Windows installation must include all three engines, even when a staging recipe skipped one.
+for engine in ai-engine handwriting-engine voice-engine; do
+    [ -s "$OUT/addons/$engine-windows.qbpkg" ] || MISSING_PACKS="$MISSING_PACKS $engine"
+done
 say "addons: rc=$addon_rc $(ls "$OUT/addons" | grep -c '\.qbpkg$') packages ($(mins))"
 grep -E '^translation-proofreading: ' "$OUT/addons.log" >> "$SUM"
 

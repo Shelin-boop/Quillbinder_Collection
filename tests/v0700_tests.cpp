@@ -15,6 +15,7 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0700_tests /tmp/shots
+#include "WindowsDistribution.h"
 #include "core/Backup.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -1131,6 +1132,12 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
     const QString cmake = QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt")));
     check(cmake.contains(QLatin1String("option(QB_TEST_SWITCHES \"Honor the test switches that load plugins from other folders or skip checks (test builds only)\" OFF)")),
           QStringLiteral("the test switches are off unless a build asks for them (a build as the README says behaves like a release)"));
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Isolation"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Isolation"), failure);
+    }
+#else
     // the release workflow: the key only in the two signing jobs, the tests beside the release
     {
         // (without carriage returns: Git on Windows checks the file out with CRLF; W4c)
@@ -1163,6 +1170,7 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
               QStringLiteral("release workflow: the release is published only after the full test suite has passed, with the signed files"),
               needs(QStringLiteral("publish")) + QLatin1String(" / ") + needs(QStringLiteral("sign-checksums")));
     }
+#endif
     // make-package.py sign, and what the program says about the signature
     {
         const QString key = W + QStringLiteral("/key.pem");

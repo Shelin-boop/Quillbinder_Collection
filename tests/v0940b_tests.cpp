@@ -643,6 +643,15 @@ static void fullInstall(const QString &work)
         check(false, QStringLiteral("(the program file is needed for the call: %1)").arg(program));
     }
 
+#ifdef Q_OS_WIN
+    const QString startup = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/src/main.cpp"));
+    check(startup.contains(QStringLiteral("isOverlay() ? QString() : qb::launcher::appDir() + QStringLiteral(\"/full-addons\")"))
+              && startup.count(QStringLiteral("qb::addons::installBundled(full,")) == 1,
+          QStringLiteral("Windows installs bundled extras once and ignores obsolete extras after an overlay update"));
+    const QString build = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/win-ci.sh"));
+    check(build.contains(QStringLiteral("cp $(fullset) full/Quillbinder/full-addons/")),
+          QStringLiteral("Windows stages the full add-on set beside the program"));
+#else
     // the start script of the full AppImage calls the program once for the folder
     const QString script = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/linux/build-full-appimage.sh"));
     check(script.contains(QLatin1String("--install-folder")) && !script.contains(QLatin1String("for p in ")) && script.contains(QLatin1String("MARK")),
@@ -668,6 +677,7 @@ static void fullInstall(const QString &work)
               QStringLiteral("the download page names the space of the add-ons beside the Linux button when the release gives it, and says nothing without it"),
               without.left(300));
     }
+#endif
 }
 
 int main(int argc, char **argv)

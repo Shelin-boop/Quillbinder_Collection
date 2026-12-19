@@ -243,6 +243,10 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Check frozen Windows distribution rules
+        if: always()
+        run: python -I tests/windows_distribution.py
+
       - name: Verify the full setup digest and update metadata
         if: always() && hashFiles('results/full-setup.sha256') != ''
         timeout-minutes: 5

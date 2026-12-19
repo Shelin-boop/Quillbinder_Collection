@@ -15,6 +15,7 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0810_tests /tmp/shots
+#include "WindowsDistribution.h"
 #include "core/Backup.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -876,7 +877,11 @@ static void windowChecks(const QString &W)
 static void releaseChecks(const QString &src)
 {
     // (the Windows checkout has CRLF line ends)
+#ifdef Q_OS_WIN
+    const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/models-check.yml"))).remove(QLatin1Char('\r'));
+#else
     const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
+#endif
     auto job = [&yml](const QString &name) {
         const qsizetype i = yml.indexOf(QStringLiteral("\n  %1:\n").arg(name));
         if (i < 0)
@@ -884,10 +889,17 @@ static void releaseChecks(const QString &src)
         const qsizetype j = yml.indexOf(QRegularExpression(QStringLiteral("\n  [a-z-]+:\n")), i + 3);
         return yml.mid(i, j < 0 ? -1 : j - i);
     };
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Isolation"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Isolation"), failure);
+    }
+#else
     const QString publish = job(QStringLiteral("publish"));
     const QString needs = publish.mid(publish.indexOf(QLatin1String("needs:")), publish.indexOf(QLatin1Char('\n'), publish.indexOf(QLatin1String("needs:"))) - publish.indexOf(QLatin1String("needs:")));
     check(needs.contains(QLatin1String("tests")) && needs.contains(QLatin1String("code-check")) && needs.contains(QLatin1String("sign-checksums")),
           QStringLiteral("S-02, S-11: the release is published only after the full test suite and the code check have passed"), needs);
+#endif
     // (Windows 0.106.0: Windows has no executable bit, a .sh is never "executable" there: the mode Git keeps for it is read)
 #ifdef Q_OS_WIN
     QProcess git;

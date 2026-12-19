@@ -14,6 +14,7 @@
 //
 // The run starts itself four more times (child runs, one FFmpeg per process): with Media
 // Playback alone, with the extra formats installed, with them switched off, and removed.
+#include "WindowsDistribution.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
 #include "core/BinderModel.h"
@@ -778,21 +779,10 @@ int main(int argc, char **argv)
     // ================================================================ release text, workflow, descriptions
 #ifdef Q_OS_WIN
     {
-        // (Windows 0.106.0, item 301) Windows' release: release-windows.yml (started by hand, from main, its own files and text) and
-        // the README's Windows line; the AppImage's text, its AppStream description and release.yml are Linux's
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-windows.yml")));
-        check(wf.contains(QLatin1String("workflow_dispatch")) && wf.contains(QLatin1String("runs-on: windows-2025"))
-                  && wf.contains(QLatin1String("packaging/windows/win-release.sh")) && wf.contains(QLatin1String("win-st"))
-                  && wf.contains(QLatin1String("contents: read")),
-              QStringLiteral("the Windows release workflow builds, checks, needs a clean Windows system test and publishes from main"));
-        const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
-        const QString third = QString::fromUtf8(readAll(kSource + QStringLiteral("/THIRD-PARTY.md")));
-        const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
-        check(readme.contains(QLatin1String("## Download")) && readme.contains(QStringLiteral("**Windows** (%1)").arg(label))
-                  && readme.contains(QStringLiteral("Quillbinder-%1-full-%2-windows-x64").arg(QLatin1String(QB_APP_VERSION), label))
-                  && readme.contains(QLatin1String("releases/tag/third-party-sources")) && third.contains(QLatin1String("releases/tag/third-party-sources"))
-                  && third.contains(QLatin1String("Windows")),
-              QStringLiteral("README names the Windows download (%1) and where the sources are; THIRD-PARTY.md names Windows' parts").arg(label));
+        const QString isolation = windowsDistributionFailure(QStringLiteral("Isolation"));
+        check(isolation.isEmpty(), QStringLiteral("Windows development workflows cannot publish"), isolation);
+        const QString preview = windowsDistributionFailure(QStringLiteral("Preview"));
+        check(preview.isEmpty(), QStringLiteral("Windows download and legal source links"), preview);
     }
 #else
     {
