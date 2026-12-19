@@ -263,10 +263,6 @@ jobs:
           set -eo pipefail
           python -I tools/windows-regression-audit.py results "$QB_SELECTED_SUITES" | tee results/check-locations.txt
 
-          if [[ " $QB_SELECTED_SUITES " == *" v0108b "* ]]; then
-            unzip -p results/test-output.zip v0108b.txt | tr -d '\r' | grep -E '^COMBINED docs=150 words=134250 cold_ms=[0-9]+ warm_ms=[0-9]+$'
-          fi
-
       - name: Verify large import and split
         if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 10

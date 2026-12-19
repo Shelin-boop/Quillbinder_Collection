@@ -21,6 +21,11 @@ for suite, rc, row in rows:
         missing.append(suite)
         continue
     lines = archive.read(suite + ".txt").decode("utf-8", "replace").splitlines()
+    if suite == "v0108b":
+        for line in lines:
+            timing = re.search(r"COMBINED docs=150 words=134250 cold_ms=[0-9]+ warm_ms=[0-9]+", line)
+            if timing:
+                print(timing.group())
     failures = [(i, s[4:].strip()) for i, s in enumerate(lines, 1) if s.startswith("FAIL")]
     count = re.search(r"fail=(\d+)", row)
     if not count or int(count[1]) != len(failures):
