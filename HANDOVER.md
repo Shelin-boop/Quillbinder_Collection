@@ -4,9 +4,19 @@
 
 Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa38207`. Verified published RELEASE_HANDOVER.md SHA-256 `1ac02faa648220a6807591af79567cd511711852ccc0c198804eec1f81ca67f0`. Windows remains 0.109.0 RC10 on its independent patch line. Use windows/rc9-integration from 1ca7281. The earlier references and campaign results below are historical.
 
+## Latest Windows development build • 2026-12-19 12:39 UTC
+
+[Native build 50485884444](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50485884444) passed after 26 minutes at a01f070aba29ceb36ee6d0fc5ac4e7c136f0c3ad. Static readiness 50485884448 passed. No application source changes since 652dae8. Step 6 remains open for external verification.
+
+- [Development archive](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50485884444/artifacts/17310365516) contains results/Quillbinder-0.109.0-full-windows-x64-setup.exe, 83,933,608 bytes. SHA-256 af2ea0552133a3cd2f53d01a43782eff4cad506118cb90857ba129f4c1eae819. A separate Windows runner downloaded the artifact and verified the same digest, setup records, ten suite logs and offline full-file update offer. This test artifact expires December 26. No distribution or signing authorization.
+- 726 passing checks across ten focused suites, no failures. The offline first-start privacy notice now ran. One optional real-voice check in v0100c needs the Qwen model and reference audio. Program 35, setup 17, layout 11, import 17 and recovery 72 passed separately. The complete system campaign from the previous baseline is historical evidence only.
+- [Synthetic exchange kit](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50485884444/artifacts/17309627556) passed the Windows read, edit and reopen checks on the Linux fixture. Pending work requires the matching Linux desktop or prebuilt probe for the return leg, separate peer and real-audio resources, installed encryption and human acceptance. Use tests/interop/README.md. No Linux build was triggered. No active build remains.
+
+### Earlier verification notes
+
 Active step 6. Verify retained per-occurrence quick search (v0109a and existing suites), immediate speech requeue, -1 dBFS peak limiting, pause/resume and old volume preferences (v0100c, v0990n), dense and long Draft zoom (storyarc), German resources, layout and setup. Then reconcile the 46 prior regression findings and 16 system skips. Keep installer, real-device and peer evidence separate. No release, signing or main merge.
 
-Resume at the latest windows/rc9-integration HEAD. See PLANS.md for the active run register. The Windows application commit is 65bb41a and the focused run is 50449027981. No main merge, signing or publishing authorized.
+Resume at the latest windows/rc9-integration HEAD. Use the latest build entry above and PLANS.md. No main merge, signing or publishing authorized.
 
 ## Prior RC10 campaign
 
