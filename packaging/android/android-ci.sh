@@ -437,6 +437,11 @@ other=$(echo "$perms" | tr ' ' '\n' | grep -v "^$pkg\." | grep -v '^$' | sort -u
 wantp="android.permission.CAMERA android.permission.CHANGE_WIFI_MULTICAST_STATE android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_DATA_SYNC android.permission.FOREGROUND_SERVICE_MICROPHONE android.permission.INTERNET android.permission.MANAGE_EXTERNAL_STORAGE android.permission.POST_NOTIFICATIONS android.permission.READ_EXTERNAL_STORAGE android.permission.RECORD_AUDIO android.permission.WRITE_EXTERNAL_STORAGE "
 [ "$other" = "$wantp" ] && ok "the app asks only for the shared folders (all files; Android 9 and 10: storage), the internet and Live Sync's discovery, (Android 0.100.0) the microphone with its foreground service and notification, and (1.0) the camera for an invitation's QR code" \
   || bad "permissions asked for: $other"
+# 0.109.0 (item 395): Android copies none of the app's files to the cloud backup, so the Quillbinder wallet (a PIN of 8 characters)
+# never leaves the tablet in a backup where it could be tried with every PIN
+"$BT/aapt2" dump xmltree --file AndroidManifest.xml "$OUT/$name" > "$OUT/apk-manifest.txt" 2>&1
+grep -q 'android:allowBackup([^)]*)=false' "$OUT/apk-manifest.txt" \
+  && ok "the app's files (the wallet among them) are kept out of Android's cloud backup" || bad "android:allowBackup is not false"
 grep -q "maxSdkVersion='29'" "$OUT/apk-badging.txt" && ok "the storage permission is asked for on Android 9 and 10 only" \
   || bad "the storage permission has no upper Android version"
 grep -q "lib/$ABI/libquillbinder_$ABI.so" "$OUT/apk-files.txt" && ok "the program's library is in the APK" || bad "the program's library is missing"
