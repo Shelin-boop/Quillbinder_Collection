@@ -13,23 +13,19 @@ command -v cppcheck >/dev/null || { echo "code-check: cppcheck is not installed 
 files=(
   src/core/SafeSave.h src/core/SaveBatch.cpp src/core/Project.cpp src/core/DocumentStore.cpp
   src/core/Snapshots.cpp src/core/Backup.cpp src/core/Zip.cpp src/core/SyncSafety.cpp src/core/PathSafety.cpp
-  src/core/Addons.cpp src/core/Launcher.cpp src/core/Signing.cpp src/core/Package.cpp
+  src/core/Addons.cpp src/core/Launcher.cpp src/core/Signing.cpp src/core/UpdateCheck.cpp
+  src/core/crypto/ProjectCrypto.cpp src/core/crypto/Vault.cpp src/core/WinDll.h
 )
-present=()
-for f in "${files[@]}"; do [ -f "$f" ] && present+=("$f"); done
+for f in "${files[@]}"; do
+  [[ -f "$f" ]] || { echo "Missing analysis input: $f" >&2; exit 2; }
+done
 enable="warning,portability,performance"
 [ -n "${QB_CODE_CHECK_ALL:-}" ] && enable="$enable,style"
-out=$(mktemp)
-cppcheck --quiet --std=c++17 --language=c++ --enable="$enable" --inline-suppr \
-  --suppressions-list=tools/code-check-suppressions.txt \
-  -I src -D QB_TEST_SWITCHES -D Q_OS_LINUX -D Q_OS_UNIX -U Q_OS_WIN -U Q_OS_MACOS \
+# Check production paths, including native Windows filesystem behavior. A broken
+# analyzer invocation must fail the job just like an unsuppressed finding.
+cppcheck --quiet --check-level=exhaustive --std=c++17 --language=c++ --enable="$enable" --inline-suppr \
+  --suppressions-list=tools/code-check-suppressions.txt --error-exitcode=1 \
+  -I src --platform=win64 -D_WIN32 -D_WIN64 -DQ_OS_WIN -UQ_OS_LINUX -UQ_OS_UNIX -UQB_TEST_SWITCHES \
   --library=qt --suppress=missingIncludeSystem --suppress=unknownMacro \
-  --template='{file}:{line}: {severity} ({id}): {message}' "${present[@]}" 2> "$out" || true
-failing=$(grep -E ': (error|warning|portability|performance) \(' "$out" || true)
-cat "$out"
-rm -f "$out"
-if [ -n "$failing" ]; then
-  echo "code-check: $(printf '%s\n' "$failing" | wc -l) finding(s) above" >&2
-  exit 1
-fi
-echo "code-check: ${#present[@]} files, no findings"
+  --template='{file}:{line}: {severity} ({id}): {message}' "${files[@]}"
+echo "code-check: ${#files[@]} files, no findings"

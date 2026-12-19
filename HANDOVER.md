@@ -6,7 +6,9 @@ Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa3
 
 Active step 6. Verify retained per-occurrence quick search (v0109a and existing suites), immediate speech requeue, -1 dBFS peak limiting, pause/resume and old volume preferences (v0100c, v0990n), dense and long Draft zoom (storyarc), German resources, layout and setup. Then reconcile the 46 prior regression findings and 16 system skips. Keep installer, real-device and peer evidence separate. No release, signing or main merge.
 
-Repository: Shelin-boop/Quillbinder_Windows. Branch: windows/rc9-integration. Start from latest branch HEAD, not main. Owner approved Linux v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4. Follow the RC10 register in PLANS.md. No further baseline, merge, signing or release is authorized.
+Resume at the latest windows/rc9-integration HEAD. See PLANS.md for the active run register. The Windows application commit is 65bb41a and the focused run is 50449027981. No main merge, signing or publishing authorized.
+
+## Prior RC10 campaign
 
 [Windows RC10 verification](WINDOWS_RC10_INTEGRATION.md) records the current candidate, installer digests, test results and unresolved gates. Search, Read Aloud volume, Story Arc navigation and large imports have native focused coverage. The complete campaign remains red. See the current PLANS.md register before starting another run.
 

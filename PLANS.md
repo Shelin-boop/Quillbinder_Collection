@@ -6,6 +6,13 @@ Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa3
 
 Active step 6. Verify retained per-occurrence quick search (v0109a and existing suites), immediate speech requeue, -1 dBFS peak limiting, pause/resume and old volume preferences (v0100c, v0990n), dense and long Draft zoom (storyarc), German resources, layout and setup. Then reconcile the 46 prior regression findings and 16 system skips. Keep installer, real-device and peer evidence separate. No release, signing or main merge.
 
+- Native focused run 50449027981 started at 05:28 UTC on 65bb41a. Check the nine suites, both setups, layout, S-M02 and independent recovery. Recent focused builds took 19–38 minutes.
+- The model checker matches the 44 Windows catalog references to Collection models-2, models-3 and models-4 by size and SHA-256. All matched in local metadata. Five positive and negative catalog tests passed, plus four existing evidence tests. SHA-256 of split files is checked per part against release metadata. No model execution is implied.
+- The existing static script defined Linux and test macros. It now checks 16 inputs with production Windows macros and fails on analyzer failure. Local Cppcheck 2.17.1 exhaustive analysis passed after reviewing 15 specific Qt value-return performance suggestions. The list records why callers need independent snapshots. This is separate from checking the actual MSVC build.
+- Next inspect native Windows CI and the model/source jobs. Verify v0920 on the next application campaign. There is still no production signing or publishing workflow.
+
+## Earlier campaign
+
 Current phase: step 6, automated RC10 campaign concluded with outstanding acceptance gates.
 1. [x] Inspect regression run 50225280805 full artifacts; classify every failed check as product, test, infrastructure or unresolved. Update WINDOWS_RC9_TEST_FINDINGS.md with severity, reproduction and evidence.
 2. [x] Inventory current functions against FUNCTIONAL_ACCEPTANCE.md and actual code; adapt and expand system/usability tests for Windows, including data loss, recovery, encryption, sync, installation, offline operation, accessibility and realistic author workflows. Document missing/manual coverage.

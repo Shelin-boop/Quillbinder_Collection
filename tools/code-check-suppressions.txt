@@ -1,3 +1,32 @@
 # Findings of tools/code-check.sh (cppcheck) that are known and accepted, one per line as cppcheck reads them:
 #   <id>:<file>:<line>   with a comment line above that says why it is no fault.
-# None so far (0.81.0, cppcheck 2.13).
+# folder(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/collab/Gate.h:35
+# folder(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/SaveBatch.h:78
+# indexFilePath(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Project.h:92
+# folderPath(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Project.h:164
+# indexPath(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Project.h:203
+# title(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Project.h:204
+# saveRecoveryText(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Project.h:216
+# dir(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Objects.h:113
+# warnings(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Objects.h:125
+# ids(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/BinderModel.h:27
+# serializeError(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/DocumentStore.h:118
+# pageSetup(): Return an independent layout snapshot across page setup edits.
+returnByReference:src/core/DocumentStore.h:140
+# errorString(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Zip.h:33
+# skipped(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Zip.h:35
+# errorString(): Keep the implicitly shared Qt value valid after the owner changes or is destroyed.
+returnByReference:src/core/Zip.h:71

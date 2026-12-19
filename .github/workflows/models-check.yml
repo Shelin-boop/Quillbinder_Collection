@@ -1,0 +1,44 @@
+name: Windows model and source checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows/rc9-integration, main]
+    paths:
+      - '.github/workflows/models-check.yml'
+      - 'addons/translation-proofreading/source/resources/catalog.json'
+      - 'tools/windows-models.py'
+      - 'tools/test_windows_models.py'
+      - 'tools/code-check*'
+permissions:
+  contents: read
+jobs:
+  models:
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest tools/test_windows_models.py
+      - name: Check published files used by the Windows translation helper
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/models"
+          for tag in models-2 models-3 models-4; do
+            gh api "repos/Shelin-boop/Quillbinder_Collection/releases/tags/$tag" \
+              --jq '.assets | map({name,size,digest})' > "$RUNNER_TEMP/models/$tag.json"
+          done
+          python3 -I tools/windows-models.py "$RUNNER_TEMP/models"
+  code-check:
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y cppcheck
+      - run: tools/code-check.sh
