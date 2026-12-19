@@ -2,8 +2,7 @@
 
 ## RC10 feature freeze — step 1
 
-Owner froze features after the Combined Text build. Resolve the 46 outstanding regression assertions on windows/rc9-integration and rerun the entire native suite. Preserve historical evidence. No signing, publication, baseline change or main merge.
-
+Step 1 complete on the frozen Windows integration branch. [Full Windows run](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50518957007) and [independent recount](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50528806307) passed for 496e581. All 140 suites passed with 9,810 PASS lines, zero failures and 31 skip markers. See WINDOWS_RC10_INTEGRATION.md for the 46-finding reconciliation and remaining coverage. Next is step 2, starting with the skipped checks and external verification. No signing, publication, baseline change or main merge.
 
 ## Combined Text performance • verified 2026-12-19 15:53 UTC
 

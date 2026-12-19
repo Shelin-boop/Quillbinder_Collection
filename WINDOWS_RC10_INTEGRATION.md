@@ -1,5 +1,30 @@
 # Windows RC10 verification
 
+## RC10 freeze • Step 1 regression reconciliation
+
+[Full native run 50518957007](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50518957007) at `496e5817feb1c7da2f23dd88c725f94df7d9d09c` passed. No suite filter. The current runner includes v0109a. All 129 required and 11 exploratory suites passed. The archive audit reported TOTAL 140 0. Static readiness 50518956998 and seven offline distribution checks also passed.
+
+The original 56 assertion fingerprints in WINDOWS_RC10_REGRESSION.tsv remain historical. Ten were addressed in earlier diagnostics. The 46 outstanding at that point reconcile as follows.
+
+| Suites | Findings | Windows evidence |
+| --- | ---: | --- |
+| v0920 | 1 | Model catalog workflow restored before freeze. Included in the full rerun. |
+| v050, v060, v0930e | 10 | Frozen README, legal source access, bilingual preview, installer template and read-only development workflows. |
+| v0700, v0810, v0913 | 9 | Secret-free development jobs, pinned actions, code-check registration, unsigned Windows package and platform checks. No independent Android publishing. |
+| v0902, v0904, v0940d | 22 | Both static pages and full-file feed fixtures replace cross-platform cards. Reject alternate packages and invalid installers. Keep package size exercise. |
+| v0940b | 2 | Windows full-addons staging and startup path, including overlay exclusion. |
+| v0990h | 1 | Missing or empty AI, handwriting or voice engine packages now make the build incomplete. |
+| v0100e | 1 | Compare numeric tagged versions through the current feed version key. |
+
+The development checks enforce the freeze. They cannot establish production signing isolation, protection of release environments, signed package verification or live download behavior. Those checks remain mandatory before publication. No product features changed.
+
+[Independent archive recount 50528806307](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50528806307) matched one log per suite, 9,810 PASS lines, zero failures and 31 explicit skip markers. Skips are unverified. Carry into step 2 for platform and fixture review.
+
+- m11 (18) requires audio output. m14 (2), m6 (1) and v020 (1) cover native print and drag interactions.
+- v0990k (2) covers GnuPG key fixtures. Keep separate from the successful independent recovery probe.
+- v0990o, v0100c, v0100i, v0105b and v0106c (one each) cover real models, handwriting inputs and voices.
+- v0100f (1) checks Linux procfs. v0102a (1) needs a restricted write context.
+
 ## Combined Text performance • verified 2026-12-19 15:53 UTC
 
 [Windows development run 50504497271](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271) at f82251b84f0771091f82b061063ba602bf9bd244 passed, including independent archive verification and static readiness 50504497252. [Installer ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271/artifacts/17317666168) expires December 26. Setup EXE SHA-256 c5c8c2ea65a01af3036194b157ea07e5531e3205bbc341dbab8c01f899d8102d.
