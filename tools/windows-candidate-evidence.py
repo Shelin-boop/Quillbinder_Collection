@@ -20,7 +20,9 @@ def audit(results, commit, installer_only=False):
     with full.open("rb") as binary:
         digest = hashlib.file_digest(binary, "sha256").hexdigest()
     print("FULL SETUP", digest, full.stat().st_size, "bytes")
-    if (results / "full-setup.sha256").read_text().split() != [digest, full.name]:
+    # GNU sha256sum uses a space for text mode and an asterisk for binary mode on Windows.
+    records = (results / "full-setup.sha256").read_text(encoding="utf-8").splitlines()
+    if records not in ([f"{digest}  {full.name}"], [f"{digest} *{full.name}"]):
         raise ValueError("Installer does not match the setup test")
     setup = (results / "setup-run.log").read_text(encoding="utf-8", errors="replace").splitlines()
     for key in ("full-built", "full-same-as-zip", "full-payload", "full-starts", "full-reinstall",

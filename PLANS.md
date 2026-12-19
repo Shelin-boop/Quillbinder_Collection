@@ -20,6 +20,8 @@ Active step 6. Verify retained per-occurrence quick search (v0109a and existing 
 - 05:57 UTC · First native build 50449027981 completed red after 28 minutes. Passed 35 program, 13 setup and 11 layout checks, 470 checks across eight suites and 89 import/recovery assertions. MSVC C2039 at v0990n_tests.cpp:918 referred to the removed 160 ms playback queue. Of the two failures, the archive traceback was a consequence of that missing test executable. 50450215774 was cancelled on startup to avoid the same compile error. Use the new run instead of bb4df94 for the archive audit.
 - Restored the Linux RC10 minimum three-sentence buffer assertion with the four-ahead limit. Kept Windows volume, legacy preferences and slider checks. The archive audit now diagnoses every missing suite log before failing. Resume with gh run list -w windows-dev.yml -b windows/rc9-integration and inspect the new ten-suite job, full installer checks and project artifact.
 
+- 11:45 UTC · Resumed at 652dae8. Windows run 50451608756 failed v0990n because the volume migration test cached an empty catalog before the fixture was written. Move migration assertions after fixture creation and stop on invalid fixture. The full setup verified under sha256sum but Python rejected the binary mode marker despite identical bytes. Validate both exact formats and rerun the ten suites, setup, preview metadata, and synthetic exchange on one revision.
+
 ## Earlier campaign
 
 Current phase: step 6, automated RC10 campaign concluded with outstanding acceptance gates.

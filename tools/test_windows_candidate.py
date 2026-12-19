@@ -37,6 +37,22 @@ class Evidence(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             audit(self.root, "a" * 40)
 
+    def test_binary_mode(self):
+        path = self.root / "full-setup.sha256"
+        binary = path.read_text().replace("  ", " *")
+        path.write_bytes(binary.replace("\n", "\r\n").encode())
+        with contextlib.redirect_stdout(io.StringIO()):
+            audit(self.root, "a" * 40)
+
+    def test_invalid_records(self):
+        path = self.root / "full-setup.sha256"
+        line = path.read_text()
+        for bad in (line + line, line.replace("  ", " ?"), line.replace("  ", " **"),
+                    line.replace(self.setup.name, "another.exe")):
+            path.write_text(bad)
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "Installer"):
+                audit(self.root, "a" * 40)
+
     def test_wrong_commit(self):
         with self.assertRaisesRegex(ValueError, "revision"):
             audit(self.root, "b" * 40)

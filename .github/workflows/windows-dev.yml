@@ -250,7 +250,11 @@ jobs:
         run: |
           set -euo pipefail
           (cd results && sha256sum -c full-setup.sha256 && cat full-setup.sha256)
-          python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" --installer-only
+          args=(--installer-only)
+          if [[ "$QB_SELECTED_SUITES" == *v0109a* && "$GITHUB_EVENT_NAME" == push ]]; then
+            args=()
+          fi
+          python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" "${args[@]}"
 
       - name: Reconcile regression checks with archived suite logs
         if: always() && hashFiles('results/test-output.zip') != ''

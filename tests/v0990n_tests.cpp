@@ -210,25 +210,6 @@ int main(int argc, char **argv)
     std::printf("== the choices, sentences, models\n");
     {
         check(Settings::defaults(false).volume == 100, QStringLiteral("Read Aloud starts at unity gain"));
-        {
-            QSettings saved;
-            saved.beginGroup(QStringLiteral("readaloud"));
-            const auto prior = saved.value(QStringLiteral("volume"));
-            const auto legacy = saved.value(QStringLiteral("volumePercent"));
-            saved.remove(QStringLiteral("volume"));
-            saved.setValue(QStringLiteral("volumePercent"), 135);
-            check(Settings::load().volume == 135, QStringLiteral("the earlier Windows volume setting is retained"));
-            saved.setValue(QStringLiteral("volume"), 85);
-            check(Settings::load().volume == 85, QStringLiteral("a new volume setting supersedes the earlier one"));
-            auto restore = [&saved](const QString &key, const QVariant &value) {
-                if (value.isValid())
-                    saved.setValue(key, value);
-                else
-                    saved.remove(key);
-            };
-            restore(QStringLiteral("volume"), prior);
-            restore(QStringLiteral("volumePercent"), legacy);
-        }
         QVector<float> pcm{-0.8f, -0.25f, 0.0f, 0.25f, 0.8f};
         const auto original = pcm;
         readaloud::audio::applyVolume(pcm, 24000, 100);
@@ -298,6 +279,28 @@ int main(int argc, char **argv)
     writeFile(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-5"}, {"models", models}}).toJson());
     const ai::Catalog &cat = ai::Catalog::builtIn();
     check(cat.models.size() == 3, QStringLiteral("(the catalog of the checks is read)"), QString::number(cat.models.size()));
+    if (cat.models.size() != 3)
+        return 1; // do not dereference missing fixtures after a catalog failure
+    // Settings migration reads the process-wide catalog on first load.
+    {
+        QSettings saved;
+        saved.beginGroup(QStringLiteral("readaloud"));
+        const auto prior = saved.value(QStringLiteral("volume"));
+        const auto legacy = saved.value(QStringLiteral("volumePercent"));
+        saved.remove(QStringLiteral("volume"));
+        saved.setValue(QStringLiteral("volumePercent"), 135);
+        check(Settings::load().volume == 135, QStringLiteral("the earlier Windows volume setting is retained"));
+        saved.setValue(QStringLiteral("volume"), 85);
+        check(Settings::load().volume == 85, QStringLiteral("a new volume setting supersedes the earlier one"));
+        auto restore = [&saved](const QString &key, const QVariant &value) {
+            if (value.isValid())
+                saved.setValue(key, value);
+            else
+                saved.remove(key);
+        };
+        restore(QStringLiteral("volume"), prior);
+        restore(QStringLiteral("volumePercent"), legacy);
+    }
     auto install = [&](const QString &id) {
         writeFile(ai::modelDir(id) + QStringLiteral("/talker.gguf"), QByteArray(2000, 'm'));
         writeFile(ai::modelDir(id) + QStringLiteral("/tok.gguf"), QByteArray(500, 't'));
