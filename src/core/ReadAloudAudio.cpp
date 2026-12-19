@@ -3,19 +3,11 @@
 #include <QtGlobal>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace qb {
 namespace readaloud {
 namespace audio {
-
-void applyVolume(float *samples, qsizetype count, int percent)
-{
-    if (percent == 100)
-        return;
-    const float gain = float(qBound(0, percent, 200)) / 100.0f;
-    for (qsizetype i = 0; i < count; ++i)
-        samples[i] = qBound(-1.0f, samples[i] * gain, 1.0f);
-}
 
 namespace {
 
@@ -161,6 +153,66 @@ double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs, doubl
     const double db = std::clamp(targetLufs - now, -maxDb, maxDb);
     gain(pcm, db);
     return std::fabs(db) < 0.05 ? 0 : db;
+}
+
+double limit(QVector<float> &pcm, int rate, float ceiling, double attackMs, double releaseMs)
+{
+    const qint64 n = pcm.size();
+    if (n == 0 || rate <= 0 || ceiling <= 0)
+        return 0;
+    std::vector<float> g(size_t(n), 1.0f);
+    bool any = false;
+    for (qint64 i = 0; i < n; ++i) {
+        const float a = std::fabs(pcm[i]);
+        if (a > ceiling) {
+            g[size_t(i)] = ceiling / a;
+            any = true;
+        }
+    }
+    if (!any)
+        return 0;
+    const float attack = 1.0f / float(std::max(1.0, attackMs * rate / 1000.0));
+    const float release = 1.0f / float(std::max(1.0, releaseMs * rate / 1000.0));
+    // before a peak the gain falls over the attack time (from the end backwards), after it it rises over the release time; both
+    // passes only lower the gain, so no sample is louder than the ceiling afterwards
+    for (qint64 i = n - 2; i >= 0; --i)
+        g[size_t(i)] = std::min(g[size_t(i)], g[size_t(i + 1)] + attack);
+    for (qint64 i = 1; i < n; ++i)
+        g[size_t(i)] = std::min(g[size_t(i)], g[size_t(i - 1)] + release);
+    float least = 1.0f;
+    for (qint64 i = 0; i < n; ++i) {
+        pcm[i] *= g[size_t(i)];
+        least = std::min(least, g[size_t(i)]);
+    }
+    return least > 0 ? -20.0 * std::log10(double(least)) : 120.0;
+}
+
+double applyVolume(QVector<float> &pcm, int rate, int percent, int rampFromPercent)
+{
+    percent = std::clamp(percent, 0, 200);
+    const bool ramp = rampFromPercent >= 0 && std::clamp(rampFromPercent, 0, 200) != percent && rate > 0;
+    if (!ramp && percent == 100)
+        return 0;
+    const float to = float(percent) / 100.0f;
+    const float from = ramp ? float(std::clamp(rampFromPercent, 0, 200)) / 100.0f : to;
+    const qint64 n = pcm.size();
+    const qint64 rampLength = ramp ? std::min<qint64>(n, std::max(1, rate / 100)) : 0;   // 10 ms
+    for (qint64 i = 0; i < n; ++i)
+        pcm[i] *= i < rampLength ? from + (to - from) * float(i) / float(rampLength) : to;
+    return std::max(from, to) > 1.0f ? limit(pcm, rate) : 0;
+}
+
+ResumePoint resumeAt(const QList<qint64> &endMs, qint64 playedMs, int rate)
+{
+    ResumePoint r;
+    for (int i = 0; i < int(endMs.size()); ++i)
+        if (playedMs < endMs[i]) {
+            const qint64 start = i > 0 ? endMs[i - 1] : 0;
+            r.sentence = i;
+            r.sample = rate > 0 ? std::max<qint64>(0, (playedMs - start) * rate / 1000) : 0;
+            break;
+        }
+    return r;
 }
 
 int sanitize(QVector<float> &pcm)

@@ -1,4 +1,11 @@
 # Handover to Codex — 2026-12-18
+
+## Active reference • 2026-12-19
+
+Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa38207`. Verified published RELEASE_HANDOVER.md SHA-256 `1ac02faa648220a6807591af79567cd511711852ccc0c198804eec1f81ca67f0`. Windows remains 0.109.0 RC10 on its independent patch line. Use windows/rc9-integration from 1ca7281. The earlier references and campaign results below are historical.
+
+Active step 6. Verify retained per-occurrence quick search (v0109a and existing suites), immediate speech requeue, -1 dBFS peak limiting, pause/resume and old volume preferences (v0100c, v0990n), dense and long Draft zoom (storyarc), German resources, layout and setup. Then reconcile the 46 prior regression findings and 16 system skips. Keep installer, real-device and peer evidence separate. No release, signing or main merge.
+
 Repository: Shelin-boop/Quillbinder_Windows. Branch: windows/rc9-integration. Start from latest branch HEAD, not main. Owner approved Linux v0.109.0-rc10 at 3ec6b3813086114c890f142419c44af14f9137a4. Follow the RC10 register in PLANS.md. No further baseline, merge, signing or release is authorized.
 
 [Windows RC10 verification](WINDOWS_RC10_INTEGRATION.md) records the current candidate, installer digests, test results and unresolved gates. Search, Read Aloud volume, Story Arc navigation and large imports have native focused coverage. The complete campaign remains red. See the current PLANS.md register before starting another run.

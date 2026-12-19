@@ -1617,7 +1617,7 @@ A theme is only a look: colors and fonts. A **profile** (since 0.95) keeps every
 
 ### Read Aloud
 
-Use the **speaker button** to adjust Read Aloud from **0%** (mute) to **200%**. The default is **100%**. You can move the slider while listening. Quillbinder remembers the setting the next time it starts.
+Use the **speaker button** to adjust Read Aloud from **0%** (mute) to **200%**. The default is **100%**. You can move the slider while listening. Quillbinder remembers the setting the next time it starts. Above 100%, a limiter keeps peaks below full scale. Changing the volume also adjusts speech already queued for playback.
 
 **Read Aloud** reads your text to you with a voice that runs on your computer. It is built into {{APP}} on every system and switched off until you set it up: nothing is installed and nothing is loaded before you do. The sound is only played, never saved to a file. Read Aloud needs only the **AI Engine** and a voice model (both installed from **File > Options > Read Aloud**); no other add-on is needed, because the engine plays the sound itself through the computer's sound system (ALSA, PulseAudio or PipeWire on Linux, WASAPI on Windows, AAudio or OpenSL ES on Android).
 

@@ -95,8 +95,8 @@ struct Settings {
     // ---- 0.100.0 (item 141)
     QString engine = QStringLiteral("auto");   // "auto" (Automatic), "qwen" (Qwen3-TTS), "pocket" (Pocket TTS) or "phonon" (Phonon): the writer's override of the program's choice
     StylePoint point() const { return emotion >= 1 && expression >= 1 ? StylePoint{emotion, expression} : stylePoint(style); }
-    int volumePercent = 100; // playback only, independent of voice presets
     bool barShown = true;                // the toolbar (View > Toolbars > Read Aloud): Android off, else on
+    int volume = 100;                    // 0.109.1 (item 408): the loudness of the reading, 0 .. 200 % (the toolbar's volume button)
     bool settingsOpened = false;         // the first click of Play has opened File > Options > Read Aloud
     static Settings defaults(bool android);
     static Settings load();      // also the switch of a 0.99.0 setting to the one model (migrateSettings)
@@ -106,7 +106,7 @@ struct Settings {
     // "Female 2 · Calm · Medium"
     QString summary() const;
     // 0.106.2 (item 271): whether a reading made with these settings would sound different with the other ones (the toolbar's switch
-    // and the first-Play mark do not count)
+    // and the first-Play mark do not count; 0.109.1: nor the volume, which a running reading takes at once)
     bool readsLike(const Settings &o) const;
 };
 
@@ -116,13 +116,11 @@ class Config : public QObject
 public:
     static Config &instance();
     const Settings &get() const { return m_s; }
-    void setVolume(int percent);
     void set(const Settings &s);          // saves and tells
     void reload();                        // from QSettings (the checks change the settings' place)
     static bool isAndroid();
     static void forceAndroid(int on);     // -1: the real system; 0 / 1: the checks
 signals:
-    void volumeChanged();
     void changed();
 
 private:
@@ -350,7 +348,6 @@ public:
     virtual ~Output() = default;
     virtual bool open(int rate, QString *error) = 0;
     virtual void write(const float *samples, qint64 count) = 0;   // queued, never blocks
-    virtual void pump() {} // feed the device from the playback timer
     virtual qint64 playedMs() const = 0;                          // of what was written, played so far
     virtual void pause() = 0;
     virtual void resume() = 0;
@@ -383,6 +380,10 @@ public:
     // Reads `text` (the document's characters from `offset` on: the signals name places in the document). The sentences are
     // made one by one on a worker thread. false with the reason when nothing can start.
     bool start(const QString &text, int offset, const Settings &s, QString *error);
+    // 0.109.1 (item 408): the loudness of the reading, 0 .. 200 % (a reading starts with its settings' volume). A change while it
+    // reads is heard at once: what is queued and not yet played is queued again at the new loudness, from where it stands.
+    void setVolume(int percent);
+    int volume() const { return m_volume; }
     // 0.100.0: the project's pronunciation list for the readings that start from now on (core/Pronunciation.h; the caller passes
     // Project::pronunciations); applied to each sentence's text before it goes to the engine, never to the places in the document
     void setPronunciations(const pronunciation::List &list) { m_pronunciations = list; }
@@ -404,7 +405,6 @@ public:
     static constexpr int kBusyMs = 30000;
 
     // what the checks look at
-    int queuedSentences() const { return m_written; } // includes the unscaled playback queue
     int generated() const { return m_generated; }          // sentences made in this reading
     int maxAhead() const { return m_maxAhead; }            // the most sentences that were made and not yet played
     int sentenceCount() const { return int(m_spans.size()); }
@@ -474,6 +474,9 @@ private:
     QTimer *m_timer = nullptr;
     int m_rate = 0;
     QList<qint64> m_endMs;          // the end of each written sentence in the output's time (cumulative)
+    QList<QVector<float>> m_writtenPcm;   // 0.109.1 (item 408): each written sentence before the volume (emptied once it has played)
+    qint64 m_baseMs = 0;            // 0.109.1: the time played before the output was last filled anew (a volume change)
+    int m_volume = 100;
     QList<Ready> m_pending;         // ready, not yet written (the sound starts with the prebuffer)
     int m_written = 0;              // sentences written to the output
     int m_playing = -1;             // the sentence that plays now

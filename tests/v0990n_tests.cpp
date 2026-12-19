@@ -209,14 +209,18 @@ int main(int argc, char **argv)
     // ======================================================================== the plain parts
     std::printf("== the choices, sentences, models\n");
     {
-        check(Settings::defaults(false).volumePercent == 100, QStringLiteral("Read Aloud starts at unity gain"));
+        check(Settings::defaults(false).volume == 100, QStringLiteral("Read Aloud starts at unity gain"));
         QVector<float> pcm{-0.8f, -0.25f, 0.0f, 0.25f, 0.8f};
         const auto original = pcm;
-        readaloud::audio::applyVolume(pcm.data(), pcm.size(), 100);
+        readaloud::audio::applyVolume(pcm, 24000, 100);
         check(pcm == original, QStringLiteral("100 percent preserves normalized samples"));
-        readaloud::audio::applyVolume(pcm.data(), pcm.size(), 200);
-        check(pcm == QVector<float>({-1.0f, -0.5f, 0.0f, 0.5f, 1.0f}), QStringLiteral("200 percent doubles amplitude and bounds peaks"));
-        readaloud::audio::applyVolume(pcm.data(), pcm.size(), 0);
+        readaloud::audio::applyVolume(pcm, 24000, 200);
+        check(qAbs(pcm.first() + 0.891f) < 0.001f && qAbs(pcm.last() - 0.891f) < 0.001f
+                  && pcm[1] < 0 && pcm[2] == 0 && pcm[3] > 0, QStringLiteral("200 percent limits peaks at -1 dBFS"));
+        QVector<float> quiet{-0.25f, 0.25f};
+        readaloud::audio::applyVolume(quiet, 24000, 200);
+        check(quiet == QVector<float>({-0.5f, 0.5f}), QStringLiteral("200 percent doubles quiet audio"));
+        readaloud::audio::applyVolume(pcm, 24000, 0);
         check(pcm == QVector<float>(5, 0.0f), QStringLiteral("0 percent mutes the output"));
         check(Settings::defaults(false).barShown && !Settings::defaults(true).barShown,
               QStringLiteral("the toolbar is shown by default on Linux and Windows, hidden on Android"));
@@ -336,9 +340,11 @@ int main(int argc, char **argv)
             settle(150);
             check(slider->isVisible(), QStringLiteral("volume slider is visible in the menu"));
             slider->setValue(173);
+            volume->menu()->close();
             Config::instance().reload();
-            check(Config::instance().get().volumePercent == 173 && slider->value() == 173,
+            check(Config::instance().get().volume == 173 && slider->value() == 173,
                   QStringLiteral("volume survives a settings reload"));
+            volume->menu()->popup(volume->mapToGlobal(QPoint(0, volume->height())));
             slider->setValue(100);
             volume->menu()->close();
         }
@@ -754,7 +760,7 @@ int main(int argc, char **argv)
         check(waitFor([&] { return ctl->session().state() == Session::Playing; }), QStringLiteral("(playing)"));
         if (auto *gain = w.findChild<QSlider *>(QStringLiteral("readAloudVolumeSlider"))) {
             gain->setValue(0);
-            check(ctl->session().state() == Session::Playing && Config::instance().get().volumePercent == 0,
+            check(ctl->session().state() == Session::Playing && ctl->session().volume() == 0,
                   QStringLiteral("muting keeps the reading in progress"));
             gain->setValue(100);
         }

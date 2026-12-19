@@ -1615,7 +1615,7 @@ Ein Design ist nur ein Aussehen: Farben und Schriften. Ein **Profil** (seit 0.95
 
 ### Vorlesen
 
-Mit der **Lautsprechertaste** stellen Sie die Lautstärke beim Vorlesen von **0 %** (stumm) bis **200 %** ein. Die Voreinstellung ist **100 %**. Sie können den Regler auch während des Vorlesens bewegen. Quillbinder merkt sich die Einstellung beim nächsten Start.
+Mit der **Lautsprechertaste** stellen Sie die Lautstärke beim Vorlesen von **0 %** (stumm) bis **200 %** ein. Die Voreinstellung ist **100 %**. Sie können den Regler auch während des Vorlesens bewegen. Quillbinder merkt sich die Einstellung beim nächsten Start. Über 100 % begrenzt ein Limiter die Lautstärkespitzen. Die neue Lautstärke gilt auch für bereits vorbereitete Sprache.
 
 **Vorlesen** liest Ihnen Ihren Text mit einer Stimme vor, die auf Ihrem Computer läuft. Es ist auf jedem System in {{APP}} eingebaut und ausgeschaltet, bis Sie es einrichten: Nichts wird installiert, und nichts wird geladen, bevor Sie es tun. Der Ton wird nur abgespielt, nie in einer Datei gespeichert. Vorlesen braucht nur die **KI-Engine** und ein Stimmmodell (beide werden unter **Datei > Einstellungen > Vorlesen** installiert); keine andere Erweiterung ist nötig, weil die Engine den Ton selbst über das Tonsystem des Computers abspielt (ALSA, PulseAudio oder PipeWire unter Linux, WASAPI unter Windows, AAudio oder OpenSL ES unter Android).
 

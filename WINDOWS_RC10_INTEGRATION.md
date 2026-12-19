@@ -1,5 +1,12 @@
 # Windows RC10 verification
 
+## Active reference • 2026-12-19
+
+Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa38207`. Verified published RELEASE_HANDOVER.md SHA-256 `1ac02faa648220a6807591af79567cd511711852ccc0c198804eec1f81ca67f0`. Windows remains 0.109.0 RC10 on its independent patch line. Use windows/rc9-integration from 1ca7281. The earlier references and campaign results below are historical.
+
+Active step 6. Verify retained per-occurrence quick search (v0109a and existing suites), immediate speech requeue, -1 dBFS peak limiting, pause/resume and old volume preferences (v0100c, v0990n), dense and long Draft zoom (storyarc), German resources, layout and setup. Then reconcile the 46 prior regression findings and 16 system skips. Keep installer, real-device and peer evidence separate. No release, signing or main merge.
+
+
 The owner selected the completed Linux v0.109.0-rc10 release at 3ec6b3813086114c890f142419c44af14f9137a4. Its build 50327575731 and release 50328170270 succeeded. The Linux system run 50311868492 used d406bf99 with the same file tree. The published handover digest is in PLANS.md. These observations identify the reference only.
 
 Windows candidate 03563dc4fd168bc04d370fa3e0061346b907a6d7 has the same product and suite sources as focused run [50368712724](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50368712724). The Windows workflows changed for evidence collection. Only the candidate's own runs count toward final verification.
