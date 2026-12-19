@@ -78,69 +78,6 @@ void UpdateChecker::firstStartAnswered(bool on)
 
 QDialog *UpdateChecker::window() const { return m_offerWindow; }
 
-QString UpdateChecker::ownAppImage()
-{
-    QString own = QB_TEST_ENV("QB_TEST_APPIMAGE");
-    if (own.isEmpty())
-        own = qEnvironmentVariable("APPIMAGE");
-    return !own.isEmpty() && QFileInfo(own).isFile() ? QFileInfo(own).absoluteFilePath() : QString();
-}
-
-bool UpdateChecker::replaceOwnFile(const QString &own, const QString &fresh, QString *backup, QString *error)
-{
-    const QString aside = own + QLatin1String(".before-update");
-    QFile::setPermissions(fresh, QFileInfo(own).permissions() | QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner
-                                     | QFileDevice::ExeGroup | QFileDevice::ExeOther);
-    if (QFileInfo::exists(aside) && !QFile::remove(aside)) {
-        if (error)
-            *error = tr("%1 (the copy kept at the last update) could not be removed.").arg(QDir::toNativeSeparators(aside));
-        return false;
-    }
-    if (!QFile::rename(own, aside)) {
-        if (error)
-            *error = tr("%1 could not be moved aside.").arg(QDir::toNativeSeparators(own));
-        return false;
-    }
-    if (!QFile::rename(fresh, own)) {
-        const bool back = QFile::rename(aside, own);
-        if (error)
-            *error = back ? tr("The new file could not be put in the place of %1. Nothing was changed.").arg(QDir::toNativeSeparators(own))
-                          : tr("The new file could not be put in the place of %1, and that file could not be put back: it is "
-                               "now %2. Rename it to its old name.")
-                                .arg(QDir::toNativeSeparators(own), QDir::toNativeSeparators(aside));
-        return false;
-    }
-    if (backup)
-        *backup = aside;
-    return true;
-}
-
-QString UpdateChecker::setupArguments(const QString &folder)
-{
-    QString dir = QDir::toNativeSeparators(folder);
-    while (dir.size() > 3 && dir.endsWith(QLatin1Char('\\')))   // a backslash before the closing quote would swallow it
-        dir.chop(1);
-    return QStringLiteral("/SILENT /NOCANCEL /QBUPDATE=1 /DIR=\"%1\"").arg(dir);
-}
-
-bool UpdateChecker::startSetup(const QString &setup, const QString &folder, QString *error)
-{
-    const QString arguments = setupArguments(folder);
-    // the tests: the command is written down instead of run
-    const QString log = QB_TEST_ENV("QB_TEST_SETUP_LOG");
-    if (!log.isEmpty()) {
-        QFile f(log);
-        if (!f.open(QIODevice::WriteOnly))
-            return false;
-        f.write((QDir::toNativeSeparators(setup) + QLatin1Char('\n') + arguments + QLatin1Char('\n')).toUtf8());
-        return true;
-    }
-    Q_UNUSED(setup);
-    if (error)
-        *error = QStringLiteral("setup programs are for Windows only");
-    return false;
-}
-
 // ---------------------------------------------------------------- looking
 
 void UpdateChecker::startAutomatic()
@@ -403,9 +340,7 @@ void UpdateChecker::offer(const updates::Shown &shown)
     lay->addWidget(head);
 
     QString html;
-    bool newImage = false;
-    bool newSetup = false;   // Windows
-    bool newApk = false;     // Android
+    bool newApk = false;
     for (const updates::Offer &o : shown.offers) {
         html += QStringLiteral("<p><b>%1</b> %2 → %3 &nbsp; <i>%4</i>")
                     .arg(o.name.toHtmlEscaped(), o.installed.toHtmlEscaped(), o.version.toHtmlEscaped(),
@@ -413,8 +348,6 @@ void UpdateChecker::offer(const updates::Shown &shown)
         for (const QString &line : o.whatsNew)
             html += QStringLiteral("<br>• ") + line.toHtmlEscaped();
         html += QStringLiteral("</p>");
-        newImage = newImage || o.kind == updates::Offer::Kind::NewAppImage;
-        newSetup = newSetup || o.kind == updates::Offer::Kind::NewSetup;
         newApk = newApk || o.kind == updates::Offer::Kind::NewApk;
     }
     auto *list = new QLabel(html, dlg);
@@ -425,24 +358,6 @@ void UpdateChecker::offer(const updates::Shown &shown)
     lay->addWidget(list);
 
     QString notes;
-    if (newImage) {
-        const QString own = ownAppImage();
-        if (!own.isEmpty() && QFileInfo(QFileInfo(own).absolutePath()).isWritable())
-            notes = tr("The new program version needs a new AppImage. %1 downloads it, puts it in the place of the AppImage you "
-                       "started (%2), keeps the one you have now beside it as \"%3\", and starts again.")
-                        .arg(QStringLiteral(QB_APP_NAME), QDir::toNativeSeparators(own), QFileInfo(own).fileName() + QLatin1String(".before-update"));
-        else
-            notes = tr("The new program version needs a new AppImage. It is saved in your Downloads folder; close %1, put the "
-                       "new file in the place of the old one and start it.")
-                        .arg(QStringLiteral(QB_APP_NAME));
-        notes += QStringLiteral("\n\n");
-    }
-    if (newSetup)
-        notes = tr("The new program version needs the whole program anew. %1 downloads its setup program, checks it and "
-                   "closes; the setup program then unpacks the new version into the folder of this one (%2) and starts it. "
-                   "Your settings, your add-ons and everything else in \"data\" stay as they are.")
-                    .arg(QStringLiteral(QB_APP_NAME), QDir::toNativeSeparators(launcher::appDir()))
-                + QStringLiteral("\n\n");
     if (newApk)
         notes = tr("The new version for Android is a new app file (APK). %1 opens its download in your browser; install it "
                    "from there or from your Downloads folder. Your projects, your settings and your add-ons stay as they are.")
@@ -519,8 +434,6 @@ void UpdateChecker::install(const QList<updates::Offer> &offers)
     m_done.clear();
     m_problems.clear();
     m_restart = false;
-    m_replaced.clear();
-    m_setupFile.clear();
     installNext();
 }
 
@@ -543,25 +456,13 @@ void UpdateChecker::installNext()
         installNext();
         return;
     }
-    const QString own = ownAppImage();
-    const bool inPlace = m_current.kind == updates::Offer::Kind::NewAppImage && !own.isEmpty()
-                         && QFileInfo(QFileInfo(own).absolutePath()).isWritable();
-    if (inPlace) {
-        m_partFile = QFileInfo(own).absolutePath() + QLatin1String("/.") + QFileInfo(own).fileName() + QLatin1String(".update-part");
-    } else if (m_current.kind == updates::Offer::Kind::NewAppImage) {
-        const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-        QDir().mkpath(dir);
-        m_partFile = dir + QLatin1Char('/') + m_current.file.name;
-        for (int n = 2; QFileInfo::exists(m_partFile) && n < 100; ++n)
-            m_partFile = dir + QLatin1Char('/') + QFileInfo(m_current.file.name).completeBaseName() + QStringLiteral(" (%1).").arg(n)
-                         + QFileInfo(m_current.file.name).suffix();
-    } else if (m_current.kind == updates::Offer::Kind::NewSetup) {
-        // Windows: inside the program folder's "data", which the setup program leaves alone
-        const QString dir = updates::setupDownloadDir();
-        updates::clearSetupDownload();
-        QDir().mkpath(dir);
-        m_partFile = dir + QLatin1Char('/') + m_current.file.name;
-    } else {
+    // (Android 0.109.0) besides the APK only add-ons: a new AppImage, a setup program or a program update package is another
+    // line's and never offered to a tablet (core/UpdateCheck.cpp takes the APK for "android-..."), so none is installed here
+    if (m_current.kind != updates::Offer::Kind::Addon) {
+        installNext();
+        return;
+    }
+    {
         const QString dir = QDir::tempPath() + QStringLiteral("/quillbinder-update-%1").arg(QCoreApplication::applicationPid());
         QDir().mkpath(dir);
         m_partFile = dir + QLatin1Char('/') + m_current.file.name;
@@ -626,43 +527,19 @@ void UpdateChecker::installNext()
             installNext();
             return;
         }
-        // the file is the one the release key vouches for
-        if (m_current.kind == updates::Offer::Kind::NewSetup) {
-            m_setupFile = m_partFile;
-            m_done << tr("%1 %2: its setup program is downloaded and checked.").arg(m_current.name, m_current.version);
-        } else if (m_current.kind == updates::Offer::Kind::NewAppImage) {
-            const QString own = ownAppImage();
-            if (m_partFile.endsWith(QLatin1String(".update-part")) && !own.isEmpty()) {
-                QString backup, err;
-                if (replaceOwnFile(own, m_partFile, &backup, &err)) {
-                    m_replaced = own;
-                    m_restart = true;
-                    m_done << tr("%1 %2 is in the place of your AppImage. The one you had is kept as %3; delete it when the "
-                                 "new version works for you.")
-                                  .arg(m_current.name, m_current.version, QDir::toNativeSeparators(backup));
-                } else {
-                    QFile::remove(m_partFile);
-                    m_problems << tr("%1 %2: %3").arg(m_current.name, m_current.version, err);
-                }
-            } else {
-                QFile::setPermissions(m_partFile, QFileInfo(m_partFile).permissions() | QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther);
-                m_done << tr("%1 %2 was saved as %3. Close %1, put that file in the place of the AppImage you use, and start it.")
-                              .arg(m_current.name, m_current.version, QDir::toNativeSeparators(m_partFile));
-            }
+        // the file is the one the release key vouches for: an add-on
+        QStringList log;
+        QString err;
+        bool restart = false;
+        // only what the project signed is installed this way
+        if (addons::install(m_partFile, &log, &err, &restart, addons::Unsigned::Refuse)) {
+            m_done << log;
+            m_restart = m_restart || restart;
         } else {
-            QStringList log;
-            QString err;
-            bool restart = false;
-            // only what the project signed is installed this way
-            if (addons::install(m_partFile, &log, &err, &restart, addons::Unsigned::Refuse)) {
-                m_done << log;
-                m_restart = m_restart || restart;
-            } else {
-                m_problems << tr("%1 %2: %3").arg(m_current.name, m_current.version, err);
-            }
-            QFile::remove(m_partFile);
-            QDir().rmdir(QFileInfo(m_partFile).absolutePath());
+            m_problems << tr("%1 %2: %3").arg(m_current.name, m_current.version, err);
         }
+        QFile::remove(m_partFile);
+        QDir().rmdir(QFileInfo(m_partFile).absolutePath());
         installNext();
     });
 }
@@ -684,15 +561,7 @@ void UpdateChecker::finishInstall()
     QMessageBox box(m_problems.isEmpty() ? QMessageBox::Information : QMessageBox::Warning, tr("Updates"), text, QMessageBox::NoButton, m_window);
     box.setObjectName(QStringLiteral("updateResult"));
     QPushButton *restart = nullptr;
-    QPushButton *setupNow = nullptr;
-    if (!m_setupFile.isEmpty()) {
-        box.setInformativeText(tr("%1 closes now, and the setup program unpacks the new version into this folder and starts "
-                                  "it. With \"Later\" nothing changes, and the update is offered again.")
-                                   .arg(QStringLiteral(QB_APP_NAME)));
-        setupNow = box.addButton(tr("Close and Update Now"), QMessageBox::AcceptRole);
-        setupNow->setObjectName(QStringLiteral("updateSetupNow"));
-        box.addButton(tr("Later"), QMessageBox::RejectRole);
-    } else if (m_restart) {
+    if (m_restart) {
         box.setInformativeText(tr("The new version is used after a restart."));
         restart = box.addButton(tr("Restart Now"), QMessageBox::AcceptRole);
         restart->setObjectName(QStringLiteral("updateRestart"));
@@ -702,29 +571,6 @@ void UpdateChecker::finishInstall()
     }
     box.exec();
     emit installed(m_done.size(), m_problems.size());
-    if (setupNow && box.clickedButton() == setupNow) {
-        const QString setup = m_setupFile;
-        const QString folder = launcher::appDir();
-        QString err;
-        bool started = false;
-        if (QB_TEST_ENV_SET("QB_TEST_NO_RESTART"))
-            started = startSetup(setup, folder, &err);
-        else   // the project is closed as for a restart; the program ends only when the setup program started
-            m_window->closeThenExit([&] {
-                livesync::prepareForSetup(true);   // Windows 0.100.0 (audit WINwincode-4)
-                started = startSetup(setup, folder, &err);
-                if (!started)
-                    livesync::prepareForSetup(false);
-                return started;
-            });
-        if (!started && !err.isEmpty())
-            QMessageBox::warning(m_window, tr("Updates"),
-                                 tr("The setup program could not be started (%1). Windows may block it because it carries no "
-                                    "signature. Nothing was changed.\n\nYou can close %2 and start the file yourself:\n%3\n\nOr "
-                                    "download the current version from the project's page.")
-                                     .arg(err, QStringLiteral(QB_APP_NAME), QDir::toNativeSeparators(setup)));
-        return;
-    }
     if (restart && box.clickedButton() == restart && !QB_TEST_ENV_SET("QB_TEST_NO_RESTART"))
         m_window->restartApplication();
 }

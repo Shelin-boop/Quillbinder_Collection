@@ -118,6 +118,16 @@ int main(int argc, char **argv)
     // also inside a bundle, with the reason, and nothing of it is installed
     check(!bi.isValid() && bi.error.contains(QLatin1String("new APK")),
           QStringLiteral("Android: a bundle with a program update is refused, with the reason (a new version comes as a new APK)"), bi.error);
+    // (Android 0.109.0) the check for updates installs add-ons and opens the APK's download, nothing else: the AppImage put in place of
+    // the running one and the setup program of a computer are the other lines'
+    {
+        QFile f(QStringLiteral(QB_TEST_SOURCE_DIR "/../src/ui/UpdateChecker.cpp"));
+        const QString uc = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        check(!uc.isEmpty() && uc.contains(QLatin1String("Offer::Kind::NewApk")) && !uc.contains(QLatin1String("ownAppImage"))
+                  && !uc.contains(QLatin1String("replaceOwnFile")) && !uc.contains(QLatin1String("startSetup"))
+                  && !uc.contains(QLatin1String("Offer::Kind::NewSetup")) && !uc.contains(QLatin1String("Offer::Kind::NewAppImage")),
+              QStringLiteral("Android: the check for updates has no AppImage or setup program paths, only the APK and add-ons"));
+    }
     {
         QStringList ilog;
         QString err;

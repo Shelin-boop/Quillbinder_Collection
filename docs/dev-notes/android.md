@@ -2,6 +2,24 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: the leftover Linux code out (2026-12-19, the user's word)
+
+- **Gone:** `src/ui/AppMenuEntry.*` (the desktop's menu entry, Help's hidden "integrate", the first start's question about it:
+  `FirstStartDialog` keeps the backups and the check for updates, `main.cpp` carries out only the latter), `src/core/Uninstall.*`
+  and `src/ui/UninstallDialog.*` (Help > Uninstall, unreachable on the tablet; item 381's own-files part with it, so its handover
+  entry left too), and in `UpdateChecker` `ownAppImage`, `replaceOwnFile`, `setupArguments`, `startSetup` with the AppImage and
+  setup branches of the window, the download and the result box: `installNext` opens the APK's download, installs add-ons and
+  passes over any other kind. `core/UpdateCheck.*` still reads every system's block of the shared update file (the suites feed
+  it Linux and Windows blocks). Left: `livesync::prepareForSetup`, `MainWindow::closeThenExit` and `updates::setupDownloadDir`
+  are no longer called from the update window.
+- **Suites:** v0940b (no "integrate", Help without "Application Menu", the first start's page without the question), v0104a (no
+  Uninstall: source check), v0106w (319 skipped, its dead Linux part gone), v0108b (381 gone), v0990g and m10 (no "integrate"),
+  ls3 (three table rows), w3 (the update window has no AppImage or setup paths), the system test's monkey list. The Linux halves
+  that stage 3 left after an early `return` in these places are gone with them.
+- **Checked:** a syntax-only compile against Ubuntu's Qt 6.4 of every changed file gives the same messages as before the change
+  (all from the older Qt); the real check is the next build. The German texts of the removed strings stay in
+  `translations/quillbinder_de.ts` until lupdate marks them (before the release, with the text scripts).
+
 ## Android 0.109.0 rc2: item 370, the APK's own security watch and license script (2026-12-19)
 
 - **`tools/security-watch.json`** names only what the APK carries, each part by its use there: whisper.cpp 1.9.5 and
@@ -57,9 +75,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Desktop programs**: `fontinstall::openFontManager()`/`fontManagerCommand()` and the action `fontManager` are gone;
   `ScreenGrab` reads the screen with Qt only (no Spectacle, no `QB_NO_SPECTACLE`), its message says "This tablet does
   not let the scratch pad read the screen ..." (German in `translations/quillbinder_de.ts`, `.qm` made with lrelease,
-  byte for byte as before for the unchanged entries). m13 checks both. Still compiled but never shown on a tablet: the
+  byte for byte as before for the unchanged entries). m13 checks both. Still compiled but never shown on a tablet then: the
   application menu entry (`AppMenuEntry`, Help's hidden "integrate"), Help > Uninstall's code, the AppImage and setup
-  paths of `UpdateChecker`; the LibreOffice choice of File > Options > Sharing > Conversion stays (it falls back to the
+  paths of `UpdateChecker` (all gone since, the section above); the LibreOffice choice of File > Options > Sharing > Conversion stays (it falls back to the
   add-on's reader; hiding it touches the settings search, `v0950c`).
 
 ## Android 0.106.0 rc2: second processes, file faults, input and Android 16 on the test tablets (2026-12-15)
