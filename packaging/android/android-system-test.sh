@@ -176,6 +176,13 @@ mkdir -p "$OUT/tool-plugins"
 sp=$(find "$B" -name 'libqb-scratch-pad*.so' 2>/dev/null | head -1)
 [ -n "$sp" ] && cp "$sp" "$OUT/tool-plugins/libqb-scratch-pad.so"
 say "tool plug-ins for the cases: $(ls "$OUT/tool-plugins" | tr '\n' ' ')"
+# (Android 0.109.0, A-R02) whisper.cpp's sample recording of the engine's version, where the speech cases look for it
+# (<build>/tool-plugins/speech/samples/jfk.wav), as android-tests.sh puts it there for the suites
+WCOMMIT=$(sed -n 's/^WHISPER_COMMIT=//p' tools/get-ai-engine.sh | head -1)
+mkdir -p "$OUT/tool-plugins/speech/samples"
+curl -fsSL --retry 3 -o "$OUT/tool-plugins/speech/samples/jfk.wav" \
+  "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$WCOMMIT/samples/jfk.wav" || rm -f "$OUT/tool-plugins/speech/samples/jfk.wav"
+say "the speech sample for A-R02: $(ls "$OUT/tool-plugins/speech/samples" | tr '\n' ' ') ($WCOMMIT)"
 # (Android 0.106.0, item 343, S-A08) the Translation Helper's own plug-in with its test switches and the stand-in of its engine
 # (tests/crashsafe/tp-standin), built for the tablet: <build>/tp-st on the tablet
 if cmake -S tests/crashsafe/tp-standin -B "$B-tp-st" -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -658,7 +665,8 @@ run_case() {
     start_partner
     [ -n "$PARTNER" ] && EXTRA_ENV+=("QB_CS_PARTNER=$PARTNER" "QB_CS_SELF=$SELF") ;;
   esac
-  "$ADB" logcat -c > /dev/null 2>&1
+  # (the crash buffer too, Android 0.109.0: crash-log.txt holds the case's own crashes)
+  "$ADB" logcat -b main -b system -b crash -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
   # (F1, A-C01@java: twice the app was not ended by Android's own crash of it, but held about 15 s more, and then ended
   # for another reason, so that no crash was recorded) a planned crash's case without Android's crash messages
@@ -690,6 +698,14 @@ run_case() {
   "$ADB" shell "cd /data/user/0/$PKG/files/qbchild 2>/dev/null && for d in child-*; do [ -d \$d ] || continue; echo \"== \$d: \$(ls \$d | tr '\\n' ' ')\"; for f in args.used rc pid failed; do [ -f \$d/\$f ] && echo \"-- \$f: \$(head -c 600 \$d/\$f | tr '\\n' ' ')\"; done; for f in out.log err.log; do [ -f \$d/\$f ] && { echo \"-- \$f\"; tail -n 40 \$d/\$f; }; done; done" \
     >> "$OUT/st-logs/$name/children-log.txt" 2>/dev/null
   "$ADB" pull "$DEV/results/$name/program.log" "$OUT/st-logs/$name/program.log" > /dev/null 2>&1
+  # (Android 0.109.0) a second process's native crash: Android's record of it with the backtrace (debuggerd's lines in the crash
+  # buffer, which the lines above leave out: they name no child process; the full run of 2026-12-19 had six crashes at a
+  # program's close and kept none of their backtraces), and the logs of the case's sub-runs (variant-<name>/case.log)
+  "$ADB" logcat -d -b crash -v time 2>/dev/null | tail -300 | cut -c1-400 > "$OUT/st-logs/$name/crash-log.txt"
+  [ -s "$OUT/st-logs/$name/crash-log.txt" ] || rm -f "$OUT/st-logs/$name/crash-log.txt"
+  for v in $("$ADB" shell "ls -d $DEV/results/$name/variant-* 2>/dev/null" | tr -d '\r'); do
+    "$ADB" pull "$v/case.log" "$OUT/st-logs/$name/$(basename "$v").log" > /dev/null 2>&1
+  done
   [ -s "$OUT/st-logs/$name/children-log.txt" ] || rm -f "$OUT/st-logs/$name/children-log.txt"
   ran=$((ran + 1))
   local log="$OUT/st-logs/$name/case.log" vlog="$OUT/st-logs/$name/verify.log" pass fail vfail end vend
@@ -755,6 +771,7 @@ if [ -d "$APKDIR/tool-plugins" ]; then
   for f in "$APKDIR"/tool-plugins/*.so; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/tool-plugins/" > /dev/null 2>&1; done
   for f in "$APKDIR"/tool-plugins/gpg-keys/*.asc; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/gpg-keys/" > /dev/null 2>&1; done
   [ -d "$APKDIR/tool-plugins/tp-st" ] && "$ADB" push "$APKDIR/tool-plugins/tp-st" "$DEV/build/" > /dev/null 2>&1
+  [ -d "$APKDIR/tool-plugins/speech" ] && "$ADB" push "$APKDIR/tool-plugins/speech" "$DEV/build/tool-plugins/" > /dev/null 2>&1
 fi
 "$ADB" shell mkdir -p "$DEV/source/tests/crashsafe/tp-standin" > /dev/null 2>&1
 # (the Android phase, S-A08) the stand-in models' catalog of Translation Helper's case

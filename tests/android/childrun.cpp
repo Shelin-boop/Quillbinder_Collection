@@ -99,6 +99,14 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
         std::setvbuf(stdout, nullptr, _IOLBF, 0);
     if (std::freopen((dir + "/err.log").c_str(), "a", stderr))
         std::setvbuf(stderr, nullptr, _IONBF, 0);
+    // (Android 0.109.0) a program that ends by exit() itself, as QCommandLineParser does for an unknown option (X-05: Qt's
+    // EXIT_FAILURE), never reaches qb_android_ending: its slot gets 1 then, so that the case sees an end and not a kill (an end
+    // through end() writes its own code and leaves by _exit, without this)
+    std::atexit([] {
+        const std::string rc = slotDir(g_slot) + "/rc";
+        if (g_slot > 0 && ::access(rc.c_str(), F_OK) != 0)
+            writeFile(rc, "1\n");
+    });
     return true;
 }
 

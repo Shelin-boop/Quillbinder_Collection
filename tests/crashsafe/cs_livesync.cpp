@@ -20,7 +20,7 @@
 //   S-F08  a recovery draft compared, kept as a copy and taken over through the window
 // Windows 0.106.0 (item 302): on Windows too. The driver is qbdriver.dll there, which a test build of the program loads when
 // QB_TEST_PRELOAD names it (core/TestPreload.h); a device's folders are its data folder (QB_DATA_DIR: settings in its folder
-// "settings", Live Sync in "livesync"); processes and sockets are read through plat::processes and plat::inetSocketsOf.
+// "settings", Live Sync in "livesync"); processes are read through plat::processes, a port by connecting to it (takesConnections).
 #include "cs.h"
 #include "wl_fake_input.h"
 
@@ -28,6 +28,7 @@
 #include "core/collab/LocalLink.h"
 #include "core/collab/Registry.h"
 #include "core/collab/net/DeviceIdentity.h"
+#include "core/collab/net/Discovery.h"
 #include "core/collab/net/PeerStore.h"
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
@@ -801,8 +802,25 @@ QString realKeys(Dev &d, int seconds, quint32 seed)
 
 // ---------------------------------------------------------------- the sockets and processes of a device (S-F06)
 
-// (Windows 0.106.0) the sockets of a process: plat::inetSocketsOf (moved to cs_plat.cpp, Linux unchanged)
-using plat::inetSocketsOf;
+// (Android 0.109.0) Android 10 and later let no app read the system's socket tables (/proc/net: the full run of 2026-12-19 read
+// nothing there, so "Desk listens on its port" failed and "nothing listens" proved nothing): on the tablet a port listens when a
+// connection to it is taken, on the loopback address or one of the tablet's own (UDP cannot be asked this way)
+bool takesConnections(quint16 port)
+{
+    QList<QHostAddress> to{QHostAddress(QHostAddress::LocalHost)};
+    for (const QHostAddress &a : QNetworkInterface::allAddresses())
+        if (a.protocol() == QAbstractSocket::IPv4Protocol && !a.isLoopback())
+            to << a;
+    for (const QHostAddress &a : to) {
+        QTcpSocket s;
+        s.connectToHost(a, port);
+        const bool taken = s.waitForConnected(1500);
+        s.abort();
+        if (taken)
+            return true;
+    }
+    return false;
+}
 
 // a Live Sync service process of this device (by its command line and its home)
 QList<qint64> serviceProcessesOf(const Dev &d)
@@ -1545,9 +1563,7 @@ void caseSF06()
     if (uuid.isEmpty())
         return;
     const QString rb = replicaOf(b, uuid);
-    QString how;
-    const QStringList on = inetSocketsOf(a.pid, &how);
-    check(on.contains(QStringLiteral("tcp %1").arg(a.port)), QStringLiteral("(with Live Sync on, %1 sees Desk listen on its port)").arg(how), on.join(QLatin1String(", ")));
+    check(takesConnections(a.port), QStringLiteral("(with Live Sync on, Desk takes a connection on its port %1)").arg(a.port));
     check(quit(b) && quit(a), QStringLiteral("both programs close"));
 
     step(QStringLiteral("Live Sync is turned off on both (File > Options > Live Sync)"));
@@ -1607,8 +1623,8 @@ void caseSF06()
             check(fileBytes(textFile) == before, QStringLiteral("Laptop: nothing typed reaches the joined copy's folder"));
             check(!notes.isEmpty(), QStringLiteral("Laptop: a note says the copy is read-only and how to work on it"));
         }
-        const QStringList socks = inetSocketsOf(d->pid, &how);
-        check(socks.isEmpty(), QStringLiteral("%1: nothing listens (%2: no TCP listener, no UDP socket of the program)").arg(d->name, how), socks.join(QLatin1String(", ")));
+        const bool takes = takesConnections(col::kDefaultPort) || (d->port && takesConnections(d->port));
+        check(!takes, QStringLiteral("%1: nothing listens (no connection is taken on Live Sync's port %2 or %3)").arg(d->name).arg(col::kDefaultPort).arg(d->port));
         check(serviceProcessesOf(*d).isEmpty() && !col::LocalServer::isServed(col::LocalLink::serverName(d->lsdir), 300),
               QStringLiteral("%1: no Live Sync service process runs, its socket is not served").arg(d->name));
         check(propOf(*d, QStringLiteral("liveSyncButton"), "visible") != QLatin1String("true"), QStringLiteral("%1: no Live Sync button shows").arg(d->name));

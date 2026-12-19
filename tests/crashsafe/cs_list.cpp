@@ -183,8 +183,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-R03"), QStringLiteral("Speech options and models"), 180, 180, QStringLiteral("S"), caseSR03, true},
         {QStringLiteral("S-R04"), QStringLiteral("From dictation to the manuscript"), 150, 150, QStringLiteral("S"), caseSR04, true},
         {QStringLiteral("S-R05"), QStringLiteral("Record only, transcribed later on another computer"), 180, 180, QStringLiteral("S"), caseSR05, true},
-        {QStringLiteral("S-R06"), QStringLiteral("Record only, Transcribe without the model, a failed transcription, Cancel"), 90, 90, QString(), caseSR06, false},
-        {QStringLiteral("S-R07"), QStringLiteral("The add-on Transcription Model: installed, a model file checked, off and on"), 90, 90, QString(), caseSR07, false},
+        // (Android 0.109.0) S-R06 and S-R07 need Speech Transcription installed ("S"): on the tablet it is a part of the APK, not a
+        // plug-in of the build's folder (the full run of 2026-12-19: "(Speech Transcription ... loaded from the build's tool plugins)")
+        {QStringLiteral("S-R06"), QStringLiteral("Record only, Transcribe without the model, a failed transcription, Cancel"), 90, 90, QStringLiteral("S"), caseSR06, false},
+        {QStringLiteral("S-R07"), QStringLiteral("The add-on Transcription Model: installed, a model file checked, off and on"), 90, 90, QStringLiteral("S"), caseSR07, false},
         // ---- script writing, tools, add-ons, help
         {QStringLiteral("S-A01"), QStringLiteral("Script mode"), 120, 120, QString(), caseSA01, true},
         {QStringLiteral("S-A02"), QStringLiteral("Writing tools"), 120, 120, QStringLiteral("A"), caseSA02, false},
@@ -288,7 +290,9 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-E01"), QStringLiteral("A writing day in Scrivener format"), 600, 3600, QString(), caseSE01, true},
         {QStringLiteral("S-E02"), QStringLiteral("A writing day in Quillbinder format"), 300, 1200, QString(), caseSE02, true},
         {QStringLiteral("S-E03"), QStringLiteral("Twenty sessions"), 180, 600, QString(), caseSE03, true},
-        {QStringLiteral("S-E04"), QStringLiteral("Menu monkey"), 240, 900, QString(), caseSE04, true},
+        // (Android 0.109.0) the emulated tablet takes about 2.5 s a step (the full run of 2026-12-19 stopped at step 1125 of 2000 after
+        // its 2871 s): 2000 s as its full time, which the tablet's factor makes enough
+        {QStringLiteral("S-E04"), QStringLiteral("Menu monkey"), 240, 2000, QString(), caseSE04, true},
         {QStringLiteral("S-E05"), QStringLiteral("The long run: sessions, backups and restores of a large project"), 900, 4800, QString(), caseSE05, false},
         // ---- usability (6.3); U-06 and U-17 at the very end
         {QStringLiteral("U-01"), QStringLiteral("Common workflows: steps and time"), 360, 360, QString(), caseU01, false},

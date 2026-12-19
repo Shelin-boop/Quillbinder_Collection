@@ -85,10 +85,27 @@ static void stacksWhenNotUp(bool up, QProcess *proc)
         outsideSteps({QStringLiteral("stacks")}, 90000);
 }
 
+// (Android 0.109.0) a tablet keeps no session markers (core/CrashGuardAndroid.cpp: Android ends an app that is away without a word,
+// which is no crash): a program there is up once its driver lists a window of it (driver.cpp, started in every program of the
+// case), and its next start knows of an earlier end by Android's record of it, which it notes among the ends it has looked at
+// (CrashReports/.exits-seen, "<pid>-<time>" a line: crash::newExitRecords). Before, every start of these cases waited 60 s for a
+// marker that never came (X-01, X-03, X-05, X-06, X-08, X-09, X-11, X-12 of the full run of 2026-12-19: "the program starts").
+bool programUp(QProcess *proc)
+{
+    return !plat::windowNames(plat::pidOf(proc)).isEmpty();
+}
+
+bool endLookedAt(qint64 pid)
+{
+    for (const QString &line : readText(crash::reportDir() + QStringLiteral("/.exits-seen")).split(QLatin1Char('\n')))
+        if (line.startsWith(QString::number(pid) + QLatin1Char('-')))
+            return true;
+    return false;
+}
+
 bool waitUp(QProcess *proc, int ms = 60000)
 {
-    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
-    const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, ms);
+    const bool up = waitFor([&] { return proc->state() == QProcess::NotRunning || programUp(proc); }, ms);
     stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
@@ -508,8 +525,9 @@ void caseX02()
         focusRecord.stop();
         const std::vector<std::pair<qint64, QString>> focusSamples = focusRecord.samples();
         settle(500);
-        const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(pid);
-        const bool markerLeft = QFile::exists(marker);
+        // (Android 0.109.0) Android's record of the end, which the next start looks at (no session marker on a tablet: waitUp)
+        const bool recorded = plat::endRecorded(pid, 20000);
+        const bool markerLeft = !endLookedAt(pid);
         // what the next start finds
         const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
         // The procedure assumed at most 2 s + 1 s of loss; the program saves 2 s after a pause, while the
@@ -525,7 +543,7 @@ void caseX02()
         QProcess *again = startProgram({path});
         const bool up = waitUp(again);
         settle(1500);
-        const bool markerGone = !QFile::exists(marker);
+        const bool markerGone = endLookedAt(pid);
         plat::terminate(plat::pidOf(again));
         waitEnd(again, 30000);
         delete again;
@@ -603,8 +621,9 @@ void caseX02()
                  .arg(sentBeforeLimit)
                  .arg(ins.size())
                  .arg(where));
-        check(markerLeft && up && markerGone, QStringLiteral("round %1: the next start knows the session ended unexpectedly, and starts").arg(n),
-              QStringLiteral("marker left %1, up %2, marker gone %3").arg(markerLeft).arg(up).arg(markerGone));
+        check(recorded && markerLeft && up && markerGone, QStringLiteral("round %1: the next start knows the session ended unexpectedly, and starts").arg(n),
+              QStringLiteral("Android's record of the end %1, not looked at before %2, up %3, looked at by the next start %4")
+                  .arg(recorded).arg(markerLeft).arg(up).arg(markerGone));
         check(!after.isEmpty(), QStringLiteral("round %1: the project opens after the kill").arg(n), err);
         {
             // the focus record of the first 3 s: did any other window have the focus? (finding 8)
@@ -1115,11 +1134,13 @@ void caseX08()
     const syncsafe::LockInfo li = syncsafe::readLock(QFileInfo(path).absolutePath() + QStringLiteral("/settings/lock"));
     fact(QStringLiteral("X-08 the lock after the kill"), QStringLiteral("device %1, alive %2").arg(li.device, li.alive.toString(Qt::ISODate)));
     endProgram(a);
+    const bool recorded = plat::endRecorded(killed, 20000);
     QProcess *again = startWith({path}, lap, ctx().dir + QStringLiteral("/laptop2.log"));
     check(waitUp(again), QStringLiteral("the killed program starts again"));
     settle(2000);
-    const bool marker = !QFile::exists(crash::sessionDir() + QStringLiteral("/%1.json").arg(killed));
-    check(marker, QStringLiteral("the session marker of the killed program is found at its next start"));
+    // (Android 0.109.0) Android's record of the kill, looked at by the next start (waitUp: no session marker on a tablet)
+    check(recorded && endLookedAt(killed), QStringLiteral("the end of the killed program is found at its next start"),
+          QStringLiteral("Android's record %1").arg(recorded));
     endProgram(again);
     const QString all = keysOf(everythingIn(path));
     QStringList lost;
@@ -1334,11 +1355,8 @@ bool waitUpOn(QProcess *proc, const Computer &c)
 {
     if (c.dataHome.isEmpty())
         return waitUp(proc);
-    const QByteArray keep = plat::dataHome();
-    plat::setDataHome(c.dataHome.toUtf8());
-    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
-    plat::setDataHome(keep);
-    const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, 60000);
+    // (Android 0.109.0) up once its driver lists a window (waitUp), whichever data folder the computer has
+    const bool up = waitFor([&] { return proc->state() == QProcess::NotRunning || programUp(proc); }, 60000);
     stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;

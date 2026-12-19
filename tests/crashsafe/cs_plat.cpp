@@ -138,6 +138,28 @@ bool alive(qint64 pid)
     return pid > 0 && ::kill(pid_t(pid), 0) == 0;
 }
 
+bool endRecorded(qint64 pid, int ms)
+{
+    if (QNativeInterface::QAndroidApplication::sdkVersion() < 30)
+        return false;
+    const QJniObject context(QNativeInterface::QAndroidApplication::context());
+    const QJniObject am = context.callObjectMethod("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;",
+                                                   QJniObject::fromString(QStringLiteral("activity")).object<jstring>());
+    const QJniObject pkg = context.callObjectMethod("getPackageName", "()Ljava/lang/String;");
+    if (!am.isValid() || !pkg.isValid())
+        return false;
+    QElapsedTimer t;
+    t.start();
+    do {
+        const QJniObject list = am.callObjectMethod("getHistoricalProcessExitReasons", "(Ljava/lang/String;II)Ljava/util/List;",
+                                                    pkg.object<jstring>(), jint(pid), jint(1));
+        if (list.isValid() && list.callMethod<jint>("size") > 0)
+            return true;
+        settle(250);
+    } while (t.elapsed() < ms);
+    return false;
+}
+
 bool isRoot()
 {
     return ::geteuid() == 0;
@@ -329,46 +351,6 @@ QList<ProcessInfo> processes(const QString &exeName)
 }
 
 // (moved here unchanged from cs_livesync.cpp, S-F06)
-QStringList inetSocketsOf(qint64 pid, QString *how)
-{
-    QStringList out;
-    int rc = 0;
-    const QString ss = runTool(QStringLiteral("ss"), {QStringLiteral("-H"), QStringLiteral("-l"), QStringLiteral("-n"), QStringLiteral("-t"), QStringLiteral("-u"), QStringLiteral("-p")}, &rc, 15000);
-    if (rc == 0) {
-        *how = QStringLiteral("ss");
-        for (const QString &line : ss.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
-            if (line.contains(QStringLiteral("pid=%1,").arg(pid))) {
-                const QStringList f = line.simplified().split(QLatin1Char(' '));
-                out << f.value(0) + QLatin1Char(' ') + f.value(4).section(QLatin1Char(':'), -1);
-            }
-        return out;
-    }
-    // no ss on this machine: what ss reads, read directly (the socket inodes of the process and the kernel's tables)
-    *how = QStringLiteral("/proc/net (ss is not installed)");
-    QSet<QString> inodes;
-    for (const QFileInfo &fi : QDir(QStringLiteral("/proc/%1/fd").arg(pid)).entryInfoList(QDir::System | QDir::Files | QDir::NoDotAndDotDot)) {
-        const QString t = fi.readSymLink();
-        if (t.startsWith(QLatin1String("socket:[")))
-            inodes.insert(t.mid(8).chopped(1));
-    }
-    for (const char *table : {"tcp", "tcp6", "udp", "udp6"}) {
-        QFile f(QStringLiteral("/proc/net/") + QLatin1String(table));
-        if (!f.open(QIODevice::ReadOnly))
-            continue;
-        const QStringList lines = QString::fromLatin1(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        for (int i = 1; i < lines.size(); ++i) {
-            const QStringList c = lines.at(i).simplified().split(QLatin1Char(' '));
-            if (c.size() < 10 || !inodes.contains(c.at(9)))
-                continue;
-            const bool tcp = QLatin1String(table).startsWith(QLatin1String("tcp"));
-            if (tcp && c.at(3) != QLatin1String("0A"))
-                continue; // a TCP socket that does not listen
-            out << QStringLiteral("%1 %2").arg(tcp ? QStringLiteral("tcp") : QStringLiteral("udp")).arg(c.at(1).section(QLatin1Char(':'), 1).toInt(nullptr, 16));
-        }
-    }
-    return out;
-}
-
 QString preloadLibrary(const QString &buildDir, const QString &name) { return buildDir + QStringLiteral("/tests/lib%1.so").arg(name); }
 
 // (Android 0.106.0) the driver and the fault hooks are part of the test app itself (driver.cpp starts with QB_CS_DRIVER; the faults

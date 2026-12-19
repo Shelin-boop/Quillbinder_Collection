@@ -1,12 +1,14 @@
 // The system test's platform layer on Android (Android 0.106.0, item 343): the window, key and pointer functions of cs_plat.h,
 // which xdotool, import and sender.py give on Linux and Windows' own calls on Windows. A tablet app reaches a program in a second
 // process of its own (tests/android/childrun.h) through that program's driver (driver.cpp, part of the test app, started in every
-// such program: tests/android/st_android.cpp); keys and the pointer go through Android's own input path, into the window in front,
-// as a writer's keyboard and mouse do (tests/android/java/TestInput.java). Compiled into the tablet's test app only.
+// such program: tests/android/st_android.cpp); keys go through Android's own input path, into the window in front, as a writer's
+// keyboard does, and the pointer's events to the views of the window in front (Android 0.109.0: Android 16 refuses the app's
+// injected pointer events; tests/android/java/TestInput.java). Compiled into the tablet's test app only.
 #include "cs_plat.h"
 
 #include "cs.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
@@ -22,6 +24,9 @@
 #include <QPoint>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QtCore/qcoreapplication_platform.h>
+
+#include <algorithm>
 
 #include "childrun.h"
 
@@ -150,13 +155,90 @@ void screenshot(const QString &file)
         s->grabWindow(0).save(file);
 }
 
+// (Android 0.109.0) where the pointer's steps go. Android 16 refuses the app's injected pointer events (TestInput.java), so the steps
+// are given to the views of the window in front, in the process that shows it: a program the case started (a second process: its
+// driver starts them there, driver.cpp "pointer") when its window has the focus, else this app's own window; with no window that has
+// the focus (Android's launcher holds it for a moment after a start), the newest program, as the newest window is the one shown.
+namespace {
+
+constexpr const char *kInput = "io/github/shelin_boop/quillbinder/TestInput";
+
+// the steps into this app's own window, the event loop running meanwhile (an in-process case's window answers as they come)
+bool pointerHere(const QStringList &steps)
+{
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const jint ticket = QJniObject::callStaticMethod<jint>(kInput, "pointerStart", "(Landroid/app/Activity;[Ljava/lang/String;)I",
+                                                           activity.object(), javaStrings(steps).object<jobjectArray>());
+    if (ticket <= 0)
+        return false;
+    QElapsedTimer t;
+    t.start();
+    jint state = 0;
+    while ((state = QJniObject::callStaticMethod<jint>(kInput, "pointerState", "(I)I", ticket)) == 0 && t.elapsed() < 180000)
+        settle(20);
+    return state == 1;
+}
+
+// the steps into a second process's window through its driver; *taken: that program took them (its window has the focus, or `anyway`)
+bool pointerThere(qint64 pid, const QStringList &steps, bool anyway, bool *taken)
+{
+    const QJsonObject a = driverCall(pid, {{"op", "pointer"}, {"steps", QJsonArray::fromStringList(steps)}, {"anyway", anyway}});
+    *taken = a.value(QStringLiteral("ok")).toBool();
+    if (!*taken)
+        return false;
+    const int ticket = a.value(QStringLiteral("ticket")).toInt();
+    QElapsedTimer t;
+    t.start();
+    int state = 0;
+    while (t.elapsed() < 180000) {
+        state = driverCall(pid, {{"op", "pointerState"}, {"ticket", ticket}}).value(QStringLiteral("state")).toInt();
+        if (state != 0)
+            break;
+        settle(30);
+    }
+    return state == 1;
+}
+
+// the running programs of the case, the newest first
+QList<qint64> children()
+{
+    QList<std::pair<QDateTime, qint64>> l;
+    const QString ctl = QString::fromStdString(qbchild::controlDir());
+    for (int n = 1; n <= 4; ++n) {
+        const QFileInfo fi(ctl + QStringLiteral("/child-%1/pid").arg(n));
+        const qint64 pid = readText(fi.absoluteFilePath()).trimmed().toLongLong();
+        if (pid > 0 && pid != QCoreApplication::applicationPid() && alive(pid))   // (not a sub-run itself, which is in a slot too)
+            l.append({fi.lastModified(), pid});
+    }
+    std::sort(l.begin(), l.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
+    QList<qint64> out;
+    for (const auto &p : l)
+        out << p.second;
+    return out;
+}
+
+} // namespace
+
 bool mouse(const QStringList &steps)
 {
-    const jboolean ok = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "mouse", "([Ljava/lang/String;)Z",
-                                                               javaStrings(steps).object<jobjectArray>());
+    bool ok = false, taken = false;
+    const QList<qint64> programs = children();
+    for (qint64 pid : programs) {
+        ok = pointerThere(pid, steps, false, &taken);
+        if (taken)
+            break;
+    }
+    if (!taken) {
+        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+        const bool ownFront = QJniObject::callStaticMethod<jboolean>(kInput, "inFront", "(Landroid/app/Activity;)Z", activity.object());
+        if (!ownFront && !programs.isEmpty())
+            ok = pointerThere(programs.first(), steps, true, &taken);
+        if (!taken)
+            ok = pointerHere(steps);
+    }
     settle(250);
-    if (!ok)   // (the reason is in Android's log, "test pointer: ...", which the script keeps in children-log.txt)
-        note(QStringLiteral("the pointer's steps were not all taken by Android: %1").arg(steps.join(QLatin1String(" | ")).left(300)));
+    if (!ok)   // (the reason is in Android's log, "test pointer: ..." or "test mouse: ...", which the script keeps in children-log.txt)
+        note(QStringLiteral("the pointer's steps did not all reach the window: %1").arg(steps.join(QLatin1String(" | ")).left(300)));
     return ok;
 }
 

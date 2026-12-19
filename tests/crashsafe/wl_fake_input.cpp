@@ -2,6 +2,8 @@
 // (Android 0.109.0, item 369 stage 3b: the Linux half, KWin's fake input over Wayland, is in the Linux line alone.)
 #include "wl_fake_input.h"
 
+#include "cs_plat.h"
+
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QStringList>
@@ -38,17 +40,11 @@ int androidKeyOfLinux(unsigned code)
     }
 }
 
+// (Android 0.109.0) the pointer's steps go where the cases' others go (cs_plat_android.cpp): to the window in front, through the
+// views of the process that shows it (Android 16 refuses the app's injected pointer events)
 bool mouseSteps(const QStringList &steps)
 {
-    QJniEnvironment env;
-    jobjectArray a = env->NewObjectArray(jsize(steps.size()), env.findClass("java/lang/String"), nullptr);
-    for (int i = 0; i < steps.size(); ++i) {
-        const QJniObject s = QJniObject::fromString(steps.at(i));
-        env->SetObjectArrayElement(a, jsize(i), s.object<jstring>());
-    }
-    const QJniObject arr = QJniObject::fromLocalRef(a);
-    return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "mouse", "([Ljava/lang/String;)Z",
-                                                  arr.object<jobjectArray>());
+    return plat::droid::mouse(steps);
 }
 
 } // namespace

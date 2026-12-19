@@ -49,6 +49,7 @@
 #include <QToolTip>
 #include <QTreeView>
 #include <QTreeWidget>
+#include <QJniEnvironment>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
 
@@ -732,6 +733,34 @@ private:
             const jboolean ok = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront",
                                                                        "(Landroid/app/Activity;)Z", activity.object());
             return {{"ok", bool(ok)}};
+        }
+        if (op == QLatin1String("pointer")) {
+            // (Android 0.109.0) the pointer's steps into this program's window, given to its views on its activity's thread as Android's
+            // input path gives a mouse's events (tests/android/java/TestInput.java, pointerStart; Android 16 refuses the app's injected
+            // ones): only when this window has the focus, unless the case asks anyway (no window has it); the case asks for the
+            // ticket's state ("pointerState") meanwhile, so that this program's event loop runs while they come
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            const bool front = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "inFront",
+                                                                      "(Landroid/app/Activity;)Z", activity.object());
+            if (!front && !q.value("anyway").toBool())
+                return {{"ok", false}, {"front", false}};
+            const QJsonArray steps = q.value("steps").toArray();
+            QJniEnvironment env;
+            jobjectArray arr = env->NewObjectArray(jsize(steps.size()), env.findClass("java/lang/String"), nullptr);
+            for (int i = 0; i < steps.size(); ++i) {
+                const QJniObject one = QJniObject::fromString(steps.at(i).toString());
+                env->SetObjectArrayElement(arr, jsize(i), one.object<jstring>());
+            }
+            const QJniObject list = QJniObject::fromLocalRef(arr);
+            const jint ticket = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/TestInput", "pointerStart",
+                                                                   "(Landroid/app/Activity;[Ljava/lang/String;)I", activity.object(),
+                                                                   list.object<jobjectArray>());
+            return {{"ok", ticket > 0}, {"ticket", int(ticket)}, {"front", front}};
+        }
+        if (op == QLatin1String("pointerState")) {
+            const jint state = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/TestInput", "pointerState", "(I)I",
+                                                                  jint(q.value("ticket").toInt()));
+            return {{"ok", true}, {"state", int(state)}};
         }
         if (op == QLatin1String("grab")) {
             QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);

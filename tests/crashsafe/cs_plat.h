@@ -46,6 +46,9 @@ void crashProcess(qint64 pid);
 // the environment that makes the program crash by itself (Windows: QB_TEST_CRASH=access); empty on Linux
 QMap<QString, QString> crashEnv();
 bool alive(qint64 pid);
+// (Android 0.109.0) Android's record of the end of the process `pid` (ApplicationExitInfo, Android 11 and later) is there, within `ms`:
+// what the next start of the program reads in place of a session marker (core/CrashGuardAndroid.cpp)
+bool endRecorded(qint64 pid, int ms);
 bool isRoot();   // Linux: the user is root; Windows: false
 
 // the titles of the visible windows of a program (xdotool search / getwindowname; EnumWindows)
@@ -81,7 +84,8 @@ bool turnScreen(QWidget *w, bool upright);
 // the window in front, at sender.py's rhythm, with sender.py's log; it ends early when stopFile appears (cs_plat_android.cpp)
 namespace droid {
 // (Android 0.106.0) the pointer's steps in the screen's pixels ("move x y", "down b", "up b", "click b", "scroll n", "sleep ms",
-// "keydown ctrl|shift|alt", "keyup ..."): tests/android/java/TestInput.java
+// "keydown ctrl|shift|alt", "keyup ..."): tests/android/java/TestInput.java; (Android 0.109.0) to the views of the window in
+// front, in the process that shows it (cs_plat_android.cpp)
 bool mouse(const QStringList &steps);
 bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,
                  int burst, double startDelay);
@@ -112,9 +116,6 @@ struct ProcessInfo {
 };
 // every process (exeName: only those whose program file is named so, "quillbinder" or "quillbinder.exe"; "" for all)
 QList<ProcessInfo> processes(const QString &exeName = QString());
-// the internet sockets a process listens on or has bound (TCP listening, UDP): "tcp 50573", "udp 5353"; *how says what was
-// read (Linux: ss, or /proc/net where ss is missing; Windows: Windows' tables of TCP and UDP endpoints with their process)
-QStringList inetSocketsOf(qint64 pid, QString *how);
 // the library of the system test that a program loads at its start: Linux <build>/tests/lib<name>.so (LD_PRELOAD),
 // Windows <build>/tests/<name>.dll (QB_TEST_PRELOAD of the test build, core/TestPreload.h); the variable to set for it
 QString preloadLibrary(const QString &buildDir, const QString &name);

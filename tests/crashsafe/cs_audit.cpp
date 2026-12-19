@@ -739,10 +739,20 @@ void caseSI12()
     QFile::copy(ctx().sourceDir + QStringLiteral("/tests/import/tower.png"), t + QStringLiteral("/picture.png"));
     writeText(t + QStringLiteral("/script.sh"), "#!/bin/sh\necho no\n");
     writeText(t + QStringLiteral("/start.desktop"), "[Desktop Entry]\nExec=false\n");
-    QFile::copy(QStringLiteral("/bin/true"), t + QStringLiteral("/program"));
-    writeText(t + QStringLiteral("/runme"), "#!/bin/sh\necho no\n");
-    writeText(t + QStringLiteral("/winprog"), "MZ\x90\x00 not really\n");
     writeText(t + QStringLiteral("/setup.exe"), "MZ not really\n");
+    // (Android 0.109.0) programs known by their first bytes alone (no ending): a file carries the right to run only in the app's
+    // own folder; on the tablet's shared storage, where the case's folder is, none does, and the program asks about such a link
+    // as about any file (ui/LinkOpen.cpp). Both are checked: the full run of 2026-12-19 expected a refusal on shared storage.
+    const QString own = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/s-i12-programs");
+    QDir(own).removeRecursively();
+    QDir().mkpath(own);
+    for (const QString &dir : {t, own}) {
+        writeText(dir + QStringLiteral("/program"), QByteArray("\x7f" "ELF\x02\x01\x01 not really\n"));
+        writeText(dir + QStringLiteral("/runme"), "#!/bin/sh\necho no\n");
+        writeText(dir + QStringLiteral("/winprog"), "MZ\x90\x00 not really\n");
+    }
+    for (const QString &x : {QStringLiteral("program"), QStringLiteral("runme"), QStringLiteral("winprog")})
+        ::chmod(QFile::encodeName(own + QLatin1Char('/') + x).constData(), 0755);
     for (const QString &x : {QStringLiteral("script.sh"), QStringLiteral("program"), QStringLiteral("runme"), QStringLiteral("winprog")})
         ::chmod(QFile::encodeName(t + QLatin1Char('/') + x).constData(), 0755);
     enum Kind { AtOnce, Ask, Refuse };
@@ -763,9 +773,12 @@ void caseSI12()
         {QUrl::fromLocalFile(t + QLatin1Char('/') + QString(260, QLatin1Char('n')) + QStringLiteral(".txt")).toString(), Ask},
         {QUrl::fromLocalFile(t + QStringLiteral("/script.sh")).toString(), Refuse},
         {QUrl::fromLocalFile(t + QStringLiteral("/start.desktop")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/program")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/runme")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/winprog")).toString(), Refuse},
+        {QUrl::fromLocalFile(own + QStringLiteral("/program")).toString(), Refuse},
+        {QUrl::fromLocalFile(own + QStringLiteral("/runme")).toString(), Refuse},
+        {QUrl::fromLocalFile(own + QStringLiteral("/winprog")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/program")).toString(), Ask},
+        {QUrl::fromLocalFile(t + QStringLiteral("/runme")).toString(), Ask},
+        {QUrl::fromLocalFile(t + QStringLiteral("/winprog")).toString(), Ask},
         {QUrl::fromLocalFile(t + QStringLiteral("/setup.exe")).toString(), Refuse},
     };
     QStringList wrong, questions;

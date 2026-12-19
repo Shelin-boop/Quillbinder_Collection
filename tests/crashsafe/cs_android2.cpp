@@ -824,7 +824,10 @@ void caseAW01()
             if (t->isVisible() && t->window() == w)
                 widest = qMax(widest, qRound(t->width() * w->devicePixelRatioF()));
         check(widest <= f.decor.width(), QStringLiteral("no toolbar is wider than the window (the widest %1 px)").arg(widest));
-        TextEditor *ed = w->findChild<TextEditor *>();
+        // (Android 0.109.0) a text shown first: the project opens on a folder, whose corkboard stands where the editor would (the full
+        // run of 2026-12-19 found the window's first editor hidden, 628 px wide)
+        TextEditor *ed = showDoc(w, textItems(w->project()).value(0));
+        settle(500);
         check(ed && ed->isVisible() && ed->width() * w->devicePixelRatioF() >= 200,
               QStringLiteral("the editor keeps room to write (%1 px)").arg(ed ? qRound(ed->width() * w->devicePixelRatioF()) : 0));
         shot(w, QStringLiteral("aw01-half-width"));

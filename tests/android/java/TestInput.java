@@ -3,8 +3,11 @@
 // Android's input dispatcher (Instrumentation, no permission needed for windows of its own user id), so the keys reach the program
 // in a second process of the app (ChildActivity.java) or the app itself as a writer's keyboard and mouse do: through Android's
 // input path into the window that has the focus. Every event is sent from one worker thread. Written for this test only.
+// (Android 0.109.0) The pointer's events go to the window's own views in the process that shows it (pointerStart): Android 16
+// refuses an app's injected pointer events.
 package io.github.shelin_boop.quillbinder;
 
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.os.SystemClock;
 import android.util.Log;
@@ -12,6 +15,7 @@ import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
 
 import java.io.BufferedWriter;
 import java.io.FileOutputStream;
@@ -22,10 +26,13 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class TestInput {
     private static final Instrumentation inst = new Instrumentation();
@@ -81,8 +88,20 @@ public class TestInput {
         return KeyEvent.KEYCODE_UNKNOWN;
     }
 
+    // (Android 0.109.0) a key Android refuses while no window of the app has the focus (its launcher holds it for a moment after a
+    // window comes or goes: X-07's Return, A-I01's Escape and S-W17's sender of the full run of 2026-12-19) is sent again for up to
+    // 2 s, as a writer presses it again once the window has the focus
     private static void send(KeyEvent e) {
-        inst.sendKeySync(e);
+        for (int tries = 0; ; tries++) {
+            try {
+                inst.sendKeySync(e);
+                return;
+            } catch (SecurityException refused) {
+                if (tries >= 20)
+                    throw refused;
+                SystemClock.sleep(100);
+            }
+        }
     }
 
     private static boolean chord(String chord) {
@@ -317,76 +336,151 @@ public class TestInput {
         senderStop = true;
     }
 
+    // (Android 0.109.0) Android 16 refuses an app's own pointer events (Instrumentation.sendPointerSync: "Injecting input events
+    // requires the caller ... to have the INJECT_EVENTS permission", every pointer event of the full system test of 2026-12-19,
+    // in the app's own window too; most key events into the focused window still went through). The pointer's steps are given to
+    // the window's views of the process that shows it, on its activity's thread, as Android's input path hands a mouse's events
+    // to a window once its dispatcher has chosen it (a touch-type event to dispatchTouchEvent, a hover or wheel event to
+    // dispatchGenericMotionEvent, in the window's own coordinates): what Qt's view of the window receives from a writer's mouse.
+    // A second process's driver (tests/crashsafe/driver.cpp) starts them there; the case waits for the ticket's state.
+    private static final AtomicInteger tickets = new AtomicInteger();
+    private static final ConcurrentHashMap<Integer, Integer> states = new ConcurrentHashMap<>();
+
+    /** This process's window has the focus (it is the one in front that a writer's mouse would reach). */
+    public static boolean inFront(Activity a) {
+        return a != null && a.hasWindowFocus();
+    }
+
     /**
      * A mouse (as the emulator's mouse is one): "move x y", "down b", "up b", "click b", "sleep ms", "scroll n" (b: 1 left, 2 middle,
-     * 3 right); x and y in the screen's pixels. False when an event was not sent.
+     * 3 right), "keydown ctrl|shift|alt", "keyup ..."; x and y in the screen's pixels. Started on the worker thread; the answer is a
+     * ticket for pointerState.
      */
-    public static boolean mouse(String[] steps) {
-        Future<Boolean> f = worker.submit(() -> {
-            float x = pointerX, y = pointerY;
-            int buttons = pointerButtons;
-            long down = pointerButtons != 0 ? pointerDown : SystemClock.uptimeMillis();
-            boolean ok = true;
-            for (String s : steps) {
-                String[] w = s.trim().split("\\s+");
-                try {
-                    switch (w[0]) {
-                        case "move":
-                            x = Float.parseFloat(w[1]);
-                            y = Float.parseFloat(w[2]);
-                            ok &= pointer(buttons != 0 ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_HOVER_MOVE, x, y, buttons, down);
-                            break;
-                        case "down": case "up": case "click": {
-                            int b = buttonOf(Integer.parseInt(w.length > 1 ? w[1] : "1"));
-                            if (!w[0].equals("up")) {
-                                down = SystemClock.uptimeMillis();
-                                buttons |= b;
-                                ok &= pointer(MotionEvent.ACTION_DOWN, x, y, buttons, down);
-                            }
-                            if (!w[0].equals("down")) {
-                                buttons &= ~b;
-                                ok &= pointer(MotionEvent.ACTION_UP, x, y, buttons, down);
-                            }
-                            break;
+    public static int pointerStart(final Activity a, final String[] steps) {
+        final int t = tickets.incrementAndGet();
+        states.put(t, 0);
+        worker.submit(() -> states.put(t, runPointer(a, steps) ? 1 : 2));
+        return t;
+    }
+
+    /** 0 while the steps run, 1 when every event reached the window, 2 when one did not (and then forgets the ticket). */
+    public static int pointerState(int ticket) {
+        Integer s = states.get(ticket);
+        if (s == null)
+            return 2;
+        if (s != 0)
+            states.remove(ticket);
+        return s;
+    }
+
+    private static boolean runPointer(Activity a, String[] steps) {
+        float x = pointerX, y = pointerY;
+        int buttons = pointerButtons;
+        long down = pointerButtons != 0 ? pointerDown : SystemClock.uptimeMillis();
+        boolean ok = true;
+        for (String s : steps) {
+            String[] w = s.trim().split("\\s+");
+            try {
+                switch (w[0]) {
+                    case "move":
+                        x = Float.parseFloat(w[1]);
+                        y = Float.parseFloat(w[2]);
+                        ok &= pointer(a, buttons != 0 ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_HOVER_MOVE, x, y, buttons, down);
+                        break;
+                    case "down": case "up": case "click": {
+                        int b = buttonOf(Integer.parseInt(w.length > 1 ? w[1] : "1"));
+                        if (!w[0].equals("up")) {
+                            down = SystemClock.uptimeMillis();
+                            buttons |= b;
+                            ok &= pointer(a, MotionEvent.ACTION_DOWN, x, y, buttons, down);
                         }
-                        case "sleep":
-                            SystemClock.sleep((long) Float.parseFloat(w[1]));
-                            break;
-                        case "scroll":
-                            ok &= scroll(x, y, Float.parseFloat(w[1]));
-                            break;
-                        case "keydown": case "keyup": {
-                            // a modifier key held over the pointer's steps (Ctrl or Shift with a click), on this same thread
-                            int code = w[1].equals("ctrl") ? KeyEvent.KEYCODE_CTRL_LEFT : w[1].equals("shift") ? KeyEvent.KEYCODE_SHIFT_LEFT
-                                     : w[1].equals("alt") ? KeyEvent.KEYCODE_ALT_LEFT : KeyEvent.KEYCODE_UNKNOWN;
-                            boolean isDown = w[0].equals("keydown");
-                            int m = metaOf(code);
-                            if (isDown)
-                                keyMeta |= m;
-                            else
-                                keyMeta &= ~m;
-                            long now = SystemClock.uptimeMillis();
-                            send(new KeyEvent(now, now, isDown ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0, keyMeta));
-                            break;
+                        if (!w[0].equals("down")) {
+                            buttons &= ~b;
+                            ok &= pointer(a, MotionEvent.ACTION_UP, x, y, buttons, down);
                         }
-                        default:
-                            ok = false;
+                        break;
                     }
-                } catch (Exception e) {
-                    Log.w("Quillbinder", "test mouse: " + s + ": " + e);
-                    ok = false;
+                    case "sleep":
+                        SystemClock.sleep((long) Float.parseFloat(w[1]));
+                        break;
+                    case "scroll":
+                        ok &= scroll(a, x, y, Float.parseFloat(w[1]));
+                        break;
+                    case "keydown": case "keyup": {
+                        // a modifier key held over the pointer's steps (Ctrl or Shift with a click), into the same window
+                        int code = w[1].equals("ctrl") ? KeyEvent.KEYCODE_CTRL_LEFT : w[1].equals("shift") ? KeyEvent.KEYCODE_SHIFT_LEFT
+                                 : w[1].equals("alt") ? KeyEvent.KEYCODE_ALT_LEFT : KeyEvent.KEYCODE_UNKNOWN;
+                        boolean isDown = w[0].equals("keydown");
+                        int m = metaOf(code);
+                        if (isDown)
+                            keyMeta |= m;
+                        else
+                            keyMeta &= ~m;
+                        long now = SystemClock.uptimeMillis();
+                        ok &= onUiThread(a, decor -> decor.dispatchKeyEvent(new KeyEvent(now, now, isDown ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP,
+                                                                                         code, 0, keyMeta)));
+                        break;
+                    }
+                    default:
+                        ok = false;
                 }
+            } catch (Exception e) {
+                Log.w("Quillbinder", "test mouse: " + s + ": " + e);
+                ok = false;
             }
-            pointerX = x;
-            pointerY = y;
-            pointerButtons = buttons;
-            pointerDown = down;
-            return ok;
+        }
+        pointerX = x;
+        pointerY = y;
+        pointerButtons = buttons;
+        pointerDown = down;
+        return ok;
+    }
+
+    private interface ToWindow {
+        void give(View decor);
+    }
+
+    // one event into the window's views on the activity's thread; false when it could not be given (no window, a thread that did
+    // not answer in 10 s)
+    private static boolean onUiThread(Activity a, ToWindow job) {
+        if (a == null || a.getWindow() == null)
+            return false;
+        final CountDownLatch done = new CountDownLatch(1);
+        final boolean[] given = {false};
+        a.runOnUiThread(() -> {
+            try {
+                job.give(a.getWindow().getDecorView());
+                given[0] = true;
+            } catch (Exception e) {
+                Log.w("Quillbinder", "test pointer: " + e);
+            } finally {
+                done.countDown();
+            }
         });
         try {
-            return f.get(120, TimeUnit.SECONDS);
-        } catch (Exception e) {
+            return done.await(10, TimeUnit.SECONDS) && given[0];
+        } catch (InterruptedException e) {
             return false;
+        }
+    }
+
+    // a motion event of the screen's pixels into the window's own coordinates, to the views as Android's input path gives it
+    private static boolean give(Activity a, MotionEvent e) {
+        final int action = e.getActionMasked();
+        final boolean touchType = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_MOVE
+                                  || action == MotionEvent.ACTION_CANCEL;
+        try {
+            return onUiThread(a, decor -> {
+                int[] at = new int[2];
+                decor.getLocationOnScreen(at);
+                e.offsetLocation(-at[0], -at[1]);
+                if (touchType)
+                    decor.dispatchTouchEvent(e);
+                else
+                    decor.dispatchGenericMotionEvent(e);
+            });
+        } finally {
+            e.recycle();
         }
     }
 
@@ -396,7 +490,7 @@ public class TestInput {
 
     // (the buttons that are down go with every event, as a mouse's do: MotionEvent's button press and release events need its action
     // button, which apps cannot set)
-    private static boolean pointer(int action, float x, float y, int buttons, long down) {
+    private static boolean pointer(Activity a, int action, float x, float y, int buttons, long down) {
         MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()};
         pp[0].id = 0;
         pp[0].toolType = MotionEvent.TOOL_TYPE_MOUSE;
@@ -405,21 +499,12 @@ public class TestInput {
         pc[0].y = y;
         pc[0].pressure = (buttons != 0) ? 1f : 0f;
         pc[0].size = 1f;
-        // (the modifier keys held through key(): Ctrl or Shift with a click, as a writer's mouse and keyboard give them)
-        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0,
-                InputDevice.SOURCE_MOUSE, 0);
-        try {
-            inst.sendPointerSync(e);
-            return true;
-        } catch (Exception ex) {
-            Log.w("Quillbinder", "test pointer: " + ex);
-            return false;
-        } finally {
-            e.recycle();
-        }
+        // (the modifier keys held: Ctrl or Shift with a click, as a writer's mouse and keyboard give them)
+        return give(a, MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0,
+                                          InputDevice.SOURCE_MOUSE, 0));
     }
 
-    private static boolean scroll(float x, float y, float amount) {
+    private static boolean scroll(Activity a, float x, float y, float amount) {
         MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()};
         pp[0].toolType = MotionEvent.TOOL_TYPE_MOUSE;
         MotionEvent.PointerCoords[] pc = {new MotionEvent.PointerCoords()};
@@ -427,14 +512,6 @@ public class TestInput {
         pc[0].y = y;
         pc[0].setAxisValue(MotionEvent.AXIS_VSCROLL, amount);
         long now = SystemClock.uptimeMillis();
-        MotionEvent e = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1, pp, pc, keyMeta, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
-        try {
-            inst.sendPointerSync(e);
-            return true;
-        } catch (Exception ex) {
-            return false;
-        } finally {
-            e.recycle();
-        }
+        return give(a, MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1, pp, pc, keyMeta, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0));
     }
 }

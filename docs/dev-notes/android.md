@@ -2,6 +2,33 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the full system test of 2026-12-19 (run 50529780837, 35 failed, one tablet without its list): causes
+
+- **No session markers on a tablet** (`core/CrashGuardAndroid.cpp`): `waitUp`/`waitUpOn` of the X cases waited 60 s for
+  `sessions/<pid>.json` at every start (X-01, X-03, X-05, X-06, X-08, X-09, X-11, X-12 "the program starts"; X-02 and X-03 ran out
+  of time). A program is up once its driver lists a window of it; the next start's knowledge of a kill is Android's record of
+  the end (`plat::endRecorded`, `getHistoricalProcessExitReasons`), which that start notes in `CrashReports/.exits-seen`.
+- **Android 16 refuses the app's injected pointer events** (`Instrumentation.sendPointerSync`: SecurityException naming
+  INJECT_EVENTS, 100 of them, in the app's own window too; S-I13, U-30, A-I01, X-17, X-18). The pointer's steps now go to the
+  views of the window in front, in the process that shows it (`TestInput.pointerStart`: `dispatchTouchEvent` for down, move and
+  up, `dispatchGenericMotionEvent` for hover and wheel, in the window's coordinates, on its activity's thread); a second
+  process's driver starts them (`pointer`, `pointerState`), and the case waits while its own event loop runs. Keys still go
+  through Android's dispatcher; one it refuses while the launcher holds the focus for a moment is sent again for up to 2 s
+  (X-07's Return, A-I01's Escape, S-W17's sender).
+- **Program crashes at a program's close**: SIGSEGV (address 0) on Qt's main thread of a second process in S-F06, S-F07, S-F11,
+  S-F14, X-17 and X-18 (Android's record: reason 5); the backtraces were not kept. `android-system-test.sh` now keeps the crash
+  buffer of each case (`crash-log.txt`, debuggerd's lines) and the sub-runs' logs (`variant-<name>.log`). Not settled yet.
+- **Cases that were wrong on the tablet**: S-R06 and S-R07 need Speech Transcription installed ("S": a part of the APK, not a
+  plug-in of the build's folder); A-W01 measured the editor while the project showed a folder's corkboard; S-I12 expected a
+  refusal for programs known by their first bytes on shared storage, where no file carries the right to run (the program asks
+  there, `ui/LinkOpen.cpp`; checked now in the app's own folder too); S-F06 read `/proc/net`, which Android 10 and later close to
+  apps (a port is asked by connecting to it); X-05's unknown option ends the program by `exit()`, which never wrote its slot's
+  exit code (`childrun.cpp` writes 1 then); A-R02 found no `jfk.wav` (the script puts it into `<build>/tool-plugins/speech/samples`);
+  S-E04 takes about 2.5 s a step on the emulator (its full time 2000 s).
+- **Open**: Live Sync between two programs on one tablet (S-F01 listing, S-F05 the registry's folder, S-F08 and S-F02 Take Over,
+  S-F09 Co-Op, S-F03 and S-F13 time), S-A09's first start, C-34e's Scrivener file under faults, S-Y04, and the tablet that gave no
+  list (shard 3, 51 cases not run): the next run's logs.
+
 ## Android 0.109.0: the full-version APK and the release of the tested APK (items 354, 355 and 404, 2026-12-19)
 
 - 0.109 is the last version with new functions before 1.0, so these items are in it. `android-ci.sh` copies the three engine
