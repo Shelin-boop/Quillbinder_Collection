@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The full test on an emulated tablet (Android 0.100.0): the Linux suites of tools/run-all-tests.sh, built for Android as
+# The full test on an emulated tablet (Android 0.100.0): the suites of tests/CMakeLists.txt, built for Android as
 # one app (tests/android/suites: each suite a library of the app, its launcher runs the one named in an arguments file),
 # started once per suite on an emulated x86_64 tablet, one at a time, with a time limit. Run by
 # .github/workflows/android-system-test.yml when packaging/android/system-test-run.txt says "kind: suites".
@@ -7,25 +7,20 @@
 #   packaging/android/android-tests.sh build <results dir>
 #       builds the app for the emulator (x86_64): <results dir>/qb-system-test.apk (the workflow's name for its app)
 #   packaging/android/android-tests.sh run <results dir> <apk> [shard] [shards] [suites...]
-#       runs the suites on an emulated tablet: one line per suite in st-summary.txt, as tools/run-all-tests.sh prints it
+#       runs the suites on an emulated tablet: one line per suite in st-summary.txt
 #       ("<name> rc=<n> pass=<n> fail=<n> time=<s>s <summary>"), the FAIL lines under it, the suites' logs in
 #       st-logs.tar.gz; at the end "suites: <n> run, <m> failed".
 #
-# The suites (SUITES below): the C++ suites of tools/run-all-tests.sh that pass on the tablet, as their names are there.
+# The suites (SUITES below): every C++ suite of tests/CMakeLists.txt, by its short name (qb_<name>_tests; qb_tests).
 # Each gets the app's data cleared before it (a fresh home, as the Linux runner gives each suite), its shots folder on
 # the tablet's shared storage as its one argument (as on Linux), QB_SKIP_FIRST_START=1 and QB_NO_UPDATE_CHECK=1 (as the
 # Linux runner exports them), and QB_ST_TIME_FACTOR when the workflow sets it (timing gates on the emulator take it). The
 # source folder the suites read (tests/import, docs, resources ...) is on the tablet's shared storage
 # (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
 #
-# Not on Android, and why (the Linux full test runs them; they are counted there):
-#   secwatch, deps, verlines, addonentry, stshard, models5, models6, v0100q  Python checks of the repository's
-#          tools, pins and workflow files, not of the program: the same files on every system
-#   v0100d  the key store's wait on the session bus (KWallet, the Secret Service), as on Windows: the Android Keystore answers
-#          inside the program and has no such wait
-#   lsx    the far device of Live Sync between Linux and the tablet (1.0): run by android-lsx.sh in its own job, not here
-# Every other suite is counted on the tablet (Android 0.106.0, item 340: "the same as Windows"), each in an Android form where it
-# rests on Linux (#ifdef Q_OS_ANDROID in the suite, with its reason):
+# Not here: the Python checks of the repository's tools, pins and workflow files (tests/*.py), not of the program.
+# Every C++ suite is counted on the tablet (Android 0.106.0, item 340), each in an Android form where it rested on a PC's
+# facilities (since Android 0.109.0 the Android line holds that form alone):
 #   - the repository's Python tools and openssl run on the machine that drives the tablet (packaging/android/host-bridge.py,
 #     tests/qbtest_host.h); the source on the tablet keeps no file modes, so a mode is asked of the checkout there;
 #   - second processes of the app stand in for Linux's child runs and for the program (tests/android/childrun.h,
@@ -70,12 +65,12 @@ SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v08
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
 qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
-v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3
+v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3 v0108a v0108b v0109a storyarc
 v0106c v0106d
 v0102a v0103a v0104a v0105a v0105b v0106a v0106b v0106w
 m11 v019 v0100x v0950f v0950g ls4 v0650 v0990d v0990e v0100p v0810 v0903 v0930 audit1
 v0100c v0100i v0100j v0990n v0990b
-v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b w4 v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
+v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
 m14 v0990l"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
@@ -131,7 +126,7 @@ say "qbwan: rc=$?, $(grep -E '^(library|test relay|version):' "$OUT/st-qbwan.log
 cp "$PWD/.qbwan/$ABI/bin/qbwan-testrelay" "$OUT/" 2>/dev/null
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"; mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)($(mins))"
 . packaging/android/android-trial-key.sh
 cmake -S . -B "$B" -G Ninja \
@@ -278,7 +273,7 @@ done
 "$ADB" shell mkdir -p "$DEV/build/whisper/test-models" > /dev/null 2>&1
 "$ADB" push "$OUT/whisper-test-models/." "$DEV/build/whisper/test-models/" > /dev/null 2>&1
 say "whisper.cpp's test models on the tablet: $("$ADB" shell "ls $DEV/build/whisper/test-models 2>/dev/null | wc -l" | tr -d '\r') ($WCOMMIT)"
-# the fonts of Linux's test machines (tools/cloud-setup.sh), which the suites' font checks name; the suites' app adds them
+# the fonts the suites' font checks name (those of the PC test machines before 2026-12-19); the suites' app adds them
 # (tests/android/suites/suite_entry.cpp)
 sudo apt-get install -y -q fonts-dejavu fonts-crosextra-caladea fonts-crosextra-carlito fonts-freefont-ttf fonts-liberation \
   > "$OUT/st-fonts.log" 2>&1
@@ -406,6 +401,6 @@ say "the test machine's tools for the suites: $(grep -c ' rc=' "$OUT/st-host-bri
 # (Android 0.106.0, item 349) the suites that ran here, which the join adds up
 say "ended=$ran"
 say "result: done"
-# (audit ANDROIDFLOW-2) a failed suite fails this tablet's job, as tools/run-all-tests.sh does on Linux (the summary and the
+# (audit ANDROIDFLOW-2) a failed suite fails this tablet's job (the summary and the
 # logs are written first)
 [ "$nf" -eq 0 ] || exit 1

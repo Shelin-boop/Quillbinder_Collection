@@ -1,7 +1,7 @@
 #include "core/CrashGuard.h"
 // The parts of the crash guard that every system shares (moved here unchanged from
 // CrashGuard.cpp in the port, W2): the list of reports and what their first lines say.
-// Linux writes the reports in CrashGuard.cpp, Windows in CrashGuardWin.cpp, in the same format.
+// Android writes the reports in CrashGuardAndroid.cpp.
 
 #include <QDir>
 #include <QFile>

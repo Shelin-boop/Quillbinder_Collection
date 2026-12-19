@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # The system test on an emulated tablet (2026-11-14), run by .github/workflows/android-system-test.yml.
 #
-# The Linux system test (tests/crashsafe: crash safety and usability; tools/run-crashsafe.sh starts each case as a
-# process of its own) for Android: the same test program is an app here (tests/android), and this script is what
-# starts it once per case on an emulated tablet:
+# The system test (tests/crashsafe: crash safety and usability; each case a process of its own) for Android: the test
+# program is an app (tests/android), and this script starts it once per case on an emulated tablet:
 #   - the app's data is cleared before each case (a fresh home, as the Linux runner gives each case), the access to
 #     the shared folders given anew;
 #   - the arguments of the start are written into a file the app reads (tests/android/st_android.cpp);
@@ -103,7 +102,7 @@ say "qbvoice: rc=$?, $(grep -E '^(library|version):' "$OUT/st-qbvoice.log" | sed
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)args: ${HUNARGS:+hunspell }${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
 . packaging/android/android-trial-key.sh
 B="build-android-st-$ABI"
@@ -178,7 +177,7 @@ sp=$(find "$B" -name 'libqb-scratch-pad*.so' 2>/dev/null | head -1)
 [ -n "$sp" ] && cp "$sp" "$OUT/tool-plugins/libqb-scratch-pad.so"
 say "tool plug-ins for the cases: $(ls "$OUT/tool-plugins" | tr '\n' ' ')"
 # (Android 0.106.0, item 343, S-A08) the Translation Helper's own plug-in with its test switches and the stand-in of its engine
-# (tests/crashsafe/tp-standin), built for the tablet as tools/run-crashsafe.sh builds them for Linux: <build>/tp-st on the tablet
+# (tests/crashsafe/tp-standin), built for the tablet: <build>/tp-st on the tablet
 if cmake -S tests/crashsafe/tp-standin -B "$B-tp-st" -G Ninja -DCMAKE_BUILD_TYPE=Release \
      -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" -DQT_HOST_PATH="$QT_HOST" \
      -DANDROID_SDK_ROOT="$SDK" -DANDROID_NDK_ROOT="$NDK" > "$OUT/st-tp-st.log" 2>&1 \

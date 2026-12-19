@@ -232,7 +232,6 @@ int main(int argc, char **argv)
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
-    qputenv("QB_FONT_MANAGER", "none");
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV015Test"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV015Test"));
     QApplication app(argc, argv);
@@ -338,8 +337,9 @@ int main(int argc, char **argv)
         QMenu *fonts = fmt ? subMenu(fmt, QStringLiteral("Font")) : nullptr;
         const QStringList fontTexts = fonts ? menuTexts(fonts) : QStringList();
         check(fonts && fontTexts.contains(QStringLiteral("Install Font Files…")) && fontTexts.contains(QStringLiteral("Open Font Folder"))
-                  && fontTexts.contains(QStringLiteral("Open Font Manager of the Desktop")) && fontTexts.contains(QStringLiteral("Reload Font List")),
-              QStringLiteral("Format > Font: Install Font Files, Open Font Folder, Open Font Manager, Reload Font List"),
+                  && !fontTexts.contains(QStringLiteral("Open Font Manager of the Desktop")) && fontTexts.contains(QStringLiteral("Reload Font List")),
+              QStringLiteral("Format > Font: Install Font Files, Open Font Folder, Reload Font List (no font manager of a desktop on a tablet, "
+                             "Android 0.109.0)"),
               fonts ? menuTexts(fonts).join(QStringLiteral(" | ")) : QStringLiteral("no menu"));
         const QString src = someFontFile();
         if (src.isEmpty()) {
@@ -387,15 +387,10 @@ int main(int argc, char **argv)
             settle(300);
             check(QFile::exists(outDir + QStringLiteral("/v017-03-fonts-installed.png")),
                   QStringLiteral("Fonts: Format > Font > Install Font Files asks for the files and reports what was installed"));
-            // no font manager on this machine: a message with the folder instead
-            QString msg;
-            withModal<QMessageBox>(300, [&](QMessageBox *mb) {
-                msg = mb->text();
-                mb->accept();
-            });
-            byKey(&w, QStringLiteral("fontManager"))->trigger();
-            settle(200);
-            check(msg.contains(dir), QStringLiteral("Fonts: without a font manager on the computer the message names the font folder"), msg);
+            // (Android 0.109.0, item 369 stage 3b) a tablet has no font manager of a desktop: Format > Font offers none (before,
+            // the command only said so, naming Linux's programs)
+            check(!byKey(&w, QStringLiteral("fontManager")) && byKey(&w, QStringLiteral("installFonts")) && byKey(&w, QStringLiteral("fontFolder")),
+                  QStringLiteral("Fonts: Format > Font has Install Font Files and Open Font Folder, and no font manager of a desktop"));
         }
     }
 

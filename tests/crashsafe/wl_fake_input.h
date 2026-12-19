@@ -1,11 +1,8 @@
 #pragma once
-// rc8 (item 277): a pointer and keys from outside the program in KWin's virtual Wayland session: the compositor's fake input
-// (org_kde_kwin_fake_input), as a writer's mouse and keyboard reach the program through KWin. xdotool and XTest do not reach a
-// Wayland program; the events of QTest stay inside the program and pass by the compositor.
-//
-// libwayland-client is opened at run time (dlopen): the test machines have the library (Qt's Wayland plug-in needs it), not its
-// headers. KWin lets a client use fake input only with KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 (tools/run-kwin-case.sh sets it).
-// Linux only; elsewhere open() says why not.
+// rc8 (item 277; Android 0.106.0, item 343): a pointer and keys from outside the program, as a writer's mouse and keyboard reach
+// it; the events of QTest stay inside the program. On the tablet through Android's own input path (tests/android/java/
+// TestInput.java: the app's events into the window in front, a second process's too). (rc8 began it on Linux with KWin's fake
+// input over Wayland; since Android 0.109.0, item 369 stage 3b, that half is in the Linux line alone. The file keeps its name.)
 #include <QString>
 
 #include <initializer_list>
@@ -20,13 +17,13 @@ public:
     FakeInput(const FakeInput &) = delete;
     FakeInput &operator=(const FakeInput &) = delete;
 
-    // connects to $WAYLAND_DISPLAY and binds the compositor's fake input; false with the reason
+    // makes the input ready (on the tablet there is nothing to connect to); false with the reason
     bool open(QString *why);
     bool isOpen() const { return m_input != nullptr; }
-    // the pointer to a point of the compositor's space (the output starts at 0,0)
+    // the pointer to a point of the screen, in its pixels (the screen starts at 0,0)
     void moveTo(double x, double y);
-    // a mouse button (Linux's codes: 0x110 left, 0x111 right) or a key (Linux's key codes: 29 left Ctrl, 42 left Shift, 87 F11,
-    // 1 Escape, 28 Return), down or up
+    // a mouse button (0x110 left, 0x111 right) or a key (Linux's key codes, which the cases were written with and which are mapped
+    // to Android's: 29 left Ctrl, 42 left Shift, 87 F11, 1 Escape, 28 Return), down or up
     void button(unsigned code, bool down);
     void key(unsigned code, bool down);
     // a key pressed and let go, with these keys held while it is pressed
@@ -35,11 +32,7 @@ public:
 
 private:
     void flush();
-    void *m_lib = nullptr;
-    void *m_display = nullptr;
-    void *m_registry = nullptr;
     void *m_input = nullptr;
-    unsigned m_version = 0;
 };
 
 } // namespace cs

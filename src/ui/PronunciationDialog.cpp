@@ -18,8 +18,7 @@ namespace qb {
 
 QStringList PronunciationDialog::hintLanguages()
 {
-    return {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-            QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")};
+    return {QStringLiteral("en"), QStringLiteral("de")}; // 0.108.0 (the user, 2026-12-17): English and German only
 }
 
 QString PronunciationDialog::hintFor(const QString &language)
@@ -35,32 +34,6 @@ QString PronunciationDialog::hintFor(const QString &language)
                   "doubled vowel (\"Ruhe\", \"Beet\"); short vowel: before a doubled consonant (\"Bett\", \"Mutter\"). Stress: the "
                   "stressed syllable in capitals (\"ba-NA-ne\"). German spellings of sounds: \"sch\" for the sh sound, \"z\" for ts, "
                   "\"w\" for English v, \"j\" for English y, \"ch\" as in \"ich\" or \"ach\". Example: \"Orange\" -> \"o-RANG-sche\".");
-    if (language == QLatin1String("es"))
-        return tr("Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) "
-                  "and no long or short ones. Stress: the stressed syllable in capitals (\"ba-NA-na\"). Spanish spellings of "
-                  "sounds: \"j\" for the throaty h, \"gu\" before e or i for a hard g, \"qu\" or \"k\" for k, \"ll\" or \"y\" for the y "
-                  "sound, \"gü\" for gw; \"h\" is silent. Example: \"whisky\" -> \"güis-ki\".");
-    if (language == QLatin1String("fr"))
-        return tr("Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: \"é\" (closed) and \"è\" "
-                  "(open) differ, \"ou\" is the oo sound, \"u\" the rounded ee sound, \"eu\" the rounded e. Nasal vowels are written "
-                  "\"an\", \"on\", \"in\". Stress falls on the last syllable of a group: write it in capitals (\"ba-na-NE\"). \"ch\" "
-                  "is the sh sound, \"j\" the zh sound, \"gn\" the ny sound. Example: \"week-end\" -> \"ouik-ènd\".");
-    if (language == QLatin1String("pt"))
-        return tr("Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: \"é\" "
-                  "and \"ó\" are open, \"ê\" and \"ô\" closed. Nasal sounds: \"ão\", \"ã\", \"em\", \"om\". Stress: the stressed "
-                  "syllable in capitals (\"ba-NA-na\"). \"ch\" is the sh sound, \"lh\" the ly sound, \"nh\" the ny sound, \"ss\" a "
-                  "sharp s, a single \"s\" between vowels sounds like z. Example: \"mouse\" -> \"mau-zi\".");
-    if (language == QLatin1String("it"))
-        return tr("Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard "
-                  "(\"pala\" and \"palla\" differ). \"e\" and \"o\" can be open (\"è\", \"ò\") or closed (\"é\", \"ó\"). Stress: the "
-                  "stressed syllable in capitals (\"ba-NA-na\"). Italian spellings of sounds: \"c\" and \"g\" before e or i are soft "
-                  "(ch and j sounds), \"ch\" and \"gh\" keep them hard, \"sc\" before e or i is the sh sound, \"gn\" the ny sound. "
-                  "Example: \"weekend\" -> \"uìk-end\".");
-    if (language == QLatin1String("ru"))
-        return tr("Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed "
-                  "syllable in capitals (\"ба-НА-н\"). Unstressed \"о\" sounds like \"а\" and unstressed \"е\" like \"и\": write what "
-                  "you hear. Hard and soft consonants are set by the vowel after them: \"а, о, у, ы, э\" keep the consonant hard, "
-                  "\"я, ё, ю, и, е\" make it soft. Example: \"хот-дог\" -> \"хот-ДОГ\".");
     return tr("Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the "
               "stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and "
               "change the spelling until it sounds right.");

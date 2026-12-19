@@ -54,11 +54,7 @@ static int failures = 0;
 static QString outDir;
 
 // (Android 0.106.0) the system a check of Windows' and Android's ways names
-#ifdef Q_OS_ANDROID
 #define QB_V0940B_SYSTEM "Android"
-#else
-#define QB_V0940B_SYSTEM "Windows"
-#endif
 
 static void check(bool ok, const QString &what, const QString &detail = QString())
 {
@@ -218,7 +214,7 @@ static void menus(MainWindow &w)
     QMenu *format = topMenu(w, QStringLiteral("Format"));
     QMenu *font = subMenu(format, QStringLiteral("Font"));
     check(!subMenu(nav, QStringLiteral("Fonts")) && font && texts(font).contains(QStringLiteral("Install Font Files"))
-              && texts(font).contains(QStringLiteral("Open Font Folder")) && texts(font).contains(QStringLiteral("Open Font Manager of the Desktop"))
+              && texts(font).contains(QStringLiteral("Open Font Folder")) && !texts(font).contains(QStringLiteral("Open Font Manager of the Desktop"))
               && texts(font).contains(QStringLiteral("Reload Font List")) && texts(font).contains(QStringLiteral("Bold")),
           QStringLiteral("Navigate > Fonts is in Format > Font"), texts(font).join(QStringLiteral(" | ")));
 
@@ -247,18 +243,15 @@ static void menus(MainWindow &w)
     QMenu *trouble = subMenu(help, QStringLiteral("Troubleshooting and Development"));
     const QStringList tt = texts(trouble);
     check(trouble && tt.contains(QStringLiteral("Open Plugin Folder")) && tt.contains(QStringLiteral("Developer Guide: Updates and Add-ons"))
-              && tt.contains(QStringLiteral("Crash Reports")) && tt.contains(QStringLiteral("This Computer")) && tt.contains(QStringLiteral("System Information")),
-          QStringLiteral("Help > Troubleshooting and Development holds the five commands"), tt.join(QStringLiteral(" | ")));
+              && tt.contains(QStringLiteral("Crash Reports")) && !tt.contains(QStringLiteral("This Computer")) && tt.contains(QStringLiteral("System Information")),
+          QStringLiteral("Help > Troubleshooting and Development holds the four commands (0.108.0: This Computer was the portable program's)"),
+          tt.join(QStringLiteral(" | ")));
     const int helpEntries = texts(help).size();
     // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows
-#ifdef Q_OS_ANDROID
     const int helpMost = 13;
-#else
-    const int helpMost = 14;
-#endif
     check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
     for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
-                          "developerGuide", "crashReports", "thisComputer", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
+                          "developerGuide", "crashReports", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
         check(w.findChild<QAction *>(QLatin1String(k)) != nullptr, QStringLiteral("the action's object name stays: %1").arg(QLatin1String(k)));
     // every command of the menus has a place (the registry of the commands knows the same list)
     check(!help->actions().isEmpty() && help->actions().first()->objectName() == QLatin1String("findCommand"),
@@ -338,7 +331,6 @@ static void findCommand(MainWindow &w, Project *p)
 static void appMenu(MainWindow &w, const QString &home)
 {
     std::printf("== the entry in the application menu (items 60, 69 and 70)\n");
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) a tablet has no application menu of a desktop and runs no AppImage: the command is hidden there
     {
         QAction *integrate = w.findChild<QAction *>(QStringLiteral("integrate"));
@@ -348,19 +340,6 @@ static void appMenu(MainWindow &w, const QString &home)
         qunsetenv("APPIMAGE");
         return;
     }
-#endif
-#ifdef Q_OS_WIN
-    // Windows 0.94.0: no AppImage and no application menu of the Linux desktop; the command is hidden (the setup program
-    // and the portable program's guide make the Start menu entry)
-    {
-        QAction *integrate = w.findChild<QAction *>(QStringLiteral("integrate"));
-        check(integrate && !integrate->isVisible() && !integrate->isEnabled(), QStringLiteral("Windows: Help shows no \"Add to Application Menu\""));
-        qputenv("APPIMAGE", (home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage")).toUtf8());
-        check(!appmenu::runsFromAppImage() && !appmenu::canMove(), QStringLiteral("Windows: $APPIMAGE set makes no AppImage of the program and offers no move"));
-        qunsetenv("APPIMAGE");
-        return;
-    }
-#endif
     const QString data = qEnvironmentVariable("XDG_DATA_HOME");
     // an AppImage in the Downloads folder
     const QString dl = home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage");
@@ -479,7 +458,6 @@ static void firstStart(MainWindow &w, const QString &home)
     const QString dl = home + QLatin1String("/Downloads/First.AppImage");
     writeFile(dl, QByteArray(20000, 'f'));
     qputenv("APPIMAGE", dl.toUtf8());
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // Windows 0.94.0 (item 69): the page has no question about the application menu, even with $APPIMAGE set (Android 0.106.0, item 340:
     // the same on a tablet)
     {
@@ -499,31 +477,6 @@ static void firstStart(MainWindow &w, const QString &home)
             upd->setChecked(false);
         check(!dlg.checkForUpdates(), QStringLiteral("the check for updates can be switched off on the page"));
     }
-#else
-    {
-        FirstStartDialog dlg(&w);
-        dlg.show();
-        settle(300);
-        auto *add = dlg.findChild<QCheckBox *>(QStringLiteral("firstMenuAdd"));
-        auto *move = dlg.findChild<QCheckBox *>(QStringLiteral("firstMenuMove"));
-        auto *upd = dlg.findChild<QCheckBox *>(QStringLiteral("firstUpdates"));
-        auto *backup = dlg.findChild<QCheckBox *>(QStringLiteral("firstBackup"));
-        check(add && move && upd && backup && add->isChecked() && move->isChecked() && upd->isChecked(),
-              QStringLiteral("the page holds the backups, the application menu (with the move) and the check for updates; everything is filled in"));
-        auto *hint = dlg.findChild<QLabel *>(QStringLiteral("firstMenuHint"));
-        check(hint && hint->text().contains(QLatin1String("Remove From Application Menu")) && hint->text().contains(QLatin1String("Add to Application Menu")),
-              QStringLiteral("a line says that Help > Add to / Remove From Application Menu changes it later"));
-        check(dlg.findChildren<QDialogButtonBox *>().size() == 1 && dlg.findChildren<QDialogButtonBox *>().first()->buttons().size() == 1,
-              QStringLiteral("one OK"));
-        shot(&dlg, QStringLiteral("first-start-page"));
-        check(dlg.hasMenuQuestion() && dlg.addToMenu() && dlg.moveAppImage() && dlg.hasUpdateQuestion() && dlg.checkForUpdates(),
-              QStringLiteral("the answers are read from the page"));
-        add->setChecked(false);
-        check(!move->isEnabled() && !dlg.moveAppImage() && !dlg.addToMenu(), QStringLiteral("without the entry the move is off"));
-        upd->setChecked(false);
-        check(!dlg.checkForUpdates(), QStringLiteral("the check for updates can be switched off on the page"));
-    }
-#endif
     // the page's answer reaches the check for updates
     UpdateChecker *uc = w.updateChecker();
     updates::State st = updates::State::load();
@@ -548,15 +501,9 @@ static void firstStart(MainWindow &w, const QString &home)
     qputenv("QB_NO_UPDATE_CHECK", "1");
     // declined at the first start: not asked again at the next start
     qputenv("APPIMAGE", dl.toUtf8());
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     w.applyFirstStartMenuChoice(true, true);
     check(QSettings().value(QStringLiteral("app/integrated")).toString().isEmpty() && !appmenu::hasEntry() && QFile::exists(dl),
           QStringLiteral(QB_V0940B_SYSTEM ": the first start's menu choice makes no entry and moves nothing"));
-#else
-    w.applyFirstStartMenuChoice(false, false);
-    check(QSettings().value(QStringLiteral("app/integrationDeclined")).toString() == dl && !appmenu::hasEntry(),
-          QStringLiteral("\"no\" on the page makes no entry and is remembered"));
-#endif
     qunsetenv("APPIMAGE");
 }
 
@@ -604,11 +551,7 @@ static void fullInstall(const QString &work)
     QFile::remove(dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION));
 
     // the program's own call (--install-folder), with the window and without a display
-#ifdef Q_OS_WIN
-    const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder.exe");
-#else
     const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
-#endif
     if (QFile::exists(program)) {
         for (const bool display : {true, false}) {
             QProcess p;
@@ -660,19 +603,11 @@ static void fullInstall(const QString &work)
         for (const char *id : {"check-v0940b-one", "check-v0940b-two", "check-v0940b-three"})
             QDir(addons::addonsRoot() + QLatin1Char('/') + QLatin1String(id)).removeRecursively();
     } else {
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the full version (a folder of packages that its start script has the program install) is Linux's and
         // Windows'; the APK installs its parts from its own assets at a version's first start (core/Addons.cpp, builtinFolders)
         std::printf("SKIP  the program's call for the full version's folder: Linux's and Windows'; the APK installs its parts from its assets\n");
-#else
-        check(false, QStringLiteral("(the program file is needed for the call: %1)").arg(program));
-#endif
     }
 
-    // the start script of the full AppImage calls the program once for the folder
-    const QString script = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/linux/build-full-appimage.sh"));
-    check(script.contains(QLatin1String("--install-folder")) && !script.contains(QLatin1String("for p in ")) && script.contains(QLatin1String("MARK")),
-          QStringLiteral("the start script makes one call for the folder and keeps the marker file"));
     // the download page names the space of the add-ons when the release gives the number (and says nothing without it)
     {
         QTemporaryDir names, siteWith, siteWithout;

@@ -1,23 +1,19 @@
 // 0.100.0 (item 145): the official add-ons become parts of the program.
 //
-//  - The list of the parts (core/Addons: builtinIds, packaging/builtin-addons.txt, the add-on folders), the nine dictionaries
-//    (core/Dictionaries) and what stays an add-on.
+//  - The list of the parts (core/Addons: builtinIds, packaging/builtin-addons.txt, the add-on folders) and what stays an add-on
+//    (0.108.0: no dictionary add-ons; English and German come from the system).
 //  - Installing the parts from a program folder (addons::installBuiltin) as the update from 0.99.0 does it: an add-on of the same
 //    id is replaced, its on/off state is kept, a part that is there in this or a newer version is not installed again, once per version.
 //  - A part can be switched off (its content leaves the lists) and on again; it cannot be removed.
-//  - The Add-on Manager: a section for the parts and the downloaded dictionaries, ticks, Remove only for a dictionary.
-//  - A dictionary is offered when its language is chosen (File > Options > Editing), downloaded from a local server (the address is
-//    built from the release tag), checked and installed, removed again.
+//  - The Add-on Manager: a section for the parts, ticks, no Remove for a part.
 //  - tools/release-notes.py and tools/download-page.py list the right files; the packaging scripts name the parts.
 // (xvfb-run -a ./qb_v0100h_tests /tmp/shots)
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
-#include "core/Dictionaries.h"
 #include "core/Paths.h"
 #include "ui/AddonDialogs.h"
 #include "ui/AiDownloads.h"
 #include "ui/AppSettings.h"
-#include "ui/DictionaryOffer.h"
 #include "ui/Language.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
@@ -158,37 +154,18 @@ int main(int argc, char **argv)
         QStringList sortedFile = file, sortedIds = ids;
         sortedFile.sort();
         sortedIds.sort();
-        check(ids.size() == 14 && sortedFile == sortedIds, QStringLiteral("the parts of the program: 14 (item 170: Sticky Notes; item 164: wan-sync), the same in the code and in packaging/builtin-addons.txt"),
+        check(ids.size() == 15 && sortedFile == sortedIds, QStringLiteral("the parts of the program: 15 (item 170: Sticky Notes; item 164: wan-sync; item 360: Story Arc Analyzer), the same in the code and in packaging/builtin-addons.txt"),
               file.join(QLatin1Char(' ')));
         bool folders = true;
         for (const QString &id : ids)
             folders = folders && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/manifest.json"));
         check(folders, QStringLiteral("every part has its add-on folder (the packages are built from them)"));
         const bool stay = !addons::isBuiltin(QStringLiteral("media-extra-formats")) && !addons::isBuiltin(QStringLiteral("ai-engine"))
-                          && !addons::isBuiltin(QStringLiteral("handwriting-engine")) && !addons::isBuiltin(QStringLiteral("transcription-model"))
-                          && !addons::isBuiltin(QStringLiteral("dictionary-fr"));
-        check(stay, QStringLiteral("what stays an add-on: the extra formats, the two engine packages, the transcription model, the dictionaries"));
-        QStringList folderDicts;
-        for (const QString &d : QDir(kSource + QStringLiteral("/addons")).entryList({QStringLiteral("dictionary-*")}, QDir::Dirs))
-            folderDicts << d;
-        QStringList tableDicts;
-        bool spells = true;
-        for (const dictionaries::Entry &e : dictionaries::all()) {
-            tableDicts << e.id;
-            spells = spells && QString::fromUtf8(readAll(kSource + QStringLiteral("/addons/") + e.id + QStringLiteral("/sources.txt"))).contains(e.spell + QStringLiteral(".dic"))
-                     && language::available().contains(e.ui) && e.bytes > 0;
-        }
-        folderDicts.sort();
-        tableDicts.sort();
-        check(folderDicts.size() == 9 && folderDicts == tableDicts && spells,
-              QStringLiteral("the nine dictionaries of the table are the nine add-on folders, with their files' language and the program's language"));
-        const dictionaries::Entry *fr = dictionaries::forSpell(QStringLiteral("fr_FR"));
-        check(fr && dictionaries::forUi(QStringLiteral("fr")) == fr && dictionaries::forId(QStringLiteral("dictionary-fr")) == fr
-                  && !dictionaries::forSpell(QStringLiteral("en_US")) && !dictionaries::forSpell(QStringLiteral("de_DE")) && !dictionaries::forUi(QStringLiteral("de")),
-              QStringLiteral("English and German have no download; French has"));
-        check(dictionaries::question(*fr) == QLatin1String("Download the French dictionary (0.3 MB)?")
-                  && dictionaries::sizeText(14547531) == QLatin1String("15 MB"),
-              QStringLiteral("the question: \"Download the French dictionary (0.3 MB)?\""), dictionaries::question(*fr));
+                          && !addons::isBuiltin(QStringLiteral("handwriting-engine")) && !addons::isBuiltin(QStringLiteral("transcription-model"));
+        check(stay, QStringLiteral("what stays an add-on: the extra formats, the two engine packages, the transcription model"));
+        // 0.108.0 (the user, 2026-12-17): English and German only: no dictionary add-on of another language is left
+        check(QDir(kSource + QStringLiteral("/addons")).entryList({QStringLiteral("dictionary-*")}, QDir::Dirs).isEmpty(),
+              QStringLiteral("no spelling dictionary add-ons any more (English and German come from the system)"));
     }
 
     // ---------------------------------------------------------------- the parts are installed from the program's folder
@@ -282,17 +259,12 @@ int main(int argc, char **argv)
 
     // ---------------------------------------------------------------- the Add-on Manager
     std::printf("---- the Add-on Manager\n");
-    const QString dictSource = work + QStringLiteral("/release");
-    QDir().mkpath(dictSource);
     {
         makePackage(work, QStringLiteral("my-extra"), QStringLiteral("My Extra"), QStringLiteral("1.0"), QStringLiteral("scripts/m.json"), "{}", work + QStringLiteral("/my-extra.qbpkg"));
-        makePackage(work, QStringLiteral("dictionary-fr"), QStringLiteral("French spelling dictionary"), QStringLiteral("1.0"), QStringLiteral("dictionaries/fr_FR.dic"),
-                    "1\nbonjour\n", dictSource + QStringLiteral("/dictionary-fr.qbpkg"), QStringLiteral("dictionaries/fr_FR.aff"));
         QStringList log;
         QString err;
         bool restart = false;
         addons::install(work + QStringLiteral("/my-extra.qbpkg"), &log, &err, &restart, addons::Unsigned::AllowAll);
-        addons::install(dictSource + QStringLiteral("/dictionary-fr.qbpkg"), &log, &err, &restart, addons::Unsigned::AllowAll);
         AddonManagerDialog dlg;
         dlg.show();
         auto *list = dlg.findChild<QTreeWidget *>(QStringLiteral("addonList"));
@@ -303,8 +275,8 @@ int main(int argc, char **argv)
         for (int i = 0; partsTree && i < partsTree->topLevelItemCount(); ++i)
             partNames << partsTree->topLevelItem(i)->text(0);
         check(others == QStringList{QStringLiteral("My Extra")}, QStringLiteral("the section \"Add-ons\" lists only the others"), others.join(QLatin1Char('|')));
-        check(partNames.size() == 5 && partNames.contains(QStringLiteral("Scratch Pad")) && partNames.contains(QStringLiteral("French spelling dictionary")),
-              QStringLiteral("the section for the parts lists the parts and the downloaded dictionary"), partNames.join(QLatin1Char('|')));
+        check(partNames.size() == 4 && partNames.contains(QStringLiteral("Scratch Pad")),
+              QStringLiteral("the section for the parts lists the parts"), partNames.join(QLatin1Char('|')));
         bool ticks = partsTree != nullptr;
         for (int i = 0; partsTree && i < partsTree->topLevelItemCount(); ++i)
             ticks = ticks && (partsTree->topLevelItem(i)->flags() & Qt::ItemIsUserCheckable);
@@ -313,23 +285,17 @@ int main(int argc, char **argv)
         for (QPushButton *b : dlg.findChildren<QPushButton *>())
             if (b->text() == QLatin1String("Remove Add-on"))
                 remove = b;
-        QTreeWidgetItem *scratch = nullptr, *dict = nullptr;
-        for (int i = 0; partsTree && i < partsTree->topLevelItemCount(); ++i) {
+        QTreeWidgetItem *scratch = nullptr;
+        for (int i = 0; partsTree && i < partsTree->topLevelItemCount(); ++i)
             if (partsTree->topLevelItem(i)->text(0) == QLatin1String("Scratch Pad"))
                 scratch = partsTree->topLevelItem(i);
-            if (partsTree->topLevelItem(i)->text(0) == QLatin1String("French spelling dictionary"))
-                dict = partsTree->topLevelItem(i);
-        }
         if (scratch)
             partsTree->setCurrentItem(scratch);
         const bool partRemovable = remove && remove->isEnabled();
-        if (dict)
-            partsTree->setCurrentItem(dict);
-        const bool dictRemovable = remove && remove->isEnabled();
         if (list && list->topLevelItemCount())
             list->setCurrentItem(list->topLevelItem(0));
         const bool otherRemovable = remove && remove->isEnabled();
-        check(!partRemovable && dictRemovable && otherRemovable, QStringLiteral("Remove is off for a part and on for a downloaded dictionary and for another add-on"));
+        check(!partRemovable && otherRemovable, QStringLiteral("Remove is off for a part and on for another add-on"));
         if (scratch)
             scratch->setCheckState(0, Qt::Unchecked);
         bool nowOff = false;
@@ -343,131 +309,12 @@ int main(int argc, char **argv)
         dlg.close();
     }
 
-    // ---------------------------------------------------------------- a dictionary is downloaded when its language is chosen
-    std::printf("---- the dictionary download\n");
-    {
-        QString err;
-        addons::removeAddon(QStringLiteral("dictionary-fr"), &err);
-        check(!dictionaries::installed(QStringLiteral("dictionary-fr")) && !addons::removeAddon(QStringLiteral("dictionary-fr"), &err),
-              QStringLiteral("a downloaded dictionary can be removed (and then is gone)"));
-        const QString homepage = QStringLiteral(QB_APP_HOMEPAGE);
-#ifdef Q_OS_ANDROID
-        // (Android 0.106.0, item 340) the Android release names its dictionaries <id>-android.qbpkg (release-android.yml)
-        const QString frFile = QStringLiteral("dictionary-fr-android.qbpkg");
-#else
-        const QString frFile = QStringLiteral("dictionary-fr.qbpkg");
-#endif
-        check(ai::engineAddress(QStringLiteral("dictionary-fr")) == homepage + QStringLiteral("/releases/download/") + ai::releaseTag() + QLatin1Char('/') + frFile,
-              QStringLiteral("the address is built from the version's release tag: the release's file %1").arg(frFile), ai::engineAddress(QStringLiteral("dictionary-fr")));
-
-        // a local server: one request, the package
-        struct Server {
-            QTcpServer s;
-            int requests = 0;
-            QString path;
-        } server;
-        server.s.listen(QHostAddress::LocalHost);
-        const QByteArray pkg = readAll(dictSource + QStringLiteral("/dictionary-fr.qbpkg"));
-        QObject::connect(&server.s, &QTcpServer::newConnection, [&] {
-            while (QTcpSocket *c = server.s.nextPendingConnection()) {
-                QObject::connect(c, &QTcpSocket::readyRead, c, [&server, c, pkg, frFile] {
-                    const QByteArray req = c->readAll();
-                    ++server.requests;
-                    server.path = QString::fromLatin1(req.split(' ').value(1));
-                    if (server.path.endsWith(QLatin1Char('/') + frFile)) {
-                        c->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(pkg.size()) + "\r\nConnection: close\r\n\r\n" + pkg);
-                    } else {
-                        c->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                    }
-                    c->disconnectFromHost();
-                });
-            }
-        });
-        qputenv("QB_AI_ENGINE_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.s.serverPort()).toUtf8());
-        qputenv("QB_REQUIRE_SIGNED", "1");
-        const dictionaries::Entry &fr = *dictionaries::forSpell(QStringLiteral("fr_FR"));
-        // No: nothing is fetched
-        answerModal(QMessageBox::No);
-        const bool refused = dictoffer::offer(nullptr, fr);
-        check(!refused && server.requests == 0 && !dictionaries::installed(fr.id) && !AiDownloads::instance().hasNetwork(),
-              QStringLiteral("No: nothing is downloaded, no network object is made"));
-        // Yes, but the package is not signed by the project: refused
-        answerModal(QMessageBox::Yes);
-        QTimer::singleShot(400, [] { // the message that tells the refusal
-            for (int i = 0; i < 100 && !qobject_cast<QMessageBox *>(QApplication::activeModalWidget()); ++i)
-                QTest::qWait(20);
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
-                box->button(QMessageBox::Ok)->click();
-        });
-        const bool unsignedOne = dictoffer::offer(nullptr, fr);
-        check(!unsignedOne && server.requests == 1 && !dictionaries::installed(fr.id),
-              QStringLiteral("Yes, but the package is not signed by the project: it is refused and not installed"));
-        // test builds take an unsigned one
-        qunsetenv("QB_REQUIRE_SIGNED");
-        answerModal(QMessageBox::Yes);
-        // (Android 0.106.0: a failed download's message waited for ever on the tablet: it is closed and noted, as the refusal's above)
-        QTimer::singleShot(1500, [] {
-            for (int i = 0; i < 200 && !qobject_cast<QMessageBox *>(QApplication::activeModalWidget()); ++i)
-                QTest::qWait(20);
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-                std::printf("      (a message after Yes: %s)\n", qPrintable(box->text()));
-                if (QAbstractButton *b = box->button(QMessageBox::Ok))
-                    b->click();
-            }
-        });
-        const bool got = dictoffer::offer(nullptr, fr);
-        check(got && server.requests == 2 && dictionaries::installed(fr.id) && server.path.endsWith(QLatin1Char('/') + frFile),
-              QStringLiteral("Yes: downloaded, checked and installed"), server.path);
-        bool listed = false;
-        QStringList dirs = addons::contentDirs(QStringLiteral("dictionaries"));
-        for (const QString &d : dirs)
-            listed = listed || QFileInfo::exists(d + QStringLiteral("/fr_FR.dic"));
-        check(listed, QStringLiteral("its files are where the spell checker looks (contentDirs(\"dictionaries\"))"));
-        check(dictoffer::offer(nullptr, fr) && server.requests == 2, QStringLiteral("installed already: no question, no request"));
-        check(dictoffer::offerForSpell(nullptr, QStringLiteral("de_DE")) && dictoffer::offerForSpell(nullptr, QStringLiteral("en_US")),
-              QStringLiteral("a language without a download (English, German): nothing to offer"));
-        check(addons::removeAddon(QStringLiteral("dictionary-fr"), &err) && !dictionaries::installed(fr.id), QStringLiteral("removed again"), err);
-
-        // File > Options > Editing: the spelling languages
-        QSettings().setValue(QStringLiteral("editing/spellLanguage"), QStringLiteral("en_US"));
-        OptionsDialog od(nullptr, OptionsDialog::Editing);
-        od.show();
-        auto *combo = od.findChild<QComboBox *>(QStringLiteral("optSpellLanguage"));
-        int missing = 0;
-        for (int i = 0; combo && i < combo->count(); ++i)
-            missing += combo->itemData(i, Qt::UserRole + 1).toBool();
-        check(combo && missing == 9, QStringLiteral("Options > Editing > Dictionary lists the nine languages that are not downloaded yet"),
-              combo ? QString::number(missing) : QStringLiteral("no combo"));
-        const int frAt = combo ? combo->findData(QStringLiteral("fr_FR")) : -1;
-        check(frAt >= 0 && combo->itemText(frAt).contains(QLatin1String("French")) && combo->itemText(frAt).contains(QLatin1String("not downloaded")),
-              QStringLiteral("... each says so, with its size"), frAt >= 0 ? combo->itemText(frAt) : QString());
-        shot(&od, QStringLiteral("options-spelling-not-downloaded"));
-        if (combo && frAt >= 0) {
-            const int before = combo->currentIndex();
-            answerModal(QMessageBox::No);
-            combo->setCurrentIndex(frAt);
-            emit combo->activated(frAt);
-            check(combo->currentIndex() == before && !dictionaries::installed(fr.id) && server.requests == 2,
-                  QStringLiteral("choosing French and saying No: the choice goes back, nothing is downloaded"));
-            answerModal(QMessageBox::Yes);
-            combo->setCurrentIndex(frAt);
-            emit combo->activated(frAt);
-            check(dictionaries::installed(fr.id) && combo->currentData().toString() == QLatin1String("fr_FR") && !combo->itemData(combo->currentIndex(), Qt::UserRole + 1).toBool()
-                      && server.requests == 3,
-                  QStringLiteral("choosing French and saying Yes: downloaded, installed, and French stays chosen"), combo->currentText());
-            shot(&od, QStringLiteral("options-spelling-downloaded"));
-        }
-        od.close();
-        addons::removeAddon(QStringLiteral("dictionary-fr"), &err);
-        qunsetenv("QB_AI_ENGINE_SOURCE");
-    }
-
     // ---------------------------------------------------------------- the tools and scripts
     std::printf("---- the release files and the scripts\n");
     {
         const QString dist = work + QStringLiteral("/dist");
         QDir().mkpath(dist);
-        for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("dictionary-fr"), QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("voice-engine"), QStringLiteral("transcription-model")})
+        for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("voice-engine"), QStringLiteral("transcription-model")})
             makePackage(work, id, id, QStringLiteral("1.0"), QStringLiteral("scripts/x.json"), "{}", dist + QLatin1Char('/') + id + QStringLiteral(".qbpkg"));
         writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-x86_64.AppImage"), "x");
         writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-full-x86_64.AppImage"), "x");
@@ -476,33 +323,12 @@ int main(int argc, char **argv)
         bool noParts = code == 0;
         for (const QString &id : addons::builtinIds())
             noParts = noParts && !notes.contains(id + QStringLiteral(".qbpkg"));
-        check(noParts && notes.contains(QLatin1String("dictionary-fr.qbpkg")) && notes.contains(QLatin1String("media-extra-formats.qbpkg"))
-                  && notes.contains(QLatin1String("ai-engine.qbpkg")),
-              QStringLiteral("release-notes.py: no line for a part of the program, lines for a dictionary, the extra formats and the engine"), notes.left(300));
-        check(notes.contains(QLatin1String("with its add-ons built in")) && notes.contains(QLatin1String("downloaded when you choose their language")),
-              QStringLiteral("... and says that the add-ons are built in and the dictionaries are downloaded"));
-        const QString size = work + QStringLiteral("/size");
-        const QString sizeOut = runPython({kSource + QStringLiteral("/tools/full-addons-size.py"), dist, size}, &code);
-        check(code == 0 && QFileInfo::exists(size) && sizeOut.contains(QLatin1String("(5 packages)")),
-              QStringLiteral("full-addons-size.py: counts the extra formats and the engine packages (the small voices included) only (no part, no dictionary)"), sizeOut);
-        const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh")));
-        const QString builtinScript = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-builtin-appimage.sh")));
-        const QString update = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-update.sh")));
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-        check(build.contains(QLatin1String("builtin-addons.txt")) && build.contains(QLatin1String("dictionary-*")) && build.contains(QLatin1String("--install-builtin-folder"))
-                  && builtinScript.contains(QLatin1String("--install-builtin-folder")) && builtinScript.contains(QLatin1String("usr/share/$APP_ID/builtin-addons"))
-                  && update.contains(QLatin1String("--builtin")),
-              QStringLiteral("the AppImage, full AppImage and update scripts carry and install the parts"));
-        // 0.100.0 (the release's AppImage check): a call that only asks or checks (--version, --versions, --selftest, an install
-        // by hand) runs the program as it is; only a real start installs the parts first
-        check(builtinScript.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;")),
-              QStringLiteral("the start script installs the parts only on a real start, not for --version, --versions or --selftest"));
-        // 0.100.1 (to-do 151): the full AppImage's start script the same, and as the AppImage's own program
-        check(build.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;"))
-                  && build.contains(QLatin1String("QB_NO_UPDATES=1 \"\\$BIN\" --install-builtin-folder")),
-              QStringLiteral("the full AppImage's start script installs the parts only on a real start, as the AppImage's own program"));
-        check(wf.contains(QLatin1String("build-builtin-appimage.sh")) && wf.contains(QLatin1String("packaging/builtin-addons.txt")),
-              QStringLiteral("release.yml builds the AppImage with the parts and does not publish their packages"));
+        check(noParts && notes.contains(QLatin1String("media-extra-formats.qbpkg")) && notes.contains(QLatin1String("ai-engine.qbpkg")),
+              QStringLiteral("release-notes.py: no line for a part of the program, lines for the extra formats and the engine"), notes.left(300));
+        check(notes.contains(QLatin1String("with its add-ons built in")) && notes.contains(QLatin1String("their spelling dictionaries come from your system"))
+                  && !notes.contains(QLatin1String("dictionar(y|ies) of the program's languages are downloaded")),
+              QStringLiteral("... and says that the add-ons are built in and English and German spelling comes from the system"));
+        // (Android 0.109.0: the checks of the AppImage's scripts, the full version's size and release.yml are the Linux line's)
         // the program update: make-package.py core --builtin
         const QString fake = work + QStringLiteral("/fake-binary");
         writeFile(fake, "#!/bin/sh\n");

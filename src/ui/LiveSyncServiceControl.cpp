@@ -100,20 +100,18 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
             if (g_endingForSetup)   // Windows 0.100.0 (audit WINwincode-4): the setup program replaces the program now
                 return;
             QString problem;
-            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(nullptr, tr("Live Sync"), problem);
         });
 }
 
 bool ServiceControl::handOffHosting(const QString &program, QString *problem)
 {
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) an app cannot leave a program of its own behind: the hosting ends with the app, as with the option off (a
     // connected device that may host takes over); no wait for a service that cannot start, and no warning about it
     Q_UNUSED(program);
     Q_UNUSED(problem);
     return false;
-#endif
     if (!m_svc || !m_svc->isRunning() || !m_svc->keepHosting() || m_svc->hostedCount() == 0)
         return false;
     // Windows 0.100.0 (audit WINwincode-1): through the program folder's program, which starts an installed update itself with what it

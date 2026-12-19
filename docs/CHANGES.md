@@ -3,6 +3,66 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.0 rc2 (Android)
+
+The Android app takes over the functions and fixes of Linux 0.107.0 to 0.109.1 rc10, so that a tablet with 0.109 and a
+computer with 0.109 share a project.
+
+- **English and German only**, as on Linux since 0.108.0: the interface, the manual, the quick start guide, the welcome
+  project, spelling, dictation, Read Aloud, handwriting and Translation Helper. An app set to one of the nine other
+  languages starts in English (choose Deutsch in File > Options > General); the dictionary add-ons of those languages are
+  no longer offered.
+- **Story Arc Analyzer** (**Project > Story Arc Analyzer...**): the tension of the Draft as a graph, one point for each
+  document, with the role of each document and the words that decided it. It works on the tablet with word lists of its
+  own, needs no AI model, and reads English and German. The graph opens with the whole Draft across the window; the zoom
+  goes in from there, and the graph can be dragged left and right.
+- **The quick search keeps its text.** A click on a finding opens the document at the found word, marked and in view; the
+  field keeps what you typed, a tap into it shows the findings again, and the **X** at its right end empties it.
+- **The project search goes from hit to hit.** **Previous Hit** and **Next Hit** (and **F3** / **Shift+F3** with a
+  keyboard) open each result at its hit, and the search run again keeps the result you are at.
+- **Mind maps:** an auto-map of the binder, notes linked to documents that follow their title, label color and icon, and
+  story logic (AND, OR, XOR, NOT) for events. When a document leaves the board's folder, a note you changed stays. A board
+  keeps the parts of its file this version does not know, and a project that uses these parts says that it needs 0.108.0.
+- **Read Aloud:** every sentence is brought to the same loudness while it is read, and a volume button on the Read Aloud
+  toolbar drops down a slider from 0 to 200 %, with a limiter above 100 %; the volume is kept for the next start.
+- **Undo in the binder** for New Text, New Folder, Duplicate, Split and moves; **a search over the settings** in **File >
+  Options** and in **Help > Find Command**; **Import > Files** reads in the background and can be cancelled.
+- **Backups of a copied project folder** get an ID of their own; **after a crash the project opens at the document you
+  were writing in**; **a note while a very large Combined Text is put together**.
+- **Handwriting:** putting **Handwriting** on a toolbar switches **View > Toolbars > Handwriting Button** on, taking it off
+  every toolbar switches it off.
+- **Smaller fixes.** The First Start window has no empty band above its first line and says that the update server sees
+  the device's internet address; with no text open the format bar stays empty; a damaged Word 97 file is read at once.
+- **Security.** The just-in-time compiler of regular expressions is off (two known flaws in the version inside Qt 6.12.1);
+  add-on key certificates run out and can be revoked; an encrypted project's backups no longer carry its title in their
+  names; a setting meant only for the automated tests can no longer hide a warning in the released app.
+- **The Android line holds Android alone.** The source of this version has no parts of the Linux or Windows programs any
+  more: no code for those systems, no AppImage or setup scripts, no Linux workflows, no build for a PC. The app is built
+  and checked on emulated tablets only; Live Sync between a tablet and a Linux computer is checked by the Linux line and
+  over the internet (S-F12). Nothing changes in what the app does.
+- **The manual describes the tablet.** The manual, the quick start guide and the welcome project (English and German)
+  no longer describe the AppImage, the application menu, program updates, the Windows folder or the desktop's own
+  programs: getting the app is downloading its APK, a new version is a new APK, and the parts that differ on a tablet
+  (fonts, the scratch pad's camera, LibreOffice and Pandoc formats, the key store, removing the app) say what the tablet
+  does. The developer guide and the building notes describe the Android line.
+- **Official add-ons for Android alone.** Their entries in this source describe the Android build only, and the release
+  text of an official add-on names no other system; the add-ons page lists them as for Android. The packing script of
+  Transcription Model now names the app's runtime, which it did not, and finds its library in either place it looks.
+- **No desktop programs of Linux on the tablet.** **Format > Font** no longer offers "Open Font Manager of the Desktop",
+  which on a tablet only said that none was found, naming Linux's programs; the scratch pad's camera, when the tablet
+  does not let it read the screen, says so instead of telling to install KDE's Spectacle.
+- **One license list.** The source keeps only the license list of what the APK ships; the AppImage's list and the
+  Ubuntu packages it carried left the security watch, and so did the zlib inside Qt's Linux build (the app uses
+  Android's own).
+- **The security watch follows the app's own parts.** Each part it watches is named by what it does in the app, and the
+  parts the app does not carry (an older whisper.cpp with its ggml copy, espeak-ng, Qt's Wayland part) are no longer
+  watched. The script that keeps the app's license list works again; it read a list that left with the other systems.
+- **README and third-party list for the tablet.** The README offers the APK alone and says that a tablet and a computer
+  share a project when the first two numbers of their versions match; the list of third-party parts names what the app
+  and its engine packages carry, where they are and their licenses.
+- **The Android release follows Linux by hand.** It no longer waits for a Linux release of the same level, and its text
+  says when a tablet and a computer share a project instead of linking a Linux release.
+
 ## 0.106.2 rc8
 
 - **The quick search's list works with the keys.** Down and Up go from hit to hit and pass over the headings (Titles,

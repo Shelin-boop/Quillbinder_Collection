@@ -278,8 +278,8 @@ try:
     r = subprocess.run([sys.executable, "-I", os.path.join(M, "make-catalog.py"), "styles-json", mj, "--catalog", cat6], capture_output=True, text=True)
     filled = jload(mj) if r.returncode == 0 else {"models": []}
     st = {m["id"]: m for m in filled["models"] if "stylepack" in m["kinds"]}
-    check("make-catalog styles-json: the packs' size and SHA-256 are filled into the entries styles-<lang>; the other entries stay as they were",
-          r.returncode == 0 and len(st) == 7 and all(st[m["id"]]["files"][0]["sha256"] == m["files"][0]["sha256"] and st[m["id"]]["files"][0]["size"] == m["files"][0]["size"] for m in c6["models"])
+    check("make-catalog styles-json: the packs' size and SHA-256 are filled into the entries styles-en and styles-de (the program's languages, 0.108.0); the other entries stay as they were",
+          r.returncode == 0 and sorted(st) == ["styles-de", "styles-en"] and all(st[m["id"]]["files"][0]["sha256"] == m["files"][0]["sha256"] and st[m["id"]]["files"][0]["size"] == m["files"][0]["size"] for m in c6["models"] if m["id"] in st)
           and [m for m in filled["models"] if "stylepack" not in m["kinds"]] == [m for m in built_in["models"] if "stylepack" not in m["kinds"]] and len(filled["models"]) == len(built_in["models"]), r.stderr)
     r = subprocess.run([sys.executable, "-I", os.path.join(M, "make-catalog.py"), "models-json", mj, "--catalog", os.path.join(M, "models-5-catalog.json")], capture_output=True, text=True)
     check("make-catalog models-json: writing the entries of models-5 keeps the style packs that are in the file", r.returncode == 0 and jload(mj) == filled, r.stderr)
@@ -288,15 +288,15 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-# ---- the program's catalog: the seven style packs, not published yet
+# ---- the program's catalog: the style packs of English and German (0.108.0; the release models-6 keeps the seven)
 sp = [m for m in built_in["models"] if "stylepack" in m["kinds"]]
-check("models.json: seven entries styles-<lang> of the kind stylepack (no \"tts\" model, no voice pack), release models-6, one zip each",
-      [m["id"] for m in sp] == [f"styles-{l}" for l in LANGS] and all(m["kinds"] == ["stylepack"] and m["release"] == "models-6" and m["languages"] == [m["id"][7:]]
+check("models.json: the entries styles-en and styles-de of the kind stylepack (no \"tts\" model, no voice pack), release models-6, one zip each",
+      [m["id"] for m in sp] == ["styles-en", "styles-de"] and all(m["kinds"] == ["stylepack"] and m["release"] == "models-6" and m["languages"] == [m["id"][7:]]
                                                                    and [f["asset"] for f in m["files"]] == [f"read-aloud-styles-{m['id'][7:]}.zip"] and m["engine"] == "" for m in sp))
 check("models.json: a style pack is either not published yet (size 0, no SHA-256: after the run they are filled in) or measured (size and 64 hex)",
       all((f["size"] == 0 and f["sha256"] == "") or (f["size"] > 0 and re.fullmatch(r"[0-9a-f]{64}", f["sha256"])) for m in sp for f in m["files"]))
-check("models.json: the style entries are the definitions of models-6.json (same ids and assets)",
-      [(m["id"], [f["asset"] for f in m["files"]]) for m in defs6["models"]] == [(m["id"], [f["asset"] for f in m["files"]]) for m in sp] and defs6["release"] == "models-6")
+check("models.json: the style entries are the definitions of models-6.json of English and German (same ids and assets)",
+      [(m["id"], [f["asset"] for f in m["files"]]) for m in defs6["models"] if m["languages"][0] in ("en", "de")] == [(m["id"], [f["asset"] for f in m["files"]]) for m in sp] and defs6["release"] == "models-6")
 
 # ---- the pins
 g = src6["groups"]
@@ -317,8 +317,9 @@ check("pins: whisper.cpp's command line is built at the pin of tools/get-whisper
 check("workflow: is valid YAML" + ("" if yaml else " (not checked: no PyYAML here)"), yaml is None or isinstance(wf, dict))
 head = wf_text.split("\njobs:\n", 1)[0]
 jobs = re.findall(r"^  ([a-z-]+):\n", wf_text.split("\njobs:\n", 1)[1], re.M)
-check("workflow: runs by hand and by a push to models-6/** only",
-      "workflow_dispatch:" in head and "branches: ['models-6/**']" in head and len(re.findall(r"^  (push|workflow_dispatch|pull_request|schedule):", head, re.M)) == 2)
+# (2026-12-17, the user: in the Android line nothing runs by itself)
+check("workflow: runs by hand only",
+      "workflow_dispatch:" in head and len(re.findall(r"^  (push|workflow_dispatch|pull_request|schedule):", head, re.M)) == 1)
 check("workflow: contents: read at the top, contents: write only in the job publish",
       "\npermissions:\n  contents: read\n" in head and wf_text.count("contents: write") == 1 and wf_text.index("contents: write") > wf_text.index("\n  publish:\n"))
 check("workflow: the jobs are state, clips, collect and publish", jobs == ["state", "clips", "collect", "publish"], jobs)

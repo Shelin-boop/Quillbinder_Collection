@@ -2,9 +2,7 @@
 // the outside sender, the program in the test process, fixtures, the model and the verify step).
 #include "cs.h"
 #include "cs_plat.h"
-#ifdef Q_OS_ANDROID // (after a Qt header: Q_OS_ANDROID comes from Qt)
 #include "android/Mobile.h"
-#endif
 #include "core/crypto/Vault.h"
 
 #include <deque>
@@ -416,10 +414,8 @@ QObject *toolObjectOf(tools::ToolInterface *t)
 {
     if (!t)
         return nullptr;
-#ifdef Q_OS_ANDROID
     if (QObject *o = compile::PluginManager::instance().toolObject(t))
         return o;
-#endif
     return dynamic_cast<QObject *>(t);
 }
 
@@ -700,7 +696,6 @@ static double percentile(std::vector<double> v, double p)
     return v[lo] + (v[hi] - v[lo]) * (idx - double(lo));
 }
 
-#ifdef Q_OS_ANDROID
 // (from the Android copy, 2026-11-16; one harness since Android 0.100.0) a tablet has no outside sender (Linux sends through the X server, sender.py): a thread of
 // the test posts the key events into the program's event queue at the profile's rhythm, with sender.py's timing
 // (Dhakal et al. 2018: slow mean gap 481 ms, SD 123; fast 122 ms, SD 12; a gap never under 60 ms, 15 ms for wpmN)
@@ -778,7 +773,6 @@ private:
 };
 } // namespace
 
-#endif
 
 GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label, bool asCheck)
 {
@@ -798,11 +792,6 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     QWidget *win = e->window();
     win->raise();
     win->activateWindow();
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) activateWindow does not take the foreground from another program there; the sender's keys go to the
-    // foreground window
-    plat::focusWindow(QString::number(quintptr(win->winId())));
-#endif
     (void)QTest::qWaitForWindowActive(win, 3000);
     e->setFocus(Qt::OtherFocusReason);
     settle(300);
@@ -814,21 +803,9 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     g_gate.editor = e;
     g_gate.viewport = e->viewport();
     g_gate.active = true;
-#ifdef Q_OS_ANDROID
     KeySender snd(e, text, base + QStringLiteral(".log"), profile, seconds, seed, 200);
     QEventLoop loop;
     QObject::connect(&snd, &QThread::finished, &loop, &QEventLoop::quit);
-#else
-    QProcess snd;
-    snd.setProcessChannelMode(QProcess::MergedChannels);
-    snd.start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir),
-                                          QStringLiteral("--text"), base + QStringLiteral(".txt"), QStringLiteral("--log"),
-                                          base + QStringLiteral(".log"), QStringLiteral("--profile"), profile,
-                                          QStringLiteral("--seconds"), QString::number(seconds), QStringLiteral("--seed"),
-                                          QString::number(seed), QStringLiteral("--burst"), QStringLiteral("200")});
-    QEventLoop loop;
-    QObject::connect(&snd, &QProcess::finished, &loop, &QEventLoop::quit);
-#endif
     QTimer::singleShot((seconds + 120) * 1000, &loop, &QEventLoop::quit);
     // 0.100.0 (STF4): the window thread's longest pause while the sender types (a 10 ms timer that came late) and when, so that a
     // stall can be told apart from a slow display server and matched to the program's QB_TIMING lines
@@ -846,7 +823,6 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         }
     });
     watch.start();
-#ifdef Q_OS_ANDROID
     snd.start();
     loop.exec();
     watch.stop();
@@ -857,18 +833,6 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         snd.wait(3000);
     }
     const QString senderOut = snd.isFinished() ? QString() : QStringLiteral("the sender did not end in time");
-#else
-    if (snd.waitForStarted(10000))
-        loop.exec();
-    watch.stop();
-    settle(1500);
-    g_gate.active = false;
-    if (snd.state() != QProcess::NotRunning) {
-        snd.kill();
-        snd.waitForFinished(3000);
-    }
-    const QString senderOut = QString::fromUtf8(snd.readAll()).trimmed();
-#endif
     // what was sent
     struct Sent {
         bool burst;
@@ -1041,15 +1005,6 @@ void setUpProgram()
     as.capitalizeI = false;
     as.save();
     theme::apply();
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 310) as src/main.cpp: a character the layout types with Ctrl+Alt wins over a shortcut
-    static bool winKeys = false;
-    if (!winKeys) {
-        winKeys = true;
-        qb::winkeys::install(qApp);
-    }
-#endif
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) the tablet's own start, as src/main.cpp makes it: Back and the windows that fit, the finger's
     // scrolling, then the shared folders' settings and the dictionaries out of the APK (A-F01 found the folders missing:
     // the harness had never made this start). The window's part follows in openWindow().
@@ -1060,7 +1015,6 @@ void setUpProgram()
         qb::mobile::installTouch();
         qb::mobile::tabletBeforeWindow();
     }
-#endif
     if (qEnvironmentVariableIsEmpty("QB_PLUGIN_PATH"))
         qputenv("QB_PLUGIN_PATH", (ctx().buildDir + QStringLiteral("/plugins")).toUtf8());
     compile::PluginManager::instance().load();
@@ -1276,13 +1230,11 @@ MainWindow *openWindow(const QString &path, int wd, int ht)
     auto *w = new MainWindow;
     w->resize(wd, ht);
     w->show();
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) the window's part of the tablet's start (src/main.cpp): toolbar rows that follow the screen, the
     // shared folders, the save when Android puts the app away, the commands a tablet has not
     qb::mobile::installTouch();
     qb::mobile::fitToolbars(w);
     qb::mobile::startTablet(w);
-#endif
     w->activateWindow();
     (void)QTest::qWaitForWindowActive(w, 3000);
     step(QStringLiteral("open %1").arg(QFileInfo(path).fileName()));
@@ -1375,24 +1327,6 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
     QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
     QMenu *m = top->menu();
     bool opened = waitFor([m] { return m->isVisible(); }, 1500);
-#ifdef Q_OS_WIN
-    // Windows 0.104.0 (S-B05: Documents did not open 2 times in 10): a click on the menu bar is lost now and then too, as one on
-    // an entry (below). Once more by a click, then the bar opens the menu itself (QMenuBar::setActiveAction, as the keyboard
-    // does); a note says so: the cases test the program, not the test library's mouse
-    if (!opened) {
-        closePopups();
-        QTest::mouseMove(mb, mb->actionGeometry(top).center());
-        QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
-        opened = waitFor([m] { return m->isVisible(); }, 1500);
-        if (!opened) {
-            closePopups();
-            mb->setActiveAction(top);
-            opened = waitFor([m] { return m->isVisible(); }, 1500);
-        }
-        note(QStringLiteral("(Windows: the click on the menu %1 did not open it: %2)")
-                 .arg(path.first(), opened ? QStringLiteral("opened the second time") : QStringLiteral("not opened")));
-    }
-#endif
     if (!opened) {
         note(QStringLiteral("menu did not open: %1").arg(path.first()));
         closePopups();
@@ -1416,51 +1350,10 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
             }
             m = sub;
         } else {
-#ifdef Q_OS_WIN
-            // (Windows 0.100.0) on the Windows runners a click sent by the test library sometimes does not reach a menu
-            // entry (S-P02, S-C01, S-B01, S-W08: the entry did nothing, no window opened). When it did not act, the
-            // entry is chosen directly and a note says so: the cases test the program, not the test library's mouse.
-            // (a menu filled when it opens deletes its entries when it closes or changes: guarded pointers, and the entry found
-            // again by its name; S-W04 crashed on a deleted entry of Format > Style)
-            bool fired = false;
-            QPointer<QAction> ap(a);
-            QPointer<QMenu> mp(m);
-            const QString objName = a->objectName(), entryText = a->text();
-            const QMetaObject::Connection fc = QObject::connect(a, &QAction::triggered, qApp, [&fired] { fired = true; });
-            QTest::mouseMove(m, c);
-            QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
-            settle(100);
-            if (!fired)
-                waitFor([&fired] { return fired; }, 600);
-            QObject::disconnect(fc);
-            if (!fired) {
-                const bool open = mp && mp->isVisible();
-                note(QStringLiteral("(Windows: the click on %1 did not act (menu %2): chosen directly)")
-                         .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed")));
-                if (open)
-                    closePopups();
-                settle(50);
-                QAction *again = ap.data();
-                if (!again && !objName.isEmpty())
-                    again = w->findChild<QAction *>(objName);
-                if (!again && mp)
-                    for (QAction *x : mp->actions())
-                        if (x->text() == entryText)
-                            again = x;
-                if (!again) {
-                    note(QStringLiteral("(Windows: the entry %1 is gone: not chosen)").arg(path.join(QLatin1String(" > "))));
-                    return false;
-                }
-                again->trigger();
-            }
-            settle(100);
-            return true;
-#else
             QTest::mouseMove(m, c);
             QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
             settle(100);
             return true;
-#endif
         }
     }
     closePopups();
@@ -2263,7 +2156,6 @@ int verifyCase(const QString &caseDir)
     for (const QFileInfo &fi : QDir(crash::reportDir()).entryInfoList(QDir::Files))
         reports << fi.absoluteFilePath();
     QStringList crashes, freezes;
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) every case starts without the app's data, so the program takes Android's record of the ends of
     // earlier cases' processes (ApplicationExitInfo) for new and writes them as reports: only those since this case's
     // start count (QB_CS_CASE_START from packaging/android/android-system-test.sh)
@@ -2289,7 +2181,6 @@ int verifyCase(const QString &caseDir)
                           return earlier || emulatorsEnd;
                       }),
                       reports.end());
-#endif
     for (const QString &r : reports)
         (QFileInfo(r).fileName().startsWith(QLatin1String("freeze")) ? freezes : crashes) << r;
     // the one report of a planned crash is checked and is no fault (A-C01)

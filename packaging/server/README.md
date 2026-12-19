@@ -22,10 +22,11 @@ your own (a rented virtual server is enough) that introduces your devices to eac
 - **It keeps no addresses.** The server logs errors only, and the system's journal drops every log line that holds an
   IP address or a device's ID (systemd's log filter); the firewall keeps no log. It stores nothing about your devices or
   projects. (Logins to the server itself over SSH are logged by the system as usual; they are not Live Sync's.)
-- **It keeps itself up to date.** A daily timer installs the newest relay program of the same major version (1.x;
-  iroh changes how devices and server talk only with a new major version), checked against the SHA-256 that GitHub
-  lists for it, and goes back to the old program if the new one does not start. The system's own security updates
-  come by themselves (unattended-upgrades), with a restart at 04:30 when one needs it.
+- **It installs one known relay version.** The script names the relay program's version and the SHA-256 of its file, the
+  same iroh-relay version as Quillbinder's own Live Sync; nothing newer is taken from upstream by itself. A newer relay
+  comes with a newer sync server archive: run its `install-relay.sh` again, and the daily timer installs that version and
+  goes back to the old program if the new one does not start. The system's own security updates come by themselves
+  (unattended-upgrades), with a restart at 04:30 when one needs it.
 - **It runs walled in.** The relay runs as a user of its own (`qbrelay`) in systemd's sandbox: no new privileges, a
   read-only system, only the right to use ports below 1024.
 - **The firewall is closed** except for what the relay needs and SSH: 443/tcp (the relay, encrypted), 80/tcp (a check

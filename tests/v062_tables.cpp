@@ -461,43 +461,7 @@ static void compileChecks()
           QStringLiteral("compile: the picture beside the text with its caption"));
     check(desc == QLatin1String("A brass lamp [lit] on a table"), QStringLiteral("compile: the picture's description comes along"), desc);
 
-#ifndef Q_OS_ANDROID // (the tablet has no pdftotext, and its unzip does not list entries: Linux's full test reads the PDF and the e-book)
-    // PDF
-    {
-        const QString pdf = work.path() + QStringLiteral("/out.pdf");
-        PdfExporter ex;
-        const bool ok = ex.exportManuscript(m, pdf, &err);
-        int rc = 0;
-        const QString text = runTool(QStringLiteral("pdftotext"), {QStringLiteral("-layout"), pdf, QStringLiteral("-")}, &rc);
-        const QStringList pages = text.split(QLatin1Char('\f'));
-        int withHeader = 0, firstLong = -1, lastLong = -1;
-        for (int i = 0; i < pages.size(); ++i) {
-            if (pages[i].contains(QLatin1String("Col A")) && pages[i].contains(QLatin1String("Row ")))
-                ++withHeader;
-            if (pages[i].contains(QLatin1String("Row 1 cell 1")) && firstLong < 0)
-                firstLong = i;
-            if (pages[i].contains(QLatin1String("Row 60 cell 3")))
-                lastLong = i;
-        }
-        check(ok && text.contains(QLatin1String("Harbor | Pier")) && text.contains(QLatin1String("second line"))
-                  && text.contains(QLatin1String("The old lamp")) && text.contains(QLatin1String("Closing words.")),
-              QStringLiteral("PDF: the cells, the caption and the text after the tables are printed"), err + text.left(1500));
-        check(lastLong > firstLong && withHeader >= 2, QStringLiteral("PDF: a long table goes on over pages, its header row on each"),
-              QStringLiteral("first %1 last %2 pages with header %3").arg(firstLong).arg(lastLong).arg(withHeader));
-        const QString imgs = runTool(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf});
-        check(imgs.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() >= 3, QStringLiteral("PDF: the picture is in it"), imgs);
-        // the text beside the picture: on the same lines as the picture's area
-        bool beside = false;
-        for (const QString &line : text.split(QLatin1Char('\n')))
-            if (line.contains(QLatin1String("flow around")) || line.contains(QLatin1String("beside it")))
-                beside = true;
-        check(beside, QStringLiteral("PDF: the paragraph with the picture is printed"));
-        runTool(QStringLiteral("pdftoppm"), {QStringLiteral("-png"), QStringLiteral("-r"), QStringLiteral("60"), QStringLiteral("-f"),
-                                             QStringLiteral("1"), QStringLiteral("-l"), QStringLiteral("3"), pdf, outDir + QStringLiteral("/v062-pdf")});
-    }
-#else
     std::printf("SKIP  PDF and e-book: read with pdftotext and unzip -Z1, which the tablet does not have (checked on Linux)\n");
-#endif
     // Word
     QString docxFile = work.path() + QStringLiteral("/out.docx");
     {
@@ -512,29 +476,6 @@ static void compileChecks()
         check(xml.contains(QLatin1String("w:tblpXSpec=\"left\"")) && xml.contains(QLatin1String("descr=\"A brass lamp [lit] on a table\"")),
               QStringLiteral("Word: the picture floats left with its caption, its description is the alt text"));
     }
-#ifndef Q_OS_ANDROID // (the tablet has no pdftotext, and its unzip does not list entries: Linux's full test reads the PDF and the e-book)
-    // e-book
-    {
-        const QString epub = work.path() + QStringLiteral("/out.epub");
-        EpubExporter ex;
-        const bool ok = ex.exportManuscript(m, epub, &err);
-        const QStringList files = zipNames(epub);
-        QString all, why;
-        bool formed = true;
-        for (const QString &fn : files)
-            if (fn.endsWith(QLatin1String(".xhtml"))) {
-                const QString x = zipText(epub, fn);
-                formed = formed && wellFormed(x, &why);
-                all += x;
-            }
-        check(ok && formed && all.contains(QLatin1String("<table class=\"qbtable\"")) && all.contains(QLatin1String("<thead>"))
-                  && all.contains(QLatin1String("rowspan=\"2\"")) && all.contains(QLatin1String("Harbor | Pier")),
-              QStringLiteral("e-book: tables with header rows and merged cells, well-formed"), err + why);
-        check(all.contains(QLatin1String("figure class=\"qbfigure left\"")) && all.contains(QLatin1String("<figcaption>"))
-                  && all.contains(QLatin1String("alt=\"A brass lamp [lit] on a table\"")),
-              QStringLiteral("e-book: the picture is a figure on the left with its caption and alt text"));
-    }
-#endif
     // Markdown (the plugin)
     {
         ExporterInterface *md = compile::PluginManager::instance().exporter(QStringLiteral("markdown"));

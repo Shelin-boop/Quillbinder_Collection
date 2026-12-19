@@ -44,7 +44,7 @@ de = messages(os.path.join(tdir, "tp_de.ts"))
 check("tp_de.ts has every entry finished",
       all(m.find("translation").get("type") is None for m in de.values()), "an unfinished German entry")
 langs = sorted(f[3:5] for f in os.listdir(tdir) if re.fullmatch(r"tp_..\.ts", f))
-check("the add-on has the ten translation files", len(langs) == 10, langs)
+check("the add-on has the German translation file only (0.108.0: English and German)", langs == ["de"], langs)
 for lang in langs:
     have = messages(os.path.join(tdir, f"tp_{lang}.ts"))
     check(f"tp_{lang}.ts has the same texts as tp_de.ts", set(have) == set(de),

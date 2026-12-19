@@ -10,8 +10,7 @@
 //    (U-02), the storage conversion one document at a time and the comparison's limit (U-04), the ui file named by the
 //    computer's key (S-06), opening on a full disk (S-12);
 //  - the window: readable explanations (S-01), window titles (S-07), the failed-save notice (S-08), First Start (S-09);
-//  - release: the release waits for the tests and the code check (S-02, S-11; tools/code-check.sh runs when cppcheck
-//    is installed).
+//  (the checks of the Linux release workflow, S-02 and S-11, are the Linux line's since Android 0.109.0)
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0810_tests /tmp/shots
@@ -72,18 +71,7 @@ static QString outDir;
 // elsewhere (Windows 0.106.0); a junction to a folder that is not there is made through a folder made and removed again
 static bool folderLink(const QString &target, const QString &link)
 {
-#ifdef Q_OS_WIN
-    const bool made = !QFileInfo::exists(target) && QDir().mkpath(target);
-    QProcess mk;
-    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
-                                     QDir::toNativeSeparators(target)});
-    mk.waitForFinished(30000);
-    if (made)
-        QDir().rmdir(target);
-    return QFileInfo(link).isJunction();
-#else
     return QFile::link(target, link);
-#endif
 }
 
 static void check(bool ok, const QString &what, const QString &detail = QString())
@@ -873,55 +861,6 @@ static void windowChecks(const QString &W)
     delete wp;
 }
 
-// ------------------------------------------------------------------ release
-
-static void releaseChecks(const QString &src)
-{
-    // (the Windows checkout has CRLF line ends)
-    const QString yml = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
-    auto job = [&yml](const QString &name) {
-        const qsizetype i = yml.indexOf(QStringLiteral("\n  %1:\n").arg(name));
-        if (i < 0)
-            return QString();
-        const qsizetype j = yml.indexOf(QRegularExpression(QStringLiteral("\n  [a-z-]+:\n")), i + 3);
-        return yml.mid(i, j < 0 ? -1 : j - i);
-    };
-    const QString publish = job(QStringLiteral("publish"));
-    const QString needs = publish.mid(publish.indexOf(QLatin1String("needs:")), publish.indexOf(QLatin1Char('\n'), publish.indexOf(QLatin1String("needs:"))) - publish.indexOf(QLatin1String("needs:")));
-    check(needs.contains(QLatin1String("tests")) && needs.contains(QLatin1String("code-check")) && needs.contains(QLatin1String("sign-checksums")),
-          QStringLiteral("S-02, S-11: the release is published only after the full test suite and the code check have passed"), needs);
-    // (Windows 0.106.0: Windows has no executable bit, a .sh is never "executable" there: the mode Git keeps for it is read)
-#ifdef Q_OS_WIN
-    QProcess git;
-    git.setWorkingDirectory(src);
-    git.start(QStringLiteral("git"), {QStringLiteral("ls-files"), QStringLiteral("-s"), QStringLiteral("--"), QStringLiteral("tools/code-check.sh")});
-    git.waitForFinished(30000);
-    const bool runnable = QString::fromUtf8(git.readAllStandardOutput()).startsWith(QLatin1String("100755"));
-#elif defined(Q_OS_ANDROID)
-    // (Android 0.106.0, item 340) the source on the tablet's shared storage keeps no modes: the checkout's file is asked on the test
-    // machine (tests/qbtest_host.h)
-    int rc = -1;
-    const bool runnable = qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
-                                                                      src + QStringLiteral("/tools/code-check.sh")}, &rc)
-                              .trimmed() == QLatin1String("True") && rc == 0;
-#else
-    const bool runnable = QFileInfo(src + QStringLiteral("/tools/code-check.sh")).isExecutable();
-#endif
-    check(job(QStringLiteral("code-check")).contains(QLatin1String("tools/code-check.sh")) && runnable,
-          QStringLiteral("S-11: the code check (cppcheck) is a job of the release"));
-    if (QStandardPaths::findExecutable(QStringLiteral("cppcheck")).isEmpty()) {
-        info(QStringLiteral("(cppcheck is not installed: tools/code-check.sh was not run here)"));
-    } else {
-        QProcess pr;
-        pr.setProcessChannelMode(QProcess::MergedChannels);
-        pr.start(src + QStringLiteral("/tools/code-check.sh"), {});
-        pr.waitForFinished(600000);
-        const QString out = QString::fromUtf8(pr.readAll());
-        check(pr.exitStatus() == QProcess::NormalExit && pr.exitCode() == 0,
-              QStringLiteral("S-11: tools/code-check.sh finds nothing in the saving, backup and update code"), out.right(1500));
-    }
-}
-
 // ------------------------------------------------------------------ child runs (with the fault shim)
 
 static int childRun(int argc, char **argv)
@@ -1006,7 +945,6 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
-    const QString src = QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/..");
     check(Project::compareVersionText(QLatin1String(QB_APP_VERSION), QStringLiteral("0.81.0")) >= 0,
           QStringLiteral("version 0.81.0 or newer"), QStringLiteral(QB_APP_VERSION_SHOWN));
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
@@ -1046,8 +984,6 @@ int main(int argc, char **argv)
         savingChecks(W);
     if (want("window"))
         windowChecks(W);
-    if (want("release"))
-        releaseChecks(src);
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }

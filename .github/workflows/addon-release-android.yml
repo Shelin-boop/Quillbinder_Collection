@@ -1,5 +1,5 @@
 # Official add-ons for Android (2026-11-16, decided with the first public Android release: the APK first, the add-on
-# next; the same rules as .github/workflows/addon-release.yml, docs/official-addons.md): builds an add-on of another
+# next; the rules of docs/official-addons.md): builds an add-on of another
 # author for Quillbinder for Android's tablets (arm64) from the reviewed commit named in the "android" block of
 # official-addons/<id>.json, packs it and checks the package: its platform and runtime, that its libraries need only
 # what the app brings, and their 16 KB pages. Only when asked (input "publish") it is signed with the add-on key and

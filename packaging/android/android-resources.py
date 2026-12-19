@@ -3,10 +3,11 @@
 
   packaging/android/android-resources.py <resources/resources.qrc> <resources/licenses-android> <the new .qrc>
 
-The same files as the Linux program's (icons, manual, welcome project), but the license list of what the APK ships
-(resources/licenses-android, packaging/android/collect-licenses-android.py) under the same names :/licenses/... .
-Written at build time (CMakeLists.txt, inside if(ANDROID)), so that a change of the Linux list of resources reaches
-Android without a second file to keep; the paths in it are absolute (the file stands in the build folder).
+The files of resources/resources.qrc (icons, manual, welcome project) and the license list of what the APK ships
+(resources/licenses-android, packaging/android/collect-licenses-android.py) under the names :/licenses/... .
+Written at build time (CMakeLists.txt), so that resources.qrc stays the one list of resources; the paths in it are
+absolute (the file stands in the build folder). (Android 0.109.0: resources.qrc names no license list of its own any
+more; an entry under licenses/ there would still be left out.)
 """
 import os
 import re

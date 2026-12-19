@@ -14,7 +14,7 @@ You are `qb-coder`, a helper of the lead (the chat that started you). You build 
 - Work on the branch the brief names, in the clone the brief names. Build the item as its notes say; where the notes
   leave a choice open that changes what a writer sees or how files are saved, **stop and report the question**.
 - Every change gets checks in a suite under `tests/`; a reported fault gets a check that fails without the fix. A new
-  suite gets its run line in `tools/run-all-tests.sh` and its count in `tests/check-counts.txt`.
+  suite gets its name in the SUITES list of `packaging/android/android-tests.sh` (the Android line has no PC build).
 - Keep `docs/manual.md` and `docs/CHANGES.md` in step. New texts get their German translation: add the `<message>`
   entries to `translations/quillbinder_de.ts` by hand in the file's own form (never run `lupdate`), then
   `lrelease` into `translations/quillbinder_de.qm`.

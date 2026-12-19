@@ -15,13 +15,9 @@
 
 #include <algorithm>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#elif defined(Q_OS_LINUX)
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
-#endif
 
 namespace qb {
 namespace modelmem {
@@ -626,12 +622,8 @@ void ModelMemory::reset()
 
 void ModelMemory::lowerThreadPriority()
 {
-#ifdef Q_OS_WIN
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-#elif defined(Q_OS_LINUX)
     // Linux and Android: nice is a property of the thread
     setpriority(PRIO_PROCESS, id_t(::syscall(SYS_gettid)), 10);
-#endif
 }
 
 } // namespace modelmem

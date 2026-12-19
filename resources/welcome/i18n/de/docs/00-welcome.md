@@ -19,7 +19,7 @@ Ein Klick auf einen Titel öffnet die Seite. Ein Klick auf einen Ordner im Binde
 - [Vorlesen](qb-title:Vorlesen): Ihren Text hören
 - [Sprache zu Text](qb-title:Sprache zu Text): einfach sprechen
 - [Handschrift](qb-title:Handschrift): mit einem Stift schreiben
-- [Übersetzungshilfe](qb-title:Übersetzungshilfe): elf Sprachen
+- [Übersetzungshelfer](qb-title:Übersetzungshelfer): Englisch und Deutsch
 **Hinein und hinaus**
 - [Vergleichen und übertragen](qb-title:Vergleichen und übertragen): ein Manuskript, das aus Word zurückkommt
 - [Scrivener-Projekte](qb-title:Scrivener-Projekte): importieren oder direkt darin arbeiten

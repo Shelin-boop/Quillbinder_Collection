@@ -44,11 +44,7 @@ namespace {
 
 bool onTablet()
 {
-#ifdef Q_OS_ANDROID
     return true;
-#else
-    return false;
-#endif
 }
 
 // the tablet's shared Documents folder (Android 11 and later); "" on the desktop

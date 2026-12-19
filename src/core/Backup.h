@@ -37,6 +37,11 @@ QString projectKey(const Project *p);
 // version without this function leaves it alone).
 QString projectId(const Project *p);
 bool giveNewId(const QString &projectFolder);
+// 0.109.0 (the audit of 2026-12-18, item 377): a project folder copied by hand carries its original's ID, so the two would
+// share (and push out) the newest backups. The program keeps, on this computer, which folder each ID belongs to; a second
+// folder with the same ID while the first is still there with that ID gets an ID of its own (giveNewId). Returns the note for
+// the writer ("" when nothing changed); a folder that was moved or renamed (the first is gone) takes the ID over.
+QString claimId(Project *p);
 // The ID that a seed gives (the characters above).
 QString idFromSeed(const QString &seed);
 // The start of this project's backup names: "<title> #<ID>" (the title in its safe file name form).

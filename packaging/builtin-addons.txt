@@ -17,6 +17,7 @@ template-memoir
 themes-extra
 tool-name-generator
 tool-scratch-pad
+tool-story-arc
 tool-text-statistics
 translation-proofreading
 wan-sync

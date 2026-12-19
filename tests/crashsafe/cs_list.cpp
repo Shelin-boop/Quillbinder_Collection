@@ -195,7 +195,6 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-A07"), QStringLiteral("The warning before packages with program code"), 90, 90, QStringLiteral("A"), caseSA07, false},
         {QStringLiteral("S-A08"), QStringLiteral("Translation Helper 2.0: a word, a sentence, Stop, Translate Back, Into Editor, the window"), 90, 90, QString(), caseSA08, false},
         {QStringLiteral("S-A09"), QStringLiteral("A part of the program switched off and on: its commands after a restart"), 120, 120, QString(), caseSA09, false},
-        {QStringLiteral("S-A10"), QStringLiteral("A spelling dictionary offered, downloaded after Yes, removed again"), 45, 45, QString(), caseSA10, false},
         // ---- 0.99.0 (item 124): handwriting, encryption, the rule for the AI models, the small interface, Read Aloud; 0.100.0: S-J07 to S-J11, S-G05
         {QStringLiteral("S-H01"), QStringLiteral("Handwriting: pen and finger, the pad, the strip"), 60, 60, QString(), caseSH01, false},
         {QStringLiteral("S-H02"), QStringLiteral("Handwriting: the three modes and the button"), 60, 60, QString(), caseSH02, false},
@@ -227,14 +226,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-R02"), QStringLiteral("Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS"), 420, 420, QString(), caseAR02, false},
         {QStringLiteral("A-R03"), QStringLiteral("Translation Helper with a real model on the tablet's processor: Qwen3 1.7B, a sentence and a word"), 600, 600, QStringLiteral("T"), caseAR03, false},
         {QStringLiteral("A-W01"), QStringLiteral("The window: clear of Android's bars, full screen hides them, half the tablet's width"), 60, 60, QStringLiteral("O"), caseAW01, false},
-        {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
-        {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
-        {QStringLiteral("W-D01"), QStringLiteral("Windows: Fusion, Dark Mode in the menu bar and the toolbars, Noto Serif"), 45, 45, QString(), caseWD01, false},
-        {QStringLiteral("W-U01"), QStringLiteral("Windows: Help > Uninstall, the program folder gone after the end"), 90, 90, QString(), caseWU01, false},
-        {QStringLiteral("W-O01"), QStringLiteral("Windows' own Open window: File > Open Project"), 40, 40, QString(), caseWO01, false},
-        {QStringLiteral("W-O02"), QStringLiteral("Windows' own Save window: File > Save As"), 40, 40, QString(), caseWO02, false},
-        {QStringLiteral("W-O03"), QStringLiteral("Windows' own folder window: the backup folder chosen in File > Options"), 40, 40, QString(), caseWO03, false},
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},
         {QStringLiteral("S-Z08"), QStringLiteral("Encryption: the passphrase from the key store"), 45, 45, QString(), caseSZ08, false},
@@ -289,7 +281,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F12"), QStringLiteral("Over the internet: Invite, Ask to Join, Co-Op (one side; QB_CS_ROLE)"), 60, 60, QString(), caseSF12, false},
         {QStringLiteral("S-F13"), QStringLiteral("Two computers: Live Sync switched on with the hosted project open, takeover and reunion"), 420, 420, QString(), caseSF13, false},
         {QStringLiteral("S-F14"), QStringLiteral("Live Sync online at quillbinder.net while Read Aloud reads (real parts)"), 60, 60, QString(), caseSF14, false},
-        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 600, 600, QString(), caseSF15, false},
+        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 1200, 1200, QString(), caseSF15, false},
         // ---- the Quillbinder PIN (rc8, item 278): the real program through its windows
         {QStringLiteral("S-Q01"), QStringLiteral("The Quillbinder PIN, the whole way"), 300, 300, QString(), caseSQ01, false},
         // ---- endurance
@@ -349,8 +341,8 @@ const std::vector<Case> &cases()
         {QStringLiteral("X-14"), QStringLiteral("Killed during a model load"), 60, 60, QString(), caseX14, false},
         {QStringLiteral("X-15"), QStringLiteral("Killed while a handwriting insert is saved"), 120, 120, QString(), caseX15, false},
         {QStringLiteral("X-16"), QStringLiteral("Killed during a cancelled compile"), 90, 90, QString(), caseX16, false},
-        {QStringLiteral("X-17"), QStringLiteral("Wayland and KDE: the toolbars and full screen, pointer and keys through KWin"), 120, 120, QString(), caseX17, false},
-        {QStringLiteral("X-18"), QStringLiteral("Wayland and KDE: the window as it was left, the binder beside a toolbar"), 120, 120, QString(), caseX18, false},
+        {QStringLiteral("X-17"), QStringLiteral("The toolbars and full screen with a mouse and keys from outside the program"), 120, 120, QString(), caseX17, false},
+        {QStringLiteral("X-18"), QStringLiteral("The window as it was left, the binder beside a toolbar (a mouse from outside the program)"), 120, 120, QString(), caseX18, false},
         // ---- read the results of the other cases of the run: last
         {QStringLiteral("U-06"), QStringLiteral("Messages"), 60, 60, QString(), caseU06, false},
         {QStringLiteral("U-17"), QStringLiteral("Undo and Redo follow the writer"), 90, 90, QString(), caseU17, false},

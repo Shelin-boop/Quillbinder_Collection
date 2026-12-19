@@ -441,9 +441,6 @@ int main(int argc, char **argv)
         check(contentDirs(QStringLiteral("themes")).size() == 1, QStringLiteral("add-on can be switched on again"));
 
         // program updates
-#ifdef Q_OS_WIN
-        qputenv("QB_TEST_NO_SELFTEST", "1"); // Windows: the fake program file would really be started (W3)
-#endif
         const QByteArray binary = "#!/bin/sh\necho fake program\n";
         QJsonObject cm = manifestOf("core", "core", "99.1.0", "Program update");
         cm.insert(QStringLiteral("binary"), QStringLiteral("quillbinder"));
@@ -456,7 +453,6 @@ int main(int argc, char **argv)
         check(!inspect(makePackage(old, {{QStringLiteral("quillbinder"), binary}})).isValid(),
               QStringLiteral("program update older than the AppImage is rejected"));
         const QByteArray corePkg = makePackage(cm, {{QStringLiteral("quillbinder"), binary}});
-#ifdef Q_OS_ANDROID
         // (Android) a new version of the program comes as a new APK: a program update, also inside a bundle, is refused with
         // that reason, and nothing of it is installed (the program versions are checked on Linux and Windows)
         {
@@ -474,47 +470,6 @@ int main(int argc, char **argv)
                   QStringLiteral("... a bundle with a program update installs none of its parts"), perr);
             check(removeAddon(QStringLiteral("test-themes"), &perr) && installedAddons().isEmpty(), QStringLiteral("add-ons can be removed"), perr);
         }
-#else
-        check(inspect(corePkg).isValid(), QStringLiteral("program update is accepted"), inspect(corePkg).error);
-
-        // bundle: add-on that needs the new program version + the program update
-        QJsonObject needsNew = manifestOf("test-format", "addon", "2.0", "Needs new version");
-        needsNew.insert(QStringLiteral("minApp"), QStringLiteral("99.1.0"));
-        const QByteArray needsPkg = makePackage(needsNew, {{QStringLiteral("compile-formats/x.json"), "{\"name\":\"X Format\"}"}});
-        check(!inspect(needsPkg).isValid(), QStringLiteral("add-on alone needs the newer program"));
-        const QByteArray bundle = makePackage(manifestOf("update-99", "bundle", "99.1", "Update 99.1"), {},
-                                              {{QStringLiteral("core.qbpkg"), corePkg}, {QStringLiteral("fmt.qbpkg"), needsPkg}});
-        const PackageInfo bi = inspect(bundle);
-        check(bi.isValid() && bi.nested.size() == 2, QStringLiteral("bundle with program update and add-on is accepted"), bi.error);
-        log.clear();
-        restart = false;
-        check(install(writeFile(QStringLiteral("b.qbpkg"), bundle), &log, &perr, &restart) && restart && log.size() == 2,
-              QStringLiteral("bundle installs both parts and asks for a restart"), perr + log.join(QLatin1Char('|')));
-        check(installedAddons().size() == 2, QStringLiteral("bundle add-on is installed"));
-        bool addonFormatFound = false;
-        for (const compile::Format &f : compile::allFormats())
-            addonFormatFound = addonFormatFound || (f.name == QLatin1String("X Format") && f.builtin);
-        // 0.100.0 (audit BUILTIN-11): this add-on needs program 99.1.0, so the running (older) program does not load its format yet
-        check(!addonFormatFound, QStringLiteral("compile format of an add-on that needs a newer program is not offered by this one"));
-        QList<CoreVersion> cvs = coreVersions();
-        check(cvs.size() == 2 && cvs.first().version == QLatin1String("99.1.0") && cvs.first().active && cvs.last().builtIn
-                  && cvs.last().running && !cvs.last().active,
-              QStringLiteral("installed program version is active for the next start"));
-        const QString bin = coreRoot() + QLatin1String("/99.1.0/quillbinder");
-#ifdef Q_OS_WIN
-        check(QFileInfo::exists(bin), QStringLiteral("program file is there")); // Windows: executable by its .exe name
-#else
-        check(QFileInfo(bin).isExecutable(), QStringLiteral("program file is executable"));
-#endif
-        check(setActiveCore(QString(), &perr) && coreVersions().last().active, QStringLiteral("roll back to the built-in version"));
-        check(setActiveCore(QStringLiteral("99.1.0"), &perr) && coreVersions().first().active, QStringLiteral("roll forward again"));
-        check(!setActiveCore(QStringLiteral("5.5.5"), &perr), QStringLiteral("unknown program version cannot be activated"));
-        check(removeCore(QStringLiteral("99.1.0"), &perr) && coreVersions().size() == 1 && coreVersions().first().active,
-              QStringLiteral("program version can be removed"), perr);
-        check(removeAddon(QStringLiteral("test-themes"), &perr) && removeAddon(QStringLiteral("test-format"), &perr)
-                  && installedAddons().isEmpty(),
-              QStringLiteral("add-ons can be removed"), perr);
-#endif
     }
 
     // ---------------------------------------------------------------- fonts and paragraph formatting (0.3.0)

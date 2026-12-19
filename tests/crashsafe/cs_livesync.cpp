@@ -45,6 +45,7 @@
 #include <QJsonDocument>
 #include <QLocalSocket>
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSslCertificate>
@@ -382,9 +383,7 @@ public:
             waitFor([&] { return p.state() == QProcess::NotRunning; }, 30000);
             const bool ended = p.state() == QProcess::NotRunning;
             if (!ended) {
-#ifdef Q_OS_ANDROID
                 outsideSteps({QStringLiteral("stacks")}, 90000);
-#endif
                 p.kill();
                 p.waitForFinished(3000);
             }
@@ -571,13 +570,11 @@ bool connectDriver(Dev &d, int ms)
     while (t.elapsed() < ms) {
         if (!d.proc || d.proc->state() == QProcess::NotRunning)
             return false;
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0) the second process behind the launcher, asked again: its number is known only once it runs (cs_plat.cpp)
         if (d.drvName.isEmpty()) {
             d.pid = plat::pidOf(d.proc);
             name = QStringLiteral("qbdrv-%1").arg(d.pid);
         }
-#endif
         d.sock->connectToServer(name);
         if (waitFor([&] { return d.sock->state() == QLocalSocket::ConnectedState || d.sock->state() == QLocalSocket::UnconnectedState; }, 1000)
             && d.sock->state() == QLocalSocket::ConnectedState)
@@ -787,27 +784,11 @@ QString realKeys(Dev &d, int seconds, quint32 seed)
     writeText(base + QStringLiteral(".txt"), wordsText(seed, seconds * 12 + 200).toUtf8());
     plat::focusMainWindow(d.pid);
     settle(400);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 341) the tablet's sender: Android's own key events into the program in front (TestInput.java)
     if (plat::droid::startSender(base + QStringLiteral(".txt"), base + QStringLiteral(".log"), base + QStringLiteral(".stop"), QStringLiteral("fast"),
                                  seconds, seed, 0, 0.3))
         waitFor([] { return !plat::droid::senderRunning(); }, (seconds + 60) * 1000);
     plat::droid::stopSender();
-#else
-    QProcess snd;
-    snd.setProcessChannelMode(QProcess::MergedChannels);
-    snd.start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"), base + QStringLiteral(".txt"),
-                                                                          QStringLiteral("--log"), base + QStringLiteral(".log"), QStringLiteral("--profile"),
-                                                                          QStringLiteral("fast"), QStringLiteral("--seconds"), QString::number(seconds),
-                                                                          QStringLiteral("--seed"), QString::number(seed), QStringLiteral("--burst"),
-                                                                          QStringLiteral("0"), QStringLiteral("--start-delay"), QStringLiteral("0.3")});
-    snd.waitForStarted(10000);
-    waitFor([&] { return snd.state() == QProcess::NotRunning; }, (seconds + 60) * 1000);
-    if (snd.state() != QProcess::NotRunning) {
-        snd.kill();
-        snd.waitForFinished(3000);
-    }
-#endif
     const QString text = readText(base + QStringLiteral(".txt"));
     QString sent;
     for (const QString &line : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
@@ -2510,11 +2491,12 @@ void caseSQ01()
     check(quit(a), QStringLiteral("the program closes"));
 }
 
-// ================================================================ X-17 Wayland and KDE: the toolbars and full screen (rc8, item 277)
-// The real program as a Wayland client of KWin (its virtual session, tools/run-kwin-case.sh), the pointer and the keys from outside
-// through KWin's fake input, as a writer's mouse and keyboard reach it: Status dragged by its grip to the editor's right side and
-// Labels into the binder's strip (the line around the pane while they are dragged), Reset Toolbar Places, Ctrl+Shift+F11 to full
-// screen, the Menus button clicked, Escape back.
+// ================================================================ X-17 the toolbars and full screen with a mouse and keys (rc8, item 277)
+// The real program on the tablet, in a second process of the app, the pointer and the keys from outside the program through the
+// app's test input (wl_fake_input.cpp; rc8 began it on Linux in KWin's virtual session, Android 0.109.0 keeps the tablet alone), as
+// a writer's mouse and keyboard reach it: Status dragged by its grip to the editor's right side and Labels into the binder's strip
+// (the line around the pane while they are dragged), Reset Toolbar Places, Ctrl+Shift+F11 to full screen, the Menus button
+// clicked, Escape back.
 namespace {
 
 struct Geo {
@@ -2535,31 +2517,20 @@ Geo geoOf(Dev &d, const QString &name)
 
 QString rectText(const QRect &r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); }
 
-// where a point of the program's main window is in KWin's space: the pointer is put somewhere and the program says where it arrived
+// where a point of the program's main window is on the screen: the pointer is put somewhere and the program says where it arrived
 bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 {
     QJsonObject lm;
-    bool arrived = false;
-    // (Windows 0.106.0: in the full run another window was in front of the program once, and the pointer never reached it: the
-    // program's window is brought to the front, and the pointer tried again, up to three times)
-    for (int attempt = 0; attempt < (plat::isWindows ? 3 : 1) && !arrived; ++attempt) {
-        if (attempt > 0) {
-            plat::focusMainWindow(d.pid);
-            settle(500);
-        }
-        const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
-        in.moveTo(640, 420);
-        settle(200);
-        in.moveTo(641, 421);
-        arrived = waitFor([&] {
-            lm = op(d, "lastMouse");
-            return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
-        }, 3000);
-    }
+    const int before = op(d, "lastMouse").value(QStringLiteral("count")).toInt();
+    in.moveTo(640, 420);
+    settle(200);
+    in.moveTo(641, 421);
+    const bool arrived = waitFor([&] {
+        lm = op(d, "lastMouse");
+        return lm.value(QStringLiteral("count")).toInt() > before && lm.value(QStringLiteral("type")).toString() == QLatin1String("move");
+    }, 3000);
     if (arrived)
         *offset = QPointF(641, 421) - QPointF(lm.value(QStringLiteral("x")).toDouble(), lm.value(QStringLiteral("y")).toDouble());
-    else if (plat::isWindows)
-        note(QStringLiteral("(in front at the point: %1; the program's id %2)").arg(plat::windowAtPoint(641, 421)).arg(d.pid));
     return arrived;
 }
 
@@ -2567,39 +2538,27 @@ bool calibrate(FakeInput &in, Dev &d, QPointF *offset)
 
 void caseX17()
 {
-    // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
-    if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
-        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
-        return;
-    }
     FakeInput in;
     QString why;
     if (!in.open(&why)) {
-        check(false, QStringLiteral("KWin's fake input can be used"), why);
+        check(false, QStringLiteral("the app's test input can be used"), why);
         return;
     }
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
-    // the program as a Wayland client of KWin (this harness itself draws nothing); on Windows on the desktop as it is
-    if (!plat::isWindows && !plat::isAndroid)
-        qputenv("QT_QPA_PLATFORM", "wayland");
-    const bool up = start(f, a, QString());
-    if (!plat::isWindows && !plat::isAndroid)
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-    if (!up)
+    if (!start(f, a, QString()))
         return;
     const QString platform = op(a, "ping").value(QStringLiteral("platform")).toString();
     fact(QStringLiteral("X-17 platform"), platform);
-    check(platform == QLatin1String(plat::isWindows ? "windows" : plat::isAndroid ? "android" : "wayland"),
-          QString::fromLatin1(plat::isWindows ? "the program runs on Windows' own desktop" : plat::isAndroid ? "the program runs on the tablet in a second process of the app" : "the program runs as a Wayland client of KWin"), platform);
+    check(platform == QLatin1String("android"), QStringLiteral("the program runs on the tablet in a second process of the app"), platform);
 
     step(QStringLiteral("the window maximized; where the pointer arrives"));
     op(a, "window", {{"state", "maximized"}});
     waitFor([&] { return op(a, "window").value(QStringLiteral("max")).toBool(); }, 8000);
     settle(1000);
     QPointF offset;
-    check(calibrate(in, a, &offset), QStringLiteral("the pointer moved through KWin reaches the program's window"));
+    check(calibrate(in, a, &offset), QStringLiteral("the pointer moved from outside reaches the program's window"));
     auto screen = [&](const QPoint &p) { return QPointF(p) + offset; };
     in.moveTo(screen(QPoint(400, 300)).x(), screen(QPoint(400, 300)).y());
     settle(300);
@@ -2619,7 +2578,7 @@ void caseX17()
     if (!status.visible || !labels.visible)
         return;
 
-    // a toolbar by its grip with the pointer through KWin: the button down, small steps, the line looked at before the button goes up
+    // a toolbar by its grip with the pointer from outside: the button down, small steps, the line looked at before the button goes up
     auto drag = [&](const Geo &bar, const QPoint &to, const QString &label) {
         const QPoint grip = bar.r.width() >= bar.r.height() ? QPoint(bar.r.x() + 5, bar.r.center().y()) : QPoint(bar.r.center().x(), bar.r.y() + 5);
         in.moveTo(screen(grip).x(), screen(grip).y());
@@ -2686,8 +2645,8 @@ void caseX17()
         in.button(0x111, false);
         QJsonArray menus;
         waitFor([&] { return !(menus = op(a, "popups").value(QStringLiteral("popups")).toArray()).isEmpty(); }, 4000);
-        check(!menus.isEmpty(), QStringLiteral("a right-click on the grip through KWin opens the toolbar's menu"));
-        // where the menu stands in KWin's space: the pointer moved a little inside it says so
+        check(!menus.isEmpty(), QStringLiteral("a right-click on the grip from outside opens the toolbar's menu"));
+        // where the menu stands on the screen: the pointer moved a little inside it says so
         QPointF menuAt;
         bool placed = false;
         if (!menus.isEmpty()) {
@@ -2730,7 +2689,7 @@ void caseX17()
             check(!sub.isEmpty(), QStringLiteral("... Place This Toolbar opens its list of places"));
             const QJsonObject binderEntry = entryOf(sub, QStringLiteral("At the Binder's Right Side"));
             if (!sub.isEmpty() && !binderEntry.isEmpty()) {
-                // the submenu by Qt's count beside the first menu; in KWin's space from where the first menu is
+                // the submenu by Qt's count beside the first menu; on the screen from where the first menu is
                 const QPointF subAt = menuAt + QPointF(sub.value(QStringLiteral("x")).toInt() - first.value(QStringLiteral("x")).toInt(),
                                                        sub.value(QStringLiteral("y")).toInt() - first.value(QStringLiteral("y")).toInt());
                 const QPointF from(subAt.x() + 10, menuAt.y() + place.value(QStringLiteral("y")).toInt() + place.value(QStringLiteral("h")).toInt() / 2);
@@ -2755,7 +2714,7 @@ void caseX17()
             line.r = QRect(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt());
             line.visible = !line.r.isEmpty();
         }
-        check(lineShown && around(line, binderNow), QStringLiteral("item 277 (261): pointing at \"At the Binder's Right Side\" through KWin shows the line around the binder"),
+        check(lineShown && around(line, binderNow), QStringLiteral("item 277 (261): pointing at \"At the Binder's Right Side\" from outside shows the line around the binder"),
               lineAt + QStringLiteral(" / binder ") + rectText(binderNow.r));
         in.tap(1);
         settle(200);
@@ -2769,7 +2728,7 @@ void caseX17()
     settle(300);
     in.tap(87, {29, 42});
     const bool full = waitFor([&] { return op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000);
-    check(full, QStringLiteral("item 277: Ctrl+Shift+F11 through KWin: full screen"));
+    check(full, QStringLiteral("item 277: Ctrl+Shift+F11 from outside: full screen"));
     settle(1000);
     const QJsonObject mi = op(a, "window");
     const Geo menus = geoOf(a, QStringLiteral("fullScreenMenuButton"));
@@ -2800,7 +2759,7 @@ void caseX17()
     op(a, "focusEditor");
     settle(300);
     in.tap(1);
-    check(waitFor([&] { return !op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000), QStringLiteral("item 277: Escape through KWin leaves full screen"));
+    check(waitFor([&] { return !op(a, "window").value(QStringLiteral("full")).toBool(); }, 6000), QStringLiteral("item 277: Escape from outside leaves full screen"));
     settle(800);
     grabOn(a, QStringLiteral("after"));
     in.close();
@@ -2808,7 +2767,7 @@ void caseX17()
 }
 
 // ================================================================ two computers (rc8, items 272 to 274)
-// A device on another computer: there `qb_crashsafe_tests --remote-agent <port> <dir>` (tools/run-two-computers.sh) starts its
+// A device on another computer: there `qb_crashsafe_tests --remote-agent <port> <dir>` (the Linux line's tools/run-two-computers.sh) starts its
 // program and drives it; a case here talks to it through that agent (the driver's questions, and the few things done with the
 // device's folders there). The two computers reach each other in their network; Live Sync runs as installed (its own port, its
 // own discovery), so they find each other as two writers' computers do.
@@ -3001,7 +2960,7 @@ QString ownAddress(const QString &partner)
 void caseSF11()
 {
     if (qEnvironmentVariableIsEmpty("QB_CS_PARTNER")) {
-        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)\n");
+        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER)\n");
         return;
     }
     Partner p;
@@ -3149,7 +3108,7 @@ void caseSF11()
 void caseSF13()
 {
     if (qEnvironmentVariableIsEmpty("QB_CS_PARTNER")) {
-        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)\n");
+        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER)\n");
         return;
     }
     Partner p;
@@ -3290,15 +3249,38 @@ void caseSF13()
 }
 
 // ================================================================ S-F12 over the internet through the official server (rc8, items 272, 273)
-// Two computers that cannot reach each other directly in a network: a GitHub machine (QB_CS_ROLE=host, .github/workflows/wan-peer.yml)
+// Two computers that cannot reach each other directly in a network: a GitHub machine (QB_CS_ROLE=host; the Linux line's .github/workflows/wan-peer.yml)
 // and a VM of the writer's network (QB_CS_ROLE=guest), both through the official connecting server. The host switches sync over the
-// internet on, shares a project and invites; its code reaches the guest on the pre-release "wan-peer" (the code is good for 10 minutes
+// internet on, shares a project and invites; its code reaches the guest on the branch "ci/wan-peer" (the code is good for 10 minutes
 // and for one device; the host lets in only the device named for this run, QB_CS_NONCE). The guest asks to join with the code, the
 // host allows, the copy comes over; then Co-Op in chapter one, each side's steps following the other's words in the text. A run
 // without a direct connection between the two is reported as such (Live Sync sends no project data through the server).
 namespace {
 
-const char *kInviteUrl = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/wan-peer/invite-%1.txt";
+// 0.109.0 (item 386): on the branch ci/wan-peer (tools/ci-branch.sh), read with git (no cache between, no request limit)
+const char *kInviteRepo = "https://github.com/Shelin-boop/Quillbinder_Collection.git";
+
+// the file invite-<nonce>.txt of the branch ci/wan-peer ("" while it is not there)
+QString inviteOf(const QString &nonce)
+{
+    QTemporaryDir dir;
+    auto git = [&](const QStringList &args, QByteArray *out = nullptr) {
+        QProcess p;
+        p.setWorkingDirectory(dir.path());
+        p.start(QStringLiteral("git"), args);
+        const bool ok = p.waitForFinished(60000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+        if (out)
+            *out = p.readAllStandardOutput();
+        return ok;
+    };
+    QByteArray text;
+    if (!git({QStringLiteral("init"), QStringLiteral("-q")})
+        || !git({QStringLiteral("fetch"), QStringLiteral("-q"), QStringLiteral("--depth"), QStringLiteral("1"), QString::fromLatin1(kInviteRepo),
+                 QStringLiteral("refs/heads/ci/wan-peer")})
+        || !git({QStringLiteral("show"), QStringLiteral("FETCH_HEAD:invite-%1.txt").arg(nonce)}, &text))
+        return QString();
+    return QString::fromUtf8(text).trimmed();
+}
 
 // sync over the internet on, through the official server: File > Options > Live Sync, as a writer does it
 bool internetOn(Dev &d, QString *state)
@@ -3356,7 +3338,7 @@ void caseSF12()
 {
     const QString role = qEnvironmentVariable("QB_CS_ROLE"), nonce = qEnvironmentVariable("QB_CS_NONCE");
     if ((role != QLatin1String("host") && role != QLatin1String("guest")) || nonce.isEmpty()) {
-        std::printf("SKIP  [internet] one side of a test over the internet (QB_CS_ROLE, QB_CS_NONCE; .github/workflows/wan-peer.yml)\n");
+        std::printf("SKIP  [internet] one side of a test over the internet (QB_CS_ROLE, QB_CS_NONCE)\n");
         return;
     }
     const bool host = role == QLatin1String("host");
@@ -3477,19 +3459,15 @@ void caseSF12()
     // ---- the guest: a VM of the writer's network
     if (!start(f, a, QString()))
         return;
-    step(QStringLiteral("the code from the other side (the pre-release wan-peer)"));
+    step(QStringLiteral("the code from the other side (the branch ci/wan-peer)"));
     QString code;
-    const QString url = QString::fromLatin1(kInviteUrl).arg(nonce);
     const bool got = waitFor([&] {
-        QProcess curl;
-        curl.start(QStringLiteral("curl"), {QStringLiteral("-sfL"), QStringLiteral("--max-time"), QStringLiteral("20"), url});
-        curl.waitForFinished(30000);
-        code = QString::fromUtf8(curl.readAllStandardOutput()).trimmed();
+        code = inviteOf(nonce);
         if (code.isEmpty())
             waitFor([] { return false; }, 15000);
         return !code.isEmpty();
     }, 60 * 60 * 1000);
-    check(got, QStringLiteral("the host's invitation code arrives"), url);
+    check(got, QStringLiteral("the host's invitation code arrives"), QStringLiteral("ci/wan-peer: invite-%1.txt").arg(nonce));
     if (!got)
         return;
     step(QStringLiteral("Join a Project... > Join with a Code"));
@@ -3498,11 +3476,16 @@ void caseSF12()
     op(a, "lineEdit", {{"name", "joinCodeField"}, {"text", code}, {"in", "joinDialog"}});
     settle(500);
     check(click(a, QStringLiteral("joinCodeButton"), QStringLiteral("joinDialog")), QStringLiteral("item 273: Join with Code can be pressed"));
+    // 0.109.0: the join window's own note (joinNote; the code's note is hidden once the code is whole), and the wait ends when it
+    // says that the join ended without the project, so that the failure names the program's reason at once
     QString note;
-    const bool joined = waitFor([&] {
-        note = op(a, "find", {{"name", "joinCodeNote"}}).value(QStringLiteral("text")).toString();
-        return op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date");
+    bool ended = false;
+    const bool waited = waitFor([&] {
+        note = op(a, "find", {{"name", "joinNote"}, {"in", "joinDialog"}}).value(QStringLiteral("text")).toString();
+        ended = note.contains(QLatin1String("could not be joined"));
+        return ended || (op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date"));
     }, 20 * 60 * 1000);
+    const bool joined = waited && !ended;
     grabOn(a, QStringLiteral("joined"));
     fact(QStringLiteral("S-F12 join note (guest)"), note);
     check(joined, QStringLiteral("item 273: the host lets it in and the copy comes over the internet: the project is open, \"Up to date\""),
@@ -3545,35 +3528,23 @@ void caseSF12()
     quit(a);
 }
 
-// ================================================================ X-18 Wayland and KDE: the window as it was left (265), the binder beside a
-// toolbar (266) (rc8)
-// In KWin's session, maximized: View > Profiles > Shelin's, the inspector's edge moved with the pointer, closed and started again: the
+// ================================================================ X-18 the window as it was left (265), the binder beside a toolbar (266) (rc8)
+// On the tablet, maximized, with the pointer from outside the program (rc8 began it in KWin's session on Linux): View > Profiles >
+// Shelin's, the inspector's edge moved with the pointer, closed and started again: the
 // panes are as wide as they were left. Labels at the binder's right side: the binder shows no horizontal scroll bar, also after a
 // restart and with the window made smaller and maximized again.
 void caseX18()
 {
-    // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
-    if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
-        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
-        return;
-    }
     FakeInput in;
     QString why;
     if (!in.open(&why)) {
-        check(false, QStringLiteral("KWin's fake input can be used"), why);
+        check(false, QStringLiteral("the app's test input can be used"), why);
         return;
     }
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
     Fleet::setLiveSync(a, false);
-    auto startHere = [&] {
-        if (!plat::isWindows && !plat::isAndroid)   // (Windows 0.106.0: the desktop as it is)
-            qputenv("QT_QPA_PLATFORM", "wayland");
-        const bool up = start(f, a, QString());
-        if (!plat::isWindows && !plat::isAndroid)
-            qputenv("QT_QPA_PLATFORM", "offscreen");
-        return up;
-    };
+    auto startHere = [&] { return start(f, a, QString()); };
     auto widths = [&] {
         return QList<int>{geoOf(a, QStringLiteral("binderFrame")).r.width(), geoOf(a, QStringLiteral("editorFrame")).r.width(),
                           geoOf(a, QStringLiteral("inspectorFrame")).r.width()};
@@ -3839,7 +3810,6 @@ void caseSF14()
     check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) an app leaves no program behind on Android: "Keep hosting" is not offered there, and File > Quit with the
     // hosting on ends at once, without a word about a background program
     step(QStringLiteral("Android: no Keep hosting; the program quits at once while it hosts"));
@@ -3853,7 +3823,6 @@ void caseSF14()
     quitClock.start();
     check(quit(a) && quitClock.elapsed() < 10000, QStringLiteral("the program quits at once while it hosts (%1 ms)").arg(quitClock.elapsed()));
     return;
-#endif
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
     trigger(a, QStringLiteral("options"));
     waitWindow(a, QStringLiteral("qb::OptionsDialog"));
@@ -3949,7 +3918,8 @@ QProcessEnvironment appEnv(Fleet &f, Dev &d, bool fuse)
 }
 
 // the AppImage started from its file with `args`, as a writer starts it; true once its driver answers
-bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args, bool fuse)
+// (372) the first start of a full AppImage installs its add-ons, the engines among them, before its program starts: `waitMs`
+bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args, bool fuse, int waitMs = 180000)
 {
     if (d.proc) {
         delete d.proc;
@@ -3965,7 +3935,7 @@ bool spawnApp(Fleet &f, Dev &d, const QString &appImage, const QStringList &args
     p->waitForStarted(10000);
     d.proc = p;
     d.pid = plat::pidOf(p);   // (Android 0.106.0: the second process behind the launcher)
-    if (!connectDriver(d, 180000)) {
+    if (!connectDriver(d, waitMs)) {
         check(false, QStringLiteral("%1: the AppImage's program starts and its window can be reached").arg(d.name), readText(d.log).right(600));
         return false;
     }
@@ -4131,7 +4101,7 @@ void caseSF15()
          QStringLiteral("%1, %2").arg(QFileInfo(app).fileName(), fuse ? QStringLiteral("mounted (FUSE)") : QStringLiteral("unpacked (no FUSE mount here)")));
 
     step(QStringLiteral("the first start of the downloaded AppImage: First Start, OK"));
-    if (!spawnApp(f, a, downloaded, {}, fuse))
+    if (!spawnApp(f, a, downloaded, {}, fuse, 600000))
         return;
     check(waitWindow(a, QStringLiteral("firstStartDialog"), 120000), QStringLiteral("the First Start window comes"));
     grabOn(a, QStringLiteral("first-start"), QStringLiteral("firstStartDialog"));
@@ -4242,122 +4212,5 @@ void caseSF15()
         QDir(dir).removeRecursively();
 }
 
-// ================================================================ W-D01 Windows: Fusion, Dark Mode reaches every part, Noto Serif (Windows 0.106.0, items 299, 300)
-// The real program on the Windows machine's own desktop with the theme Dark Mode: the style is Fusion (as on Linux), the menu bar and the
-// toolbars are drawn dark (the mean color of a picture of each; with Windows 11's own controls they stayed light), and a new project's
-// text font is Noto Serif, which the program brings along on Windows (fonts\ beside it), not Times New Roman.
-namespace {
-double lightness(const QString &color) { return QColor(color).lightnessF(); }
-} // namespace
-
-void caseWD01()
-{
-    Fleet f;
-    Dev &a = f.add(QStringLiteral("Desk"));
-    Fleet::setLiveSync(a, false);
-    {
-        QSettings st(confFile(a), QSettings::IniFormat);
-        st.setValue(QStringLiteral("appearance/theme"), QStringLiteral("dark"));
-        st.sync();
-    }
-    if (!start(f, a, QString()))
-        return;
-    settle(1500);
-    const QJsonObject look = op(a, "look");
-    fact(QStringLiteral("W-D01 look"), QString::fromUtf8(QJsonDocument(look).toJson(QJsonDocument::Compact)));
-    grabOn(a, QStringLiteral("dark-mode"));
-    check(look.value(QStringLiteral("style")).toString().compare(QLatin1String("fusion"), Qt::CaseInsensitive) == 0,
-          QStringLiteral("item 299: the program's style on Windows is Fusion, as on Linux"), look.value(QStringLiteral("style")).toString());
-    const QString menu = look.value(QStringLiteral("menuBar")).toString(), bar = look.value(QStringLiteral("toolBar")).toString();
-    check(!menu.isEmpty() && lightness(menu) < 0.35, QStringLiteral("item 299: in Dark Mode the menu bar is drawn dark"), menu);
-    check(!bar.isEmpty() && lightness(bar) < 0.35, QStringLiteral("item 299: in Dark Mode the toolbars are drawn dark"),
-          bar + QStringLiteral(" (") + look.value(QStringLiteral("toolBarName")).toString() + QLatin1Char(')'));
-    check(look.value(QStringLiteral("editorFont")).toString() == QLatin1String("Noto Serif")
-              && look.value(QStringLiteral("editorFontShown")).toString() == QLatin1String("Noto Serif"),
-          QStringLiteral("item 300: a new project's text is in Noto Serif, which the program brings along"),
-          look.value(QStringLiteral("editorFont")).toString() + QStringLiteral(" / ") + look.value(QStringLiteral("editorFontShown")).toString());
-    quit(a);
-}
-
-// ================================================================ W-U01 Windows: Help > Uninstall's end (Windows 0.106.0, item 306)
-// A program folder of its own (the build's program copied into it, its data folder inside it as a writer's portable program has it, and a
-// project folder inside it, which must stay): Help > Uninstall..., Uninstall; the program ends, and a moment after its end the program
-// file, the data folder and the program's other files are gone, while the project folder and its text stay.
-void caseWU01()
-{
-    if (!plat::isWindows) {
-        std::printf("SKIP  a case of Windows' own\n");
-        return;
-    }
-    const QString folder = ctx().work + QStringLiteral("/Quillbinder Program");
-    QDir(folder).removeRecursively();
-    QDir().mkpath(folder + QStringLiteral("/data"));
-    check(QFile::copy(plat::programPath(ctx().buildDir), folder + QStringLiteral("/quillbinder.exe")), QStringLiteral("(the program is copied into a folder of its own)"));
-    const QString fontsFrom = QFileInfo(plat::programPath(ctx().buildDir)).absolutePath() + QStringLiteral("/fonts");
-    if (QFileInfo::exists(fontsFrom))
-        copyTree(fontsFrom, folder + QStringLiteral("/fonts"));
-    // (the libraries beside the program in the build folder go with it: a writer's folder has them too; Qt's come from the PATH)
-    const QDir buildDir(QFileInfo(plat::programPath(ctx().buildDir)).absolutePath());
-    for (const QString &dll : buildDir.entryList({QStringLiteral("*.dll")}, QDir::Files))
-        QFile::copy(buildDir.filePath(dll), folder + QLatin1Char('/') + dll);
-    const Made m = makeProject(folder + QStringLiteral("/My Novel"), QStringLiteral("My Novel"));
-    const QString keepText = m.folder + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md");
-    writeText(keepText, "Words that must stay.\n");
-    Dev d;
-    d.name = QStringLiteral("Desk");
-    d.log = ctx().dir + QStringLiteral("/uninstall.log");
-    auto *p = new QProcess;
-    QProcessEnvironment pe = QProcessEnvironment::systemEnvironment();
-    pe.remove(QStringLiteral("QB_DATA_DIR"));   // (the program's own data folder, inside its folder, as a writer's program has it)
-    pe.remove(QStringLiteral("QB_CS_PROGRAM"));
-    pe.insert(QStringLiteral("QB_CS_DRIVER"), QStringLiteral("1"));
-    pe.insert(QStringLiteral("QB_SKIP_FIRST_START"), QStringLiteral("1"));
-    pe.insert(QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("1"));
-    pe.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
-    const QMap<QString, QString> pre = plat::preloadEnv(plat::preloadLibrary(ctx().buildDir, QStringLiteral("qbdriver")));
-    for (auto i = pre.begin(); i != pre.end(); ++i)
-        pe.insert(i.key(), i.value());
-    p->setProcessEnvironment(pe);
-    p->setProcessChannelMode(QProcess::MergedChannels);
-    p->setStandardOutputFile(d.log);
-    p->setWorkingDirectory(ctx().work);
-    p->start(folder + QStringLiteral("/quillbinder.exe"), {m.file});
-    p->waitForStarted(10000);
-    d.proc = p;
-    d.pid = plat::pidOf(p);   // (Android 0.106.0: the second process behind the launcher)
-    if (!connectDriver(d, 60000)) {
-        check(false, QStringLiteral("the program in its own folder starts"), readText(d.log).right(400));
-        return;
-    }
-    check(waitFor([&] { return op(d, "ping").value(QStringLiteral("main")).toBool(); }, 60000), QStringLiteral("its window is up"));
-    settle(1500);
-    step(QStringLiteral("Help > Uninstall..., Uninstall"));
-    check(trigger(d, QStringLiteral("uninstall")) && waitWindow(d, QStringLiteral("uninstallDialog")), QStringLiteral("Help > Uninstall... opens its window"));
-    grabOn(d, QStringLiteral("uninstall"), QStringLiteral("uninstallDialog"));
-    if (ok(op(d, "find", {{"name", "uninstallNoCopy"}, {"in", "uninstallDialog"}})))
-        click(d, QStringLiteral("uninstallNoCopy"), QStringLiteral("uninstallDialog"));
-    settle(300);
-    check(click(d, QStringLiteral("uninstallRun"), QStringLiteral("uninstallDialog")), QStringLiteral("Uninstall can be pressed"));
-    const bool ended = waitFor([&] {
-        const QJsonObject b = op(d, "msgbox");
-        if (ok(b))
-            note(QStringLiteral("the program shows: %1").arg(b.value(QStringLiteral("text")).toString().left(200)));
-        return d.proc->state() == QProcess::NotRunning;
-    }, 60000);
-    check(ended, QStringLiteral("the program ends after Uninstall"));
-    if (!ended) {
-        plat::killHard(d.proc->processId());
-        d.proc->waitForFinished(10000);
-    }
-    step(QStringLiteral("a moment after its end: the program's files gone, the project stays"));
-    const bool gone = waitFor([&] { return !QFileInfo::exists(folder + QStringLiteral("/quillbinder.exe")) && !QFileInfo::exists(folder + QStringLiteral("/data")); }, 60000);
-    QStringList left;
-    for (const QFileInfo &fi : QDir(folder).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System))
-        left << fi.fileName();
-    fact(QStringLiteral("W-U01 left in the program folder"), left.join(QLatin1String(", ")));
-    check(gone, QStringLiteral("item 306: the program file and the data folder are gone after the program has quit"), left.join(QLatin1String(", ")));
-    check(!QFileInfo::exists(folder + QStringLiteral("/fonts")), QStringLiteral("item 306: the program's fonts folder is gone too"));
-    check(readText(keepText) == QLatin1String("Words that must stay.\n"), QStringLiteral("item 306: the project folder inside it stays, with its text"));
-}
 
 } // namespace cs

@@ -104,13 +104,6 @@ void MainWindow::createSmallActions()
         addAction(ac);
         return ac;
     };
-#ifndef Q_OS_ANDROID
-    QAction *check = make(QStringLiteral("smallInterface"), tr("Sm&all Interface"));
-    check->setCheckable(true);
-    check->setToolTip(tr("A few round buttons and the most room for the text, for a small screen or for use without a keyboard"));
-    connect(check, &QAction::toggled, this, [this](bool on) { setSmallInterface(on); });
-    check->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S)); // (0.99.0, AU-03: the way back without the menu bar)
-#else
     QActionGroup *group = new QActionGroup(this);
     for (auto [key, text, c] : {std::tuple<QString, QString, smallui::Choice>{QStringLiteral("smallChoiceFull"), tr("&Full"), smallui::Choice::Full},
                                 {QStringLiteral("smallChoiceSmall"), tr("&Small"), smallui::Choice::Small},
@@ -126,17 +119,12 @@ void MainWindow::createSmallActions()
     check->setCheckable(true);
     connect(check, &QAction::toggled, this, [this](bool on) { setSmallInterface(on); });
     check->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S));
-#endif
     // the menu button's way back
     auto *full = new QAction(tr("Switch to the &Full Interface"), this);
     full->setObjectName(QStringLiteral("smallToFull"));
     full->setIcon(icons::action(QStringLiteral("view-split-left-right")));
     connect(full, &QAction::triggered, this, [this] {
-#ifdef Q_OS_ANDROID
         setSmallChoice(smallui::Choice::Full);
-#else
-        setSmallInterface(false);
-#endif
     });
     a.insert(QStringLiteral("smallToFull"), full);
     // the round buttons of the binder and the notes (the panels follow them)
@@ -563,9 +551,6 @@ void MainWindow::setSmallInterface(bool on)
     if (!m_smallBar)
         return; // (the window is still being made)
     QSettings st;
-#ifndef Q_OS_ANDROID
-    st.setValue(QLatin1String(smallui::kKeyOn), on); // (on Android the choice is what is kept)
-#endif
     if (on) {
         capturePaneSizes(); // the sizes of the full interface are kept in m_wideSizes and the shares
         m_smallBinderChecked = a[QStringLiteral("showBinder")]->isChecked();

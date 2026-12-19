@@ -49,10 +49,8 @@
 #include <QToolTip>
 #include <QTreeView>
 #include <QTreeWidget>
-#ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 namespace {
 
@@ -727,7 +725,6 @@ private:
                 }
             return {{"ok", false}};
         }
-#ifdef Q_OS_ANDROID
         if (op == QLatin1String("front")) {
             // (Android 0.106.0, item 343) this process's activity in front of the others of the app, so that the keys and the pointer of
             // Android reach it (a second process of the system test's app: tests/android/java/ChildActivity.java)
@@ -736,7 +733,6 @@ private:
                                                                        "(Landroid/app/Activity;)Z", activity.object());
             return {{"ok", bool(ok)}};
         }
-#endif
         if (op == QLatin1String("grab")) {
             QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);
             if (!w)

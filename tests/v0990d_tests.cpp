@@ -61,11 +61,9 @@
 #include <QTimer>
 #include <cstdio>
 #include <functional>
-#ifdef Q_OS_UNIX
 #include <csignal>
 #include <sys/types.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -673,17 +671,9 @@ int main(int argc, char **argv)
         const QString outXyz = outTmp.filePath(QStringLiteral("book.xyz"));
         CompileDialog dlg(p, &w);
         auto *exporter = dlg.findChild<QComboBox *>(QStringLiteral("compileExporter"));
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) an app starts no other program on Android: a format through another program is not offered there
         check(exporter && exporter->findData(QStringLiteral("docx")) >= 0 && exporter->findData(QStringLiteral("fakeconv")) < 0,
               QStringLiteral("Android: the Word format is offered, a format through another program is not (no other program can run)"));
-#elif defined(Q_OS_UNIX)
-        check(exporter && exporter->findData(QStringLiteral("docx")) >= 0 && exporter->findData(QStringLiteral("fakeconv")) >= 0,
-              QStringLiteral("(the Word format and the test converter are offered)"));
-#else
-        // (Windows 0.100.0) the test converter is a shell script, which only the Unix part below uses
-        check(exporter && exporter->findData(QStringLiteral("docx")) >= 0, QStringLiteral("(the Word format is offered)"));
-#endif
         auto filesIn = [&] { return QDir(outTmp.path()).entryList(QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot); };
 
         // a compile that is not cancelled: written, "n of N" shown up to the end, no temporary file left
@@ -774,47 +764,6 @@ int main(int argc, char **argv)
         }
 
         // an outside converter: stopped by Cancel (the program and what it started; not on Android, above)
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
-        exporter->setCurrentIndex(exporter->findData(QStringLiteral("fakeconv")));
-        {
-            QFile f(outXyz);
-            f.open(QIODevice::WriteOnly);
-            f.write("OLD");
-        }
-        QFile::remove(pidFile);
-        bool clicked = false;
-        QTimer poll;
-        poll.setInterval(20);
-        QObject::connect(&poll, &QTimer::timeout, [&] {
-            if (clicked || !QFile::exists(pidFile) || contentOf(pidFile).trimmed().split(QLatin1Char(' ')).size() < 2)
-                return;
-            for (QWidget *tw : QApplication::topLevelWidgets())
-                if (auto *pd = qobject_cast<QProgressDialog *>(tw); pd && pd->objectName() == QLatin1String("compileProgress") && pd->isVisible())
-                    if (QPushButton *b = pd->findChild<QPushButton *>(QStringLiteral("compileCancel"))) {
-                        clicked = true;
-                        b->click();
-                    }
-        });
-        poll.start();
-        QElapsedTimer took;
-        took.start();
-        const CompileDialog::CompileResult res = dlg.compileTo(outXyz, &err);
-        poll.stop();
-        const QStringList pids = contentOf(pidFile).trimmed().split(QLatin1Char(' '));
-        const qint64 shell = pids.value(0).toLongLong(), helper = pids.value(1).toLongLong();
-        QTest::qWait(300);
-        check(clicked && res == CompileDialog::Cancelled && took.elapsed() < 20000,
-              QStringLiteral("Cancel while the converter works ends the compile at once (%1 ms)").arg(took.elapsed()),
-              QStringLiteral("clicked %1 result %2 error '%3' pids '%4'").arg(clicked).arg(int(res)).arg(err, contentOf(pidFile)));
-        check(shell > 0 && helper > 0 && !alive(shell) && !alive(helper),
-              QStringLiteral("the converter and the program it started are stopped"), QStringLiteral("pids %1 %2").arg(shell).arg(helper));
-        check(contentOf(outXyz) == QLatin1String("OLD") && filesIn().size() == 2, QStringLiteral("converter: the older file is untouched and no file is left beside it"),
-              filesIn().join(QLatin1Char(',')));
-        if (shell > 0 && alive(shell))
-            ::kill(pid_t(shell), SIGKILL);
-        if (helper > 0 && alive(helper))
-            ::kill(pid_t(helper), SIGKILL);
-#endif
         // the same without Cancel for the built-in exporter once more: the old file is replaced (the flag does not stay)
         exporter->setCurrentIndex(exporter->findData(QStringLiteral("docx")));
         const CompileDialog::CompileResult again = dlg.compileTo(outDocx, &err);

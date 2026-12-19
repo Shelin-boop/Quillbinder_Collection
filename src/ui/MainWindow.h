@@ -250,6 +250,7 @@ public:
     bool toolInsertText(const QString &text);
     QString toolSelectedText() const;
     QList<tools::TextDocument> toolDocuments(tools::Scope scope) const;
+    tools::TextDocument toolDocument(const QString &id) const;   // 1.6: one document (an empty id: none)
     void toolShowDocument(const QString &id);
     void toolSearch(const QString &text);
     QJsonObject toolProjectInfo() const;     // title, file, binder (instance link "info")
@@ -508,6 +509,9 @@ private:
     // Find by Formatting window; goes on into the following documents.
     bool findFormatting(bool backward);
     void applySearchHighlights();     // the matches of the project search in both editors
+    // 0.108.0 (item 363): the next (or previous) hit of the project search: in the documents shown first, then the next result
+    // (or the one before), opened at its first (or last) hit; at the end of the list it goes on from the other end
+    void stepSearchHit(bool backward);
     void fillQuickSearch();
     void updateTargetsDisplay();
     void applySettings();
@@ -583,6 +587,10 @@ private:
     void showAddonManager();
     void refreshInspector();
     void saveUiState();
+    void keepOpenDocuments();   // 0.109.0 (item 380)
+    // (item 380) the project's window state is restored and not yet being closed: only then does keepOpenDocuments() write
+    // into it (while a project opens or closes, the panes take up and let go of their documents)
+    bool m_uiReady = false;
     void restoreUiState();
 
     TextEditor *editor() const;
@@ -651,6 +659,8 @@ private:
     // binder or the inspector widens that pane by its width (keepPaneBars(true)); otherwise only the widths are noted
     int m_paneBarsWidth[3] = {-1, -1, -1};
     bool m_barsMovedByWriter = false;
+    bool m_handwritingOnBar = false;   // 0.108.0 (item 329): Handwriting stands on a bar (as last built)
+    bool m_handwritingBarKnown = false;
     void keepPaneBars(bool writerMoved);
     SideBar *m_edgeBars[2] = {nullptr, nullptr};               // the window's left and right edges
     QWidget *m_middle = nullptr;                               // the central widget: the edge bars and the panes
@@ -760,6 +770,19 @@ private:
     int m_binderDone = 0;   // the steps before this one are done (the others can be redone)
     void pushBinderStep(const QString &name, std::function<void()> undo, std::function<void()> redo);
     void clearBinderSteps();
+    // 0.109.0 (the audit of 2026-12-18, item 376): New Text, New Folder, Duplicate, Split and the binder's moves can be undone
+    struct Place {
+        QString id, parentId;
+        int row = 0;
+        bool operator==(const Place &o) const { return id == o.id && parentId == o.parentId && row == o.row; }
+    };
+    QList<Place> placesOf(const QList<BinderItem *> &items) const;
+    void putAt(const QList<Place> &places);
+    // undo puts the new items into the Trash (what was written into them stays there), redo brings them back
+    void pushMadeStep(const QString &name, const QList<BinderItem *> &made, std::function<void()> undoExtra = {},
+                      std::function<void()> redoExtra = {});
+    void pushMoveStep(const QString &name, const QList<Place> &before, const QList<BinderItem *> &moved);
+    QList<Place> m_dragBefore;
     QString sheetToObject(BinderItem *item, const QString &categoryId);
     QHash<QString, QPointer<QMenu>> m_toolMenus;   // menus beside tool buttons, by command key (0.61)
 

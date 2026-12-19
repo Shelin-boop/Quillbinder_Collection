@@ -2,6 +2,66 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0 rc2: item 370, the APK's own security watch and license script (2026-12-19)
+
+- **`tools/security-watch.json`** names only what the APK carries, each part by its use there: whisper.cpp 1.9.5 and
+  "ggml (in whisper.cpp)" are out (Speech Transcription runs on the AI engine package's whisper.cpp 1.9.6; 1.9.5 of
+  `tools/get-whisper.sh` is only `models-6.yml`'s command line on the build machine), espeak-ng is out (libqbvoice took the
+  place of Kokoro in 0.106.0, item 199), `qtwayland` left Qt's modules (the filter of Qt's list of known flaws); the other
+  modules stay, since a module too many only reports more. ONNX Runtime keeps its Maven coordinate
+  `com.microsoft.onnxruntime:onnxruntime` (the same versions as the Android AAR). secwatch checks that no part's use or note
+  and no handled finding names another system's build.
+- **`packaging/android/collect-licenses-android.py <extra> [<list folder>]`**: the committed list is its base; every entry
+  whose text it does not make (`MADE_HERE`) is kept with its text, the rest (forkfd, libtiff, Qt Multimedia's parts, FFmpeg,
+  OpenSSL, libc++, AndroidX, Kotlin, Guava) is made anew from `<extra>` and checked against Qt's SBOM as before; an entry
+  that names a `.dll`, `.exe`, the AppImage or Windows stops it. A kept part that changes (another Qt version, a dictionary)
+  is changed in `index.json` and its text by hand. secwatch runs it on a copy with stand-in texts.
+- **README and THIRD-PARTY.md** (item 356): Android alone. The README's download table has the tablet's line with this
+  version's APK (`v<version>-android-<label>/Quillbinder-<version>-<label>-android-arm64.apk`, which v050 checks; the link
+  works once the release is out), "all files of this version" links the Android release's tag (it is never "Latest"), and
+  item 385's sentence on sharing a project is there (v0604 checks it and the tablet's line). THIRD-PARTY.md's table was made
+  from `resources/licenses-android` and the Android scripts (no `packaging/linux/licenses` paths any more; the texts are
+  `resources/licenses-android/texts/*`); it adds Translation Helper's CTranslate2, Ruy and SentencePiece, which the old
+  table did not name. No store texts exist for Android.
+- **`release-android.yml`** (the user, 2026-12-19: "the linux release is master, android follows, manually triggered"):
+  "version" no longer looks for a published Linux release of the same first two numbers (the output `linux-tag` is gone);
+  the release text says when a tablet and a computer share a project instead of linking that release; the download page's
+  job still builds the shared page around the newest Linux release (item 371) and stops with a message when there is none.
+  The update file's check that Linux's block is there stays (it keeps an Android release from dropping Linux's updates).
+  v050 checks it. Not changed: `tools/release-notes.py` (the Linux and Windows release text, unused by the Android
+  release; the suites v060, v0100h and v0904 read it).
+
+## Android 0.109.0 rc2: stage 3b of item 369, the rest of Linux out (2026-12-19)
+
+- **Official add-on entries** (`official-addons/*.json`, `tools/addon-entry.py`): the Android build is the entry's top level
+  (`commit`, `reviewed`, `folder`, `build` with `toolchainLibraries`); an entry with a `windows` or `android` block (the
+  former form) and a build with Ubuntu `packages`, `systemLibraries` or `redistributables` are refused; `--android` is still
+  taken (the workflow passes it) and changes nothing, `--windows` is refused. The tag stays `addon-<id>-<version>-android`,
+  which keeps the Android releases apart from the Linux and Windows ones of the same add-on in this repository. The
+  pinned commits (99439897 for Translation Helper 1.6, a97a76a7 for Transcription Model 1.0) are the ones of the former
+  "android" blocks. `tools/download-page.py` lists this line's official add-ons "for Android" (item 371 joins the lines).
+- **`addons/transcription-model/make-addon.sh`**: Android only; it passes `--runtime` to `tools/make-package.py` (which
+  refuses an Android package with a library without it, audit ANDROIDPKG-7) and no longer stops under `pipefail` when
+  only one of its two library places has the file (`ls a b | head`).
+- **System test X-17, X-18**: they ran on the tablet already (Android 0.106.0, item 343, `TestInput.java`); the Linux half
+  of `wl_fake_input.cpp` (KWin's fake input) and the KWin/Windows branches of the two cases are gone.
+- **One license list**: `resources/licenses` (the AppImage's) is gone and `tools/gen-resources.py` lists no license folder
+  in `resources/resources.qrc`; the APK takes `resources/licenses-android` under `:/licenses/` through
+  `packaging/android/android-resources.py`, as before. `tools/security-watch.json` has no "ubuntu" block, no Ubuntu
+  canary and no "zlib" (in Qt's Linux build; the APK uses Android's libz, `collect-licenses-android.py`); its "licenses"
+  pins are checked against `resources/licenses-android/index.json`; `tools/security-watch.py` takes a list without an
+  "ubuntu" block (it stopped with a KeyError). The watch's other parts and texts are item 370's (each line's own watch):
+  several still named Linux's builds (FFmpeg, whisper.cpp, the AI engine pack, espeak-ng, PDFium), with pins to
+  `tools/get-*.sh`; `packaging/android/collect-licenses-android.py` read `resources/licenses-windows`, which left
+  with stage 2 (both settled by item 370, the section above).
+- **Desktop programs**: `fontinstall::openFontManager()`/`fontManagerCommand()` and the action `fontManager` are gone;
+  `ScreenGrab` reads the screen with Qt only (no Spectacle, no `QB_NO_SPECTACLE`), its message says "This tablet does
+  not let the scratch pad read the screen ..." (German in `translations/quillbinder_de.ts`, `.qm` made with lrelease,
+  byte for byte as before for the unchanged entries). m13 checks both. Still compiled but never shown on a tablet: the
+  application menu entry (`AppMenuEntry`, Help's hidden "integrate"), Help > Uninstall's code, the AppImage and setup
+  paths of `UpdateChecker`; the LibreOffice choice of File > Options > Sharing > Conversion stays (it falls back to the
+  add-on's reader; hiding it touches the settings search, `v0950c`).
+
 ## Android 0.106.0 rc2: second processes, file faults, input and Android 16 on the test tablets (2026-12-15)
 
 - **Second processes of the test apps** (`tests/android/childrun.h`, `childlauncher.cpp`, `java/ChildActivity*.java`,
@@ -584,7 +644,7 @@ try the first release. #69 is merged (main b7a46e8). All of this is Android's ow
   `vnd.android.document/directory`), a file goes on to Qt (inside the handler `QDesktopServices::openUrl` reaches
   the platform: Qt's file provider covers the whole shared storage). Not seen working yet.
 - **License list** `resources/licenses-android` (`packaging/android/collect-licenses-android.py <extra>`: made from
-  the Windows list and checked against Qt's own list of the parts of its Android build, the SBOM
+  the Windows list (since Android 0.109.0, item 370: from the list itself) and checked against Qt's own list of the parts of its Android build, the SBOM
   `<Qt>/sbom/qtbase-6.12.0.spdx`, kept by the workflow as `qt-sbom.txt`; `gradle-dependencies.txt` names the Java
   libraries). `packaging/android/android-resources.py` writes `<build>/resources-android.qrc` at configure time
   (`QB_RESOURCES_QRC`). `MainWindow::aboutText()` has an Android text inside `Q_OS_ANDROID`. For a release:

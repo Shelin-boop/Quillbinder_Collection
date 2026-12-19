@@ -146,6 +146,10 @@ private:
     void makeSame(bool width);
     void stack();
     void autoFit();
+    // 0.108.0 (item 366): the story logic of the selected notes; the tick of the selected inputs
+    void setLogic(mindmap::Logic logic);
+    void toggleTick();
+    void fillLogicMenu(QMenu *m);
     void connectSelected(int how);                  // 0 hub, 1 all, 2 arrows from first, 3 remove arrows, 4 disconnect
     void newShape();
     void toggleMagnetic();

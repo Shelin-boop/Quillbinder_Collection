@@ -7,9 +7,7 @@
 #include "core/SafeSave.h"
 
 #include <QActionGroup>
-#if defined(Q_OS_ANDROID)
 #include <QPermissions>
-#endif
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -51,11 +49,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#else
 #include <dlfcn.h>
-#endif
 #include <memory>
 
 using namespace qb::tools;
@@ -63,31 +57,7 @@ using namespace qb::tools;
 namespace {
 
 // The engine and the Qt Multimedia of the add-on are loaded by their full path (Windows: W4a, 2026-11-11; the
-// libraries they need are looked for beside them first, as MediaEngineWin.cpp does).
-#ifdef Q_OS_WIN
-const QString kImplFile = QStringLiteral("/qb-speech-impl.dll");
-const QString kMultimediaFile = QStringLiteral("/Qt6Multimedia.dll");
-void *openLibrary(const QString &path, bool /*global*/)
-{
-    return ::LoadLibraryExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()), nullptr,
-                            LOAD_WITH_ALTERED_SEARCH_PATH);
-}
-void *librarySymbol(void *h, const char *name)
-{
-    return reinterpret_cast<void *>(::GetProcAddress(static_cast<HMODULE>(h), name));
-}
-QString libraryError()
-{
-    const DWORD code = ::GetLastError();
-    wchar_t *msg = nullptr;
-    ::FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
-                     code, 0, reinterpret_cast<LPWSTR>(&msg), 0, nullptr);
-    const QString text = msg ? QString::fromWCharArray(msg).trimmed() : QString();
-    if (msg)
-        ::LocalFree(msg);
-    return QStringLiteral("%1 (%2)").arg(text).arg(code);
-}
-#else
+// libraries they need are looked for beside them first).
 const QString kImplFile = QStringLiteral("/libqb-speech-impl.so");
 const QString kMultimediaFile = QStringLiteral("/lib/libQt6Multimedia.so.6");
 void *openLibrary(const QString &path, bool global)
@@ -96,7 +66,6 @@ void *openLibrary(const QString &path, bool global)
 }
 void *librarySymbol(void *h, const char *name) { return dlsym(h, name); }
 QString libraryError() { return QString::fromLocal8Bit(dlerror()); }
-#endif
 
 const QString kRecord = QStringLiteral("speech-transcription.record");
 const QString kRecordOnly = QStringLiteral("speech-transcription.record-only");
@@ -408,6 +377,11 @@ speech::EngineSettings SpeechTool::engineSettings() const
     s.device = setting(QStringLiteral("device"), QStringLiteral("auto")).toString();   // 1.10: "auto", "cpu", "gpu:<name>"
     s.mainLanguage = setting(QStringLiteral("main"), QStringLiteral("en")).toString();
     s.fallbackLanguage = setting(QStringLiteral("fallback"), QStringLiteral("de")).toString();
+    // 0.108.0: English and German only; a language stored by an older version becomes English (the text) or none (also spoken)
+    if (s.mainLanguage != QLatin1String("en") && s.mainLanguage != QLatin1String("de"))
+        s.mainLanguage = QStringLiteral("en");
+    if (!s.fallbackLanguage.isEmpty() && s.fallbackLanguage != QLatin1String("en") && s.fallbackLanguage != QLatin1String("de"))
+        s.fallbackLanguage.clear();
     s.keepOriginal = setting(QStringLiteral("keepOriginal"), false).toBool();
     s.careful = setting(QStringLiteral("careful"), false).toBool();
     s.hint = setting(QStringLiteral("hint")).toString();
@@ -524,7 +498,7 @@ bool SpeechTool::startRecording(const QString &wavFile)
 bool SpeechTool::startRecordOnly(const QString &wavFile)
 {
     QWidget *parent = m_host ? m_host->window() : nullptr;
-#if defined(Q_OS_ANDROID) && QT_CONFIG(permissions)
+#if QT_CONFIG(permissions)
     // Android 0.100.0 (item 119): the microphone needs the writer's permission, asked once by Android's own question at the
     // first recording; the recording starts when it is given
     const QMicrophonePermission microphone;
@@ -1503,7 +1477,7 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_fallback = new QComboBox(langBox);
     m_fallback->setObjectName(QStringLiteral("speechFallback"));
     m_fallback->addItem(tr("(none)"), QString());
-    QList<speech::Language> langs = speech::supportedLanguages(); // 0.95.0: the 11 languages of the program
+    QList<speech::Language> langs = speech::supportedLanguages(); // 0.108.0: English and German
     std::sort(langs.begin(), langs.end(), [](const speech::Language &a, const speech::Language &b) { return a.name < b.name; });
     for (const speech::Language &l : langs) {
         m_main->addItem(l.name, l.code);
@@ -1582,12 +1556,6 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
 
     // ---- values
     const speech::EngineSettings s = m_tool->engineSettings();
-    // a language stored by an older version that is not one of the 11 stays selectable
-    for (QComboBox *box : {m_main, m_fallback}) {
-        const QString stored = box == m_main ? s.mainLanguage : s.fallbackLanguage;
-        if (!stored.isEmpty() && box->findData(stored) < 0)
-            box->addItem(speech::languageName(stored), stored);
-    }
     m_main->setCurrentIndex(qMax(0, m_main->findData(s.mainLanguage)));
     m_fallback->setCurrentIndex(qMax(0, m_fallback->findData(s.fallbackLanguage)));
     m_accuracy->setCurrentIndex(s.careful ? 1 : 0);

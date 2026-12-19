@@ -223,7 +223,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-    qputenv("QB_NO_SPECTACLE", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     QApplication app(argc, argv);
@@ -276,7 +275,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ add-ons with the tools
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on Android the writing tools are libraries inside the APK and their data, the Name Generator's lists,
     // the APK's assets (assets/tool-data, ui/ToolHost.cpp): no packages there. Checked: the lists are found there; the tools load below.
     {
@@ -284,43 +282,6 @@ int main(int argc, char **argv)
         check(dirs.contains(QStringLiteral("assets:/tool-data/names")),
               QStringLiteral("Android: the Name Generator's lists come with the app (assets/tool-data/names)"), dirs.join(QLatin1String(", ")));
     }
-#else
-    const QStringList pkgs = {QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics")};
-    {
-        QStringList problems;
-        for (const QString &id : pkgs) {
-#ifdef Q_OS_WIN
-            // Windows: the packages of the Windows build (packaging/windows/win-addons.sh; the runner names their folder)
-            const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#else
-            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
-#endif
-            QStringList log;
-            QString err;
-            bool restart = false;
-            const addons::PackageInfo info = addons::inspect(pkg);
-            if (!info.isValid() || !addons::install(pkg, &log, &err, &restart))
-                problems << id + QLatin1String(": ") + info.error + err;
-        }
-        check(problems.isEmpty(), QStringLiteral("the three add-on packages install"), problems.join(QLatin1String("; ")));
-#ifdef Q_OS_WIN
-        const addons::PackageInfo older = addons::inspect(qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/tool-scratch-pad-windows.qbpkg"));
-#else
-        const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad.qbpkg"));
-#endif
-#ifdef Q_OS_WIN
-        // Windows: an add-on with program code names the system it was built for (no runtime id, as the Linux ones)
-        check(older.manifest.platform == QLatin1String("windows-x64") && older.manifest.runtime.isEmpty(),
-              QStringLiteral("Windows: the tool add-ons name the system they were built for (windows-x64)"),
-              older.manifest.platform + QLatin1String(" / ") + older.manifest.runtime);
-#else
-        // 0.80.0: an add-on with program code needs the first version of the runtime it was built for
-        check(older.manifest.minApp == QLatin1String(QB_RUNTIME_SINCE) && older.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
-              QStringLiteral("the tool add-ons need program version %1 and name the runtime %2").arg(QStringLiteral(QB_RUNTIME_SINCE), QStringLiteral(QB_RUNTIME_ID)),
-              older.manifest.minApp + QLatin1String(" / ") + older.manifest.runtime);
-#endif
-    }
-#endif
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -334,14 +295,9 @@ int main(int argc, char **argv)
         for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
             ids << t->id();
         ids.sort();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the APK carries every writing tool (also Sticky Notes and Transcription Model)
         check(ids.contains(QStringLiteral("name-generator")) && ids.contains(QStringLiteral("scratch-pad")) && ids.contains(QStringLiteral("text-statistics")),
               QStringLiteral("Android: the plugin manager loads the three writing tools from the app"),
-#else
-        check(ids == QStringList({QStringLiteral("name-generator"), QStringLiteral("scratch-pad"), QStringLiteral("text-statistics")}),
-              QStringLiteral("the plugin manager loads three writing tools from the add-ons"),
-#endif
               ids.join(QLatin1Char(',')) + QLatin1String(" / ") + compile::PluginManager::instance().messages().join(QLatin1String("; ")));
         bool exporterStill = compile::PluginManager::instance().exporter(QStringLiteral("docx")) != nullptr;
         check(exporterStill, QStringLiteral("exporters still load next to the tools"));
@@ -1093,7 +1049,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ desktop entry
-#ifndef Q_OS_WIN   // (the application menu's entry file is Linux's; Windows has its own guide, checked by qb_w4_tests)
     {
         withModal<QMessageBox>(800, [](QMessageBox *mb) { mb->accept(); });
         w.findChild<QAction *>(QStringLiteral("integrate"))->trigger();
@@ -1103,7 +1058,6 @@ int main(int argc, char **argv)
                   && desktop.contains(QLatin1String("--tool scratch-pad.show")),
               QStringLiteral("Help > Add to Application Menu: the menu entry has the action \"Scratch Pad\" (a desktop shortcut can call it)"));
     }
-#endif
 
     std::printf("\n%d failure(s)\n", failures);
     QTimer::singleShot(0, &app, [&] { w.close(); });

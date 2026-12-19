@@ -59,6 +59,8 @@
 #include <functional>
 #include <memory>
 #include <QFile>
+#include <QSet>
+#include <QRegularExpression>
 #include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
@@ -75,10 +77,12 @@
 #include <QtEndian>
 
 #include <cstdio>
-#ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
+
+namespace qb::releaseswitches {
+bool readNothing(QString *why); // tests/release_switches.cpp
+}
 
 using namespace qb;
 
@@ -198,15 +202,7 @@ static void writeAll(const QString &f, const QByteArray &data)
 static bool folderLink(const QString &target, const QString &link)
 {
     QDir().mkpath(QFileInfo(link).absolutePath());
-#ifdef Q_OS_WIN
-    QProcess mk;
-    mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
-                                     QDir::toNativeSeparators(target)});
-    mk.waitForFinished(30000);
-    return QFileInfo(link).isJunction();
-#else
     return QFile::link(target, link);
-#endif
 }
 
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
@@ -630,14 +626,6 @@ int main(int argc, char **argv)
             m.replace("\"themes-extra\"", ("\"audit-" + name + "\"").toUtf8());
             writeAll(dir + QStringLiteral("/manifest.json"), m);
             const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
-#ifdef Q_OS_WIN
-            // (Windows 0.106.0: a Windows add-on's library is a DLL, and the package names its system)
-            if (withCode)
-                writeAll(dir + QStringLiteral("/payload/plugins/something.dll"), QByteArray("MZ fake", 7));
-            QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
-                                                          QStringLiteral("addon"), QStringLiteral("--platform"),
-                                                          QStringLiteral("windows-x64"), dir, out});
-#elif defined(Q_OS_ANDROID)
             // (Android 0.106.0, item 340) make-package.py on the test machine (tests/qbtest_host.h); a package with a library names the tablet
             // and the runtime it was built for, as Android's packages do (one for another system is refused before the window)
             QStringList args = {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"), QStringLiteral("addon")};
@@ -646,12 +634,6 @@ int main(int argc, char **argv)
                 args << QStringLiteral("--platform") << platform::packagePlatform() << QStringLiteral("--runtime") << QStringLiteral(QB_RUNTIME_ID);
             }
             qbtest::hostRun(QStringLiteral("python3"), args << dir << out);
-#else
-            if (withCode)
-                writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));
-            QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
-                                                          QStringLiteral("addon"), dir, out});
-#endif
             return out;
         };
         for (const bool code : {false, true}) {
@@ -705,11 +687,7 @@ int main(int argc, char **argv)
               QStringLiteral("X-4: web and mail links open at once"));
         // (Windows 0.106.0: a file without an ending never runs there, whatever its first bytes: Windows starts files by their
         // ending, and the ELF case is Linux's)
-#ifdef Q_OS_WIN
-        const bool elfRefused = true;
-#else
         const bool elfRefused = j(QUrl::fromLocalFile(elf).toString()) == Decision::Refuse;
-#endif
         check(j(QUrl::fromLocalFile(script).toString()) == Decision::Refuse && elfRefused
                   && j(QUrl::fromLocalFile(exe).toString()) == Decision::Refuse
                   && j(QUrl::fromLocalFile(tmp.path() + QStringLiteral("/Setup.desktop")).toString()) == Decision::Refuse
@@ -814,21 +792,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ X-9: the socket folder in /tmp
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 312) Windows' form: the link folder is checked by its owner and its access list (a folder open to
-    // everyone and a junction: qb_v0106w_tests); here a file, a folder that is not there and a folder of another owner
-    {
-        QTemporaryDir tmp;
-        const QString file = tmp.path() + QStringLiteral("/file");
-        writeAll(file, "x");
-        check(!toolhost::Host::linkDirSafe(file) && !toolhost::Host::linkDirSafe(tmp.path() + QStringLiteral("/none")),
-              QStringLiteral("X-9: a file or nothing is not used as the link folder"));
-        const QString windir = QDir::fromNativeSeparators(qEnvironmentVariable("WINDIR", QStringLiteral("C:\\Windows")));
-        check(!toolhost::Host::linkDirSafe(windir), QStringLiteral("X-9: a folder of another owner is not used (Windows' own folder)"), windir);
-        const QString dir = toolhost::Host::linkDir();
-        check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
-    }
-#else
     {
         QTemporaryDir tmp;
         const QString open = tmp.path() + QStringLiteral("/open");
@@ -850,7 +813,6 @@ int main(int argc, char **argv)
         const QString dir = toolhost::Host::linkDir();
         check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("(the folder the program uses is a safe one)"), dir);
     }
-#endif
 
     // ================================================================ D-3: the name of this computer
     {
@@ -880,11 +842,7 @@ int main(int argc, char **argv)
               QStringLiteral("D-3: two computers with the same name are told apart by the key; this computer under an older "
                              "name is still this computer"));
         syncsafe::setDeviceName(QString());
-#ifdef Q_OS_WIN
-        const char *userVar = "USERNAME";   // (Windows 0.106.0: Windows' name of the variable)
-#else
         const char *userVar = "USER";
-#endif
         check(syncsafe::deviceName() == host && !syncsafe::userName().isEmpty() == !qEnvironmentVariable(userVar).isEmpty(),
               QStringLiteral("D-3: without a name of its own, the computer's name and the user name as before"));
         // the option
@@ -1124,6 +1082,82 @@ int main(int argc, char **argv)
                       b.isEmpty() ? QStringLiteral("not readable") : found.join(QLatin1String(", ")));
             }
         }
+    }
+
+    // ================================================================ 0.109.0: no test switch read by the release program (S-10)
+    // The sources of the program, its plugins and add-ons: every environment variable QB_... read outside "#ifdef QB_TEST_SWITCHES"
+    // (and outside the macros of core/TestSwitches.h) is one of the documented ones a release reads. QB_NO_DIALOGS had come back
+    // into five places of the release program (a failed encryption of a project, an incomplete installation, Live Sync's warning at
+    // the end, its internet help, the window while packages unpack), although S-10 had made it a test switch; the check of a release
+    // binary (X-10 above) runs only where QB_RELEASE_BINARY is given, this one in every run.
+    {
+        const QSet<QString> releaseReads = {
+            QStringLiteral("QB_ALLOW_UNSIGNED_CORE"), QStringLiteral("QB_CORE_ACTIVE"), QStringLiteral("QB_CORE_BASE"),
+            QStringLiteral("QB_DEBUG_ENV"), QStringLiteral("QB_DEBUG_LINK"), QStringLiteral("QB_DEBUG_SHORTCUTS"),
+            QStringLiteral("QB_KEEP_FONT_FAMILIES"), QStringLiteral("QB_LANGUAGE"), QStringLiteral("QB_MEDIA_DIR"),
+            QStringLiteral("QB_MEDIA_EXTRA_DIR"), QStringLiteral("QB_MEDIA_FFMPEG_SET"), QStringLiteral("QB_MIRROR_DEBUG"),
+            QStringLiteral("QB_NO_UPDATES"), QStringLiteral("QB_NO_UPDATE_CHECK"), QStringLiteral("QB_ORIG_LD_LIBRARY_PATH"),
+            QStringLiteral("QB_SPEECH_DIR"), QStringLiteral("QB_TIMING"), QStringLiteral("QB_TOOL_DATA"),
+            QStringLiteral("QB_TP_ACCEPT_LICENSES"), QStringLiteral("QB_TP_DIR"), QStringLiteral("QB_TP_MODEL_SOURCE"),
+            QStringLiteral("QB_ZOOM_DEBUG")};
+        const QRegularExpression read(QStringLiteral(
+            R"re((?:qEnvironmentVariable(?:IsSet|IsEmpty|IntValue)?|qgetenv|getenv)\s*\(\s*(?:QStringLiteral\(|QLatin1String\()?\s*"(QB_[A-Z0-9_]+)")re"));
+        const QString root = QDir::cleanPath(QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/.."));
+        QStringList found;
+        int files = 0;
+        for (const char *top : {"src", "plugins", "addons"}) {
+            QDirIterator it(root + QLatin1Char('/') + QLatin1String(top), {QStringLiteral("*.cpp"), QStringLiteral("*.h"), QStringLiteral("*.c")},
+                            QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString path = it.next();
+                if (path.contains(QLatin1String("/third_party/")))
+                    continue;
+                QFile f(path);
+                if (!f.open(QIODevice::ReadOnly))
+                    continue;
+                ++files;
+                // per #if level: 1 = only with the test switches, -1 = only without them, 0 = either
+                QList<int> levels;
+                int lineNo = 0;
+                for (const QByteArray &raw : f.readAll().split('\n')) {
+                    ++lineNo;
+                    const QString line = QString::fromUtf8(raw).trimmed();
+                    if (line.startsWith(QLatin1String("#if"))) {
+                        const bool names = line.contains(QLatin1String("QB_TEST_SWITCHES"));
+                        const bool negated = line.startsWith(QLatin1String("#ifndef")) || line.contains(QLatin1Char('!'));
+                        levels << (names ? (negated ? -1 : 1) : 0);
+                    } else if (line.startsWith(QLatin1String("#else")) || line.startsWith(QLatin1String("#elif"))) {
+                        if (!levels.isEmpty())
+                            levels.last() = -levels.last();
+                    } else if (line.startsWith(QLatin1String("#endif"))) {
+                        if (!levels.isEmpty())
+                            levels.removeLast();
+                    }
+                    if (levels.contains(1) || line.startsWith(QLatin1String("#define QB_TEST_ENV")))
+                        continue;
+                    auto m = read.globalMatch(line);
+                    while (m.hasNext()) {
+                        const QString name = m.next().captured(1);
+                        if (!releaseReads.contains(name))
+                            found << QStringLiteral("%1:%2: %3").arg(QDir(root).relativeFilePath(path)).arg(lineNo).arg(name);
+                    }
+                }
+            }
+        }
+        check(files > 100 && found.isEmpty(),
+              QStringLiteral("S-10: the release program reads no test switch (only the documented variables; %1 source files)").arg(files),
+              found.mid(0, 12).join(QLatin1String("; ")));
+    }
+
+    // ================================================================ 0.109.0: the test switches as a release build compiles them
+    // (tests/release_switches.cpp is compiled without QB_TEST_SWITCHES; QB_TEST_ENV_INT(name, nullptr) stopped the release build of
+    // 0.109.0 rc10, and no test build could show it)
+    {
+        qputenv("QB_TEST_RELEASE_CHECK", "7");
+        QString why;
+        check(qb::releaseswitches::readNothing(&why),
+              QStringLiteral("a release build's test switches compile in every form (also with nullptr) and read nothing"), why);
+        qunsetenv("QB_TEST_RELEASE_CHECK");
     }
 
     settle(200);

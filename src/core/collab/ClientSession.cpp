@@ -632,6 +632,10 @@ void ClientSession::applyEvent(QJsonObject ev)
             continue;
         if (m_hub && m_hub->isReceiving(h))
             continue;
+        if (!m_hub) { // 0.108.0 (code analysis): no link (the session was detached): the event waits; attaching again
+            waiting = true; // starts the events anew (detach() clears m_applying)
+            continue;
+        }
         m_inFlightBlobs.insert(h);
         m_hub->request(h);
         waiting = true;

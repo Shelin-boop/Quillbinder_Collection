@@ -2,7 +2,7 @@
 // space after, first line indent, indent of the whole paragraph): their place after the list
 // buttons, their icons, the values they set on the selected paragraphs, "Other...", the value
 // at the cursor ticked, undo, saving, off without a text; a format bar the writer arranged gets
-// them once; the README says that Quillbinder works under Kubuntu 26.04 LTS with Wayland.
+// them once; the README's download table (Android 0.109.0: the tablet's line alone).
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0604_tests /tmp/shots
@@ -176,13 +176,17 @@ int main(int argc, char **argv)
         QFile f(QStringLiteral(QB_TEST_SOURCE_DIR "/../README.md"));
         // (W4c: without carriage returns: Git on Windows checks the file out with CRLF)
         const QString readme = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).remove(QLatin1Char('\r')) : QString();
-        // the writer's own words, first written into the public README on GitHub (2026-11-06)
-        // (0.103.1, item 218: the short README says it in its table's line for Linux)
+        // (0.103.1, item 218: the short README says what a system needs in its table's line; Android 0.109.0, item 356: the Android
+        // line's README has the tablet's line alone, and item 385: when a tablet and a computer share a project)
         const int download = int(readme.indexOf(QLatin1String("## Download")));
-        const int wayland = int(readme.indexOf(QLatin1String("works under Kubuntu 26.04 LTS with Wayland")));
-        const int linuxRow = int(readme.indexOf(QLatin1String("| **Linux** |")));
-        check(download > 0 && linuxRow > download && wayland > linuxRow && readme.indexOf(QLatin1Char('\n'), linuxRow) > wayland,
-              QStringLiteral("README: Linux works under Kubuntu 26.04 LTS with Wayland (the download table's line for Linux)"));
+        const int needs = int(readme.indexOf(QLatin1String("Android 9 or later, 64-bit ARM; best with a keyboard and a mouse")));
+        const int androidRow = int(readme.indexOf(QLatin1String("| **Android** |")));
+        check(download > 0 && androidRow > download && needs > androidRow && readme.indexOf(QLatin1Char('\n'), androidRow) > needs
+                  && !readme.contains(QLatin1String("| **Linux** |")) && !readme.contains(QLatin1String("| **Windows**"))
+                  && !readme.contains(QLatin1String(".AppImage")) && !readme.contains(QLatin1String("setup.exe")),
+              QStringLiteral("README: the download table has the tablet's line alone, with what the tablet needs"));
+        check(readme.contains(QLatin1String("when their versions have the same first two numbers")),
+              QStringLiteral("README: a tablet and a computer share a project when the first two numbers of their versions match (item 385)"));
     }
 
     // ---- the icons: drawn, all different, light and dark

@@ -40,11 +40,7 @@
 #ifndef O_TMPFILE
 #define O_TMPFILE (020000000 | O_DIRECTORY)
 #endif
-#ifdef __ANDROID__
 #define QBF(name) qbf_##name
-#else
-#define QBF(name) name
-#endif
 
 extern "C" {
 
@@ -96,7 +92,6 @@ static int (*real_mkdir)(const char *, mode_t);
 static int (*real_unlink)(const char *);
 static int (*real_ftruncate64)(int, off_t);
 
-#ifdef __ANDROID__
 /* (Android) the C library's own functions: the wrappers are not the C library's names here */
 static void *next_of(const char *name)
 {
@@ -104,9 +99,6 @@ static void *next_of(const char *name)
     return libc ? dlsym(libc, name) : NULL;
 }
 #define RTLD_NEXT_OR_LIBC(name) next_of(name)
-#else
-#define RTLD_NEXT_OR_LIBC(name) dlsym(RTLD_NEXT, name)
-#endif
 
 static void resolve(void)
 {

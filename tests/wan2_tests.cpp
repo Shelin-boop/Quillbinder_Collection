@@ -168,30 +168,8 @@ static bool startRelay(Relay *r, QString *why)
         }
         return true;
     }
-#if defined(Q_OS_ANDROID)
     *why = QStringLiteral("no QB_WAN_TEST_RELAY (the runner starts the relay on Android)");
     return false;
-#else
-    QString bin = qEnvironmentVariable("QB_WAN_TESTRELAY");
-    if (bin.isEmpty())
-        bin = QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay")
-#ifdef Q_OS_WIN
-              + QStringLiteral(".exe")
-#endif
-            ;
-    if (!QFileInfo::exists(bin)) {
-        *why = QStringLiteral("no test relay at ") + bin + QStringLiteral(" (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1)");
-        return false;
-    }
-    r->proc = new QProcess();
-    r->proc->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan2-secret-") + QString::number(QCoreApplication::applicationPid())});
-    if (!r->proc->waitForStarted(10000) || !waitFor([&] { r->proc->waitForReadyRead(50); return r->proc->canReadLine(); }, 20000)) {
-        *why = QStringLiteral("the test relay did not answer: ") + r->proc->errorString();
-        return false;
-    }
-    return parseRelay(r->proc->readLine(), r) || (*why = QStringLiteral("the relay's line is not readable"), false);
-#endif
 }
 
 // ---------------------------------------------------------------- devices, projects, windows (as ls5)
@@ -622,7 +600,7 @@ static void testScreens()
     {
         fake.wan.addresses = QStringLiteral("192.168.1.20:51000");
         livesync::WanHelpDialog *d = livesync::showWanHelp(nullptr, QStringLiteral("Tablet"));
-        QTest::qWait(100);
+        QTest::qWaitFor([&] { return d->isVisible() && d->findChild<QLabel *>(QStringLiteral("liveSyncWanHelpText")) && d->findChild<QLabel *>(QStringLiteral("liveSyncWanHelpText"))->text().contains(QStringLiteral("Tablet")); }, 5000); // (405: waits for the state, at most 5 s)
         auto *text = d->findChild<QLabel *>(QStringLiteral("liveSyncWanHelpText"));
         check(d->isVisible() && !d->isModal() && text && text->text().contains(QStringLiteral("Tablet")),
               QStringLiteral("the help window opens, does not block, and names the device"));
@@ -668,17 +646,7 @@ int main(int argc, char **argv)
     testWanOff(tmp);
     testScreens();
 
-#if defined(Q_OS_ANDROID)
     qputenv("QB_WAN_LIB", "qbwan");
-#else
-    qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/"
-#ifdef Q_OS_WIN
-                          QBWAN_LIBRARY_WINDOWS
-#else
-                          QBWAN_LIBRARY_LINUX
-#endif
-    );
-#endif
     QString err;
     const bool loaded = wan::Engine::instance().ensureLoaded(&err);
     check(loaded, QStringLiteral("libqbwan loads (%1)").arg(wan::libraryPath()), err);

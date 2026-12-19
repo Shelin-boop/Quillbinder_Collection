@@ -452,7 +452,7 @@ int main(int argc, char **argv)
     {
         const QString dist = QStringLiteral(QB_TEST_PLUGIN_DIR "/../addons-dist");
         if (!QFile::exists(dist + QLatin1String("/themes-extra.qbpkg"))) {
-            std::printf("      (add-on packages not built; run packaging/linux/build-addons.sh <build> <build>/addons-dist)\n");
+            std::printf("      (add-on packages not built; packaging/android/android-addons.sh makes them)\n");
         } else {
             // the install window: grab it while it is open, then press its button
             auto answer = [](const QString &shotName, const QString &buttonText) {
@@ -1830,12 +1830,10 @@ int main(int argc, char **argv)
             for (const commands::Command &c : all)
                 if (c.category == QLatin1String("Other"))
                     outside << c.key;
-#ifdef Q_OS_ANDROID
             // (Android: View > Small Interface holds the choices Full, Small and Automatic; the check item of the other systems is
             // a command with its shortcut only)
             if (outside.removeAll(QStringLiteral("smallInterface")) > 0)
                 --other;
-#endif
             check(all.size() > 150 && unlisted == 0 && other == 0,
                   QStringLiteral("all commands are listed under their menu (%1 commands)").arg(all.size()),
                   QStringLiteral("unlisted %1, outside the menus: %2").arg(unlisted).arg(outside.join(QLatin1Char(' '))));
@@ -2196,13 +2194,9 @@ int main(int argc, char **argv)
             settle(300);
             const QVariantMap mine = w.captureLayout(true);
             const QVariantMap paneState = mine.value(QStringLiteral("panes")).toList().value(0).toMap();
-#ifdef Q_OS_ANDROID
             // (F1, item 158) an app's window fills the screen: the layout keeps the window's normal size (as of a maximized
             // window elsewhere), which is not the screen's width (the run of a97a76a: 1440 of 1920)
             const int wantWidth = w.normalGeometry().isValid() ? w.normalGeometry().width() : w.width();
-#else
-            const int wantWidth = w.width();
-#endif
             check(freeformNeedsCork && mine.value(QStringLiteral("split")).toString() == QLatin1String("horizontal")
                       && mine.value(QStringLiteral("inspector")).toBool() && mine.value(QStringLiteral("inspectorTab")).toInt() == 2
                       && !mine.value(QStringLiteral("formatBar")).toBool() && paneState.value(QStringLiteral("view")).toString() == QLatin1String("corkboard")

@@ -65,15 +65,11 @@
 
 #include <cmath>
 #include <cstdlib>
-#ifndef Q_OS_WIN
 #include <csignal>   // (the planned crash of A-C01, a case of Android's own)
-#endif
 #include <random>
 
-#ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 namespace cs {
 
@@ -83,11 +79,7 @@ namespace {
 
 bool onTablet()
 {
-#ifdef Q_OS_ANDROID
     return true;
-#else
-    return false;
-#endif
 }
 
 // Steps done from outside by the script (need "O"): written into outside-<n>.txt; true when the script answered with
@@ -171,7 +163,6 @@ QPoint screenPixels(QWidget *w, const QPointF &local)
     return QPoint(qRound(g.x() * dpr), qRound(g.y() * dpr));
 }
 
-#ifdef Q_OS_ANDROID
 // Is RecordService (packaging/android/package/src/.../RecordService.java) running, and in the foreground? Android gives an
 // app its own services through getRunningServices.
 bool recordServiceRunning(bool *foreground)
@@ -200,14 +191,6 @@ bool recordServiceRunning(bool *foreground)
     }
     return false;
 }
-#else
-bool recordServiceRunning(bool *foreground)
-{
-    if (foreground)
-        *foreground = false;
-    return false;
-}
-#endif
 
 // every file of the app that could hold a secret: its private folder (QtKeychain's entries are there) and its data folder
 QStringList filesHolding(const QByteArray &secret)
@@ -652,9 +635,7 @@ void caseAC01()
     } else {
         step(QStringLiteral("the planned crash: a fault in the program's code (SIGSEGV)"));
         settle(300);
-#ifndef Q_OS_WIN
         std::raise(SIGSEGV);
-#endif
         settle(3000);
     }
     check(false, QStringLiteral("the planned crash ended the app"));
@@ -712,7 +693,6 @@ void plannedCrashChecks(const QString &caseDir, QStringList *crashes)
 // the full interface fits in half the tablet's width (split screen and free windows give an app any size on Android 16 tablets:
 // the display made half as wide from outside, "size WxH").
 namespace {
-#ifdef Q_OS_ANDROID
 struct WinFacts {
     bool ok = false;
     QMargins shown, all;   // the bars' insets in the screen's pixels: those shown now, and all of them
@@ -766,12 +746,10 @@ QStringList outsideOf(MainWindow *w, const QRect &qtView, const QRect &safe)
     }
     return out;
 }
-#endif
 } // namespace
 
 void caseAW01()
 {
-#ifdef Q_OS_ANDROID
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w || !w->project())
         return;
@@ -860,7 +838,6 @@ void caseAW01()
     settle(500);
     finishProject(w);
     dropWindow(w);
-#endif
 }
 
 // ================================================================ A-R02 real models on the tablet's processor
@@ -890,7 +867,6 @@ bool placeModel(const QString &id, QString *first)
 
 void caseAR02()
 {
-#ifdef Q_OS_ANDROID
     const QString engines = ctx().buildDir + QStringLiteral("/addons-dist/engines");
     const QString aiPkg = engines + QStringLiteral("/ai-engine-android-x86_64.qbpkg");
     const QString voicePkg = engines + QStringLiteral("/voice-engine-android-x86_64.qbpkg");
@@ -980,7 +956,6 @@ void caseAR02()
     }
     finishProject(w);
     dropWindow(w);
-#endif
 }
 
 // ================================================================ A-I01 a keyboard and a mouse at the tablet
@@ -989,7 +964,6 @@ void caseAR02()
 // binder, the menu bar followed by the pointer, the line between two panes dragged, a text selected by a drag, and Android's Back,
 // which closes a window as Escape does.
 namespace {
-#ifdef Q_OS_ANDROID
 // a point of a widget in the screen's pixels
 QPoint screenAt(QWidget *c, const QPoint &local)
 {
@@ -1000,12 +974,10 @@ QPoint screenAt(QWidget *c, const QPoint &local)
     return QPoint(f.qt.x() + qRound(at.x() * dpr), f.qt.y() + qRound(at.y() * dpr));
 }
 QString moveTo(const QPoint &p) { return QStringLiteral("move %1 %2").arg(p.x()).arg(p.y()); }
-#endif
 } // namespace
 
 void caseAI01()
 {
-#ifdef Q_OS_ANDROID
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w || !w->project())
         return;
@@ -1114,7 +1086,6 @@ void caseAI01()
     shot(w, QStringLiteral("ai01-end"));
     finishProject(w);
     dropWindow(w);
-#endif
 }
 
 } // namespace cs

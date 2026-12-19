@@ -8,7 +8,6 @@
 #include <QTimer>
 #include "core/BinderItem.h"
 #include "core/ItemIcons.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "media/MediaApi.h"
 #include "ui/AppSettings.h"
@@ -122,11 +121,8 @@ MediaView::MediaView(QWidget *parent) : QWidget(parent)
     bl->addWidget(m_webAddress, 1);
     m_webOpenSaved = new QPushButton(tr("Open Saved Page in Browser"), bar);
     m_webOpenSaved->setObjectName(QStringLiteral("webOpenSaved"));
-    m_webOpenSaved->setToolTip(qb::portable::active()
-                                   ? tr("Shows the page as it was saved, in your web browser. The copy made for that is "
-                                        "removed when the program closes.")
-                                   : tr("Shows the page as it was saved, in your web browser. A copy of it is put into your "
-                                        "Downloads folder for that."));
+    m_webOpenSaved->setToolTip(tr("Shows the page as it was saved, in your web browser. A copy of it is put into your "
+                                  "Downloads folder for that."));
     bl->addWidget(m_webOpenSaved);
     m_webOpenOriginal = new QPushButton(tr("Open Original Address"), bar);
     m_webOpenOriginal->setObjectName(QStringLiteral("webOpenOriginal"));
@@ -349,12 +345,9 @@ void MediaView::showWebPage(BinderItem *item, const QString &path)
     QString shown = path;
     if (isArchive(item)) {
         // unpacked into the cache to be shown here
-        // (the portable program, 0.90.4: its folder for this run, not the system's cache in AppData)
         // (0.99.0: an encrypted project's page into the private folder, never into the cache)
         const bool sealed = vault::placeOf(path).reads();
-        const QString dir = (sealed                      ? vault::privateFolder()
-                             : qb::portable::active() ? qb::portable::sessionTemp()
-                                                      : QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+        const QString dir = (sealed ? vault::privateFolder() : QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
                             + QLatin1String("/web pages/") + item->id;
         qb::pathsafety::removeTree(dir);
         QByteArray bytes;
@@ -397,8 +390,7 @@ QString MediaView::openSavedPage(QString *error)
     // The portable program (Windows, 0.90.4) writes nothing into the writer's folders: the copy goes into its folder
     // for this run, which a browser on Windows can read. (Linux keeps Downloads: a browser in a sandbox reads
     // neither hidden folders nor /tmp.)
-    const QString under = qb::portable::active() ? qb::portable::sessionTemp() + QLatin1String("/saved web pages")
-                                                 : downloads + QLatin1Char('/') + tr("Quillbinder web pages");
+    const QString under = downloads + QLatin1Char('/') + tr("Quillbinder web pages");
     const QString dir = under + QLatin1Char('/') + title + QStringLiteral(" (") + m_item->id.left(8) + QLatin1Char(')');
     qb::pathsafety::removeTree(dir);
     if (!QDir().mkpath(dir)) {

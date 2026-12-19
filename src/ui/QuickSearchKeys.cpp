@@ -6,7 +6,10 @@
 #include <QEvent>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QMouseEvent>
 #include <QPointer>
+#include <QTimer>
 
 namespace qb {
 namespace quicksearch {
@@ -61,6 +64,35 @@ private:
     QPointer<QCompleter> m_completer;
 };
 
+// (on the field: the press is passed on, so the field takes the focus and places its cursor as always; the list drops down after
+// it. A press on the field's clear button goes to the button, not to the field.)
+class ClickDropper : public QObject
+{
+public:
+    ClickDropper(QLineEdit *field, std::function<void()> refill) : QObject(field), m_field(field), m_refill(std::move(refill)) {}
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o != m_field || e->type() != QEvent::MouseButtonPress || !m_refill)
+            return false;
+        if (static_cast<QMouseEvent *>(e)->button() != Qt::LeftButton || m_field->text().trimmed().size() < 2)
+            return false;
+        QCompleter *c = m_field->completer();
+        if (c && c->popup() && c->popup()->isVisible())
+            return false;
+        QTimer::singleShot(0, this, [this] {
+            if (m_field && m_field->text().trimmed().size() >= 2)
+                m_refill();
+        });
+        return false;
+    }
+
+private:
+    QPointer<QLineEdit> m_field;
+    std::function<void()> m_refill;
+};
+
 } // namespace
 
 void skipHeadings(QCompleter *completer)
@@ -68,6 +100,12 @@ void skipHeadings(QCompleter *completer)
     if (!completer || !completer->popup())
         return;
     completer->popup()->installEventFilter(new HeadingSkipper(completer));
+}
+
+void dropDownOnClick(QLineEdit *field, std::function<void()> refill)
+{
+    if (field)
+        field->installEventFilter(new ClickDropper(field, std::move(refill)));
 }
 
 } // namespace quicksearch

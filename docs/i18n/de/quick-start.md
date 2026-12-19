@@ -16,7 +16,7 @@
 
 | Was Sie möchten | Wo |
 |-----------------|----|
-| **Dunkelmodus** oder ein anderes Farbdesign | **Ansicht > Designs**: Dunkelmodus, Mitternacht, Sepia, Schiefer, Ozean, Hoher Kontrast, Hell oder Standard (folgt Ihrem Desktop). Die Änderung wirkt sofort. |
+| **Dunkelmodus** oder ein anderes Farbdesign | **Ansicht > Designs**: Dunkelmodus, Mitternacht, Sepia, Schiefer, Ozean, Hoher Kontrast, Hell oder Standard (folgt dem System). Die Änderung wirkt sofort. |
 | Farben und Schriften der einzelnen Fensterbereiche | **Datei > Einstellungen > Erscheinungsbild** (oder **Ansicht > Designs > Farben und Schriften…**) oder ein Rechtsklick auf den Bereich (**Erscheinungsbild**). Jedes Projekt behält sein eigenes Aussehen; die Liste oben wählt dieses Projekt oder neue Projekte aus. |
 | Ihr eigenes Design | **Ansicht > Designs > Aktuelles Aussehen als Design speichern…**; mit **Designs verwalten…** exportieren und importieren Sie *.qbtheme*-Dateien. |
 | Oberflächenschrift, Größe der Symbole in den Symbolleisten, der vollständige Pfad in der Titelleiste | **Datei > Einstellungen > Erscheinungsbild > Allgemeine Oberfläche** |
@@ -84,7 +84,7 @@
 
 ### Updates und Erweiterungen
 
-{{APP}} sucht beim Start einmal am Tag nach einer neuen Version und sendet nichts über Sie (**Hilfe > Erweiterungen und Updates > Beim Start nach Updates suchen** schaltet das aus; **Jetzt nach Updates suchen** sucht sofort). Updates kommen als kleine Paketdateien (*.qbpkg*) auf der Seite „Releases“ der Projektseite (https://github.com/Shelin-boop/Quillbinder_Collection/releases), neben dem AppImage. **Hilfe > Erweiterungen und Updates > Erweiterungsverwaltung…** listet die Programmteile auf, etwa Haftnotizen, den Namensgenerator, den Notizblock, die Textstatistik und den Import von Webseiten und alten Word-Dateien, schaltet sie ein und aus und kehrt zu einer früheren Programmversion zurück, falls Ihnen ein Update nicht zusagt. Die **Vollversion** des AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) enthält außerdem die zusätzlichen Audio- und Videoformate und die Engines der KI-Funktionen; die KI-Modelle und weitere Rechtschreibwörterbücher sind eigene Downloads, die nur kommen, wenn Sie sie anfordern. Eine Erweiterung von jemand anderem ist eine *.qbpkg*-Datei: **Hilfe > Erweiterungen und Updates > Aktualisierung oder Erweiterung installieren…** (oder per Doppelklick auf die Datei).
+{{APP}} sucht beim Start einmal am Tag nach einer neuen Version und sendet nichts über Sie (**Hilfe > Erweiterungen und Updates > Beim Start nach Updates suchen** schaltet das aus; **Jetzt nach Updates suchen** sucht sofort). Eine neue Version der App kommt als neue APK, die sich über die vorhandene installiert und Ihre Einstellungen und Erweiterungen behält. **Hilfe > Erweiterungen und Updates > Erweiterungsverwaltung…** listet die Programmteile auf, etwa Haftnotizen, den Namensgenerator, den Notizblock, die Textstatistik und den Import von Webseiten und alten Word-Dateien, und schaltet sie ein und aus. Die App enthält außerdem die zusätzlichen Audio- und Videoformate und die Engines der KI-Funktionen; die KI-Modelle sind eigene Downloads, die nur kommen, wenn Sie sie anfordern. Eine Erweiterung ist eine *.qbpkg*-Datei: **Hilfe > Erweiterungen und Updates > Aktualisierung oder Erweiterung installieren…**.
 
 ---
 

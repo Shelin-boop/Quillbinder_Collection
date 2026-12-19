@@ -30,15 +30,12 @@
 #include <QLockFile>
 #include <QMutex>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QUuid>
-#ifdef Q_OS_UNIX
 #include <unistd.h>
-#elif defined(Q_OS_WIN)
-#include <io.h>
-#endif
 
 #include "core/TestSwitches.h"
 #include <QSet>
@@ -176,14 +173,7 @@ QByteArray sha1Of(const QString &file, qint64 *size)
 
 bool syncFile(QFile &f)
 {
-#ifdef Q_OS_UNIX
     return ::fsync(f.handle()) == 0 || errno == EINVAL || errno == ENOTSUP || errno == EOPNOTSUPP || errno == ENOSYS;
-#elif defined(Q_OS_WIN)
-    return platform::commitFile(f.handle());
-#else
-    Q_UNUSED(f);
-    return true;
-#endif
 }
 
 enum class Put { Done, Failed, Cancelled };
@@ -369,19 +359,6 @@ void tellPlainLeft()
 std::unique_ptr<QLockFile> lockPlain(const QString &path)
 {
     auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
-#ifdef Q_OS_WIN
-    // Windows 0.106.0 (v0903, the second round): when Qt's lock cannot write its file (a full drive), Qt keeps the file open and
-    // never closes it, so it can be removed neither here nor later, and it stays behind empty. A few bytes are tried first: no room
-    // for them, no lock (the work that follows fails on the same drive and says so; nothing of it is left to be told apart)
-    {
-        QFile probe(path + QLatin1String(".lock.probe"));
-        const bool room = probe.open(QIODevice::WriteOnly) && probe.write(QByteArray(64, ' ')) == 64 && probe.flush();
-        probe.close();
-        QFile::remove(probe.fileName());
-        if (!room)
-            return l;
-    }
-#endif
     l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
     // (without it the file is kept by its age alone)
     if (!l->tryLock(0) && l->error() == QLockFile::UnknownError) {
@@ -396,11 +373,7 @@ std::unique_ptr<QLockFile> lockPlain(const QString &path)
 
 void ownerOnly(const QString &dir)
 {
-#ifdef Q_OS_UNIX
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#else
-    Q_UNUSED(dir); // (Windows: the folder is inside the writer's own data folder, which only the writer may read)
-#endif
 }
 
 bool makeWorkFolder(const QString &work)
@@ -534,8 +507,51 @@ bool giveNewId(const QString &projectFolder)
     return safesave::writeFile(dir + QLatin1String("/backup-id.txt"), seed);
 }
 
+QString claimId(Project *p)
+{
+    if (!p || p->folderPath().isEmpty() || p->scrivenerPath.size()) // (a Scrivener project's ID is its .scrivx's own)
+        return QString();
+    const QString here = QFileInfo(p->folderPath()).canonicalFilePath();
+    if (here.isEmpty())
+        return QString();
+    const QString id = projectId(p);
+    QSettings st;
+    const QString key = QStringLiteral("backupIds/") + id;
+    const QString owner = st.value(key).toString();
+    if (owner.isEmpty() || owner == here) {
+        st.setValue(key, here);
+        return QString();
+    }
+    // the first folder: still a project there, and still with this ID? (Its ID changes only by giveNewId, which writes
+    // settings/backup-id.txt: the same seed file, or none in both, is the same ID. Nothing of it is opened or written.)
+    auto seedIn = [](const QString &folder) {
+        vault::Scope encrypted(folder);
+        QByteArray bytes;
+        return vault::readFile(folder + QLatin1String("/settings/backup-id.txt"), &bytes) ? QString::fromUtf8(bytes.left(200)).trimmed()
+                                                                                         : QString();
+    };
+    const bool stillOwns = QFileInfo(owner).isDir() && QFileInfo::exists(Project::resolveProjectFile(owner))
+                           && seedIn(owner) == seedIn(p->folderPath());
+    if (!stillOwns) {
+        st.setValue(key, here); // moved or renamed: the ID goes with it
+        return QString();
+    }
+    if (!giveNewId(p->folderPath()))
+        return QString();
+    const QString newId = projectId(p);
+    st.setValue(QStringLiteral("backupIds/") + newId, here);
+    return QObject::tr("This project folder is a copy of %1, made outside the program: both had the same backup ID, so their "
+                       "backups would have replaced each other's. This copy now has an ID of its own (#%2); its backups are kept "
+                       "apart from now on.")
+        .arg(QDir::toNativeSeparators(owner), newId);
+}
+
 QString nameStart(const Project *p)
 {
+    // 0.109.0 (the audit of 2026-12-18, item 397): an encrypted project's backups do not carry its title in their names
+    // (the backup folder, a cloud): "Encrypted project #<ID>"
+    if (p->isEncrypted())
+        return QStringLiteral("Encrypted project #") + projectId(p);
     return text::safeFileName(p->title()) + QLatin1String(" #") + projectId(p);
 }
 
@@ -594,6 +610,8 @@ QStringList mineOf(const Project *p, const QStringList &all)
         if (title.isEmpty() ? (name.startsWith(begins) || (name.startsWith(beginsWithId) && withoutId(name.left(name.indexOf(QLatin1String(" bak ")))) == mine))
                             : withoutId(title) == mine)
             out << f;
+        else if (p->isEncrypted() && name.startsWith(nameStart(p) + QLatin1String(" bak "))) // (397)
+            out << f;
     }
     return out;
 }
@@ -635,7 +653,6 @@ QStringList formerBackupsFor(const Project *p, const QString &dir)
 namespace {
 bool moveOne(const QString &from, const QString &to, QString *why)
 {
-#ifdef Q_OS_UNIX
     if (::link(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0) {
         if (!QFile::remove(from)) {
             *why = QObject::tr("it is in the backup folder now, but the original could not be removed");
@@ -647,7 +664,6 @@ bool moveOne(const QString &from, const QString &to, QString *why)
         *why = QObject::tr("a backup of this name is already in the backup folder");
         return false;
     }
-#endif
     if (QFileInfo::exists(to)) {
         *why = QObject::tr("a backup of this name is already in the backup folder");
         return false;

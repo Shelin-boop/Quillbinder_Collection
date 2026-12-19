@@ -138,7 +138,7 @@ QList<Language> languages()
 QList<Language> supportedLanguages()
 {
     QList<Language> out;
-    for (const char *c : {"en", "de", "es", "fr", "pt", "it", "ru", "id", "tr", "pl", "nl"})
+    for (const char *c : {"en", "de"}) // 0.108.0: the program's languages, English and German
         out << Language{QString::fromLatin1(c), languageName(QString::fromLatin1(c))};
     return out;
 }

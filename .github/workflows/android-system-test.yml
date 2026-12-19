@@ -74,7 +74,7 @@ jobs:
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
 
       # (Android 0.106.0, item 341) a branch android-wan-peer/<word> runs S-F12 over the internet with this tablet as the host (the
-      # guest: the Linux program on a computer elsewhere, QB_CS_ROLE=guest QB_CS_NONCE=<word> tools/run-crashsafe.sh S-F12), its results
+      # guest: the Linux line's program on a computer elsewhere, its case S-F12 with QB_CS_ROLE=guest QB_CS_NONCE=<word>), its results
       # on the pre-release android-wan
       - name: A wan-peer branch runs S-F12
         if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
@@ -340,92 +340,8 @@ jobs:
             gh release upload "$REL" "results/$n-$(basename "$f")" --clobber || echo "upload failed: $f"
           done
 
-  # (1.0, card L) Live Sync between the Linux program and the Android app: the suite lsx built for Linux here (its conductor)
-  # and its far device in the suites' app on an emulated tablet (packaging/android/android-lsx.sh); work branches only,
-  # where the app is the suites' app. Reads only; the result reaches the status "android/suites" through the job finish.
-  lsx:
-    needs: build
-    if: needs.build.outputs.built == 'yes' && github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-      - name: Build tools and Qt for Linux
-        run: |
-          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq --no-install-recommends ccache zstd > /dev/null
-          sudo -E env "PATH=$PATH" bash tools/cloud-setup.sh > /tmp/setup.log 2>&1 || { tail -40 /tmp/setup.log; exit 1; }
-          tail -2 /tmp/setup.log
-          # (the setup ran as root: the build folder it made and the caches under the home folder go back to the runner's user)
-          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$HOME/.cache" 2>/dev/null || true
-          echo "crypto=$(tools/deps-pack.sh hash crypto)" >> "$GITHUB_ENV"
-
-      - name: The encryption libraries from the cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/crypto
-          key: deps-linux-crypto-${{ env.crypto }}
-
-      - name: The compiled files of the last test build (ccache)
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: /tmp/ccache
-          key: ccache-linux-tests-${{ github.sha }}
-          restore-keys: ccache-linux-tests-
-
-      # 1.0 (card N3): libqbwan for Linux, the conductor's side of the case over the internet (the relay comes with the app)
-      - name: The WAN library's crates and compiled files from the cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/bin
-            engines/qbwan/target
-          key: qbwan-lsx-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
-
-      - name: The WAN library for Linux (libqbwan)
-        run: tools/build-qbwan.sh linux build/qbwan
-
-      - name: Build the suite lsx for Linux
-        env:
-          QB_DEPS_PACK: '0'
-          CCACHE_DIR: /tmp/ccache
-          CCACHE_MAXSIZE: 500M
-        run: |
-          tools/get-crypto.sh > /tmp/crypto.log 2>&1 || { tail -40 /tmp/crypto.log; exit 1; }
-          export CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_COMPILERCHECK=content
-          cmake -S . -B build -G Ninja -DQB_TEST_SWITCHES=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=OFF -DQB_BUILD_IMPORTER_PLUGINS=OFF -DQB_BUILD_MEDIA_PLUGIN=OFF \
-            -DQB_BUILD_EXAMPLE_PLUGIN=OFF > /tmp/configure.log 2>&1 || { tail -40 /tmp/configure.log; exit 1; }
-          cmake --build build --target qb_lsx_tests -j"$(nproc)" > /tmp/build.log 2>&1 || { grep -m 40 'error' /tmp/build.log; tail -20 /tmp/build.log; exit 1; }
-          ccache -s | grep -E -i 'hits|misses' | head -3 || true
-
-      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
-      - id: dl2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        continue-on-error: true
-        with:
-          name: qb-system-test-apk
-          path: apk
-      - if: steps.dl2.outcome != 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        with:
-          name: qb-system-test-apk
-          path: apk
-
-      - name: Live Sync between Linux and an emulated tablet
-        run: |
-          export ANDROID_SDK_ROOT=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
-          bash packaging/android/android-lsx.sh results apk/qb-system-test.apk build
-
   finish:
-    needs: [build, cases, lsx]
+    needs: [build, cases]
     # (S0) always, so that a build that fails also sets the commit status
     if: always()
     runs-on: ubuntu-24.04
@@ -454,7 +370,6 @@ jobs:
           BUILT: ${{ needs.build.outputs.built }}
           BUILD: ${{ needs.build.result }}
           CASES: ${{ needs.cases.result }}
-          LSX: ${{ needs.lsx.result }}
         run: |
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
           ctx=android/system-test; [ "$kind" = suites ] && ctx=android/suites
@@ -499,7 +414,5 @@ jobs:
           gh release edit "$REL" --title "Android ${kind:-system}: raw output, not for downloading (done, $n failed)" \
             --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended cases=$CASES failed=$n tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           gh release edit "$REL" --draft=false || true
-          # (1.0, card L) Live Sync between Linux and the tablet (job lsx; skipped in a system test run)
-          if [ "$LSX" = failure ] || [ "$LSX" = cancelled ]; then n=$((n + 1)); names="$names lsx"; fi
           names=$(echo $names)
           if [ "$n" -eq 0 ]; then status success "$seen tablets, 0 failed"; else status failure "$n failed${names:+: $names}"; fi

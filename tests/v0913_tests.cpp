@@ -10,6 +10,8 @@
 #include "core/Addons.h"
 #include "core/Launcher.h"
 #include "core/Signing.h"
+#include "core/Paths.h"
+#include "core/UpdateCheck.h"
 #include "ui/AddonDialogs.h"
 #include "qbtest_host.h"
 
@@ -65,10 +67,8 @@ void check(bool ok, const QString &what, const QString &detail = QString())
 QString run(const QString &program, const QStringList &args, int *rc = nullptr,
             const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, 120000, env);
-#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -167,6 +167,8 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     const QString W = tmp.path(), src = QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/..");
     const QString py = QStringLiteral("python3"), tool = src + QStringLiteral("/tools/make-package.py");
+    // (0.109.0: the revoked keys of item 396 are kept in the data folder: this run's own)
+    qputenv("XDG_DATA_HOME", (W + QStringLiteral("/data")).toUtf8());
 
     // the keys: a release key for this run (the test builds trust QB_TEST_SIGNING_KEY as a release key), an add-on
     // key, and a key the program does not know
@@ -190,11 +192,13 @@ int main(int argc, char **argv)
     run(py, {QStringLiteral("-I"), tool, QStringLiteral("certify"), QStringLiteral("--name"), QStringLiteral("Someone else"), addonKey, fakeCert},
         nullptr, withOther);
     const QJsonObject c = QJsonDocument::fromJson(readAll(cert)).object();
+    // (0.109.0, item 396: format 2, which runs out three years after it was issued)
     check(rc == 0 && c.value(QStringLiteral("role")).toString() == QLatin1String("addons")
               && c.value(QStringLiteral("key")).toString() == QString::fromLatin1(addonPub.toHex())
-              && c.value(QStringLiteral("by")).toString() == signing::keyId(relPub)
-              && signing::verify(signing::certificateText(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"),
-                                                          QStringLiteral("2026-11-15")),
+              && c.value(QStringLiteral("by")).toString() == signing::keyId(relPub) && c.value(QStringLiteral("format")).toInt() == 2
+              && c.value(QStringLiteral("expires")).toString() == QLatin1String("2029-11-15")
+              && signing::verify(signing::certificateText2(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"),
+                                                           QStringLiteral("2026-11-15"), QStringLiteral("2029-11-15")),
                                  QByteArray::fromBase64(c.value(QStringLiteral("signature")).toString().toLatin1()), relPub),
           QStringLiteral("make-package.py certify: the release key vouches for the add-on key, for add-ons only, in the program's own form"), out);
 
@@ -336,6 +340,58 @@ int main(int argc, char **argv)
               QStringLiteral("a certificate for another role, or with a name of two lines, vouches for nothing"));
         check(otherSigner.state == signing::State::Invalid && changedPackage.state == signing::State::Invalid,
               QStringLiteral("a package signed with another key than its certificate names, or changed after signing, is refused as changed"));
+
+        // 0.109.0 (the audit of 2026-12-18, item 396): certificates run out, and the update file can revoke an add-on key
+        auto certOf = [&](int format, const QString &issued, const QString &expires) {
+            QJsonObject o = c;
+            o.insert(QStringLiteral("format"), format);
+            o.insert(QStringLiteral("issued"), issued);
+            if (format == 2)
+                o.insert(QStringLiteral("expires"), expires);
+            else
+                o.remove(QStringLiteral("expires"));
+            const QByteArray text = format == 2 ? signing::certificateText2(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"), issued, expires)
+                                                : signing::certificateText(QStringLiteral("addons"), addonPub, QStringLiteral("Quillbinder official add-ons"), issued);
+            o.insert(QStringLiteral("signature"), QString::fromLatin1(signRaw(rel, text, W).toBase64()));
+            return o;
+        };
+        auto stateOn = [&](const QString &day, const QJsonObject &certificate) {
+            qputenv("QB_TEST_SIGNING_TODAY", day.toLatin1());
+            const signing::Check r = signing::checkManifest(m, sigWith(certificate, addonKey));
+            qunsetenv("QB_TEST_SIGNING_TODAY");
+            return r;
+        };
+        const QJsonObject two = certOf(2, QStringLiteral("2026-11-15"), QStringLiteral("2027-11-15"));
+        const QJsonObject one = certOf(1, QStringLiteral("2026-11-15"), QString());
+        const QJsonObject tooLong = certOf(2, QStringLiteral("2026-11-15"), QStringLiteral("2040-01-01"));
+        const signing::Check inTime = stateOn(QStringLiteral("2027-11-15"), two), late = stateOn(QStringLiteral("2027-11-16"), two);
+        const signing::Check oneInTime = stateOn(QStringLiteral("2028-11-15"), one), oneLate = stateOn(QStringLiteral("2028-11-16"), one);
+        const signing::Check capped = stateOn(QStringLiteral("2031-11-16"), tooLong);
+        check(inTime.state == signing::State::Valid && late.state == signing::State::UnknownKey && late.expired,
+              QStringLiteral("396: a certificate of format 2 holds until its \"expires\"; after it the add-on counts as not signed"));
+        check(oneInTime.state == signing::State::Valid && oneLate.state == signing::State::UnknownKey && oneLate.expired,
+              QStringLiteral("396: one of format 1 (no date of its own) runs out two years after it was issued"));
+        check(capped.state == signing::State::UnknownKey && capped.expired,
+              QStringLiteral("396: a certificate holds at most five years, whatever its \"expires\" says"));
+        signing::setRevokedKeys({signing::keyId(addonPub)});
+        const signing::Check revoked = stateOn(QStringLiteral("2027-01-01"), two);
+        check(revoked.state == signing::State::UnknownKey && revoked.revoked && signing::revokedKeys().contains(signing::keyId(addonPub)),
+              QStringLiteral("396: an add-on key the update file revoked vouches for nothing any more"));
+        signing::setRevokedKeys({});
+        check(signing::revokedKeys().contains(signing::keyId(addonPub)), QStringLiteral("396: ... and stays revoked when a later file forgets it"));
+        QFile::remove(dataDir() + QStringLiteral("/revoked-keys.json"));
+        // the update file carries the list (tools/update-feed.py; updates::readFeed reads it)
+        {
+            QJsonObject feedObj{{QStringLiteral("format"), 1}, {QStringLiteral("date"), QStringLiteral("2026-12-18T00:00:00Z")},
+                                {QStringLiteral("systems"), QJsonObject()},
+                                {QStringLiteral("revoked"), QJsonArray{signing::keyId(addonPub), QStringLiteral("not a key id")}}};
+            const QByteArray feedJson = QJsonDocument(feedObj).toJson();
+            updates::Feed feed;
+            QString why;
+            const bool read = updates::readFeed(feedJson, signRaw(rel, feedJson, W), &feed, &why);
+            check(read && feed.revoked == QStringList{signing::keyId(addonPub)},
+                  QStringLiteral("396: the signed update file names revoked add-on keys (only well-formed key ids)"), why);
+        }
     }
 
     // the launcher: an installed program update only with the release key itself
@@ -388,8 +444,9 @@ int main(int argc, char **argv)
     // the release workflow: the add-on key reaches only the signing job, which signs program updates with the release
     // key and checks every signature by the program's rule before the packages are handed on
     {
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
-        const qsizetype a = wf.indexOf(QLatin1String("\n  sign-packages:\n")), b = wf.indexOf(QLatin1String("\n  assemble:\n"));
+        // (Android 0.109.0: the Android line's release)
+        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release-android.yml"))).remove(QLatin1Char('\r'));
+        const qsizetype a = wf.indexOf(QLatin1String("\n  sign-packages:\n")), b = wf.indexOf(QLatin1String("\n  sign-apk:\n"));
         const QString job = a >= 0 && b > a ? wf.mid(a, b - a) : QString();
         const QString rest = wf.left(qMax<qsizetype>(a, 0)) + wf.mid(qMax<qsizetype>(b, 0));
         check(!job.isEmpty() && job.contains(QLatin1String("secrets.QB_ADDON_KEY")) && !rest.contains(QLatin1String("QB_ADDON_KEY"))
@@ -413,11 +470,7 @@ int main(int argc, char **argv)
             return wf.mid(a, (m.hasMatch() ? m.capturedStart() : wf.size()) - a);
         };
         const QList<QPair<QString, QStringList>> keyed = {
-            {QStringLiteral("release.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-checksums")}},
-            {QStringLiteral("release-windows.yml"), {QStringLiteral("sign-packages")}},
             {QStringLiteral("release-android.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
-            {QStringLiteral("addon-release.yml"), {QStringLiteral("sign")}},
-            {QStringLiteral("addon-release-windows.yml"), {QStringLiteral("sign")}},
             {QStringLiteral("addon-release-android.yml"), {QStringLiteral("sign")}}};
         for (const auto &k : keyed) {
             const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/") + k.first)).remove(QLatin1Char('\r'));
@@ -439,7 +492,7 @@ int main(int argc, char **argv)
               missing.join(QStringLiteral(", ")));
     }
 
-    // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release.yml)
+    // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release-android.yml)
     {
         const QString entryTool = src + QStringLiteral("/tools/addon-entry.py");
         int rc1 = 0;
@@ -448,12 +501,15 @@ int main(int argc, char **argv)
                                  &rc1);
         const QJsonObject realEntry =
             QJsonDocument::fromJson(readAll(src + QStringLiteral("/official-addons/translation-proofreading.json"))).object();
+        // (Android 0.109.0, item 369 stage 3b: the Android line's entry describes the Android build alone, at its top)
         check(rc1 == 0
-                  && real.contains(QStringLiteral("tag=addon-translation-proofreading-%1").arg(realEntry.value(QStringLiteral("version")).toString()))
+                  && real.contains(QStringLiteral("tag=addon-translation-proofreading-%1-android").arg(realEntry.value(QStringLiteral("version")).toString()))
                   && real.contains(QStringLiteral("commit=") + realEntry.value(QStringLiteral("commit")).toString())
-                  && realEntry.value(QStringLiteral("commit")).toString().size() == 40,
-              QStringLiteral("the pinned entry of Translation and Proofreading is complete; its release tag does not start with v (the "
-                             "program's releases and the download page keep to those)"),
+                  && realEntry.value(QStringLiteral("commit")).toString().size() == 40 && !realEntry.contains(QStringLiteral("windows"))
+                  && !realEntry.contains(QStringLiteral("android")),
+              QStringLiteral("the pinned entry of Translation and Proofreading is complete and describes the Android build alone; its "
+                             "release tag ends in -android and does not start with v (the program's releases and the download page "
+                             "keep to those)"),
               real);
 
         // an add-on of another author, in a Git repository of its own, with a library and a template
@@ -482,7 +538,10 @@ int main(int argc, char **argv)
                           {QStringLiteral("build"),
                            QJsonObject{{QStringLiteral("steps"), QJsonArray{QStringLiteral("echo built")}},
                                        {QStringLiteral("dependencySources"),
-                                        QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("Itself")}, {QStringLiteral("dir"), QStringLiteral(".")}}}}}}};
+                                        QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("Itself")}, {QStringLiteral("dir"), QStringLiteral(".")}}}},
+                                       {QStringLiteral("toolchainLibraries"),
+                                        QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("A runtime of the toolchain")},
+                                                               {QStringLiteral("source"), QStringLiteral("https://example.org/toolchain")}}}}}}};
         const QString entries = W + QStringLiteral("/entries");
         auto writeEntry = [&](const QString &file, const QJsonObject &e) {
             writeAll(entries + QLatin1Char('/') + file, QJsonDocument(e).toJson());
@@ -536,8 +595,7 @@ int main(int argc, char **argv)
                 why2 += run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), f}, &r);
                 all = all && r == 2;
             }
-            check(all, QStringLiteral("... and, for the Linux build too, one with a line break in a step, or a backslash or a drive letter "
-                                      "in a path"), why2);
+            check(all, QStringLiteral("... and one with a line break in a step, or a backslash or a drive letter in a path"), why2);
         }
 
         // test data from several releases (1.1 of the translation add-on): its own cache key; a bad pattern is refused
@@ -583,21 +641,11 @@ int main(int argc, char **argv)
         QFile::copy(pkg, signedPkg);
         run(py, {QStringLiteral("-I"), tool, QStringLiteral("sign"), signedPkg}, nullptr, withRel);
         const QString o3 = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), good, signedPkg}, &signedRc);
-#ifdef Q_OS_WIN
-        // (Windows 0.91.3: official add-ons are built on Ubuntu for the AppImage, so the tool names the AppImage's runtime,
-        // the first APP_RUNTIME of CMakeLists.txt, not this program's)
-        QFile cm(src + QStringLiteral("/CMakeLists.txt"));
-        const QString cmText = cm.open(QIODevice::ReadOnly) ? QString::fromUtf8(cm.readAll()) : QString();
-        const QRegularExpressionMatch rm = QRegularExpression(QStringLiteral("^set\\(APP_RUNTIME\\s+\"([^\"]+)\"\\)"),
-                                                              QRegularExpression::MultilineOption).match(cmText);
-        check(fits == 0 && rm.hasMatch() && o1.contains(rm.captured(1)) && wrong == 1 && o2.contains(QLatin1String("version"))
+        // (Android 0.109.0: the entry is an Android entry; a package that fits is checked below, with a stand-in for readelf)
+        check(fits == 1 && o1.contains(QLatin1String("platform")) && wrong == 1 && o2.contains(QLatin1String("version"))
                   && signedRc == 1 && o3.contains(QLatin1String("signed already")),
-#else
-        check(fits == 0 && o1.contains(QLatin1String(QB_RUNTIME_ID)) && wrong == 1 && o2.contains(QLatin1String("version"))
-                  && signedRc == 1 && o3.contains(QLatin1String("signed already")),
-#endif
-              QStringLiteral("addon-entry.py check-package: the built package fits its entry and the AppImage's runtime; another version, "
-                             "or a package signed before the signing job, is refused"),
+              QStringLiteral("addon-entry.py check-package: a package without Android's platform (as Linux's add-ons are), one of another "
+                             "version, or one signed before the signing job, is refused"),
               o1 + o2 + o3);
 
         // sources and the release text
@@ -609,7 +657,7 @@ int main(int argc, char **argv)
         const QString sourcesTxt = QString::fromUtf8(readAll(files + QStringLiteral("/SOURCES.txt")));
         run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("notes"), good, pkg, files, W + QStringLiteral("/notes.md")}, &notesRc);
         const QString notes = QString::fromUtf8(readAll(W + QStringLiteral("/notes.md")));
-        check(srcRc == 0 && QFileInfo::exists(files + QStringLiteral("/check-official-2.1-source.tar.gz")) && sourcesTxt.contains(commit)
+        check(srcRc == 0 && QFileInfo::exists(files + QStringLiteral("/check-official-2.1-android-source.tar.gz")) && sourcesTxt.contains(commit)
                   && sourcesTxt.contains(QLatin1String("qt-everywhere-src-")),
               QStringLiteral("addon-entry.py sources: the add-on's source at the reviewed commit, the commits of what was built from source, "
                              "where Qt's source is"),
@@ -617,19 +665,19 @@ int main(int argc, char **argv)
         check(notesRc == 0
                   && notes.contains(QLatin1String("This add-on is free and must not be sold. It can download Model X, whose license "
                                                   "(CC BY-NC 4.0) allows non-commercial use only."))
-                  && notes.contains(QStringLiteral("Linux %1 or later").arg(neededProgram())) && (QVersionNumber::fromString(QLatin1String(QB_RUNTIME_SINCE)) < QVersionNumber(0, 91, 3)
-                      ? notes.contains(QLatin1String("0.80.0 to 0.91.2")) // the warning for a program without add-on keys
-                      : !notes.contains(QLatin1String("does not know add-on keys")))  // (0.93.0) a minApp above it needs none
+                  && notes.contains(QStringLiteral("Quillbinder for Android %1 or later").arg(neededProgram()))
+                  && !notes.contains(QLatin1String("does not know add-on keys")) && !notes.contains(QLatin1String("Linux"))
+                  && !notes.contains(QLatin1String("Windows"))
                   && notes.contains(QLatin1String("`SHA256SUMS.txt`")) && notes.contains(QLatin1String("not made by or connected with Literature & Latte"))
                   && notes.contains(commit.left(12)),
               QStringLiteral("the release text: free and not to be sold, the data for non-commercial use only by name and license, which "
-                             "Quillbinder it needs, the reviewed commit, not connected with Literature & Latte"),
+                             "Quillbinder for Android it needs (and no other system), the reviewed commit, not connected with Literature & Latte"),
               notes);
 
         // the workflow: the keys only in the signing job, write permission only in the publishing job, both only on request
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release.yml"))).remove(QLatin1Char('\r'));
-        const QStringList jobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("check-signed"),
-                                  QStringLiteral("publish")};
+        // (Android 0.109.0: the Android line's workflow, addon-release-android.yml)
+        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-android.yml"))).remove(QLatin1Char('\r'));
+        const QStringList jobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("publish")};
         QMap<QString, QString> body;
         for (int i = 0; i < jobs.size(); ++i) {
             const qsizetype a = wf.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));
@@ -651,100 +699,57 @@ int main(int argc, char **argv)
               QStringLiteral("workflow Official add-on: the author's commands run only in the build job, which has no secret; the keys only "
                              "in the signing job (on request, no container); published only on request, never as Latest"));
 
-        // Windows (2026-11-16): the entry's "windows" block (its own reviewed commit and build) and the workflow "Official
-        // add-on for Windows" with the same rules
+        // (Android 0.109.0, item 369 stage 3b) the Android line has no Windows build: an entry with a "windows" block and the
+        // flag --windows are refused (Windows keeps its entries in its own line)
         {
             QJsonObject we = entry;
             we.insert(QStringLiteral("windows"),
-                      QJsonObject{{QStringLiteral("commit"), commit},
-                                  {QStringLiteral("build"),
-                                   QJsonObject{{QStringLiteral("steps"), QJsonArray{QStringLiteral("echo built")}},
-                                               {QStringLiteral("redistributables"),
-                                                QJsonArray{QJsonObject{{QStringLiteral("file"), QStringLiteral("stage/manifest.json")},
-                                                                       {QStringLiteral("name"), QStringLiteral("A file")}}}}}}});
+                      QJsonObject{{QStringLiteral("commit"), commit}, {QStringLiteral("build"), QJsonObject{{QStringLiteral("steps"), QJsonArray{QStringLiteral("echo built")}}}}});
             const QString wEntry = writeEntry(QStringLiteral("win/check-official.json"), we);
-            int r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0;
-            const QString linuxView = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), wEntry}, &r1);
-            const QString winView = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), wEntry, QStringLiteral("--windows")}, &r2);
-            const QString noWin = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), good, QStringLiteral("--windows")}, &r3);
-            const QString winStage = W + QStringLiteral("/winstage");
-            writeAll(winStage + QStringLiteral("/manifest.json"),
-                     R"({"id": "check-official", "name": "Check Official", "version": "2.1", "description": "For the checks."})");
-            writeAll(winStage + QStringLiteral("/payload/plugins/check.dll"), "not really a library");
-            const QString winPkg = W + QStringLiteral("/check-official-2.1-windows.qbpkg");
-            const QString made = make({QStringLiteral("addon"), QStringLiteral("--platform"), QStringLiteral("windows-x64"), winStage, winPkg});
-            const QString o1 = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), wEntry, winPkg, QStringLiteral("--windows")}, &r4);
-            const QString o2 = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), wEntry, pkg, QStringLiteral("--windows")}, &r5);
-            check(r1 == 0 && linuxView.contains(QLatin1String("tag=addon-check-official-2.1")) && !linuxView.contains(QLatin1String("-windows"))
-                      && r2 == 0 && winView.contains(QLatin1String("tag=addon-check-official-2.1-windows"))
-                      && winView.contains(QStringLiteral("commit=") + commit) && r3 == 2 && noWin.contains(QLatin1String("no Windows build"))
-                      && made.isEmpty() && r4 == 0 && o1.contains(QLatin1String("platform windows-x64")) && r5 == 1
-                      && o2.contains(QLatin1String("platform")),
-                  QStringLiteral("addon-entry.py --windows: the entry's Windows block (its tag ends in -windows), refused without one; a "
-                                 "Windows package must name windows-x64, a Linux one is refused for Windows"),
-                  linuxView + winView + noWin + made + o1 + o2);
-
-            const QString wfw = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-windows.yml"))).remove(QLatin1Char('\r'));
-            QMap<QString, QString> wb;
-            for (int i = 0; i < jobs.size(); ++i) {
-                const qsizetype a = wfw.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));
-                const qsizetype e = i + 1 < jobs.size() ? wfw.indexOf(QStringLiteral("\n  ") + jobs.at(i + 1) + QStringLiteral(":\n")) : wfw.size();
-                wb.insert(jobs.at(i), a >= 0 && e > a ? wfw.mid(a, e - a) : QString());
-            }
-            bool wshape = true;
-            for (const QString &j : jobs) {
-                wshape = wshape && !wb.value(j).isEmpty();
-                wshape = wshape && wb.value(j).contains(QLatin1String("secrets.")) == (j == QLatin1String("sign"));
-                wshape = wshape && wb.value(j).contains(QLatin1String("contents: write")) == (j == QLatin1String("publish"));
-            }
-            const QString wsign = wb.value(QStringLiteral("sign"));
-            check(wshape && wsign.contains(QLatin1String("if: inputs.publish")) && !wsign.contains(QLatin1String("container:"))
-                      && !wsign.contains(QLatin1String("addon-entry.py run"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("addon-entry.py run"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("--windows"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("runs-on: windows-"))
-                      && wb.value(QStringLiteral("publish")).contains(QLatin1String("--latest=false"))
-                      && wfw.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
-                  QStringLiteral("workflow Official add-on for Windows: the same rules (the author's commands only in the Windows build job, "
-                                 "without secrets; the keys only in the signing job, on request; never Latest)"));
+            int r1 = 0, r2 = 0;
+            const QString withBlock = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), wEntry}, &r1);
+            const QString winFlag = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), good, QStringLiteral("--windows")}, &r2);
+            check(r1 == 2 && withBlock.contains(QLatin1String("\"windows\" block")) && r2 == 2 && winFlag.contains(QLatin1String("no Windows build")),
+                  QStringLiteral("addon-entry.py: an entry with a Windows block, and --windows, are refused in the Android line"),
+                  withBlock + winFlag);
         }
 
-        // Android (2026-11-16): the entry's "android" block and the workflow "Official add-on for Android": a package for
-        // the tablets (android-arm64, the Android runtime, 0.91.3 or later) whose libraries need only what the app brings
+        // Android (2026-11-16 as the entry's "android" block; the whole entry since Android 0.109.0) and the workflow "Official
+        // add-on for Android": a package for the tablets (android-arm64, the Android runtime, 0.91.3 or later) whose
+        // libraries need only what the app brings
         {
-            QJsonObject ae = entry;
-            ae.insert(QStringLiteral("android"),
-                      QJsonObject{{QStringLiteral("commit"), commit},
-                                  {QStringLiteral("reviewed"), QStringLiteral("2026-11-16")},
-                                  {QStringLiteral("build"),
-                                   QJsonObject{{QStringLiteral("steps"), QJsonArray{QStringLiteral("echo built")}},
-                                               {QStringLiteral("dependencySources"),
-                                                QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("Itself")},
-                                                                       {QStringLiteral("dir"), QStringLiteral(".")}}}},
-                                               {QStringLiteral("toolchainLibraries"),
-                                                QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("A runtime of the toolchain")},
-                                                                       {QStringLiteral("source"), QStringLiteral("https://example.org/toolchain")}}}}}}});
-            const QString aEntry = writeEntry(QStringLiteral("android/check-official.json"), ae);
-            QJsonObject wrong = ae;
-            QJsonObject wa = wrong.value(QStringLiteral("android")).toObject();
-            QJsonObject wab = wa.value(QStringLiteral("build")).toObject();
+            const QString aEntry = good;
+            QJsonObject withBlock = entry;
+            withBlock.insert(QStringLiteral("android"), QJsonObject{{QStringLiteral("commit"), commit},
+                                                             {QStringLiteral("build"), entry.value(QStringLiteral("build")).toObject()}});
+            const QString blockEntry = writeEntry(QStringLiteral("android-block/check-official.json"), withBlock);
+            QJsonObject wrong = entry;
+            QJsonObject wab = wrong.value(QStringLiteral("build")).toObject();
             wab.insert(QStringLiteral("redistributables"),
                        QJsonArray{QJsonObject{{QStringLiteral("file"), QStringLiteral("stage/manifest.json")}, {QStringLiteral("name"), QStringLiteral("A DLL")}}});
-            wa.insert(QStringLiteral("build"), wab);
-            wrong.insert(QStringLiteral("android"), wa);
+            wrong.insert(QStringLiteral("build"), wab);
             const QString wrongEntry = writeEntry(QStringLiteral("android-wrong/check-official.json"), wrong);
             int r1 = 0, r2 = 0, r3 = 0, r4 = 0;
             const QString aView = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), aEntry, QStringLiteral("--android")}, &r1);
-            const QString noAndroid = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), good, QStringLiteral("--android")}, &r2);
+            const QString blockView = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), blockEntry, QStringLiteral("--android")}, &r2);
             const QString wrongView = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), wrongEntry, QStringLiteral("--android")}, &r3);
             const QString realAndroid = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"),
                                                  src + QStringLiteral("/official-addons/translation-proofreading.json"), QStringLiteral("--android")}, &r4);
             check(r1 == 0 && aView.contains(QLatin1String("tag=addon-check-official-2.1-android")) && r2 == 2
-                      && noAndroid.contains(QLatin1String("no Android build")) && r3 == 2 && wrongView.contains(QLatin1String("redistributables"))
+                      && blockView.contains(QLatin1String("\"android\" block")) && r3 == 2 && wrongView.contains(QLatin1String("redistributables"))
                       && r4 == 0 && realAndroid.contains(QStringLiteral("tag=addon-translation-proofreading-%1-android").arg(QJsonDocument::fromJson(readAll(src + QStringLiteral("/official-addons/translation-proofreading.json"))).object().value(QStringLiteral("version")).toString())),
-                  QStringLiteral("addon-entry.py --android: the entry's Android block (its tag ends in -android), refused without one or with "
-                                 "Windows' redistributables; the pinned translation add-on has one"),
-                  aView + noAndroid + wrongView + realAndroid);
+                  QStringLiteral("addon-entry.py --android: the entry describes the Android build at its top (its tag ends in -android); "
+                                 "refused: an \"android\" block of the former form, Windows' redistributables; the pinned translation "
+                                 "add-on is such an entry"),
+                  aView + blockView + wrongView + realAndroid);
+
+            // a Windows package, to be refused below (made as the Windows line makes them)
+            const QString winStage = W + QStringLiteral("/winstage");
+            writeAll(winStage + QStringLiteral("/manifest.json"),
+                     R"({"id": "check-official", "name": "Check Official", "version": "2.1", "description": "For the checks."})");
+            writeAll(winStage + QStringLiteral("/payload/plugins/check.dll"), "not really a library");
+            make({QStringLiteral("addon"), QStringLiteral("--platform"), QStringLiteral("windows-x64"), winStage,
+                  W + QStringLiteral("/check-official-2.1-windows.qbpkg")});
 
             // the packages: made like the add-on's own script makes them (platform android-arm64, the Android runtime)
             const QString aStage = W + QStringLiteral("/androidstage");
@@ -797,7 +802,6 @@ int main(int argc, char **argv)
             auto checkPkg = [&](const QString &package, int *rc, const QProcessEnvironment &env) {
                 return run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), aEntry, package, QStringLiteral("--android")}, rc, env);
             };
-#ifndef Q_OS_WIN
             // (not on Windows: the stand-in for readelf is a shell script, which Windows does not start as a program;
             // the tool runs on Linux in the Android add-on's workflow)
             const QString fits = checkPkg(aPkg, &p1, withReadelf);
@@ -815,9 +819,6 @@ int main(int argc, char **argv)
                                  "libraries' needs and 16 KB pages); refused: a library that needs a Linux library or has 4 KB pages, no "
                                  "readelf to look with, the Linux runtime, a Windows or a Linux package"),
                   made + rewritten + fits + badLibs + unchecked + wrongRuntime + windowsPkg + linuxPkg);
-#else
-            Q_UNUSED(rz); Q_UNUSED(p1); Q_UNUSED(p2); Q_UNUSED(p3); Q_UNUSED(p4); Q_UNUSED(p5); Q_UNUSED(p6);
-#endif
 
             // sources and release text for Android
             const QString aFiles = W + QStringLiteral("/android-files");

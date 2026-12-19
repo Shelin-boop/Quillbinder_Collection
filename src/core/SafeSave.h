@@ -22,12 +22,8 @@
 #define QB_SAFESAVE_VAULT 1
 #endif
 
-#ifdef Q_OS_UNIX
 #include <cerrno>
 #include <unistd.h>
-#elif defined(Q_OS_WIN)
-#include <io.h>
-#endif
 
 namespace qb {
 namespace safesave {
@@ -88,7 +84,6 @@ inline bool commit(QSaveFile &f)
         return false;
     }
     const int fd = f.handle();
-#ifdef Q_OS_UNIX
     // Why: docs/design-decisions.md, entry 2.
     // a file system that cannot sync (EINVAL, ENOTSUP on some network and FUSE mounts) is no error
     if (fd >= 0 && ::fsync(fd) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
@@ -105,16 +100,6 @@ inline bool commit(QSaveFile &f)
             return false;
         }
     }
-#elif defined(Q_OS_WIN)
-#ifdef QB_SAFESAVE_VAULT
-    if (fd >= 0 && !platform::commitFile(fd)) {   // (Windows 0.106.0: a file system that cannot sync is no error, as above)
-#else
-    if (fd >= 0 && ::_commit(fd) != 0) {   // (the add-ons, header-only: they link no part of the program)
-#endif
-        f.cancelWriting();
-        return false;
-    }
-#endif
     const bool done = f.commit();
     return done && f.error() == QFileDevice::NoError;
 }

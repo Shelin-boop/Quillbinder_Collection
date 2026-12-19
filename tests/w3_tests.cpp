@@ -114,7 +114,6 @@ int main(int argc, char **argv)
                                         QStringLiteral(QB_APP_VERSION), core, a1, dir + QLatin1String("/update.qbpkg")},
                                        &log);
     const addons::PackageInfo bi = addons::inspect(bundle);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) a new version comes as a new APK there: a package that brings a program update is refused whole,
     // also inside a bundle, with the reason, and nothing of it is installed
     check(!bi.isValid() && bi.error.contains(QLatin1String("new APK")),
@@ -127,14 +126,6 @@ int main(int argc, char **argv)
               QStringLiteral("Android: ... installing it installs nothing"), err);
     }
     if (false) {
-#else
-    bool coreSkipped = false;
-    for (const addons::PackageInfo &n : bi.nested)
-        coreSkipped = coreSkipped || (n.manifest.kind == QLatin1String("core") && n.skip);
-    check(bi.isValid() && coreSkipped, QStringLiteral("a bundle with a program update of this version is valid; the update is marked to be left out"),
-          bi.error + QLatin1Char(' ') + log);
-    {
-#endif
         QStringList ilog;
         QString err;
         bool restart = false;
@@ -157,7 +148,6 @@ int main(int argc, char **argv)
     QFile::copy(dir + QLatin1String("/check-w3-two.qbpkg"), full + QLatin1String("/check-w3-two.qbpkg"));
     QFile::copy(dir + QLatin1String("/check-w3-three.qbpkg"), full + QLatin1String("/check-w3-three.qbpkg"));
     const QString marker = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the marker there names the APK too (<version>-<version code>-<install time>, core/Addons.cpp), so that a
     // new APK of the same version installs its set again
     const auto markerThere = [] {
@@ -168,10 +158,6 @@ int main(int argc, char **argv)
             QFile::remove(dataDir() + QLatin1Char('/') + f);
     };
     Q_UNUSED(marker);
-#else
-    const auto markerThere = [&marker] { return QFile::exists(marker); };
-    const auto removeMarker = [&marker] { QFile::remove(marker); };
-#endif
     {
         QStringList ilog;
         QString err;
@@ -211,23 +197,10 @@ int main(int argc, char **argv)
             missing << v.toObject().value(QStringLiteral("text")).toString();
     check(names.size() > 10 && missing.isEmpty(), QStringLiteral("every license text the list names is in the program (%1 parts)").arg(names.size()),
           missing.join(QLatin1String(", ")));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0: Hunspell 1.7.6, the encryption's libraries and QtKeychain)
-    const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.6"), QStringLiteral("Microsoft Visual C++ Runtime"),
-                              QStringLiteral("Botan 3."), QStringLiteral("RNP (with sexpp)"), QStringLiteral("QtKeychain"),
-                              QStringLiteral("German (Germany, Austria, Switzerland) spelling dictionaries"), QStringLiteral("PDFium (in Qt PDF)"),
-                              // (Windows 0.93.1: Qt PDF is a part of its own, the Qt Extensions release of Qt WebEngine's source)
-                              QStringLiteral("Qt PDF 6.")};
-    const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("qt6-base"));
-#elif defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) the APK's own list (resources/licenses-android): Hunspell of the Android build, Qt PDF's parts
     const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.6"), QStringLiteral("PDFium (in Qt PDF)")};
     const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("Microsoft Visual C++"))
         || names.join(QLatin1Char('\n')).contains(QLatin1String("qt6-base"));
-#else
-    const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("hunspell")};
-    const bool other = names.join(QLatin1Char('\n')).contains(QLatin1String("Microsoft Visual C++"));
-#endif
     QStringList absent;
     for (const QString &w : want)
         if (!names.join(QLatin1Char('\n')).contains(w))
@@ -237,16 +210,6 @@ int main(int argc, char **argv)
     // ---- spelling
     SpellChecker &sp = SpellChecker::instance();
     const QStringList five = {QStringLiteral("en_US"), QStringLiteral("en_GB"), QStringLiteral("de_DE"), QStringLiteral("de_AT"), QStringLiteral("de_CH")};
-#ifdef Q_OS_WIN
-    {
-        const QStringList langs = sp.availableLanguages();
-        QStringList lack;
-        for (const QString &l : five)
-            if (!langs.contains(l))
-                lack << l;
-        check(lack.isEmpty(), QStringLiteral("Windows: the dictionaries beside the program are found"), QStringLiteral("missing: ") + lack.join(QLatin1Char(' ')));
-    }
-#endif
     const QString given = qEnvironmentVariable("QB_TEST_DICTIONARIES");
     if (!given.isEmpty()) {
         const QString to = dataDir() + QLatin1String("/dictionaries");

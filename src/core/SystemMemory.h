@@ -12,8 +12,7 @@
 // A graphics card's figures are not read here: the engine reports them (budget as the driver reports it) through the
 // tool interface (ToolHost::reportDeviceMemory); the program has no Vulkan of its own.
 //
-// The files SystemMemoryLinux.cpp, SystemMemoryWin.cpp and SystemMemoryAndroid.cpp each define platformRam() and
-// the LowMemoryMonitor::platform...() functions; CMakeLists.txt compiles the one of the system.
+// SystemMemoryAndroid.cpp defines platformRam() and the LowMemoryMonitor::platform...() functions.
 
 #include <QByteArray>
 #include <QObject>

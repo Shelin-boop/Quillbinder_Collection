@@ -1,10 +1,11 @@
 # The public Android app of a version (2026-11-16: the first public Android release, 0.91.3, experimental).
 #
-# Working rules, section 9: Linux leads. Started by hand when the writer calls for the Android version; it changes
-# nothing in the Linux or Windows files. Its files go into a release of their own, "v<version>-android-<label>" (Android
+# Linux is the master line and Android follows it, started by hand when the writer calls for the Android version (the
+# user, 2026-12-19: no Linux release is needed for it; until then "version" stopped without a published Linux release of
+# the same first two numbers). It changes nothing in the Linux or Windows files. Its files go into a release of their
+# own, "v<version>-android-<label>" (Android
 # 0.100.0, to-do item 127: the label is APP_VERSION_LABEL_ANDROID of CMakeLists.txt; empty, as at 1.0.0: "v<version>-android")
-# (never "Latest"), and the download page shows each system's newest release. "version" checks that Linux is at the same
-# functional level (a Linux release v<major>.<middle>.* with its full version).
+# (never "Latest"), and the download page shows each system's newest release.
 #
 #  1. "build": the program for Android tablets (arm64-v8a) with The Qt Company's Qt 6.12.1 for Android, as in the
 #     work branches' Android workflow (android.yml), but with the public app's permanent id (io.github.shelin_boop.quillbinder.app, the
@@ -71,7 +72,6 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       label: ${{ steps.v.outputs.label }}
       shown: ${{ steps.v.outputs.shown }}
-      linux-tag: ${{ steps.v.outputs.linux-tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -91,23 +91,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "label=$LABEL" >> "$GITHUB_OUTPUT"
           echo "shown=$SHOWN" >> "$GITHUB_OUTPUT"
-          # Linux leads: a Linux release at the same functional level (the same first two numbers), with its full version
-          LEVEL=$(echo "$VERSION" | cut -d. -f1,2)
-          linux=""
-          while IFS= read -r t; do
-            [ -n "$t" ] || continue
-            if gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-full-.*\.AppImage$'; then
-              linux=$t; break
-            fi
-          # (audit ANDROIDFLOW-13) every release, page by page: packs and models may be newer than the Linux release
-          done < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft | not) | .tag_name
-                     | select(startswith(\"v$LEVEL.\")) | select(test(\"-(windows|android)(-|$)\") | not)")
-          if [ -z "$linux" ]; then
-            echo "::error title=No Linux release $LEVEL.x::Linux leads: Android $VERSION needs a published Linux version $LEVEL.x first."
-            exit 1
-          fi
-          echo "linux-tag=$linux" >> "$GITHUB_OUTPUT"
-          echo "Android $VERSION, release $TAG; Linux at the same level: $linux"
+          echo "Android $VERSION, release $TAG"
           # (audit ANDROIDFLOW-8) a release that is out already keeps its files, unless "replace" is asked for (the tag then
           # moves to this commit in "publish", so that the files and the tagged source stay one)
           if [ "${{ inputs.page_only }}" != true ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
@@ -276,13 +260,10 @@ jobs:
           fi
           mkdir -p unsigned
           mv results/Quillbinder-*-android-*.apk unsigned/
-          # (Android 0.95.0, to-do item 102) the nine spelling dictionaries as add-ons, and (Android 0.100.0) the three
-          # engine packages for the tablets, for the job "sign-packages". The parts of the program (Translation Helper,
-          # Speech Transcription, Media Playback and the parts without libraries) are inside the APK, as Linux's are
-          # inside the AppImage: no release files of their own
+          # (Android 0.100.0) the three engine packages for the tablets, for the job "sign-packages" (Android 0.109.0, item 369:
+          # English and German only, so no dictionary add-ons). The parts of the program (Translation Helper, Speech
+          # Transcription, Media Playback and the parts without libraries) are inside the APK: no release files of their own
           mkdir -p unsigned-packages
-          cp results/addons/dictionary-*-android.qbpkg unsigned-packages/
-          [ "$(ls unsigned-packages/dictionary-*-android.qbpkg | wc -l)" = 9 ] || { echo "::error::not nine dictionary add-ons"; exit 1; }
           # (Android 0.106.0, item 199: voice-engine in place of kokoro-engine)
           for e in ai-engine handwriting-engine voice-engine; do
             cp "results/addons/$e-android-arm64.qbpkg" unsigned-packages/ || { echo "::error::the package $e-android-arm64 was not built"; exit 1; }
@@ -701,7 +682,7 @@ jobs:
           mkdir -p updates
           prev=()
           [ -f previous/updates-1.json ] && prev=(--previous previous/updates-1.json)
-          runtime=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
+          runtime=$(sed -n 's/^ *set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
           [ -n "$runtime" ] || { echo "::error::no Android runtime id in CMakeLists.txt"; rm -rf /tmp/qb-signing; exit 1; }
           python3 -I tools/update-feed.py --dist release/dist --tag "$TAG" --repo "$GITHUB_REPOSITORY" --system android-arm64 \
             --runtime "$runtime" --out updates/updates-1.json "${prev[@]}"
@@ -727,11 +708,9 @@ jobs:
               a = next((a for a in blk.get("addons") or [] if a.get("id") == e), None)
               if not a or not str((a.get("file") or {}).get("url", "")).endswith("/%s-android-arm64.qbpkg" % e):
                   sys.exit("the update file's Android block does not name this release's %s-android-arm64.qbpkg: %r" % (e, a))
-          # (Android 0.95.0) the nine spelling dictionaries, from this release's own packages
-          dicts = [a for a in blk.get("addons") or [] if str(a.get("id", "")).startswith("dictionary-")]
-          if len(dicts) != 9 or any("-android.qbpkg" not in str((a.get("file") or {}).get("url", "")) for a in dicts):
-              sys.exit("the update file's Android block does not name the nine dictionaries of this release: %r"
-                       % [(a.get("id"), (a.get("file") or {}).get("url")) for a in dicts])
+          # (Android 0.109.0, item 369) English and German only: the Android block names no dictionary add-on
+          if any(str(a.get("id", "")).startswith("dictionary-") for a in blk.get("addons") or []):
+              sys.exit("the update file's Android block names a dictionary add-on (the app has English and German only)")
           # (audit ANDROIDFLOW-1) the published file is the start: without it, or without Linux's block, no release
           if not os.path.isfile(sys.argv[2]):
               sys.exit("no published update file to start from")
@@ -801,20 +780,18 @@ jobs:
           done
 
       - name: The Android files
-        env:
-          LINUX_TAG: ${{ needs.version.outputs.linux-tag }}
         run: |
           set -euo pipefail
           ls -la release/dist
           cd release/dist
           apk=$(ls ./*.apk | sed -n 1p); apk=${apk#./}
-          linux_shown=${LINUX_TAG#v}; linux_shown=${linux_shown//-/ }
+          level=$(echo "$VERSION" | cut -d. -f1,2)
           {
             echo "**Quillbinder $VERSION for Android tablets${LABEL:+, $LABEL}**: a writing studio for long texts. It opens and saves"
             echo "projects in its own format and in Scrivener 3 format (.scriv); it is an independent program, not made by or"
-            echo "connected with Literature & Latte. The functions of Linux $linux_shown"
-            echo "([its release](https://github.com/$GH_REPO/releases/tag/$LINUX_TAG)), on a tablet: the same windows, made for"
-            echo "an external keyboard and mouse and for fingers. Linux, Windows and Android count their own fixes in the last number."
+            echo "connected with Literature & Latte. The functions of Quillbinder $level on a computer, on a tablet: the same"
+            echo "windows, made for an external keyboard and mouse and for fingers. A tablet and a computer share a project when the"
+            echo "first two numbers of their versions match ($level)."
             echo
             # (to-do item 127: a version without a label, such as 1.0.0, keeps the advice and loses the warning)
             if [ -n "$LABEL" ]; then
@@ -845,9 +822,6 @@ jobs:
               [ -f "$f" ] || continue
               f=${f#./}
               case "$f" in
-                dictionary-*)
-                  lang=$(unzip -p "$f" manifest.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("name",""))')
-                  echo "| $f | $lang, an add-on: install it with **Help > Add-ons and Updates > Install Update or Add-on**, restart, then choose it in File > Options > Editing |" ;;
                 ai-engine-*)
                   echo "| $f | the engine of Read Aloud and Speech Transcription on the tablet; their settings pages install it, this file is for a tablet without a connection (no models inside) |" ;;
                 handwriting-engine-*)
@@ -909,13 +883,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          LINUX_TAG: ${{ needs.version.outputs.linux-tag }}
         run: |
           set -euo pipefail
           mkdir -p release-names site
           newest=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft | not) | .tag_name | select(startswith("v"))
                      | select(contains("-windows-") | not) | select(contains("-android-") | not)] | .[0] // empty')
-          main=${newest:-$LINUX_TAG}
+          # (the shared download page is built around the master line's newest release, item 371; the Android release itself
+          # needs none since 2026-12-19)
+          [ -n "$newest" ] || { echo "::error title=No release of the master line::the download page is built around the newest release of the Linux line; none is published"; exit 1; }
+          main=$newest
           gh release view "$main" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "release-names/$n"; done
           also=()
           i=0

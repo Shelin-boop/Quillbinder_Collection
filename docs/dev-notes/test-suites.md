@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0109a, storyarc and v0100c (Linux 0.109.1, items 363, 408, 409)
+
+- `qb_v0109a_tests`: the quick search (363): all findings listed (15, not ten of each kind); a finding clicked with the mouse on
+  the completer's list (press and release on its viewport, as the writer does it: the press writes the row's title into the
+  field, which rc10 then searched for) opens the document with the word marked, selected and in view, the field keeps the typed
+  text and the list folds up; a click into the field drops the findings down again, current with the project; the list follows
+  the field's text; the X (`_q_qlineeditclearaction`) empties the field and the list. Read Aloud's volume (408): `applyVolume`
+  and `limit` on synthetic tones (100 % unchanged, 50 %, 0 %, 200 % of a quiet and of a loud piece, a loud burst, the 10 ms going
+  over), `resumeAt`, the setting's range and `readsLike`; the toolbar's volume button, its slider, the value kept on folding up
+  and read back by `Settings::load`, the slider following a value set elsewhere.
+- `qb_storyarc_tests`, its part "409": a Draft of 150 documents in three folders: the whole Draft in view on opening, the
+  numbers thinned out, the slider's right end and left end, the wheel around the mouse (sent as a `QWheelEvent`), a drag and a
+  click (sent as `QMouseEvent`s with their global places: the graph moves under the mouse), a narrower window, opened again.
+- `qb_v0100c_tests`, its part "0.109.1 (item 408)": a reading with the fake libqbai at real speed whose volume changes while it
+  reads (louder at once, the peaks held), while paused (quieter, still paused) and to 0; the fake output's
+  `qbai_fake_out_level` gives the peak and the RMS of what was written since the last stop.
+
 ## v0106w; W-D01, W-U01, W-O01 to W-O03 and the Windows forms of every case (Windows 0.106.0, items 299 to 313)
 
 - `qb_v0106w_tests`: the built-in themes and compile formats in German (311): the theme list and a loaded theme show the German
@@ -56,6 +73,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `~/Applications`), Live Sync turned on in Options (without a key store the program asks: the Quillbinder PIN). The driver is
   preloaded into the release program (its Qt files are byte for byte the test machine's 6.12.1) and named by `QB_CS_DRIVER_NAME`,
   because the program's process is not always the one the case started; it does not start in `--install...` runs.
+  Since 0.108.0 a release has only the full AppImage: `get-wan-lib.sh` takes it (the small one where an older release still has it)
+  and the two engine packages from its `full-addons` folder when the release does not list them (372); the first start installs
+  those add-ons before the program comes, so the case waits up to 10 min for it (time limit 20 min).
 - **The artifact downloads of the test workflows** (`system-test.yml`, `windows-system-test.yml`, `android-system-test.yml`,
   `windows.yml`): 15 minutes at most, then once more (an `id`, `continue-on-error`, and a second step `if: steps.<id>.outcome !=
   'success'`). In rc8's proof one shard's download hung 87 minutes before any case; `stshard` checks every download has both.
@@ -1251,3 +1271,20 @@ damaged file, a store that takes only a part of them, nothing in plain in any fi
 once, Cancel, Forgot PIN); the note of the wait for the key store is no window; the options' row of points and the scroll bars (items 209, 210).
 The PIN's parts are skipped in a build without the wallet. Elsewhere: `ls5` part `asking` (Ask to Join over real links), `ls7` (its windows),
 `v0100s` (the speed test and the readings, the voices' order), `v0990n` (the device changed while a model is loaded).
+
+## v0108b (0.109.0, the audit of 2026-12-18)
+
+- `qb_v0108b_tests`: Import > Files in a worker thread with Cancel (374; `QB_TEST_IMPORT_DELAY_MS` makes a file slow), the
+  auto-map's kept notes and its Undo (375), the binder's Undo (376), the backup ID of a copied folder (377), the Combined Text
+  note (378), the settings search and Find Command's row for it (379), the open document in the layout file (380), Uninstall's
+  own files (381), the First Start window (390) and the empty format bar (391). `QB_TEST_SIGNING_TODAY` (yyyy-mm-dd) stands in
+  for today in the certificate checks of v0913 (396).
+
+## Waiting for a state, not for a time (0.109.0, item 405)
+
+A check that looks at something that comes a moment later (a window's text, a row's state, a call that a fake answers) waits for
+it with `QTest::qWaitFor([&] { return <the checked state>; }, 5000)` instead of a fixed `QTest::qWait(n)`: it goes on as soon as
+the state is there, and a slow machine gets up to 5 s. A fixed wait stays where the check is that something does *not* happen
+within a time (nothing unloaded while a job holds documents) or where a file's time must move on. A check of files compares
+the files it is about (v0930f: the documents, not this computer's layout file, which the automatic save writes since item 380).
+

@@ -1,22 +1,15 @@
 #include "ScreenGrab.h"
-#include "core/TestSwitches.h"
 
 #include <QCursor>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QPainter>
-#include <QProcess>
 #include <QScreen>
-#include <QStandardPaths>
-#include <QTemporaryDir>
 #include <QTimer>
 
 ScreenGrab::ScreenGrab(QObject *parent) : QObject(parent) {}
 
-ScreenGrab::~ScreenGrab()
-{
-    delete m_tmp;
-}
+ScreenGrab::~ScreenGrab() = default;
 
 QImage ScreenGrab::grabScreen()
 {
@@ -39,35 +32,11 @@ QImage ScreenGrab::grabScreen()
     return allBlack ? QImage() : img;
 }
 
-void ScreenGrab::start(bool preferSpectacle)
-{
-    const QString spectacle = QStandardPaths::findExecutable(QStringLiteral("spectacle"));
-    if (!preferSpectacle || spectacle.isEmpty() || QB_TEST_ENV_SET("QB_NO_SPECTACLE")) {
-        startQt();
-        return;
-    }
-    m_tmp = new QTemporaryDir;
-    const QString out = m_tmp->filePath(QStringLiteral("shot.png"));
-    m_proc = new QProcess(this);
-    // background mode, region, no notification, output file
-    m_proc->start(spectacle, {QStringLiteral("-b"), QStringLiteral("-r"), QStringLiteral("-n"), QStringLiteral("-o"), out});
-    connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
-        if (e == QProcess::FailedToStart)
-            startQt();
-    });
-    connect(m_proc, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this, [this, out] {
-        const QImage img(out);
-        // nothing chosen (Esc) gives no file
-        emit finished(img, QString());
-    });
-}
-
-void ScreenGrab::startQt()
+void ScreenGrab::start()
 {
     const QImage screen = grabScreen();
     if (screen.isNull()) {
-        emit finished(QImage(), tr("This desktop does not let programs read the screen. On KDE Plasma, install "
-                                   "Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad."));
+        emit finished(QImage(), tr("This tablet does not let the scratch pad read the screen, so it cannot take a picture of it."));
         return;
     }
     auto *picker = new RegionPicker(screen);

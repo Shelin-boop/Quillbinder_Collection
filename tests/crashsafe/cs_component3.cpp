@@ -48,32 +48,8 @@
 
 #include <cmath>
 #include <random>
-#ifndef Q_OS_WIN
 #include <signal.h>
 #include <unistd.h>
-#else
-#include <qt_windows.h>
-#include <tlhelp32.h>
-#undef small   // (rpcndr.h makes "small" a type; a variable below is called so)
-// (Windows 0.100.0) the parent process's id, a running process other than this one (getppid on Linux)
-static unsigned long getppid()
-{
-    const DWORD self = ::GetCurrentProcessId();
-    DWORD parent = 0;
-    const HANDLE snap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap != INVALID_HANDLE_VALUE) {
-        PROCESSENTRY32W e{};
-        e.dwSize = sizeof e;
-        for (BOOL ok = ::Process32FirstW(snap, &e); ok; ok = ::Process32NextW(snap, &e))
-            if (e.th32ProcessID == self) {
-                parent = e.th32ParentProcessID;
-                break;
-            }
-        ::CloseHandle(snap);
-    }
-    return parent;
-}
-#endif
 
 namespace cs {
 
@@ -515,7 +491,6 @@ void caseC23()
     // ---- read-only folder
     if (!root) {
         QString path = fixtureCopy(QStringLiteral("fx1-qb"));
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 343) the shared storage keeps no permissions of its own (a folder there is writable or not as Android
         // decides for the whole storage): the read-only folder is one of the app's own, where the system's permissions hold
         {
@@ -524,7 +499,6 @@ void caseC23()
             copyTree(ctx().fixtures + QStringLiteral("/fx1-qb"), own + QStringLiteral("/fx1-qb"));
             path = own + QStringLiteral("/fx1-qb/") + readText(ctx().fixtures + QStringLiteral("/fx1-qb.open")).trimmed();
         }
-#endif
         auto p = Project::open(path, &err);
         if (p) {
             BinderItem *it = textItems(p.get()).value(3);
@@ -1051,18 +1025,9 @@ void caseC26()
     // the model folder read-only (not for root)
     if (!plat::isRoot()) {
         server.files.insert(assetPath(QStringLiteral("asr-c")), release + QStringLiteral("/asr-c--m"));
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0) a folder's read-only flag means nothing there: writing in it is denied by its access list
-        runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(OI)(CI)(W)")});
-#else
         runTool(QStringLiteral("chmod"), {QStringLiteral("a-w"), root});
-#endif
         const bool e2 = downloadJob(QStringLiteral("asr-c"), 60000, &ok, &msg);
-#ifdef Q_OS_WIN
-        runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
-#else
         runTool(QStringLiteral("chmod"), {QStringLiteral("u+w"), root});
-#endif
         check(e2 && !ok && !msg.isEmpty(), QStringLiteral("the model folder read-only: the job ends with a message"), msg);
     } else {
         note(QStringLiteral("[A] root: the read-only model folder is left out"));
@@ -1241,13 +1206,8 @@ void caseC31()
     // a running program here: the process that started this one. On Android an app sees no process of another app (its parent
     // is the system's zygote, which kill() and /proc do not show it), and its own process is "ours" by the rule (the run of
     // ba20b9a): a stand-in id that this case's look at processes counts as running
-#ifdef Q_OS_ANDROID
     const qint64 running = 424242;
     auto alive = [running](qint64 pid) { return pid == running || plat::alive(pid); };
-#else
-    const qint64 running = ::getppid();
-    auto alive = [](qint64 pid) { return plat::alive(pid); };
-#endif
     auto lockText = [](const QString &device, qint64 pid, const QString &instance, const QDateTime &aliveAt) {
         return QStringLiteral("%1 %2\ndevice=%1\nuser=writer\ninstance=%3\nprogram=Quillbinder test\nopened=%4\nalive=%5\n")
             .arg(device)

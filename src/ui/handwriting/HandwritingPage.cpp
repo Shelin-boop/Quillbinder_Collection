@@ -23,7 +23,6 @@
 #include <QScrollArea>
 #include <QSlider>
 #include <QSpinBox>
-#include <QStandardItemModel>
 #include <QVBoxLayout>
 
 namespace qb {
@@ -51,28 +50,13 @@ void GridSample::paintEvent(QPaintEvent *)
     p.drawRect(rect().adjusted(0, 0, -1, -1));
 }
 
-QString HandwritingPage::languageLabel(const QString &code)
-{
-    QString name = language::displayName(code);
-    if (!hasModelFor(code))
-        name += QStringLiteral(" (") + tr("no model for this language yet") + QLatin1Char(')');
-    return name;
-}
-
 static QComboBox *languageCombo(QWidget *parent, bool withNone)
 {
     auto *c = new QComboBox(parent);
     if (withNone)
         c->addItem(QObject::tr("None"), QString());
-    for (const QString &code : language::available()) {
-        c->addItem(HandwritingPage::languageLabel(code), code);
-        if (!hasModelFor(code)) {
-            // Russian: greyed out, it cannot be chosen
-            auto *m = qobject_cast<QStandardItemModel *>(c->model());
-            if (m)
-                m->item(c->count() - 1)->setEnabled(false);
-        }
-    }
+    for (const QString &code : language::available()) // English and German, both with a model (0.108.0)
+        c->addItem(language::displayName(code), code);
     return c;
 }
 

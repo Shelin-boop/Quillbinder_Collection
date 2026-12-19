@@ -36,17 +36,8 @@ BatteryWarning::BatteryWarning(QWidget *window) : QObject(window), m_window(wind
 
 void BatteryWarning::consider(bool unplugged)
 {
-#ifdef Q_OS_ANDROID
     Q_UNUSED(unplugged);
     return;   // (Android: no warning; the mode is on by itself on battery)
-#else
-    power::Monitor &pm = power::Monitor::instance();
-    if (!pm.onBattery() || pm.warnedThisTime() || pm.saving() || m_box)
-        return;
-    if (modelmem::ModelMemory::instance().models().isEmpty() && !modelmem::ModelMemory::instance().changeActive())
-        return;   // no AI function works now
-    show(unplugged);
-#endif
 }
 
 void BatteryWarning::show(bool unplugged)

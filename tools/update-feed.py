@@ -39,7 +39,10 @@ FILE_KINDS = ("update", "appimage", "appimageFull", "setup", "setupFull", "apk")
 def cmake_var(name):
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         m = re.search(r'^set\(%s\s+"([^"]*)"\)' % name, f.read(), re.M)
-    return m.group(1) if m else ""
+    v = m.group(1) if m else ""
+    # (the Android line since 0.109.0: APP_VERSION is "${APP_VERSION_ANDROID}" and so on: one step of a reference is followed)
+    ref = re.fullmatch(r"\$\{(\w+)\}", v)
+    return cmake_var(ref.group(1)) if ref and ref.group(1) != name else v
 
 
 def version_var(system):
@@ -50,6 +53,21 @@ def version_var(system):
 def label_var(system):
     """The line of CMakeLists.txt that holds the system's label (0.99.0: a label per system; "" for a normal release)."""
     return {"windows": "APP_VERSION_LABEL_WINDOWS", "android": "APP_VERSION_LABEL_ANDROID"}.get(system.split("-")[0], "APP_VERSION_LABEL")
+
+
+def source_addons(root=ROOT):
+    """{id: version} of the add-ons this source has (addons/<id>/manifest.json; 0.109.0, item 387)."""
+    out = {}
+    base = os.path.join(root, "addons")
+    for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        try:
+            with open(os.path.join(base, d, "manifest.json"), encoding="utf-8") as f:
+                m = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if m.get("id") and m.get("version") is not None:
+            out[m["id"]] = str(m["version"])
+    return out
 
 
 def system_version(system):
@@ -173,9 +191,15 @@ def main():
         for old in linux_block.get("addons") or []:
             if old.get("id") and not old.get("runtime") and old["id"] not in addons:
                 addons[old["id"]] = old
-    # add-ons of this system that this release does not carry (released on their own): kept as they were
+    # add-ons of this system that this release does not carry (released on their own): kept as they were; 0.109.0 (item 387):
+    # in the Linux block only those this source still has, in a version not older than the source's (the full version carries
+    # them inside), so that the block names no removed add-on (the nine dictionaries, Kokoro) and no older one
+    known = source_addons() if args.system == "linux-x86_64" else None
     for old in old_sys.get("addons") or []:
         if old.get("id") and old["id"] not in addons:
+            if known is not None and (old["id"] not in known
+                                      or version_key(str(old.get("version") or "0")) < version_key(known[old["id"]])):
+                continue
             addons[old["id"]] = old
         elif old.get("id"):
             addons[old["id"]]["security"] = merged(addons[old["id"]]["security"], old.get("security"))
@@ -189,6 +213,13 @@ def main():
     systems[args.system] = block
     date = args.date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     feed = {"format": 1, "date": date, "systems": systems}
+    # 0.109.0 (item 396): add-on keys that are no longer trusted (packaging/update-feed/security.json "revokedAddonKeys", and
+    # those the file before named: a key once revoked stays so); the program keeps the list and trusts no package signed
+    # through such a key any more
+    revoked = sorted(set(security.get("revokedAddonKeys") or []) | set(previous.get("revoked") or []))
+    revoked = [k for k in revoked if re.fullmatch(r"[0-9a-f]{16}", str(k))]
+    if revoked:
+        feed["revoked"] = revoked
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(feed, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")

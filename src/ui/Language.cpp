@@ -1,6 +1,5 @@
 #include "ui/Language.h"
 #include "core/TestSwitches.h"
-#include "text/TextUtil.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -54,28 +53,16 @@ struct Entry
 {
     const char *code;
     const char *name; // in the language itself
-    bool machine;     // made by a machine translation, not yet checked by a speaker (the one place of this flag)
-    QLocale::Language lang;
-    QLocale::Country country;
 };
 const Entry &entry(int i)
 {
     static const Entry list[] = {
-        {"en", "English", false, QLocale::English, QLocale::AnyCountry},
-        {"de", "Deutsch", false, QLocale::German, QLocale::Germany},
-        {"es", "Espa\u00f1ol", true, QLocale::Spanish, QLocale::Spain},
-        {"fr", "Fran\u00e7ais", true, QLocale::French, QLocale::France},
-        {"pt", "Portugu\u00eas (Brasil)", true, QLocale::Portuguese, QLocale::Brazil},
-        {"it", "Italiano", true, QLocale::Italian, QLocale::Italy},
-        {"ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439", true, QLocale::Russian, QLocale::Russia},
-        {"id", "Bahasa Indonesia", true, QLocale::Indonesian, QLocale::Indonesia},
-        {"tr", "T\u00fcrk\u00e7e", true, QLocale::Turkish, QLocale::Turkey},
-        {"pl", "Polski", true, QLocale::Polish, QLocale::Poland},
-        {"nl", "Nederlands", true, QLocale::Dutch, QLocale::Netherlands},
+        {"en", "English"},
+        {"de", "Deutsch"},
     };
     return list[i];
 }
-constexpr int kCount = 11;
+constexpr int kCount = 2; // 2026-12-17 (the user): English and German only
 int indexOf(const QString &code)
 {
     for (int i = 0; i < kCount; ++i)
@@ -99,22 +86,9 @@ QString displayName(const QString &code)
     return QString::fromUtf8(entry(i < 0 ? 0 : i).name);
 }
 
-bool machineTranslated(const QString &code)
-{
-    const int i = indexOf(code);
-    return i >= 0 && entry(i).machine;
-}
-
-QString listLabel(const QString &code)
-{
-    if (!machineTranslated(code))
-        return displayName(code);
-    return QCoreApplication::translate("qb::language", "%1 (machine translation)").arg(displayName(code));
-}
-
 QString fromSystem()
 {
-    // a test names the system's language itself (a language code; "C" or "none": none of the 11)
+    // a test names the system's language itself (a language code; "C" or "none": neither English nor German)
     QString name;
     if (QB_TEST_ENV_SET("QB_SYSTEM_LANGUAGE"))
         name = QB_TEST_ENV("QB_SYSTEM_LANGUAGE");
@@ -179,15 +153,8 @@ bool &grouped()
 
 QLocale localeFor(const QString &code)
 {
-    const int i = indexOf(code);
-    if (i <= 0)
-        return QLocale::system(); // English: the system's
-    if (code == QLatin1String("de"))
-        return QLocale(QLocale::German);
-    const Entry &e = entry(i);
-    // another language: its own numbers, dates and units; a system that speaks it keeps its territory (pt_PT, es_MX ...)
-    const QLocale sys = QLocale::system();
-    return sys.language() == e.lang ? sys : QLocale(e.lang, e.country);
+    // German: Germany's; English (and any other code): the system's
+    return code == QLatin1String("de") ? QLocale(QLocale::German) : QLocale::system();
 }
 
 void applyNumbers(bool groupDigits)
@@ -231,7 +198,6 @@ void install()
     if (t->load(QStringLiteral(":/translations/quillbinder_%1.qm").arg(code))) {
         QCoreApplication::installTranslator(t);
         activeCode() = code;
-        text::pluralLanguage() = code;
         applyNumbers(grouped());
         // the texts of Qt's own buttons and dialogs that the program shows (translations/qt_de.ts)
         auto *q = new QTranslator(QCoreApplication::instance());

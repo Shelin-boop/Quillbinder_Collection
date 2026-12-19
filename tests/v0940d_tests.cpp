@@ -823,54 +823,6 @@ static void downloadPage(const QString &work)
     check(!addons.contains(QStringLiteral("data-addon-file=\"media-all-formats.qbpkg\"")) && addons.contains(QStringLiteral("Audio and video add-ons"))
               && !page.contains(QStringLiteral("media-all-formats.qbpkg")),
           QStringLiteral("the audio and video package keeps its own line, on the add-ons page"));
-    // the size tool
-    const QString pk = work + QStringLiteral("/pk");
-    QDir().mkpath(pk);
-    const QString addonsDir = work + QStringLiteral("/addons-src");
-    QDir().mkpath(addonsDir + QStringLiteral("/one"));
-    QDir().mkpath(addonsDir + QStringLiteral("/two"));
-    QProcess mk;
-    mk.setProcessChannelMode(QProcess::MergedChannels);
-    for (const char *id : {"one", "two"}) {
-        const QString f = work + QStringLiteral("/src-") + QLatin1String(id);
-        QDir().mkpath(f + QStringLiteral("/payload"));
-        QFile pf(f + QStringLiteral("/payload/data.bin"));
-        pf.open(QIODevice::WriteOnly);
-        pf.write(QByteArray(1000, 'a'));
-        pf.close();
-        QFile m(f + QStringLiteral("/manifest.json"));
-        m.open(QIODevice::WriteOnly);
-        m.write(QStringLiteral("{\"id\": \"%1\", \"name\": \"%1\", \"version\": \"1.0\"}").arg(QLatin1String(id)).toUtf8());
-        m.close();
-        mk.start(python(), {kRoot + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), f, pk + QLatin1Char('/') + QLatin1String(id) + QStringLiteral(".qbpkg")});
-        mk.waitForFinished(60000);
-    }
-    const QString sizeOut = work + QStringLiteral("/size.txt");
-    const QString sl = run({QStringLiteral("-I"), kRoot + QStringLiteral("/tools/full-addons-size.py"), pk, sizeOut, addonsDir}, &rc);
-    check(rc == 0 && readText(sizeOut).trimmed() == QLatin1String("2000"), QStringLiteral("tools/full-addons-size.py: the unpacked size of the add-on packages"), sl + readText(sizeOut));
-    // the workflow
-    QString flow = readText(kRoot + QStringLiteral("/.github/workflows/release.yml"));
-    flow.remove(QLatin1Char('\r')); // a Windows checkout has CRLF line ends
-    const qsizetype fullStep = flow.indexOf(QStringLiteral("- name: Full version (the AppImage with all signed add-ons inside)"));
-    const qsizetype nextStep = flow.indexOf(QStringLiteral("- name: Check the full version"));
-    const QString step = fullStep >= 0 && nextStep > fullStep ? flow.mid(fullStep, nextStep - fullStep) : QString();
-    check(step.contains(QStringLiteral("tools/full-addons-size.py dist full-addons-size")),
-          QStringLiteral("the step that builds the full AppImage writes full-addons-size"));
-    check(flow.contains(QStringLiteral("            full-addons-size\n")) && flow.contains(QStringLiteral("cp assembled/full-addons-size release/full-addons-size"))
-              && flow.contains(QStringLiteral("release-files/full-addons-size release-names/full-addons-size")),
-          QStringLiteral("... it travels with the artifacts to the page job, which puts it beside the names"));
-    // GitHub's runner of the release workflow has no PyYAML: parse with it where it is installed, else look for
-    // the job's line in the text
-    int hasYaml = 0;
-    run({QStringLiteral("-I"), QStringLiteral("-c"), QStringLiteral("import yaml")}, &hasYaml);
-    int yrc = 0;
-    if (hasYaml == 0)
-        run({QStringLiteral("-I"), QStringLiteral("-c"), QStringLiteral("import yaml,sys; d = yaml.safe_load(open(sys.argv[1])); assert 'jobs' in d and 'download-page' in d['jobs']"),
-             kRoot + QStringLiteral("/.github/workflows/release.yml")}, &yrc);
-    else
-        yrc = flow.contains(QStringLiteral("\njobs:\n")) && flow.contains(QStringLiteral("\n  download-page:\n")) ? 0 : 1;
-    check(yrc == 0, hasYaml == 0 ? QStringLiteral("the workflow is valid YAML and has its download-page job")
-                                 : QStringLiteral("the workflow has its download-page job (no PyYAML here: the text is read)"));
 }
 
 // ---------------------------------------------------------------- item 61 and the rename and the translations
@@ -973,14 +925,9 @@ int main(int argc, char **argv)
     manual(w, p, doc);
     helpWindows(w);
     authorName(w, p);
-#ifdef Q_OS_ANDROID
     // (Android) the add-on window's package and the download page are made by the repository's Python tools
     // (tools/make-package.py, tools/download-page.py), which the tablet has no Python for; Linux's full test checks them
     std::printf("SKIP  the add-on window's details and the download page: made by Python tools (checked on Linux)\n");
-#else
-    addonWindow(w, work.path());
-    downloadPage(work.path());
-#endif
     harness();
 
     std::printf("%d failure(s)\n", failures);

@@ -6,7 +6,6 @@
 #include "ui/ReadAloudController.h"
 #include "ui/UndoNames.h"
 #include "core/Backup.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
 #include "ui/MenuClear.h"
@@ -247,8 +246,7 @@ void MainWindow::createMenus()
     // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups
     connect(bk, &QMenu::aboutToShow, this, [this] {
         const AppSettings &s = AppSettings::instance();
-        const bool can = m_project && (!portable::active() || !s.backupDir.trimmed().isEmpty())
-                         && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
+        const bool can = m_project && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
         a[QStringLiteral("moveOldBackups")]->setEnabled(can);
     });
     file->addSeparator();
@@ -408,12 +406,8 @@ void MainWindow::createMenus()
     menuAlias(labelIn, QStringLiteral("tintCards"), tr("&Index Cards"));
     add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
     // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
-#ifdef Q_OS_ANDROID
     QMenu *smallMenu = view->addMenu(tr("Sm&all Interface")); // (Android 0.100.0) the same letter as the check item of the other systems: "m" is Composition Mode's
     add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
-#else
-    add(view, {"smallInterface"});
-#endif
 
     // ---- Navigate
     QMenu *nav = mb->addMenu(tr("&Navigate"));
@@ -730,11 +724,8 @@ void MainWindow::createMenus()
     updateApplicationMenuAction();
     QMenu *trouble = help->addMenu(icons::action(QStringLiteral("dialog-information")), tr("&Troubleshooting and Development"));
     trouble->setObjectName(QStringLiteral("troubleMenu"));
-    add(trouble, {"systemInfo", "thisComputer", "crashReports", "", "pluginFolder", "developerGuide"});
+    add(trouble, {"systemInfo", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
-#ifndef Q_OS_ANDROID
-    add(help, {"", "uninstall"});   // 0.104.0 (item 235)
-#endif
 
     // binder footer menus
     m_addMenu = new QMenu(this);
@@ -964,8 +955,19 @@ void MainWindow::createToolBars()
     auto *qsTimer = new QTimer(this);
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
+    // 0.109.1 (item 363): what the writer typed is the search. Qt's completer writes the title of the row that is pressed or
+    // chosen by the keys into the field; rc10 then searched the document for that title (nothing marked, no jump) and emptied the
+    // field. The typed text is kept here and is what the list, the marks and the field go by.
+    connect(m_quickSearch, &QLineEdit::textEdited, this, [this](const QString &t) { m_quickSearch->term = t; });
     connect(m_quickSearch, &QLineEdit::textEdited, qsTimer, qOverload<>(&QTimer::start));
     connect(qsTimer, &QTimer::timeout, this, &MainWindow::fillQuickSearch);
+    // a click into the field while it holds a search drops the findings down again, made anew from the project (the X at the
+    // field's right end empties the field and the list: then a click shows nothing)
+    quicksearch::dropDownOnClick(m_quickSearch, [this] {
+        if (m_quickSearch->text() != m_quickSearch->term && !m_quickSearch->term.trimmed().isEmpty())
+            m_quickSearch->setText(m_quickSearch->term);   // (a title the keys chose in the list and left in the field)
+        fillQuickSearch();
+    });
     connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, [this](const QModelIndex &idx) {
         if (!m_project)
             return;
@@ -973,7 +975,7 @@ void MainWindow::createToolBars()
         if (!it)
             return;
         // the words searched for are marked in the text and the first one is selected (0.14.1)
-        const QString term = m_quickSearch->text().trimmed();
+        const QString term = m_quickSearch->term.trimmed();
         loadInPane(m_active, {it});
         m_updatingUi = true;
         m_binder->select({it}, false);
@@ -982,8 +984,11 @@ void MainWindow::createToolBars()
             m_quickSearchMark = true;
             m_active->setSearchHighlight(term);
         }
+        // (after the completer has written the title into the field: the field gets the search back and keeps it; the list
+        // has folded up)
         QTimer::singleShot(0, this, [this, term] {
-            m_quickSearch->clear();
+            if (m_quickSearch && m_quickSearch->text() != m_quickSearch->term)
+                m_quickSearch->setText(m_quickSearch->term);
             m_active->focusEditor();
             if (!term.isEmpty())
                 m_active->revealFirstMatch();
@@ -1208,6 +1213,20 @@ void MainWindow::rebuildToolBars()
         signature += lists[int(b)].join(QLatin1Char(',')) + QLatin1Char('#');
     }
     signature += QString::number(s.toolbarIconSize) + s.toolbarStyle;
+    // 0.108.0 (item 329): putting Handwriting on a bar (the editor for the buttons) switches its button on, taking it off
+    // every bar switches it off. Only a change of the bars counts: the standard Tools bar holds it while the button is off.
+    {
+        bool onBar = false;
+        for (toolbars::Bar b : all)
+            onBar = onBar || lists[int(b)].contains(QStringLiteral("handwriting"));
+        if (m_handwriting && m_handwritingBarKnown && onBar != m_handwritingOnBar) {
+            QAction *show = m_handwriting->showButtonAction();
+            if (show->isChecked() != onBar)
+                show->setChecked(onBar);
+        }
+        m_handwritingOnBar = onBar;
+        m_handwritingBarKnown = m_handwriting != nullptr;
+    }
     applyBarVisibility(); // (the editor for the buttons switches a bar off when it is left empty)
     applyToolbarSize();   // (also for a changed size alone, and for the bars made after the first call)
     if (signature == m_builtBars)

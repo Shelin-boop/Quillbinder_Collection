@@ -37,8 +37,12 @@ public:
     bool runRow(int row);
     bool runCurrent();
 
+    // 0.109.0 (item 379): the row that searches the settings for the typed words (File > Options with its search filled)
+    static constexpr int kSettingsRow = -2;
+
 signals:
     void commandRun(const QString &path);
+    void settingsSearch(const QString &words);
 
 protected:
     bool eventFilter(QObject *obj, QEvent *ev) override;

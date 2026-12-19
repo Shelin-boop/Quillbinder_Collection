@@ -13,6 +13,7 @@
 #include "core/ProjectTemplates.h"
 #include "core/crypto/Vault.h"
 #include "ui/AppSettings.h"
+#include "ui/ToolbarConfig.h"
 #include "ui/BinderPanel.h"
 #include "ui/EditorPane.h"
 #include "ui/Inspector.h"
@@ -421,14 +422,9 @@ int main(int argc, char **argv)
     QToolButton *button = w.findChild<QToolButton *>(QStringLiteral("handwritingButton"));
     check(button != nullptr, QStringLiteral("the button exists on the toolbar"));
     QAction *show = w.findChild<QAction *>(QStringLiteral("showHandwritingButton"));
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) on by default on a tablet (HandwritingSettings: buttonShown = android)
     check(button && button->isVisible() && hw->buttonShown(), QStringLiteral("on by default on Android: the button shows"));
     check(show && show->isChecked(), QStringLiteral("View > Toolbars > Handwriting Button is there and checked"));
-#else
-    check(button && !button->isVisible() && !hw->buttonShown(), QStringLiteral("off by default on Linux: the button is hidden"));
-    check(show && !show->isChecked(), QStringLiteral("View > Toolbars > Handwriting Button is there and unchecked"));
-#endif
     {
         QMenu *barsMenu = nullptr;
         for (QAction *top : w.menuBar()->actions())
@@ -443,6 +439,35 @@ int main(int argc, char **argv)
     settle(300);
     check(button && button->isVisible() && hw->buttonShown(), QStringLiteral("switched on in View > Toolbars: the button shows"));
     check(button && !button->icon().pixmap(22, 22).isNull(), QStringLiteral("the button has an icon"));
+    // 0.108.0 (item 329): the place on a bar and the switch go together: taken off every bar, the button is switched off;
+    // put on a bar again, it is switched on
+    {
+        AppSettings &st = AppSettings::instance();
+        QList<QStringList> before;
+        for (toolbars::Bar b : toolbars::allBars()) {
+            before << st.toolbarList(int(b));
+            QStringList l = toolbars::configured(b);
+            l.removeAll(QStringLiteral("handwriting"));
+            st.toolbarList(int(b)) = l.isEmpty() ? QStringList{toolbars::Separator} : l;
+        }
+        st.notifyChanged();
+        settle(300);
+        check(show && !show->isChecked() && !hw->buttonShown() && button && !button->isVisible(),
+              QStringLiteral("Handwriting taken off every bar: View > Toolbars > Handwriting Button is switched off"));
+        QStringList tools = toolbars::configured(toolbars::Bar::Tools);
+        tools << QStringLiteral("handwriting");
+        st.toolbarList(int(toolbars::Bar::Tools)) = tools;
+        st.notifyChanged();
+        settle(300);
+        check(show && show->isChecked() && hw->buttonShown() && button && button->isVisible(),
+              QStringLiteral("Handwriting put on a bar again: the button is switched on and shows"));
+        int i = 0;
+        for (toolbars::Bar b : toolbars::allBars())
+            st.toolbarList(int(b)) = before.value(i++);
+        st.notifyChanged();
+        settle(300);
+        check(show && show->isChecked(), QStringLiteral("back to the bars as they were: the button stays on (it was on a bar before)"));
+    }
     {
         QSet<QByteArray> looks;
         bool all = true;
@@ -499,11 +524,10 @@ int main(int argc, char **argv)
                 auto *inst = page->findChild<QPushButton *>(QStringLiteral("hwInstall"));
                 installEnabled = inst && inst->text() == QLatin1String("Install") && inst->isEnabled();
                 auto *main = page->findChild<QComboBox *>(QStringLiteral("hwMainLanguage"));
-                const int ru = main ? main->findData(QStringLiteral("ru")) : -1;
-                if (ru >= 0) {
-                    ruText = main->itemText(ru);
-                    ruGrey = !(main->model()->flags(main->model()->index(ru, 0)) & Qt::ItemIsEnabled);
-                }
+                // (0.108.0: English and German only, both with a model, none greyed)
+                for (int i = 0; main && i < main->count(); ++i)
+                    ruText += main->itemData(i).toString() + QLatin1Char(' ');
+                ruGrey = main && main->findData(QStringLiteral("ru")) < 0 && main->count() == 2;
                 shot(d, QStringLiteral("hw-options-page"));
             }
             d->reject();
@@ -511,8 +535,7 @@ int main(int argc, char **argv)
         hw->setMode(Mode::Both);   // still no recognizer: opens File > Options > Handwriting
         check(shownPage, QStringLiteral("the first use opens File > Options > Handwriting"));
         check(slot && installEnabled, QStringLiteral("the install slot with its Install button is there (the installer of the recognizer is connected since part 2)"));
-        check(ruGrey && ruText.contains(QLatin1String("no model for this language yet")),
-              QStringLiteral("Russian is greyed out with \"no model for this language yet\""), ruText);
+        check(ruGrey, QStringLiteral("the languages: English and German, no other"), ruText);
         check(hw->mode() == Mode::Off, QStringLiteral("... and the mode is still off"));
     }
     // an installer that is connected: the button calls it
@@ -1215,15 +1238,12 @@ int main(int argc, char **argv)
             QStringList langs;
             for (int i = 0; i < main->count(); ++i)
                 langs << main->itemData(i).toString();
-            check(langs.contains(QStringLiteral("de")) && langs.contains(QStringLiteral("en")) && langs.size() == 11, QStringLiteral("the main language lists the program's eleven languages"),
+            check(langs == QStringList({QStringLiteral("en"), QStringLiteral("de")}), QStringLiteral("the main language lists the program's two languages"),
                   langs.join(QLatin1Char(',')));
-            bool onlyRuGrey = true;
-            for (int i = 0; i < main->count(); ++i) {
-                const bool enabled = main->model()->flags(main->model()->index(i, 0)) & Qt::ItemIsEnabled;
-                if (enabled == (main->itemData(i).toString() == QLatin1String("ru")))
-                    onlyRuGrey = false;
-            }
-            check(onlyRuGrey, QStringLiteral("only Russian is greyed out"));
+            bool noneGrey = true;
+            for (int i = 0; i < main->count(); ++i)
+                noneGrey = noneGrey && (main->model()->flags(main->model()->index(i, 0)) & Qt::ItemIsEnabled);
+            check(noneGrey, QStringLiteral("none is greyed out"));
             check(fallback->count() == main->count() + 1 && fallback->itemData(0).toString().isEmpty(), QStringLiteral("a fallback language can be chosen, or none"));
             check(page->findChild<QSlider *>(QStringLiteral("hwGridSize")) && page->findChild<GridSample *>(QStringLiteral("hwGridSample")),
                   QStringLiteral("the grid size is a slider with a sample beside it"));

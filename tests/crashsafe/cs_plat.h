@@ -16,18 +16,10 @@ namespace cs {
 namespace plat {
 
 constexpr bool isWindows =
-#ifdef Q_OS_WIN
-    true;
-#else
     false;
-#endif
 // (Android 0.106.0) the system test's app on a tablet
 constexpr bool isAndroid =
-#ifdef Q_OS_ANDROID
     true;
-#else
-    false;
-#endif
 
 // the program under test: <build dir>/quillbinder (Windows: quillbinder.exe in the build dir, or in bin/ or Release/ of it;
 // QB_CS_PROGRAM names it outright)
@@ -85,7 +77,6 @@ bool dragMouse(const QPoint &a, const QPoint &b);
 // window fills the screen, so on Android an upright window is a turned screen, not a resized window. Elsewhere: false.
 bool turnScreen(QWidget *w, bool upright);
 
-#ifdef Q_OS_ANDROID
 // (Android 0.106.0, item 343) the typing gate's sender on the tablet (tests/android/java/TestInput.java): Android's own key events into
 // the window in front, at sender.py's rhythm, with sender.py's log; it ends early when stopFile appears (cs_plat_android.cpp)
 namespace droid {
@@ -97,7 +88,6 @@ bool startSender(const QString &textFile, const QString &logFile, const QString 
 bool senderRunning();
 void stopSender();
 } // namespace droid
-#endif
 
 // (Android 0.106.0, item 344) the system test's fake AI engine and fake voice engine (tests/fakeqbai, tests/fakeqbvoice): Linux and
 // Windows <build>/tests/fake-ai-engine/<libqbai> and fake-voice-engine/<libqbvoice>; Android the app's own libraries libqbfakeai.so and

@@ -1,8 +1,8 @@
 #pragma once
 // A project built from an outline (0.40): the welcome project of the program
-// and the project templates of add-ons (tools/qb-template.cpp) are written as
+// and the project templates of add-ons are written as
 // an outline file (JSON) with Markdown files beside it, and made into a real
-// project here. The format is described in tools/qb-template.cpp; in short:
+// project here. The format, in short:
 //
 //   { "name": "...", "labels": [...], "statuses": [...], "sectionTypes": [...],
 //     "draft": [ITEM...], "research": [ITEM...], "root": [ITEM...], "rootFirst": [ITEM...],

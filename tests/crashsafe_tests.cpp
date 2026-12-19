@@ -1,8 +1,8 @@
 // The system test (crash safety and usability): every case of the procedure in one list
-// (crashsafe/cs_list.cpp; stages 1 and 2 merged 2026-11-09). Runs only when the writer asks for it:
-// not part of tools/run-all-tests.sh, not in tests/check-counts.txt, never in the 10 % sample.
+// (crashsafe/cs_list.cpp; stages 1 and 2 merged 2026-11-09). Runs only when the writer asks for it, as an app on emulated
+// tablets (tests/android, packaging/android/android-system-test.sh); not one of the suites.
 // Specification: the project document claude/quillbinder-test-procedure-crashsafe.md.
-// Started by tools/run-crashsafe.sh:
+// Its arguments:
 //
 //   qb_crashsafe_tests --list                  the cases: id, quick and full estimate (s), needs, title
 //   qb_crashsafe_tests --fixtures <dir>        builds the golden fixtures (FX-1, FX-2)
@@ -20,7 +20,6 @@
 #include "core/Addons.h"
 #include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
-#include "core/Portable.h"
 #include "ui/MainWindow.h"
 
 #include <QDir>
@@ -32,17 +31,13 @@
 #include <QStandardPaths>
 
 #include <cstdio>
-#ifdef Q_OS_ANDROID
 #include <unistd.h>
-#endif
 
-#ifdef Q_OS_ANDROID
 // (one harness since Android 0.100.0) the test program is an app there, started once per case by
 // packaging/android/android-system-test.sh (tests/android)
 #include "st_android.h"
 #include "childrun.h"
 #include "ui/ToolHost.h"
-#endif
 
 using namespace cs;
 
@@ -55,37 +50,28 @@ static void common(const QString &dir)
     c.fixtures = QString::fromLocal8Bit(qgetenv("QB_CS_FIXTURES"));
     c.buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
     c.sourceDir = QStringLiteral(QB_TEST_SOURCE_DIR);
-#ifdef Q_OS_ANDROID
     // (the tablet's folders that stand in for the build machine's)
     c.buildDir = cs_android::folder("QB_CS_BUILD", c.buildDir);
     c.sourceDir = cs_android::folder("QB_CS_SOURCE", c.sourceDir);
-#endif
     c.quick = qgetenv("QB_CS_PROFILE") != "full";
     c.smoke = qgetenv("QB_CS_PROFILE") == "smoke";
 }
 
-#ifdef Q_OS_ANDROID
 extern "C" int qbfault_install(void);   // (tests/crashsafe/faultinject_android.cpp)
 int qb_program_main(int argc, char **argv);   // the program's own main() (src/main.cpp, renamed in this app: tests/android/CMakeLists.txt)
-#endif
 
 static int csMain(int argc, char **argv);
 
 // the build folder: on a tablet the one the script names (QB_CS_BUILD), where it put what the cases read
 static QString buildDirOf()
 {
-#ifdef Q_OS_ANDROID
     return cs_android::folder("QB_CS_BUILD", QStringLiteral(QB_TEST_BUILD_DIR));
-#else
-    return QStringLiteral(QB_TEST_BUILD_DIR);
-#endif
 }
 
 // (Android 0.106.0, items 340 to 344) the app's own first process answers the launchers of its second processes; a second process
 // ends through its slot, with its exit code (tests/android/childrun.h)
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_ANDROID
     const int slot = qbchild::slotOf(argc, argv);
     if (slot == 0)
         qbchild::startServer();
@@ -97,9 +83,6 @@ int main(int argc, char **argv)
     // the case's files are written by now (the suites' app ends the same way, tests/android/suites/launcher.cpp)
     std::fflush(nullptr);
     ::_exit(rc);
-#else
-    return csMain(argc, argv);
-#endif
 }
 
 static int csMain(int argc, char **argv)
@@ -112,7 +95,6 @@ static int csMain(int argc, char **argv)
         QCoreApplication core(argc, argv);
         return qb::ai::runCheckAsrModelCommand(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     }
-#ifdef Q_OS_ANDROID
     cs_android::arguments(argc, argv); // the arguments and the environment from the script's file; the output into a file
     // Android 0.106.0 (item 342): a sub-run with faults (QB_TEST_PRELOAD=qbfault, cs_faults.cpp): the fault rules go into the call
     // tables of the app's libraries now, before anything is written (tests/crashsafe/faultinject_android.cpp)
@@ -121,7 +103,6 @@ static int csMain(int argc, char **argv)
     // (Android 0.106.0) the launcher asked for the program itself (a test's QProcess of "quillbinder": plat::programPath)
     if (cs_android::programMode())
         return qb_program_main(argc, argv);
-#endif
     const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     if (mode == QLatin1String("--list")) {
         for (const Case &k : cases())
@@ -140,28 +121,10 @@ static int csMain(int argc, char **argv)
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) Qt's own file dialogs, as the Linux runs have them: Windows' own are no Qt windows, so the cases could not
-    // answer them (the first Windows system test: S-C01, S-P02 "the expected window did not open")
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-    // (Windows 0.100.0) the settings where the program keeps them, <data folder>\settings (src/main.cpp: portable): the
-    // cases' settings (corrections off, first start done ...) reach the programs they start, and the programs' settings
-    // reach the cases (system test round 5: the started programs had smart quotes on, X-07 read another file)
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    qb::portable::useProgramFolder();
-    // (Windows 0.106.0, items 304, 310) the keyboard as the program has it (src/main.cpp): AltGr is AltGr, not Ctrl+Alt
-    {
-        const QByteArray withAltGr = qb::platform::qpaWithAltGr(qgetenv("QT_QPA_PLATFORM"));
-        if (!withAltGr.isEmpty())
-            qputenv("QT_QPA_PLATFORM", withAltGr);
-    }
-#endif
-#ifdef Q_OS_ANDROID
     // as the program's main() on Android: Qt's own dialogs, and the menu bar as a part of the window (the first
     // shakedown had neither: no menu opened, and a case stood still at a window of Android's own)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
-#endif
     CsApp app(argc, argv);
 
     if (mode == QLatin1String("--fixtures") && argc > 2) {
@@ -204,7 +167,7 @@ static int csMain(int argc, char **argv)
         return f;
     }
     if (mode == QLatin1String("--remote-agent") && argc > 3) {
-        // rc8 (items 272 to 274): this computer's device for a case that runs on another computer (tools/run-two-computers.sh)
+        // rc8 (items 272 to 274): this computer's device for a case that runs on another computer (the Linux line's tools/run-two-computers.sh)
         common(QString::fromLocal8Bit(argv[3]));
         ctx().id = QStringLiteral("agent");
         return remoteAgent(quint16(QString::fromLocal8Bit(argv[2]).toUInt()));
@@ -225,10 +188,6 @@ static int csMain(int argc, char **argv)
         const QString b = buildDirOf();
         qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000;Card B,2048,1500");
-#ifndef Q_OS_ANDROID
-        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
-        qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
-#endif
         qputenv("QB_SPEECH_FAST", "1");
     }
     if (caseId.startsWith(QLatin1String("S-J"))) {   // 0.99.0: Read Aloud through the fake AI engine and a catalog of the case
@@ -245,7 +204,6 @@ static int csMain(int argc, char **argv)
     }
     if (caseId == QLatin1String("S-A08")) {   // 0.100.0: the Translation Helper's plug-in and its stand-in engine (tests/crashsafe/tp-standin)
         const QString b = buildDirOf();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 343) the plug-in and the stand-in built for the tablet (android-system-test.sh), copied into the app's own
         // folder first: a library on the shared storage cannot be loaded (Android mounts it without the right to run code)
         const QString own = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/tp-st");
@@ -257,34 +215,20 @@ static int csMain(int argc, char **argv)
         }
         qputenv("QB_PLUGIN_PATH", (own + QStringLiteral("/addon/plugins")).toUtf8());
         qputenv("QB_TP_DIR", (own + QStringLiteral("/engine")).toUtf8());
-#else
-        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins") + QDir::listSeparator() + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
-        qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
-#endif
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, the Android phase: S-A08 found "No model is downloaded yet" on the tablet) the catalog from the repository's
         // files on the tablet (QB_CS_SOURCE, put there by android-system-test.sh); the build machine's path does not exist there
         qputenv("TP_TEST_CATALOG", (cs_android::folder("QB_CS_SOURCE", QStringLiteral(QB_TEST_SOURCE_DIR))
                                     + QStringLiteral("/tests/crashsafe/tp-standin/catalog.json")).toUtf8());
-#else
-        qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
-#endif
     }
     if (caseId == QLatin1String("S-R06") || caseId == QLatin1String("S-R07")) {   // 0.100.0: Speech Transcription 1.11 of the build, the fake engine
         const QString b = buildDirOf();
         qputenv("QB_AI_ENGINE_LIB", plat::fakeAiEngine(b).toUtf8());
         qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000");
-#ifndef Q_OS_ANDROID
-        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
-        qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
-#else
         // (Android 0.106.0, the Android phase: S-R06 found "the speech engine is missing") the tool and its engine are the part of
         // this build that the case installs into the app's own folder (Speech Transcription 1.11, packaging/android/android-speech.sh):
         // the build folder lies on the shared storage, which has neither of them and cannot load a library
-#endif
         qputenv("QB_SPEECH_FAST", "1");
     }
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, items 341, 344) S-F12 and S-F14's real parts: libqbwan and libqbvoice of the app's library folder, when the
     // build put them there (packaging/android/android-system-test.sh) and the run named none
     if (caseId == QLatin1String("S-F12") || caseId == QLatin1String("S-F14")) {
@@ -294,7 +238,6 @@ static int csMain(int argc, char **argv)
         if (caseId == QLatin1String("S-F14") && qEnvironmentVariableIsEmpty("QB_VOICE_ENGINE_LIB") && QFileInfo::exists(libs + QStringLiteral("/libqbvoice.so")))
             qputenv("QB_VOICE_ENGINE_LIB", (libs + QStringLiteral("/libqbvoice.so")).toUtf8());
     }
-#endif
     common(QString::fromLocal8Bit(argv[3]));
     ctx().id = caseId;
     ctx().encrypted = caseId.endsWith(QLatin1Char('e'));
@@ -332,11 +275,9 @@ static int csMain(int argc, char **argv)
     setUpProgram();
     crash::note(QStringLiteral("case %1").arg(caseId));
     k->run();
-#ifdef Q_OS_ANDROID
     // (from the Android copy) the writing tools end as in the program when it quits (main.cpp: shutdownTools on aboutToQuit);
     // without it a tool's threads ran on into the end of the process (A-A01 on the desktop, 2026-11-16)
     toolhost::host().shutdownTools();
-#endif
     finishMessages();
     writeText(ctx().dir + QStringLiteral("/facts.json"), QJsonDocument(ctx().facts).toJson(QJsonDocument::Indented));
     std::printf("\n%d failure(s)\nEND %s\n", ctx().failures, qPrintable(caseId));

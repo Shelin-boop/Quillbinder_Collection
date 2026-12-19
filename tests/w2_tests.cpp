@@ -96,40 +96,19 @@ int main(int argc, char **argv)
     const QString dir = tmp.path();
 
     // ---- the Linux answers of the platform helpers
-#ifdef Q_OS_WIN
-    // the same suite on the Windows runner (W3): the Windows answers
-    check(platform::libraryPatterns() == QStringList{QStringLiteral("*.dll")}, QStringLiteral("plugin libraries: *.dll"));
-    check(platform::isLibraryFile(QStringLiteral("C:/x/qb-scratch-pad.DLL")) && !platform::isLibraryFile(QStringLiteral("/x/libqb.so")),
-          QStringLiteral("a .dll is a plugin library here, a .so is not"));
-    check(platform::programFileName() == QLatin1String(QB_APP_ID ".exe"), QStringLiteral("program file name with .exe"));
-    check(platform::packagePlatform() == QLatin1String("windows-x64"), QStringLiteral("this system's package platform: windows-x64"));
-#else
     check(platform::libraryPatterns() == QStringList{QStringLiteral("*.so")}, QStringLiteral("plugin libraries: *.so"));
     check(platform::isLibraryFile(QStringLiteral("/x/libqb-scratch-pad.so")) && !platform::isLibraryFile(QStringLiteral("/x/qb.dll")),
           QStringLiteral("a .so is a plugin library here, a .dll is not"));
     check(platform::programFileName() == QLatin1String(QB_APP_ID), QStringLiteral("program file name without .exe"));
-#ifdef Q_OS_ANDROID
     check(platform::packagePlatform() == QLatin1String("android-x86_64"), QStringLiteral("Android: this system's package platform: android-x86_64"));
-#else
-    check(platform::packagePlatform() == QLatin1String("linux-x86_64"), QStringLiteral("this system's package platform: linux-x86_64"));
-#endif
-#endif
 
     // ---- processAlive: this process, an ended one, impossible ids
     check(platform::processAlive(QCoreApplication::applicationPid()), QStringLiteral("this process is alive"));
     // the id of a child of a shell that has ended before the shell prints it
-#ifdef Q_OS_WIN
-    QProcess cmd; // its id while it runs, then it ends
-    cmd.start(QStringLiteral("cmd.exe"), {QStringLiteral("/c"), QStringLiteral("ping -n 2 127.0.0.1 > nul")});
-    cmd.waitForStarted(10000);
-    const qint64 gone = cmd.processId();
-    cmd.waitForFinished(20000);
-#else
     QProcess sh;
     sh.start(QStringLiteral("sh"), {QStringLiteral("-c"), QStringLiteral("sleep 0 & echo $!; wait")});
     sh.waitForFinished(10000);
     const qint64 gone = QString::fromLatin1(sh.readAllStandardOutput()).trimmed().toLongLong();
-#endif
     check(gone > 0 && !platform::processAlive(gone), QStringLiteral("a process that ended is not alive"),
           QStringLiteral("pid %1").arg(gone));
     check(!platform::processAlive(0) && !platform::processAlive(-5), QStringLiteral("ids 0 and below are never alive"));
@@ -139,29 +118,16 @@ int main(int argc, char **argv)
     const QString linuxOld = makeAddon(dir, QStringLiteral("check-linux-old"),
                                        {{QStringLiteral("plugins/libqb-check.so"), QByteArray("x")}}, QString(), &log);
     const addons::PackageInfo a = addons::inspect(linuxOld);
-#ifdef Q_OS_WIN
-    check(!a.isValid() && a.error.contains(QLatin1String("made for Linux")), QStringLiteral("a Linux add-on with a .so and no platform field is refused here"),
-          a.error + QLatin1Char(' ') + log);
-#elif defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) a package with a library and no platform is a Linux one: refused on the tablet, with what to use instead
     check(!a.isValid() && a.error.contains(QLatin1String("linux-x86_64")) && a.error.contains(QLatin1String("Android version")),
           QStringLiteral("Android: a Linux add-on with a .so and no platform field is refused here, with what to use"), a.error + QLatin1Char(' ') + log);
-#else
-    check(a.isValid() && a.manifest.platform.isEmpty(), QStringLiteral("a Linux add-on with a .so and no platform field is accepted"),
-          a.error + QLatin1Char(' ') + log);
-#endif
 
-#ifndef Q_OS_WIN
     // ---- 0.80.0: add-ons with Linux libraries are tied to the runtime (Qt 6.12 since 0.80.0)
     {
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the same rules for the tablet's own packages (their platform and the APK's runtime)
         const QString ownId = QStringLiteral("check-android-old");
         const QString linuxOld = makeAddon(dir, ownId, {{QStringLiteral("plugins/libqb-check.so"), QByteArray("x")}}, platform::packagePlatform(), &log);
         const addons::PackageInfo a = addons::inspect(linuxOld);
-#else
-        const QString ownId = QStringLiteral("check-linux-old");
-#endif
         check(a.manifest.runtime == QLatin1String(QB_RUNTIME_ID) && a.manifest.minApp == QLatin1String(QB_RUNTIME_SINCE),
               QStringLiteral("make-package.py names the runtime of an add-on with a library and raises its minApp to %1")
                   .arg(QStringLiteral(QB_RUNTIME_SINCE)),
@@ -219,34 +185,19 @@ int main(int argc, char **argv)
               QStringLiteral("installed %1, loaded before %2, marked %3; %4").arg(inst).arg(loadedNow).arg(marked).arg(err));
         addons::removeAddon(ownId, &err);
     }
-#endif
 
     const QString linuxNew = makeAddon(dir, QStringLiteral("check-linux-new"),
                                        {{QStringLiteral("plugins/libqb-check.so"), QByteArray("x")}}, QStringLiteral("linux-x86_64"), &log);
     const addons::PackageInfo b = addons::inspect(linuxNew);
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     check(!b.isValid() && b.manifest.platform == QLatin1String("linux-x86_64"),
           QStringLiteral("make-package.py --platform writes the field; a linux-x86_64 add-on is refused here"), b.error + QLatin1Char(' ') + log);
-#else
-    check(b.isValid() && b.manifest.platform == QLatin1String("linux-x86_64"),
-          QStringLiteral("make-package.py --platform writes the field; a linux-x86_64 add-on is accepted"), b.error + QLatin1Char(' ') + log);
-#endif
 
     const QString win = makeAddon(dir, QStringLiteral("check-windows"),
                                   {{QStringLiteral("plugins/qb-check.dll"), QByteArray("x")}}, QStringLiteral("windows-x64"), &log);
     const addons::PackageInfo c = addons::inspect(win);
-#ifdef Q_OS_WIN
-    check(c.isValid(), QStringLiteral("a Windows add-on is accepted here"), c.error + QLatin1Char(' ') + log);
-    if (false) {
-#elif defined(Q_OS_ANDROID)
     check(!c.isValid() && c.error.contains(QLatin1String("windows-x64")), QStringLiteral("a Windows add-on is refused here"),
           c.error + QLatin1Char(' ') + log);
     {
-#else
-    check(!c.isValid() && c.error.contains(QLatin1String("made for Windows")), QStringLiteral("a Windows add-on is refused here"),
-          c.error + QLatin1Char(' ') + log);
-    {
-#endif
         QStringList ilog;
         QString err;
         bool restart = false;
