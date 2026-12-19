@@ -555,14 +555,18 @@ static void profilesKeep(MainWindow &w)
     std::printf("== a profile keeps the mode\n");
     QString err;
     check(profiles::createFromCurrent(QStringLiteral("Roomy"), &err), QStringLiteral("(a profile is made from the full interface)"), err);
-    w.setSmallInterface(true);
+    // (Android 0.109.0) a tablet's mode is its choice in View (Full, Small, Automatic: smallui::kKeyChoice); the check item of the other
+    // systems (kKeyOn) is not in its menu and not kept
+    const QString small = smallui::choiceKey(smallui::Choice::Small);
+    w.setSmallChoice(smallui::Choice::Small);
     settle(400);
-    check(QSettings().value(QLatin1String(smallui::kKeyOn)).toBool(), QStringLiteral("the mode is a program setting that a profile takes"));
+    check(w.smallInterface() && QSettings().value(QLatin1String(smallui::kKeyChoice)).toString() == small,
+          QStringLiteral("the mode is a program setting that a profile takes"));
     check(profiles::createFromCurrent(QStringLiteral("Compact"), &err), QStringLiteral("(a profile is made from the small interface)"), err);
     profiles::Content c;
-    check(profiles::read(QStringLiteral("Compact"), &c) && c.values.value(QLatin1String(smallui::kKeyOn)).toBool(),
+    check(profiles::read(QStringLiteral("Compact"), &c) && c.values.value(QLatin1String(smallui::kKeyChoice)).toString() == small,
           QStringLiteral("the profile file holds the mode"));
-    check(profiles::read(QStringLiteral("Default"), &c) && !c.values.value(QLatin1String(smallui::kKeyOn)).toBool(),
+    check(profiles::read(QStringLiteral("Default"), &c) && c.values.value(QLatin1String(smallui::kKeyChoice)).toString() != small,
           QStringLiteral("a profile made before holds the full interface"));
     check(w.switchProfile(QStringLiteral("Default")), QStringLiteral("(switch to the full profile)"));
     settle(600);
@@ -572,7 +576,8 @@ static void profilesKeep(MainWindow &w)
     settle(600);
     check(w.smallInterface() && w.smallBar()->isVisible() && !w.menuBar()->isVisible() && !barVisibility(w).value(QStringLiteral("mainToolbar")),
           QStringLiteral("a profile of the small interface brings it"));
-    check(smallItem(w) && smallItem(w)->isChecked(), QStringLiteral("and the menu item shows it"));
+    QAction *smallChoice = w.findChild<QAction *>(QStringLiteral("smallChoiceSmall"));
+    check(smallChoice && smallChoice->isChecked() && w.smallChoice() == smallui::Choice::Small, QStringLiteral("and the menu item shows it"));
     check(w.switchProfile(QStringLiteral("Default")), QStringLiteral("(back to the full profile)"));
     settle(600);
     check(!w.smallInterface() && binderOf(w) && w.paneSplitter()->indexOf(binderOf(w)->parentWidget()) >= 0,

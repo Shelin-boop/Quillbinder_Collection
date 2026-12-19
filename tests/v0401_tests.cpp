@@ -236,9 +236,14 @@ static void fontListChecks()
     info(QStringLiteral("widths of the sample at 12 pt: default %1 px, SmText %2 px, Display %3 px, Display Bold %4 px")
              .arg(wDefault, 0, 'f', 1).arg(wSmText, 0, 'f', 1).arg(wDisplay, 0, 'f', 1).arg(wDisplayBold, 0, 'f', 1));
     check(fontfaces::separate() == 0, QStringLiteral("separating again changes nothing"));
-    check(QFontDatabase::styles(QStringLiteral("DejaVu Sans")) == dejaVuBefore && !made.values().contains(QStringLiteral("DejaVu Sans")),
+    // (Android 0.109.0: the order of the styles Qt lists may change when it reads its fonts again; the faces are what counts)
+    QStringList dejaVuAfter = QFontDatabase::styles(QStringLiteral("DejaVu Sans")), dejaVuSorted = dejaVuBefore;
+    dejaVuAfter.sort();
+    dejaVuSorted.sort();
+    check(dejaVuAfter == dejaVuSorted && !made.values().contains(QStringLiteral("DejaVu Sans")),
           QStringLiteral("a family with one design (DejaVu Sans: Book, Bold, Oblique ...) stays as it was"),
-          QFontDatabase::styles(QStringLiteral("DejaVu Sans")).join(QLatin1String(", ")));
+          QStringLiteral("now %1; before %2; made from it: %3").arg(dejaVuAfter.join(QLatin1String(", ")), dejaVuSorted.join(QLatin1String(", ")),
+                                                                    made.keys(QStringLiteral("DejaVu Sans")).join(QLatin1String(", "))));
 
     // Fonts added and removed while the program runs (Format > Font > Add Fonts): Qt 6.4 adds a
     // font to its list, and reads all fonts anew when one is removed; the families are made again

@@ -246,7 +246,7 @@
   "crates": {
     "ecosystem": "crates.io",
     "comment": "1.0 (item 173): the Rust crates libqbwan (the library of Live Sync over the internet, engines/qbwan) is built from for the APK, at the versions of engines/qbwan/Cargo.lock: its normal dependencies, not the test relay's and not those that only run while it is built (build scripts, procedural macros). OSV knows them from RustSec's advisories. Made by tools/security-watch.py --crates engines/qbwan; the suite secwatch asks for a new list when Cargo.lock changes (lock_sha256). A crate in two versions has a second key \"name version\".",
-    "lock_sha256": "1acea59b0ff661f8806434ee67415ec9945cad4e82561d5f849a9285c2430ab0",
+    "lock_sha256": "2a27a2da846143eca6a11bd36c5e8f735b22b9739b0e85d9cf7f3c48d901d39f",
     "packages": {
       "aead": "0.5.2",
       "aes": "0.8.4",

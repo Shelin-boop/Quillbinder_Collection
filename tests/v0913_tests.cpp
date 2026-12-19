@@ -270,23 +270,26 @@ int main(int argc, char **argv)
           QStringLiteral("an add-on key vouched for by a key the program does not know counts as not signed: after the warning yes, on "
                          "the command line only with --allow-unsigned"),
           addons::trustProblem(fk, addons::Unsigned::Refuse));
-    check(cr.isValid() && cr.trusted() && addons::trustProblem(cr, addons::Unsigned::Refuse).isEmpty(),
-          QStringLiteral("make-package.py sign keeps the release key for a program update while an add-on key is set"));
-    check(cra.isValid() && cra.signature == signing::State::UnknownKey && !cra.trusted()
-              && addons::trustProblem(cra, addons::Unsigned::AllowAddons).contains(QLatin1String("program update")),
-          QStringLiteral("a program update signed with an add-on key and its certificate is refused like an unsigned one"),
-          addons::trustProblem(cra, addons::Unsigned::AllowAddons));
+    // (Android 0.109.0) a tablet takes no program update from a package, whoever signed it (the app comes as a new APK; Addons.cpp):
+    // the release key's and the add-on key's alike are refused with that reason (the signing itself: release_handover's and
+    // make-package.py's checks on the test machine)
+    const auto newApk = [](const addons::PackageInfo &p) { return !p.isValid() && p.error.contains(QLatin1String("new APK")); };
+    check(newApk(cr), QStringLiteral("a program update signed with the release key is not taken on a tablet: the app comes as a new APK"),
+          cr.error);
+    check(newApk(cra), QStringLiteral("a program update signed with an add-on key and its certificate is refused all the same"), cra.error);
     {
         QString e;
         QStringList log;
         bool restart = false;
         const bool refused = !addons::install(coreViaAddon, &log, &e, &restart, addons::Unsigned::AllowAddons);
-        check(refused && e.contains(QLatin1String("not signed")), QStringLiteral("... and installing it is refused"), e);
+        check(refused && e.contains(QLatin1String("new APK")), QStringLiteral("... and installing it is refused"), e);
     }
-    check(ab.isValid() && ab.trusted() && addons::trustProblem(ab, addons::Unsigned::Refuse).isEmpty() && mb.isValid() && mb.trusted()
-              && addons::trustProblem(mb, addons::Unsigned::Refuse).isEmpty(),
-          QStringLiteral("bundles: add-ons only, signed with the add-on key; add-ons and a program update, each part with its own key"),
-          addons::trustProblem(ab, addons::Unsigned::Refuse) + addons::trustProblem(mb, addons::Unsigned::Refuse));
+    bool mixedRefused = !mb.isValid() && mb.error.contains(QLatin1String("new APK"));
+    for (const addons::PackageInfo &n : mb.nested)
+        mixedRefused = mixedRefused || (n.manifest.kind == QLatin1String("core") && n.error.contains(QLatin1String("new APK")));
+    check(ab.isValid() && ab.trusted() && addons::trustProblem(ab, addons::Unsigned::Refuse).isEmpty() && mixedRefused,
+          QStringLiteral("bundles: add-ons only, signed with the add-on key, are trusted; one with a program update is refused on a tablet"),
+          addons::trustProblem(ab, addons::Unsigned::Refuse) + QLatin1String(" / ") + mb.error);
     qunsetenv("QB_REQUIRE_SIGNED");
     {
         const QString viaKey = installWindow(viaAddon, shots + QStringLiteral("/v0913-install-addon-key.png"));
@@ -517,7 +520,15 @@ int main(int argc, char **argv)
         writeAll(repo + QStringLiteral("/stage/manifest.json"),
                  R"({"id": "check-official", "name": "Check Official", "version": "2.1", "description": "For the checks.", "minApp": "0.80.0", "whatsNew": ["First version"]})");
         writeAll(repo + QStringLiteral("/stage/payload/plugins/libcheck.so"), "not really a library");
-        auto git = [&](const QStringList &args) { return run(QStringLiteral("git"), QStringList{QStringLiteral("-C"), repo} + args).trimmed(); };
+        // (Android 0.109.0) the tablet has no git: it runs on the test machine, through the bridge's python3 (tests/qbtest_host.h), which
+        // copies the repository there and back
+        auto git = [&](const QStringList &args) {
+            return run(QStringLiteral("python3"),
+                       QStringList{QStringLiteral("-I"), QStringLiteral("-c"),
+                                   QStringLiteral("import subprocess, sys; r = subprocess.run(['git'] + sys.argv[1:], capture_output=True, "
+                                                  "text=True); print(r.stdout + r.stderr, end=''); sys.exit(r.returncode)"),
+                                   QStringLiteral("-C"), repo} + args).trimmed();
+        };
         git({QStringLiteral("init"), QStringLiteral("-q")});
         git({QStringLiteral("-c"), QStringLiteral("user.name=c"), QStringLiteral("-c"), QStringLiteral("user.email=c@c"), QStringLiteral("add"), QStringLiteral(".")});
         git({QStringLiteral("-c"), QStringLiteral("user.name=c"), QStringLiteral("-c"), QStringLiteral("user.email=c@c"), QStringLiteral("commit"),

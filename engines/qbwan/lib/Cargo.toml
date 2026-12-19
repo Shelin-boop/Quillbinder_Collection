@@ -20,3 +20,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 webpki = { package = "rustls-webpki", version = "0.103", default-features = false, features = ["alloc", "std"] }
 ring = "0.17"
 n0-future = "0.3"
+
+# Android (Android 0.109.0): the app's Java VM and Context for iroh's DNS resolver and interface list (qbwan_android_init); the
+# version iroh's crates use already
+[target.'cfg(target_os = "android")'.dependencies]
+ndk-context = "0.1.1"

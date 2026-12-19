@@ -261,7 +261,6 @@ int main(int argc, char **argv)
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     const QString src = QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/..");
-    const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
 
     check(Project::compareVersionText(QLatin1String(QB_APP_VERSION), QStringLiteral("0.65.0")) >= 0,
           QStringLiteral("version 0.65.0 or newer"), QStringLiteral(QB_APP_VERSION_SHOWN));
@@ -781,16 +780,16 @@ int main(int argc, char **argv)
         check(addons::trustProblem(u, addons::Unsigned::AllowAddons).isEmpty() && !addons::trustProblem(u, addons::Unsigned::Refuse).isEmpty()
                   && addons::trustProblem(u, addons::Unsigned::AllowAll).isEmpty(),
               QStringLiteral("an unsigned add-on: after the window's warning yes, on the command line only with --allow-unsigned"));
-        check(sc.isValid() && sc.trusted() && addons::trustProblem(sc, addons::Unsigned::Refuse).isEmpty() && uc.isValid()
-                  && addons::trustProblem(uc, addons::Unsigned::AllowAddons).contains(QLatin1String("program update")),
-              QStringLiteral("a program update is installed only with the project's signature"),
-              addons::trustProblem(uc, addons::Unsigned::AllowAddons));
+        // (Android 0.109.0) a tablet takes no program update from a package, signed or not: the app comes as a new APK (Addons.cpp)
+        check(!sc.isValid() && sc.error.contains(QLatin1String("new APK")) && !uc.isValid() && uc.error.contains(QLatin1String("new APK")),
+              QStringLiteral("a program update is never taken from a package on a tablet, signed or not (the app comes as a new APK)"),
+              sc.error + QLatin1String(" / ") + uc.error);
         QString e;
         QStringList log;
         bool restart = false;
         const bool refused = !addons::install(plainCore, &log, &e, &restart, addons::Unsigned::AllowAddons);
         qunsetenv("QB_REQUIRE_SIGNED");
-        check(refused && e.contains(QLatin1String("not signed")), QStringLiteral("installing an unsigned program update is refused"), e);
+        check(refused && e.contains(QLatin1String("new APK")), QStringLiteral("installing an unsigned program update is refused"), e);
         // bundles: as trusted as their parts; installed all or nothing (F18)
         const QString signedBundle = W + QStringLiteral("/signed-bundle.qbpkg"), mixed = W + QStringLiteral("/mixed-bundle.qbpkg"),
                       twoAddons = W + QStringLiteral("/two-addons.qbpkg");
@@ -799,7 +798,15 @@ int main(int argc, char **argv)
         run(py, {makePkg, QStringLiteral("bundle"), QStringLiteral("--id"), QStringLiteral("check-bundle"), QStringLiteral("--name"),
                  QStringLiteral("Check Bundle"), QStringLiteral("--version"), QStringLiteral("1.0"), plainAddon, plainCore, mixed});
         const addons::PackageInfo sb = addons::inspect(signedBundle), mb = addons::inspect(mixed);
-        check(sb.isValid() && sb.trusted() && mb.isValid() && !mb.trusted(), QStringLiteral("a bundle is signed when every part is"));
+        // (Android 0.109.0) with a program update inside, a bundle is not taken on a tablet at all (above); signed or not
+        const auto coreRefused = [](const addons::PackageInfo &b) {
+            bool r = !b.isValid() && b.error.contains(QLatin1String("new APK"));
+            for (const addons::PackageInfo &n : b.nested)
+                r = r || (n.manifest.kind == QLatin1String("core") && n.error.contains(QLatin1String("new APK")));
+            return r;
+        };
+        check(coreRefused(sb) && coreRefused(mb), QStringLiteral("a bundle with a program update is not taken on a tablet, signed or not"),
+              sb.error + QLatin1String(" / ") + mb.error);
         // a bundle of two add-ons whose second one cannot be written
         const QString addon2 = W + QStringLiteral("/addon2");
         writeAll(addon2 + QStringLiteral("/manifest.json"),
@@ -862,9 +869,16 @@ int main(int argc, char **argv)
     {
         QStringList problems;
         for (const QString &id : {QStringLiteral("tool-scratch-pad")}) {
-            // W4c: on the Windows runner the add-ons of the run (QB_TEST_ADDONS_DIR, <id>-windows.qbpkg)
-            const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR", buildDir + QStringLiteral("/addons-dist"));
-            const QString pkg = addonsDir + QLatin1Char('/') + id + QStringLiteral(".qbpkg");
+            // (Android 0.109.0) a part of the app: its package from the APK's built-in parts (addons::builtinFolders copies them out of
+            // assets/builtin-addons); QB_TEST_ADDONS_DIR names another folder
+            QString pkg;
+            const QStringList dirs = qEnvironmentVariableIsSet("QB_TEST_ADDONS_DIR") ? QStringList{qEnvironmentVariable("QB_TEST_ADDONS_DIR")}
+                                                                                      : addons::builtinFolders();
+            for (const QString &dir : dirs)
+                for (const QFileInfo &fi : QDir(dir).entryInfoList({id + QStringLiteral("*.qbpkg")}, QDir::Files))
+                    pkg = fi.absoluteFilePath();
+            if (pkg.isEmpty())
+                pkg = dirs.value(0) + QLatin1Char('/') + id + QStringLiteral(".qbpkg");   // (named in the failure)
             QStringList log;
             QString e;
             bool restart = false;

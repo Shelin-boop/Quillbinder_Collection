@@ -725,6 +725,9 @@ static void thirdRow(MainWindow &w)
     dock->reset();
     settle(300);
     const barplaces::Places stored = dock->places();
+    // (Android 0.109.0: the tablet's touch-sized buttons need 3 rows at 1920 px where a computer's need 2) the rows the wide window
+    // showed first are the ones it shows again
+    qsizetype wideRows = -1;
     for (int width : {1920, 1280, 1024}) {
         w.showNormal();
         w.resize(width, 820);
@@ -732,6 +735,8 @@ static void thirdRow(MainWindow &w)
         QStringList folded;
         const int n = foldedBars(w, &folded);
         const barplaces::Places shown = dock->shownPlaces();
+        if (width == 1920)
+            wideRows = shown.top.size();
         check(n == 0, QStringLiteral("%1 px: no toolbar folds buttons behind \"»\" (%2 rows show at the top)").arg(width).arg(shown.top.size()),
               folded.join(QLatin1Char(' ')));
         check(dock->places() == stored && dock->placesOfWindow().top.size() == stored.top.size(),
@@ -741,9 +746,9 @@ static void thirdRow(MainWindow &w)
     w.resize(1920, 820);
     settle(700);
     // (Android 0.106.0: on the tablet the rows came back after the 700 ms only some of the time) waited for, up to 5 s
-    waitFor([&] { return dock->shownPlaces().top.size() == stored.top.size(); }, 5000);
-    check(dock->shownPlaces().top.size() == stored.top.size(), QStringLiteral("wide again: the rows as before"),
-          QStringLiteral("%1 rows of %2, the window %3 x %4").arg(dock->shownPlaces().top.size()).arg(stored.top.size())
+    waitFor([&] { return dock->shownPlaces().top.size() == wideRows; }, 5000);
+    check(wideRows >= stored.top.size() && dock->shownPlaces().top.size() == wideRows, QStringLiteral("wide again: the rows as before"),
+          QStringLiteral("%1 rows, %2 before (%3 kept), the window %4 x %5").arg(dock->shownPlaces().top.size()).arg(wideRows).arg(stored.top.size())
               .arg(w.width()).arg(w.height()));
     w.resize(1300, 820);
     settle(400);

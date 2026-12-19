@@ -68,6 +68,11 @@ computer with 0.109 share a project.
   come inside the app and are installed at its first start; **Install the Engine** installs the app's own engine again,
   with nothing to download. The release publishes the APK that was built and started on an emulated tablet, signed,
   with no engine packages beside it; the models and voices stay downloads.
+- **Videos show their picture on the tablet.** H.264 and VP9 videos stayed black (the sound played); the tablet's own
+  decoders now hand each picture to the player. A decoding choice the tablet does not have (GStreamer, from a computer's
+  settings or profile) gives way to FFmpeg instead of an error.
+- **Live Sync over the internet reads the tablet's DNS servers**, so a sync server named by its host name is reached;
+  before, the connection library stopped one of its parts at the first connection.
 
 ## 0.106.2 rc8
 

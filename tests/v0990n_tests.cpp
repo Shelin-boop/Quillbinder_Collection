@@ -826,7 +826,10 @@ int main(int argc, char **argv)
         QStringList inMemory;   // (for a failure: what the registry holds)
         for (const modelmem::LoadedModel &lm : mm.models())
             inMemory << lm.id + QLatin1Char('@') + lm.where;
-        check(mm.isLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")) && loaded == 1, QStringLiteral("the model stays loaded after reading and is registered as \"read-aloud:qwen3-tts-1.7b-q8\""),
+        // (Android 0.109.0) a tablet measures 1.7B slower than real time in some readings above, and Automatic then reads with the next
+        // model that fits (0.6B): each model that read stays loaded once, and every one of them is in the registry
+        check(mm.isLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")) && loaded >= 1 && loaded == int(mm.models().size()),
+              QStringLiteral("the model stays loaded after reading and is registered as \"read-aloud:qwen3-tts-1.7b-q8\""),
               QStringLiteral("%1 loaded in the engine; the registry: %2").arg(loaded).arg(inMemory.join(QLatin1String(", "))));
         // (Android 0.106.0, item 252) Automatic on a tablet: the processor until the graphics chip was measured faster for this model
         // (ai::devicespeed, checked by v0106d): here the device is the one the measurements of the readings above led to
@@ -836,7 +839,8 @@ int main(int argc, char **argv)
         qint64 clockMs = 0;
         mm.setClock([&] { return clockMs; });
         mm.setIdleMs(1000);
-        mm.modelUsed(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8"));
+        for (const modelmem::LoadedModel &lm : mm.models())   // (every loaded model last used now, on the test's clock)
+            mm.modelUsed(lm.id);
         settle(300);   // (the worker of the reading that just ended lets go of the model a moment after finished())
         clockMs += 5000;
         const QStringList gone = mm.unloadIdle();
@@ -922,7 +926,12 @@ int main(int argc, char **argv)
         qunsetenv("QBAI_FAKE_SLOW_MS");
         int loaded = 0, loads = 0, dev = 0, thr = 0;
         stats(&loaded, &loads, &dev, &thr);
-        check(loaded <= 1, QStringLiteral("(no model is loaded twice)"), QString::number(loaded));
+        // (Android 0.109.0: Automatic may read with 0.6B where it measured 1.7B too slow; each model once)
+        QSet<QString> registered;
+        for (const modelmem::LoadedModel &lm : mm.models())
+            registered.insert(lm.id);
+        check(loaded <= qMax(1, int(registered.size())) && registered.size() == mm.models().size(), QStringLiteral("(no model is loaded twice)"),
+              QStringLiteral("%1 loaded, registered: %2").arg(loaded).arg(QStringList(registered.values()).join(QLatin1String(", "))));
         // no sound device: told, nothing keeps running
         qputenv("QBAI_FAKE_NO_SOUND", "1");
         QSignalSpy failed(&session, &Session::failed);

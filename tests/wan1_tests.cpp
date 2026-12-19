@@ -251,9 +251,10 @@ int main(int argc, char **argv)
         MainWindow w;
         w.show();
         QTest::qWait(800);
-        // (Android too: the app's loader does not map the APK's extra libraries at its start; run of 60331a1)
-        check(!wan::Engine::instance().isLoaded() && !libraryMapped() && !libraryThreads(),
-              QStringLiteral("WAN off: a started main window has loaded nothing of libqbwan (no module, no thread in the process)"),
+        // (Android 0.109.0: the APK's loader maps the libraries the APK names at the app's start, libqbwan among them, without running
+        // any of it, as the runs of 2026-12-19 showed; what counts is that the program has not opened it and none of it runs)
+        check(!wan::Engine::instance().isLoaded() && !libraryThreads(),
+              QStringLiteral("WAN off: a started main window has loaded nothing of libqbwan (not opened, no thread in the process)"),
               QStringLiteral("engine loaded %1, mapped %2, threads %3").arg(wan::Engine::instance().isLoaded()).arg(libraryMapped()).arg(libraryThreads()));
         // the source: only WanEngine.cpp opens the library
         QStringList openers;
@@ -284,6 +285,10 @@ int main(int argc, char **argv)
         std::printf("\n%d failure(s)\n", failures);
         return failures;
     }
+    // (Android 0.109.0) without the app's Java VM and Context a thread of the library panicked when the first endpoint started
+    // ("android context was not initialized") and iroh could not read the tablet's DNS servers
+    check(wan::Engine::instance().androidContextGiven(),
+          QStringLiteral("the library has the app's Java VM and Context (iroh's DNS resolver and interface list need them)"));
     const QString version = wan::Engine::instance().version();
     check(version.startsWith(QLatin1String("qbwan ")) && version.contains(QLatin1String("iroh 1.")),
           QStringLiteral("its version names iroh 1.x: %1").arg(version));

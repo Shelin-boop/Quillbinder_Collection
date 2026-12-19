@@ -154,6 +154,21 @@ static API: Api = Api {
     conn_free,
 };
 
+/// Android: the app's Java VM and its Context (a global reference that lives as long as the app), given once before the first
+/// endpoint. iroh's DNS resolver (n0-dns-resolver) and its list of network interfaces (netdev) ask Android through them; without
+/// them a worker thread panicked ("android context was not initialized") and the system's DNS servers were not read. A second call
+/// changes nothing. Returns 0, or -1 for a null argument. (Not in the table, so a program built for the older table runs on.)
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub unsafe extern "C" fn qbwan_android_init(java_vm: *mut c_void, context: *mut c_void) -> c_int {
+    static DONE: std::sync::Once = std::sync::Once::new();
+    if java_vm.is_null() || context.is_null() {
+        return -1;
+    }
+    DONE.call_once(|| unsafe { ndk_context::initialize_android_context(java_vm, context) });
+    0
+}
+
 /// The table for any 1 <= version <= API_VERSION, NULL above it.
 #[no_mangle]
 pub extern "C" fn qbwan_get_api(version: c_int) -> *const Api {

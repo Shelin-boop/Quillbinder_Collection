@@ -129,7 +129,11 @@ static void fullMessages(MainWindow &w)
                                             "cannot fit into the small line of the footer, and it ends with the word LASTWORD.");
     // the footer's note, in a narrow footer
     {
-        FooterStatus fs;
+        // (Android 0.109.0: a window of its own fills a tablet's screen; inside a host the footer keeps the width it is given)
+        QWidget fsHost;
+        fsHost.resize(700, 100);
+        fsHost.show();
+        FooterStatus fs(&fsHost);
         fs.resize(160, 20);
         fs.show();
         settle(100);
@@ -207,12 +211,16 @@ static void fullMessages(MainWindow &w)
     }
     // the message line under the binder
     {
-        MessageLine ml;
+        // (Android 0.109.0: a window of its own fills a tablet's screen; inside a host the line keeps the size it is given)
+        QWidget mlHost;
+        mlHost.resize(400, 200);
+        MessageLine ml(&mlHost);
         ml.resize(220, 60);
         QString veryLong;
         for (int i = 0; i < 40; ++i)
             veryLong += QStringLiteral("word%1 ").arg(i);
         veryLong += QStringLiteral("LASTWORD");
+        mlHost.show();
         ml.show();
         ml.post(veryLong, 60000);
         settle(100);
@@ -274,7 +282,10 @@ static void mindMap(Project *p)
     view->setFocus();
     settle(100);
 
-    // the wheel zooms around the pointer, with and without Ctrl
+    // the wheel zooms around the pointer, with and without Ctrl. (Android 0.109.0: a tablet's window is the whole screen, where the three
+    // notes fit at the start, and a board smaller than the view stays in its middle: the board is made larger than the view first)
+    view->setZoom(3.0);
+    settle(100);
     const QPoint at(300, 200);
     const QPointF sceneBefore = view->mapToScene(at);
     const double z0 = view->zoom();
@@ -547,27 +558,20 @@ static void versions()
     check(QString::fromUtf8(sv.readAllStandardOutput()).split(QLatin1Char('\n'), Qt::SkipEmptyParts) ==
               QStringList({QStringLiteral("0.9.3"), QStringLiteral("0.99.0"), QStringLiteral("0.99.9"), QStringLiteral("0.100.0"), QStringLiteral("1.0.0")}),
           QStringLiteral("sort -V (the workflows, the end-to-end scripts) sorts them as numbers"));
-    // Android's versionCode of CMakeLists.txt, the formula, with the numbers of both
-    QTemporaryDir tmp;
-    QFile cm(tmp.path() + QStringLiteral("/code.cmake"));
-    if (cm.open(QIODevice::WriteOnly)) {
-        cm.write("foreach(v 0.99.0 0.99.9 0.100.0 0.100.1 1.0.0)\n"
-                 "  string(REPLACE \".\" \";\" P \"${v}\")\n"
-                 "  list(GET P 0 A)\n  list(GET P 1 B)\n  list(GET P 2 C)\n"
-                 "  math(EXPR code \"${A} * 100000000 + ${B} * 100000 + ${C} * 1000 + 1\")\n"
-                 "  message(STATUS \"code ${v} ${code}\")\nendforeach()\n");
-        cm.close();
-        QProcess cp;
-        cp.start(QStringLiteral("cmake"), {QStringLiteral("-P"), cm.fileName()});
-        cp.waitForFinished(10000);
-        const QString o = QString::fromUtf8(cp.readAllStandardOutput()) + QString::fromUtf8(cp.readAllStandardError());
+    // Android's versionCode of CMakeLists.txt, the formula (the next check finds it there), with the numbers of both. (Android 0.109.0: worked
+    // out here; the tablet has no cmake to run it with)
+    {
         QList<qint64> codes;
-        for (const QString &line : o.split(QLatin1Char('\n')))
-            if (line.contains(QLatin1String("code ")))
-                codes << line.section(QLatin1Char(' '), -1).toLongLong();
+        QStringList shown;
+        for (const char *v : {"0.99.0", "0.99.9", "0.100.0", "0.100.1", "1.0.0"}) {
+            const QStringList p = QString::fromLatin1(v).split(QLatin1Char('.'));
+            codes << p.value(0).toLongLong() * 100000000LL + p.value(1).toLongLong() * 100000LL + p.value(2).toLongLong() * 1000LL + 1;
+            shown << QStringLiteral("%1 %2").arg(QLatin1String(v)).arg(codes.last());
+        }
         bool rising = codes.size() == 5;
         for (int i = 0; i + 1 < codes.size(); ++i)
             rising = rising && codes.at(i) < codes.at(i + 1);
+        const QString o = shown.join(QLatin1String(", "));
         check(rising && codes.value(4) < 2100000000LL, QStringLiteral("Android's versionCode rises from 0.99.x to 0.100.0 to 1.0.0"), o);
         const QString cml = readAll(root + QStringLiteral("/CMakeLists.txt"));
         check(cml.contains(QLatin1String("${QB_V_MINOR} * 100000")) && cml.contains(QLatin1String("${QB_V_MAJOR} * 100000000")),

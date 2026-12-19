@@ -232,7 +232,15 @@ bool MediaEngine::start(const QString &backend, QString *error)
         if (x.id == chosen)
             b = &x;
     // 0.80.0: a saved choice that is no longer available (GStreamer, before 0.80.0) gives way to the first
-    // available one, so that a writer who chose it once still hears and sees the file
+    // available one, so that a writer who chose it once still hears and sees the file. (Android 0.109.0, found by m11) so does a choice
+    // this build does not know at all (settings or a profile from a computer that chose GStreamer: the tablet has only FFmpeg)
+    if (!b && !chosen.isEmpty())
+        for (const qb::media::Backend &x : list)
+            if (x.available) {
+                b = &x;
+                chosen = x.id;
+                break;
+            }
     if (b && !b->available)
         for (const qb::media::Backend &x : list)
             if (x.available) {
@@ -248,6 +256,14 @@ bool MediaEngine::start(const QString &backend, QString *error)
         const QString dir = mediaDir();
         // Qt Multimedia takes the backend named here when it starts (once per process)
         qputenv("QT_MEDIA_BACKEND", chosen.toLatin1());
+#ifdef Q_OS_ANDROID
+        // (Android 0.109.0, found by m11 on the emulated tablet) Qt's FFmpeg backend gave the tablet's MediaCodec decoders an output
+        // surface, so their pictures came as textures of the graphics chip, which the player's view (QtPlayer.cpp: QPainter, no QRhi)
+        // cannot draw: H.264 and VP9 showed black. Without Qt's hardware devices the same MediaCodec decoders hand each picture in
+        // memory, as the formats FFmpeg decodes itself do (they were shown all along).
+        if (!qEnvironmentVariableIsSet("QT_FFMPEG_DECODING_HW_DEVICE_TYPES"))
+            qputenv("QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "none");
+#endif
         if (QFileInfo::exists(dir + QLatin1String("/qtplugins/multimedia")))
             QCoreApplication::addLibraryPath(dir + QLatin1String("/qtplugins"));
         const QByteArray impl = QFile::encodeName(dir + QLatin1String("/libqb-media-impl.so"));

@@ -875,14 +875,14 @@ int main(int argc, char **argv)
         const QString pkg = work + QStringLiteral("/ai-engine.qbpkg");
         const QJsonObject manifest{{"id", "ai-engine"}, {"name", "AI Engine"}, {"version", "1.0"}, {"description", "The fake engine of the checks."},
                                    {"author", "Quillbinder"}, {"minApp", "0.93.0"}};
-        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" QB_TEST_QBAI ""), fakeLib}}, pkg, &log),
+        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" QBAI_LIBRARY_ANDROID), fakeLib}}, pkg, &log),
               QStringLiteral("a package of the fake engine (tools/make-package.py)"), log);
         const QString other = work + QStringLiteral("/handwriting-engine.qbpkg");
         writeFile(work + QStringLiteral("/" QB_TEST_ORT ""), QByteArray("not really ONNX Runtime"));
         QJsonObject hm = manifest;
         hm[QStringLiteral("id")] = QStringLiteral("handwriting-engine");
         hm[QStringLiteral("name")] = QStringLiteral("Handwriting Engine");
-        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/" QB_TEST_ORT ""), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
+        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/libonnxruntime.so"), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
               QStringLiteral("a package of a fake handwriting engine"), log);
         QString why;
         check(!AiDownloads::installEngineFile(ai::aiEngineId(), other, true, &why) && why.contains(QLatin1String("not a package of the AI Engine")),
@@ -895,13 +895,15 @@ int main(int argc, char **argv)
                   && ai::package(ai::aiEngineId()).version == QLatin1String("1.0"),
               QStringLiteral("... and installed with it, as an add-on (from a file: a computer without a connection)"), why);
         const QString lib = e.libraryPath();
-        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QB_TEST_QBAI "") && e.ensureLoaded(&why)
+        // (Android 0.109.0) a package carries the engine's libraries under the names the program opens on a tablet (QbAi.h, AiEngine.cpp);
+        // the suites' own copies keep their names (tests/engine_names.h)
+        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QBAI_LIBRARY_ANDROID) && e.ensureLoaded(&why)
                   && e.loadedFrom() == lib && !e.restartNeeded(),
               QStringLiteral("the program finds the installed engine's libqbai and loads it"), lib + QLatin1Char(' ') + why);
         check(AiDownloads::installEngineFile(ai::aiEngineId(), pkg, true, &why) && e.restartNeeded(),
               QStringLiteral("installed again while it is loaded: the new one is used after a restart"), why);
         check(AiDownloads::installEngineFile(ai::handwritingEngineId(), other, true, &why)
-                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
+                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/libonnxruntime.so"),
               QStringLiteral("the handwriting engine: onnxRuntimeLibrary() names its ONNX Runtime"), ai::onnxRuntimeLibrary());
 
         auto *panel = new AiInstallPanel(ai::aiEngineId(), {QStringLiteral("tts")});

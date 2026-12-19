@@ -7,6 +7,11 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QLibrary>
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QtCore/qcoreapplication_platform.h>
+#include <QJniObject>
+#endif
 #include <QMetaObject>
 #include <QMutexLocker>
 #include <cstring>
@@ -73,6 +78,16 @@ bool Engine::ensureLoaded(QString *error)
     }
     m_lib = lib;
     m_api = api;
+#ifdef Q_OS_ANDROID
+    // (Android 0.109.0) iroh's DNS resolver and its list of network interfaces ask Android through the app's Java VM and a Context:
+    // given once, before the first endpoint (the application's Context, which lives as long as the app; kept referenced here)
+    using AndroidInit = int (*)(void *, void *);
+    if (auto init = reinterpret_cast<AndroidInit>(lib->resolve("qbwan_android_init"))) {
+        static const QJniObject appContext = QNativeInterface::QAndroidApplication::context().callObjectMethod(
+            "getApplicationContext", "()Landroid/content/Context;");
+        m_androidContext = appContext.isValid() && init(QJniEnvironment::javaVM(), appContext.object()) == 0;
+    }
+#endif
     return true;
 }
 

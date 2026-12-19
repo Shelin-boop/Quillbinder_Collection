@@ -314,9 +314,10 @@ static int runGStreamer()
                 if (!b.available)
                     gstNote = b.note;
             }
-    Q_UNUSED(gstListed)
-    check(!gstNote.isEmpty() && gstNote.contains(QLatin1String("0.80.0")),
-          QStringLiteral("GStreamer is listed as no longer available, with the reason"), gstNote);
+    // (Android 0.109.0) Qt's build for Android has no GStreamer: the tablet lists FFmpeg alone, and a choice of GStreamer (from a computer's
+    // settings or profile) is not offered there
+    Q_UNUSED(gstNote)
+    check(!gstListed, QStringLiteral("GStreamer is not listed on the tablet (Qt's build for Android has none)"));
     check(e && e->isStarted() && e->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("the saved choice gives way to the built-in FFmpeg"), e ? e->description() : QString());
     v->play();
@@ -976,7 +977,8 @@ int main(int argc, char **argv)
         auto *remember = dlg.findChild<QCheckBox *>(QStringLiteral("mediaRemember"));
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
         auto *group = dlg.findChild<QGroupBox *>(QStringLiteral("playbackGroup"));
-        check(rewind && skip && remember && backend && backend->count() == 2 && backend->currentData().toString() == QLatin1String("ffmpeg"),
+        // (Android 0.109.0) the tablet has one way of decoding (FFmpeg with the tablet's decoders; above), so the list holds that one
+        check(rewind && skip && remember && backend && backend->count() == 1 && backend->currentData().toString() == QLatin1String("ffmpeg"),
               QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused, decoding"));
         if (group) {
             dlg.show();
@@ -1036,8 +1038,9 @@ int main(int argc, char **argv)
     {
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment(); // the same home: the add-on is installed
         failures += runChild(QStringLiteral("--gstreamer"), env);
-        env.insert(QStringLiteral("PULSE_SERVER"), QStringLiteral("unix:/nonexistent/native"));
-        failures += runChild(QStringLiteral("--no-sound"), env);
+        // (Android 0.109.0) "no sound server" is a computer's case (PulseAudio named by PULSE_SERVER): a tablet always has Android's
+        // own sound output, which no setting of the app can take away
+        std::printf("SKIP  the run without a sound server: Android's own sound output is always there (checked on Linux)\n");
     }
     std::printf("\n%d failure(s)\n", failures);
     return failures;

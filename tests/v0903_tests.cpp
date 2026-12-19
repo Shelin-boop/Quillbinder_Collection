@@ -784,6 +784,9 @@ int main(int argc, char **argv)
     qputenv("HOME", H.toUtf8());
     qputenv("XDG_CONFIG_HOME", (H + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (H + QLatin1String("/data")).toUtf8());
+    // (Android 0.109.0) the data folder the child runs take from XDG_DATA_HOME (tests/android/childrun.cpp adoptHome), so that the
+    // backups' work folder is one for this run and its children (Android's own data folder ignores XDG_DATA_HOME)
+    qputenv("QB_DATA_DIR", (H + QLatin1String("/data/Quillbinder")).toUtf8());
     qputenv("XDG_RUNTIME_DIR", (H + QLatin1String("/run")).toUtf8());
     QDir().mkpath(H + QLatin1String("/run"));
     QFile::setPermissions(H + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

@@ -22,6 +22,26 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - Order for a release: suites and system test on the tree, then `android.yml` with `release` on the same tree, then
   `release-android.yml`.
 
+## Android 0.109.0: the suites' 25 failures (2026-12-19, run 50510535216): causes and fixes
+
+- **Program**: video pictures were black for H.264 and VP9: Qt's FFmpeg backend gave MediaCodec an output surface, so the
+  frames were GL textures that `QtPlayer.cpp`'s QPainter view cannot draw (MPEG-4, decoded by FFmpeg itself, showed);
+  `MediaEngine.cpp` sets `QT_FFMPEG_DECODING_HW_DEVICE_TYPES=none` on Android (MediaCodec then decodes into memory), and an
+  unknown saved backend falls back to the first available. libqbwan panicked in a worker ("android context was not
+  initialized", n0-dns-resolver and netdev use ndk-context): `qbwan_android_init(vm, appContext)`, called by `WanEngine`
+  after loading (not in the API table). The release's page job lacked item 403's `select(.prerelease | not)`.
+- **The suites' parent and children**: a second process takes `QB_DATA_DIR` from `XDG_DATA_HOME`
+  (`tests/android/childrun.cpp` adoptHome), the suite itself does not (Android's data folder ignores XDG): v0903, audit1 and
+  v019 set `QB_DATA_DIR` themselves. Python and git run on the test machine (`qbtest::ToolProcess`; git through
+  `python3 -c`, the bridge copies the repository): v0902, v0904, v0913. A top-level widget fills the tablet's screen:
+  v0100e and v0930 use a host widget or look inside the main window; v0106b compares with the rows the wide window showed.
+- **Android's own design, checked as such**: the crash report (header, recent actions, library + offset; no snapshot, no
+  session markers, no SIGTERM save), one decoding way, the View choice (`smallui::kKeyChoice`) in profiles, no Keep hosting,
+  no program updates from packages ("new APK"), the engine's library names (`libqbai.so`, `libonnxruntime.so`). Desktop
+  cases are SKIP lines: m10's second process and command line, m11's run without a sound server.
+- **The emulated tablet's microphone**: `android-tests.sh` starts PulseAudio with a null sink (its monitor is the default
+  source), starts the emulator without `-no-audio`, and grants `RECORD_AUDIO` and `POST_NOTIFICATIONS` after `pm clear`.
+
 ## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
 
 - Pass now: v0100s, v0100k, v0100l, storyarc, w4c, v0106a, v017, v0930e, v0403 (ran this time), v0650's manual check, m10's

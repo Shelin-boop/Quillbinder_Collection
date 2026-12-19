@@ -894,10 +894,9 @@ static void backups(const QString &W)
         wp->show();
         wp->tellBackupCleanup(QStringList() << QStringLiteral("/backups/Keep bak 2026-11-20 10-00-00.zip: Permission denied"));
         settle(300);
-        QMessageBox *notice = nullptr;
-        for (QWidget *tl : QApplication::topLevelWidgets())
-            if (auto *b = qobject_cast<QMessageBox *>(tl); b && b->objectName() == QLatin1String("backupCleanupNotice"))
-                notice = b;
+        // (the window's child: a window of its own beside it on a computer, a part of the main window on a tablet, where an app's
+        // windows share one screen: MainWindow::showWithoutTakingKeys)
+        QMessageBox *notice = wp->findChild<QMessageBox *>(QStringLiteral("backupCleanupNotice"));
         check(notice && notice->isVisible() && !notice->isModal() && !QApplication::activeModalWidget(),
               QStringLiteral("the note about a backup that cannot be deleted (manual save, opening) is not modal and takes no keys"));
         shot(notice, QStringLiteral("v0930-backup-cleanup-notice"));

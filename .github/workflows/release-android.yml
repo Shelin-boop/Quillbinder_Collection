@@ -676,7 +676,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-names site
-          newest=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft | not) | .tag_name | select(startswith("v"))
+          # (0.109.0, item 403, as release.yml: published releases only, no pre-release such as an untested build)
+          newest=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft | not) | select(.prerelease | not) | .tag_name | select(startswith("v"))
                      | select(contains("-windows-") | not) | select(contains("-android-") | not)] | .[0] // empty')
           # (the shared download page is built around the master line's newest release, item 371; the Android release itself
           # needs none since 2026-12-19)
@@ -692,7 +693,7 @@ jobs:
             i=$((i + 1)); mkdir -p "older-$i"
             gh release view "$t" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "older-$i/$n"; done
             also+=(--also "older-$i" "$t")
-          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.tag_name | startswith("v")) | .tag_name')
+          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
           python3 -I tools/download-page.py release-names "$main" site "${also[@]}"
           # 0.92.0: the page is replaced as a whole; the update file the programs read is carried along. Android 0.92.0:
           # this run's file (Android's block made anew) takes its place, unless the published one is newer (a later release

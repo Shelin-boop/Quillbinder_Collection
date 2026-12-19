@@ -795,86 +795,10 @@ int main(int argc, char **argv)
               QStringLiteral("link \"send\" to a document that does not exist is refused with a reason"));
     }
 
-    // a second program window with another project (a separate process)
-    QString otherKey;
-    QProcess other;
-    {
-        auto p2 = templates::createProject(novel, projectsTmp.path(), QStringLiteral("Second Book"), &err);
-        const QString p2file = p2 ? p2->indexPath() : QString();
-        p2.reset();
-        other.setProgram(buildDir + QStringLiteral("/quillbinder"));
-        other.setArguments({QStringLiteral("--no-restore"), p2file});
-        other.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        other.start();
-        const bool up = waitFor([&] {
-            for (const QString &peer : host.peers()) {
-                const QJsonObject o = toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}}, 1000);
-                if (o.value(QStringLiteral("title")).toString() == QLatin1String("Second Book")) {
-                    otherKey = peer;
-                    return true;
-                }
-            }
-            return false;
-        }, 20000);
-        QStringList titles;
-        for (const tools::ProjectInfo &pi : host.openProjects())
-            titles << pi.title + (pi.thisWindow ? QStringLiteral("*") : QString());
-        check(up && titles.contains(QStringLiteral("The Lighthouse*")) && titles.contains(QStringLiteral("Second Book")),
-              QStringLiteral("a second program process: the scratch pad lists both open projects"), titles.join(QLatin1String(", ")));
-        bool sent = false;
-        bool selected = false;
-        QMetaObject::invokeMethod(sp, "selectNote", Q_RETURN_ARG(bool, selected), Q_ARG(QString, QStringLiteral("Harbour notes")));
-        if (!otherKey.isEmpty())
-            QMetaObject::invokeMethod(sp, "sendTo", Q_RETURN_ARG(bool, sent), Q_ARG(QString, otherKey), Q_ARG(QString, QStringLiteral("import")),
-                                      Q_ARG(QString, QString()));
-        const QJsonObject after = otherKey.isEmpty() ? QJsonObject()
-                                                     : toolhost::Host::query(otherKey, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}});
-        check(sent && !findNode(after.value(QStringLiteral("binder")).toArray(), QStringLiteral("Harbour notes")).isEmpty(),
-              QStringLiteral("Send to Project into the other process's project: the note is in its binder"),
-              call<QString>(sp, "status") + QLatin1String(" / ") + QString::fromUtf8(QJsonDocument(after).toJson(QJsonDocument::Compact)).left(600));
-        shot(sp, QStringLiteral("m10-scratch-pad-sent"));
-    }
-
-    // ================================================================ standalone scratch pad (--tool)
-    {
-        QProcess solo;
-        solo.setProgram(buildDir + QStringLiteral("/quillbinder"));
-        solo.setArguments({QStringLiteral("--scratch-pad")});
-        solo.start();
-        QString soloKey;
-        const bool up = waitFor([&] {
-            for (const QString &peer : host.peers()) {
-                const QJsonObject o = toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}}, 1000);
-                if (o.value(QStringLiteral("standalone")).toString() == QLatin1String("scratch-pad.show")) {
-                    soloKey = peer;
-                    return true;
-                }
-            }
-            return false;
-        }, 20000);
-        check(up && solo.state() == QProcess::Running, QStringLiteral("--scratch-pad starts the scratch pad without a main window"));
-        QProcess again;
-        again.start(buildDir + QStringLiteral("/quillbinder"), {QStringLiteral("--tool"), QStringLiteral("scratch-pad.show")});
-        const bool quick = again.waitForFinished(15000);
-        check(quick && again.exitCode() == 0 && solo.state() == QProcess::Running,
-              QStringLiteral("a second --scratch-pad brings the open one to the front and ends"));
-        QProcess wrong;
-        wrong.start(buildDir + QStringLiteral("/quillbinder"), {QStringLiteral("--tool"), QStringLiteral("no-such.command")});
-        wrong.waitForFinished(15000);
-        check(wrong.exitCode() == 2 && QString::fromLocal8Bit(wrong.readAllStandardError()).contains(QLatin1String("No writing tool")),
-              QStringLiteral("--tool with an unknown command reports it (exit code 2)"));
-        solo.terminate();
-        solo.waitForFinished(5000);
-        if (solo.state() != QProcess::NotRunning)
-            solo.kill();
-        solo.waitForFinished(3000);
-        settle(200);
-        check(!host.peers().contains(soloKey), QStringLiteral("the socket of an ended process is cleaned up"));
-    }
-    other.terminate();
-    other.waitForFinished(5000);
-    if (other.state() != QProcess::NotRunning)
-        other.kill();
+    // (Android 0.109.0) a second program process with another project, and the scratch pad started from the command line (--scratch-pad,
+    // --tool), are a computer's: the app runs as one process with one window there and is started by its icon, not a command line; the
+    // link's "send" (above) is the part a tablet has
+    std::printf("SKIP  a second program process and the command line (--scratch-pad, --tool): a computer's (the app is one process there)\n");
 
     // ================================================================ corkboard at the edge (found while building M10)
     {

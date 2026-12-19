@@ -440,13 +440,15 @@ int main(int argc, char **argv)
         for (const QString &l : text.split(QLatin1Char('\n')))
             if (!l.simplified().isEmpty())
                 lines << l;
-        const QString firstLine = lines.value(0), lastLine = lines.isEmpty() ? QString() : lines.last();
-        // (Android 0.106.0, item 340) Qt PDF gives the page's text without its layout: the header's two titles come as words of their own,
-        // before the text's heading
-        const qsizetype head = text.indexOf(QLatin1String("Night Watch"));
-        check(head > 0 && text.indexOf(QLatin1String("The Storm")) >= 0 && text.indexOf(QLatin1String("The Storm")) < head
-                  && text.indexOf(QLatin1String("The Lighthouse")) >= 0 && text.indexOf(QLatin1String("The Lighthouse")) < head,
-              QStringLiteral("... the header: the document's title and the project's title"), text.left(300));
+        const QString lastLine = lines.isEmpty() ? QString() : lines.last();
+        // (Android 0.106.0, item 340; 0.109.0) Qt PDF gives the page's text without its layout, in the order it was drawn: the header
+        // can come after the text. Wherever it comes, it is one line with the document's title left and the project's title right.
+        bool header = false;
+        for (const QString &l : std::as_const(lines)) {
+            const qsizetype left = l.indexOf(QLatin1String("The Storm"));
+            header = header || (left >= 0 && l.indexOf(QLatin1String("The Lighthouse")) > left);
+        }
+        check(header, QStringLiteral("... the header: the document's title and the project's title"), text.left(600));
         check(squeeze(lastLine) == QLatin1String("1"), QStringLiteral("... the footer: the page number"), lastLine);
         // the footnote at the bottom of the page, after the text
         const int fnAt = int(text.indexOf(QLatin1String("The lamp was lit at dusk")));

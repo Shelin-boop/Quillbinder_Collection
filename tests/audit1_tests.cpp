@@ -265,6 +265,9 @@ int main(int argc, char **argv)
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+    // (Android 0.109.0) the data folder the child runs take from XDG_DATA_HOME (tests/android/childrun.cpp adoptHome): one backups' work
+    // folder for this run and its children (Android's own data folder ignores XDG_DATA_HOME)
+    qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data/Quillbinder")).toUtf8());
     qputenv("XDG_CACHE_HOME", (home.path() + QLatin1String("/cache")).toUtf8());
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderAudit1Test"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderAudit1Test"));

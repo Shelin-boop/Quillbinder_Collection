@@ -711,7 +711,7 @@ static void downloadPageChecks()
             QFile f(dir.path() + QStringLiteral("/untested/") + QLatin1String(n));
             f.open(QIODevice::WriteOnly);
         }
-        QProcess pr;
+        qbtest::ToolProcess pr;   // (Android: the tool on the test machine, as above)
         pr.start(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/tools/download-page.py"),
                                              dir.path() + QStringLiteral("/newer"), QStringLiteral("v0.90.3-beta"),
                                              dir.path() + QStringLiteral("/site3"), QStringLiteral("--also"),
