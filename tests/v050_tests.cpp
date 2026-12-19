@@ -576,6 +576,15 @@ int main(int argc, char **argv)
         check(st.contains(QLatin1String("options: [suites, system]")) && st.count(QLatin1String("name: A start by hand runs what it was started for")) == 3
                   && st.contains(QLatin1String("|| inputs.kind == 'suites') && 'android-suites' || 'android-st'")),
               QStringLiteral("Android: a run started by hand does the kind chosen at its start, in its own queue, whatever the run file says"));
+        // (Android 0.109.0, items 354, 355 and 404) no second build: the release takes the APK the fast build made in its release form
+        // on this source tree and started on an emulated tablet, checked by its SHA-256; no package signing, no engine files
+        const QString fast = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/android.yml")));
+        check(fast.contains(QLatin1String("QB_ANDROID_RELEASE: ${{ inputs.release && '1' || '0' }}"))
+                  && fast.count(QLatin1String("release=${{ inputs.release && 'yes' || 'no' }}")) == 2
+                  && wf.contains(QLatin1String("for need in status=done result=ok release=yes"))
+                  && wf.contains(QLatin1String("emulator=started, ran through all steps")) && wf.contains(QLatin1String("is not the file the fast build made"))
+                  && !wf.contains(QLatin1String("sign-packages")) && !wf.contains(QLatin1String("android-ci.sh results")),
+              QStringLiteral("Android: the release signs and publishes the tested APK of the fast build, with no second build and no packages"));
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         check(readme.contains(QLatin1String("## Download"))

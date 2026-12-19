@@ -64,6 +64,10 @@ computer with 0.109 share a project.
   and its engine packages carry, where they are and their licenses.
 - **The Android release follows Linux by hand.** It no longer waits for a Linux release of the same level, and its text
   says when a tablet and a computer share a project instead of linking a Linux release.
+- **The APK is the full version.** The engines of the AI functions (AI Engine, Handwriting Engine, Small Voices Engine)
+  come inside the app and are installed at its first start; **Install the Engine** installs the app's own engine again,
+  with nothing to download. The release publishes the APK that was built and started on an emulated tablet, signed,
+  with no engine packages beside it; the models and voices stay downloads.
 
 ## 0.106.2 rc8
 

@@ -965,6 +965,24 @@ int main(int argc, char **argv)
         check(!missing.ok && missing.message.contains(QLatin1String("failed")), QStringLiteral("no package at the address: the download fails and says so"),
               missing.message);
         qunsetenv("QB_AI_ENGINE_SOURCE");
+        // (Android 0.109.0, items 354 and 355) the APK is the full version: Install the Engine takes the package the app carries
+        // (assets/full-addons; here a folder in its place), unsigned as it is there (the APK's signature covers it), with no download
+        {
+            addons::removeAddon(ai::aiEngineId(), &err);
+            const QString inApp = work + QStringLiteral("/engine-in-app");
+            QDir().mkpath(inApp);
+            QFile::copy(pkg, inApp + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId()));
+            qputenv("QB_AI_ENGINE_BUNDLED", inApp.toUtf8());
+            qputenv("QB_REQUIRE_SIGNED", "1");
+            const int before = d.requests();
+            const Done fromApp = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
+            check(fromApp.ok && ai::package(ai::aiEngineId()).usable() && d.requests() == before
+                      && QFileInfo::exists(inApp + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId())),
+                  QStringLiteral("Install the Engine takes the engine the app carries: installed without a download, the app's copy kept"),
+                  fromApp.message);
+            qunsetenv("QB_REQUIRE_SIGNED");
+            qunsetenv("QB_AI_ENGINE_BUNDLED");
+        }
         QWidget parent;
         auto *asrPanel = qobject_cast<AiInstallPanel *>(toolhost::host().aiPanel({QStringLiteral("asr")}, &parent));
         check(asrPanel && asrPanel->parent() == &parent && asrPanel->kinds() == QStringList({QStringLiteral("asr")})
@@ -975,11 +993,15 @@ int main(int argc, char **argv)
     // ================================================================ the package recipes
     std::printf("== the engine packages' recipes\n");
     {
-        // audit AU-04: the program fetches only its own version's engine, so a release without one must not go out
-        // (Android 0.109.0: the Android line's release, release-android.yml, and its packages for the tablet)
+        // audit AU-04: the program takes only its own version's engine, so an app without one must not go out (Android 0.109.0,
+        // items 354, 355 and 404: the APK carries the engines in assets/full-addons; its build stops when one is missing, and the
+        // release publishes that tested APK, with no engine files of its own)
+        const QString ci = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/android/android-ci.sh")));
         const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
-        check(wf.contains(QLatin1String("::error::the package $e-android-arm64 was not built")) && !wf.contains(QLatin1String("it is left out of this release")),
-              QStringLiteral("release-android.yml: a missing engine package stops the release instead of a warning"));
+        check(ci.contains(QLatin1String("bad \"the engine $e is missing in the APK\""))
+                  && ci.contains(QLatin1String("assets/full-addons/$e-android-$short.qbpkg"))
+                  && !wf.contains(QLatin1String("-android-arm64.qbpkg")) && !wf.contains(QLatin1String("it is left out of this release")),
+              QStringLiteral("the APK carries the engines, a build without one fails, and the release has no engine files of its own"));
     }
     {
         for (const QString id : {QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine")}) {

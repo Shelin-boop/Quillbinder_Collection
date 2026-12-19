@@ -96,5 +96,32 @@ for tool in ("update-feed", "download-page", "make-package", "addon-entry"):   #
 check("the Python tools read APP_VERSION, APP_VERSION_LABEL and APP_RUNTIME as the Android line's values",
       all(v == (andr, label, runtime[0] if runtime else None) for v in values.values()), values)
 
+# ---------------------------------------------------------------- the update file of an APK-only release
+# (Android 0.109.0, items 354, 355 and 404) the release publishes the APK alone, which carries the engines: Android's block names the
+# APK and no engine package, not even one the file before named (an older release's); other add-ons of the block stay
+import json, subprocess, tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    dist = os.path.join(tmp, "dist")
+    os.mkdir(dist)
+    name = "Quillbinder-%s%s-android-arm64.apk" % (andr, "-" + label if label else "")
+    with open(os.path.join(dist, name), "wb") as f:
+        f.write(b"apk")
+    old = lambda i: {"id": i, "name": i, "version": "1.0", "minApp": "", "runtime": "x", "security": [], "whatsNew": [],
+                     "file": {"url": "https://example.invalid/old/%s-android-arm64.qbpkg" % i, "size": 1, "sha256": "0" * 64}}
+    prev = os.path.join(tmp, "previous.json")
+    with open(prev, "w") as f:
+        json.dump({"format": 1, "date": "2026-12-01T00:00:00Z", "systems": {
+            "android-arm64": {"addons": [old("ai-engine"), old("handwriting-engine"), old("voice-engine"), old("other-addon")]},
+            "linux-x86_64": {"addons": []}}}, f)
+    out = os.path.join(tmp, "updates-1.json")
+    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "update-feed.py"), "--dist", dist, "--tag", "v-test",
+                        "--repo", "o/r", "--out", out, "--system", "android-arm64", "--runtime", runtime[0] if runtime else "",
+                        "--previous", prev, "--label", label], capture_output=True, text=True, cwd=ROOT)
+    block = (json.load(open(out))["systems"]["android-arm64"] if r.returncode == 0 and os.path.isfile(out) else {})
+    ids = [a.get("id") for a in block.get("addons") or []]
+    check("an APK-only release: Android's block names the APK and no engine package, other add-ons stay",
+          r.returncode == 0 and str(((block.get("program") or {}).get("apk") or {}).get("url", "")).endswith("/" + name)
+          and not any(str(i).endswith("-engine") for i in ids) and "other-addon" in ids, (r.returncode, r.stderr[-300:], ids))
+
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

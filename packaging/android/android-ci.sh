@@ -153,7 +153,7 @@ fi
 
 # ---- the AI engine's libraries for this ABI (Android 0.100.0): ggml, whisper.cpp, qwentts.cpp, Sonic at Linux's pins
 # (packaging/android/android-ai-engine.sh); libqbai is built against them with the program, and
-# packaging/android/android-engines.sh packs the engine package (not part of the APK). From its pack, else built.
+# packaging/android/android-engines.sh packs the engine package (Android 0.109.0: put into the APK, assets/full-addons). From its pack, else built.
 AIE="$PWD/.aiengine/$ABI"
 if bash packaging/android/android-deps-pack.sh get "aiengine-$ABI" "$NDK" "$AIE" > "$OUT/aiengine-pack.log" 2>&1; then
   rc=0
@@ -304,8 +304,10 @@ fi
 say "program library: $(basename "$lib") $(stat -c %s "$lib") bytes"
 
 # ---- the engine packages (Android 0.100.0): libqbai built against the packs (Android 0.106.0: libqbvoice from above in place of
-# libqbkokoro), and packed by packaging/android/android-engines.sh into results/addons (they are no part of the APK; the release
-# publishes them, the program installs them from the settings pages as on Linux and Windows)
+# libqbkokoro), and packed by packaging/android/android-engines.sh into results/addons. Android 0.109.0 (items 354 and 355): the APK
+# is the full version, so they go inside it, into assets/full-addons under the names the program looks for (ai::engineAsset),
+# installed at the first start of a version (mobile::installFullAddons) and again from there by "Install the Engine"; the APK's
+# signature covers them, and the release has no engine files of its own
 # ---- Speech Transcription (Android 0.100.0): a part of the program, as on Linux and Windows; its tool and its engine
 # (Qt Multimedia's microphone; the recognition runs in the AI engine) as a package of their own in assets/builtin-addons.
 # The APK carries Qt Multimedia (CMakeLists.txt). The library needs the APK's runtime, so it is built here, unsigned in
@@ -333,6 +335,11 @@ if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
   prc=$?
   say "engines: build rc=$erc ($targets), packages rc=$prc: $(grep '^engine packages:' "$OUT/engines.log" | cut -d: -f2) ($(mins))"
   grep -E 'FAIL|left out' "$OUT/engines.log" | head -10 >> "$SUM"
+  mkdir -p "$B/android-package/assets/full-addons"
+  for e in ai-engine handwriting-engine voice-engine; do
+    [ -f "$OUT/addons/$e-android-$short.qbpkg" ] && cp "$OUT/addons/$e-android-$short.qbpkg" "$B/android-package/assets/full-addons/"
+  done
+  say "engines in the APK: $(ls "$B/android-package/assets/full-addons" 2>/dev/null | tr '\n' ' ')"
 fi
 
 # ---- the APK (Qt's androiddeployqt and Gradle; Gradle and the Android build plugins are downloaded here)
@@ -469,6 +476,13 @@ for id in translation-proofreading speech-transcription media-playback format-pa
   grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \
     && ok "the part $id is in the APK (assets/builtin-addons)" || bad "the part $id is missing in the APK"
 done
+# (Android 0.109.0, items 354 and 355) the full version: the three engine packages are inside the APK, under the program's names
+if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
+  for e in ai-engine handwriting-engine voice-engine; do
+    grep -q "assets/full-addons/$e-android-$short.qbpkg" "$OUT/apk-files.txt" \
+      && ok "the engine $e is in the APK (assets/full-addons)" || bad "the engine $e is missing in the APK"
+  done
+fi
 # (Android 0.109.0, item 369) English and German only: no dictionary add-on is made
 ls "$OUT/addons"/dictionary-*.qbpkg > /dev/null 2>&1 && bad "a dictionary add-on was made (the app has English and German only)" \
   || ok "no dictionary add-ons (English and German are inside the APK)"

@@ -505,10 +505,10 @@ def addons_page(files, tag, also=()):
     url = lambda key, f: "%s/releases/download/%s/%s" % (home, tag_of[key], f)
     how = {"linux": "The full version has them all. With the program alone, install one with %s." % INSTALL,
            "windows": "The full version has them all. With the program alone, install one with %s." % INSTALL,
-           # (Android 0.95.0) the spelling dictionaries of the nine other languages are add-ons there too
-           "android": "Translation Helper and the writing tools are in the app already (a package on its own is for an app "
-                      "that lacks it). English and German spelling come with the app; install another language's dictionary "
-                      "with %s, restart, and choose it in File &gt; Options &gt; Editing." % INSTALL}
+           # (Android 0.109.0, items 354, 355 and 369) the APK is the full version, with English and German spelling only
+           "android": "The app is the full version: Translation Helper, the writing tools and the engines of the AI functions "
+                      "are in it already, with English and German spelling (a package on its own is for an app that lacks it; "
+                      "install one with %s)." % INSTALL}
     sections = []
     for key, name, detail in SYSTEMS:
         if full[key]:

@@ -2,6 +2,26 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the full-version APK and the release of the tested APK (items 354, 355 and 404, 2026-12-19)
+
+- 0.109 is the last version with new functions before 1.0, so these items are in it. `android-ci.sh` copies the three engine
+  packages (`$OUT/addons/<id>-android-<abi>.qbpkg`) into `android-package/assets/full-addons/` before the APK is packed, and
+  its APK check fails when one is missing (only when the engines were built, `QB_AI_ENGINE_DIR`). The app installs them at the
+  first start of a version (`qb::mobile::installFullAddons`, `Unsigned::AllowAll`: the APK's signature covers them).
+- **Install the Engine** (`AiDownloads::installEngine`) takes `assets:/full-addons/<engineAsset>` when it is there: copied into
+  its private folder, installed as an unsigned add-on (`Unsigned::AllowAddons`; engines are no built-in parts), no request. Test
+  builds: `QB_AI_ENGINE_BUNDLED` names a folder in its place; `QB_AI_ENGINE_SOURCE` comes first (v0100o, v0990h keep downloading).
+- `android.yml` has the input `release`: the arm64 build with `QB_ANDROID_RELEASE=1`, the version name and label as the
+  release's job "version" names them, the build number `github.run_number` (219 on 2026-12-19; the version code allows 0 to
+  999); its notes on `android-ci` say `release=yes`. The emulator's x86_64 build stays the trial app.
+- `release-android.yml`'s job "build" builds nothing: it takes that APK from `android-ci` when the notes say `status=done
+  result=ok release=yes`, the emulator "started, ran through all steps" (and API 28 did not fail), the commit's tree is HEAD's,
+  and the file's SHA-256 is the one the build wrote in `summary.txt`. The job "sign-packages" is gone, and so are the engine
+  rows of the release text; the update file's check refuses an engine in Android's block, and `tools/update-feed.py` no longer
+  carries the old block's engines over (the rc2 block named them).
+- Order for a release: suites and system test on the tree, then `android.yml` with `release` on the same tree, then
+  `release-android.yml`.
+
 ## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
 
 - Pass now: v0100s, v0100k, v0100l, storyarc, w4c, v0106a, v017, v0930e, v0403 (ran this time), v0650's manual check, m10's

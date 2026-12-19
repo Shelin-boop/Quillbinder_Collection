@@ -6,9 +6,11 @@
 #include "core/AiEngine.h"
 #include "core/VoiceEngine.h"
 #include "core/ReadAloud.h"
+#include "core/TestSwitches.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -211,6 +213,25 @@ void AiDownloads::installEngine(const QString &engineId)
         return;
     }
     const QString dir = m_engineDir->path();
+    // (Android 0.109.0, items 354 and 355) the APK is the full version: it carries the engine packages in assets/full-addons (installed
+    // at the first start of a version), which the APK's own signature covers; "Install the Engine" and "Install Again" take that
+    // package, with nothing to download (the release has no engine files of its own). Test builds: QB_AI_ENGINE_BUNDLED names a
+    // folder in place of the APK's; QB_AI_ENGINE_SOURCE (a release to download from) comes first.
+    const QString bundledDir = QB_TEST_ENV_SET("QB_AI_ENGINE_BUNDLED") ? QB_TEST_ENV("QB_AI_ENGINE_BUNDLED") : QStringLiteral("assets:/full-addons");
+    const QString bundled = bundledDir + QLatin1Char('/') + ai::engineAsset(engineId);
+    if (QFile::exists(bundled) && !QB_TEST_ENV_SET("QB_AI_ENGINE_SOURCE")) {
+        const QString copy = dir + QLatin1Char('/') + ai::engineAsset(engineId);
+        QString why;
+        bool ok = QFile::copy(bundled, copy);
+        if (!ok)
+            why = tr("The engine could not be taken from the app.");
+        else
+            ok = installEngineFile(engineId, copy, true, &why);
+        QFile::remove(copy);
+        // (as a download ends: after this call has returned)
+        QTimer::singleShot(0, this, [this, ok, why] { finish(ok, ok ? tr("%1 is installed.").arg(engineName(m_job)) : why); });
+        return;
+    }
     Piece p;
     p.url = url;
     p.target = dir + QLatin1Char('/') + ai::engineAsset(engineId);

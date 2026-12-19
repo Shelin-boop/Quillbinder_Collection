@@ -697,6 +697,7 @@ and unloaded, speaking at once and streamed, cancelling, a busy model kept, the 
 recognition, the speed of speech, the sound output (open, write, position, pause, stop, refusal without a device); the catalog (`QB_AI_CATALOG`; the program's own), the downloads from a local "release"
 (`QB_AI_MODEL_SOURCE`: a file in parts, a wrong checksum, going on after a stop, cancelling, a model too large), the engine
 package from a file and from a "release" (`QB_AI_ENGINE_SOURCE`; `QB_REQUIRE_SIGNED` for the refusal of unsigned ones), the
+engine the app carries (`QB_AI_ENGINE_BUNDLED`, a folder in place of the APK's `assets/full-addons`, Android 0.109.0), the
 panel (screenshots `v0990h-panel-*`), the package recipes (`addons/*-engine`, with the pack and `<build>/qbai/libqbai.so.1`:
 stage, package, `tools/check-engine-package.py`; the handwriting engine's clear message without its pack) and, in a child
 process, the real engine when built (Sonic's speed with the pitch kept; the real sound output (miniaudio's silent backend in a container); with `QB_AI_WHISPER_MODEL` (whisper.cpp's tiny English

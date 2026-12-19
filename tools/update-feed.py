@@ -196,6 +196,10 @@ def main():
     # them inside), so that the block names no removed add-on (the nine dictionaries, Kokoro) and no older one
     known = source_addons() if args.system == "linux-x86_64" else None
     for old in old_sys.get("addons") or []:
+        # Android 0.109.0 (items 354 and 355): the APK is the full version and carries the engines; the block names none, so no
+        # tablet is offered an engine package of an older release
+        if args.system.startswith("android") and str(old.get("id") or "").endswith("-engine"):
+            continue
         if old.get("id") and old["id"] not in addons:
             if known is not None and (old["id"] not in known
                                       or version_key(str(old.get("version") or "0")) < version_key(known[old["id"]])):
