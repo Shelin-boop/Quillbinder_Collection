@@ -57,6 +57,9 @@ computer with 0.109 share a project.
 - **The security watch follows the app's own parts.** Each part it watches is named by what it does in the app, and the
   parts the app does not carry (an older whisper.cpp with its ggml copy, espeak-ng, Qt's Wayland part) are no longer
   watched. The script that keeps the app's license list works again; it read a list that left with the other systems.
+- **README and third-party list for the tablet.** The README offers the APK alone and says that a tablet and a computer
+  share a project when the first two numbers of their versions match; the list of third-party parts names what the app
+  and its engine packages carry, where they are and their licenses.
 
 ## 0.106.2 rc8
 

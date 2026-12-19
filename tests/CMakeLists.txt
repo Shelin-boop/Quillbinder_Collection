@@ -155,7 +155,7 @@ add_executable(qb_v0603_tests v0603_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0603_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0603_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Version 0.60.4: the paragraph buttons of the format bar, the README's Wayland line (xvfb-run -a ./qb_v0604_tests /tmp/shots).
+# Version 0.60.4: the paragraph buttons of the format bar, the README's download line (xvfb-run -a ./qb_v0604_tests /tmp/shots).
 add_executable(qb_v0604_tests v0604_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0604_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0604_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

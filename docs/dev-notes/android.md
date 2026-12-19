@@ -16,6 +16,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   OpenSSL, libc++, AndroidX, Kotlin, Guava) is made anew from `<extra>` and checked against Qt's SBOM as before; an entry
   that names a `.dll`, `.exe`, the AppImage or Windows stops it. A kept part that changes (another Qt version, a dictionary)
   is changed in `index.json` and its text by hand. secwatch runs it on a copy with stand-in texts.
+- **README and THIRD-PARTY.md** (item 356): Android alone. The README's download table has the tablet's line with this
+  version's APK (`v<version>-android-<label>/Quillbinder-<version>-<label>-android-arm64.apk`, which v050 checks; the link
+  works once the release is out), "all files of this version" links the Android release's tag (it is never "Latest"), and
+  item 385's sentence on sharing a project is there (v0604 checks it and the tablet's line). THIRD-PARTY.md's table was made
+  from `resources/licenses-android` and the Android scripts (no `packaging/linux/licenses` paths any more; the texts are
+  `resources/licenses-android/texts/*`); it adds Translation Helper's CTranslate2, Ruy and SentencePiece, which the old
+  table did not name. No store texts exist for Android.
 - **Not changed (a question for the user):** `release-android.yml`'s "Linux leads" gate (a published Linux release at the
   same first two numbers) and its release text, which names that Linux release; `tools/release-notes.py` (the Linux and
   Windows release text, unused by the Android release; the suites v060, v0100h and v0904 read it).
