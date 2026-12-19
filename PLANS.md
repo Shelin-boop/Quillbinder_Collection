@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## RC10 feature freeze — step 1
+
+Owner froze features after the Combined Text build. Resolve the 46 outstanding regression assertions on windows/rc9-integration and rerun the entire native suite. Preserve historical evidence. No signing, publication, baseline change or main merge.
+
+
 ## Combined Text performance • verified 2026-12-19 15:53 UTC
 
 [Windows development run 50504497271](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271) at f82251b84f0771091f82b061063ba602bf9bd244 passed, including independent archive verification and static readiness 50504497252. [Installer ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271/artifacts/17317666168) expires December 26. Setup EXE SHA-256 c5c8c2ea65a01af3036194b157ea07e5531e3205bbc341dbab8c01f899d8102d.
