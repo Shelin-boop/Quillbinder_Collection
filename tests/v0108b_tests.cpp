@@ -482,17 +482,20 @@ static void uninstallOwn(MainWindow &w, const QString &tmp)
 static void firstStartWindow()
 {
     std::printf("== 390: the First Start window\n");
+    // Only the dialog constructor reads this flag. Restore offline mode before
+    // processing events or creating any main window or automatic update checker.
+    qunsetenv("QB_NO_UPDATE_CHECK");
     FirstStartDialog dlg(nullptr, false);
+    qputenv("QB_NO_UPDATE_CHECK", "1");
     dlg.show();
     settle(300);
     auto *intro = dlg.findChild<QLabel *>(QStringLiteral("firstStartIntro"));
     const int top = intro ? intro->mapTo(&dlg, QPoint(0, 0)).y() : -1;
     check(intro && top >= 0 && top <= 24, QStringLiteral("390: its first line stands at the top (no empty band above it)"), QString::number(top));
     shot(&dlg, QStringLiteral("first-start"));
-    if (auto *note = dlg.findChild<QLabel *>(QStringLiteral("firstUpdatesNote")))
-        check(note->text().contains(QLatin1String("internet address")), QStringLiteral("390: the note on updates says that the server sees the address"));
-    else
-        std::printf("SKIP  the note on updates (shown only before the first check)\n");
+    auto *note = dlg.findChild<QLabel *>(QStringLiteral("firstUpdatesNote"));
+    check(note && note->isVisible() && note->text().contains(QLatin1String("internet address")),
+          QStringLiteral("390: the first check notice explains that the server sees the address"));
     dlg.reject();
 }
 

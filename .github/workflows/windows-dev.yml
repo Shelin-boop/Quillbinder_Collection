@@ -251,7 +251,7 @@ jobs:
           set -euo pipefail
           (cd results && sha256sum -c full-setup.sha256 && cat full-setup.sha256)
           args=(--installer-only)
-          if [[ "$QB_SELECTED_SUITES" == *v0109a* && "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push && -n "$QB_SELECTED_SUITES" ]]; then
             args=()
           fi
           python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" "${args[@]}"
@@ -301,3 +301,20 @@ jobs:
             recovery/*/verify.log
           retention-days: 7
           compression-level: 1
+
+  archive-check:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, '[rc10-focus]')
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-development-results
+          path: evidence
+      - name: Verify the archived installer and focused suite results without running the binaries
+        shell: bash
+        run: python -I tools/windows-candidate-evidence.py evidence/results "$GITHUB_SHA"

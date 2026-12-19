@@ -22,6 +22,8 @@ Active step 6. Verify retained per-occurrence quick search (v0109a and existing 
 
 - 11:45 UTC · Resumed at 652dae8. Windows run 50451608756 failed v0990n because the volume migration test cached an empty catalog before the fixture was written. Move migration assertions after fixture creation and stop on invalid fixture. The full setup verified under sha256sum but Python rejected the binary mode marker despite identical bytes. Validate both exact formats and rerun the ten suites, setup, preview metadata, and synthetic exchange on one revision.
 
+- 12:12 UTC · Native run 50483347609 on b7b4645 passed after 26 minutes. All ten suites reported 725 passes, zero failures, two skip markers. Setup 17, layout 11, program 35, import 17 and recovery 72 passed. The full installer digest matched the offline update simulation. The Windows roundtrip artifact is 17308119590. Local tooling passed 24 tests. First-start privacy text was hidden by the offline test setting. Require the notice using the dialog constructor only, restore offline mode before processing events and rerun. Real Qwen speech still needs the model and a suitable reference clip. No Linux build or release actions.
+
 ## Earlier campaign
 
 Current phase: step 6, automated RC10 campaign concluded with outstanding acceptance gates.
