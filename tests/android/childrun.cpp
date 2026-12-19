@@ -139,8 +139,9 @@ void startServer()
     if (started.exchange(true))
         return;
     const std::string ctl = controlDir();
-    // a fresh folder: the slots of an earlier start of the app are over
-    std::system(("rm -rf '" + ctl + "'").c_str());
+    // a fresh folder: the slots of an earlier start of the app are over. (Android 0.109.0) without a shell: the system test's app ended
+    // at its start in the child that std::system() forks (its list of cases never came, runs of 2026-12-19)
+    QDir(QString::fromStdString(ctl)).removeRecursively();
     ::mkdir((ctl.substr(0, ctl.rfind('/'))).c_str(), 0700);
     ::mkdir(ctl.c_str(), 0700);
     const QJniObject context(QNativeInterface::QAndroidApplication::context());

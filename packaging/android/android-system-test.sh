@@ -776,6 +776,8 @@ say "the list of cases: $r, ${total:-0} cases ($(mins))"
 if [ "${total:-0}" -lt 10 ]; then
   "$ADB" exec-out screencap -p > "$OUT/st-shots/list-failed.png" 2>/dev/null
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "$PKG|AndroidRuntime|FATAL|Fatal signal|libqb|Qt" | tail -120 | cut -c1-300 > "$OUT/st-logcat-list.txt"
+  # (Android 0.109.0) Android's whole record of a native end (signal, cause, every frame), which the lines above cut
+  "$ADB" logcat -d -b crash -v time 2>/dev/null | tail -200 | cut -c1-300 > "$OUT/st-logcat-crash.txt"
   cat /tmp/qbst-start.txt >> "$SUM"
   say "result: the test program did not give its list of cases"
   # (Android 0.93.2, to-do item 51: a run without cases is a failure; the workflow still uploads what there is)

@@ -41,6 +41,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   cases are SKIP lines: m10's second process and command line, m11's run without a sound server.
 - **The emulated tablet's microphone**: `android-tests.sh` starts PulseAudio with a null sink (its monitor is the default
   source), starts the emulator without `-no-audio`, and grants `RECORD_AUDIO` and `POST_NOTIFICATIONS` after `pm clear`.
+  v061's recordings from a WAV file failed for the permission alone (`startRecordOnly` asks for the microphone first).
+- **The system test's app ended at its start** (run 50521679009, every shard: "did not give its list of cases"): a process
+  forked by `std::system("rm -rf ...")` in `qbchild::startServer` crashed, then the app was gone. The folder is now removed
+  with `QDir::removeRecursively`; `android-system-test.sh` keeps `logcat -b crash` (`st-logcat-crash.txt`) when the list fails.
 
 ## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
 
