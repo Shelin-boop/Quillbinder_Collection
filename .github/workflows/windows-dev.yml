@@ -263,6 +263,10 @@ jobs:
           set -eo pipefail
           python -I tools/windows-regression-audit.py results "$QB_SELECTED_SUITES" | tee results/check-locations.txt
 
+          if [[ " $QB_SELECTED_SUITES " == *" v0108b "* ]]; then
+            unzip -p results/test-output.zip v0108b.txt | tr -d '\r' | grep -E '^COMBINED docs=150 words=134250 cold_ms=[0-9]+ warm_ms=[0-9]+$'
+          fi
+
       - name: Verify large import and split
         if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 10
@@ -285,6 +289,16 @@ jobs:
           export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PWD/build:$PWD/build/tests:$PATH"
           gpg --version | head -1
           QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build recovery S-Z04 S-Z05 W-G01 S-Z06
+
+      - name: Save standalone development installer
+        if: success() && github.event_name == 'push' && startsWith(github.event.head_commit.message, '[rc10-focus]')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-development-installer
+          path: results/Quillbinder-*-full-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
       - name: Preserve build logs and test artifacts
         if: always()

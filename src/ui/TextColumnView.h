@@ -22,7 +22,9 @@ public:
     void setProject(Project *p);
     Project *project() const { return m_project; }
     void setItems(const QList<BinderItem *> &items, bool combined);
-    void clear();
+    void clear(bool allowReuse = false);
+    bool canReuse(const QList<BinderItem *> &items) const;
+    void discardCombined();
     QList<BinderItem *> items() const;
     QList<TextEditor *> editors() const;
     TextEditor *activeEditor() const;
@@ -88,6 +90,8 @@ private:
         TextEditor *editor = nullptr;
         QWidget *divider = nullptr;
     };
+    void buildSections(const QList<BinderItem *> &items);
+    void layoutSections();
     void applyColors();
     void applyPageMode();
     void updateColumnWidth();
@@ -103,7 +107,10 @@ private:
     QWidget *m_column = nullptr;
     QVBoxLayout *m_colLayout = nullptr;
     QWidget *m_bottomSpacer = nullptr;
+    bool reusable(const QList<Section> &sections) const;
     QList<Section> m_sections;
+    QList<Section> m_parked;
+    QTimer *m_expiry = nullptr;
     QPointer<TextEditor> m_active;
     bool m_combined = false;
     bool m_typewriter = false;

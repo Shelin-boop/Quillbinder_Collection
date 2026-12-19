@@ -2,6 +2,8 @@
 #include "ui/ViewMemory.h"
 #include <QPointer>
 #include "core/BinderItem.h"
+#include "core/BinderModel.h"
+#include "core/crypto/Vault.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
@@ -44,6 +46,9 @@ protected:
 
 TextColumnView::TextColumnView(QWidget *parent) : QScrollArea(parent)
 {
+    m_expiry = new QTimer(this);
+    m_expiry->setSingleShot(true);
+    connect(m_expiry, &QTimer::timeout, this, &TextColumnView::discardCombined);
     setWidgetResizable(true);
     setFrameShape(QFrame::NoFrame);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -79,10 +84,21 @@ void TextColumnView::setProject(Project *p)
 {
     if (m_project == p)
         return;
+    discardCombined();
+    if (m_project) {
+        disconnect(m_project, nullptr, this, nullptr);
+        disconnect(m_project->model(), nullptr, this, nullptr);
+    }
     if (m_project && m_project->docs())
         disconnect(m_project->docs(), nullptr, this, nullptr);
     m_project = p;
     if (p) {
+        connect(p, &Project::settingsChanged, this, &TextColumnView::discardCombined);
+        connect(p, &QObject::destroyed, this, &TextColumnView::discardCombined);
+        connect(p->model(), &QAbstractItemModel::modelAboutToBeReset, this, &TextColumnView::discardCombined);
+        connect(p->model(), &QAbstractItemModel::rowsAboutToBeRemoved, this, &TextColumnView::discardCombined);
+        connect(p->model(), &QAbstractItemModel::rowsAboutToBeMoved, this, &TextColumnView::discardCombined);
+        connect(p->model(), &QAbstractItemModel::rowsAboutToBeInserted, this, &TextColumnView::discardCombined);
         connect(p->docs(), &DocumentStore::pageViewChanged, this, &TextColumnView::applySettings);
         connect(p->docs(), &DocumentStore::zoomChanged, this, &TextColumnView::applySettings);
     }
@@ -119,11 +135,70 @@ bool TextColumnView::pageInfo(int *page, int *pages) const
     return total > 0;
 }
 
-void TextColumnView::clear()
+// Keep only live editor widgets. DocumentStore owns the text and undo history.
+// Its shown-probe counts hidden editors too, so bound both size and lifetime.
+bool TextColumnView::reusable(const QList<Section> &sections) const
+{
+    if (sections.size() < 32 || sections.size() > 256 || !m_project ||
+        m_project->isEncrypted() || vault::active())
+        return false;
+    qint64 chars = 0;
+    for (const Section &s : sections) {
+        if (!s.item || s.editor->item() != s.item ||
+            s.editor->document() != m_project->docs()->loadedText(s.item->id) ||
+            bool(s.title) != AppSettings::instance().showTitlesInCombined)
+            return false;
+        chars += s.editor->document()->characterCount();
+        if (chars > 2000000)
+            return false;
+    }
+    return true;
+}
+
+bool TextColumnView::canReuse(const QList<BinderItem *> &items) const
+{
+    const auto matches = [&](const QList<Section> &sections) {
+        if (items.size() != sections.size())
+            return false;
+        for (int i = 0; i < items.size(); ++i)
+            if (items[i] != sections[i].item)
+                return false;
+        return reusable(sections);
+    };
+    return (m_combined && matches(m_sections)) || matches(m_parked);
+}
+
+void TextColumnView::discardCombined()
+{
+    m_expiry->stop();
+    QList<Section> old;
+    old.swap(m_parked);
+    for (const Section &s : old) {
+        delete s.title;
+        delete s.divider;
+        delete s.editor;
+    }
+}
+
+void TextColumnView::clear(bool allowReuse)
 {
     rememberPlace();
     ++m_placeGen;
     m_placePending = false;
+    if (!allowReuse || m_combined)
+        discardCombined();
+    if (allowReuse && m_combined && reusable(m_sections)) {
+        m_parked.swap(m_sections);
+        for (const Section &s : m_parked) {
+            if (s.title)
+                s.title->hide();
+            if (s.divider)
+                s.divider->hide();
+            s.editor->hide();
+        }
+        m_expiry->start(60000);
+    }
+    m_combined = false;
     for (Section &s : m_sections) {
         delete s.title;
         delete s.divider;
@@ -135,10 +210,51 @@ void TextColumnView::clear()
 
 void TextColumnView::setItems(const QList<BinderItem *> &items, bool combined)
 {
-    clear();
+    const bool reuse = combined && canReuse(items);
+    if (reuse && m_combined && this->items() == items && reusable(m_sections)) {
+        refreshTitles();
+        return;
+    }
+    QList<Section> restored;
+    if (reuse) {
+        m_expiry->stop();
+        restored.swap(m_parked);
+    }
+    clear(true);
     m_combined = combined && items.size() > 0;
     if (!m_project)
         return;
+    if (reuse) {
+        m_sections.swap(restored);
+        refreshTitles();
+        for (const Section &s : m_sections) {
+            if (s.title)
+                s.title->show();
+            if (s.divider)
+                s.divider->show();
+            s.editor->refreshLiveReadOnly();
+            s.editor->show();
+        }
+    } else {
+        buildSections(items);
+    }
+    if (!m_sections.isEmpty())
+        m_active = m_sections.first().editor;
+    layoutSections();
+    verticalScrollBar()->setValue(0);
+    // back to where the writer was in these documents (0.21.1), once they are laid out
+    if (!m_sections.isEmpty() && m_project && viewmem::textPlace(m_project, placeKey()).valid()) {
+        m_placePending = true;
+        const int gen = ++m_placeGen;
+        QTimer::singleShot(30, this, [this, gen] {
+            if (gen == m_placeGen)
+                restorePlace();
+        });
+    }
+}
+
+void TextColumnView::buildSections(const QList<BinderItem *> &items)
+{
     const bool titles = m_combined && AppSettings::instance().showTitlesInCombined;
     int index = 0;
     for (BinderItem *it : items) {
@@ -192,27 +308,13 @@ void TextColumnView::setItems(const QList<BinderItem *> &items, bool combined)
                 // (the editor may be gone by then: another document was opened in the same moment)
                 QPointer<TextEditor> guard(ed);
                 QTimer::singleShot(0, this, [this, guard] {
-                    if (guard)
+                    if (guard && guard->hasFocus())
                         ensureCursorVisible(guard);
                 });
             }
         });
         m_sections << s;
         ++index;
-    }
-    if (!m_sections.isEmpty())
-        m_active = m_sections.first().editor;
-    applyColors();
-    applySettings();
-    verticalScrollBar()->setValue(0);
-    // back to where the writer was in these documents (0.21.1), once they are laid out
-    if (!m_sections.isEmpty() && m_project && viewmem::textPlace(m_project, placeKey()).valid()) {
-        m_placePending = true;
-        const int gen = ++m_placeGen;
-        QTimer::singleShot(30, this, [this, gen] {
-            if (gen == m_placeGen)
-                restorePlace();
-        });
     }
 }
 
@@ -489,6 +591,7 @@ void TextColumnView::setCustomColors(const QColor &text, const QColor &paper, co
 
 void TextColumnView::applyTheme()
 {
+    discardCombined();
     if (!m_customColors) {
         m_text = theme::color(theme::Role::EditorText);
         m_paper = theme::color(theme::Role::EditorPaper);
@@ -558,6 +661,12 @@ void TextColumnView::applyPageMode()
 }
 
 void TextColumnView::applySettings()
+{
+    discardCombined();
+    layoutSections();
+}
+
+void TextColumnView::layoutSections()
 {
     applyPageMode();
     applyColors();

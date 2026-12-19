@@ -1129,7 +1129,7 @@ void EditorPane::applyMode()
         for (const BinderItem *it : parts)
             words += it->wordCount;
         std::unique_ptr<QProgressDialog> note;
-        if (words >= 100000 || parts.size() >= 400) {
+        if ((words >= 100000 || parts.size() >= 400) && !m_text->canReuse(parts)) {
             note = std::make_unique<QProgressDialog>(tr("Putting %n document(s) together as one text (%1 words)...", nullptr, int(parts.size()))
                                                          .arg(QLocale().toString(words)),
                                                      QString(), 0, 0, window());
@@ -1152,7 +1152,7 @@ void EditorPane::applyMode()
     }
     case ViewMode::Corkboard:
     case ViewMode::Outliner: {
-        m_text->clear();
+        m_text->clear(true);
         QList<BinderItem *> containers, loose;
         if (m_items.size() == 1) {
             containers << m_items.first();
@@ -1173,7 +1173,7 @@ void EditorPane::applyMode()
         break;
     }
     case ViewMode::Media:
-        m_text->clear();
+        m_text->clear(true);
         m_media->showItem(m_items.first());
         m_stack->setCurrentWidget(m_media);
         m_footer->setCurrentIndex(3);
@@ -1409,6 +1409,8 @@ void EditorPane::changeEvent(QEvent *e)
 
 void EditorPane::setLocked(bool on)
 {
+    if (on)
+        m_text->discardCombined();
     m_locked = on;
     refreshHeader();
 }

@@ -27,6 +27,8 @@
 #include "ui/MindMapDoc.h"
 #include "ui/OptionsDialog.h"
 #include "ui/TextEditor.h"
+#include "ui/TextColumnView.h"
+#include "core/crypto/Vault.h"
 #include "ui/Theme.h"
 #include "ui/UninstallDialog.h"
 
@@ -352,12 +354,12 @@ static void combinedNote(MainWindow &w)
     Project *p = w.project();
     BinderItem *folder = p->model()->createItem(p->draft(), -1, ItemType::Folder, QStringLiteral("Big Part"));
     QList<BinderItem *> parts;
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 150; ++i) {
         BinderItem *it = p->model()->createItem(folder, -1, ItemType::Text, QStringLiteral("Big %1").arg(i));
         QTextDocument d;
-        d.setPlainText(QStringLiteral("Words of a long book. ").repeated(50));
+        d.setPlainText(QStringLiteral("Words of a long book. ").repeated(179));
         p->docs()->setContent(it->id, &d);
-        it->wordCount = 40000; // (what the binder knows of a long book's documents)
+        it->wordCount = 895;
         parts << it;
     }
     bool saw = false;
@@ -366,14 +368,73 @@ static void combinedNote(MainWindow &w)
             if (top->objectName() == QLatin1String("combinedProgress") && top->isVisible())
                 saw = true;
     });
-    paneOf(w)->showItems(parts, false, int(ViewMode::Combined));
+    auto *pane = paneOf(w);
+    QElapsedTimer timer;
+    timer.start();
+    pane->showItems(parts, false, int(ViewMode::Combined));
+    QApplication::processEvents();
+    const auto cold = timer.elapsed();
     settle(200);
-    check(saw, QStringLiteral("378: putting 120,000 words together shows the note \"Putting ... together as one text\""));
+    check(saw, QStringLiteral("378: putting 134,250 words together shows the note \"Putting ... together as one text\""));
     bool none = true;
     for (QWidget *top : QApplication::topLevelWidgets())
         if (top->objectName() == QLatin1String("combinedProgress") && top->isVisible())
             none = false;
     check(none && paneOf(w)->mode() == ViewMode::Combined, QStringLiteral("378: ... and it goes when the text is there"));
+    auto *view = pane->textView();
+    QPointer<TextEditor> first = view->editors().value(0);
+    pane->showItems({parts.first()}, false, int(ViewMode::Single));
+    settle(100);
+    auto *doc = p->docs()->text(parts.first()->id);
+    const int before = doc->characterCount();
+    QTextCursor cursor(doc);
+    cursor.insertText(QStringLiteral("XYZ"));
+    check(first && first->document() == doc && view->editors().size() == 1,
+          QStringLiteral("Combined: parked editors share live text and stay outside the active list"));
+    timer.restart();
+    pane->showItems(parts, false, int(ViewMode::Combined));
+    QApplication::processEvents();
+    const auto warm = timer.elapsed();
+    std::printf("COMBINED docs=150 words=134250 cold_ms=%lld warm_ms=%lld\n",
+                static_cast<long long>(cold), static_cast<long long>(warm));
+    check(first && first.data() == view->editors().value(0) && first->document() == doc &&
+              doc->characterCount() == before + 3 && doc->toPlainText().startsWith(QStringLiteral("XYZ")),
+          QStringLiteral("Combined: same editor returns with the single-view edit"));
+    doc->undo();
+    check(doc->characterCount() == before, QStringLiteral("Combined: undo survives switching"));
+    doc->redo();
+    check(doc->characterCount() == before + 3, QStringLiteral("Combined: redo survives switching"));
+    pane->showItems({folder}, false, int(ViewMode::Outliner));
+    check(view->canReuse(parts), QStringLiteral("Combined: list view keeps the last group"));
+    auto reversed = parts;
+    reversed.swapItemsAt(0, 1);
+    check(!view->canReuse(reversed), QStringLiteral("Combined: changed order never matches"));
+    pane->setLocked(true);
+    check(!first && !view->canReuse(parts), QStringLiteral("Combined: lock releases the parked view"));
+    pane->setLocked(false);
+    {
+        TextColumnView isolated;
+        isolated.setProject(p);
+        isolated.setItems(parts.mid(0, 32), true);
+        QPointer<TextEditor> parked = isolated.editors().value(0);
+        isolated.clear(true);
+        check(bool(parked), QStringLiteral("Combined: eligible group parked"));
+        isolated.setProject(nullptr);
+        check(!parked, QStringLiteral("Combined: project detach releases parked editors"));
+    }
+    QTemporaryDir vaultDir;
+    if (vaultDir.isValid()) {
+        vault::add(vaultDir.path(), {});
+        view->setItems(parts, true);
+        QPointer<TextEditor> guarded = view->editors().value(0);
+        check(guarded && !view->canReuse(parts), QStringLiteral("Combined: active vault bypasses reuse"));
+        view->clear(true);
+        check(!guarded, QStringLiteral("Combined: no retained editor with vault active"));
+        vault::remove(vaultDir.path());
+    } else {
+        check(false, QStringLiteral("Combined: temporary vault available"));
+    }
+    pane->showItems({parts.first()}, false, int(ViewMode::Single));
 }
 
 // ---------------------------------------------------------------- 379

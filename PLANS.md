@@ -4,7 +4,11 @@
 
 Owner approved Linux v0.109.1-rc10, commit `3db4394f1d17fc91aebef319b328b80e3aa38207`. Verified published RELEASE_HANDOVER.md SHA-256 `1ac02faa648220a6807591af79567cd511711852ccc0c198804eec1f81ca67f0`. Windows remains 0.109.0 RC10 on its independent patch line. Use windows/rc9-integration from 1ca7281. The earlier references and campaign results below are historical.
 
-## Latest Windows development build • 2026-12-19 12:39 UTC
+## Combined Text performance • in verification
+
+Owner requested a Windows development build with bounded in-memory editor reuse. Test a synthetic 150-document group, shared edits, undo and redo, order changes, lock and project detach, and vault bypass. Record cold and return times from the Windows runner. No changes to project storage or release permissions.
+
+## Previous Windows development build • 2026-12-19 12:39 UTC
 
 [Native build 50485884444](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50485884444) passed after 26 minutes at a01f070aba29ceb36ee6d0fc5ac4e7c136f0c3ad. Static readiness 50485884448 passed. No application source changes since 652dae8. Step 6 remains open for external verification.
 
