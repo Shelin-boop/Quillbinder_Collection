@@ -279,6 +279,13 @@ done
 "$ADB" shell mkdir -p "$DEV/build/whisper/test-models" > /dev/null 2>&1
 "$ADB" push "$OUT/whisper-test-models/." "$DEV/build/whisper/test-models/" > /dev/null 2>&1
 say "whisper.cpp's test models on the tablet: $("$ADB" shell "ls $DEV/build/whisper/test-models 2>/dev/null | wc -l" | tr -d '\r') ($WCOMMIT)"
+# (Android 0.109.0) whisper.cpp's sample recording of the engine's version, which the speech suites read from the part's folder
+# (<build>/tool-plugins/speech/samples/jfk.wav, v0990m; the part in the APK carries it, android-speech.sh, as Linux's build)
+curl -fsSL --retry 3 -o "$OUT/jfk.wav" "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$WCOMMIT/samples/jfk.wav" || rm -f "$OUT/jfk.wav"
+"$ADB" shell mkdir -p "$DEV/build/tool-plugins/speech/samples" > /dev/null 2>&1
+[ -f "$OUT/jfk.wav" ] && "$ADB" push "$OUT/jfk.wav" "$DEV/build/tool-plugins/speech/samples/" > /dev/null 2>&1
+rm -f "$OUT/jfk.wav"
+say "the speech sample on the tablet: $("$ADB" shell "ls $DEV/build/tool-plugins/speech/samples 2>/dev/null" | tr -d '\r')"
 # the fonts the suites' font checks name (those of the PC test machines before 2026-12-19); the suites' app adds them
 # (tests/android/suites/suite_entry.cpp)
 sudo apt-get install -y -q fonts-dejavu fonts-crosextra-caladea fonts-crosextra-carlito fonts-freefont-ttf fonts-liberation \

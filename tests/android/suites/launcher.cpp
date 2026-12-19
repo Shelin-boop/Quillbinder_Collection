@@ -42,6 +42,12 @@ int qb_program_main(int argc, char **argv);   // the program's own main() (src/m
 
 int main(int argc, char **argv)
 {
+    // (Android 0.109.0) the model check's service (ModelCheckService, android:process=":modelcheck") starts this app's main with the
+    // program's argument: the program's own main() runs the check, as in the app. Before, the service's process ran the suite of
+    // next-args.txt a second time (its output over the suite's log), and the check never answered (v0100g)
+    for (int i = 1; i < argc; ++i)
+        if (std::strcmp(argv[i], "--check-asr-model-service") == 0)
+            return qb_program_main(argc, argv);
     std::vector<std::string> lines;
     const int slot = qbchild::slotOf(argc, argv);
     const QByteArray ownHome = qgetenv("HOME");

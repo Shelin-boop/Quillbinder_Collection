@@ -273,9 +273,11 @@ int main(int argc, char **argv)
         const bool newImage = !speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), other));
         here.appVersion = QStringLiteral("0.99.0");
         const bool current = speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), here));
-        check(oldKeeps && oldWithProgram && newImage && current,
-              QStringLiteral("update file: 1.10 (minApp 0.99.0) is offered to 0.99.0, and to 0.95.0 only together with the program "
-                             "update to 0.99.0; a 0.95.0 user without it, or whose program needs a new AppImage, keeps 1.9"),
+        // (Android 0.109.0) a tablet takes no program update from the update file (the app comes as a new APK), so an add-on that needs
+        // a newer program waits for that APK instead of coming "together with the program update"
+        check(oldKeeps && !oldWithProgram && newImage && current,
+              QStringLiteral("update file: 1.10 (minApp 0.99.0) is offered to 0.99.0; a tablet with 0.95.0 keeps 1.9 until the new APK, "
+                             "as does one of another runtime"),
               QStringLiteral("%1 %2 %3 %4").arg(oldKeeps).arg(oldWithProgram).arg(newImage).arg(current));
     }
 

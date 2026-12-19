@@ -45,6 +45,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The system test's app ended at its start** (run 50521679009, every shard: "did not give its list of cases"): a process
   forked by `std::system("rm -rf ...")` in `qbchild::startServer` crashed, then the app was gone. The folder is now removed
   with `QDir::removeRecursively`; `android-system-test.sh` keeps `logcat -b crash` (`st-logcat-crash.txt`) when the list fails.
+- **WanEngine.cpp did not compile** (run 50526061294): Qt 6.12's `QAndroidApplication::context()` is a typed `JObject<ContextTag>`;
+  wrapped in `QJniObject(...)` before `callObjectMethod`, as JoinLinks.cpp does.
+- **The model check's service in the suites' app** (v0100g, 19 failures, a log that began with NUL bytes): `ModelCheckService`
+  starts the app's main in `:modelcheck`; the suites' launcher ran next-args.txt's suite there a second time. The launcher hands
+  `--check-asr-model-service` to the program's main now, and the request carries `QB_AI_ENGINE_LIB` and `QB_DATA_DIR` of a test
+  build (`TranscriptionModel.cpp`, set again in `AsrCheck.cpp` under `QB_TEST_SWITCHES`), since the service's process starts with
+  the app's own environment.
+- **v0990m**: whisper.cpp's `samples/jfk.wav` at the engine's commit is put into `<build>/tool-plugins/speech/samples`; an add-on
+  that needs a newer program is not offered with a program update on a tablet (the app comes as a new APK).
 
 ## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
 

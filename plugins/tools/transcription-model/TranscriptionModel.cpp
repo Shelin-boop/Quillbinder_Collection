@@ -172,7 +172,16 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
     m_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/asr-check");
     QDir(m_dir).removeRecursively();
     QSaveFile req(m_dir + QStringLiteral("/request.json"));
-    const QByteArray bytes = QJsonDocument(QJsonObject{{QStringLiteral("model"), modelFile}, {QStringLiteral("wav"), wavFile}}).toJson();
+    QJsonObject request{{QStringLiteral("model"), modelFile}, {QStringLiteral("wav"), wavFile}};
+    // (test builds, Android 0.109.0) the service's process starts with the app's own environment: the test switches the check
+    // depends on go with the request (core/AsrCheck.cpp sets them there); a release build has none
+    QJsonObject testEnv;
+    for (const char *k : {"QB_AI_ENGINE_LIB", "QB_DATA_DIR"})
+        if (QB_TEST_ENV_SET(k))
+            testEnv.insert(QLatin1String(k), QB_TEST_ENV(k));
+    if (!testEnv.isEmpty())
+        request.insert(QStringLiteral("testEnv"), testEnv);
+    const QByteArray bytes = QJsonDocument(request).toJson();
     if (!QDir().mkpath(m_dir) || !req.open(QIODevice::WriteOnly) || req.write(bytes) != bytes.size() || !req.commit()) {
         Outcome o;
         o.error = tr("The test transcription could not be started: its request could not be written into %1.").arg(m_dir);

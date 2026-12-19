@@ -83,7 +83,8 @@ bool Engine::ensureLoaded(QString *error)
     // given once, before the first endpoint (the application's Context, which lives as long as the app; kept referenced here)
     using AndroidInit = int (*)(void *, void *);
     if (auto init = reinterpret_cast<AndroidInit>(lib->resolve("qbwan_android_init"))) {
-        static const QJniObject appContext = QNativeInterface::QAndroidApplication::context().callObjectMethod(
+        // (Qt 6.12: context() gives a typed object; QJniObject calls its methods, as in JoinLinks.cpp)
+        static const QJniObject appContext = QJniObject(QNativeInterface::QAndroidApplication::context()).callObjectMethod(
             "getApplicationContext", "()Landroid/content/Context;");
         m_androidContext = appContext.isValid() && init(QJniEnvironment::javaVM(), appContext.object()) == 0;
     }
