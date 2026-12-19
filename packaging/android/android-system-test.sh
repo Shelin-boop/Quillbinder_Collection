@@ -762,6 +762,15 @@ fi
 fresh
 r=$(run_app 120 "$DEV/list.txt" --list)
 "$ADB" pull "$DEV/list.txt" "$OUT/st-list.txt" > /dev/null 2>&1
+# (Android 0.109.0) a start that ended after a second without its list (one tablet of six in run 50529780837; Android noted no
+# crash) is made once more, as the suites' runner does for a start that fails in the emulator's graphics
+if [ "$(grep -c . "$OUT/st-list.txt" 2>/dev/null || echo 0)" -lt 10 ]; then
+  say "the list of cases: $r without the list; the app is started once more"
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "$PKG|AndroidRuntime|FATAL|Fatal signal|libqb|Qt" | tail -60 | cut -c1-300 > "$OUT/st-logcat-list-first.txt"
+  fresh
+  r=$(run_app 120 "$DEV/list.txt" --list)
+  "$ADB" pull "$DEV/list.txt" "$OUT/st-list.txt" > /dev/null 2>&1
+fi
 # Android 0.93.2 (to-do item 35): lines that are no case (the emulated graphics driver writes lines such as
 # "s_glBindAttribLocation: ..." into the program's output) are counted out: a case's line is "<id> <quick> <full>
 # <needs> <title>", its minutes as numbers

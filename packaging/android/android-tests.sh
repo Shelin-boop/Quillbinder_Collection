@@ -216,19 +216,15 @@ export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$AVDM" create avd --force -n qbtablet -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
 CFG="$ANDROID_AVD_HOME/qbtablet.avd/config.ini"
 [ -f "$CFG" ] || { say "result: the virtual device could not be made"; exit 0; }
-sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|hw\.audio(Input|Output)|showDeviceFrame)[ ]*=/d' "$CFG"
+sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$CFG"
 { echo "hw.lcd.width=$W"; echo "hw.lcd.height=$H"; echo "hw.lcd.density=$DPI"; echo "hw.initialOrientation=landscape"
   echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=8G"; echo "hw.gpu.enabled=yes"
-  echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"; echo "hw.audioInput=yes"; echo "hw.audioOutput=yes"; } >> "$CFG"
-# (Android 0.109.0) the tablet's microphone: a sound server on this machine with a silent input (a null sink's monitor), so that the
-# suites' recordings (v061, v0100p) get sound from the emulated microphone; with -no-audio a recording stayed at 0 bytes
-sudo apt-get install -y -q pulseaudio > "$OUT/st-pulse.log" 2>&1 || true
-pulseaudio --start --exit-idle-time=-1 >> "$OUT/st-pulse.log" 2>&1 || true
-pactl load-module module-null-sink sink_name=qbnull >> "$OUT/st-pulse.log" 2>&1 && pactl set-default-source qbnull.monitor >> "$OUT/st-pulse.log" 2>&1
-say "sound server for the tablet's microphone: $(pactl info 2>/dev/null | sed -n 's/^Default Source: //p')"
+  echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"; } >> "$CFG"
 ADB="$SDK/platform-tools/adb"
 "$ADB" start-server > /dev/null 2>&1
-"$SDK/emulator/emulator" -avd qbtablet -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$OUT/st-emulator.log" 2>&1 &
+# (Android 0.109.0: the suites' recordings come from sound files, so the emulator needs no sound of its own; what they lacked was
+# the microphone's permission, granted before each suite below)
+"$SDK/emulator/emulator" -avd qbtablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$OUT/st-emulator.log" 2>&1 &
 EMU=$!
 booted=0
 for _ in $(seq 1 150); do

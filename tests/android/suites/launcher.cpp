@@ -10,6 +10,10 @@
 #include "../childrun.h"
 
 #include <QByteArray>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
 
 #include <dlfcn.h>
 #include <unistd.h>
@@ -26,15 +30,30 @@ const char kDir[] = "/sdcard/Download/qbsuites";
 
 // (Android 0.106.0, item 340) the suites' build folder is the app's own (tests/android/suites/CMakeLists.txt): filled before a suite
 // runs, with what the script put into <shared storage>/qbsuites/build and the fake engines of the app's library folder
+// (Android 0.109.0) copied by the app itself, without a shell: a process forked by std::system() at the app's start hung or crashed
+// now and then (three suites in run 50529774147 never wrote a line in 600 s; the system test's app ended at its start)
+void copyOver(const QString &from, const QString &to)
+{
+    QFile::remove(to);
+    QFile::copy(from, to);
+}
+
 void fillBuildFolder()
 {
-    const std::string own = qbchild::controlDir().substr(0, qbchild::controlDir().rfind('/')) + "/build";
-    const std::string libs = qbchild::launcherPath().toStdString();
-    const std::string libDir = libs.substr(0, libs.rfind('/'));
-    std::system(("mkdir -p '" + own + "/tests/fake-ai-engine' '" + own + "/tests/fake-voice-engine'").c_str());
-    std::system(("[ -d '" + std::string(kDir) + "/build' ] && cp -r '" + std::string(kDir) + "/build/.' '" + own + "/' 2>/dev/null").c_str());
-    std::system(("cp '" + libDir + "/libqbai.so' '" + own + "/tests/fake-ai-engine/libqbai.so.1' 2>/dev/null").c_str());
-    std::system(("cp '" + libDir + "/libqbvoice.so' '" + own + "/tests/fake-voice-engine/libqbvoice.so.1' 2>/dev/null").c_str());
+    const QString own = QString::fromStdString(qbchild::controlDir().substr(0, qbchild::controlDir().rfind('/')) + "/build");
+    const QString libDir = QFileInfo(qbchild::launcherPath()).absolutePath();
+    QDir().mkpath(own + QStringLiteral("/tests/fake-ai-engine"));
+    QDir().mkpath(own + QStringLiteral("/tests/fake-voice-engine"));
+    const QString shared = QString::fromLatin1(kDir) + QStringLiteral("/build");
+    QDirIterator it(shared, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString f = it.next();
+        const QString target = own + f.mid(shared.size());
+        QDir().mkpath(QFileInfo(target).absolutePath());
+        copyOver(f, target);
+    }
+    copyOver(libDir + QStringLiteral("/libqbai.so"), own + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1"));
+    copyOver(libDir + QStringLiteral("/libqbvoice.so"), own + QStringLiteral("/tests/fake-voice-engine/libqbvoice.so.1"));
 }
 }
 

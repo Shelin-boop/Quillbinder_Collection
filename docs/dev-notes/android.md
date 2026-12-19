@@ -61,6 +61,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   release. v0913 makes the other author's repository in one bridge call (git's words in the detail when it fails). v0650: the
   scratch pad is a library in the APK, not a package. v0401: on the tablet DejaVu Sans holds its Condensed design (no
   fontconfig), which the separation splits off; Liberation Serif is the one-design family. v019: no watchdog on a tablet.
+- **No shell at the test apps' start**: three suites of run 50529774147 wrote nothing in 600 s (the Qt thread asleep in main) and
+  one system test tablet ended after a second without its list: processes forked by `std::system()` at the start hang or crash now
+  and then. The launcher copies the build folder with Qt (`fillBuildFolder`), `startServer` clears its folder with QDir; the system
+  test asks for its list once more when the first start gives none. The emulator runs with `-no-audio` again (the PulseAudio
+  of the runner did not start, and the suites' recordings come from sound files: they needed only `RECORD_AUDIO`).
 
 ## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
 
