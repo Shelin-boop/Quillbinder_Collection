@@ -144,7 +144,6 @@ static int child(const QString &code)
     as.load();
     // 0.103.1 (item 216): the built-in tools (the Welcome project and the Quick Start name Sticky Notes' menu places)
     qputenv("QB_PLUGIN_PATH", QByteArray(QB_TEST_BUILD_DIR "/tool-plugins"));
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the Welcome project names Speech Transcription's menu place: on the tablet that tool is a part that
     // comes as a package (the app installs it from its assets at a version's first start); the suites' app installs this build's
     // package of it (packaging/android/android-addons.sh), as the app would
@@ -158,7 +157,6 @@ static int child(const QString &code)
                 std::printf("speech part: %s\n", qPrintable(err));
         }
     }
-#endif
     compile::PluginManager::instance().load();
     QTemporaryDir docs;
     as.welcomeFolder = docs.path();

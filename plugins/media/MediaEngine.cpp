@@ -44,15 +44,9 @@ bool systemHas(const char *soname)
 // FFmpeg backend: with GStreamer they would stand in for the system's FFmpeg
 // of the same soname, which the system's gst-libav needs (Ubuntu 24.04).
 // (0.80.0: FFmpeg 9.0, the version Qt 6.12's FFmpeg backend is built for)
-#ifdef Q_OS_ANDROID
 // Android 0.100.0 (item 120): FFmpeg comes with Qt Multimedia inside the APK, under Android's plain file names
 const char *const kFFmpeg[] = {"libavutil.so", "libswresample.so", "libswscale.so", "libavcodec.so", "libavformat.so"};
 const char kAvcodec[] = "libavcodec.so";
-#else
-const char *const kFFmpeg[] = {"libavutil.so.61", "libswresample.so.7", "libswscale.so.10", "libavcodec.so.63",
-                               "libavformat.so.63"};
-const char kAvcodec[] = "libavcodec.so.63";
-#endif
 // Taken from the add-on only if the system has none (client libraries that
 // talk to services of the system; the system's own fit them best).
 const char *const kFallback[] = {"libva.so.2"};
@@ -64,10 +58,8 @@ const char *const kGstLibs[] = {"libgstreamer-1.0.so.0", "libgstbase-1.0.so.0", 
 QStringList missingSystemLibs(bool gstreamer)
 {
     QStringList out;
-#ifdef Q_OS_ANDROID
     Q_UNUSED(gstreamer)
     return out;   // (Android 0.100.0: Android's own sound and graphics, no PulseAudio or desktop OpenGL)
-#endif
     for (const char *l : {"libEGL.so.1", "libOpenGL.so.0", "libpulse.so.0"})
         if (!systemHas(l))
             out << QString::fromLatin1(l);
@@ -83,12 +75,8 @@ const char kExtraId[] = "media-extra-formats";
 
 bool hasFFmpeg(const QString &dir)
 {
-#ifdef Q_OS_ANDROID
     Q_UNUSED(dir)
     return false;   // (Android 0.100.0: no add-on with extra formats; the APK's FFmpeg plays what the tablet may decode)
-#else
-    return !dir.isEmpty() && QFileInfo::exists(dir + QLatin1String("/lib/libavcodec.so.63"));
-#endif
 }
 
 } // namespace
@@ -142,7 +130,6 @@ QString MediaEngine::mediaDir() const
 
 QList<qb::media::Backend> MediaEngine::backends() const
 {
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, found by m11's Android form) the tablet's one way: FFmpeg inside the APK for the free formats and the tablet's
     // own decoders (Android's MediaCodec) for H.264, H.265, AAC and the like; there is no add-on with extra formats and no GStreamer on
     // Android. Before, File > Options > Behaviors > Playback named both on a tablet.
@@ -155,7 +142,6 @@ QList<qb::media::Backend> MediaEngine::backends() const
                      "through FFmpeg, H.264, H.265, AAC and the like through the tablet's own decoders.");
         return {ff};
     }
-#endif
     const QString lib = ffmpegLibDir();
     const bool extra = !extraDir().isEmpty();
     QList<qb::media::Backend> out;

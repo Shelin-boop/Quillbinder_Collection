@@ -2,7 +2,7 @@
 #  - libqb-speech.so       the writing tool the program loads (Qt Widgets) -> build/tool-plugins/
 #  - libqb-speech-impl.so  the engine: Qt Multimedia, recognition through the program's AI engine (1.10) -> build/tool-plugins/speech/
 # Without Qt Multimedia only the tool is built (it then says that its engine is missing).
-# packaging/linux/build-addons.sh puts both into the add-on with the libraries of addons/speech-transcription/stage.sh.
+# packaging/android/android-speech.sh puts both into the part's package.
 qb_tool_plugin(qb-speech SpeechTool.cpp SpeechTool.h SpeechLogic.cpp SpeechLogic.h SpeechApi.h)
 target_link_libraries(qb-speech PRIVATE ${CMAKE_DL_LIBS})
 

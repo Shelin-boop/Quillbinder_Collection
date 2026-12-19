@@ -11,9 +11,7 @@
 #include "core/Project.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
-#ifdef Q_OS_ANDROID
 #include "android/Mobile.h"
-#endif
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -54,9 +52,6 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID) // Android (A0): Q_OS_LINUX too, but no glibc
-#include <gnu/libc-version.h>
-#endif
 
 namespace qb {
 
@@ -498,14 +493,8 @@ QString text(const Project *project)
 
     // ---- system
     t << QString() << QStringLiteral("System");
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    t << QStringLiteral("  Operating system: %1 (kernel %2, %3), C library glibc %4")
-             .arg(QSysInfo::prettyProductName(), QSysInfo::kernelVersion(), QSysInfo::currentCpuArchitecture(),
-                  QLatin1String(gnu_get_libc_version()));
-#else
     t << QStringLiteral("  Operating system: %1 (kernel %2, %3)")
              .arg(QSysInfo::prettyProductName(), QSysInfo::kernelVersion(), QSysInfo::currentCpuArchitecture());
-#endif
     t << QStringLiteral("  Desktop: %1, session %2%3")
              .arg(qEnvironmentVariable("XDG_CURRENT_DESKTOP", QStringLiteral("unknown")),
                   qEnvironmentVariable("XDG_SESSION_TYPE", QStringLiteral("unknown")),
@@ -547,11 +536,9 @@ QString text(const Project *project)
     t << QStringLiteral("  Input devices: %1").arg(inputDevices());
     if (QInputMethod *im = QGuiApplication::inputMethod())
         t << QStringLiteral("  On-screen keyboard: %1").arg(im->isVisible() ? QStringLiteral("shown") : QStringLiteral("not shown"));
-#ifdef Q_OS_ANDROID
     // Android 0.93.2 (to-do item 34): Android's keyboard configuration and whether the program asks for the
     // on-screen keyboard (android/MobileCare.cpp)
     t << QStringLiteral("  Keyboard: %1").arg(mobile::keyboardText(mobile::keyboardState(true)));
-#endif
     t << QStringLiteral("  Language: %1 (%2), time zone %3")
              .arg(QLocale::system().name(), QLocale::system().uiLanguages().mid(0, 4).join(QLatin1String(", ")),
                   QString::fromLatin1(QTimeZone::systemTimeZoneId()));

@@ -26,14 +26,12 @@
 #include <QSaveFile>
 #include <QSet>
 
-#ifdef Q_OS_UNIX
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace qb {
 namespace savebatch {
@@ -77,7 +75,6 @@ bool cannotSync(int e)
 
 bool syncFolder(const QString &dir, int *number = nullptr, bool *notOpened = nullptr)
 {
-#ifdef Q_OS_UNIX
     const int fd = ::open(QFile::encodeName(dir).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (fd < 0) {
         const int e = errno;
@@ -113,12 +110,6 @@ bool syncFolder(const QString &dir, int *number = nullptr, bool *notOpened = nul
         ok = false;
     }
     return ok;
-#else
-    Q_UNUSED(dir);
-    Q_UNUSED(number);
-    Q_UNUSED(notOpened);
-    return true;
-#endif
 }
 
 // a folder whose sync failed before and that is gone since (its document was deleted): the nearest folder that is there
@@ -168,7 +159,6 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
     }
     ok = ok && f.flush();
     int number = ok ? 0 : errno;
-#ifdef Q_OS_UNIX
     if (ok && ::fsync(f.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         number = errno;
         ok = false;
@@ -180,7 +170,6 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
             ok = false;
         }
     }
-#endif
     const QString why = f.errorString();
     f.close();
     if (!ok || f.error() != QFileDevice::NoError) {
@@ -205,12 +194,10 @@ bool writeJournalPlain(const QString &path, const QByteArray &data, QString *err
     errno = 0;
     bool ok = f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush();
     int number = ok ? 0 : errno;
-#ifdef Q_OS_UNIX
     if (ok && ::fsync(f.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         number = errno;
         ok = false;
     }
-#endif
     if (!ok) {
         failure::noteErrno(number);
         if (error)
@@ -247,7 +234,6 @@ QString relativeTo(const QString &folder, const QString &path) { return QDir(fol
 
 bool probeFolderSync(const QString &folder)
 {
-#ifdef Q_OS_UNIX
     int number = 0;
     bool notOpened = false;
     if (syncFolder(folder, &number, &notOpened))
@@ -262,10 +248,6 @@ bool probeFolderSync(const QString &folder)
     std::fprintf(stderr, "%s: the file system of %s answers a folder's sync with an error (%s); folder syncs there are not checked\n",
                  "Quillbinder", QFile::encodeName(folder).constData(), std::strerror(number));
     return false;
-#else
-    Q_UNUSED(folder);
-    return true;
-#endif
 }
 
 void syncDir(const QString &dir) { syncFolder(dir); }

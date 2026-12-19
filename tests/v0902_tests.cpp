@@ -698,7 +698,7 @@ static void downloadPageChecks()
               QStringLiteral("Android 0.91.3: the APK of the Android release on the Android card, with that version and its first steps"),
               aNew.left(600));
     }
-    QFile wf(src + QStringLiteral("/.github/workflows/release.yml"));
+    QFile wf(src + QStringLiteral("/.github/workflows/release-android.yml"));   // (Android 0.109.0: the Android line's release)
     const QString flow = wf.open(QIODevice::ReadOnly) ? QString::fromUtf8(wf.readAll()) : QString();
     const qsizetype job = flow.indexOf(QLatin1String("\n  download-page:\n"));
     check(job >= 0 && flow.mid(job).contains(QLatin1String("--also")) && flow.mid(job).contains(QLatin1String("releases?per_page=")),

@@ -19,7 +19,8 @@ headings every time (HEADINGS below).
   one, as the run of the failed suites once more); "unfinished" when it is marked so; otherwise "untested".
 - Section 3 reads the versions from the files that pin them (tools/security-watch.json names the file and pattern
   of each part) and from every Cargo.lock, at both commits.
-- Section 4 maps suites to their files by tools/run-all-tests.sh and tests/CMakeLists.txt, at both commits.
+- Section 4 maps suites to their files by tools/run-all-tests.sh (up to Android 0.108) or packaging/android/android-tests.sh
+  (since Android 0.109.0) and tests/CMakeLists.txt, at both commits.
 - Files that only the Windows or Android programs use are left out everywhere (other_system()).
 - --releases-json and --issues-json replace gh (a list of releases as the REST API gives them, each optionally with
   "commit"; a list of {"number", "title"}), for runs without a network.
@@ -195,6 +196,13 @@ def runner_suites(text):
     return out
 
 
+def tablet_suites(text):
+    """Suite IDs of packaging/android/android-tests.sh's SUITES (the Android line since 0.109.0) -> its program (qb_<id>_tests;
+    qb_tests itself)."""
+    m = re.search(r'^SUITES="([^"]*)"', text or "", re.M)
+    return {sid: ("target", "qb_tests" if sid == "qb_tests" else "qb_%s_tests" % sid) for sid in (m.group(1).split() if m else [])}
+
+
 def cmake_targets(text):
     out = {}
     for m in re.finditer(r"add_executable\(\s*(qb_\w+)\s+([^)]*)\)", text or "", re.S):
@@ -204,7 +212,9 @@ def cmake_targets(text):
 
 
 def suites_at(repo, commit):
+    # the PC runner up to Android 0.108 (and the Linux line), the tablet's runner since Android 0.109.0
     runs = runner_suites(repo.show(commit, "tools/run-all-tests.sh"))
+    runs.update(tablet_suites(repo.show(commit, "packaging/android/android-tests.sh")))
     targets = cmake_targets(repo.show(commit, "tests/CMakeLists.txt"))
     out = {}
     for sid, (kind, what) in runs.items():
@@ -366,8 +376,9 @@ def load_issues(args):
 
 def version_of(repo, commit):
     cml = repo.show(commit, "CMakeLists.txt") or ""
-    v = re.search(r'set\(APP_VERSION\s+"([^"]*)"', cml)
-    lab = re.search(r'set\(APP_VERSION_LABEL\s+"([^"]*)"', cml)
+    # (the Android line since 0.109.0: its own lines; earlier and in the Linux line: APP_VERSION's)
+    v = re.search(r'set\(APP_VERSION_ANDROID\s+"([^"$]*)"', cml) or re.search(r'set\(APP_VERSION\s+"([^"$]*)"', cml)
+    lab = re.search(r'set\(APP_VERSION_LABEL_ANDROID\s+"([^"$]*)"', cml) or re.search(r'set\(APP_VERSION_LABEL\s+"([^"$]*)"', cml)
     return (v.group(1) if v else "?"), (lab.group(1) if lab else "")
 
 

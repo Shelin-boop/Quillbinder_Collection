@@ -9,7 +9,7 @@
 //   QB_FUZZ_ROUNDS=<n>  damaged inputs per reader and seed input (default 60)
 //
 // Before each input, the input is written to <shots dir>/fuzz-current.bin with its reader and round in
-// fuzz-current.txt: after a crash, those two files repeat it. tests/fuzz/README.md: longer runs with libFuzzer.
+// fuzz-current.txt: after a crash, those two files repeat it.
 #include <QApplication>
 #include <QDir>
 #include <QElapsedTimer>

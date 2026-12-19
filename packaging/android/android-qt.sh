@@ -14,7 +14,7 @@
 # name before it runs, as the Windows workflow does for Qt's Windows folders.
 # Since Qt 6.12, Qt PDF is a "Qt Extensions" module with releases of its own (Qt WebEngine 6.140.0 for Qt 6.12), listed
 # only under the Qt version it was built with (6.12.0): when this version has none (Android 0.93.0, Qt 6.12.1), it is
-# taken from the newest earlier patch release of the same Qt, its files only (--noarchives), as tools/get-qt.sh does
+# taken from the newest earlier patch release of the same Qt, its files only (--noarchives)
 # on Linux and packaging/windows/win-qt.sh on Windows.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)

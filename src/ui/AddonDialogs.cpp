@@ -24,15 +24,11 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#ifdef Q_OS_LINUX
 #include <unistd.h>
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QTimer>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
-#endif
 
 namespace qb {
 
@@ -99,7 +95,6 @@ QString describeDetails(const PackageInfo &info)
 
 bool relaunchApplication()
 {
-#ifdef Q_OS_ANDROID
     // Android (0.91.3, 2026-11-16): the app's own start screen again, in a new task; the process then ends, and
     // Android starts a new one for that screen (an app cannot start a second program of its own there)
     QJniObject context = QNativeInterface::QAndroidApplication::context();
@@ -122,22 +117,11 @@ bool relaunchApplication()
         QJniObject::callStaticMethod<void>("java/lang/System", "exit", "(I)V", jint(0));
     });
     return true;
-#endif
     // Through the AppImage when there is one: its loader picks the active
     // program version. A plain build simply starts itself again.
     QString program = qEnvironmentVariable("APPIMAGE");
     if (program.isEmpty())
         program = QCoreApplication::applicationFilePath();
-#ifndef Q_OS_LINUX
-    // Windows: no AppImage to unmount; Qt starts the program detached. When a program update
-    // runs, the built-in program is started: it picks the active version (port, W2).
-    program = launcher::startProgram();
-    QStringList rest;
-    for (const QString &a : QCoreApplication::arguments().mid(1))
-        if (!a.endsWith(QLatin1String(".qbpkg"), Qt::CaseInsensitive) && a != QLatin1String("--install"))
-            rest << a;
-    return QProcess::startDetached(program, rest);
-#else
     QList<QByteArray> args = {QFile::encodeName(program)};
     for (const QString &a : QCoreApplication::arguments().mid(1))
         if (!a.endsWith(QLatin1String(".qbpkg"), Qt::CaseInsensitive) && a != QLatin1String("--install"))
@@ -159,7 +143,6 @@ bool relaunchApplication()
         ::_exit(127);
     }
     return pid > 0;
-#endif
 }
 
 bool runInstallPackage(QWidget *parent, const QString &file, bool *restart)
@@ -354,7 +337,6 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     repair->setObjectName(QStringLiteral("repairParts"));
     repair->setToolTip(tr("Installs the parts of the program again that are missing or damaged, from the program's own files."));
     repair->setEnabled(!builtinFolders().isEmpty());
-#ifdef Q_OS_ANDROID
     // Android (0.91.3): the program comes only as an APK (no program versions here), and the add-ons are in the
     // app's private folder, which no other app can show
     for (QLabel *l : findChildren<QLabel *>())
@@ -364,7 +346,6 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     m_useVersion->hide();
     m_removeVersion->hide();
     folder->hide();
-#endif
     auto *close = new QPushButton(tr("Close"), this);
     close->setDefault(true);
     row->addWidget(installBtn);

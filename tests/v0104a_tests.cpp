@@ -156,20 +156,8 @@ static void powerTests(const QString &tmp)
     mm.modelLoaded(QStringLiteral("v0104a-model"));
     settle(200);
     QMessageBox *box = warning.box();
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, items 233 and 340) a tablet on battery is in the energy-saving mode by itself, without a warning (the manual)
     check(!box && power::savingActive(), QStringLiteral("Android: an AI model loads on battery: no warning; the energy-saving mode is on by itself"));
-#else
-    check(box && box->isVisible() && !box->isModal() && box->findChild<QPushButton *>(QStringLiteral("batterySaving"))
-              && box->findChild<QPushButton *>(QStringLiteral("batteryContinue")),
-          QStringLiteral("an AI model loads on battery: the warning, a window that does not stop the work, with Energy-Saving Mode and Continue"));
-    if (box)
-        shot(box, QStringLiteral("01-battery-warning"));
-    if (QPushButton *s = box ? box->findChild<QPushButton *>(QStringLiteral("batterySaving")) : nullptr)
-        s->click();
-    settle(200);
-    check(pm.saving() && power::savingActive() && !warning.box(), QStringLiteral("Energy-Saving Mode: the mode is on, the window closed"));
-#endif
     mm.modelUsed(QStringLiteral("v0104a-model"));
     settle(100);
     check(!warning.box(), QStringLiteral("... and no second warning while the computer stays on battery"));
@@ -206,16 +194,7 @@ static void powerTests(const QString &tmp)
     pm.refresh();
     settle(200);
     box = warning.box();
-#ifdef Q_OS_ANDROID
     check(!box && power::savingActive(), QStringLiteral("Android: unplugged while a model is loaded: no warning, the mode is on by itself again"));
-#else
-    check(box && box->text().contains(QLatin1String("unplugged")), QStringLiteral("unplugged while a model is loaded: the warning comes again"),
-          box ? box->text() : QString());
-    if (QPushButton *cn = box ? box->findChild<QPushButton *>(QStringLiteral("batteryContinue")) : nullptr)
-        cn->click();
-    settle(150);
-    check(!pm.saving() && !warning.box(), QStringLiteral("Continue: the window closes, the mode stays off"));
-#endif
     mm.modelUnloaded(QStringLiteral("v0104a-model"));
     qputenv("QB_TEST_POWER", "mains");
     pm.refresh();
@@ -226,13 +205,11 @@ static void powerTests(const QString &tmp)
 static void uninstallTests(const QString &home)
 {
     std::printf("== 235: Help > Uninstall\n");
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the program has no Uninstall on Android (Help has none there): an app is removed through Android's own
     // settings, which take its folders with it
     Q_UNUSED(home);
     std::printf("SKIP  235: Help > Uninstall: Android removes an app through its own settings; the program has no Uninstall there\n");
     return;
-#endif
     const QString data = dataDir();
     check(data.startsWith(home), QStringLiteral("(the data folder is the test's own)"), data);
     if (!data.startsWith(home))
@@ -306,21 +283,6 @@ static void uninstallTests(const QString &home)
               QStringLiteral("... without keys no question about them"));
     }
 
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
-    // 0.105.0 (item 244): the invitation links' registration goes with the rest; another program's line in mimeapps.list stays
-    {
-        writeFile(joinlink::mimeAppsFile(), "[Default Applications]\ntext/plain=other-editor.desktop;\n");
-        QString why;
-        const bool registered = joinlink::registerHandler(&why) && joinlink::isRegistered() && QFileInfo::exists(joinlink::desktopFile());
-        uninstallui::removeSystemEntries();
-        QFile m(joinlink::mimeAppsFile());
-        const QString mime = m.open(QIODevice::ReadOnly) ? QString::fromUtf8(m.readAll()) : QString();
-        check(registered && !QFileInfo::exists(joinlink::desktopFile()) && !joinlink::isRegistered()
-                  && !mime.contains(QLatin1String("x-scheme-handler/quillbinder")) && mime.contains(QLatin1String("text/plain=other-editor.desktop;")),
-              QStringLiteral("244: Uninstall removes quillbinder-join.desktop and its line in mimeapps.list; another program's line stays"),
-              why + QStringLiteral(" | ") + mime.simplified());
-    }
-#endif
     QStringList failed;
     const bool ok = uninstall::run(plan, &failed);
     QStringList still;

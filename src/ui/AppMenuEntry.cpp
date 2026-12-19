@@ -24,12 +24,7 @@ QString appImagePath()
 
 bool runsFromAppImage()
 {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)   // (Android 0.106.0: a tablet runs an app, never an AppImage)
-    const QString p = appImagePath();
-    return !p.isEmpty() && QFileInfo(p).isFile();
-#else
     return false;
-#endif
 }
 
 QString applicationsFolder() { return QDir::cleanPath(QDir::homePath() + QStringLiteral("/Applications")); }

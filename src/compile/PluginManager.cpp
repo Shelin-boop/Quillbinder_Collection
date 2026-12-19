@@ -21,11 +21,9 @@
 #include <QJsonDocument>
 #include <QPluginLoader>
 #include <QProcess>
-#ifdef Q_OS_UNIX
 #include <csignal>
 #include <sys/types.h>
 #include <unistd.h>
-#endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
@@ -49,11 +47,9 @@ CommandExporter::CommandExporter(const QJsonObject &def, const QString &sourceFi
     else
         programs << def.value(QStringLiteral("program")).toString();
     m_requires = programs.join(QStringLiteral(" / "));
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, found by v0650's Android form) an app starts no other program on Android: a format through another program is
     // never offered there (before, one whose program file was found was offered and then could not be started)
     programs.clear();
-#endif
     for (const QString &p : programs) {
         if (p.isEmpty())
             continue;
@@ -69,10 +65,8 @@ namespace {
 // 0.99.0 (UR-09): the program and what it started
 void killTree(QProcess &proc)
 {
-#ifdef Q_OS_UNIX
     if (proc.processId() > 0)
         ::kill(-pid_t(proc.processId()), SIGKILL);
-#endif
     proc.kill();
 }
 } // namespace
@@ -81,11 +75,7 @@ bool CommandExporter::exportManuscript(const Manuscript &m, const QString &path,
 {
     if (m_program.isEmpty()) {
         if (error)
-#ifdef Q_OS_ANDROID
             *error = QObject::tr("This format needs the program \"%1\", which does not run on a tablet.").arg(m_requires);
-#else
-            *error = QObject::tr("This format needs the program \"%1\", which is not installed.").arg(m_requires);
-#endif
         return false;
     }
     // 0.99.0 (encryption review M2): with an encrypted project open, the manuscript is written where the vault keeps its
@@ -149,10 +139,8 @@ bool CommandExporter::exportManuscript(const Manuscript &m, const QString &path,
         env.remove(QStringLiteral("QT_QPA_PLATFORMTHEME"));
         proc.setProcessEnvironment(env);
     }
-#ifdef Q_OS_UNIX
     // 0.99.0 (UR-09): a group of its own, so that Cancel can stop the program's helpers too (soffice starts soffice.bin)
     proc.setChildProcessModifier([] { ::setsid(); });
-#endif
     proc.start(m_program, args);
     if (!proc.waitForStarted(10000)) {
         if (error)
@@ -233,13 +221,11 @@ QStringList PluginManager::searchDirs() const
         dirs << QDir::cleanPath(image + QLatin1String("/usr/lib/" QB_APP_ID "/plugins"))
              << QDir::cleanPath(image + QLatin1String("/usr/share/" QB_APP_ID "/plugins"));
     dirs << addons::contentDirs(QStringLiteral("plugins")) << userPluginDir();
-#ifdef Q_OS_ANDROID
     // Android (2026-11-14): an APK keeps every library in one folder, which Qt's loader names in QT_PLUGIN_PATH
     // (inside the APK itself, or where Android unpacked it). The writing tools, importers and the Markdown exporter
     // are there among Qt's own libraries; load() takes them by their names.
     for (const QString &d : qEnvironmentVariable("QT_PLUGIN_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts))
         dirs << QDir::cleanPath(d);
-#endif
 #ifdef QB_TEST_SWITCHES
     // extra folders for the tests and developers (colon separated; Windows: semicolon); only in
     // builds with the tests (0.64.1, audit X-10)
@@ -316,7 +302,6 @@ void PluginManager::load()
         if (!d.exists())
             continue;
         // C++ plugins
-#ifdef Q_OS_ANDROID
         // (the APK's library folder: only the program's own plug-ins, not Qt's libraries and plug-ins beside them)
         QStringList apkFolders;
         for (const QString &apk : qEnvironmentVariable("QT_PLUGIN_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts))
@@ -325,9 +310,6 @@ void PluginManager::load()
                                          ? QStringList{QStringLiteral("libqb-*.so"), QStringLiteral("libmarkdown-exporter*.so")}
                                          : platform::libraryPatterns();
         for (const QFileInfo &fi : d.entryInfoList(patterns, QDir::Files)) {
-#else
-        for (const QFileInfo &fi : d.entryInfoList(platform::libraryPatterns(), QDir::Files)) {
-#endif
             QPluginLoader loader(fi.absoluteFilePath());
             QObject *obj = loader.instance();
             if (!obj) {
@@ -338,9 +320,7 @@ void PluginManager::load()
                 if (this->tool(tool->id()))
                     continue;
                 m_tools << tool;
-#ifdef Q_OS_ANDROID
                 m_toolObjects.insert(tool, obj);
-#endif
                 m_messages << QObject::tr("Loaded writing tool %1 %2 (%3)").arg(tool->name(), tool->version(), fi.fileName());
                 continue;
             }

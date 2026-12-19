@@ -25,7 +25,6 @@ QString firstCode(QString text)
     return m.hasMatch() ? m.captured(1) : QString();
 }
 
-#ifdef Q_OS_LINUX
 QString fromCommand(const QString &program, const QStringList &args)
 {
     if (QStandardPaths::findExecutable(program).isEmpty())
@@ -81,7 +80,6 @@ QString linuxLayout()
     }
     return {};
 }
-#endif
 
 
 } // namespace
@@ -93,7 +91,6 @@ QString systemLayout()
         const QString v = QB_TEST_ENV("QB_KEYBOARD_LAYOUT").trimmed().toLower();
         return v == QLatin1String("none") ? QString() : v;
     }
-#if   defined(Q_OS_ANDROID)
     // the language of the input method; the language says "German", the layout is the keyboard's German one
     if (QGuiApplication::instance())
         if (QInputMethod *im = QGuiApplication::inputMethod()) {
@@ -115,11 +112,6 @@ QString systemLayout()
             }
         }
     return {};
-#elif defined(Q_OS_LINUX)
-    return linuxLayout();
-#else
-    return {};
-#endif
 }
 
 } // namespace keyboardlayout

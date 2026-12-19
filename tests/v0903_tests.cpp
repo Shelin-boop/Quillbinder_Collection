@@ -46,11 +46,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#ifdef Q_OS_LINUX
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -156,28 +154,21 @@ struct Watch {
     int fd = -1;
     explicit Watch(const QString &dir)
     {
-#ifdef Q_OS_LINUX
         fd = inotify_init1(IN_NONBLOCK);
         if (fd >= 0 && inotify_add_watch(fd, QFile::encodeName(dir).constData(), IN_CREATE | IN_CLOSE_WRITE | IN_MOVED_FROM | IN_MOVED_TO | IN_DELETE) < 0) {
             ::close(fd);
             fd = -1;
         }
-#else
-        Q_UNUSED(dir);
-#endif
     }
     ~Watch()
     {
-#ifdef Q_OS_LINUX
         if (fd >= 0)
             ::close(fd);
-#endif
     }
     bool works() const { return fd >= 0; }
     QStringList take()
     {
         QStringList out;
-#ifdef Q_OS_LINUX
         alignas(inotify_event) char buf[32768];
         for (;;) {
             const ssize_t n = ::read(fd, buf, sizeof buf);
@@ -199,7 +190,6 @@ struct Watch {
                 i += ssize_t(sizeof(inotify_event)) + e->len;
             }
         }
-#endif
         return out;
     }
 };
@@ -214,16 +204,10 @@ static bool arrivedOnce(const QStringList &seen, const QString &name, const QStr
 
 static bool onTwoDrives(const QString &a, const QString &b)
 {
-#ifdef Q_OS_LINUX
     struct stat sa, sb;
     if (::stat(QFile::encodeName(a).constData(), &sa) != 0 || ::stat(QFile::encodeName(b).constData(), &sb) != 0)
         return false;
     return sa.st_dev != sb.st_dev;
-#else
-    Q_UNUSED(a);
-    Q_UNUSED(b);
-    return false;
-#endif
 }
 
 // a small whole ZIP file that is not a backup of the test's project
@@ -357,14 +341,10 @@ static void placeChecks(const QString &H)
     textDoc(p.get(), p->draft(), QStringLiteral("Scene"), QStringLiteral("The text of the scene."));
     writeAll(p->folderPath() + QStringLiteral("/Files/picture.bin"), QByteArray(300000, 'p'));
     p->save(&err);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the program's data folder (and its backups' work folder) is on the tablet's shared storage and the
     // suite's temporary folder on its internal one: the backup folder of the one-drive checks is beside the work folder, on its drive
     const QString dir = QFileInfo(backup::workDirectory()).absolutePath() + QStringLiteral("/v0903-bk-watched");
     QDir(dir).removeRecursively();
-#else
-    const QString dir = H + QStringLiteral("/bk-watched");
-#endif
     const QString pf = dir; // 0.91.0: the backups are straight in the backup folder
     const QString work = backup::workFolderFor(pf);
     QString out, why;

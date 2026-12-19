@@ -123,18 +123,6 @@ Plan plan(const QStringList &keepInside)
         else if (!out.remove.contains(r))
             out.remove << r;
     }
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    QString appimage = QB_TEST_ENV("QB_TEST_APPIMAGE");
-    if (appimage.isEmpty())
-        appimage = qEnvironmentVariable("APPIMAGE");
-    if (!appimage.isEmpty() && QFileInfo(appimage).isFile()) {
-        const QString before = clean(appimage + QLatin1String(".before-update"));
-        if (QFileInfo::exists(before))
-            out.remove << before;
-        out.program = clean(appimage);
-        out.remove << out.program;   // last
-    }
-#endif
     return out;
 }
 

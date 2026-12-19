@@ -62,9 +62,7 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QSettings>
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 #include <QtCore/private/qlocale_p.h>   // (QSystemLocale: a private class of Qt Core, as m6 uses it)
-#endif
 #include <QSplitter>
 #include <QSvgRenderer>
 #include <QStandardItemModel>
@@ -645,7 +643,6 @@ static int localeChild()
     return 0;
 }
 
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 // (Windows 0.106.0, item 301) Windows' system locale is not the environment's LC_ALL: the child stands in a system locale of the
 // named country (Qt asks it, and takes what it does not answer from its fallback locale), as m6 does. (Android 0.106.0, item 340)
 // the same on the tablet, whose system locale is Android's (en_US on the test tablets), not the environment's
@@ -659,7 +656,6 @@ public:
 private:
     QLocale m_l;
 };
-#endif
 
 static QMap<QString, QString> runLocale(const QString &lcAll, const QString &language, const QString &home)
 {
@@ -910,9 +906,7 @@ int main(int argc, char **argv)
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));
         QApplication app(argc, argv);
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
         static CountrySystemLocale country(QLocale(qEnvironmentVariable("LC_ALL").section(QLatin1Char('.'), 0, 0)));
-#endif
         return localeChild();
     }
     QTemporaryDir tmp;

@@ -307,17 +307,12 @@ QString fileAddress(const CatalogModel &m, const CatalogFile &f)
 QString releaseTag()
 {
     const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
-#if   defined(Q_OS_ANDROID)
     // Android 0.100.0 (to-do item 154): Android's files are in a release of their own, v<version>-android-<label>
     return QStringLiteral("v" QB_APP_VERSION "-android") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
-#else
-    return QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
-#endif
 }
 
 QString engineAsset(const QString &engineId)
 {
-#if   defined(Q_OS_ANDROID)
     // Android 0.100.0: a spelling dictionary has no libraries (one file for every tablet); the engine packages are built
     // per kind of processor (-x86_64: the emulated tablets of the checks)
     if (engineId.startsWith(QLatin1String("dictionary-")))
@@ -326,9 +321,6 @@ QString engineAsset(const QString &engineId)
     return engineId + QStringLiteral("-android-x86_64.qbpkg");
 #else
     return engineId + QStringLiteral("-android-arm64.qbpkg");
-#endif
-#else
-    return engineId + QStringLiteral(".qbpkg");
 #endif
 }
 

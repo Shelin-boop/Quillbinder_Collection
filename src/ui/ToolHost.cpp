@@ -39,10 +39,8 @@
 #include <csignal>
 #include <type_traits>
 #include <cstdio>
-#ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace qb {
 namespace toolhost {
@@ -126,7 +124,6 @@ QWidget *Host::window() const
 QStringList Host::contentDirs(const QString &kind) const
 {
     QStringList dirs = addons::contentDirs(kind);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) the writing tools are libraries inside the APK there, and their data comes with it in assets/tool-data/<kind>
     // (the Name Generator's lists: on Linux and Windows the part "Name Generator" brings them; root CMakeLists.txt)
     {
@@ -134,7 +131,6 @@ QStringList Host::contentDirs(const QString &kind) const
         if (QDir(inApp).exists())
             dirs << inApp;
     }
-#endif
     // developers: extra data folders (QB_TOOL_DATA=<dir>, which holds <kind>/ sub-folders)
     for (const QString &d : qEnvironmentVariable("QB_TOOL_DATA").split(QDir::listSeparator(), Qt::SkipEmptyParts)) {
         const QString sub = QDir(d).filePath(kind);
@@ -576,21 +572,13 @@ void Host::addEditorButton(const QString &commandKey)
 
 tools::ToolModels *Host::models(tools::ToolInterface *tool)
 {
-#ifdef Q_OS_ANDROID
     QObject *obj = compile::PluginManager::instance().toolObject(tool);
-#else
-    auto *obj = dynamic_cast<QObject *>(tool);
-#endif
     return obj ? qobject_cast<tools::ToolModels *>(obj) : nullptr;
 }
 
 tools::ToolLicenses *Host::licenses(tools::ToolInterface *tool)
 {
-#ifdef Q_OS_ANDROID
     QObject *obj = compile::PluginManager::instance().toolObject(tool);
-#else
-    auto *obj = dynamic_cast<QObject *>(tool);
-#endif
     return obj ? qobject_cast<tools::ToolLicenses *>(obj) : nullptr;
 }
 
@@ -598,12 +586,8 @@ tools::ToolExtension *Host::extension(tools::ToolInterface *tool)
 {
     // the plugin object answers for the interfaces it declares (Q_INTERFACES); a tool built
     // for 1.0 does not know this one
-#ifdef Q_OS_ANDROID
     // (Android: the object the plug-in loader gave, see PluginManager::toolObject)
     QObject *obj = compile::PluginManager::instance().toolObject(tool);
-#else
-    auto *obj = dynamic_cast<QObject *>(tool);
-#endif
     return obj ? qobject_cast<tools::ToolExtension *>(obj) : nullptr;
 }
 
@@ -616,16 +600,11 @@ QString Host::linkDir()
     if (!base.isEmpty() && QFileInfo(base).isWritable())
         dir = base + QLatin1String("/" QB_APP_ID);
     else
-#ifdef Q_OS_UNIX
         dir = QDir::tempPath() + QStringLiteral("/" QB_APP_ID "-%1").arg(getuid());
-#else
-        dir = QDir::tempPath() + QStringLiteral("/" QB_APP_ID); // the temp folder is per user on Windows
-#endif
     if (!QFileInfo::exists(dir)) {
         QDir().mkpath(dir);
         QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     }
-#ifdef Q_OS_UNIX
     // 0.64.1 (the external audit's X-9): a folder in /tmp may have been made by someone else
     // before: it must be a real folder of this user that only this user can enter, else the
     // link goes to a folder in the user's cache (or is not offered when that path is too long)
@@ -637,13 +616,11 @@ QString Host::linkDir()
         // a socket's path has at most 107 bytes: "<dir>/<pid>.sock"
         dir = (linkDirSafe(own) && own.toLocal8Bit().size() <= 90) ? own : QString();
     }
-#endif
     return dir;
 }
 
 bool Host::linkDirSafe(const QString &dir)
 {
-#ifdef Q_OS_UNIX
     struct stat st;
     const QByteArray path = QFile::encodeName(dir);
     if (::lstat(path.constData(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != getuid())
@@ -654,9 +631,6 @@ bool Host::linkDirSafe(const QString &dir)
             return false;
     }
     return true;
-#else
-    return !dir.isEmpty();
-#endif
 }
 
 QString Host::linkPath() const
@@ -734,11 +708,7 @@ QStringList Host::peers() const
         if (path == own)
             continue;
         const qint64 pid = fi.completeBaseName().toLongLong();
-#ifdef Q_OS_UNIX
         const bool gone = pid <= 0 || ::kill(pid_t(pid), 0) != 0;
-#else
-        const bool gone = !platform::processAlive(pid); // Windows: the marker file of a named pipe
-#endif
         if (gone) {
             QFile::remove(path); // left behind by a process that ended without cleaning up
             continue;

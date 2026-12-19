@@ -16,9 +16,7 @@
 
 #include <cstdio>
 
-#ifdef Q_OS_LINUX
 #include <unistd.h>
-#endif
 
 #ifndef QB_RUNTIME_ID
 #define QB_RUNTIME_ID "unknown"
@@ -284,10 +282,8 @@ static void runCore(const QString &active, QJsonObject &st, char **argv, QString
     qputenv("QB_CORE_ACTIVE", "1");
     qputenv("QB_CORE_BASE", QB_APP_VERSION);
 
-#ifdef Q_OS_LINUX
     const QByteArray path = QFile::encodeName(binary);
     ::execv(path.constData(), argv);
-#endif
 
     // exec failed: undo and let the caller fall back
     qunsetenv("QB_CORE_ACTIVE");

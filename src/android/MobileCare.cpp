@@ -38,11 +38,9 @@
 #include <QToolBar>
 #include <QToolTip>
 #include <QWheelEvent>
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 Q_LOGGING_CATEGORY(lcCare, "qb.tablet")
 
@@ -568,7 +566,6 @@ KeyboardState keyboardState(bool withSetting)
     if (keyboardSource())
         return keyboardSource()();
     KeyboardState k;
-#ifdef Q_OS_ANDROID
     const QJniObject context = QNativeInterface::QAndroidApplication::context();
     if (!context.isValid())
         return k;
@@ -594,7 +591,6 @@ KeyboardState keyboardState(bool withSetting)
         if (value.isValid())
             k.showWithKeyboard = value.toString().trimmed() == QLatin1String("1") ? 1 : 0;
     }
-#endif
     return k;
 }
 

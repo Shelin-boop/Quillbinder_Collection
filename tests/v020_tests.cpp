@@ -1228,24 +1228,8 @@ static void backupChecks()
         info(QStringLiteral("(backup of 4.3 GB: %1 s, %2 MB)").arg(t.elapsed() / 1000.0, 0, 'f', 1).arg(QFileInfo(out).size() / 1e6, 0, 'f', 1));
         check(ok && QFile::exists(out) && ZipWriter::verify(out, &err) >= 0,
               QStringLiteral("a backup with a file over 4 GiB is written and checked (Zip64)"), err);
-#ifdef Q_OS_ANDROID
         // (F1, item 158) a second, independent reader of the Zip64 file is Python's, which an app cannot start
         std::printf("SKIP  Python's zipfile cannot be started by an app (the program's own check above read the file)\n");
-#else
-        QProcess py;
-        py.start(QStringLiteral("python3"),
-                 {QStringLiteral("-I"), QStringLiteral("-c"),
-                  QStringLiteral("import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\n"
-                                 "i=[x for x in z.infolist() if x.filename.endswith('research-recording.dat')][0]\n"
-                                 "f=z.open(i)\nh=f.read(5)\nf.seek(i.file_size-3)\nt=f.read(3)\n"
-                                 "print(i.file_size, h.decode(), t.decode(), z.testzip())"),
-                  out});
-        py.waitForFinished(600000);
-        const QString res = QString::fromUtf8(py.readAllStandardOutput()).trimmed();
-        check(res == QLatin1String("4300000000 start end None"),
-              QStringLiteral("... Python's zipfile reads it: size 4,300,000,000 bytes, first and last bytes right, no CRC error"),
-              res + QLatin1Char(' ') + QString::fromUtf8(py.readAllStandardError()).right(400));
-#endif
         QFile::remove(big);
         QFile::remove(out);
     }
@@ -1362,16 +1346,8 @@ static void scrivenerChecks()
     // the backup holds the working copy (objects, keywords ...) next to the .scriv
     QString out;
     const bool bok = backup::backupProject(p, dir.path() + QLatin1String("/bak"), 0, &out, &err);
-#ifdef Q_OS_ANDROID
     // (F1, item 158: an app cannot start Python; the program's own reader lists the entries there)
     const QString listing = ZipReader(out).fileNames().join(QLatin1Char('\n'));
-#else
-    QProcess py;
-    py.start(QStringLiteral("python3"), {QStringLiteral("-I"), QStringLiteral("-c"),
-                                         QStringLiteral("import sys,zipfile\nfor n in zipfile.ZipFile(sys.argv[1]).namelist(): print(n)"), out});
-    py.waitForFinished(60000);
-    const QString listing = QString::fromUtf8(py.readAllStandardOutput());
-#endif
     check(bok && listing.contains(QLatin1String("Harbor.scriv/")) && listing.contains(QLatin1String(" - working copy of Quillbinder/"))
               && listing.contains(QLatin1String("/objects/characters/")),
           QStringLiteral("a backup of a Scrivener-format project has the .scriv and the working copy (with its objects)"),

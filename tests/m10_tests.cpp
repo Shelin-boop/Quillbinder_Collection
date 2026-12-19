@@ -276,7 +276,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ add-ons with the tools
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on Android the writing tools are libraries inside the APK and their data, the Name Generator's lists,
     // the APK's assets (assets/tool-data, ui/ToolHost.cpp): no packages there. Checked: the lists are found there; the tools load below.
     {
@@ -284,27 +283,6 @@ int main(int argc, char **argv)
         check(dirs.contains(QStringLiteral("assets:/tool-data/names")),
               QStringLiteral("Android: the Name Generator's lists come with the app (assets/tool-data/names)"), dirs.join(QLatin1String(", ")));
     }
-#else
-    const QStringList pkgs = {QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics")};
-    {
-        QStringList problems;
-        for (const QString &id : pkgs) {
-            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
-            QStringList log;
-            QString err;
-            bool restart = false;
-            const addons::PackageInfo info = addons::inspect(pkg);
-            if (!info.isValid() || !addons::install(pkg, &log, &err, &restart))
-                problems << id + QLatin1String(": ") + info.error + err;
-        }
-        check(problems.isEmpty(), QStringLiteral("the three add-on packages install"), problems.join(QLatin1String("; ")));
-        const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad.qbpkg"));
-        // 0.80.0: an add-on with program code needs the first version of the runtime it was built for
-        check(older.manifest.minApp == QLatin1String(QB_RUNTIME_SINCE) && older.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
-              QStringLiteral("the tool add-ons need program version %1 and name the runtime %2").arg(QStringLiteral(QB_RUNTIME_SINCE), QStringLiteral(QB_RUNTIME_ID)),
-              older.manifest.minApp + QLatin1String(" / ") + older.manifest.runtime);
-    }
-#endif
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -318,14 +296,9 @@ int main(int argc, char **argv)
         for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
             ids << t->id();
         ids.sort();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the APK carries every writing tool (also Sticky Notes and Transcription Model)
         check(ids.contains(QStringLiteral("name-generator")) && ids.contains(QStringLiteral("scratch-pad")) && ids.contains(QStringLiteral("text-statistics")),
               QStringLiteral("Android: the plugin manager loads the three writing tools from the app"),
-#else
-        check(ids == QStringList({QStringLiteral("name-generator"), QStringLiteral("scratch-pad"), QStringLiteral("text-statistics")}),
-              QStringLiteral("the plugin manager loads three writing tools from the add-ons"),
-#endif
               ids.join(QLatin1Char(',')) + QLatin1String(" / ") + compile::PluginManager::instance().messages().join(QLatin1String("; ")));
         bool exporterStill = compile::PluginManager::instance().exporter(QStringLiteral("docx")) != nullptr;
         check(exporterStill, QStringLiteral("exporters still load next to the tools"));

@@ -8,7 +8,6 @@
 namespace qb {
 namespace ownclip {
 
-#ifdef Q_OS_ANDROID
 static QMimeData *&ownCopy()
 {
     static QMimeData *m = nullptr;
@@ -59,10 +58,6 @@ const QMimeData *with(const QMimeData *source, bool atPaste)
     }
     return take ? own : source;
 }
-#else
-void keep(const QMimeData *) {}
-const QMimeData *with(const QMimeData *source, bool) { return source; }
-#endif
 
 } // namespace ownclip
 } // namespace qb

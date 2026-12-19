@@ -1,9 +1,10 @@
 # Quillbinder: notes for Claude Code
 
-Quillbinder is a writing program for Linux, Windows and Android (binder, editor, corkboard, outliner, inspector,
-compile), for writers who know Scrivener; it reads and writes Scrivener's file formats but is an independent program
-(GPL-3.0-or-later since 0.100.0). C++17, Qt 6.12.1 (The Qt Company's build) on all three systems; Linux builds on
-Ubuntu 24.04. Never copy text, pictures or code of Scrivener, Scapple or their manuals and tutorials into the source;
+Quillbinder is a writing program (binder, editor, corkboard, outliner, inspector, compile), for writers who know
+Scrivener; it reads and writes Scrivener's file formats but is an independent program (GPL-3.0-or-later since 0.100.0).
+C++17, Qt 6.12.1 (The Qt Company's build). **This is the Android line** (branches `android/...`): since 2026-12-17 Linux,
+Windows and Android are code bases of their own, and since Android 0.109.0 this line holds Android's parts alone. It
+builds only for Android (Qt's toolchain file for Android, on GitHub's Ubuntu machines); there is no build for a PC. Never copy text, pictures or code of Scrivener, Scapple or their manuals and tutorials into the source;
 describe functions in words of your own.
 
 **Before a job** read the project's rules card `claude/quillbinder-rules-card.md` and, in a work session, its card on
@@ -25,10 +26,8 @@ changed and what was checked. Preferences:
 
 ## Hard rules
 
-- **Version lines** in `CMakeLists.txt`: `APP_VERSION`, `APP_VERSION_WINDOWS`, `APP_VERSION_ANDROID` (numbers only; the
-  words in the `..._LABEL` lines). A real new function raises the middle number, fixes the last one, per system.
-- **Linux program updates run on the AppImage's libraries** (runtime `u2404-qt6.12-r2`): add no new library
-  dependency; something that needs a library goes into an add-on (`addons/`).
+- **Version line** in `CMakeLists.txt`: `APP_VERSION_ANDROID` (numbers only; the word in `APP_VERSION_LABEL_ANDROID`); the
+  build takes them as `APP_VERSION` and `APP_VERSION_LABEL`. A real new function raises the middle number, a fix the last.
 - **Checks**: every change gets checks under `tests/`; a reported problem gets a check that fails without the fix;
   every suite ends with "0 failure(s)". Look at the screenshots of what you changed. Every menu command works and is
   enabled only when it can act (`tests/m13_tests.cpp` walks them all).
@@ -37,27 +36,26 @@ changed and what was checked. Preferences:
   unfinished, one to three sentences; the format: `handover/README.md`; check: `tools/release-handover.py --check-entries`).
   A release writes RELEASE_HANDOVER.md from them and takes them out of `main`: start a work branch from `main` after that
   commit.
-- **Branches and pull requests** (`linux/...`, `win/...`, `android/...`, `all/...`); `main` gets a merge only when the
-  user says so, and a version on `main` releases by itself (`release.yml`). **Every push to a work branch builds and
-  tests all three systems on GitHub** (`linux.yml`, `windows.yml`, `android.yml`, `android-system-test.yml`; the commit
-  statuses `linux/full`, `windows/full`, `android/build`, `android/suites`); a commit of notes only carries `[skip ci]`.
+- **Branches** `android/...`; `android/main` gets a merge only when the user says so. The workflows start only by hand
+  (2026-12-17): `android.yml` (the APK and its start on an emulated tablet), `android-system-test.yml` (the suites, or the
+  system test, on emulated tablets), `release-android.yml`.
 - Every picture, sound, video, font and document file says where it comes from; every font has its license beside it;
   FFmpeg is built without GPL or non-free parts.
 - The view of several documents as one text is called **Combined Text**. Do not use the word "Scrivenings" in the
   program or its texts; "Scrivener" only where the file format or the import is meant.
 - Credits: "Main Developer: Claude.AI w. Opus 5.5 Extra" only; `NOTICE` names no person.
 
-## Quick commands
+## Builds and checks
 
-    tools/cloud-setup.sh; tools/get-ccache.sh             # a fresh Ubuntu 24.04 (as root), then the compiler cache
-    cmake -S . -B build -G Ninja -DQB_TEST_SWITCHES=ON && cmake --build build -j"$(nproc)"
-    QB_SUITES="v040 m13" QB_SAMPLE=10 tools/run-all-tests.sh build/test-results-x11 x11
-    xvfb-run -a build/tests/qb_fixes_tests /tmp/shots    # one suite by hand
+    packaging/android/android-ci.sh        # the APK (run by .github/workflows/android.yml)
+    packaging/android/android-tests.sh     # the suites on an emulated tablet (android-system-test.yml, kind: suites)
+    python3 -I tests/<name>_tests.py       # the Python checks of the repository's tools, here
+    python3 -I tools/release-handover.py --check-entries
 
 ## Where things are
 
-- `src/core`, `src/text`, `src/ui`, `src/compile`, `src/import`, `src/android`; `addons/`; `packaging/` (per system);
+- `src/core`, `src/text`, `src/ui`, `src/compile`, `src/import`, `src/android`; `addons/`; `packaging/android/`;
   `tools/`; `resources/`; `tests/` (the system test in `tests/crashsafe/`).
 - `docs/dev-notes/` by topic, newest section first (grep them): `repository.md`, `test-suites.md`, `ui.md`,
-  `saving-and-safety.md`, `scrivener-format.md`, `runtime-and-addons.md`, `live-sync.md`, `windows.md`, `android.md`;
+  `saving-and-safety.md`, `scrivener-format.md`, `runtime-and-addons.md`, `live-sync.md`, `android.md`;
   the reasons behind the design: `docs/design-decisions.md`.

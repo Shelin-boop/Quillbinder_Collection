@@ -8,9 +8,6 @@
 #include <QDir>
 #include <QStandardPaths>
 
-#if   defined(Q_OS_UNIX) && !defined(Q_OS_LINUX)
-#include <signal.h>
-#endif
 
 namespace qb {
 namespace platform {
@@ -19,11 +16,7 @@ bool processAlive(qint64 pid)
 {
     if (pid <= 0)
         return false;
-#if defined(Q_OS_LINUX)
     return QFile::exists(QStringLiteral("/proc/") + QString::number(pid));
-#else
-    return ::kill(pid_t(pid), 0) == 0;
-#endif
 }
 
 QStringList libraryPatterns()
@@ -52,16 +45,12 @@ QString findProgram(const QString &name)
 
 QString packagePlatform()
 {
-#if   defined(Q_OS_ANDROID)
     // A0 (2026-11-14): no update or add-on package is made for Android (one full APK); with a name of its own a
     // package made for Linux is refused instead of installed
 #if defined(Q_PROCESSOR_X86_64)
     return QStringLiteral("android-x86_64"); // the emulated tablets of the checks (0.91.3)
 #else
     return QStringLiteral("android-arm64");
-#endif
-#else
-    return QStringLiteral("linux-x86_64");
 #endif
 }
 

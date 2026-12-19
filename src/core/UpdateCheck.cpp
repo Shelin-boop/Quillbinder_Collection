@@ -30,11 +30,7 @@ QString feedAddress()
 
 QString systemName()
 {
-#if defined(Q_OS_ANDROID)
     return QStringLiteral("android-arm64");
-#else
-    return QStringLiteral("linux-x86_64");
-#endif
 }
 
 QDateTime now()

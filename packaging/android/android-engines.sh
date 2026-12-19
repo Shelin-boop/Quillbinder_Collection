@@ -27,7 +27,7 @@ esac
 PLATFORM=android-$short
 NDK=${ANDROID_NDK_ROOT:?}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-RUNTIME=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
+RUNTIME=$(sed -n 's/^ *set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
 [ -n "$RUNTIME" ] || { echo "android-engines.sh: no Android runtime in CMakeLists.txt" >&2; exit 2; }
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)

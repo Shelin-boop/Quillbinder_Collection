@@ -8,7 +8,7 @@
 int qb_suite_main(int argc, char **argv);
 
 namespace {
-// the fonts of Linux's test machines (DejaVu, Carlito, Caladea, FreeFont, Liberation: tools/cloud-setup.sh), which
+// the fonts of the PC test machines before 2026-12-19 (DejaVu, Carlito, Caladea, FreeFont, Liberation), which
 // packaging/android/android-tests.sh copies to the tablet: the suites' font checks name them, as on Linux. Added when the
 // suite's application is made (a routine Qt calls from its constructor), before the suite's first check.
 void addTestFonts()

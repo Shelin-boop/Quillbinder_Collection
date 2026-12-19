@@ -384,13 +384,8 @@ int main(int argc, char **argv)
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
-#if   defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the Android part (packaging/android/android-speech.sh): Qt Multimedia is the app's own
         for (const char *f : {"libqb-speech-impl.so", "samples/jfk.wav", "licenses/README.txt"})
-#else
-        for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
-                              "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
-#endif
             if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
                 missing << QLatin1String(f);
         check(!dir.isEmpty() && missing.isEmpty(),

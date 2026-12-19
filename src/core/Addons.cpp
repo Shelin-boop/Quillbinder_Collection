@@ -20,12 +20,10 @@
 #include <QSet>
 #include <QThread>
 #include <memory>
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QStandardPaths>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 #include <algorithm>
 
@@ -44,7 +42,6 @@ namespace {
 bool g_keepState = false;
 } // namespace
 
-#ifdef Q_OS_ANDROID
 // Android (0.91.3, 2026-11-16): add-ons keep program libraries, and Android loads libraries only from the app's own
 // private folder (the shared storage, where dataDir() is, refuses to run code); the add-ons' data (models, settings)
 // stays in dataDir()
@@ -60,9 +57,6 @@ QString androidSay(const char *english, const char *german)
     return QCoreApplication::translate("qb::addons", probe) != QLatin1String(probe) ? QString::fromUtf8(german)
                                                                                      : QString::fromUtf8(english);
 }
-#else
-QString addonsRoot() { return dataDir() + QLatin1String("/addons"); }
-#endif
 QString coreRoot() { return dataDir() + QLatin1String("/core"); }
 
 int compareVersions(const QString &a, const QString &b)
@@ -263,7 +257,6 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
         for (const FileEntry &fe : m.files)
             linuxLibs = linuxLibs || fe.path.endsWith(QLatin1String(".so")) || fe.path.contains(QLatin1String(".so."));
         const QString made = !m.platform.isEmpty() ? m.platform : linuxLibs ? QStringLiteral("linux-x86_64") : QString();
-#ifdef Q_OS_ANDROID
         // (a package without libraries names no system and fits every one, as on Linux and Windows: themes, templates,
         // dictionaries; the system test's S-A07 found them refused, 2026-11-16)
         if (!made.isEmpty() && made != platform::packagePlatform()) {
@@ -279,7 +272,6 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
                                    .arg(made.isEmpty() ? QStringLiteral("?") : made);
             return info;
         }
-#endif
         if (!made.isEmpty() && made != platform::packagePlatform()) {
             info.error = made.startsWith(QLatin1String("windows"))
                              ? tr("This add-on was made for Windows; it does not work on this system.")
@@ -307,14 +299,12 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
                                 : tr("This version is already installed; it will be installed again.");
         }
     } else if (m.kind == QLatin1String("core")) {
-#ifdef Q_OS_ANDROID
         // Android (0.91.3): the program comes only as an APK; packages bring add-ons
         info.error = androidSay("This is a program update. On Android a new version of Quillbinder comes as a new APK; "
                                 "packages can only bring add-ons.",
                                 "Das ist eine Programmaktualisierung. Unter Android kommt eine neue Version von "
                                 "Quillbinder als neue APK; Pakete können nur Erweiterungen bringen.");
         return info;
-#endif
         if (m.runtime != QLatin1String(QB_RUNTIME_ID)) {
             info.error = tr("This program update does not fit your AppImage (it needs runtime \"%1\", you have \"%2\"). "
                             "A new AppImage is required.")
@@ -817,7 +807,6 @@ PackageInfo inspect(const QString &file)
 
 namespace {
 
-#ifdef Q_OS_ANDROID
 // (Android 0.100.0, audit ANDROIDPKG-4) every APK of a version has its own build number (in Android's version code), and
 // a new APK of the same version may carry changed parts: the APK's stamp is the version, the version code and the time
 // Android installed it, so that each new APK copies and installs its own parts
@@ -846,9 +835,6 @@ QString apkStamp()
     return stamp;
 }
 QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + apkStamp(); }
-#else
-QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + QStringLiteral(QB_APP_VERSION); }
-#endif
 
 // the package's manifest, read without unpacking it
 Manifest packageManifest(const QString &file)
@@ -918,12 +904,7 @@ QByteArray fileSha256(const QString &path)
 // install; its packages must be the files of the update's manifest (whose program file the launcher checks against the signature)
 bool isUpdateFolder(const QString &dir)
 {
-#if defined(Q_OS_LINUX) || defined(Q_OS_WIN)
     return launcher::isOverlay() && QDir::cleanPath(dir) == QDir::cleanPath(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
-#else
-    Q_UNUSED(dir)
-    return false;
-#endif
 }
 
 // the problem with a package of a folder of parts, or empty
@@ -1110,17 +1091,6 @@ QStringList builtinFolders()
         if (!d.isEmpty() && QDir(d).exists() && !out.contains(d))
             out << d;
     };
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    // 0.100.0 (audit BUILTIN-1/11): the program installs the set of the version that runs: a program update has its own folder
-    // (every part is in it); the AppImage's folder is for the AppImage's own program, and only when the program really runs
-    // from it (an APPDIR of another AppImage in the environment is not trusted)
-    const QString app = launcher::appDir();
-    if (launcher::isOverlay()) {
-        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons")); // a program update
-    } else if (!app.isEmpty() && QCoreApplication::applicationDirPath().startsWith(QDir::cleanPath(app) + QLatin1Char('/'))) {
-        add(app + QStringLiteral("/usr/share/quillbinder/builtin-addons")); // the AppImage
-    }
-#elif defined(Q_OS_ANDROID)
     // Android 0.100.0 (item 145 on Android): the APK carries the parts in its assets (assets/builtin-addons). The installer
     // reads a package as a file of the file system, which an asset is not: the packages are copied once per APK into
     // the app's own folder, and installed from there as on Linux and Windows.
@@ -1155,7 +1125,6 @@ QStringList builtinFolders()
         if (current)
             add(to);
     }
-#endif
     return out;
 }
 

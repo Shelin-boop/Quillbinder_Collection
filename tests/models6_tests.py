@@ -317,8 +317,9 @@ check("pins: whisper.cpp's command line is built at the pin of tools/get-whisper
 check("workflow: is valid YAML" + ("" if yaml else " (not checked: no PyYAML here)"), yaml is None or isinstance(wf, dict))
 head = wf_text.split("\njobs:\n", 1)[0]
 jobs = re.findall(r"^  ([a-z-]+):\n", wf_text.split("\njobs:\n", 1)[1], re.M)
-check("workflow: runs by hand and by a push to models-6/** only",
-      "workflow_dispatch:" in head and "branches: ['models-6/**']" in head and len(re.findall(r"^  (push|workflow_dispatch|pull_request|schedule):", head, re.M)) == 2)
+# (2026-12-17, the user: in the Android line nothing runs by itself)
+check("workflow: runs by hand only",
+      "workflow_dispatch:" in head and len(re.findall(r"^  (push|workflow_dispatch|pull_request|schedule):", head, re.M)) == 1)
 check("workflow: contents: read at the top, contents: write only in the job publish",
       "\npermissions:\n  contents: read\n" in head and wf_text.count("contents: write") == 1 and wf_text.index("contents: write") > wf_text.index("\n  publish:\n"))
 check("workflow: the jobs are state, clips, collect and publish", jobs == ["state", "clips", "collect", "publish"], jobs)

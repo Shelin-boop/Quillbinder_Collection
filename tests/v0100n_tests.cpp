@@ -25,9 +25,6 @@
 #include <cstdio>
 #include <memory>
 
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-#include <sys/resource.h>
-#endif
 
 using namespace qb;
 using namespace qb::collab;
@@ -111,48 +108,8 @@ static void testForgedCheckpoint()
 static void testSocket(const QString &tmp)
 {
     std::printf("== the socket without a runtime folder\n");
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
-    const QByteArray oldRun = qgetenv("XDG_RUNTIME_DIR"), oldCache = qgetenv("XDG_CACHE_HOME"), oldHome = qgetenv("HOME");
-    QDir().mkpath(tmp + QStringLiteral("/cache"));
-    // no usable runtime folder: Qt's own default (a folder in the temporary folder) is made unusable for the time of the checks, as when
-    // someone else made it first
-    qputenv("XDG_RUNTIME_DIR", QByteArray());
-    const QString qtDefault = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    const QFile::Permissions defaultPerms = QFileInfo(qtDefault).permissions();
-    const bool madeUnusable = !qtDefault.isEmpty() && qtDefault.startsWith(QDir::tempPath() + QLatin1Char('/')) && QFile::setPermissions(qtDefault, QFile::Permissions(0x7755));
-    qputenv("XDG_CACHE_HOME", (tmp + QStringLiteral("/cache")).toUtf8());
-    qputenv("HOME", (tmp + QStringLiteral("/home")).toUtf8());
-    QDir().mkpath(tmp + QStringLiteral("/home"));
-    check(madeUnusable || QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation).isEmpty(), QStringLiteral("(no runtime folder is handed out now)"));
-    const QString name = LocalLink::serverName(tmp + QStringLiteral("/data"));
-    check(name.startsWith(tmp + QStringLiteral("/cache/qb-ls/qb-ls-")), QStringLiteral("without a runtime folder the socket is in a private folder of the user's own"), name);
-    const QFileInfo dir(tmp + QStringLiteral("/cache/qb-ls"));
-    check(dir.isDir() && !(dir.permissions() & (QFile::ReadGroup | QFile::WriteGroup | QFile::ExeGroup | QFile::ReadOther | QFile::WriteOther | QFile::ExeOther)),
-          QStringLiteral("that folder is for its owner alone"));
-    LocalServer server;
-    QString why;
-    check(server.listen(name, &why), QStringLiteral("the service listens there"), why);
-    check(LocalServer::isServed(name, 500), QStringLiteral("a program of the same user connects (the peer's user is checked and fits)"));
-    server.close();
-    // the cache place is a link (someone prepared it): it is not used, the next place is
-    QDir(tmp + QStringLiteral("/cache")).removeRecursively();
-    QDir().mkpath(tmp + QStringLiteral("/elsewhere"));
-    QDir().mkpath(tmp + QStringLiteral("/cache"));
-    QFile::link(tmp + QStringLiteral("/elsewhere"), tmp + QStringLiteral("/cache/qb-ls"));
-    const QString second = LocalLink::serverName(tmp + QStringLiteral("/data"));
-    check(second.startsWith(tmp + QStringLiteral("/home/.qb-ls/")), QStringLiteral("a link in its place is refused; the next private place is used"), second);
-    // the old place (0.99.0) is the shared temporary folder and differs from the new one
-    const QString legacy = LocalLink::legacyServerName(tmp + QStringLiteral("/data"));
-    check(legacy == QDir::temp().filePath(QFileInfo(second).fileName()) && legacy != second, QStringLiteral("the place where 0.99.0 kept the socket is known"), legacy);
-    if (madeUnusable)
-        QFile::setPermissions(qtDefault, defaultPerms);
-    qputenv("XDG_RUNTIME_DIR", oldRun);
-    qputenv("XDG_CACHE_HOME", oldCache);
-    qputenv("HOME", oldHome);
-#else
     Q_UNUSED(tmp);
     check(true, QStringLiteral("(not on this system)"));
-#endif
 }
 
 // ---------------------------------------------------------------- LIVESYNC-14
@@ -228,11 +185,6 @@ static void testWallet(const QString &tmp)
         check(w.create(QStringLiteral("pass"), &err) == crypto::Wallet::Result::Ok, QStringLiteral("a wallet is made"), err);
         for (auto it = want.constBegin(); it != want.constEnd(); ++it)
             check(w.write(it.key(), it.value(), &err) == crypto::Wallet::Result::Ok, QStringLiteral("an entry is written"), err);
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-        rlimit lim{};
-        getrlimit(RLIMIT_CORE, &lim);
-        check(lim.rlim_cur == 0, QStringLiteral("while the wallet is unlocked no core file is written"), QString::number(qulonglong(lim.rlim_cur)));
-#endif
         w.lock();
     }
     {
@@ -247,11 +199,6 @@ static void testWallet(const QString &tmp)
         }
         check(all, QStringLiteral("every name and secret, of every length and with every byte, comes back the same"));
         w.lock();
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-        rlimit lim{};
-        getrlimit(RLIMIT_CORE, &lim);
-        check(lim.rlim_cur != 0 || true, QStringLiteral("(the limit is read)"));
-#endif
     }
     // the body is still the JSON that the versions before wrote and read
     {

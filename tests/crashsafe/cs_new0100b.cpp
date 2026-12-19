@@ -142,13 +142,11 @@ bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &p
     for (auto i = payload.begin(); i != payload.end(); ++i)
         writeText(stage + QStringLiteral("/payload/") + i.key(), i.value());
     QDir().mkpath(QFileInfo(out).absolutePath());
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 343) a tablet has no Python: the package as make-package.py writes it, by the test's own ZIP writer
     // (cs_zip.cpp, which A-cases and S-A07 use there already)
     const bool made = makeAddonPackage(stage, out);
     QDir(stage).removeRecursively();
     return made && QFileInfo::exists(out);
-#endif
     int rc = -1;
     // (Windows 0.106.0, item 304: a Windows package there, as packaging/windows/win-addons.sh makes it, with the runner's Python)
     QStringList args = {QStringLiteral("-I"), ctx().sourceDir + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon")};

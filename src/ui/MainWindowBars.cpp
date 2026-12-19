@@ -406,12 +406,8 @@ void MainWindow::createMenus()
     menuAlias(labelIn, QStringLiteral("tintCards"), tr("&Index Cards"));
     add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
     // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
-#ifdef Q_OS_ANDROID
     QMenu *smallMenu = view->addMenu(tr("Sm&all Interface")); // (Android 0.100.0) the same letter as the check item of the other systems: "m" is Composition Mode's
     add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
-#else
-    add(view, {"smallInterface"});
-#endif
 
     // ---- Navigate
     QMenu *nav = mb->addMenu(tr("&Navigate"));
@@ -730,9 +726,6 @@ void MainWindow::createMenus()
     trouble->setObjectName(QStringLiteral("troubleMenu"));
     add(trouble, {"systemInfo", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
-#ifndef Q_OS_ANDROID
-    add(help, {"", "uninstall"});   // 0.104.0 (item 235)
-#endif
 
     // binder footer menus
     m_addMenu = new QMenu(this);

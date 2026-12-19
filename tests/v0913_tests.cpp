@@ -67,10 +67,8 @@ void check(bool ok, const QString &what, const QString &detail = QString())
 QString run(const QString &program, const QStringList &args, int *rc = nullptr,
             const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, 120000, env);
-#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -446,8 +444,9 @@ int main(int argc, char **argv)
     // the release workflow: the add-on key reaches only the signing job, which signs program updates with the release
     // key and checks every signature by the program's rule before the packages are handed on
     {
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
-        const qsizetype a = wf.indexOf(QLatin1String("\n  sign-packages:\n")), b = wf.indexOf(QLatin1String("\n  assemble:\n"));
+        // (Android 0.109.0: the Android line's release)
+        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release-android.yml"))).remove(QLatin1Char('\r'));
+        const qsizetype a = wf.indexOf(QLatin1String("\n  sign-packages:\n")), b = wf.indexOf(QLatin1String("\n  sign-apk:\n"));
         const QString job = a >= 0 && b > a ? wf.mid(a, b - a) : QString();
         const QString rest = wf.left(qMax<qsizetype>(a, 0)) + wf.mid(qMax<qsizetype>(b, 0));
         check(!job.isEmpty() && job.contains(QLatin1String("secrets.QB_ADDON_KEY")) && !rest.contains(QLatin1String("QB_ADDON_KEY"))
@@ -471,9 +470,7 @@ int main(int argc, char **argv)
             return wf.mid(a, (m.hasMatch() ? m.capturedStart() : wf.size()) - a);
         };
         const QList<QPair<QString, QStringList>> keyed = {
-            {QStringLiteral("release.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-checksums")}},
             {QStringLiteral("release-android.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
-            {QStringLiteral("addon-release.yml"), {QStringLiteral("sign")}},
             {QStringLiteral("addon-release-android.yml"), {QStringLiteral("sign")}}};
         for (const auto &k : keyed) {
             const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/") + k.first)).remove(QLatin1Char('\r'));
@@ -495,7 +492,7 @@ int main(int argc, char **argv)
               missing.join(QStringLiteral(", ")));
     }
 
-    // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release.yml)
+    // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release-android.yml)
     {
         const QString entryTool = src + QStringLiteral("/tools/addon-entry.py");
         int rc1 = 0;
@@ -672,9 +669,9 @@ int main(int argc, char **argv)
               notes);
 
         // the workflow: the keys only in the signing job, write permission only in the publishing job, both only on request
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release.yml"))).remove(QLatin1Char('\r'));
-        const QStringList jobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("check-signed"),
-                                  QStringLiteral("publish")};
+        // (Android 0.109.0: the Android line's workflow, addon-release-android.yml)
+        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-android.yml"))).remove(QLatin1Char('\r'));
+        const QStringList jobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("publish")};
         QMap<QString, QString> body;
         for (int i = 0; i < jobs.size(); ++i) {
             const qsizetype a = wf.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));

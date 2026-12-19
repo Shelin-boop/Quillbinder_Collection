@@ -1399,13 +1399,11 @@ void TextEditor::contextMenuEvent(QContextMenuEvent *e)
 
 // ------------------------------------------------------------------ clipboard
 
-#ifdef Q_OS_ANDROID
 // Android (0.91.3): the program's own last copy, pasted while the clipboard still holds its text (ui/OwnClipboard.h)
 namespace {
 void keepOwnCopy(const QMimeData *md) { ownclip::keep(md); }
 const QMimeData *withOwnCopy(const QMimeData *source, bool atPaste = false) { return ownclip::with(source, atPaste); }
 } // namespace
-#endif
 
 // The clipboard format with RTF: "text/rtf" or "application/rtf" (Linux, this program); on Windows,
 // Word, WordPad and others offer it as the clipboard format "Rich Text Format", which Qt passes on
@@ -1421,9 +1419,7 @@ static QString rtfFormatOf(const QMimeData *source)
 
 bool TextEditor::canInsertFromMimeData(const QMimeData *source) const
 {
-#ifdef Q_OS_ANDROID
     source = withOwnCopy(source);
-#endif
     return source->hasImage() || source->hasUrls() || source->hasFormat(QString::fromLatin1(kItemsMime))
            || !rtfFormatOf(source).isEmpty() || QTextEdit::canInsertFromMimeData(source);
 }
@@ -1462,13 +1458,11 @@ QMimeData *TextEditor::createMimeDataFromSelection() const
     md->setData(QStringLiteral("application/x-quillbinder-text"), QByteArray("1"));
     // plain text without annotation bubbles is more useful elsewhere
     md->setText(textCursor().selection().toPlainText());
-#ifdef Q_OS_ANDROID
     // Android 0.93.2 (to-do item 35, S-T03): after a cut the program's copy was replaced by one of nothing (the
     // paste's log: "own copy: ... text 0 characters"), asked for with no selection left; the clipboard's text then
     // differed from it, and Android's text and HTML were pasted without the figure. Only a selection is kept.
     if (textCursor().hasSelection())
         keepOwnCopy(md);
-#endif
     return md;
 }
 
@@ -1552,9 +1546,7 @@ void TextEditor::insertFromMimeData(const QMimeData *source)
 {
     if (!m_replaying && lockGateFor(m_project) && needsLock())
         return; // 0.99.0 (Live Sync): the lock was asked for; the paste is done again by the writer
-#ifdef Q_OS_ANDROID
     source = withOwnCopy(source, true);
-#endif
     QTextCursor c = textCursor();
     const Formatting f = m_project ? m_project->formatting : Formatting();
     const bool keepAll = m_pasteKeepAll;

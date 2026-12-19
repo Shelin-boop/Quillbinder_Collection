@@ -36,8 +36,8 @@ def check(name, ok, detail=""):
 def cmake(name, android=False):
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         text = f.read()
-    if android:  # Android's line, inside if(ANDROID)
-        m = re.search(r'^\s+set\(%s "(android-[^"]+)"\)' % re.escape(name), text, re.M)
+    if android:  # Android's line (inside if(ANDROID) up to Android 0.108, the only one since 0.109.0)
+        m = re.search(r'^\s*set\(%s "(android-[^"]+)"\)' % re.escape(name), text, re.M)
     else:
         m = re.search(r'^set\(%s "([^"]+)"\)' % re.escape(name), text, re.M)
     return m.group(1) if m else ""

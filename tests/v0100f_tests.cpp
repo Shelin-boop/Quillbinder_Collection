@@ -318,12 +318,8 @@ int main(int argc, char **argv)
               QStringLiteral("%1 / %2 MB").arg(again.total / MB).arg(again.available / MB));
         sysmem::LowMemoryMonitor mon;
         const bool watching = mon.start();
-#ifdef Q_OS_ANDROID
         check(!watching && mon.method().isEmpty(), QStringLiteral("... Android: no low-memory signal to watch (the figures are read before each load)"),
               mon.method());
-#else
-        check(!watching || mon.method() == QLatin1String("psi"), QStringLiteral("... Linux: the pressure trigger, where the system allows one"), mon.method());
-#endif
         bool signalled = false;
         QObject::connect(&mon, &sysmem::LowMemoryMonitor::lowMemory, [&signalled] { signalled = true; });
         mon.injectLowMemory();
@@ -342,16 +338,11 @@ int main(int argc, char **argv)
     // (the engines are in the program's own release: release.yml names its tag so)
     {
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
-#if defined(Q_OS_ANDROID)
         const QString want = QStringLiteral("v" QB_APP_VERSION "-android") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
 #if defined(Q_PROCESSOR_X86_64)
         const QString asset = QStringLiteral("ai-engine-android-x86_64.qbpkg");
 #else
         const QString asset = QStringLiteral("ai-engine-android-arm64.qbpkg");
-#endif
-#else
-        const QString want = QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
-        const QString asset = QStringLiteral("ai-engine.qbpkg");
 #endif
         const QByteArray source = qgetenv("QB_AI_ENGINE_SOURCE");
         qunsetenv("QB_AI_ENGINE_SOURCE");

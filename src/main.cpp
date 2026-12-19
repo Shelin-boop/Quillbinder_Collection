@@ -28,9 +28,7 @@
 #include "ui/LiveSyncControl.h"
 #include "core/AiEngine.h"
 #include "core/ModelMemory.h"
-#ifdef Q_OS_ANDROID
 #include "android/Mobile.h"
-#endif
 
 #include <QAction>
 #include "text/PageLayout.h"
@@ -57,11 +55,9 @@
 #include <QTimer>
 
 #include <cstdio>
-#ifdef Q_OS_ANDROID
 #include <unistd.h>
 // (Android 0.106.0) defined only in the test apps (tests/android/childrun.cpp)
 extern "C" __attribute__((weak)) void qb_android_ending(int rc);
-#endif
 
 static bool isKde()
 {
@@ -91,7 +87,6 @@ int main(int argc, char **argv)
                 std::fprintf(stderr, "exit: the application object is gone\n");
         }
     } exitTrace;
-#ifdef Q_OS_ANDROID
     // Android (1.0): the same check in the program's service of a process of its own (ModelCheckService, core/AsrCheck.h): Qt
     // starts main() there with this argument; the process ends when the result is written
     for (int i = 1; i < argc; ++i)
@@ -102,7 +97,6 @@ int main(int argc, char **argv)
             QCoreApplication service(argc, argv);
             return qb::ai::runAsrCheckService();
         }
-#endif
     // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
     // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
     // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.
@@ -203,14 +197,12 @@ int main(int argc, char **argv)
     }
 
 
-#ifdef Q_OS_ANDROID
     // Android (A0, 2026-11-14, the trial build): Qt's own file dialogs. Android's file picker gives addresses
     // ("content://...") that are no folders or files for the program; projects are folders.
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     // The menu bar as a part of the window. Qt hands a "native" menu bar to Android's options menu, which
     // today's Android shows nowhere: the first start on an emulated tablet (run 5) had no menus at all.
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
-#endif
     QApplication app(argc, argv);
     // 0.100.0 (STF4c): the AI's own threads end before the program does (the model registry's unloads, the engine's load); the
     // windows' close does it before the tools shut down, this catches every other way out
@@ -257,9 +249,7 @@ int main(int argc, char **argv)
     QStyle *style = QStyleFactory::create(QStringLiteral("Fusion"));
     if (style)
         QApplication::setStyle(style);
-#ifdef Q_OS_ANDROID
     qb::mobile::installCare(); // Back, Close rows, windows that fit, menus that scroll, Ctrl with the mouse (android/MobileCare.cpp)
-#endif
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("%1 - a writing studio for long texts").arg(QStringLiteral(QB_APP_NAME)));
@@ -280,7 +270,6 @@ int main(int argc, char **argv)
     qb::AppSettings::instance().load();
     qb::theme::apply();
     qb::zoom::install(); // Ctrl + mouse wheel zooms the area under the mouse (0.21)
-#ifdef Q_OS_ANDROID
     qb::mobile::installTouch(); // a finger scrolls and taps, two fingers zoom (android/MobileTouch.cpp)
     qb::mobile::tabletBeforeWindow(); // the tablet's shared folders, dictionaries out of the APK (android/MobileStart.cpp)
     // 1.0 (card N4): an invitation's link (quillbinder://join?...) that Android hands to the app (the activity alias JoinLink,
@@ -288,7 +277,6 @@ int main(int argc, char **argv)
     QDesktopServices::setUrlHandler(QStringLiteral("quillbinder"), &qb::joinlink::Notifier::instance(), "openUrl");
 #ifdef QB_HAVE_QR_SCANNER
     qb::mobile::installQrScanner(); // (the Join window's Scan QR Code...)
-#endif
 #endif
     // crash reports with a snapshot of the program and the system (0.19); not for the
     // self-test of a program update, which runs invisibly and only once
@@ -298,12 +286,10 @@ int main(int argc, char **argv)
         qb::crash::prune(qBound(1, qb::AppSettings::instance().keepReports, 200)); // File > Options > Extras (0.21)
         qb::sysinfo::installActivityRecorder();
     }
-#ifdef Q_OS_ANDROID
     // Android 0.92.0: the APK is the full version; the add-ons it carries (the translator) are installed once per
     // version before the plug-ins load (android/MobileStart.cpp)
     if (!selftest)
         qb::mobile::installFullAddons(QStringLiteral("assets:/full-addons"));
-#endif
     // 0.100.0 (item 145): the program's own parts (the former official add-ons) are installed once per version, before the
     // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
     // carries them beside its program file, and for a start without that script.
@@ -505,19 +491,11 @@ int main(int argc, char **argv)
     // 0.94.0: the first start shows its page and makes the welcome project without an empty main window behind or before
     // them (the window comes when the project is open)
     bool windowLater = false;
-#ifndef Q_OS_ANDROID
-    windowLater = (parser.positionalArguments().isEmpty() || !joinLinkArg.isEmpty()) && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
-                  && (qb::FirstStartDialog::due()
-                      || (!qb::AppSettings::instance().welcomeShown && !QB_TEST_ENV_SET("QB_NO_WELCOME")
-                          && qb::AppSettings::instance().recentProjects.isEmpty()));
-#endif
     if (!windowLater)
         w.show();
-#ifdef Q_OS_ANDROID
     qb::mobile::installTouch();  // (again: before the filters the window made)
     qb::mobile::fitToolbars(&w); // toolbar rows that follow the screen's width (android/MobileBars.cpp)
     qb::mobile::startTablet(&w); // the question about the shared folders, saving when Android puts the app away
-#endif
     // other instances (and standalone tools) reach this window through a local socket
     qb::toolhost::host().startLink();
 
@@ -614,7 +592,6 @@ int main(int argc, char **argv)
     const int rc = app.exec();
     qb::settingslayer::sync(); // the last changes to the program's or the project's own file (0.62)
     qb::crash::endSession(); // a normal end
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) the app ends here, without the libraries' own ends: on Android 16 they ran while Android's drawing thread
     // still waited, which aborted the app after File > Quit, and the next start reported a crash (the system test's probe of
     // 2026-12-15). Everything is saved by now (the window's close, the settings above).
@@ -622,6 +599,5 @@ int main(int argc, char **argv)
         qb_android_ending(rc); // (a test app's second process: its exit code to the test first, tests/android/childrun.cpp)
     std::fflush(nullptr);
     ::_exit(rc);
-#endif
     return rc;
 }

@@ -18,14 +18,12 @@
 // Android (Android 0.106.0, found by v0401's Android form): Qt's font list on Android is FreeType's too (QAndroidPlatformFontDatabase is a
 // QFreeTypeFontDatabase), and a font of several designs that the writer installs is listed there as one family, as on Linux: the separation
 // runs there as well (before 0.106.0 it did nothing on Android, and the bold of one design could draw another design's face).
-#if defined(Q_OS_LINUX)
 #include <private/qfont_p.h>
 #include <private/qfontdatabase_p.h>
 #include <private/qfreetypefontdatabase_p.h>
 #include <private/qguiapplication_p.h>
 #include <qpa/qplatformfontdatabase.h>
 #include <qpa/qplatformintegration.h>
-#endif
 
 namespace qb {
 namespace fontfaces {
@@ -255,9 +253,6 @@ StyleParts parseStyle(const QString &styleName)
 
 int separate()
 {
-#if !defined(Q_OS_LINUX)
-    return 0;
-#else
     if (!qGuiApp)
         return 0;
     QPlatformIntegration *integration = QGuiApplicationPrivate::platformIntegration();
@@ -464,7 +459,6 @@ int separate()
         QFontCache::instance()->clear();
     }
     return made;
-#endif
 }
 
 QFont::StyleHint genericHint(const QString &family)
@@ -502,7 +496,6 @@ void mapGenericFamilies()
 {
     if (!qGuiApp)
         return;
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) Qt's font list on Android knows no generic names, and a style hint there can give any font (the
     // first full test on a tablet got "AndroidClock", a clock face, for "serif"): the three names take the system's own
     // fonts for them (Android's fonts.xml), when the tablet has them
@@ -522,7 +515,6 @@ void mapGenericFamilies()
             }
     }
     return;
-#endif
     const QString defaultFamily = QFontInfo(QFont()).family();
     for (const QString &name : {QStringLiteral("monospace"), QStringLiteral("serif"), QStringLiteral("sans-serif")}) {
         if (!QFont::substitutes(name).isEmpty())

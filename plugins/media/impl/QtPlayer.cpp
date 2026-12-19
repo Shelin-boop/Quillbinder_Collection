@@ -22,10 +22,8 @@
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <QWidget>
-#ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 #include <dlfcn.h>
 
@@ -474,7 +472,6 @@ public:
         // a player that stays silent.
         const QString file = QStringLiteral("lib%1mediaplugin.so").arg(backend);
         QString found;
-#ifdef Q_OS_ANDROID
         // F1 (found by the tablet case A-M01): Qt puts its plug-ins flat into the app's library folder under Android's names
         // ("libplugins_multimedia_ffmpegmediaplugin_<ABI>.so"), not into multimedia/: the backend was never found there
         {
@@ -495,7 +492,6 @@ public:
                 }
             }
         }
-#endif
         for (const QString &dir : QCoreApplication::libraryPaths()) {
             if (!found.isEmpty())
                 break;

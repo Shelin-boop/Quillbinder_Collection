@@ -1,7 +1,6 @@
 #pragma once
 // 0.99.0, Live Sync: Android drops multicast packets unless the program holds the Wi-Fi multicast lock while it
-// looks for other devices (permission CHANGE_WIFI_MULTICAST_STATE). Other systems need nothing: MulticastLockNone.cpp
-// does nothing. The holders are kept here (one per running discovery); the platform is told only when the first one
+// looks for other devices (permission CHANGE_WIFI_MULTICAST_STATE; MulticastLockAndroid.cpp). The holders are kept here (one per running discovery); the platform is told only when the first one
 // comes and the last one goes.
 
 #include <QString>
@@ -15,7 +14,7 @@ void release(const QString &holder);
 bool held();
 QStringList holders();
 
-// The platform's part (MulticastLockNone.cpp or MulticastLockAndroid.cpp).
+// The platform's part (MulticastLockAndroid.cpp).
 void platformChanged(bool held);
 
 } // namespace multicastlock

@@ -106,10 +106,8 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     const QString odd = tmp.path() + QStringLiteral("/Pr\u00fcfung \u00c4 \u00df");
     QDir().mkpath(odd);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the data folder is the app's own; a test build takes QB_DATA_DIR (src/core/Paths.h)
     qputenv("QB_DATA_DIR", (odd + QLatin1String("/data")).toUtf8());
-#endif
     qputenv("HOME", odd.toUtf8());
     qputenv("XDG_CONFIG_HOME", (odd + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (odd + QLatin1String("/data")).toUtf8());
@@ -134,22 +132,13 @@ int main(int argc, char **argv)
     QString err;
     bool restart = false;
     const bool installed = info.isValid() && addons::install(pkg, &log, &err, &restart);
-#if   defined(Q_OS_ANDROID)
     check(installed && info.manifest.platform == QLatin1String("android-x86_64"),
           QStringLiteral("the Android part \"Speech Transcription\" installs (built for the tablet: android-x86_64)"),
           pkg + QLatin1String(": ") + info.error + err + QLatin1String(" platform ") + info.manifest.platform);
-#else
-    check(installed, QStringLiteral("the add-on \"Speech Transcription\" installs"), pkg + QLatin1String(": ") + info.error + err);
-#endif
     const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
     QStringList missing;
-#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) Qt Multimedia is the app's own (packaging/android/android-speech.sh)
     const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "samples/jfk.wav", "licenses/README.txt"};
-#else
-    const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
-                                 "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"};
-#endif
     for (const char *f : files)
         if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
             missing << QLatin1String(f);

@@ -491,7 +491,6 @@ void caseC23()
     // ---- read-only folder
     if (!root) {
         QString path = fixtureCopy(QStringLiteral("fx1-qb"));
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 343) the shared storage keeps no permissions of its own (a folder there is writable or not as Android
         // decides for the whole storage): the read-only folder is one of the app's own, where the system's permissions hold
         {
@@ -500,7 +499,6 @@ void caseC23()
             copyTree(ctx().fixtures + QStringLiteral("/fx1-qb"), own + QStringLiteral("/fx1-qb"));
             path = own + QStringLiteral("/fx1-qb/") + readText(ctx().fixtures + QStringLiteral("/fx1-qb.open")).trimmed();
         }
-#endif
         auto p = Project::open(path, &err);
         if (p) {
             BinderItem *it = textItems(p.get()).value(3);
@@ -1208,13 +1206,8 @@ void caseC31()
     // a running program here: the process that started this one. On Android an app sees no process of another app (its parent
     // is the system's zygote, which kill() and /proc do not show it), and its own process is "ours" by the rule (the run of
     // ba20b9a): a stand-in id that this case's look at processes counts as running
-#ifdef Q_OS_ANDROID
     const qint64 running = 424242;
     auto alive = [running](qint64 pid) { return pid == running || plat::alive(pid); };
-#else
-    const qint64 running = ::getppid();
-    auto alive = [](qint64 pid) { return plat::alive(pid); };
-#endif
     auto lockText = [](const QString &device, qint64 pid, const QString &instance, const QDateTime &aliveAt) {
         return QStringLiteral("%1 %2\ndevice=%1\nuser=writer\ninstance=%3\nprogram=Quillbinder test\nopened=%4\nalive=%5\n")
             .arg(device)

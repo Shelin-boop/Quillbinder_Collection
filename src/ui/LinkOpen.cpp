@@ -141,14 +141,12 @@ bool isProgramFile(const QString &path)
     // the last ending decides, as it does for the desktop ("letter.pdf.exe" is a program)
     if (endings.contains(fi.suffix().toLower()))
         return true;
-#ifdef Q_OS_ANDROID
     // Android (0.91.3): an app package opens Android's installer. (Files on the tablet's shared storage never carry
     // the right to run, so the test of the first bytes below does not apply there.)
     static const QStringList apps = {QStringLiteral("apk"), QStringLiteral("apks"), QStringLiteral("apkm"),
                                      QStringLiteral("xapk"), QStringLiteral("aab")};
     if (apps.contains(fi.suffix().toLower()))
         return true;
-#endif
     if (fi.isFile() && fi.isExecutable()) {
         QFile f(path);
         if (f.open(QIODevice::ReadOnly)) {

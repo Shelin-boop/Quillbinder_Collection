@@ -197,7 +197,6 @@ int main(int argc, char **argv)
     as.backupOnClose = false;
     as.save();
     theme::apply();
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on the tablet Speech Transcription is a part that comes as a package (the app installs it from its
     // assets at a version's first start, with its engine in the part's folder): the suites' app installs this build's package of it
     // (packaging/android/android-addons.sh), as the app would; the engine is then the part's own
@@ -209,7 +208,6 @@ int main(int argc, char **argv)
         check(addons::install(buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg"), &log, &err, &restart),
               QStringLiteral("Android: the part Speech Transcription installs from its package"), err);
     }
-#endif
     compile::PluginManager::instance().load();
     bool haveSpeech = false, haveTranslation = false;
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools()) {

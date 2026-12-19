@@ -615,12 +615,8 @@ int main(int argc, char **argv)
         err.clear();
         const bool badLoaded = bad.load(dir, &err);
         check(!badLoaded && !err.isEmpty(), QStringLiteral("a damaged ring file: an error (%1)").arg(err));
-#if   defined(Q_OS_ANDROID)
         // (Android 0.100.0) the data folder is the app's own (Android/data on Android 11 and later), not a HOME
         const QString dataHome = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-#else
-        const QString dataHome = home.path();
-#endif
         check(KeyRing::deviceDir().endsWith(QLatin1String("/keyring")) && KeyRing::deviceDir().startsWith(dataHome),
               QStringLiteral("the device's ring is in the data folder: %1").arg(KeyRing::deviceDir()));
         check(KeyRing::device().keys().isEmpty(), QStringLiteral("the device's ring starts empty"));

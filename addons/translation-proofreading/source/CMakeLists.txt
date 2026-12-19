@@ -47,25 +47,20 @@ target_compile_definitions(qb-translation-proofreading PRIVATE TP_VERSION="${TP_
 set_target_properties(qb-translation-proofreading PROPERTIES PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/addon/plugins
   CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 target_link_options(qb-translation-proofreading PRIVATE "LINKER:-Bsymbolic" "LINKER:-z,noexecstack")
-if(ANDROID)
-  # Android (2026-11-16): the plain name (Qt's Android build would add the ABI to it) and pages of 16 KB, which
-  # Android 15 and later devices may use (Quillbinder's APK is built the same way)
-  set_target_properties(qb-translation-proofreading PROPERTIES SUFFIX ".so")
-  target_link_options(qb-translation-proofreading PRIVATE "LINKER:-z,max-page-size=16384")
-endif()
+# Android (2026-11-16): the plain name (Qt's Android build would add the ABI to it) and pages of 16 KB, which
+# Android 15 and later devices may use (Quillbinder's APK is built the same way)
+set_target_properties(qb-translation-proofreading PROPERTIES SUFFIX ".so")
+target_link_options(qb-translation-proofreading PRIVATE "LINKER:-z,max-page-size=16384")
 if(TP_TEST_SWITCHES)
   target_compile_definitions(qb-translation-proofreading PRIVATE TP_TEST_SWITCHES)
 endif()
 
 # ---- the engine: CTranslate2 (with oneDNN) and SentencePiece linked in; needs Qt Core and libgomp only
-if(ANDROID)
-  # Android (2026-11-16): the NDK's toolchain looks only below its own system folder; the engine libraries are outside
-  set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
-  set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
-endif()
+# Android (2026-11-16): the NDK's toolchain looks only below its own system folder; the engine libraries are outside
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
 find_path(TP_CT2_INCLUDE ctranslate2/translator.h PATHS ${TP_DEPS_DIR}/include NO_DEFAULT_PATH)
 find_path(TP_SPM_INCLUDE sentencepiece_processor.h PATHS ${TP_DEPS_DIR}/include NO_DEFAULT_PATH)
-if(ANDROID)
 # Android (2026-11-16): the static libraries of packaging/build-deps-android.sh for one ABI (-DTP_DEPS_DIR=
 # deps-android/<abi>/install). CTranslate2 computes with Ruy there, which takes oneDNN's place in the link (with
 # cpuinfo and, on x86_64, cpu_features: every file of lib/ct2-deps, in one group)
@@ -75,20 +70,12 @@ file(GLOB TP_CT2_DEPS ${TP_DEPS_DIR}/lib/ct2-deps/*.a)
 if(TP_CT2_DEPS)
   set(TP_DNNL_LIB "-Wl,--start-group" ${TP_CT2_DEPS} "-Wl,--end-group")
 endif()
-else()
-find_library(TP_CT2_LIB NAMES libctranslate2.a PATHS ${TP_DEPS_DIR}/lib ${TP_DEPS_DIR}/lib64 NO_DEFAULT_PATH)
-find_library(TP_DNNL_LIB NAMES libdnnl.a PATHS ${TP_DEPS_DIR}/lib ${TP_DEPS_DIR}/lib64 NO_DEFAULT_PATH)
-find_library(TP_SPM_LIB NAMES libsentencepiece.a PATHS ${TP_DEPS_DIR}/lib ${TP_DEPS_DIR}/lib64 NO_DEFAULT_PATH)
-find_library(TP_CPUF_LIB NAMES libcpu_features.a PATHS ${TP_DEPS_DIR}/lib ${TP_DEPS_DIR}/lib64 NO_DEFAULT_PATH)
-endif()
 find_package(OpenMP REQUIRED COMPONENTS CXX)
 find_package(Threads REQUIRED)
-if(ANDROID)
-  # Android (2026-11-16): CMake's OpenMP target names the NDK's libomp.so; the engine takes the static libomp instead
-  # (-static-openmp below), so the target keeps only the compiler's switch
-  set_property(TARGET OpenMP::OpenMP_CXX PROPERTY INTERFACE_LINK_LIBRARIES "")
-  set_property(TARGET OpenMP::OpenMP_CXX PROPERTY INTERFACE_LINK_OPTIONS "-fopenmp")
-endif()
+# Android (2026-11-16): CMake's OpenMP target names the NDK's libomp.so; the engine takes the static libomp instead
+# (-static-openmp below), so the target keeps only the compiler's switch
+set_property(TARGET OpenMP::OpenMP_CXX PROPERTY INTERFACE_LINK_LIBRARIES "")
+set_property(TARGET OpenMP::OpenMP_CXX PROPERTY INTERFACE_LINK_OPTIONS "-fopenmp")
 if(TP_CT2_INCLUDE AND TP_SPM_INCLUDE AND TP_CT2_LIB AND TP_DNNL_LIB AND TP_SPM_LIB)
   add_library(qb-tp-engine MODULE src/engine/Engine.cpp src/engine/Bpe.cpp src/engine/Bpe.h src/EngineApi.h)
   target_include_directories(qb-tp-engine PRIVATE src src/engine)
@@ -99,24 +86,11 @@ if(TP_CT2_INCLUDE AND TP_SPM_INCLUDE AND TP_CT2_LIB AND TP_DNNL_LIB AND TP_SPM_L
   endif()
   target_link_libraries(qb-tp-engine PRIVATE Qt6::Core ${TP_CT2_LIB} ${_cpuf} ${TP_DNNL_LIB} ${TP_SPM_LIB}
     OpenMP::OpenMP_CXX Threads::Threads ${CMAKE_DL_LIBS})
-  if(ANDROID)
   # Android (2026-11-16): LLVM's OpenMP of the NDK linked in (Android loads libraries an add-on carries only by their
   # full path, so the engine must not need one beside it); the static libraries' symbols stay inside; 16 KB pages
   target_link_options(qb-tp-engine PRIVATE "-static-openmp" "LINKER:--exclude-libs,ALL" "LINKER:--as-needed"
     "LINKER:-z,noexecstack" "LINKER:-Bsymbolic" "LINKER:-z,max-page-size=16384")
   set_target_properties(qb-tp-engine PROPERTIES SUFFIX ".so")
-  else()
-  # the static libraries' symbols stay inside (no clash with libraries the program or other add-ons load)
-  # noexecstack: oneDNN's profiling stub (assembler) has no stack note, which would ask for an executable stack,
-  # and newer systems (glibc 2.41) refuse to load such a library
-  target_link_options(qb-tp-engine PRIVATE "LINKER:--exclude-libs,ALL" "LINKER:--as-needed" "LINKER:-z,noexecstack"
-    "LINKER:-Bsymbolic")
-  # libgomp (OpenMP of GCC) beside the engine, as in the add-on: not every system has it
-  execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libgomp.so.1 OUTPUT_VARIABLE TP_GOMP OUTPUT_STRIP_TRAILING_WHITESPACE)
-  add_custom_command(TARGET qb-tp-engine POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${TP_GOMP}" ${CMAKE_BINARY_DIR}/addon/translation-proofreading/lib/libgomp.so.1
-    VERBATIM)
-  endif()
   # VISIBILITY_INLINES_HIDDEN: Qt 6.12's headers emit inline functions such as QBasicMutex::unlock, which the engine
   # must not show (the check "exports", workflow of 2026-11-15)
   set_target_properties(qb-tp-engine PROPERTIES PREFIX "lib" CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON

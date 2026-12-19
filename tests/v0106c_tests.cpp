@@ -1,5 +1,5 @@
 // Read Aloud with the real voices, every voice of every model (0.106.2, items 221 and 275). A real-model check
-// (tools/real-model-checks.sh): it needs the published models in QB_V0106C_REAL_DIR (the folders the script fills: pocket-<lang>,
+// (on a computer with the published models): it needs them in QB_V0106C_REAL_DIR (the folders pocket-<lang>,
 // phonon-en, qwen (1.7B), qwen06 (0.6B), packs/ with the voice and style packs of every language) and the engines (QB_V0106C_REAL_LIB:
 // libqbvoice for the small voices; <build>/qbai for Qwen3-TTS). Without them every check is a SKIP line.
 //   - 221: every voice of every model reads a set of sentences (a one-word one, a question, numbers and a date, a long one, dialogue
@@ -327,7 +327,7 @@ int main(int argc, char **argv)
     const QString dir = qEnvironmentVariable("QB_V0106C_REAL_DIR"), smallLib = qEnvironmentVariable("QB_V0106C_REAL_LIB");
     const QString qbai = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/qbai/" QB_TEST_QBAI "");
     if (dir.isEmpty() || !QFileInfo(dir).isDir()) {
-        info(QStringLiteral("SKIP  (the real voices) QB_V0106C_REAL_DIR is not set (tools/real-model-checks.sh sets it)"));
+        info(QStringLiteral("SKIP  (the real voices) QB_V0106C_REAL_DIR is not set"));
         std::printf("%d failure(s)\n", failures);
         return failures ? 1 : 0;
     }

@@ -211,17 +211,13 @@ finally:
     shutil.rmtree(site, ignore_errors=True)
 
 # ---------------------------------------------------------------- the workflows
-for wf in ("release.yml", "release-windows.yml", "release-android.yml"):
+for wf in ("release-android.yml",):   # (Android 0.109.0: the Android line's release alone)
     t = read(".github/workflows/" + wf)
     job = t[t.find("\n  sign-checksums:"):t.find("Hand the files", t.find("\n  sign-checksums:"))]
     a, k, s = job.find('tools/sync-server-archive.sh "${v%%-*}" release/dist'), job.find("printf '%s\\n' \"$QB_SIGNING_KEY\""), job.find("sha256sum -- *")
     check("%s: the archive is made in sign-checksums, before the key is on the disk and before the checksums" % wf,
           0 <= a < k < s and "v=${TAG#v}" in job, (a, k, s))
-lt = read(".github/workflows/linux.yml")
-check("linux.yml: the job server runs the script's test from the unpacked archive on Ubuntu and Debian",
-      "system: [ubuntu, debian]" in lt and "tools/sync-server-archive.sh 0.0.0 /tmp/archive" in lt
-      and "tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0" in lt)
-check("... and its result is part of the status linux/full", "needs: [tests, server]" in lt and "SERVER: ${{ needs.server.result }}" in lt)
+# (Android 0.109.0: the server's run on Ubuntu and Debian, tests/server/relay-run.sh, was a job of linux.yml, the Linux line's)
 r = subprocess.run(["bash", "-n", os.path.join(ROOT, "tests/server/relay-run.sh")], capture_output=True, text=True)
 try:
     compile(read("tests/server/relay_check.py"), "relay_check.py", "exec")

@@ -8,18 +8,12 @@
 #include <cstring>
 #include <initializer_list>
 #include <iterator>
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QStringList>
 #include <QThread>
 #include <iterator>
-#endif
 
-#if !defined(Q_OS_WIN) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-#include <dlfcn.h>
-#define QB_WL_FAKE_INPUT 1
-#endif
 
 namespace cs {
 
@@ -218,7 +212,7 @@ void FakeInput::close()
     m_lib = nullptr;
 }
 
-#elif defined(Q_OS_ANDROID)
+#else
 
 // Android 0.106.0 (item 343): the same pointer and keys on the tablet, through Android's own input path (tests/android/java/TestInput.java:
 // the app's events into the window in front, a second process's too), as a writer's mouse and keyboard reach the program there (X-17,
@@ -296,20 +290,6 @@ void FakeInput::tap(unsigned code, std::initializer_list<unsigned> held)
         key(*it, false);
 }
 void FakeInput::close() { m_input = nullptr; }
-
-#else
-
-bool FakeInput::open(QString *why)
-{
-    *why = QStringLiteral("fake input exists only on Linux, Windows and Android");
-    return false;
-}
-void FakeInput::flush() {}
-void FakeInput::moveTo(double, double) {}
-void FakeInput::button(unsigned, bool) {}
-void FakeInput::key(unsigned, bool) {}
-void FakeInput::tap(unsigned, std::initializer_list<unsigned>) {}
-void FakeInput::close() {}
 
 #endif
 

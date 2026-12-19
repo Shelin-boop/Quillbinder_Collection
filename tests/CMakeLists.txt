@@ -1,3 +1,6 @@
+# The suites. Each becomes a library of the suites' app for the emulated tablet (tests/android/suites/CMakeLists.txt wraps the
+# commands of this file; packaging/android/android-tests.sh builds and runs them). The run notes in brackets name a suite's
+# arguments as the PC runs before 2026-12-19 took them; the Android line has no PC build.
 add_executable(qb_tests core_tests.cpp script_checks.cpp scrivener_checks.cpp compile_checks.cpp)
 target_link_libraries(qb_tests PRIVATE qbcore Qt6::Widgets)
 
@@ -26,7 +29,7 @@ target_link_libraries(qb_m9_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_m9_tests PRIVATE QB_TEST_PLUGIN_DIR="${CMAKE_BINARY_DIR}/plugins")
 
 # Writing tools: name generator, scratch pad, text statistics (QT_QPA_PLATFORM=offscreen ./qb_m10_tests <dir>).
-# Installs the add-on packages from <build>/addons-dist (packaging/linux/build-addons.sh <build> <build>/addons-dist)
+# Installs the add-on packages from <build>/addons-dist (packaging/android/android-addons.sh)
 # and also compiles the counting parts of two tools for direct checks.
 find_package(Qt6 REQUIRED COMPONENTS Network)
 add_executable(qb_m10_tests m10_tests.cpp ${QB_RESOURCES_OBJECTS}
@@ -37,14 +40,14 @@ target_link_libraries(qb_m10_tests PRIVATE qbui Qt6::Test Qt6::Network)
 target_compile_definitions(qb_m10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 
 # Audio and video (QT_QPA_PLATFORM=offscreen ./qb_m11_tests /tmp/shots). Installs <build>/addons-dist/media-playback.qbpkg
-# (packaging/linux/build-addons.sh <build> <build>/addons-dist, after tools/build-ffmpeg.sh <ffmpeg source> <build>/ffmpeg).
+# (packaging/android/android-addons.sh).
 # Needs a sound server for the audio checks (a null sink is enough: pulseaudio -D --exit-idle-time=-1, PULSE_SERVER=...).
 add_executable(qb_m11_tests m11_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_m11_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_m11_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_MEDIA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/media")
 
 # Import and export (QT_QPA_PLATFORM=offscreen ./qb_m12_tests /tmp/shots): installs <build>/addons-dist/import-word97.qbpkg
-# and import-web.qbpkg (packaging/linux/build-addons.sh <build> <build>/addons-dist); serves the test pages itself (HTTP and HTTPS).
+# and import-web.qbpkg (packaging/android/android-addons.sh); serves the test pages itself (HTTP and HTTPS).
 add_executable(qb_m12_tests m12_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_m12_tests PRIVATE qbui Qt6::Test Qt6::Network)
 target_compile_definitions(qb_m12_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/import")
@@ -66,10 +69,8 @@ target_compile_definitions(qb_fixes_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # (QT_QPA_PLATFORM=offscreen ./qb_m14_tests /tmp/shots)
 add_executable(qb_m14_tests m14_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_m14_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
-if(ANDROID)
-  # (Android 0.106.0, item 340) Qt PDF reads the printed files on the tablet (no poppler there)
-  target_link_libraries(qb_m14_tests PRIVATE Qt6::Pdf)
-endif()
+# (Android 0.106.0, item 340) Qt PDF reads the printed files on the tablet (no poppler there)
+target_link_libraries(qb_m14_tests PRIVATE Qt6::Pdf)
 
 # Version 0.17: binder, fonts, color buttons, icons, icon bar, folder comments, mind maps, developer guide
 # (QT_QPA_PLATFORM=offscreen ./qb_v017_tests /tmp/shots)
@@ -162,7 +163,7 @@ target_compile_definitions(qb_v0604_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # 0.50: the release on the project page, the source files named in the license list, the media add-ons split into free
 # formats and "Extra Video and Audio Formats" (QT_QPA_PLATFORM=offscreen ./qb_v050_tests /tmp/shots). Installs
 # <build>/addons-dist/media-playback.qbpkg and media-extra-formats.qbpkg (tools/get-ffmpeg.sh, then
-# packaging/linux/build-addons.sh <build> <build>/addons-dist); needs a sound server like qb_m11_tests.
+# packaging/android/android-addons.sh); needs a sound server like qb_m11_tests.
 add_executable(qb_v050_tests v050_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v050_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v050_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
@@ -181,7 +182,7 @@ target_compile_definitions(qb_v0605_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 
 # Version 0.61: tool interface 1.1, Undo and Redo on the toolbar, the add-on "Speech Transcription"
 # (xvfb-run -a ./qb_v061_tests /tmp/shots). Installs <build>/addons-dist/speech-transcription.qbpkg
-# (packaging/linux/build-addons.sh, after tools/get-whisper.sh); a tool built for interface 1.0 (tool10/) is
+# (packaging/android/android-addons.sh); a tool built for interface 1.0 (tool10/) is
 # loaded from <build>/tests/tool10-plugins.
 add_library(qb-test-old-tool MODULE tool10/OldTool.cpp tool10/ToolApi10.h)
 target_link_libraries(qb-test-old-tool PRIVATE Qt6::Core)
@@ -238,7 +239,7 @@ target_compile_definitions(qb_v0700_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # title change, onto a full disk (child runs with qbfaultshim), linked folders, snapshot titles, saves nobody looked
 # at, Empty Trash, spare copies, readable explanations, the failed-save notice, First Start, the missed backup of a
 # session ended by a signal, the release gate (xvfb-run -a ./qb_v0810_tests /tmp/shots; QB_SKIP_BIG_BACKUP=1 leaves
-# out the 2.3 GB backup; tools/code-check.sh runs when cppcheck is installed)
+# out the 2.3 GB backup)
 add_executable(qb_v0810_tests v0810_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0810_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0810_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}"
@@ -404,7 +405,7 @@ add_executable(qb_v0950d_tests v0950d_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0950d_tests PRIVATE qbui Qt6::Test)
 # The readers against damaged input (0.80.0, the external audit of 2026-11-09, ST-5): fixed-seed damage of small
 # valid inputs of RTF, Markdown, XML, ZIP, DOCX, ODT, Word 97 and .scrivx, each read in this process
-# (xvfb-run -a ./qb_fuzz_tests /tmp/shots; QB_FUZZ_SEED, QB_FUZZ_ROUNDS). tests/fuzz/README.md: longer runs.
+# (xvfb-run -a ./qb_fuzz_tests /tmp/shots; QB_FUZZ_SEED, QB_FUZZ_ROUNDS).
 add_executable(qb_fuzz_tests fuzz_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp
                ${CMAKE_SOURCE_DIR}/plugins/importers/word97/WordReader.cpp
                ${CMAKE_SOURCE_DIR}/plugins/importers/web/Html.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/web/Article.cpp)
@@ -442,68 +443,6 @@ target_compile_definitions(qb_w3_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRE
 add_executable(qb_w4c_tests w4c_tests.cpp)
 target_link_libraries(qb_w4c_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_w4c_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
-
-# The system test (crash safety and usability): only on the writer's request, started by tools/run-system-test.sh
-# (all cases) or tools/run-crashsafe.sh (some); not in tools/run-all-tests.sh or tests/check-counts.txt.
-# Specification: the project document claude/quillbinder-test-procedure-crashsafe.md. Linux only (0.90.0: in main).
-# (Android 0.100.0: not in the suites' test app; Android builds the system test as an app of its own, tests/android)
-if(NOT ANDROID)
-add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
-               crashsafe/cs_cases.cpp crashsafe/cs_process.cpp crashsafe/cs_sync.cpp
-               crashsafe/cs_list.cpp crashsafe/cs_component.cpp crashsafe/cs_component2.cpp crashsafe/cs_component3.cpp
-               crashsafe/cs_sys_common.cpp crashsafe/cs_sys_projects.cpp crashsafe/cs_sys_writing.cpp
-               crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
-               crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
-               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp
-               crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp crashsafe/wl_fake_input.cpp
-               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp
-               crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
-               ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
-               ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
-target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
-target_link_libraries(qb_crashsafe_tests PRIVATE qbui Qt6::Test Qt6::Network)
-# line numbers in the crash reports of the system test (addr2line); the program itself is unchanged
-target_compile_options(qb_crashsafe_tests PRIVATE -g1)
-target_compile_definitions(qb_crashsafe_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-
-# Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure); Windows: libraries loaded by the test build (0.106.0).
-if(UNIX AND NOT APPLE)
-  add_library(qbfault MODULE crashsafe/faultinject.cpp)
-  target_compile_options(qbfault PRIVATE -U_FORTIFY_SOURCE -fno-exceptions)
-  target_link_libraries(qbfault PRIVATE dl pthread)
-  set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib")
-  add_dependencies(qb_crashsafe_tests qbfault)
-  # 0.99.0: the driver of real programs for the family S-F (LD_PRELOAD into quillbinder; Qt only, no symbol of the program)
-  add_library(qbdriver MODULE crashsafe/driver.cpp)
-  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
-  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
-  add_dependencies(qb_crashsafe_tests qbdriver)
-endif()
-endif()
-
-# Android's interface code (src/android: toolbar rows fitted to the width, scrolling by finger, zoom with two fingers),
-# checked on a desktop in windows of a tablet's size, with simulated fingers. Android's own switch: built only when
-# cmake is called with -DQB_MOBILE_PREVIEW=ON (no option of that name is declared, so it is off everywhere else); part
-# of no build and no test run of Linux or Windows (xvfb-run -a ./qb_mobile_tests /tmp/shots).
-if(QB_MOBILE_PREVIEW)
-  add_executable(qb_mobile_tests mobile_tests.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileBars.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
-                 ${QB_RESOURCES_OBJECTS})
-  target_link_libraries(qb_mobile_tests PRIVATE qbui Qt6::Test)
-  # (Android 0.93.0: the check of the update file's Android block runs tools/update-feed.py from the source)
-  target_compile_definitions(qb_mobile_tests PRIVATE QB_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-  # Android 0.92.0: every menu and every window a command opens, at a tablet's size, fits and can be closed; Back, the
-  # keys Ctrl and Shift with the mouse, the line between panes, the pin and the padlock on a tablet
-  # (packaging/android/run-tablet-fit.sh <build dir> runs it at every size)
-  add_executable(qb_mobile_fit_tests mobile_fit_tests.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileBars.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
-                 ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${QB_RESOURCES_OBJECTS})
-  target_link_libraries(qb_mobile_fit_tests PRIVATE qbui Qt6::Test)
-  target_compile_definitions(qb_mobile_fit_tests PRIVATE QB_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-endif()
 
 # 0.93.0: the overview of a mind map board (automatic / always, the rectangle, click and drag, size, the bar's button
 # and "Fixed:" text, the large window, not in exports) (xvfb-run -a ./qb_mmoverview_tests /tmp/shots)
@@ -794,7 +733,7 @@ target_link_libraries(qb_v0100i_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0100i_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0100i_tests qb-fake-qbai qb-fake-qbvoice)
 # 0.106.2 (items 221, 275): every voice of every model reads a set of sentences with sound, and its loudness after ITU-R BS.1770 is
-# -21 LUFS within 2 LU; a real-model check only (tools/real-model-checks.sh sets QB_V0106C_REAL_DIR and QB_V0106C_REAL_LIB)
+# -21 LUFS within 2 LU; a real-model check only (QB_V0106C_REAL_DIR and QB_V0106C_REAL_LIB name the published models)
 add_executable(qb_v0106c_tests v0106c_tests.cpp)
 target_link_libraries(qb_v0106c_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0106c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
@@ -849,12 +788,6 @@ target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 add_executable(qb_ls10_tests ls10_tests.cpp)
 target_link_libraries(qb_ls10_tests PRIVATE qbcore Qt6::Network)
 target_compile_definitions(qb_ls10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
-# 1.0 (card L: Live Sync between two machines): two devices in two processes, pairing, sharing, joining and editing both ways;
-# the far device is this suite started with QB_LSX_ROLE=remote (a second process here, an emulated tablet in
-# packaging/android/android-lsx.sh); 1.0 (card N3): then over the internet through the test relay (./qb_lsx_tests /tmp/shots)
-add_executable(qb_lsx_tests lsx_tests.cpp)
-target_link_libraries(qb_lsx_tests PRIVATE qbcore Qt6::Network)
-target_compile_definitions(qb_lsx_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 # 0.99.0 (the format bar's controls act on the notes of a mind map, NoteFormatTarget; several notes at once) (xvfb-run -a ./qb_mmfmt_tests /tmp/shots)
 add_executable(qb_mmfmt_tests mmfmt_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)
@@ -918,10 +851,6 @@ target_compile_definitions(qb_v0100t_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
 # (Windows 0.100.0: a Linux mechanism, the session bus of KWallet and the Secret Service; Windows' key store is Credential
 # Manager, which never waits on another program)
-if(NOT ANDROID)
-  add_executable(qb_v0100d_tests v0100d_tests.cpp)
-  target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
-endif()
 
 # item 170: Sticky Notes, a part of the program: the part compiled into the suite and taken as a loaded writing tool (the
 # same on Linux, Windows and the Android suites' app); the scopes, the placing, a text note, the project's files, encryption,

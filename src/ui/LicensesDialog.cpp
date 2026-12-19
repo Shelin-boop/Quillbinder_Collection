@@ -31,11 +31,7 @@ static QString readResource(const QString &path)
 // Android, the APK's assets; Linux has its texts in the AppImage's licenses folder (the window shows the list of the resources)
 QString externalLicenseFile(const QString &relative)
 {
-#if defined(Q_OS_ANDROID)
     return QStringLiteral("assets:/") + relative;
-#else
-    return QCoreApplication::applicationDirPath() + QLatin1Char('/') + relative;
-#endif
 }
 
 void showThirdPartyLicenses(QWidget *parent)

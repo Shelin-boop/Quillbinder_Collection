@@ -2,7 +2,7 @@
 // The system test (crash safety and usability), stage 1: shared parts.
 // Specification: the project document claude/quillbinder-test-procedure-crashsafe.md (revision of
 // 2026-11-08 for 0.63.0). Each case runs in a child process of its own (qb_crashsafe_tests --case
-// <id> <dir>); tools/run-crashsafe.sh starts them, then a fresh process checks what the case left
+// <id> <dir>); packaging/android/android-system-test.sh starts them, then a fresh process checks what the case left
 // (--verify <dir>: G1, G2, G3, G4).
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -260,10 +260,8 @@ void caseAF01();
 void caseAA01();
 void caseAK01();
 void caseAH01();
-#ifdef Q_OS_ANDROID
 // (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
 bool outsideSteps(const QStringList &steps, int waitMs);
-#endif
 // F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
 void caseAU01();
 void caseAE01();

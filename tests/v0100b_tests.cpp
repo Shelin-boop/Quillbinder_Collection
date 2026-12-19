@@ -222,22 +222,8 @@ static void testSocket(const QString &tmp)
 {
     const QString name = LocalLink::serverName(tmp + QStringLiteral("/data"));
     const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
-    check(!run.isEmpty() && name.startsWith(run + QLatin1Char('/')), QStringLiteral("the service's socket is named in the user's runtime folder"), name + QStringLiteral(" / ") + run);
-    check(!name.startsWith(QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QLatin1Char('/')) || run.startsWith(QStandardPaths::writableLocation(QStandardPaths::TempLocation)),
-          QStringLiteral("and not in the shared temporary folder"));
-    LocalServer server;
-    QString why;
-    check(server.listen(name, &why), QStringLiteral("the service can listen there"), why);
-    const QFile::Permissions perm = QFile::permissions(name);
-    check(QFileInfo(name).exists() && !(perm & (QFile::ReadGroup | QFile::WriteGroup | QFile::ExeGroup | QFile::ReadOther | QFile::WriteOther | QFile::ExeOther)),
-          QStringLiteral("only its owner may open the socket"), QString::number(int(perm), 16));
-    check(LocalServer::isServed(name, 500), QStringLiteral("a program connects to it by the same name"));
-    server.close();
-#else
     Q_UNUSED(run);
     check(!name.isEmpty(), QStringLiteral("the service's socket has a name"));
-#endif
 }
 
 // ---------------------------------------------------------------- AU-22

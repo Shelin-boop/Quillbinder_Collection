@@ -4,7 +4,7 @@
 // Wayland program; the events of QTest stay inside the program and pass by the compositor.
 //
 // libwayland-client is opened at run time (dlopen): the test machines have the library (Qt's Wayland plug-in needs it), not its
-// headers. KWin lets a client use fake input only with KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 (tools/run-kwin-case.sh sets it).
+// headers. KWin lets a client use fake input only with KWIN_WAYLAND_NO_PERMISSION_CHECKS=1.
 // Linux only; elsewhere open() says why not.
 #include <QString>
 

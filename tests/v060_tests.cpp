@@ -6,7 +6,6 @@
 // Exit code = number of failed checks.
 //
 //   QT_QPA_PLATFORM=offscreen ./qb_v060_tests /tmp/shots
-//   (the media package checks need tools/get-ffmpeg.sh and packaging/linux/build-addons.sh build build/addons-dist)
 #include "core/Addons.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -70,10 +69,8 @@ static bool writeFile(const QString &path, const QByteArray &data, bool append =
 // runs a program; returns stdout + stderr
 static QString run(const QString &program, const QStringList &args, int *rc = nullptr, const QString &cwd = QString())
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, 600000, QProcessEnvironment(), cwd);
-#endif
     QProcess p;
     p.setProcessChannelMode(QProcess::MergedChannels);
     if (!cwd.isEmpty())
@@ -87,10 +84,8 @@ static QString run(const QString &program, const QStringList &args, int *rc = nu
 
 static QString runIn(const QString &program, const QStringList &args, const QProcessEnvironment &env, int *rc)
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, 600000, env);
-#endif
     QProcess p;
     p.setProcessChannelMode(QProcess::MergedChannels);
     p.setProcessEnvironment(env);
@@ -180,7 +175,7 @@ int main(int argc, char **argv)
     {
         const QString all = kBuild + QStringLiteral("/addons-dist/media-all-formats.qbpkg");
         if (!QFile::exists(all)) {
-            info(QStringLiteral("(media packages not built: tools/get-ffmpeg.sh, then packaging/linux/build-addons.sh <build> <build>/addons-dist)"));
+            info(QStringLiteral("(media packages not built: <build>/addons-dist has no media-all-formats.qbpkg)"));
         } else {
             const addons::PackageInfo pi = addons::inspect(all);
             QStringList nested;
@@ -214,68 +209,6 @@ int main(int argc, char **argv)
         }
     }
 
-    // ================================================================ the full version: the AppImage with every add-on inside
-    {
-        const QString shown = QString::fromLatin1(QB_APP_VERSION_SHOWN).replace(QLatin1Char(' '), QLatin1Char('-'));
-        const QString appImage = kSource + QStringLiteral("/build-appimage/Quillbinder-%1-x86_64.AppImage").arg(shown);
-        const QString dist = kBuild + QStringLiteral("/addons-dist");
-        // 0.100.0 (item 145): the full version's own add-ons are those that are no parts of the program and no dictionary
-        QStringList ids;
-        for (const QString &id : QDir(kSource + QStringLiteral("/addons")).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
-            if (!addons::isBuiltin(id) && !id.startsWith(QLatin1String("dictionary-")))
-                ids << id;
-        bool havePackages = !ids.isEmpty();
-        for (const QString &id : ids)
-            havePackages = havePackages && QFile::exists(dist + QLatin1Char('/') + id + QStringLiteral(".qbpkg"));
-        if (!QFile::exists(appImage) || !havePackages
-            || !QFile::exists(kSource + QStringLiteral("/packaging/tools/appimagetool-x86_64.AppImage"))) {
-            info(QStringLiteral("(full version not checked: needs %1 (packaging/linux/build-appimage.sh) and the add-on packages)").arg(appImage));
-        } else {
-            QTemporaryDir work;
-            const QString bdir = work.path() + QStringLiteral("/b");
-            QDir().mkpath(bdir);
-            QFile::copy(appImage, bdir + QLatin1Char('/') + QFileInfo(appImage).fileName());
-            QFile::setPermissions(bdir + QLatin1Char('/') + QFileInfo(appImage).fileName(), QFile::permissions(appImage));
-            int rc = 0;
-            const QString out = run(QStringLiteral("bash"), {kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh"), bdir, dist}, &rc);
-            const QString full = bdir + QStringLiteral("/Quillbinder-%1-full-%2-x86_64.AppImage")
-                                            .arg(QLatin1String(QB_APP_VERSION), shown.mid(int(qstrlen(QB_APP_VERSION)) + 1));
-            check(rc == 0 && QFile::exists(full) && out.contains(QStringLiteral("(%1 add-ons inside)").arg(ids.size()))
-                      && QFileInfo(full).size() > QFileInfo(appImage).size() + 10 * 1000 * 1000,
-                  QStringLiteral("build-full-appimage.sh makes the full version: the AppImage with all %1 add-ons inside").arg(ids.size()),
-                  out.right(1500));
-            // its first start, with an empty home folder: every add-on installed, then the program runs
-            QDir().mkpath(work.path() + QStringLiteral("/home"));
-            QProcessEnvironment env;
-            env.insert(QStringLiteral("HOME"), work.path() + QStringLiteral("/home"));
-            env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/bin:/bin"));
-            const QString addonsDir = work.path() + QStringLiteral("/home/.local/share/Quillbinder/addons");
-            const QString first = runIn(full, {QStringLiteral("--appimage-extract-and-run"), QStringLiteral("--version")}, env, &rc);
-            const QStringList installed = QDir(addonsDir).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-            check(rc == 0 && first.contains(QStringLiteral("Quillbinder %1").arg(QLatin1String(QB_APP_VERSION))) && installed == ids
-                      && QFile::exists(work.path() + QStringLiteral("/home/.local/share/Quillbinder/full-addons-installed-" QB_APP_VERSION)),
-                  QStringLiteral("its first start installs every add-on, then the program runs"),
-                  first + QLatin1String(" / ") + installed.join(QLatin1String(", ")));
-            // an add-on removed afterwards stays removed
-            QDir(addonsDir + QStringLiteral("/media-extra-formats")).removeRecursively();
-            runIn(full, {QStringLiteral("--appimage-extract-and-run"), QStringLiteral("--version")}, env, &rc);
-            check(rc == 0 && !QFileInfo::exists(addonsDir + QStringLiteral("/media-extra-formats")),
-                  QStringLiteral("later starts install nothing again (an add-on removed by the writer stays removed)"));
-            // what is inside: the packages and a text that says what the full version is
-            const QString ex = work.path() + QStringLiteral("/x");
-            QDir().mkpath(ex);
-            QProcess xp;
-            xp.setWorkingDirectory(ex);
-            xp.start(full, {QStringLiteral("--appimage-extract")});
-            xp.waitForFinished(300000);
-            const QString readme = QString::fromUtf8(readAll(ex + QStringLiteral("/squashfs-root/usr/share/quillbinder/full-addons/README.txt")));
-            const QString appRun = QString::fromUtf8(readAll(ex + QStringLiteral("/squashfs-root/AppRun")));
-            check(readme.contains(QLatin1String("full version")) && readme.contains(QLatin1String("its own add-ons built in"))
-                      && readme.contains(QLatin1String("Add-on Manager")) && appRun.contains(QLatin1String("--install"))
-                      && appRun.contains(QLatin1String("exec ")),
-                  QStringLiteral("inside: a text that explains the full version, and the start script"), readme.left(600));
-        }
-    }
 
     // ================================================================ release text, README, workflow
     {
@@ -307,9 +240,8 @@ int main(int argc, char **argv)
         const QString changes = QString::fromUtf8(readAll(kSource + QStringLiteral("/docs/CHANGES.md")));
         // (the section of this version, as release-notes.py takes it: "## <version> ..."; the section "Next version" above it is
         // not released yet, item 170 found the check taking its first line)
-        // (the version as release-notes.py reads it: CMakeLists.txt's APP_VERSION, Linux's line, on every system; the suite's own
-        // QB_APP_VERSION is the line of the system it runs on)
-        const QRegularExpressionMatch line = QRegularExpression(QStringLiteral("set\\(APP_VERSION \"([0-9.]+)\"\\)"))
+        // (the version as release-notes.py reads it: CMakeLists.txt's version line, the Android line's alone since 0.109.0)
+        const QRegularExpressionMatch line = QRegularExpression(QStringLiteral("set\\(APP_VERSION_ANDROID \"([0-9.]+)\"\\)"))
                                                  .match(QString::fromUtf8(readAll(kSource + QStringLiteral("/CMakeLists.txt"))));
         const qsizetype own = changes.indexOf(QStringLiteral("\n## ") + (line.hasMatch() ? line.captured(1) : v));
         const QRegularExpressionMatch first = QRegularExpression(QStringLiteral("\\n- \\*\\*([^*]+)\\*\\*")).match(changes, qMax(qsizetype(0), own));
@@ -330,13 +262,11 @@ int main(int argc, char **argv)
         const QString tag = QStringLiteral("v%1%2").arg(QStringLiteral(QB_APP_VERSION), dashLabel);
         const QString dl = QStringLiteral("https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/") + tag + QLatin1Char('/');
         const int download = readme.indexOf(QLatin1String("## Download"));
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
         // (Windows 0.100.0) the links at the top are Linux's version and label; Windows' download part is v0930e's check (Android 0.106.0,
         // item 340: and Android's, the same way: the tablet's build has Android's version and label)
         Q_UNUSED(dl);
         Q_UNUSED(download);
         if (false)
-#endif
         check(download > 0 && download < 1500
                   // (0.108.0: one file per system, the full version; the program alone is no longer released)
                   && !readme.contains(QStringLiteral("(%1Quillbinder-%2-x86_64.AppImage)").arg(dl, tag.mid(1)))
@@ -345,10 +275,7 @@ int main(int argc, char **argv)
                   && readme.contains(QLatin1String("(https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest)")),
               QStringLiteral("README: near the top, a direct link to this version's full AppImage, and to the newest release"),
               readme.mid(download, 900));
-        const QString pubRel = QString::fromUtf8(readAll(kSource + QStringLiteral("/tools/publish-release.sh")));
-        check(pubRel.contains(QLatin1String("PRE=(--prerelease=false --latest)")) && !pubRel.contains(QLatin1String("PRE=(--prerelease)")),
-              QStringLiteral("program releases are published as full releases marked Latest, so .../releases/latest leads to the program"));
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
+        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
         check(wf.contains(QLatin1String("if: github.repository == 'Shelin-boop/Quillbinder_Collection'")),
               QStringLiteral("the release workflow runs in the project's own repository only"));
         check(QFileInfo::exists(kSource + QStringLiteral("/tests/media/README.txt")),
@@ -408,7 +335,7 @@ int main(int argc, char **argv)
                   && addonsPage.contains(QLatin1String("blob/main/official-addons/translation-proofreading.json")),
               QStringLiteral("the add-ons page lists the official add-ons: name, one line, the systems, the license note for data, a link to the entry"),
               addonsPage.mid(addonsPage.indexOf(QLatin1String("official-addons")), 800));
-        QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
+        QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
         const qsizetype job = wf.indexOf(QLatin1String("\n  download-page:\n"));
         // (0.108.0: up to the next job, the job handover of item 367, which may write)
         const qsizetype nextJob = job > 0 ? wf.indexOf(QRegularExpression(QStringLiteral("\n  [a-z-]+:\n")), job + 1) : -1;
@@ -417,20 +344,11 @@ int main(int argc, char **argv)
                   && pageJob.contains(QLatin1String("tools/download-page.py")) && pageJob.contains(QLatin1String("actions/deploy-pages@"))
                   && !pageJob.contains(QLatin1String("contents: write")) && !pageJob.contains(QLatin1String("QB_SIGNING_KEY")),
               QStringLiteral("the release workflow puts the download page on GitHub Pages after publishing, without write access to the release"));
-        check(QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/test-release.yml"))
-#if   defined(Q_OS_ANDROID)
-                  // (Android 0.106.0, item 340: the source on the tablet's shared storage keeps no modes: the checkout's file, on the test machine)
-                  && qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
-                                                                 kSource + QStringLiteral("/tools/test-release.sh")}).trimmed() == QLatin1String("True"),
-#else
-                  && QFileInfo(kSource + QStringLiteral("/tools/test-release.sh")).isExecutable(),
-#endif
-              QStringLiteral("test releases: the workflow and its script are there"));
-        // the build scripts sorted by system (2026-11-12)
-        check(QFileInfo::exists(kSource + QStringLiteral("/packaging/linux/build-appimage.sh")) && QFileInfo::exists(kSource + QStringLiteral("/packaging/windows/win-ci.sh"))
-                  && QFileInfo::exists(kSource + QStringLiteral("/packaging/android/README.md")) && QFileInfo::exists(kSource + QStringLiteral("/packaging/README.md"))
-                  && !QFileInfo::exists(kSource + QStringLiteral("/packaging/build-appimage.sh")) && !QFileInfo::exists(kSource + QStringLiteral("/tools/win-ci.sh")),
-              QStringLiteral("the build scripts are in one folder per system (packaging/linux, packaging/windows, packaging/android)"));
+        // the build scripts sorted by system (2026-11-12); since Android 0.109.0 the Android line holds Android's alone
+        check(QFileInfo::exists(kSource + QStringLiteral("/packaging/android/README.md")) && QFileInfo::exists(kSource + QStringLiteral("/packaging/README.md"))
+                  && !QFileInfo::exists(kSource + QStringLiteral("/packaging/linux")) && !QFileInfo::exists(kSource + QStringLiteral("/packaging/windows"))
+                  && !QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/linux.yml")) && !QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/release.yml")),
+              QStringLiteral("the Android line's build scripts are in packaging/android; no Linux or Windows build scripts or workflows"));
     }
 
     std::printf("\n%d failure(s)\n", failures);

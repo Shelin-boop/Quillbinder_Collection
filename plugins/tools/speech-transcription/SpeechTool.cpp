@@ -7,9 +7,7 @@
 #include "core/SafeSave.h"
 
 #include <QActionGroup>
-#if defined(Q_OS_ANDROID)
 #include <QPermissions>
-#endif
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -59,7 +57,7 @@ using namespace qb::tools;
 namespace {
 
 // The engine and the Qt Multimedia of the add-on are loaded by their full path (Windows: W4a, 2026-11-11; the
-// libraries they need are looked for beside them first, as MediaEngineWin.cpp does).
+// libraries they need are looked for beside them first).
 const QString kImplFile = QStringLiteral("/libqb-speech-impl.so");
 const QString kMultimediaFile = QStringLiteral("/lib/libQt6Multimedia.so.6");
 void *openLibrary(const QString &path, bool global)
@@ -500,7 +498,7 @@ bool SpeechTool::startRecording(const QString &wavFile)
 bool SpeechTool::startRecordOnly(const QString &wavFile)
 {
     QWidget *parent = m_host ? m_host->window() : nullptr;
-#if defined(Q_OS_ANDROID) && QT_CONFIG(permissions)
+#if QT_CONFIG(permissions)
     // Android 0.100.0 (item 119): the microphone needs the writer's permission, asked once by Android's own question at the
     // first recording; the recording starts when it is given
     const QMicrophonePermission microphone;

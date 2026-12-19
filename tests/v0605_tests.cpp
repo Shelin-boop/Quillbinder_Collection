@@ -301,9 +301,7 @@ int main(int argc, char **argv)
     // which the Android runner passes on): the run of a97a76a measured 287 ms for the 250 ms one there; a real tablet's times
     // are a check by hand
     int timeFactor = 1;
-#ifdef Q_OS_ANDROID
     timeFactor = qBound(1, qEnvironmentVariableIntValue("QB_ST_TIME_FACTOR"), 10);
-#endif
     const QByteArray otherBefore = readAll(dataDir + otherUuid + QLatin1String("/content.rtf"));
     const QByteArray indexBefore = readAll(scriv + QLatin1String("/Files/search.indexes"));
     QList<qint64> one;

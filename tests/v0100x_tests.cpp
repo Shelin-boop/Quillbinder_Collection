@@ -85,39 +85,9 @@ int main(int argc, char **argv)
     check(addressSpaceLimit(0) >= (8LL << 30) && addressSpaceLimit(3LL << 30) >= 3 * (3LL << 30) + (6LL << 30),
           QStringLiteral("TRANSCRIPTION-13: the address space allowed follows the model's size"));
     check(cpuSecondsLimit(60) >= 60 && cpuSecondsLimit(300) > cpuSecondsLimit(60), QStringLiteral("... the processor time follows the time allowed"));
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) an app starts no program on Android: the check runs in the app's own service process (item 161, checked
     // below), at the lowest priority and first to be stopped when memory runs short (ai::runAsrCheckService)
     std::printf("SKIP  TRANSCRIPTION-13: the limits of a started check program: Android starts none; the check runs in the app's service (161, below)\n");
-#elif defined(Q_OS_UNIX)
-    {
-        // a program that reports its limits instead of loading a model
-        const QString script = tmp.path() + QStringLiteral("/fake-check.sh");
-        QFile s(script);
-        s.open(QIODevice::WriteOnly);
-        s.write("#!/bin/sh\necho \"OK as=$(ulimit -v) cpu=$(ulimit -t) nice=$(nice)\"\n");
-        s.close();
-        QFile::setPermissions(script, QFile::permissions(script) | QFile::ExeOwner);
-        const QString model = tmp.path() + QStringLiteral("/model.bin");
-        QFile m(model);
-        m.open(QIODevice::WriteOnly);
-        m.write(QByteArray(1 << 20, 'x'));
-        m.close();
-        Check c;
-        Outcome got;
-        bool done = false;
-        QObject::connect(&c, &Check::finished, [&](const Outcome &o) { got = o; done = true; });
-        c.start(script, model, wav, 60);
-        QElapsedTimer t;
-        t.start();
-        while (!done && t.elapsed() < 20000)
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-        const qint64 wantAs = addressSpaceLimit(1 << 20) / 1024;
-        check(done && got.ok && got.text.contains(QStringLiteral("as=%1 ").arg(wantAs)) && got.text.contains(QStringLiteral("cpu=%1 ").arg(cpuSecondsLimit(60))),
-              QStringLiteral("TRANSCRIPTION-13: the check process runs with the address space and processor time limits"), got.text + got.error);
-        check(done && got.text.contains(QStringLiteral("nice=19")), QStringLiteral("... and at the lowest priority"), got.text);
-    }
-#endif
 
     // ---- 1.0 (item 161): the check in the program's service (Android); the files of its folder are the same on every system
     {
@@ -151,7 +121,6 @@ int main(int argc, char **argv)
         pid.close();
         check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::Running,
               QStringLiteral("... its process is there: the check runs"));
-#ifdef Q_OS_UNIX
         // a process that is gone (it ended on the file: a crash, or the system stopped it): a shell that told its id and ended
         QProcess sh;
         sh.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("echo $$")});
@@ -168,7 +137,6 @@ int main(int argc, char **argv)
         res.close();
         check(Check::serviceState(dir, 1000, &got) == Check::ServiceState::Result && got == QLatin1String("OK a b c"),
               QStringLiteral("... a result written in the last moment is taken all the same"), got);
-#endif
     }
     std::printf("\n%d failure(s)\n", failures);
     return failures;

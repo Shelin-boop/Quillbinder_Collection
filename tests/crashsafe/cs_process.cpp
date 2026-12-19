@@ -81,13 +81,8 @@ QProcess *startProgram(const QStringList &args)
 // 2026-12-16: its activity shown, no line of the program): where its processes stand, from outside, before the case ends it
 static void stacksWhenNotUp(bool up, QProcess *proc)
 {
-#ifdef Q_OS_ANDROID
     if (!up && proc->state() == QProcess::Running)
         outsideSteps({QStringLiteral("stacks")}, 90000);
-#else
-    Q_UNUSED(up);
-    Q_UNUSED(proc);
-#endif
 }
 
 bool waitUp(QProcess *proc, int ms = 60000)
@@ -127,7 +122,6 @@ Sent readSent(const QString &textFile, const QString &logFile)
 QProcess *startSender(const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     writeText(base + QStringLiteral(".txt"), gateText(seed, seconds * 12 + 400).toUtf8());
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's
     // rhythm and log; a small shell stands in for its process (it ends when the log has its last line, and its end asks the sender
     // to stop), so that the cases wait for it and end it as on Linux
@@ -141,7 +135,6 @@ QProcess *startSender(const QString &base, const QString &profile, int seconds, 
                      {QStringLiteral("-c"), QStringLiteral("trap 'touch \"%1\"; exit 0' TERM; while ! grep -q '^end ' \"%2\" 2>/dev/null; do sleep 0.1; done").arg(stop, log)});
     stand->waitForStarted(10000);
     return stand;
-#endif
     auto *snd = new QProcess;
     snd->setProcessChannelMode(QProcess::MergedChannels);
     snd->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"),
@@ -475,16 +468,6 @@ void caseX02()
         const QString base = ctx().dir + QStringLiteral("/x02-round%1").arg(n);
         // 0.100.0 (STF2): the key presses the X server delivers to the main window, logged by a client of its own
         QProcess *keyLog = nullptr;
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)   // (an X client: Linux only)
-        if (!mainWindow.isEmpty()) {
-            keyLog = new QProcess;
-            keyLog->setProcessChannelMode(QProcess::MergedChannels);
-            keyLog->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{ctx().sourceDir + QStringLiteral("/tests/crashsafe/keylog.py"),
-                                                    QStringLiteral("--window"), mainWindow, QStringLiteral("--out"), base + QStringLiteral("-keys.txt")});
-            keyLog->waitForStarted(10000);
-            settle(300);
-        }
-#endif
         plat::screenshot(ctx().dir + QStringLiteral("/x02-round%1-start.png").arg(n));
         // 10 to 50 s: with typing that never pauses for 2 s the program saves in the first gap of 0.3 s once
         // the changes are 5 s old (0.64), and every 30 s at the latest (Project::m_maxSaveWait)
@@ -493,20 +476,6 @@ void caseX02()
         const qint64 t0 = nowNs();
         // 0.64.1 (finding 8: a letter lost about 1 s after the typing starts): the window with the focus and the
         // program's windows every 100 ms for the first 3 s, and screenshots at 1 s and 3 s
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)   // a diagnostic with shell, xdotool and ImageMagick: not on Windows, not on a tablet
-        {
-            QProcess *rec = new QProcess;
-            rec->setProcessChannelMode(QProcess::MergedChannels);
-            rec->setStandardOutputFile(base + QStringLiteral("-focus.txt"));
-            rec->start(QStringLiteral("sh"), {QStringLiteral("-c"), QStringLiteral(
-                // 0.64.2: '%s' as printf wants it (QString::arg leaves '%%' as it is, so the record held only "%s")
-                "i=0; while [ $i -lt 30 ]; do printf '%s focus=%s windows=' \"$(date +%s.%N)\" \"$(xdotool getwindowfocus getwindowname 2>/dev/null)\"; "
-                "for w in $(xdotool search --onlyvisible --pid %1 2>/dev/null); do printf '[%s] ' \"$(xdotool getwindowname $w)\"; done; echo; "
-                "[ $i -eq 10 ] && import -window root %2-1s.png; i=$((i+1)); sleep 0.1; done; import -window root %2-3s.png")
-                .arg(plat::pidOf(proc)).arg(base)});
-            QObject::connect(rec, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), rec, &QObject::deleteLater);
-        }
-#endif
         qint64 killedAt = 0;
         qint64 chordFrom = 0, chordTo = 0;   // the case's own Ctrl+S, on the sender's clock
         if (rd.fullSave) {

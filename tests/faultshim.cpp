@@ -81,7 +81,6 @@ bool isFolder(int fd)
 }
 } // namespace
 
-#ifdef __ANDROID__
 // (Android 0.106.0, item 340) the wrappers named qbshim_<function> in the tablet's suites app, the C library's own functions found
 // in the C library itself, and put into the libraries' call tables by tests/android/faultshim_android.cpp
 #define QBS(name) qbshim_##name
@@ -91,10 +90,6 @@ static void *libcSym(const char *name)
     return libc ? dlsym(libc, name) : nullptr;
 }
 #define REAL(name) libcSym(name)
-#else
-#define QBS(name) name
-#define REAL(name) dlsym(RTLD_NEXT, name)
-#endif
 
 extern "C" {
 ssize_t QBS(write)(int fd, const void *buf, size_t count)

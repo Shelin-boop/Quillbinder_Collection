@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Media Playback for Android (Android 0.100.0, to-do item 120): the part's package for one ABI, as addons/media-playback/stage.sh
+# Media Playback for Android (Android 0.100.0, to-do item 120): the part's package for one ABI, as the Linux add-on's step
 # makes it for Linux: the plug-in (plugins/libqb-media.so) and its player (media/libqb-media-impl.so, Qt Multimedia's FFmpeg
 # backend). Qt Multimedia, its FFmpeg backend and FFmpeg itself are inside the APK (CMakeLists.txt), so the package
 # holds only the project's two libraries and the license note.
@@ -13,7 +13,7 @@ OUT=${3:?out dir}
 case "$ABI" in arm64-v8a) short=arm64 ;; x86_64) short=x86_64 ;; *) echo "android-media.sh: unknown ABI $ABI" >&2; exit 2 ;; esac
 NDK=${ANDROID_NDK_ROOT:?}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-RUNTIME=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
+RUNTIME=$(sed -n 's/^ *set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
 [ -n "$RUNTIME" ] || { echo "android-media.sh: no Android runtime in CMakeLists.txt" >&2; exit 2; }   # (audit ANDROIDPKG-7)
 PLUG=$(find "$B" -name libqb-media.so -not -path '*/android-build/*' | head -1)
 IMPL=$(find "$B" -name libqb-media-impl.so -not -path '*/android-build/*' | head -1)

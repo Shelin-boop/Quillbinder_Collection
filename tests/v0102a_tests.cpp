@@ -275,10 +275,8 @@ static void backupTests()
     check(QFile::exists(sub + QStringLiteral("/running.zip.part")), QStringLiteral("the file of a backup that still runs stays"));
     check(QFile::exists(sub + QStringLiteral("/young.zip.part")), QStringLiteral("a file without a lock stays for an hour (an older version may be making it)"));
     check(told.isEmpty(), QStringLiteral("nothing is told when everything could be deleted"), told.join(QLatin1Char(' ')));
-#ifdef Q_OS_UNIX
     const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
     check(!(QFile::permissions(work) & others), QStringLiteral("the work folder is the writer's alone"));
-#endif
     running.unlock();
     backup::setPlainLeftHandler({});
     QDir(work).removeRecursively();
@@ -352,10 +350,8 @@ static void peerStoreTests()
     b.pin = QByteArray(32, 'b');
     a.name = QStringLiteral("A");
     check(s.add(a) && s.peers().size() == 1, QStringLiteral("(a paired device)"));
-#ifdef Q_OS_UNIX
     const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
     check(!(QFile::permissions(s.filePath()) & others), QStringLiteral("the file with the pairings' secrets is the writer's alone"));
-#endif
     QFile::rename(s.filePath(), s.filePath() + QStringLiteral(".aside"));
     QDir().mkpath(s.filePath());
     s.reload();

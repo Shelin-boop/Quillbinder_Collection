@@ -3,9 +3,7 @@
 #include <QtGlobal>
 #include <cerrno>
 #include <cstring>
-#ifdef Q_OS_UNIX
 #include <unistd.h>
-#endif
 #include "core/SaveBatch.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
@@ -468,13 +466,11 @@ bool ZipWriter::close()
     if (!ok)
         m_error = m_file.errorString();
     ok = m_file.flush() && ok;
-#ifdef Q_OS_UNIX
     // 0.70.0 (audit A F-11): the archive is on the disk before older backups are deleted
     if (ok && ::fsync(m_file.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         ok = false;
         m_error = QString::fromLocal8Bit(std::strerror(errno));
     }
-#endif
     m_file.close();
     return ok;
 }

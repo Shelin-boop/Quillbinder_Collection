@@ -22,7 +22,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def cmake_var(name):
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         m = re.search(r'^set\(%s\s+"([^"]*)"\)' % name, f.read(), re.M)
-    return m.group(1) if m else ""
+    v = m.group(1) if m else ""
+    # (the Android line since 0.109.0: APP_VERSION is "${APP_VERSION_ANDROID}" and so on: one step of a reference is followed)
+    ref = re.fullmatch(r"\$\{(\w+)\}", v)
+    return cmake_var(ref.group(1)) if ref and ref.group(1) != name else v
 
 
 def version_var(system):

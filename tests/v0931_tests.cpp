@@ -91,7 +91,6 @@ static void genericFonts()
               && fontfaces::genericHint(QStringLiteral("Courier New")) == QFont::AnyStyle,
           QStringLiteral("each generic name has its style hint, other names none"));
 
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) Qt's Android font list knows no generic names: the start gives them the system's own fonts, and
     // "serif" never a font of another kind (the first run on a tablet got the clock face "AndroidClock" through the hint)
     fontfaces::mapGenericFamilies();
@@ -105,24 +104,6 @@ static void genericFonts()
     const QString sansTo = QFontInfo(QFont(QStringLiteral("sans-serif"))).family();
     check(sansTo.compare(QFontInfo(QFont()).family(), Qt::CaseInsensitive) == 0,
           QStringLiteral("on Android \"sans-serif\" gives the standard font (%1)").arg(sansTo));
-#else
-    // Linux shows nothing new: fontconfig knows the names, so the start maps none of them
-    const QStringList before = QFont::substitutes(QStringLiteral("monospace")) + QFont::substitutes(QStringLiteral("serif"))
-                               + QFont::substitutes(QStringLiteral("sans-serif"));
-    fontfaces::mapGenericFamilies();
-    const QStringList after = QFont::substitutes(QStringLiteral("monospace")) + QFont::substitutes(QStringLiteral("serif"))
-                              + QFont::substitutes(QStringLiteral("sans-serif"));
-    check(after == before, QStringLiteral("on Linux the start maps none of the generic names"), after.join(QLatin1String(", ")));
-    const QFontInfo mono{QFont(QStringLiteral("monospace"))};
-    // (KDE's Noto Sans Mono is reported as not fixed-pitch by QFontInfo, the variable font's flag; the family is)
-    check(mono.fixedPitch() || QFontDatabase::isFixedPitch(mono.family()) || mono.family().endsWith(QLatin1String(" Mono")),
-          QStringLiteral("on Linux \"monospace\" gives a fixed-pitch font (%1)").arg(mono.family()));
-    QFont hinted(QStringLiteral("monospace"));
-    hinted.setStyleHint(fontfaces::genericHint(QStringLiteral("monospace")));
-    check(QFontInfo(hinted).family() == mono.family(),
-          QStringLiteral("the style hint that the Word and e-book export now give changes nothing on Linux"),
-          QFontInfo(hinted).family() + QStringLiteral(" / ") + mono.family());
-#endif
 }
 
 // ---------------------------------------------------------------- item 45: the plain texts kept are bounded

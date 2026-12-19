@@ -313,9 +313,6 @@ void MainWindow::saveWindowSettings()
     s.setValue(QStringLiteral("window/binder"), a[QStringLiteral("showBinder")]->isChecked());
     s.setValue(QStringLiteral("window/toolbar"), a[QStringLiteral("showToolbar")]->isChecked());
     s.setValue(QStringLiteral("window/formatBar"), a[QStringLiteral("showFormatBar")]->isChecked());
-#ifndef Q_OS_ANDROID
-    s.setValue(QLatin1String(smallui::kKeyOn), m_small); // 0.99.0: the small interface is part of a profile
-#endif
     s.sync();
 }
 
@@ -369,12 +366,8 @@ void MainWindow::reloadFromProfile(bool languageChanged)
         m_smallBinderChecked = a[QStringLiteral("showBinder")]->isChecked();
         m_smallInspectorChecked = a[QStringLiteral("showInspector")]->isChecked();
     }
-#ifdef Q_OS_ANDROID
     m_smallChoice = smallui::choiceFromKey(st.value(QLatin1String(smallui::kKeyChoice)).toString());
     setSmallChoice(m_smallChoice);
-#else
-    setSmallInterface(st.value(QLatin1String(smallui::kKeyOn), false).toBool());
-#endif
     if (m_smallBar && !m_small)
         placeSmallBar();
     // the theme, colors, toolbars and everything applySettings() reads from the settings

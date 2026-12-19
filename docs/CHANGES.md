@@ -36,6 +36,10 @@ computer with 0.109 share a project.
 - **Security.** The just-in-time compiler of regular expressions is off (two known flaws in the version inside Qt 6.12.1);
   add-on key certificates run out and can be revoked; an encrypted project's backups no longer carry its title in their
   names; a setting meant only for the automated tests can no longer hide a warning in the released app.
+- **The Android line holds Android alone.** The source of this version has no parts of the Linux or Windows programs any
+  more: no code for those systems, no AppImage or setup scripts, no Linux workflows, no build for a PC. The app is built
+  and checked on emulated tablets only; Live Sync between a tablet and a Linux computer is checked by the Linux line and
+  over the internet (S-F12). Nothing changes in what the app does.
 
 ## 0.106.2 rc8
 

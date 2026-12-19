@@ -383,9 +383,7 @@ public:
             waitFor([&] { return p.state() == QProcess::NotRunning; }, 30000);
             const bool ended = p.state() == QProcess::NotRunning;
             if (!ended) {
-#ifdef Q_OS_ANDROID
                 outsideSteps({QStringLiteral("stacks")}, 90000);
-#endif
                 p.kill();
                 p.waitForFinished(3000);
             }
@@ -572,13 +570,11 @@ bool connectDriver(Dev &d, int ms)
     while (t.elapsed() < ms) {
         if (!d.proc || d.proc->state() == QProcess::NotRunning)
             return false;
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0) the second process behind the launcher, asked again: its number is known only once it runs (cs_plat.cpp)
         if (d.drvName.isEmpty()) {
             d.pid = plat::pidOf(d.proc);
             name = QStringLiteral("qbdrv-%1").arg(d.pid);
         }
-#endif
         d.sock->connectToServer(name);
         if (waitFor([&] { return d.sock->state() == QLocalSocket::ConnectedState || d.sock->state() == QLocalSocket::UnconnectedState; }, 1000)
             && d.sock->state() == QLocalSocket::ConnectedState)
@@ -788,27 +784,11 @@ QString realKeys(Dev &d, int seconds, quint32 seed)
     writeText(base + QStringLiteral(".txt"), wordsText(seed, seconds * 12 + 200).toUtf8());
     plat::focusMainWindow(d.pid);
     settle(400);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 341) the tablet's sender: Android's own key events into the program in front (TestInput.java)
     if (plat::droid::startSender(base + QStringLiteral(".txt"), base + QStringLiteral(".log"), base + QStringLiteral(".stop"), QStringLiteral("fast"),
                                  seconds, seed, 0, 0.3))
         waitFor([] { return !plat::droid::senderRunning(); }, (seconds + 60) * 1000);
     plat::droid::stopSender();
-#else
-    QProcess snd;
-    snd.setProcessChannelMode(QProcess::MergedChannels);
-    snd.start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"), base + QStringLiteral(".txt"),
-                                                                          QStringLiteral("--log"), base + QStringLiteral(".log"), QStringLiteral("--profile"),
-                                                                          QStringLiteral("fast"), QStringLiteral("--seconds"), QString::number(seconds),
-                                                                          QStringLiteral("--seed"), QString::number(seed), QStringLiteral("--burst"),
-                                                                          QStringLiteral("0"), QStringLiteral("--start-delay"), QStringLiteral("0.3")});
-    snd.waitForStarted(10000);
-    waitFor([&] { return snd.state() == QProcess::NotRunning; }, (seconds + 60) * 1000);
-    if (snd.state() != QProcess::NotRunning) {
-        snd.kill();
-        snd.waitForFinished(3000);
-    }
-#endif
     const QString text = readText(base + QStringLiteral(".txt"));
     QString sent;
     for (const QString &line : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
@@ -2512,7 +2492,7 @@ void caseSQ01()
 }
 
 // ================================================================ X-17 Wayland and KDE: the toolbars and full screen (rc8, item 277)
-// The real program as a Wayland client of KWin (its virtual session, tools/run-kwin-case.sh), the pointer and the keys from outside
+// The real program as a Wayland client of KWin (its virtual session, on a Linux computer), the pointer and the keys from outside
 // through KWin's fake input, as a writer's mouse and keyboard reach it: Status dragged by its grip to the editor's right side and
 // Labels into the binder's strip (the line around the pane while they are dragged), Reset Toolbar Places, Ctrl+Shift+F11 to full
 // screen, the Menus button clicked, Escape back.
@@ -2570,7 +2550,7 @@ void caseX17()
 {
     // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
     if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
-        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
+        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session on Linux\n");
         return;
     }
     FakeInput in;
@@ -2809,7 +2789,7 @@ void caseX17()
 }
 
 // ================================================================ two computers (rc8, items 272 to 274)
-// A device on another computer: there `qb_crashsafe_tests --remote-agent <port> <dir>` (tools/run-two-computers.sh) starts its
+// A device on another computer: there `qb_crashsafe_tests --remote-agent <port> <dir>` (the Linux line's tools/run-two-computers.sh) starts its
 // program and drives it; a case here talks to it through that agent (the driver's questions, and the few things done with the
 // device's folders there). The two computers reach each other in their network; Live Sync runs as installed (its own port, its
 // own discovery), so they find each other as two writers' computers do.
@@ -3002,7 +2982,7 @@ QString ownAddress(const QString &partner)
 void caseSF11()
 {
     if (qEnvironmentVariableIsEmpty("QB_CS_PARTNER")) {
-        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)\n");
+        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER)\n");
         return;
     }
     Partner p;
@@ -3150,7 +3130,7 @@ void caseSF11()
 void caseSF13()
 {
     if (qEnvironmentVariableIsEmpty("QB_CS_PARTNER")) {
-        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER; tools/run-two-computers.sh)\n");
+        std::printf("SKIP  [two computers] the other computer's agent is not named (QB_CS_PARTNER)\n");
         return;
     }
     Partner p;
@@ -3291,7 +3271,7 @@ void caseSF13()
 }
 
 // ================================================================ S-F12 over the internet through the official server (rc8, items 272, 273)
-// Two computers that cannot reach each other directly in a network: a GitHub machine (QB_CS_ROLE=host, .github/workflows/wan-peer.yml)
+// Two computers that cannot reach each other directly in a network: a GitHub machine (QB_CS_ROLE=host; the Linux line's .github/workflows/wan-peer.yml)
 // and a VM of the writer's network (QB_CS_ROLE=guest), both through the official connecting server. The host switches sync over the
 // internet on, shares a project and invites; its code reaches the guest on the branch "ci/wan-peer" (the code is good for 10 minutes
 // and for one device; the host lets in only the device named for this run, QB_CS_NONCE). The guest asks to join with the code, the
@@ -3380,7 +3360,7 @@ void caseSF12()
 {
     const QString role = qEnvironmentVariable("QB_CS_ROLE"), nonce = qEnvironmentVariable("QB_CS_NONCE");
     if ((role != QLatin1String("host") && role != QLatin1String("guest")) || nonce.isEmpty()) {
-        std::printf("SKIP  [internet] one side of a test over the internet (QB_CS_ROLE, QB_CS_NONCE; .github/workflows/wan-peer.yml)\n");
+        std::printf("SKIP  [internet] one side of a test over the internet (QB_CS_ROLE, QB_CS_NONCE)\n");
         return;
     }
     const bool host = role == QLatin1String("host");
@@ -3579,7 +3559,7 @@ void caseX18()
 {
     // (Windows 0.106.0, item 302: on Windows on the machine's own desktop, the pointer and the keys through SendInput)
     if (!plat::isWindows && !plat::isAndroid && qEnvironmentVariable("QB_CS_KWIN") != QLatin1String("1")) {
-        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session (tools/run-kwin-case.sh)\n");
+        std::printf("SKIP  [kwin] only in KWin's virtual Wayland session on Linux\n");
         return;
     }
     FakeInput in;
@@ -3864,7 +3844,6 @@ void caseSF14()
     check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) an app leaves no program behind on Android: "Keep hosting" is not offered there, and File > Quit with the
     // hosting on ends at once, without a word about a background program
     step(QStringLiteral("Android: no Keep hosting; the program quits at once while it hosts"));
@@ -3878,7 +3857,6 @@ void caseSF14()
     quitClock.start();
     check(quit(a) && quitClock.elapsed() < 10000, QStringLiteral("the program quits at once while it hosts (%1 ms)").arg(quitClock.elapsed()));
     return;
-#endif
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
     trigger(a, QStringLiteral("options"));
     waitWindow(a, QStringLiteral("qb::OptionsDialog"));

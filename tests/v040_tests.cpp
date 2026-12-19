@@ -477,13 +477,8 @@ int main(int argc, char **argv)
               QStringLiteral("Third-Party Licenses: %1 entries, the first is %2 itself with its GNU GPL version 3 text").arg(names.size()).arg(appName),
               names.join(QLatin1String(", ")));
         // (0.50: the source is named as a file of the release "Third-party source code", qb_v050_tests checks it)
-#if defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the APK's own list (resources/licenses-android): Qt's libraries inside the APK
         check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("libQt6Core")) && qt.contains(QLatin1String("inside the APK")),
-#else
-        check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("The Qt Company's own build of Qt " QT_VERSION_STR))
-                  && qt.contains(QLatin1String("libQt6Core.so.6")),
-#endif
               QStringLiteral("... Qt: its libraries, its license, where its source code is (0.80.0: The Qt Company's own build)"), qt.left(600));
         check(lgpl.contains(QLatin1String("GNU LESSER GENERAL PUBLIC LICENSE")) && lgpl.contains(QLatin1String("Version 3")),
               QStringLiteral("... the full text of the LGPL 3 is there"), lgpl.left(300));
@@ -500,7 +495,6 @@ int main(int argc, char **argv)
         }
         const QString all = where.join(QLatin1String(", "));
         QStringList absent;
-#if defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the APK's list: Qt's libraries, Qt PDF, FFmpeg, OpenSSL and libqbwan inside the APK, Hunspell, and
         // the Java part
         for (const char *lib : {"libQt6Core", "libQt6Widgets", "libQt6Pdf", "libavcodec.so", "libssl_3.so", "libqbwan.so", "spelling", "classes.dex"})
@@ -508,14 +502,6 @@ int main(int argc, char **argv)
                 absent << QLatin1String(lib);
         check(absent.isEmpty() && unreadable.isEmpty(),
               QStringLiteral("Android: the libraries inside the APK and its Java part are all listed, every text can be read"),
-#else
-        for (const char *lib : {"libQt6Core.so.6", "libQt6Widgets.so.6", "libhunspell-1.7.so.0", "libicuuc.so.73", "libpng16.so.16",
-                                "libqxcb.so", "libqwayland.so", "libxkbcommon.so.0", "libxcb-cursor.so.0"})
-            if (!all.contains(QLatin1String(lib)))
-                absent << QLatin1String(lib);
-        check(absent.isEmpty() && unreadable.isEmpty() && all.contains(QLatin1String("AppImage runtime")),
-              QStringLiteral("... the libraries and plugins of the AppImage and its runtime are all listed, every text can be read"),
-#endif
               absent.join(QLatin1String(", ")) + QLatin1String(" / ") + unreadable.join(QLatin1String(", ")));
         if (lw)
             lw->close();
@@ -746,12 +732,10 @@ int main(int argc, char **argv)
                 allText += md::write(p->docs()->text(it->id), p->formatting) + QLatin1Char('\n');
         int n = 0;
         QStringList missing = missingMenuPlaces(&w, allText, &n);
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340, as m13: Speech Transcription is a part the program installs from its own package at the first start;
         // the suites' app does not install it here: v0950g and the system test check its place with the part installed)
         if (!w.findChild<QAction *>(QStringLiteral("tool:speech-transcription.show")))
             missing.removeAll(QStringLiteral("Edit > Writing Tools > Speech Transcription"));
-#endif
         check(n >= 25 && missing.isEmpty(), QStringLiteral("every menu place the welcome project names is in the menus (%1)").arg(n),
               missing.join(QLatin1String("; ")));
 
@@ -885,23 +869,13 @@ int main(int argc, char **argv)
         p = w.project();
         const bool fresh = p && find(p, QStringLiteral("Welcome")) && !find(p, QStringLiteral("Changed by the reader"));
         bool trashed = false;
-#if defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) a tablet has no trash for files: the old copy keeps a dated name beside the fresh one (the program's
         // own way where there is no trash; the question says so there)
         for (const QFileInfo &fi : QFileInfo(folder).absoluteDir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
             trashed = trashed || (fi.fileName().startsWith(QLatin1String("Welcome to")) && fi.fileName().contains(QDate::currentDate().toString(Qt::ISODate)));
-#else
-        QDirIterator t(home.path() + QLatin1String("/data/Trash/files"), QDir::Dirs | QDir::NoDotAndDotDot);
-        while (t.hasNext())
-            trashed = t.next().contains(QStringLiteral("Welcome to")) || trashed; // next() on every turn (W4c)
-#endif
         check(fresh && trashed && QFileInfo(p->folderPath()).absoluteFilePath() == QFileInfo(folder).absoluteFilePath()
                   && !QFileInfo::exists(QDir::currentPath() + QLatin1String("/files")),
-#ifdef Q_OS_ANDROID
               QStringLiteral("Android: \"Make a Fresh Copy\" keeps the old one beside it under a dated name (no trash on a tablet) and starts again in the same place"),
-#else
-              QStringLiteral("... \"Make a Fresh Copy\" puts the old one into the trash and starts again in the same place"),
-#endif
               QStringLiteral("fresh %1, trashed %2").arg(fresh).arg(trashed));
     }
 

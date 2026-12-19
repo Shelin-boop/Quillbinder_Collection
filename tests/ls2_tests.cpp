@@ -296,7 +296,7 @@ static void testFuzz()
             ++rb;
     }
     check(rb < 200, QStringLiteral("20,000 random packets are refused (nearly all)"), QString::number(rb));
-    // a corpus of the packets this suite builds, saved by hand if wanted: (the fuzz target in tests/fuzz is not owned here)
+
 }
 
 static void testManual()

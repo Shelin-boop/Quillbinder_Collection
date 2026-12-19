@@ -11,7 +11,6 @@
 #include <QString>
 #include <QStringList>
 
-#ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -79,7 +78,6 @@ inline bool isPython(const QString &program)
 }
 
 } // namespace qbtest
-#endif
 
 namespace qbtest {
 
@@ -91,20 +89,17 @@ public:
     void setProcessChannelMode(QProcess::ProcessChannelMode m) { m_p.setProcessChannelMode(m); }
     void start(const QString &program, const QStringList &args)
     {
-#ifdef Q_OS_ANDROID
         if (isPython(program)) {
             m_bridged = true;
             m_program = program;
             m_args = args;
             return;
         }
-#endif
         m_p.start(program, args);
     }
     bool waitForStarted(int ms = 30000) { return m_bridged || m_p.waitForStarted(ms); }
     bool waitForFinished(int ms = 30000)
     {
-#ifdef Q_OS_ANDROID
         if (m_bridged) {
             if (!m_done) {
                 m_out = hostRun(m_program, m_args, &m_rc, ms < 0 ? 600000 : ms, m_env, m_cwd).toUtf8();
@@ -112,7 +107,6 @@ public:
             }
             return m_rc != 124 && m_rc != -1;
         }
-#endif
         return m_p.waitForFinished(ms);
     }
     int exitCode() const { return m_bridged ? m_rc : m_p.exitCode(); }

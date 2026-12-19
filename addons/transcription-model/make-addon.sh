@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packs the add-on "Transcription Model" from a build of the program's source (used by its entry official-addons/transcription-model.json
-# on the three systems; packaging/linux/build-addons.sh and packaging/windows/win-addons.sh pack it too, with all the other add-ons).
+# on every system).
 #   addons/transcription-model/make-addon.sh <build dir> <out dir> [linux | windows-x64 | android-arm64]
 # The plugin comes from <build dir>/tool-plugins (libqb-transcription-model.so; qb-transcription-model.dll on Windows; on Android
 # <build dir> holds libqb-transcription-model_<abi>.so or the file the APK build names). Qt only: no other library goes in.

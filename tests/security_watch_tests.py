@@ -409,11 +409,11 @@ check("the parts inside Qt's Linux build are in the list with the versions of Qt
           "libjpeg-turbo (in Qt)": "3.2.1", "FreeType (in Qt)": "2.15.0", "MD4C (in Qt)": "0.6.0", "FFmpeg": "9.1"}.items()
       and real["qt"]["version"] == "6.12.1", [(c["name"], c["version"]) for c in real["components"]])
 byname = {c["name"]: c for c in real["components"]}
-check("PDFium, the ggml inside whisper.cpp and the AppImage runtime are watched, each with its note on what the databases know",
-      all(n in byname and byname[n].get("note") for n in ("PDFium (in Qt PDF)", "ggml (in whisper.cpp)",
-                                                           "AppImage runtime (type2-runtime)"))
+# (Android 0.109.0: the AppImage runtime and oneDNN are the Linux line's; they left this list with the Linux parts)
+check("PDFium and the ggml inside whisper.cpp are watched, each with its note on what the databases know; no AppImage runtime",
+      all(n in byname and byname[n].get("note") for n in ("PDFium (in Qt PDF)", "ggml (in whisper.cpp)"))
       and byname["PDFium (in Qt PDF)"]["version"] == "140.0.7339.264" and byname["ggml (in whisper.cpp)"]["version"] == "0.26.0"
-      and byname["AppImage runtime (type2-runtime)"]["version"] == "20251108"
+      and "AppImage runtime (type2-runtime)" not in byname and "oneDNN" not in byname
       and "1afaa1a380fcd06cec420f3e5b6ec1d2ccb920dc" in byname["PDFium (in Qt PDF)"]["note"], list(byname))
 check("the ggml copy named in the list is the one of whisper.cpp's tag",
       byname["ggml (in whisper.cpp)"]["pin"] == {"comes_with": "whisper.cpp " + byname["whisper.cpp"]["version"]})

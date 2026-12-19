@@ -51,10 +51,8 @@
 #include <QPrintPreviewWidget>
 #include <QPrinter>
 #include <QProcess>
-#ifdef Q_OS_ANDROID
 #include <QPdfDocument>
 #include <QPdfSelection>
-#endif
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
@@ -123,21 +121,6 @@ static void withModal(int delayMs, std::function<void(T *)> fn)
 
 // ---------------------------------------------------------------- PDF tools (poppler-utils)
 
-#ifndef Q_OS_ANDROID
-static QString run(const QString &program, const QStringList &args)
-{
-    QProcess p;
-    p.start(program, args);
-    if (!p.waitForFinished(60000))
-        return QString();
-    // (Windows 0.106.0: a tool that did not start or failed is said; its empty output was taken as "0 pages" before)
-    if (p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0)
-        std::printf("      (%s: %s, exit %d: %s)\n", qPrintable(program), qPrintable(p.errorString()), p.exitCode(),
-                    qPrintable(QString::fromLocal8Bit(p.readAllStandardError()).left(300).simplified()));
-    return QString::fromUtf8(p.readAllStandardOutput());
-}
-#endif
-#ifdef Q_OS_ANDROID
 // (Android 0.106.0, item 340) no poppler on the tablet: Qt PDF (in the app, as in the program's APK) reads the files; the fonts and
 // pictures from the file's own objects
 static QString pdfText(const QString &pdf, int page = 0, bool layout = false)
@@ -187,41 +170,6 @@ static QString pdfFonts(const QString &pdf)
     return names.join(QLatin1Char('\n'));
 }
 static void pdfShots(const QString &, const QString &, int = 2) {}
-#else
-static QString pdfText(const QString &pdf, int page = 0, bool layout = false)
-{
-    QStringList a;
-    if (layout)
-        a << QStringLiteral("-layout");
-    if (page > 0)
-        a << QStringLiteral("-f") << QString::number(page) << QStringLiteral("-l") << QString::number(page);
-    return run(QStringLiteral("pdftotext"), a << pdf << QStringLiteral("-"));
-}
-static int pdfPages(const QString &pdf)
-{
-    static const QRegularExpression re(QStringLiteral("Pages:\\s+(\\d+)"));
-    return re.match(run(QStringLiteral("pdfinfo"), {pdf})).captured(1).toInt();
-}
-static QSizeF pdfPageSize(const QString &pdf)
-{
-    static const QRegularExpression re(QStringLiteral("Page size:\\s+([\\d.]+) x ([\\d.]+) pts"));
-    const auto m = re.match(run(QStringLiteral("pdfinfo"), {pdf}));
-    return QSizeF(m.captured(1).toDouble(), m.captured(2).toDouble());
-}
-static int pdfImageCount(const QString &pdf)
-{
-    const QStringList lines = run(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf}).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-    return qMax(0, int(lines.size()) - 2);
-}
-static QString pdfFonts(const QString &pdf) { return run(QStringLiteral("pdffonts"), {pdf}); }
-// the pages as pictures next to the screenshots (looked at by hand)
-static void pdfShots(const QString &pdf, const QString &name, int pages = 2)
-{
-    run(QStringLiteral("pdftoppm"), {QStringLiteral("-png"), QStringLiteral("-r"), QStringLiteral("50"), QStringLiteral("-f"),
-                                    QStringLiteral("1"), QStringLiteral("-l"), QString::number(pages), pdf,
-                                    outDir + QLatin1Char('/') + name});
-}
-#endif
 static QString squeeze(const QString &s) { return QString(s).simplified(); }
 
 // ---------------------------------------------------------------- helpers
@@ -493,17 +441,12 @@ int main(int argc, char **argv)
             if (!l.simplified().isEmpty())
                 lines << l;
         const QString firstLine = lines.value(0), lastLine = lines.isEmpty() ? QString() : lines.last();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) Qt PDF gives the page's text without its layout: the header's two titles come as words of their own,
         // before the text's heading
         const qsizetype head = text.indexOf(QLatin1String("Night Watch"));
         check(head > 0 && text.indexOf(QLatin1String("The Storm")) >= 0 && text.indexOf(QLatin1String("The Storm")) < head
                   && text.indexOf(QLatin1String("The Lighthouse")) >= 0 && text.indexOf(QLatin1String("The Lighthouse")) < head,
               QStringLiteral("... the header: the document's title and the project's title"), text.left(300));
-#else
-        check(firstLine.contains(QLatin1String("The Storm")) && firstLine.contains(QLatin1String("The Lighthouse")),
-              QStringLiteral("... the header: the document's title and the project's title"), firstLine);
-#endif
         check(squeeze(lastLine) == QLatin1String("1"), QStringLiteral("... the footer: the page number"), lastLine);
         // the footnote at the bottom of the page, after the text
         const int fnAt = int(text.indexOf(QLatin1String("The lamp was lit at dusk")));

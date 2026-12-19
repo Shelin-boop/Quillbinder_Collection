@@ -297,12 +297,10 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) a tablet has no fontconfig: a font the writer installs is given to Qt by the program itself
     // (ui/FontInstall.cpp, QFontDatabase::addApplicationFont), and so is the test font here
     for (const char *f : {"SourceSerif4Variable-Roman.ttf", "SourceSerif4Variable-Italic.ttf"})
         QFontDatabase::addApplicationFont(QStringLiteral(QB_TEST_SOURCE_DIR "/fonts/source-serif-4/") + QLatin1String(f));
-#endif
 
     // (0.40.2: the version check of the newest run is in tests/v0402_tests.cpp; here: 0.40.1 or newer)
     check(Project::compareVersionText(QLatin1String(QB_APP_VERSION), QStringLiteral("0.40.1")) >= 0

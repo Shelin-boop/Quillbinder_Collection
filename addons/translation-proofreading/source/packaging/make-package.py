@@ -43,7 +43,7 @@ def quillbinder_runtimes(path=QUILLBINDER_CMAKE):
         return None
     linux = re.search(r'^set\(APP_RUNTIME "([^"]+)"\)', text, re.M)
     since = re.search(r'^set\(APP_RUNTIME_SINCE "([^"]+)"\)', text, re.M)
-    android = re.search(r'^\s+set\(APP_RUNTIME "(android-[^"]+)"\)', text, re.M)
+    android = re.search(r'^\s*set\(APP_RUNTIME "(android-[^"]+)"\)', text, re.M)   # (indented up to Quillbinder for Android 0.108)
     if not (linux and since and android):
         raise SystemExit("make-package.py: %s names no runtime (APP_RUNTIME, APP_RUNTIME_SINCE)" % path)
     return linux.group(1), since.group(1), android.group(1)

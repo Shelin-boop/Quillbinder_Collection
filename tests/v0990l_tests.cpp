@@ -124,11 +124,7 @@ static QAction *viewAction(MainWindow &w, const QString &text)
 // and Automatic, and the check item stays one of the window's actions for the code and its shortcut (MainWindowSmall.cpp)
 static QAction *smallItem(MainWindow &w)
 {
-#ifdef Q_OS_ANDROID
     return w.findChild<QAction *>(QStringLiteral("smallInterface"));
-#else
-    return viewAction(w, QStringLiteral("Small Interface"));
-#endif
 }
 
 static TextEditor *visibleEditor(MainWindow &w)
@@ -281,7 +277,6 @@ static void defaults(MainWindow &w)
 {
     std::printf("== off at first, the menu item\n");
     check(!w.smallInterface(), QStringLiteral("the program starts in the full interface"));
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the tablet's menu: View > Small Interface holds the choices Full, Small and Automatic
     QAction *sub = viewAction(w, QStringLiteral("Small Interface"));
     QAction *full = w.findChild<QAction *>(QStringLiteral("smallChoiceFull")), *small = w.findChild<QAction *>(QStringLiteral("smallChoiceSmall")),
@@ -291,12 +286,6 @@ static void defaults(MainWindow &w)
           QStringLiteral("Android: View > Small Interface holds the choices Full, Small and Automatic"));
     check(smallItem(w) && smallItem(w)->isCheckable() && !smallItem(w)->isChecked() && !sub->menu()->actions().contains(smallItem(w)),
           QStringLiteral("Android: the check item of the other systems is the window's action only (off), not in the menu"));
-#else
-    QAction *item = smallItem(w);
-    check(item && item->isCheckable() && !item->isChecked() && item->isEnabled(), QStringLiteral("View > Small Interface is a check item, off and enabled"));
-    check(w.findChild<QAction *>(QStringLiteral("smallChoiceFull")) == nullptr && w.findChild<QAction *>(QStringLiteral("smallChoiceAuto")) == nullptr,
-          QStringLiteral("Linux and Windows show only the check item (the choices Full, Small, Automatic are Android's)"));
-#endif
     check(w.smallBar() && !w.smallBar()->isVisible(), QStringLiteral("the round buttons' bar is not shown in the full interface"));
     for (const QString &n : kNames)
         check(button(w, n) != nullptr, QStringLiteral("the button \"%1\" exists").arg(n));
@@ -765,14 +754,12 @@ int main(int argc, char **argv)
     if (addonRun) {
         outDir = argc > 2 ? QString::fromLocal8Bit(argv[2]) : outDir;
         qputenv("QB_PLUGIN_PATH", (QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tool-plugins")).toUtf8());
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the speech part as the tablet gets it: its package (packaging/android/android-addons.sh)
         QStringList log;
         QString perr;
         bool restart = false;
         check(addons::install(QStringLiteral(QB_TEST_BUILD_DIR "/addons-dist/speech-transcription.qbpkg"), &log, &perr, &restart),
               QStringLiteral("Android: the part Speech Transcription installs from its package"), perr);
-#endif
     } else {
         rule();
     }

@@ -421,11 +421,10 @@ static void catalogTests(const QString &sourceDir)
           QStringLiteral("the engine's interface version rises to 3 (temperature, pitch); the small voices' kinds are libqbvoice's"));
     check(!engine.contains("mtmd") && !engine.contains("llama_") && !engine.contains("synthPocket") && !engine.contains("loadPocket"),
           QStringLiteral("libqbai does not use llama.cpp or libmtmd any more"));
-    const QByteArray cmake = readAll(sourceDir + QStringLiteral("/engines/qbai/CMakeLists.txt")), stage = readAll(sourceDir + QStringLiteral("/addons/ai-engine/stage.sh")),
+    const QByteArray cmake = readAll(sourceDir + QStringLiteral("/engines/qbai/CMakeLists.txt")),
                      checker = readAll(sourceDir + QStringLiteral("/tools/check-engine-package.py"));
-    check(!cmake.contains("libllama") && !cmake.contains("libmtmd") && !stage.contains("libllama.so.1 ") && !stage.contains("libmtmd.so.1 ") && !checker.contains("\"libllama.so.1\"")
-              && !checker.contains("\"libmtmd.so.1\""),
-          QStringLiteral("libllama.so.1 and libmtmd.so.1 are not linked, staged or expected in the engine package"));
+    check(!cmake.contains("libllama") && !cmake.contains("libmtmd") && !checker.contains("\"libllama.so.1\"") && !checker.contains("\"libmtmd.so.1\""),
+          QStringLiteral("libllama.so.1 and libmtmd.so.1 are not linked or expected in the engine package"));
     check(!readAll(sourceDir + QStringLiteral("/tools/get-ai-engine.sh")).isEmpty() && !QFileInfo::exists(sourceDir + QStringLiteral("/addons/ai-engine/payload/engine/licenses/xxhash-BSD-2-Clause.txt")),
           QStringLiteral("(the pack's recipe is unchanged; the license texts of libmtmd's parts are no longer in the package)"));
 

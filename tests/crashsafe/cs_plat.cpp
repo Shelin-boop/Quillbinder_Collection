@@ -19,11 +19,9 @@
 #include <QThread>
 #include <QVector>
 #include <QWidget>
-#ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
 #include "childrun.h"
-#endif
 
 #include <sys/stat.h>
 #include <csignal>
@@ -35,34 +33,22 @@ namespace plat {
 
 QString programPath(const QString &buildDir)
 {
-#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, items 341 to 344) the launcher of the app's second processes: the program in a process of its own
     // (tests/android/childrun.h)
     Q_UNUSED(buildDir);
     return qbchild::launcherPath();
-#else
-    return buildDir + QStringLiteral("/quillbinder");
-#endif
 }
 
 QString fakeAiEngine(const QString &buildDir)
 {
-#ifdef Q_OS_ANDROID
     Q_UNUSED(buildDir);
     return QFileInfo(qbchild::launcherPath()).absolutePath() + QStringLiteral("/libqbfakeai.so");
-#else
-    return buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI);
-#endif
 }
 
 QString fakeVoiceEngine(const QString &buildDir)
 {
-#ifdef Q_OS_ANDROID
     Q_UNUSED(buildDir);
     return QFileInfo(qbchild::launcherPath()).absolutePath() + QStringLiteral("/libqbfakevoice.so");
-#else
-    return buildDir + QStringLiteral("/tests/fake-voice-engine/" QB_TEST_QBVOICE);
-#endif
 }
 
 QString pythonProgram()
@@ -86,7 +72,6 @@ void prepareChild(QProcess *p)
 }
 
 
-#ifdef Q_OS_ANDROID
 // (Android 0.106.0, item 343) the tablet's forms of the window, key and pointer functions (cs_plat_android.cpp)
 namespace droid {
 QStringList windowNames(qint64 pid);
@@ -100,7 +85,6 @@ void screenshot(const QString &file);
 bool dragMouse(const QPoint &a, const QPoint &b);
 bool mouseScript(const QStringList &args);
 } // namespace droid
-#endif
 
 // (Android 0.106.0) a process the case started is the launcher of a second process: the second process is meant (childrun.h). The
 // launcher writes its slot and the child its process number a moment after the start: when `pid` is a launcher that has no child yet,
@@ -108,7 +92,6 @@ bool mouseScript(const QStringList &args);
 // case asked the launcher's socket "qbdrv-<launcher>" for 60 s while the program served "qbdrv-<child>")
 static qint64 realPid(qint64 pid)
 {
-#ifdef Q_OS_ANDROID
     qint64 child = qbchild::childOf(pid);
     if (child != pid || pid <= 0)
         return child;
@@ -122,9 +105,6 @@ static qint64 realPid(qint64 pid)
         child = qbchild::childOf(pid);
     }
     return child;
-#else
-    return pid;
-#endif
 }
 
 qint64 pidOf(const QProcess *p) { return p ? realPid(p->processId()) : 0; }
@@ -165,9 +145,7 @@ bool isRoot()
 
 bool focusWindowTitled(qint64 pid, const QString &part)
 {
-#ifdef Q_OS_ANDROID
     return droid::focusWindowTitled(realPid(pid), part);
-#endif
     Q_UNUSED(pid);
     Q_UNUSED(part);
     return false;
@@ -175,9 +153,7 @@ bool focusWindowTitled(qint64 pid, const QString &part)
 
 bool returnToWindowTitled(qint64 pid, const QString &part)
 {
-#ifdef Q_OS_ANDROID
     return droid::returnToWindowTitled(realPid(pid), part);
-#endif
     Q_UNUSED(pid);
     Q_UNUSED(part);
     return false;
@@ -185,9 +161,7 @@ bool returnToWindowTitled(qint64 pid, const QString &part)
 
 QStringList windowNames(qint64 pid)
 {
-#ifdef Q_OS_ANDROID
     return droid::windowNames(realPid(pid));
-#endif
     return runTool(QStringLiteral("sh"), {QStringLiteral("-c"),
                                           QStringLiteral("for w in $(xdotool search --onlyvisible --pid %1); do xdotool getwindowname $w; done").arg(pid)})
         .split(QLatin1Char('\n'), Qt::SkipEmptyParts);
@@ -195,9 +169,7 @@ QStringList windowNames(qint64 pid)
 
 QString findWindow(qint64 pid, const QString &titleRegex)
 {
-#ifdef Q_OS_ANDROID
     return droid::findWindow(realPid(pid), titleRegex);
-#endif
     return runTool(QStringLiteral("xdotool"), {QStringLiteral("search"), QStringLiteral("--onlyvisible"), QStringLiteral("--pid"),
                                                QString::number(pid), QStringLiteral("--name"), titleRegex})
         .section(QLatin1Char('\n'), 0, 0)
@@ -206,9 +178,7 @@ QString findWindow(qint64 pid, const QString &titleRegex)
 
 void focusWindow(const QString &id)
 {
-#ifdef Q_OS_ANDROID
     return droid::focusWindow(id);
-#endif
     runTool(QStringLiteral("xdotool"), {QStringLiteral("windowfocus"), QStringLiteral("--sync"), id});
 }
 
@@ -221,9 +191,7 @@ QString windowAtPoint(int x, int y)
 
 bool focusMainWindow(qint64 processId)
 {
-#ifdef Q_OS_ANDROID
     return droid::focusMainWindow(realPid(processId));
-#endif
     const QString pid = QString::number(processId);
     QString wid;
     int area = 0;
@@ -256,25 +224,19 @@ bool focusMainWindow(qint64 processId)
 
 void pressKeys(const QStringList &chords)
 {
-#ifdef Q_OS_ANDROID
     return droid::pressKeys(chords);
-#endif
     runTool(QStringLiteral("xdotool"), QStringList{QStringLiteral("key")} + chords);
 }
 
 void screenshot(const QString &file)
 {
-#ifdef Q_OS_ANDROID
     return droid::screenshot(file);
-#endif
     runTool(QStringLiteral("import"), {QStringLiteral("-window"), QStringLiteral("root"), file});
 }
 
 bool dragMouse(const QPoint &a, const QPoint &b)
 {
-#ifdef Q_OS_ANDROID
     return droid::dragMouse(a, b);
-#endif
     Q_UNUSED(a);
     Q_UNUSED(b);
     return false;   // Linux keeps its own code (xdotool in realDrag)
@@ -282,7 +244,6 @@ bool dragMouse(const QPoint &a, const QPoint &b)
 
 QString notOnThisPlatform(const QString &caseId)
 {
-#if   defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 342) the cases with injected faults run here since 0.106.0: the fault rules are part of the app
     // (faultinject_android.cpp) and a sub-run is a second process of the app (tests/android/childrun.h)
     // (Android 0.100.0, one harness) what rests on the real program as a second process (a tablet app cannot start one:
@@ -315,19 +276,10 @@ QString notOnThisPlatform(const QString &caseId)
     if (caseId.startsWith(QLatin1String("W-")))
         return QStringLiteral("a case of Windows' own");
     return list.value(caseId);
-#else
-    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp); Android 0.100.0: Android's own (cs_android.cpp)
-    if (caseId.startsWith(QLatin1String("W-")))
-        return QStringLiteral("a case of Windows' own");
-    if (caseId.startsWith(QLatin1String("A-")))
-        return QStringLiteral("a case of Android's own");
-    return QString();
-#endif
 }
 
 bool turnScreen(QWidget *w, bool upright)
 {
-#ifdef Q_OS_ANDROID
     if (!w)
         return false;
     // ActivityInfo.SCREEN_ORIENTATION_PORTRAIT (1) or _LANDSCAPE (0), asked for in Android's own thread
@@ -364,11 +316,6 @@ bool turnScreen(QWidget *w, bool upright)
         QThread::msleep(20);
     }
     return (w->height() > w->width()) == upright;
-#else
-    Q_UNUSED(w)
-    Q_UNUSED(upright)
-    return false;
-#endif
 }
 
 // ---------------------------------------------------------------- Windows 0.106.0 (items 302 to 304): processes, sockets, preloads
@@ -377,35 +324,7 @@ bool turnScreen(QWidget *w, bool upright)
 QList<ProcessInfo> processes(const QString &exeName)
 {
     QList<ProcessInfo> out;
-#ifndef Q_OS_ANDROID
-    for (const QString &n : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        bool isPid = false;
-        const qint64 pid = n.toLongLong(&isPid);
-        if (!isPid)
-            continue;
-        ProcessInfo pi;
-        pi.pid = pid;
-        pi.exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(n)).symLinkTarget();
-        if (!exeName.isEmpty() && QFileInfo(pi.exe).fileName() != exeName)
-            continue;
-        QFile cmd(QStringLiteral("/proc/%1/cmdline").arg(n));
-        if (cmd.open(QIODevice::ReadOnly))
-            pi.commandLine = QString::fromLocal8Bit(cmd.readAll().replace('\0', ' ')).trimmed();
-        QFile env(QStringLiteral("/proc/%1/environ").arg(n));
-        if (env.open(QIODevice::ReadOnly))
-            for (const QByteArray &e : env.readAll().split('\0'))
-                if (!e.isEmpty())
-                    pi.environment << QString::fromLocal8Bit(e);
-        QFile st(QStringLiteral("/proc/%1/stat").arg(n));
-        if (st.open(QIODevice::ReadOnly)) {
-            const QByteArray l = st.readAll();
-            pi.parent = l.mid(l.lastIndexOf(')') + 2).split(' ').value(1).toLongLong();
-        }
-        out << pi;
-    }
-#else
     Q_UNUSED(exeName);
-#endif
     return out;
 }
 
@@ -452,7 +371,6 @@ QStringList inetSocketsOf(qint64 pid, QString *how)
 
 QString preloadLibrary(const QString &buildDir, const QString &name) { return buildDir + QStringLiteral("/tests/lib%1.so").arg(name); }
 
-#ifdef Q_OS_ANDROID
 // (Android 0.106.0) the driver and the fault hooks are part of the test app itself (driver.cpp starts with QB_CS_DRIVER; the faults
 // with QB_TEST_PRELOAD=qbfault, cs_faults.cpp): nothing to load
 QMap<QString, QString> preloadEnv(const QString &library)
@@ -460,9 +378,6 @@ QMap<QString, QString> preloadEnv(const QString &library)
     Q_UNUSED(library);
     return {};
 }
-#else
-QMap<QString, QString> preloadEnv(const QString &library) { return {{QStringLiteral("LD_PRELOAD"), library}}; }
-#endif
 
 QString homeVariable() { return QStringLiteral("HOME"); }
 
@@ -477,16 +392,13 @@ bool setWritable(const QString &folder, bool writable)
     return rc == 0;
 }
 
-#ifdef Q_OS_ANDROID
 extern "C" int qbfault_install(void);
 extern "C" int qbfault_installed(void);
 extern "C" void qbfault_reload(void);
-#endif
 
 bool mountSmallDisk(const QString &dir, int mb, QString *why)
 {
     QDir().mkpath(dir);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 343) an app cannot mount a disk: the folder gets the room of one through the system test's fault rules in
     // this process (faultinject.cpp's "disk": writes under it fail with ENOSPC once mb megabytes are written; a file removed or
     // replaced there gives its bytes back), as tmpfs of that size does on Linux
@@ -502,7 +414,6 @@ bool mountSmallDisk(const QString &dir, int mb, QString *why)
     }
     qbfault_reload();
     return true;
-#endif
     int rc = -1;
     const QString out = runTool(QStringLiteral("mount"), {QStringLiteral("-t"), QStringLiteral("tmpfs"), QStringLiteral("-o"), QStringLiteral("size=%1m").arg(mb), QStringLiteral("tmpfs"), dir}, &rc, 10000);
     if (rc != 0)
@@ -512,7 +423,6 @@ bool mountSmallDisk(const QString &dir, int mb, QString *why)
 
 void unmountSmallDisk(const QString &dir)
 {
-#ifdef Q_OS_ANDROID
     Q_UNUSED(dir);
     const QByteArray ctl = qgetenv("QB_FAULT_CTL");
     if (!ctl.isEmpty()) {
@@ -520,7 +430,6 @@ void unmountSmallDisk(const QString &dir)
         qbfault_reload();
     }
     return;
-#endif
     int rc = -1;
     runTool(QStringLiteral("umount"), {dir}, &rc, 10000);
 }
@@ -550,9 +459,7 @@ bool closedToOwner(const QString &dir, QString *desc)
 
 bool mouseScript(const QStringList &args)
 {
-#ifdef Q_OS_ANDROID
     return droid::mouseScript(args);
-#endif
     QProcess x;
     x.start(QStringLiteral("xdotool"), args);
     if (!x.waitForStarted(5000))

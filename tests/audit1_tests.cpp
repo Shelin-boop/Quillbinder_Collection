@@ -77,10 +77,8 @@
 #include <QtEndian>
 
 #include <cstdio>
-#ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace qb::releaseswitches {
 bool readNothing(QString *why); // tests/release_switches.cpp
@@ -628,7 +626,6 @@ int main(int argc, char **argv)
             m.replace("\"themes-extra\"", ("\"audit-" + name + "\"").toUtf8());
             writeAll(dir + QStringLiteral("/manifest.json"), m);
             const QString out = tmp.path() + QLatin1Char('/') + name + QStringLiteral(".qbpkg");
-#if   defined(Q_OS_ANDROID)
             // (Android 0.106.0, item 340) make-package.py on the test machine (tests/qbtest_host.h); a package with a library names the tablet
             // and the runtime it was built for, as Android's packages do (one for another system is refused before the window)
             QStringList args = {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"), QStringLiteral("addon")};
@@ -637,12 +634,6 @@ int main(int argc, char **argv)
                 args << QStringLiteral("--platform") << platform::packagePlatform() << QStringLiteral("--runtime") << QStringLiteral(QB_RUNTIME_ID);
             }
             qbtest::hostRun(QStringLiteral("python3"), args << dir << out);
-#else
-            if (withCode)
-                writeAll(dir + QStringLiteral("/payload/plugins/libsomething.so.1"), QByteArray("\x7f" "ELF fake", 8));
-            QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/../tools/make-package.py"),
-                                                          QStringLiteral("addon"), dir, out});
-#endif
             return out;
         };
         for (const bool code : {false, true}) {

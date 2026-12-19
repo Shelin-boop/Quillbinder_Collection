@@ -790,7 +790,6 @@ MainWindow::MainWindow()
     // 0.99.0 (item 122): the small interface: Linux and Windows only what the writer switched on (a profile keeps it); Android
     // the choice (Full, Small, Automatic: below 1920 x 1080 physical pixels)
     {
-#ifdef Q_OS_ANDROID
         m_smallChoice = smallui::choiceFromKey(s.value(QLatin1String(smallui::kKeyChoice)).toString());
         for (auto [key, c] : {std::pair<const char *, smallui::Choice>{"smallChoiceFull", smallui::Choice::Full},
                               {"smallChoiceSmall", smallui::Choice::Small},
@@ -798,10 +797,6 @@ MainWindow::MainWindow()
             if (QAction *ac = a.value(QLatin1String(key)))
                 ac->setChecked(c == m_smallChoice);
         applySmallRule(smallui::physicalSize(QGuiApplication::primaryScreen()));
-#else
-        if (s.value(QLatin1String(smallui::kKeyOn), false).toBool())
-            setSmallInterface(true);
-#endif
         placeSmallBar(); // (a window state of a run in the small interface may have put the bar in the layout)
     }
     // 0.70.0 (audit A S-01, B S-1): a sign of the save state that is always there. Since 0.93.0 it sits in the empty
@@ -2261,7 +2256,6 @@ void MainWindow::createActions()
     });
     // Format > Bibliography/Citations (0.21): starts the program chosen in File > Options > General > Citations
     connect(act(QStringLiteral("citations"), tr("&Bibliography/Citations…")), &QAction::triggered, this, [this] {
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0) on the tablet the citation manager is an app, named by its package (no program can be started there)
         const QString package = AppSettings::instance().citationsApp.trimmed();
         if (package.isEmpty())
@@ -2270,7 +2264,6 @@ void MainWindow::createActions()
             QMessageBox::warning(this, tr("Bibliography/Citations"),
                                  tr("The app \"%1\" could not be opened. Check the app under File > Options > General > Citations.").arg(package));
         return;
-#endif
         QStringList args = QProcess::splitCommand(AppSettings::instance().citationsApp.trimmed());
         if (args.isEmpty())
             return;
@@ -2373,13 +2366,11 @@ void MainWindow::createActions()
             addToApplicationMenu(false, false);
         }
     });
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // Linux desktop files mean nothing on Windows; the installer registers the program there (port, W4). (Android 0.106.0, found by
     // v0940b's Android form: Help offered "Add to Application Menu" on a tablet, which has no application menu of a desktop; the app is
     // in Android's own list of apps)
     integrate->setVisible(false);
     integrate->setEnabled(false);
-#endif
     connect(act(QStringLiteral("installPackage"), tr("Install &Update or Add-on…"), QStringLiteral("system-software-update")),
             &QAction::triggered, this, [this] {
                 const QString f = QFileDialog::getOpenFileName(
@@ -2392,12 +2383,6 @@ void MainWindow::createActions()
             &QAction::triggered, this, &MainWindow::showAddonManager);
     connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
             &QAction::triggered, this, [this] { showAbout(); });
-#ifndef Q_OS_ANDROID
-    // 0.104.0 (item 235): removes the program and everything it put on this computer; the projects and the backups stay
-    connect(act(QStringLiteral("uninstall"), tr("U&ninstall…"), QStringLiteral("edit-delete")),
-            &QAction::triggered, this, [this] { uninstallProgram(); });
-    a[QStringLiteral("uninstall")]->setToolTip(tr("Removes the program, its settings, add-ons and models; your projects and backups stay"));
-#endif
     connect(act(QStringLiteral("systemInfo"), tr("&System Information"), QStringLiteral("dialog-information")),
             &QAction::triggered, this, [this] {
                 SystemInfoDialog dlg(m_project.get(), this);
@@ -2661,7 +2646,6 @@ QString MainWindow::aboutText()
     QString version = QLatin1String(QB_APP_VERSION_SHOWN);   // "0.40.0 alpha"
     if (launcher::isOverlay())
         version += tr(" (program update; AppImage %1)").arg(launcher::builtInVersion());
-#ifdef Q_OS_ANDROID
     // Android (2026-11-14): what the APK ships differs from the AppImage and from the Windows program.
     const QString android = tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
               "combined text, snapshots, mind maps, objects and compile.</p>"
@@ -2692,7 +2676,6 @@ QString MainWindow::aboutText()
               "by or connected with Literature &amp; Latte; it reads and writes their file formats so that your "
               "projects can move between the programs.</p>");
     return android.arg(QLatin1String(QB_APP_NAME), version, QLatin1String(qVersion()), QLatin1String(QB_APP_HOMEPAGE));
-#endif
     return tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
               "combined text, snapshots, mind maps, objects and compile.</p>"
               "<p>Built with Qt %3.</p>"
@@ -4425,7 +4408,7 @@ void MainWindow::saveWindowPlace()
 void MainWindow::saveForTermination()
 {
     // SIGTERM, SIGINT or SIGHUP (log out, shutdown, a kill command): everything saved
-    // without questions; the program ends right after this (core/CrashGuard.cpp).
+    // without questions; the program ends right after this (core/CrashGuardAndroid.cpp).
     if (m_project) {
         saveUiState();
         QString boardErr;

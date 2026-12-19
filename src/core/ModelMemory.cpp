@@ -15,11 +15,9 @@
 
 #include <algorithm>
 
-#if   defined(Q_OS_LINUX)
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
-#endif
 
 namespace qb {
 namespace modelmem {
@@ -624,10 +622,8 @@ void ModelMemory::reset()
 
 void ModelMemory::lowerThreadPriority()
 {
-#if   defined(Q_OS_LINUX)
     // Linux and Android: nice is a property of the thread
     setpriority(PRIO_PROCESS, id_t(::syscall(SYS_gettid)), 10);
-#endif
 }
 
 } // namespace modelmem

@@ -41,12 +41,6 @@ inline bool pipewireClientConfigured()
 // call before the first QMediaDevices, QAudioOutput or QAudioSource of the process
 inline void avoidUnconfiguredPipeWire()
 {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)   // (Android 0.106.0: Android's own sound there, which no PulseAudio can stand for)
-    if (qEnvironmentVariableIsSet("QT_AUDIO_BACKEND"))
-        return;
-    if (!pipewireClientConfigured())
-        qputenv("QT_AUDIO_BACKEND", "pulseaudio");
-#endif
 }
 
 } // namespace audiobackend

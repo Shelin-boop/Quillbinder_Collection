@@ -21,12 +21,8 @@
 #include <algorithm>
 #include <cstring>
 
-#if defined(Q_OS_LINUX)
 #include <link.h>
-#endif
-#if defined(Q_OS_ANDROID)
 #include <dlfcn.h>
-#endif
 
 namespace qb {
 namespace ai {
@@ -95,7 +91,6 @@ auto onThreadOf(QObject *context, const char *what, F fn) -> decltype(fn())
     }
 }
 
-#if defined(Q_OS_LINUX)
 // The libraries the engine brings, by the names the system's loader knows them by. When an add-on has loaded a library of
 // one of these names from a folder of its own (Speech Transcription up to 1.9 brings its own whisper.cpp), the loader would
 // give libqbai that one instead of the engine's (it goes by the name), and the two ggml versions would meet: refused.
@@ -130,11 +125,7 @@ QStringList foreignEngineLibraries(const QString &libraryPath)
     dl_iterate_phdr(scanLoaded, &scan);
     return scan.foreign;
 }
-#else
-QStringList foreignEngineLibraries(const QString &) { return {}; }
-#endif
 
-#if defined(Q_OS_ANDROID)
 // Android 0.100.0: Android's loader finds the libraries a library needs among those it has loaded already (by name) and
 // in the app's own folders; it does not look beside the library. The engine's parts are loaded first, by their full
 // paths, in the order they need each other, so that libqbai (and ggml's processor modules) find them by name. They stay
@@ -148,7 +139,6 @@ void preloadEngineParts(const QString &libraryPath, const QStringList &names)
             dlopen(QFile::encodeName(f).constData(), RTLD_NOW | RTLD_GLOBAL);
     }
 }
-#endif
 
 } // namespace
 
@@ -157,14 +147,8 @@ QString onnxRuntimeLibrary()
     const PackageState p = package(handwritingEngineId());
     if (!p.usable())
         return QString();
-#if   defined(Q_OS_ANDROID)
     const QString f = engineLibDir(p) + QStringLiteral("/libonnxruntime.so");   // (Android 0.100.0: the AAR's library)
     return QFileInfo::exists(f) ? f : QString();
-#else
-    const QDir dir(engineLibDir(p));
-    const QStringList found = dir.entryList({QStringLiteral("libonnxruntime.so.1*")}, QDir::Files, QDir::Name);
-    return found.isEmpty() ? QString() : dir.filePath(found.first());
-#endif
 }
 
 // ------------------------------------------------------------------ devices
@@ -299,11 +283,7 @@ QString Engine::libraryPath() const
     const PackageState p = package(aiEngineId());
     if (!p.usable())
         return QString();
-#if   defined(Q_OS_ANDROID)
     const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_ANDROID);
-#else
-    const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_LINUX);
-#endif
     return QFileInfo::exists(f) ? f : QString();
 }
 
@@ -343,10 +323,8 @@ bool Engine::ensureLoaded(QString *error)
                           .arg(foreign.join(QLatin1String(", "))));
     if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
         QThread::msleep(ms);
-#if   defined(Q_OS_ANDROID)
     preloadEngineParts(path, {QStringLiteral("libggml-base.so"), QStringLiteral("libggml.so"), QStringLiteral("libwhisper.so"),
                               QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
-#endif
     auto *lib = new QLibrary(path);
     const bool libraryLoaded = lib->load();
     laps.lap("library");
@@ -661,12 +639,8 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     qint64 bytes = files.memoryBytes;
     if (bytes <= 0)
         bytes = api->model_memory(files.kind, model.constData(), extra.isEmpty() ? nullptr : extra.constData(), 0);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 252) "auto" on a tablet: the graphics chip only where it was measured faster for this model
     Device device = pickDevice(devices, deviceChoice == QLatin1String("auto") ? devicespeed::autoChoice(m_id, devices) : deviceChoice, bytes, &why);
-#else
-    Device device = pickDevice(devices, deviceChoice, bytes, &why);
-#endif
     auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
         QMutexLocker g(&guard->lock);
         return guard->object ? guard->object->unloadIfIdle() : true;
@@ -939,10 +913,8 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
             return notLoaded();
         rc = api->synthesize(m_model, &p, &out);
     }
-#ifdef Q_OS_ANDROID
     if (rc == QBAI_OK && sampleRate() > 0)
         devicespeed::record(id, device().where(), double(made) / sampleRate(), took.elapsed());
-#endif
     onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     if (rc != QBAI_OK) {
         api->free_pcm(&out);
@@ -1046,10 +1018,8 @@ bool Model::transcribe(const QVector<float> &pcm16k, const QString &language, bo
             return notLoaded();
         rc = api->transcribe(m_model, pcm16k.constData(), pcm16k.size(), &p, &out);
     }
-#ifdef Q_OS_ANDROID
     if (rc == QBAI_OK)   // (Android 0.106.0, item 252) the measurement of the device
         devicespeed::record(id, device().where(), double(pcm16k.size()) / 16000.0, took.elapsed());
-#endif
     onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     if (rc != QBAI_OK) {
         api->free_text(out);

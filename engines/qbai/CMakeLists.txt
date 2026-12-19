@@ -1,6 +1,6 @@
 # 0.99.0 (interface version 3 since 0.100.0; llama.cpp and its libraries are not used since then: Read Aloud has one model): libqbai, the C interface of the AI engine package (src/tools/QbAi.h), over the libraries of tools/get-ai-engine.sh
 # (build/ai-engine, or QB_AI_ENGINE_DIR). Without them nothing is built here. The program never links it: it is put into
-# the package "ai-engine" (addons/ai-engine/stage.sh) and opened with QLibrary when an AI function is used.
+# the package "ai-engine" (packaging/android/android-engines.sh) and opened with QLibrary when an AI function is used.
 # In the build folder it lies in <build>/qbai with links to the pack's libraries and compute modules, as in the package
 # (RUNPATH $ORIGIN only), so that the suites can load it from there (QB_AI_ENGINE_LIB=<build>/qbai/libqbai.so.1).
 if(DEFINED ENV{QB_AI_ENGINE_DIR})
@@ -9,8 +9,6 @@ else()
   set(QB_AI_ENGINE_DIR "${CMAKE_SOURCE_DIR}/build/ai-engine")
 endif()
 set(D "${QB_AI_ENGINE_DIR}")
-# Windows 0.100.0: qbai.dll against the pack of packaging/windows/win-ai-engine.sh (import libraries in lib/, the DLLs in
-# bin/, Sonic static); in the build folder it lies in <build>/qbai with the pack's DLLs beside it, as in the package
 if(NOT (EXISTS "${D}/include/qwen.h" AND EXISTS "${D}/lib/libggml.so"
         AND EXISTS "${D}/lib/libsonic.so" AND EXISTS "${D}/version.txt"))
   message(STATUS "AI engine: not built (tools/get-ai-engine.sh, then configure again)")

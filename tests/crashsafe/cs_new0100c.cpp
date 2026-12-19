@@ -2,7 +2,7 @@
 //   S-A08  a sentence while the model loads and a setting changed during the load (the fault of item 144 stood still there), a single
 //          word, a sentence translated, Stop, Translate Back and Undo, Into Editor as one undo step, the separate window and back
 // The add-on's own plug-in is built from its source with its test switches, its engine is the add-on's stand-in with the real engine's
-// locking (tests/crashsafe/tp-standin, built by tools/run-crashsafe.sh into <build>/tp-st); the models are stand-in files of a catalog of
+// locking (tests/crashsafe/tp-standin, built by packaging/android/android-system-test.sh into <build>/tp-st); the models are stand-in files of a catalog of
 // the case (TP_TEST_CATALOG). The runner's main sets QB_PLUGIN_PATH, QB_TP_DIR and TP_TEST_CATALOG for this id.
 #include "cs.h"
 
@@ -131,20 +131,15 @@ bool clickNamed(QWidget *panel, const char *name)
 
 void caseSA08()
 {
-    // (Windows 0.106.0, item 304: qb-tp-engine.dll there, built by packaging/windows/win-run-crashsafe.sh as tools/run-crashsafe.sh does)
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 343) the copy in the app's own folder that the program loads (crashsafe_tests.cpp: QB_TP_DIR), not the
     // shared storage's, where no library can be loaded
     const QString engineLib = qEnvironmentVariable("QB_TP_DIR") + QStringLiteral("/libqb-tp-engine.so");
-#else
-    const QString engineLib = ctx().buildDir + QLatin1String(plat::isWindows ? "/tp-st/engine/qb-tp-engine.dll" : "/tp-st/engine/libqb-tp-engine.so");
-#endif
     QObject *tool = nullptr;
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("translation-proofreading"))
             tool = toolObjectOf(t);
     if (!tool || !QFileInfo::exists(engineLib)) {
-        note(QStringLiteral("SKIP  S-A08: the Translation Helper's plug-in or its stand-in engine is not built (tools/run-crashsafe.sh builds <build>/tp-st)"));
+        note(QStringLiteral("SKIP  S-A08: the Translation Helper's plug-in or its stand-in engine is not built (packaging/android/android-system-test.sh builds <build>/tp-st)"));
         return;
     }
     // the stand-in models (a catalog of the case), the typing pause shorter than the writer's default
@@ -309,7 +304,6 @@ void caseSA08()
 // looked up on the emulated tablet's processor. The words are checked, the times noted.
 void caseAR03()
 {
-#ifdef Q_OS_ANDROID
     if (variant() != QLatin1String("loaded")) {
         QString pkg;
         for (const QFileInfo &fi : QDir(ctx().sourceDir + QStringLiteral("/addons")).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files))
@@ -372,7 +366,6 @@ void caseAR03()
     }
     finishProject(w);
     dropWindow(w);
-#endif
 }
 
 } // namespace cs

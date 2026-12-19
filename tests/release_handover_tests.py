@@ -284,39 +284,30 @@ check("no earlier release: the range starts at the first commit",
 # ---------------------------------------------------------------- the repository
 r = subprocess.run([sys.executable, "-I", SCRIPT, "--root", ROOT, "--check-entries"], capture_output=True, text=True)
 check("the repository's entry files in handover/ are all valid", r.returncode == 0, r.stdout + r.stderr)
-suites = set(rh.runner_suites(read("tools/run-all-tests.sh")))
+# (Android 0.109.0) the suites are those of the tablet's runner (packaging/android/android-tests.sh); the Linux line keeps
+# tools/run-all-tests.sh and the release workflow that writes the document
+suites = set(rh.tablet_suites(read("packaging/android/android-tests.sh")))
+check("the tablet's runner names its suites (SUITES), each with its program", len(suites) > 100
+      and rh.tablet_suites(read("packaging/android/android-tests.sh"))["v0100k"] == ("target", "qb_v0100k_tests")
+      and rh.tablet_suites(read("packaging/android/android-tests.sh"))["qb_tests"] == ("target", "qb_tests"), sorted(suites)[:5])
+check("the suites map to their files through tests/CMakeLists.txt",
+      "tests/v0100k_tests.cpp" in rh.cmake_targets(read("tests/CMakeLists.txt")).get("qb_v0100k_tests", set()))
 named = set()
 for name in os.listdir(os.path.join(ROOT, "handover")):
     if name.endswith(".md") and name != "README.md":
         e, _ = rh.parse_entry(read("handover/" + name))
         named |= set(e["suites"])
-check("the suites the entries name are suites of tools/run-all-tests.sh", named <= suites, sorted(named - suites))
-check("this suite is run by tools/run-all-tests.sh as \"handover\"", "handover" in suites
-      and "run handover python3 -I tests/release_handover_tests.py" in read("tools/run-all-tests.sh"))
+python_checks = {"secwatch", "deps", "verlines", "addonentry", "stshard", "models5", "models6", "v0100q", "syncserver", "handover"}
+check("the suites the entries name are suites of the tablet's runner (or the repository's Python checks)",
+      named <= suites | python_checks, sorted(named - suites - python_checks))
 qrc_docs = set(re.findall(r">\.\./(docs/[^<]+)<", read("resources/resources.qrc")))
 check("the documents the program carries count as its files", qrc_docs and all(rh.program_file(d) for d in qrc_docs),
       sorted(d for d in qrc_docs if not rh.program_file(d)))
 wfs = {f: read(".github/workflows/" + f) for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith(".yml")}
-# 0.109.0 (item 403): no untested releases: untested-release.yml and publish-release.yml are gone, release.yml has no untested input
-check("only release.yml runs the script, and no workflow makes an untested release",
-      sorted(f for f, t in wfs.items() if "release-handover.py" in t) == ["release.yml"]
-      and "untested-release.yml" not in wfs and "publish-release.yml" not in wfs
-      and "untested" not in wfs["release.yml"].split("\njobs:", 1)[0].split("\non:", 1)[1]
-      and "inputs.untested" not in wfs["release.yml"], [f for f in wfs if "untested" in f or f == "publish-release.yml"])
-for f in ("release.yml",):
-    t = wfs[f]
-    job = t.split("\n  handover:\n", 1)[1] if "\n  handover:\n" in t else ""
-    kind = "tested"
-    check(f"{f}: the job handover runs after the release, with --kind {kind}, puts the file on the release and commits it to main",
-          job and "needs.publish.result == 'success'" in job and f"--kind {kind}" in job
-          and 'gh release upload "$TAG" RELEASE_HANDOVER.md --clobber' in job and "tools/handover-commit.sh RELEASE_HANDOVER.md" in job
-          and "GH_TOKEN: ${{ github.token }}" in job and "contents: write" in job and "windows" not in job.lower()
-          and "android" not in job.lower(), job[:400])
-    sign = t.split("RELEASE_HANDOVER", 1)[0]
-    check(f"{f}: the signed checksum list is made before and without RELEASE_HANDOVER.md",
-          "SHA256SUMS" not in job and "RELEASE_HANDOVER" not in sign)
-check("release.yml: its suite results go to the job handover (artifact suite-results, also when a suite failed)",
-      "name: suite-results" in wfs["release.yml"] and "/tmp/tests.log" in wfs["release.yml"].split("name: suite-results")[1][:200])
+# (the untested input of release-android.yml is item 403's, still open for Android)
+check("no workflow of untested releases, and the Linux line's workflows are not here",
+      "untested-release.yml" not in wfs and "publish-release.yml" not in wfs and "release.yml" not in wfs and "linux.yml" not in wfs,
+      sorted(wfs))
 hc = read("tools/handover-commit.sh")
 check("tools/handover-commit.sh: the newest main, the used entries out, [skip ci], the workflow's token, a failure reported",
       "FETCH_HEAD" in hc and "git rm -q --ignore-unmatch" in hc and "[skip ci]" in hc and "x-access-token:${GH_TOKEN}" in hc

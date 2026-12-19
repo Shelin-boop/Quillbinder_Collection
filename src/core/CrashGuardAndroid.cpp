@@ -8,7 +8,6 @@
 //  - Android 11 and later keep the reason of an app's last ends (ApplicationExitInfo): at the next start a crash or an
 //    "app not responding" that no report of ours names (a crash in Java, an end Android forced) becomes a report too.
 // No watchdog, no session markers (Android ends an app that is away without a word: that is no crash).
-#if defined(Q_OS_ANDROID)
 #include "AppInfo.h"
 #include "core/Paths.h"
 
@@ -397,4 +396,3 @@ QString readable(const QString &text) { return text; }
 
 } // namespace crash
 } // namespace qb
-#endif // Q_OS_ANDROID

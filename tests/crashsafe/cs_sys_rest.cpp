@@ -40,10 +40,8 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTreeWidget>
-#ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 #include <random>
 #include <unistd.h>
@@ -270,7 +268,6 @@ void caseSA04()
         return;
     TextEditor *e = showDoc(w, textItems(p).value(2));
     AppSettings &as = AppSettings::instance();
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) on the tablet the citation manager is an app, named by its package: Android's Settings app stands for it
     // (on every tablet), a package the tablet lacks gives the message, none chosen leaves the command off
     {
@@ -316,7 +313,6 @@ void caseSA04()
         dropWindow(w);
         return;
     }
-#endif
     // (Windows 0.106.0, item 304: batch files as the helper programs there, as shell scripts on Linux)
     const QString ext = QLatin1String(plat::isWindows ? ".cmd" : ".sh");
     const QString script = ctx().work + QStringLiteral("/cite") + ext;

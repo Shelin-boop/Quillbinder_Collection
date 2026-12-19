@@ -26,11 +26,9 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 // Where the writer's work is kept on a tablet (2026-11-14: projects and backups are saved in Downloads or
 // Documents).
@@ -390,7 +388,6 @@ void watchFileWindows(const Folders &folders, const QStringList &side, const QSt
 
 // ---- Android itself
 
-#ifdef Q_OS_ANDROID
 
 namespace {
 
@@ -614,7 +611,6 @@ void filesAfterWindow(QMainWindow *window)
     filesWindow(window, true); // asks once, when the access is not there
 }
 
-#endif // Q_OS_ANDROID
 
 } // namespace mobile
 } // namespace qb

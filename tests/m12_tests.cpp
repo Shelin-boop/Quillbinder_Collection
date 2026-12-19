@@ -399,7 +399,6 @@ int main(int argc, char **argv)
     server.put(QStringLiteral("/paper.pdf"), "application/pdf", "%PDF-1.4\n%%EOF\n");
     server.pages.insert(QStringLiteral("/old-address"), {301, "text/html", "moved", "Location: /news/keeper.html\r\n"});
 
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on Android the importers are libraries inside the APK, always there (no packages, no part to switch
     // off): the run without them and the packages are Linux's and Windows'; here the app's own importers and its TLS backend
     if (!without) {
@@ -415,9 +414,6 @@ int main(int argc, char **argv)
               QSslSocket::availableBackends().join(QLatin1Char(',')));
     }
     if (false) {
-#else
-    if (!without) {
-#endif
         // the checks without add-ons run in a process of their own (plugins are loaded once, at the start)
         QProcess child;
         child.setProcessChannelMode(QProcess::MergedChannels);
@@ -627,7 +623,6 @@ int main(int argc, char **argv)
                      .arg(data + QStringLiteral("/docx-saved-as.doc"))
                      .toUtf8());
         sf.close();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) a tablet starts no other program and has no LibreOffice: a Word 6.0 / 95 file is not read there,
         // and the message says what to do on a tablet (before, it gave the Linux command "sudo apt install")
         Q_UNUSED(script);
@@ -637,23 +632,6 @@ int main(int argc, char **argv)
                   && !warnings.join(QLatin1Char(' ')).contains(QLatin1String("sudo")),
               QStringLiteral("Android: a Word 6.0 / 95 file: the message says that a tablet cannot read it, and what to do"),
               warnings.join(QLatin1Char(' ')));
-#else
-        sf.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-        qputenv("QB_SOFFICE", script.toUtf8());
-        warnings.clear();
-        const auto old = importer::importFiles(proj, {data + QStringLiteral("/word6-fake.doc")}, proj->research(), -1, &warnings);
-        check(old.size() == 1 && old.first()->type == ItemType::Text
-                  && proj->docs()->plainText(old.first()->id).contains(QLatin1String("The Lighthouse Keeper"))
-                  && warnings.join(QLatin1Char(' ')).contains(QLatin1String("LibreOffice")),
-              QStringLiteral("a Word 6.0 / 95 file is converted with LibreOffice (here a stand-in), and the writer is told"),
-              warnings.join(QLatin1Char(' ')));
-        qputenv("QB_SOFFICE", "none");
-        warnings.clear();
-        const auto none = importer::importFiles(proj, {data + QStringLiteral("/word6-fake.doc")}, proj->research(), -1, &warnings);
-        // (Windows 0.106.0, item 317: Windows' own advice there, LibreOffice's site, not the Linux command)
-        check(none.isEmpty() && warnings.join(QLatin1Char(' ')).contains(QLatin1String(plat_libreOfficeAdvice)),
-              QStringLiteral("without LibreOffice: a clear message what to install"), warnings.join(QLatin1Char(' ')));
-#endif
         qunsetenv("QB_SOFFICE");
         // damaged files do not bring the program down
         QByteArray doc = readFile(data + QStringLiteral("/features.doc"));

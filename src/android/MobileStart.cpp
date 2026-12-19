@@ -20,9 +20,7 @@
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QSettings>
-#ifdef Q_OS_ANDROID
 #include <QSslSocket>
-#endif
 
 // The start of the program on a tablet (2026-11-14): what the Linux program gets from its system or from its add-on
 // packages comes out of the APK here.
@@ -112,7 +110,6 @@ namespace {
 // Dictionaries out of the APK, and at the very first start the tablet's language for the spelling.
 void spellingAtStart()
 {
-#ifdef Q_OS_ANDROID
     const QString to = dataDir() + QStringLiteral("/dictionaries");
     const int copied = copyDictionaries(QStringLiteral("assets:/dictionaries"), to);
     AppSettings &s = AppSettings::instance();
@@ -131,7 +128,6 @@ void spellingAtStart()
     qCInfo(lcStart, "tablet: dictionaries %s (%d copied now), languages %s, spelling in %s",
            copied < 0 ? "COULD NOT BE COPIED" : "in place", qMax(0, copied), qPrintable(have.join(QLatin1Char(' '))),
            qPrintable(SpellChecker::instance().language()));
-#endif
 }
 
 } // namespace
@@ -165,10 +161,8 @@ int installFullAddons(const QString &from)
 
 void tabletBeforeWindow()
 {
-#ifdef Q_OS_ANDROID
     filesBeforeWindow();
     registerPen();
-#endif
     spellingAtStart();
 }
 
@@ -203,13 +197,11 @@ void startTablet(QMainWindow *window)
            qPrintable(keyboardlayout::systemLayout().isEmpty() ? QStringLiteral("none") : keyboardlayout::systemLayout()),
            qPrintable(QGuiApplication::inputMethod() ? QGuiApplication::inputMethod()->locale().name() : QStringLiteral("?")),
            qPrintable(QSettings().value(QStringLiteral("keyboard/layoutSet")).toString()));
-#ifdef Q_OS_ANDROID
     // https needs OpenSSL's libraries out of the APK (File > Import > Web Page)
     qCInfo(lcStart, "tablet: secure connections (https) %s (%s)", QSslSocket::supportsSsl() ? "work" : "DO NOT WORK",
            qPrintable(QSslSocket::sslLibraryVersionString()));
     installOpener();
     filesAfterWindow(window);
-#endif
     spellingAtStart(); // (again: on Android 9 and 10 the data folder can be written only once the access is given)
 }
 

@@ -698,7 +698,7 @@ jobs:
           mkdir -p updates
           prev=()
           [ -f previous/updates-1.json ] && prev=(--previous previous/updates-1.json)
-          runtime=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
+          runtime=$(sed -n 's/^ *set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
           [ -n "$runtime" ] || { echo "::error::no Android runtime id in CMakeLists.txt"; rm -rf /tmp/qb-signing; exit 1; }
           python3 -I tools/update-feed.py --dist release/dist --tag "$TAG" --repo "$GITHUB_REPOSITORY" --system android-arm64 \
             --runtime "$runtime" --out updates/updates-1.json "${prev[@]}"

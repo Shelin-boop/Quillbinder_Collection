@@ -143,7 +143,8 @@ check("voice packs: English and German, none with a placeholder for its size or 
 
 # ---- the workflow
 check("workflow: release models-5, llama.cpp b12808 with its commit", "RELEASE_TAG: models-5" in wf_text and "LLAMA_TAG: b12808" in wf_text and "ed2153e708de813c35559102aed43b3085179c27" in wf_text)
-check("workflow: pushes of linux/** that change it or tools/models, and a dispatch", "'linux/**'" in wf_text and "'tools/models/**'" in wf_text and "workflow_dispatch:" in wf_text)
+# (2026-12-17, the user: in the Android line nothing runs by itself; Android 0.109.0: no linux/** branches here)
+check("workflow: by hand only", "workflow_dispatch:" in wf_text and "\n  push:" not in wf_text.split("\njobs:\n", 1)[0])
 jobs = re.findall(r"^  ([a-z-]+):\n", wf_text.split("\njobs:\n", 1)[1], re.M)
 check("workflow: the jobs", jobs == ["state", "handwriting", "wordlists", "pocket-tts", "qwen", "voices", "voices-catalog", "catalog", "publish", "voices-publish"], jobs)
 check("workflow: contents: write only in the jobs publish and voices-publish", wf_text.count("contents: write") == 2 and wf_text.index("contents: write") > wf_text.index("\n  publish:\n"))

@@ -51,7 +51,6 @@ using namespace qb;
 using namespace qb::compile;
 
 // ---------------------------------------------------------------- the fault library
-#if   defined(Q_OS_ANDROID)
 // Android 0.106.0 (item 342): the fault rules are part of the system test's app (faultinject_android.cpp); a sub-run whose
 // QB_TEST_PRELOAD names "qbfault" puts them into the libraries' call tables at its start (crashsafe_tests.cpp)
 extern "C" int qbfault_installed(void);
@@ -59,25 +58,16 @@ extern "C" void qbfault_reload(void);
 QString faultLibrary() { return QStringLiteral("qbfault"); }
 
 bool faultsLoaded() { return qbfault_installed() > 0; }
-#else
-QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/libqbfault.so"); }
-
-bool faultsLoaded() { return dlsym(RTLD_DEFAULT, "qbfault_reload") != nullptr; }
-#endif
 
 QMap<QString, QString> faultEnv(const QString &given)
 {
     QString dir = given;
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // (Windows 0.106.0) the folder of a variant named with ":" is named with "-" (subCase, cs_sys_common.cpp)
     const int slash = dir.lastIndexOf(QLatin1Char('/'));
     dir = dir.left(slash + 1) + dir.mid(slash + 1).replace(QLatin1Char(':'), QLatin1Char('-'));
-#endif
-#ifdef Q_OS_ANDROID
     return {{QStringLiteral("QB_TEST_PRELOAD"), faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
-#endif
     return {{QString::fromLatin1(plat::isWindows ? "QB_TEST_PRELOAD" : "LD_PRELOAD"), plat::isWindows ? QDir::toNativeSeparators(faultLibrary()) : faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
@@ -89,15 +79,9 @@ void setFaults(const QStringList &rules)
     if (ctl.isEmpty())
         return;
     writeText(ctl, (rules.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
-#if defined(Q_OS_ANDROID)
     if (faultsLoaded())
         qbfault_reload();
     else
-#else
-    if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
-        reload();
-    else
-#endif
         settle(120);   // another process: it looks at the file every 50 ms
 }
 

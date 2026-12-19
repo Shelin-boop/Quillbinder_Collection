@@ -82,9 +82,7 @@ QString FullInstallWindow::currentText() const { return m_current->text(); }
 int runInstallFolder(int &argc, char **argv, const QString &folder, bool builtin)
 {
     bool display = true;
-#ifdef Q_OS_LINUX
     display = qEnvironmentVariableIsSet("DISPLAY") || qEnvironmentVariableIsSet("WAYLAND_DISPLAY");
-#endif
     if (QB_TEST_ENV_SET("QB_NO_DIALOGS")) // (0.109.0: a test switch, as audit S-10 meant; a release shows its warnings)
         display = false;
     QCoreApplication *app = display ? new QApplication(argc, argv) : new QCoreApplication(argc, argv);

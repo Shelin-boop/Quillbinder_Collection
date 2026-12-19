@@ -2,9 +2,7 @@
 // the outside sender, the program in the test process, fixtures, the model and the verify step).
 #include "cs.h"
 #include "cs_plat.h"
-#ifdef Q_OS_ANDROID // (after a Qt header: Q_OS_ANDROID comes from Qt)
 #include "android/Mobile.h"
-#endif
 #include "core/crypto/Vault.h"
 
 #include <deque>
@@ -416,10 +414,8 @@ QObject *toolObjectOf(tools::ToolInterface *t)
 {
     if (!t)
         return nullptr;
-#ifdef Q_OS_ANDROID
     if (QObject *o = compile::PluginManager::instance().toolObject(t))
         return o;
-#endif
     return dynamic_cast<QObject *>(t);
 }
 
@@ -700,7 +696,6 @@ static double percentile(std::vector<double> v, double p)
     return v[lo] + (v[hi] - v[lo]) * (idx - double(lo));
 }
 
-#ifdef Q_OS_ANDROID
 // (from the Android copy, 2026-11-16; one harness since Android 0.100.0) a tablet has no outside sender (Linux sends through the X server, sender.py): a thread of
 // the test posts the key events into the program's event queue at the profile's rhythm, with sender.py's timing
 // (Dhakal et al. 2018: slow mean gap 481 ms, SD 123; fast 122 ms, SD 12; a gap never under 60 ms, 15 ms for wpmN)
@@ -778,7 +773,6 @@ private:
 };
 } // namespace
 
-#endif
 
 GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label, bool asCheck)
 {
@@ -809,21 +803,9 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     g_gate.editor = e;
     g_gate.viewport = e->viewport();
     g_gate.active = true;
-#ifdef Q_OS_ANDROID
     KeySender snd(e, text, base + QStringLiteral(".log"), profile, seconds, seed, 200);
     QEventLoop loop;
     QObject::connect(&snd, &QThread::finished, &loop, &QEventLoop::quit);
-#else
-    QProcess snd;
-    snd.setProcessChannelMode(QProcess::MergedChannels);
-    snd.start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir),
-                                          QStringLiteral("--text"), base + QStringLiteral(".txt"), QStringLiteral("--log"),
-                                          base + QStringLiteral(".log"), QStringLiteral("--profile"), profile,
-                                          QStringLiteral("--seconds"), QString::number(seconds), QStringLiteral("--seed"),
-                                          QString::number(seed), QStringLiteral("--burst"), QStringLiteral("200")});
-    QEventLoop loop;
-    QObject::connect(&snd, &QProcess::finished, &loop, &QEventLoop::quit);
-#endif
     QTimer::singleShot((seconds + 120) * 1000, &loop, &QEventLoop::quit);
     // 0.100.0 (STF4): the window thread's longest pause while the sender types (a 10 ms timer that came late) and when, so that a
     // stall can be told apart from a slow display server and matched to the program's QB_TIMING lines
@@ -841,7 +823,6 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         }
     });
     watch.start();
-#ifdef Q_OS_ANDROID
     snd.start();
     loop.exec();
     watch.stop();
@@ -852,18 +833,6 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         snd.wait(3000);
     }
     const QString senderOut = snd.isFinished() ? QString() : QStringLiteral("the sender did not end in time");
-#else
-    if (snd.waitForStarted(10000))
-        loop.exec();
-    watch.stop();
-    settle(1500);
-    g_gate.active = false;
-    if (snd.state() != QProcess::NotRunning) {
-        snd.kill();
-        snd.waitForFinished(3000);
-    }
-    const QString senderOut = QString::fromUtf8(snd.readAll()).trimmed();
-#endif
     // what was sent
     struct Sent {
         bool burst;
@@ -1036,7 +1005,6 @@ void setUpProgram()
     as.capitalizeI = false;
     as.save();
     theme::apply();
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) the tablet's own start, as src/main.cpp makes it: Back and the windows that fit, the finger's
     // scrolling, then the shared folders' settings and the dictionaries out of the APK (A-F01 found the folders missing:
     // the harness had never made this start). The window's part follows in openWindow().
@@ -1047,7 +1015,6 @@ void setUpProgram()
         qb::mobile::installTouch();
         qb::mobile::tabletBeforeWindow();
     }
-#endif
     if (qEnvironmentVariableIsEmpty("QB_PLUGIN_PATH"))
         qputenv("QB_PLUGIN_PATH", (ctx().buildDir + QStringLiteral("/plugins")).toUtf8());
     compile::PluginManager::instance().load();
@@ -1263,13 +1230,11 @@ MainWindow *openWindow(const QString &path, int wd, int ht)
     auto *w = new MainWindow;
     w->resize(wd, ht);
     w->show();
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) the window's part of the tablet's start (src/main.cpp): toolbar rows that follow the screen, the
     // shared folders, the save when Android puts the app away, the commands a tablet has not
     qb::mobile::installTouch();
     qb::mobile::fitToolbars(w);
     qb::mobile::startTablet(w);
-#endif
     w->activateWindow();
     (void)QTest::qWaitForWindowActive(w, 3000);
     step(QStringLiteral("open %1").arg(QFileInfo(path).fileName()));
@@ -2191,7 +2156,6 @@ int verifyCase(const QString &caseDir)
     for (const QFileInfo &fi : QDir(crash::reportDir()).entryInfoList(QDir::Files))
         reports << fi.absoluteFilePath();
     QStringList crashes, freezes;
-#ifdef Q_OS_ANDROID
     // (Android 0.100.0) every case starts without the app's data, so the program takes Android's record of the ends of
     // earlier cases' processes (ApplicationExitInfo) for new and writes them as reports: only those since this case's
     // start count (QB_CS_CASE_START from packaging/android/android-system-test.sh)
@@ -2217,7 +2181,6 @@ int verifyCase(const QString &caseDir)
                           return earlier || emulatorsEnd;
                       }),
                       reports.end());
-#endif
     for (const QString &r : reports)
         (QFileInfo(r).fileName().startsWith(QLatin1String("freeze")) ? freezes : crashes) << r;
     // the one report of a planned crash is checked and is no fault (A-C01)

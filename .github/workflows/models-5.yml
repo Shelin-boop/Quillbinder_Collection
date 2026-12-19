@@ -20,7 +20,7 @@
 # After a run: put the catalog.json of the artifact "models-5" into the program's catalog with
 #   python3 tools/models/make-catalog.py models-json resources/ai/models.json --catalog catalog.json
 # (then python3 tools/gen-resources.py) and commit it.
-# Runs by pushing to a branch linux/** that changes this file or tools/models/, and by hand (once it is on main).
+# Runs by hand.
 name: AI models (models-5)
 
 on:
