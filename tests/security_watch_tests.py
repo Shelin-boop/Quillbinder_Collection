@@ -434,8 +434,11 @@ check("a last commit that cannot be read is a warning, not a failure", rc == 0 a
 # ---------------------------------------------------------------------------------------------------- the workflow
 with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
     wf = fh.read()
-check("the workflow runs once a day and by hand", re.search(r"^\s*- cron: '\d+ \d+ \* \* \*'", wf, re.M) is not None
-      and "workflow_dispatch:" in wf)
+# (Android 0.109.0: in the Android line nothing starts by itself (the user, 2026-12-17), and GitHub starts a schedule only from
+# the default branch, which is the Linux line's: the Android line's workflow starts by hand only)
+on_part = wf.split("\non:", 1)[1].split("\npermissions:", 1)[0] if "\non:" in wf else ""
+check("the workflow starts by hand only (the Android line: nothing runs by itself)",
+      "workflow_dispatch:" in on_part and not re.search(r"^\s*(schedule|push|pull_request):", on_part, re.M), on_part)
 check("the workflow may read the code and its own runs and write issues, nothing else",
       re.search(r"^permissions:\n  contents: read\n  issues: write\n  actions: read\n(?!  )", wf, re.M) is not None)
 check("the workflow checks out only the watch's two files",
@@ -609,8 +612,8 @@ check("the real list: RNP's note names the Windows patch, ONNX Runtime's use nam
       and "handwriting engine on Linux, Windows and Android" in byname["ONNX Runtime"]["uses"])
 with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
     wf = fh.read()
-check("the workflow starts twice a day, and a later start does nothing once the day's run succeeded",
-      len(re.findall(r"- cron: '", wf)) == 2 and "already succeeded today" in wf and "steps.today.outputs.done" in wf, wf[:600])
+check("a second start on the same day does nothing once the day's run succeeded (the Android line starts it by hand only)",
+      "- cron: '" not in wf and "already succeeded today" in wf and "steps.today.outputs.done" in wf, wf[:600])
 
 # 0.108.0 (item 358): the JIT of regular expressions is off in the program (PCRE2 10.49's JIT flaws, issue #59)
 with open(os.path.join(ROOT, "src", "main.cpp"), encoding="utf-8") as fh:

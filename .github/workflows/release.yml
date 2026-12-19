@@ -88,7 +88,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FRESH_INPUT: ${{ inputs.fresh }}
           PAGE_ONLY: ${{ inputs.page_only }}
-          UNTESTED: ${{ inputs.untested }}
         run: |
           VERSION=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
           LABEL=$(sed -n 's/^set(APP_VERSION_LABEL *"\(.*\)")/\1/p' CMakeLists.txt)

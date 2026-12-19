@@ -44,11 +44,12 @@ dash = lambda l: ("-" + l) if l else ""   # the part of a name or a tag that a l
 
 # ---- CMakeLists.txt
 check("three lines, 0.x.y each", all(v and re.fullmatch(r"\d+\.\d+\.\d+", v) for v in (lin, win, andr)), (lin, win, andr))
-# Linux leads: while a Linux part is built, Windows and Android may still be at a lower functional level (the first two
-# numbers) and are raised in their own parts, but never higher than Linux
+# Android leads (Android 0.109.0: the Android line has been a code base of its own since 2026-12-17; its Linux and Windows lines
+# are left from before the split, and the Linux and Windows programs come from their own code bases): Linux and Windows here
+# never stand at a higher functional level (the first two numbers) than Android
 lvl = lambda v: tuple(int(x) for x in v.split(".")[:2])
-check("the functional level (the first two numbers) of Windows and Android is the same as Linux's or lower (Linux leads), never higher",
-      all(re.fullmatch(r"\d+\.\d+\.\d+", v) and lvl(v) <= lvl(lin) for v in (win, andr)), (lin, win, andr))
+check("the functional level (the first two numbers) of Linux and Windows is the same as Android's or lower in the Android line (Android leads)",
+      all(re.fullmatch(r"\d+\.\d+\.\d+", v) and lvl(v) <= lvl(andr) for v in (lin, win)), (lin, win, andr))
 check("Linux keeps APP_VERSION as the first line that starts with set(APP_VERSION \"",
       cm.index('set(APP_VERSION "') < cm.index('set(APP_VERSION_WINDOWS "') < cm.index('set(APP_VERSION_ANDROID "'))
 check("the build takes the system's own line before the label and the shown version are made",
