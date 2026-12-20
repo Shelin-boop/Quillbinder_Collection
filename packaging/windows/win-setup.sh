@@ -1,21 +1,10 @@
 #!/usr/bin/env bash
-# The setup programs for Windows and their checks (port, step W4d, 0.90.4, 2026-11-13). Runs in Git Bash
-# (packaging/windows/win-ci.sh) after the main and the full program folders are made.
-#
-#   packaging/windows/win-setup.sh <version> <main program folder> <full program folder> <results dir>
-#
-# Makes <results>/Quillbinder-<v>-windows-x64-setup.exe and <results>/Quillbinder-<v>-full-windows-x64-setup.exe with
-# Inno Setup (packaging/windows/quillbinder-setup.iss), then checks what the writer asked of them (2026-11-11): no admin
-# rights, only unpacking into the chosen folder, the same files as the zip, no uninstaller, nothing in the registry, no
-# Start menu or desktop entry, "data" of an older folder kept, a folder that cannot be written refused.
-# Windows 0.92.0: the update run (/QBUPDATE=1), as the program's check for updates starts the setup.
-# Lines "setup: ...", "check <name>: ok|FAIL <why>", then "checks: ...".
+# win-setup.sh <version> <full program folder> <results dir>
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 VER=$1
-MAIN=$(cd "$2" && pwd)
-FULL=$(cd "$3" && pwd)
-OUT=$(cd "$4" && pwd)
+FULL=$(cd "$2" && pwd) || exit 1
+OUT=$(cd "$3" && pwd) || exit 1
 LABEL=$(sed -n 's/^set(APP_VERSION_LABEL_WINDOWS "\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
 ok=0
 failed=0
@@ -68,22 +57,20 @@ compile() { # <program folder> <file name without .exe>
         "/DOutDir=$(cygpath -w "$OUT")" "/DOutName=$2" "/DIconFile=$(cygpath -w "$ROOT/resources/app/quillbinder.ico")" \
         "$(cygpath -w "$ISS")" > "$OUT/setup-compile-$2.log" 2>&1
 }
-[ -e "$MAIN/data" ] && echo "setup: the main folder has a data folder (left out by the script)"
-MAIN_EXE="Quillbinder-$VER-windows-x64-setup"
-FULL_EXE="Quillbinder-$VER-full-windows-x64-setup"
-compile "$MAIN" "$MAIN_EXE"; mrc=$?
-compile "$FULL" "$FULL_EXE"; frc=$?
-for pair in "main:$MAIN_EXE:$mrc" "full:$FULL_EXE:$frc"; do
-    kind=${pair%%:*}; rest=${pair#*:}; name=${rest%%:*}; rc=${rest##*:}
-    size=$(du -k "$OUT/$name.exe" 2>/dev/null | cut -f1)
-    echo "setup: $kind rc=$rc ${size:-0} KiB"
-    if [ "$rc" -eq 0 ] && [ "${size:-0}" -gt 10000 ]; then
-        pass "setup-$kind-built"
-    else
-        fail "setup-$kind-built" "rc=$rc size=${size:-0} KiB: $(tr -d '\r' < "$OUT/setup-compile-$name.log" | grep -iE 'error|line' | head -5 | tr '\n' ' ' | head -c 500)"
-    fi
+for id in ai-engine handwriting-engine voice-engine media-extra-formats; do
+    [ -s "$FULL/full-addons/$id-windows.qbpkg" ] || fail full "missing $id"
 done
-[ -f "$OUT/$MAIN_EXE.exe" ] || finish
+[ "$failed" -eq 0 ] || finish
+FULL_EXE="Quillbinder-$VER-full-windows-x64-setup"
+compile "$FULL" "$FULL_EXE"; rc=$?
+size=$(du -k "$OUT/$FULL_EXE.exe" 2>/dev/null | cut -f1)
+echo "setup: full rc=$rc ${size:-0} KiB"
+if [ "$rc" -eq 0 ] && [ "${size:-0}" -gt 10000 ]; then
+    pass "setup-full-built"
+else
+    fail "setup-full-built" "rc=$rc size=${size:-0} KiB: $(tr -d '\r' < "$OUT/setup-compile-$FULL_EXE.log" | grep -iE 'error|line' | head -5 | tr '\n' ' ' | head -c 500)"
+fi
+[ "$failed" -eq 0 ] || finish
 
 # ---- what is on the machine before: the "Apps" entries, the Start menus, the desktops
 snapshot() { # <file>
@@ -108,27 +95,52 @@ unpack() { # <setup exe> <folder> <log>: runs the setup without its pages, as th
 }
 snapshot "$WORK/before.txt"
 
-# ---- main: unpacked, the same as the zip's folder
-T="$WORK/Unpacked Main äöü"
-unpack "$OUT/$MAIN_EXE.exe" "$T" "$OUT/setup-main-run.log"; rc=$?
-if [ $rc -eq 0 ] && [ -f "$T/quillbinder.exe" ]; then pass setup-main-unpacks; else fail setup-main-unpacks "rc=$rc $(tail -5 "$OUT/setup-main-run.log" 2>/dev/null | tr '\r\n' '  ' | head -c 400)"; fi
-tree "$MAIN" > "$WORK/main-zip.txt"
-tree "$T" > "$WORK/main-setup.txt"
-if [ -s "$WORK/main-zip.txt" ] && cmp -s "$WORK/main-zip.txt" "$WORK/main-setup.txt"; then
-    pass setup-main-same-as-zip
+# Compare the installed files with the full source folder.
+T="$WORK/Unpacked Full äöü"
+unpack "$OUT/$FULL_EXE.exe" "$T" "$OUT/setup-full-run.log"; rc=$?
+if [ $rc -eq 0 ] && [ -f "$T/quillbinder.exe" ]; then pass setup-full-unpacks; else fail setup-full-unpacks "rc=$rc $(tail -5 "$OUT/setup-full-run.log" 2>/dev/null | tr '\r\n' '  ' | head -c 400)"; fi
+tree "$FULL" > "$WORK/full-source.txt"
+tree "$T" > "$WORK/full-setup.txt"
+if [ -s "$WORK/full-source.txt" ] && cmp -s "$WORK/full-source.txt" "$WORK/full-setup.txt"; then
+    pass setup-full-same-as-source
 else
-    fail setup-main-same-as-zip "$(wc -l < "$WORK/main-zip.txt") files in the zip's folder, $(wc -l < "$WORK/main-setup.txt") unpacked; first differences: $(diff "$WORK/main-zip.txt" "$WORK/main-setup.txt" | grep '^[<>]' | head -6 | cut -c1,66- | tr '\n' ' ' | head -c 400)"
+    fail setup-full-same-as-source "$(wc -l < "$WORK/full-source.txt") files in the source folder, $(wc -l < "$WORK/full-setup.txt") unpacked; first differences: $(diff "$WORK/full-source.txt" "$WORK/full-setup.txt" | grep '^[<>]' | head -6 | cut -c1,66- | tr '\n' ' ' | head -c 400)"
 fi
 unins=$(find "$T" -maxdepth 1 -iname 'unins*' | wc -l)
 [ "$unins" -eq 0 ] && pass setup-no-uninstaller || fail setup-no-uninstaller "$unins file(s): $(find "$T" -maxdepth 1 -iname 'unins*' | head -3 | tr '\n' ' ')"
 
 # ---- the unpacked program starts (its self-test, without a window), and keeps its data beside itself
 ( cd "$T" && QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 180 ./quillbinder.exe --selftest > "$OUT/setup-selftest.txt" 2>&1 ); rc=$?
-if [ $rc -eq 0 ] && grep -q 'selftest ok' "$OUT/setup-selftest.txt"; then pass setup-main-starts; else fail setup-main-starts "rc=$rc $(tr '\r\n' '  ' < "$OUT/setup-selftest.txt" | head -c 300)"; fi
+if [ $rc -eq 0 ] && grep -q 'selftest ok' "$OUT/setup-selftest.txt"; then pass setup-full-starts; else fail setup-full-starts "rc=$rc $(tr '\r\n' '  ' < "$OUT/setup-selftest.txt" | head -c 300)"; fi
+
+# Check the actual full install. Comparing against the staging folder alone
+# cannot detect the same missing component in both folders.
+if python -I "$ROOT/tools/windows-full-setup.py" "$T" > "$OUT/setup-payload.txt" 2>&1; then
+    pass setup-full-payload
+else
+    fail setup-full-payload "see setup-payload.txt"
+fi
+# Reinstall the full setup over user data and verify it restores a missing
+# program file while retaining the settings and the optional packages.
+mkdir -p "$T/data/settings"
+echo "keep" > "$T/data/settings/full-setup-probe.txt"
+rm -f "$T/LICENSE.txt"
+if unpack "$OUT/$FULL_EXE.exe" "$T" "$OUT/setup-full-reinstall.log" \
+    && grep -qx 'keep' "$T/data/settings/full-setup-probe.txt" \
+    && tree "$T" > "$WORK/full-reinstalled.txt" && cmp -s "$WORK/full-source.txt" "$WORK/full-reinstalled.txt"; then
+    pass setup-full-reinstall
+else
+    fail setup-full-reinstall "full setup did not restore the program or preserve data"
+fi
+if ( cd "$OUT" && sha256sum "$FULL_EXE.exe" > full-setup.sha256 ); then
+    pass setup-full-digest
+else
+    fail setup-full-digest "could not hash full setup"
+fi
 
 # ---- a second run over the folder keeps what the writer has in "data"
 mkdir -p "$T/data/settings" && echo "kept" > "$T/data/settings/setup-check-marker.txt"
-unpack "$OUT/$MAIN_EXE.exe" "$T" "$OUT/setup-main-run2.log"; rc=$?
+unpack "$OUT/$FULL_EXE.exe" "$T" "$OUT/setup-full-run2.log"; rc=$?
 if [ $rc -eq 0 ] && [ "$(cat "$T/data/settings/setup-check-marker.txt" 2>/dev/null)" = "kept" ] && [ -f "$T/quillbinder.exe" ]; then
     pass setup-keeps-data
 else
@@ -156,7 +168,7 @@ marker() { cat "$T/data/settings/setup-check-marker.txt" 2>/dev/null || echo gon
 back() { [ -f "$T/LICENSE.txt" ] && echo yes || echo no; }
 stop_program
 rm -f "$T/LICENSE.txt"
-update_run "$OUT/$MAIN_EXE.exe" "$T" "$OUT/setup-update-run.log"; rc=$?
+update_run "$OUT/$FULL_EXE.exe" "$T" "$OUT/setup-update-run.log"; rc=$?
 started=no; wait_running 30 && started=yes
 stop_program
 if [ $rc -eq 0 ] && [ "$(back)" = yes ] && [ "$(marker)" = "kept" ] && [ $started = yes ]; then
@@ -169,7 +181,7 @@ fi
 if wait_running 40; then
     sleep 3
     rm -f "$T/LICENSE.txt"
-    update_run "$OUT/$MAIN_EXE.exe" "$T" "$OUT/setup-update-wait.log" &
+    update_run "$OUT/$FULL_EXE.exe" "$T" "$OUT/setup-update-wait.log" &
     upid=$!
     sleep 8
     waited=no
@@ -187,54 +199,11 @@ else
     fail setup-update-waits-for-the-program "the program did not start for the check: $(tr '\r\n' '  ' < "$OUT/setup-update-program.txt" | head -c 300)"
 fi
 stop_program
-# ---- full: unpacked with its add-ons, the same as the full zip's folder
-TF="$WORK/Unpacked Full"
-unpack "$OUT/$FULL_EXE.exe" "$TF" "$OUT/setup-full-run.log"; rc=$?
-tree "$FULL" > "$WORK/full-zip.txt"
-tree "$TF" > "$WORK/full-setup.txt" 2>/dev/null
-n=$(ls "$TF/full-addons"/*.qbpkg 2>/dev/null | wc -l)
-if [ $rc -eq 0 ] && [ "$n" -gt 0 ] && cmp -s "$WORK/full-zip.txt" "$WORK/full-setup.txt"; then
-    pass setup-full-same-as-zip
-else
-    fail setup-full-same-as-zip "rc=$rc, $n add-on packages, $(wc -l < "$WORK/full-zip.txt") files in the zip's folder, $(wc -l < "$WORK/full-setup.txt") unpacked"
-fi
-
-# Check the actual full install. Comparing against the staging folder alone
-# cannot detect the same missing component in both folders.
-if python -I "$ROOT/tools/windows-full-setup.py" "$TF" > "$OUT/setup-payload.txt" 2>&1; then
-    pass setup-full-payload
-else
-    fail setup-full-payload "see setup-payload.txt"
-fi
-if ( cd "$TF" && QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 QB_NO_DIALOGS=1 timeout 180 ./quillbinder.exe --selftest > "$OUT/setup-full-selftest.txt" 2>&1 ) \
-    && grep -q 'selftest ok' "$OUT/setup-full-selftest.txt"; then
-    pass setup-full-starts
-else
-    fail setup-full-starts "installed application self-test failed"
-fi
-# Reinstall the full setup over user data and verify it restores a missing
-# program file while retaining the settings and the optional packages.
-mkdir -p "$TF/data/settings"
-echo "keep" > "$TF/data/settings/full-setup-probe.txt"
-rm -f "$TF/LICENSE.txt"
-if unpack "$OUT/$FULL_EXE.exe" "$TF" "$OUT/setup-full-reinstall.log" \
-    && grep -qx 'keep' "$TF/data/settings/full-setup-probe.txt" \
-    && tree "$TF" > "$WORK/full-reinstalled.txt" && cmp -s "$WORK/full-zip.txt" "$WORK/full-reinstalled.txt"; then
-    pass setup-full-reinstall
-else
-    fail setup-full-reinstall "full setup did not restore the program or preserve data"
-fi
-if ( cd "$OUT" && sha256sum "$FULL_EXE.exe" > full-setup.sha256 ); then
-    pass setup-full-digest
-else
-    fail setup-full-digest "could not hash full setup"
-fi
-
 # ---- a folder that cannot be written (as Program Files for a user without admin rights): refused, nothing unpacked
 RO="$WORK/No Writing"
 mkdir -p "$RO"
 MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$RO")" /deny "*S-1-1-0:(OI)(CI)(WD,AD)" > "$OUT/setup-icacls.txt" 2>&1
-unpack "$OUT/$MAIN_EXE.exe" "$RO/Quillbinder" "$OUT/setup-readonly-run.log"; rc=$?
+unpack "$OUT/$FULL_EXE.exe" "$RO/Quillbinder" "$OUT/setup-readonly-run.log"; rc=$?
 MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$RO")" /remove:d "*S-1-1-0" >> "$OUT/setup-icacls.txt" 2>&1
 left=$(find "$RO" -type f 2>/dev/null | wc -l)
 if [ $rc -ne 0 ] && [ "$left" -eq 0 ]; then
@@ -252,12 +221,12 @@ else
 fi
 # the setup asks for no admin rights: its manifest says "asInvoker" (a setup that needs them says "requireAdministrator")
 # (Windows 0.100.0, audit WINwinpack-10) and the script it is made from asks for the lowest privileges
-if grep -a -q 'asInvoker' "$OUT/$MAIN_EXE.exe" && ! grep -a -q 'requireAdministrator' "$OUT/$MAIN_EXE.exe" \
+if grep -a -q 'asInvoker' "$OUT/$FULL_EXE.exe" && ! grep -a -q 'requireAdministrator' "$OUT/$FULL_EXE.exe" \
     && grep -qx 'PrivilegesRequired=lowest' <(tr -d '\r' < "$ROOT/packaging/windows/quillbinder-setup.iss") \
     && ! grep -q '^PrivilegesRequiredOverridesAllowed' <(tr -d '\r' < "$ROOT/packaging/windows/quillbinder-setup.iss"); then
     pass setup-no-admin-rights
 else
-    fail setup-no-admin-rights "the manifest: $(grep -a -o 'requestedExecutionLevel[^/]*' "$OUT/$MAIN_EXE.exe" | head -2 | tr '\n' ' ')"
+    fail setup-no-admin-rights "the manifest: $(grep -a -o 'requestedExecutionLevel[^/]*' "$OUT/$FULL_EXE.exe" | head -2 | tr '\n' ' ')"
 fi
 
 rm -rf "$WORK"

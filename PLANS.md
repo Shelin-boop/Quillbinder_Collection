@@ -1,5 +1,9 @@
 # Windows release execution plan
 
+## Full installer validation
+
+Isolated development build from 3ed8c9e with the requested full installer and updater changes. Run the focused Windows suites, inspect setup-run.log and compare the archived EXE with full-setup.sha256. Do not sign, publish or merge. Keep the existing RC10 device requirements open.
+
 ## RC10 step 2 — external verification pending
 
 Frozen product code remains at 496e581. Work is confined to Windows test infrastructure, synthetic fixtures and evidence. See [the step 2 review](WINDOWS_RC10_INTEGRATION.md) and [external device checks](tests/interop/DEVICE_CHECKS.md).

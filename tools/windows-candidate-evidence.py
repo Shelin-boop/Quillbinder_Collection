@@ -25,7 +25,7 @@ def audit(results, commit, installer_only=False):
     if records not in ([f"{digest}  {full.name}"], [f"{digest} *{full.name}"]):
         raise ValueError("Installer does not match the setup test")
     setup = (results / "setup-run.log").read_text(encoding="utf-8", errors="replace").splitlines()
-    for key in ("full-built", "full-same-as-zip", "full-payload", "full-starts", "full-reinstall",
+    for key in ("full-built", "full-same-as-source", "full-payload", "full-starts", "full-reinstall",
                 "full-digest", "update-run", "update-waits-for-the-program", "no-admin-rights",
                 "keeps-data", "refuses-folder-without-rights", "nothing-outside"):
         if setup.count(f"check setup-{key}: ok") != 1:

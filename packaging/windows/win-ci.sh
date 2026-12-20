@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
-# Windows build on GitHub Actions (.github/workflows/windows.yml, port steps W1 and W2, 2026-11-07).
-# W2: the writing tools, importers and Media Playback as Windows add-ons (packaging/windows/win-addons.sh), a
-# program update package, the symbols file (.pdb), and the checks of packaging/windows/win-check.sh.
-# W4a (2026-11-11): Qt 6.12.0, runtime win64-qt6.12-msvc-r1 (Windows 0.93.0: Qt 6.12.1, -r2). W4c (2026-11-12): whisper.cpp (packaging/windows/win-whisper.sh)
-# and the add-on "Speech Transcription".
-# Runs in Git Bash on the runner after Qt, MSVC's environment, vcpkg and sccache are set up.
-# Never stops at the first failure: every step writes its result into results/, which the
-# workflow puts on the pre-release "win-ci", where a Claude session can read it (the session
-# cannot read the Actions API).
-#
+# Git Bash on Windows with Qt, MSVC and vcpkg configured.
 #   packaging/windows/win-ci.sh <results dir>
 set -u
 OUT=${1:-results}
@@ -26,11 +17,7 @@ qb_fonts() {
   mkdir -p "$1" && cp packaging/windows/fonts/NotoSerif-*.ttf packaging/windows/fonts/OFL.txt "$1/"
 }
 
-# 0.91.1 (2026-11-14, the first public Windows files): QB_WIN_STAGE=release builds what a public release needs and
-# stops before the checks and tests, which need the test switches: the program without test switches (so it
-# refuses unsigned packages, as a released Linux program does), the program update, the add-ons and the update
-# bundle, all unsigned yet, in <results>/stage. packaging/windows/win-release.sh goes on once they are signed
-# (.github/workflows/release-windows.yml). Without the variable: the test build of a work branch, as before.
+# Release mode stages the production folder and add-ons for isolated signing.
 STAGE=${QB_WIN_STAGE:-test}
 if [ "$STAGE" = release ]; then
   SWITCHES="-DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=OFF"
@@ -138,7 +125,7 @@ say "translator libraries: rc=$rc, $how, $(ls "$TPDEPS/install/lib" 2>/dev/null 
 [ $rc -eq 0 ] && export QB_TRANSLATOR_DEPS="$TPDEPS"
 # ---- 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x;
 # tools/build-qbwan.sh with MSVC's linker), and the test relay of the suite wan1; the workflow keeps the crates and the compiled
-# files in a cache under the hash of Cargo.lock. qbwan.dll goes beside the program (the zip, the setup, the update).
+# files in a cache under the hash of Cargo.lock. qbwan.dll goes beside the program (the full installer).
 QB_QBWAN_TESTRELAY=1 bash tools/build-qbwan.sh windows build/qbwan > "$OUT/qbwan.log" 2>&1
 rc=$?
 say "qbwan: rc=$rc, $(grep -E '^(library|licenses|version):' "$OUT/qbwan.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
@@ -309,10 +296,6 @@ selftest_ok=0
 # W4b: the program is portable: its start made the folder "data" beside it (settings ...); the downloads carry none
 rm -rf "$DIST/data"
 
-ZIP="$OUT/Quillbinder-$ver-windows-x64.zip"
-( cd dist && 7z a -tzip -mx=7 "$ZIP" Quillbinder > /dev/null )
-say "zip: $(du -k "$ZIP" | cut -f1) KiB"
-
 # ---- the symbols file (.pdb): turns the offsets of crash reports into function names (W2)
 if [ -f build/quillbinder.pdb ]; then
   ( cd build && 7z a -tzip -mx=7 "$OUT/Quillbinder-$ver-windows-x64-symbols.zip" quillbinder.pdb > /dev/null )
@@ -328,8 +311,6 @@ if [ "$ONLY" = build ] && [ "$STAGE" != release ]; then
   say "time: $(mins)"
   exit 0
 fi
-
-PY=$(command -v python3 || command -v python)
 
 # ---- what Qt brings for audio and video (decides the media add-on's backends)
 say "qt multimedia plugins: $(ls "$QT/plugins/multimedia" 2>/dev/null | tr '\n' ' ')"
@@ -348,13 +329,9 @@ done
 say "addons: rc=$addon_rc $(ls "$OUT/addons" | grep -c '\.qbpkg$') packages ($(mins))"
 grep -E '^translation-proofreading: ' "$OUT/addons.log" >> "$SUM"
 
-# ---- the program's own parts (Windows 0.100.0, item 145; packaging/builtin-addons.txt): the former official add-ons are
-# built in, as on Linux. Their packages go into builtin-addons\ beside the program (the zip and the setup; the program installs
-# them once per version at its start, core/Addons.cpp builtinFolders) and into the program update (make-package.py core
-# --builtin); they are no release files of their own, and the bundle and the full version leave them out.
+# Built-in parts are installed from the program folder at first start.
 PARTS_DIR="$DIST/builtin-addons"
 rm -rf "$PARTS_DIR" && mkdir -p "$PARTS_DIR"
-BUILTIN_ARGS=()
 MISSING_PARTS=""
 is_part() { # <package file>: 0 when it is one of the program's parts
     local id
@@ -369,60 +346,16 @@ while read -r id; do
     if [ -n "$pkg" ]; then
         # (audit WINwinpack-1) a part is stored as <id>.qbpkg: the program takes a part only under that name (core/Addons.cpp)
         cp "$pkg" "$PARTS_DIR/$id.qbpkg"
-        BUILTIN_ARGS+=(--builtin "$(cygpath -w "$PARTS_DIR/$id.qbpkg")")
     else
         MISSING_PARTS="$MISSING_PARTS $id"
     fi
 done < <(tr -d '\r' < packaging/builtin-addons.txt)
 say "program parts: $(ls "$PARTS_DIR" | grep -c '\.qbpkg$') of $(grep -cvE '^(#|$|wan-sync$)' packaging/builtin-addons.txt)${MISSING_PARTS:+, missing:$MISSING_PARTS}"
-# the main zip again, now with the parts
-rm -f "$ZIP" && ( cd dist && 7z a -tzip -mx=7 "$ZIP" Quillbinder > /dev/null )
-say "zip with the parts: $(du -k "$ZIP" | cut -f1) KiB"
-
-# ---- a program update package of this build (W2; Windows 0.100.0: with the program's parts)
-# (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
-runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
-# (Windows 0.104.0, item 174) the WAN library and its crates' licenses beside the program in the update too: an installed update
-# runs from data\core\<version>, and core/WanEngine.cpp loads qbwan.dll from beside the running program
-CORE_FILES=()
-if [ -f "$DIST/qbwan.dll" ]; then
-  CORE_FILES+=(--file "$(cygpath -w "$PWD/$DIST/qbwan.dll")=qbwan.dll")
-  [ -f "$DIST/licenses/THIRD-PARTY-qbwan.txt" ] && CORE_FILES+=(--file "$(cygpath -w "$PWD/$DIST/licenses/THIRD-PARTY-qbwan.txt")=licenses/THIRD-PARTY-qbwan.txt")
-else
-  MISSING_PACKS="$MISSING_PACKS qbwan-in-update"
-fi
-# (Windows 0.106.0, item 300) the text font too: an installed update runs from data\core\<version>, and the font is looked for
-# beside the running program
-for f in "$DIST"/fonts/*; do
-  [ -f "$f" ] && CORE_FILES+=(--file "$(cygpath -w "$PWD/$f")=fonts/$(basename "$f")")
-done
-"$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
-  --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
-  --plugins "$(cygpath -w "$PWD/$DIST/plugins")" "${BUILTIN_ARGS[@]}" "${CORE_FILES[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
-say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB, qbwan.dll in it: $("$PY" -I -c 'import sys, zipfile; print(sum(n.endswith("qbwan.dll") for n in zipfile.ZipFile(sys.argv[1]).namelist()))' "$(cygpath -w "$OUT/core.qbpkg")" 2>/dev/null)"
-# the add-ons that stay files of their own: everything but the parts and the media-all-formats package
-others() { for p in "$OUT"/addons/*.qbpkg; do case "$p" in *media-all-formats*) continue ;; esac; is_part "$p" || echo "$p"; done; }
-# the full version's extra add-ons (as the full AppImage): the extra formats and the engines, no dictionaries, no
-# Transcription Model (an official add-on of its own)
-fullset() { for p in $singles; do case "$(basename "$p")" in dictionary-*|transcription-model*) continue ;; esac; echo "$p"; done; }
-
-# the program update and every add-on in one bundle (needs $singles)
-# (Windows 0.95.0) the nine spelling dictionaries stay out of the bundle: a writer installs the one of their language
-# (they are in the full version and in the release, each on its own), and the bundle would more than double
-make_bundle() {
-  "$PY" tools/make-package.py bundle --id quillbinder-update --name "Quillbinder $ver for Windows, with all add-ons" \
-    --version "$ver" --description "The program update to $ver and every add-on in one package (the spelling dictionaries come on their own). Parts that are already there in the same version are left out." \
-    --whats-new "Program update and all add-ons" \
-    $(for p in "$OUT/core.qbpkg" $singles; do case "$p" in */dictionary-*) continue ;; esac; cygpath -w "$p"; done) "$(cygpath -w "$OUT/quillbinder-$ver-windows-update.qbpkg")" > /dev/null
-}
-
 # ---- the release stage ends here: everything the signing job and packaging/windows/win-release.sh need, in <results>/stage
 if [ "$STAGE" = release ]; then
-  singles=$(others)
-  make_bundle
-  mkdir -p "$OUT/stage/packages"
-  cp "$OUT/core.qbpkg" "$OUT"/addons/*.qbpkg "$OUT/quillbinder-$ver-windows-update.qbpkg" "$OUT/stage/packages/"
-  ( cd dist && 7z a -tzip -mx=3 "$OUT/stage/program-folder.zip" Quillbinder > /dev/null )
+  mkdir "$OUT/stage" && mkdir "$OUT/stage/packages" || exit 1
+  cp "$OUT"/addons/*.qbpkg "$OUT/stage/packages/" || exit 1
+  ( cd dist && 7z a -tzip -mx=3 "$OUT/stage/program-folder.zip" Quillbinder > /dev/null ) || exit 1
   cp "$OUT/Quillbinder-$ver-windows-x64-symbols.zip" "$OUT/stage/" 2>/dev/null
   echo "$ver" > "$OUT/stage/version.txt"
   npk=$(ls "$OUT/stage/packages" | grep -c '\.qbpkg$')
@@ -435,6 +368,7 @@ if [ "$STAGE" = release ]; then
     say "result: ok"
   else
     say "result: release build incomplete (selftest $selftest_ok, packages $npk, translator $tp)"
+    exit 1
   fi
   say "time: $(mins)"
   exit 0
@@ -448,25 +382,16 @@ crc=$?
 rm -rf check-program
 grep -E '^check ' "$OUT/checks-run.log" | grep -v ': ok$' >> "$SUM"
 say "$(grep -E '^checks: ' "$OUT/checks-run.log" || echo 'checks: did not finish')"
-# ---- the three downloads (W3), as on Linux:
-#  main:   Quillbinder-<v>-windows-x64.zip (made above: the program, Qt, dictionaries; no add-ons)
-#  update: quillbinder-<v>-windows-update.qbpkg, the program update and every add-on in one bundle
-#  full:   Quillbinder-<v>-full-windows-x64.zip, the program with every add-on in full-addons\, which
-#          it installs at its first start
-singles=$(others)
-make_bundle
-say "update bundle: $(echo $singles | tr " " "\n" | grep -vc "/dictionary-") add-ons, $(du -k "$OUT/quillbinder-$ver-windows-update.qbpkg" 2>/dev/null | cut -f1) KiB"
-rm -rf full && mkdir -p full && cp -r "$DIST" full/ && mkdir -p full/Quillbinder/full-addons && cp $(fullset) full/Quillbinder/full-addons/
-( cd full && 7z a -tzip -mx=7 "$OUT/Quillbinder-$ver-full-windows-x64.zip" Quillbinder > /dev/null )
-say "full: $(du -k "$OUT/Quillbinder-$ver-full-windows-x64.zip" | cut -f1) KiB"
-
-# ---- the setup programs (W4d, 0.90.4): the main and the full folder as a setup .exe each, made with Inno Setup. A
-# setup only unpacks into a folder the writer picks: no admin rights, no uninstaller, no registry entry (the checks of
-# packaging/windows/win-setup.sh)
-# (a [suites: ...] run (D2) makes them only when "setup" is in its list)
+# Assemble the single full installer.
+rm -rf full && mkdir full && cp -r "$DIST" full/ && mkdir full/Quillbinder/full-addons || exit 1
+for pkg in "$OUT"/addons/*.qbpkg; do
+    case "${pkg##*/}" in media-all-formats*|dictionary-*|transcription-model*) continue ;; esac
+    is_part "$pkg" && continue
+    cp "$pkg" full/Quillbinder/full-addons/ || exit 1
+done
 src=0
 if [ "$ONLY" != suites ] || picked setup; then
-bash packaging/windows/win-setup.sh "$ver" "$DIST" full/Quillbinder "$OUT" > "$OUT/setup-run.log" 2>&1
+bash packaging/windows/win-setup.sh "$ver" full/Quillbinder "$OUT" > "$OUT/setup-run.log" 2>&1
 src=$?
 grep -E '^setup: ' "$OUT/setup-run.log" >> "$SUM"
 grep -E '^check ' "$OUT/setup-run.log" | grep -v ': ok$' >> "$SUM"
@@ -477,8 +402,7 @@ fi
 lrc=0
 if [ "$ONLY" != suites ] || picked layout; then
 rm -rf check-main && mkdir -p check-main && cp -r "$DIST" check-main/
-export QB_BUNDLE_N=$(echo $singles | tr ' ' '\n' | grep -vc '/dictionary-')
-bash packaging/windows/win-check-layout.sh check-main/Quillbinder full/Quillbinder "$OUT/quillbinder-$ver-windows-update.qbpkg" "$OUT" > "$OUT/layout-run.log" 2>&1
+bash packaging/windows/win-check-layout.sh check-main/Quillbinder full/Quillbinder "$OUT" > "$OUT/layout-run.log" 2>&1
 lrc=$?
 rm -rf check-main
 grep -E '^check ' "$OUT/layout-run.log" | grep -v ': ok$' >> "$SUM"
@@ -496,9 +420,8 @@ trc=$?
 grep -E ' rc=| FAIL' "$OUT/tests-run.log" >> "$SUM"
 say "$(grep -E '^tests: ' "$OUT/tests-run.log" || echo 'tests: did not finish')"
 
-# the add-ons go up beside the other results
-mv "$OUT"/addons/*.qbpkg "$OUT/" 2>/dev/null
-rm -rf "$OUT/addons" "$OUT/c-update" "$OUT/c-linux-addon" "$OUT/core.qbpkg" full
+# Only the full installer is retained as a development download.
+rm -rf "$OUT/addons" "$OUT/c-update" "$OUT/c-linux-addon" full
 
 # Windows 0.93.0 (item 32): an explore suite's failure does not fail the result, but the result line says so
 xfail=$(sed -n 's/^tests: .*(explore: \([0-9]*\) of .*/\1/p' "$OUT/tests-run.log" | tail -1)

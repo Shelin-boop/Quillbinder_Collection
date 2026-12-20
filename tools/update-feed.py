@@ -13,7 +13,7 @@ the add-ons of this system that the folder does not hold (add-ons released on th
 nothing and needs no key.
 
 Windows 0.92.0: with --system windows-x64 (and --runtime, --label of the Windows files) the whole program anew is
-named by its setup programs ("setup", "setupFull": the files "...-setup.exe" of the version) instead of AppImages.
+named only by its full installer ("setupFull").
 
 Android 0.92.0: with --system android-arm64 the program is named by its APK only ("apk": the file "...-android-arm64.apk"
 of the version; Android takes no program update), and the headlines of the section "## Android <version> ..." of
@@ -32,8 +32,8 @@ import urllib.parse
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# the files a program block can name: the program update, Linux's AppImages, Windows' setup programs
-FILE_KINDS = ("update", "appimage", "appimageFull", "setup", "setupFull", "apk")
+# the files a program block can name: the program update, Linux's AppImages, the full Windows installer
+FILE_KINDS = ("update", "appimage", "appimageFull", "setupFull", "apk")
 
 
 def cmake_var(name):
@@ -179,12 +179,19 @@ def main():
                "whatsNew": whats_new(version, "Android" if args.system.startswith("android")
                                      else "Windows" if args.system.startswith("windows") else "")}
     addons = {}
+    windows = args.system.startswith("windows")
+    if windows:
+        suffix = "-" + label if label else ""
+        installer = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        path = os.path.join(args.dist, installer)
+        if not os.path.isfile(path) or not os.path.getsize(path):
+            ap.error(f"missing or empty full installer: {installer}")
+        program["setupFull"] = file_entry(path, args.repo, args.tag)
+        names = []  # Never import legacy program packages or other assets.
     for name in names:
         path = os.path.join(args.dist, name)
         if name.endswith(".AppImage") and version in name:
             program["appimageFull" if "-full-" in name else "appimage"] = file_entry(path, args.repo, args.tag)
-        elif args.system.startswith("windows") and name.endswith("-setup.exe") and version in name:
-            program["setupFull" if "-full-" in name else "setup"] = file_entry(path, args.repo, args.tag)
         elif args.system.startswith("android") and name.endswith(".apk") and version in name:
             program["apk"] = file_entry(path, args.repo, args.tag)
         elif name.endswith(".qbpkg"):
@@ -219,7 +226,7 @@ def main():
     # in the Linux block only those this source still has, in a version not older than the source's (the full version carries
     # them inside), so that the block names no removed add-on (the nine dictionaries, Kokoro) and no older one
     known = source_addons() if args.system == "linux-x86_64" else None
-    for old in old_sys.get("addons") or []:
+    for old in ([] if windows else old_sys.get("addons") or []):
         if old.get("id") and old["id"] not in addons:
             if known is not None and (old["id"] not in known
                                       or version_key(str(old.get("version") or "0")) < version_key(known[old["id"]])):
@@ -228,7 +235,7 @@ def main():
         elif old.get("id"):
             addons[old["id"]]["security"] = merged(addons[old["id"]]["security"], old.get("security"))
 
-    systems = dict(previous.get("systems") or {})
+    systems = {} if windows else dict(previous.get("systems") or {})
     block = {"addons": [addons[k] for k in sorted(addons)]}
     if any(k in program for k in FILE_KINDS):
         block["program"] = program
