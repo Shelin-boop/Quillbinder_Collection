@@ -20,7 +20,7 @@ class Evidence(unittest.TestCase):
         self.setup.write_bytes(b"fixture")
         digest = hashlib.sha256(b"fixture").hexdigest()
         (self.root / "full-setup.sha256").write_text(f"{digest}  {self.setup.name}\n")
-        checks = ("full-built full-same-as-zip full-payload full-starts full-reinstall full-digest "
+        checks = ("full-built full-same-as-source full-payload full-starts full-reinstall full-digest "
                   "update-run update-waits-for-the-program no-admin-rights keeps-data "
                   "refuses-folder-without-rights nothing-outside").split()
         (self.root / "setup-run.log").write_text(
@@ -60,6 +60,12 @@ class Evidence(unittest.TestCase):
     def test_wrong_bytes(self):
         self.setup.write_bytes(b"wrong")
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "Installer"):
+            audit(self.root, "a" * 40)
+
+    def test_legacy_zip_check_cannot_prove_source_match(self):
+        log = self.root / "setup-run.log"
+        log.write_text(log.read_text().replace("full-same-as-source", "full-same-as-zip"))
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "full-same-as-source"):
             audit(self.root, "a" * 40)
 
     def test_missing_result(self):

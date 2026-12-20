@@ -65,13 +65,15 @@ class WindowsFeed(unittest.TestCase):
             root = Path(tmp)
             dist = root / "dist"
             dist.mkdir()
-            (dist / "Quillbinder-0.109.0-setup.exe").write_bytes(b"fixture")
+            installer = dist / "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
+            installer.write_bytes(b"fixture")
             previous = root / "previous.json"
             other = {"addons": [{"id": "test", "version": "1"}]}
             key = "1234567890abcdef"
             previous.write_text(json.dumps({"format": 1, "systems": {"other": other},
                                             "revoked": [key, "invalid", key]}), encoding="utf-8")
             for n in range(2):
+                prior_bytes = previous.read_bytes()
                 out = root / f"result-{n}.json"
                 subprocess.run([sys.executable, str(Path(__file__).with_name("update-feed.py")),
                                 "--dist", str(dist), "--out", str(out), "--previous", str(previous),
@@ -81,10 +83,13 @@ class WindowsFeed(unittest.TestCase):
                 self.assertIn(key, feed["revoked"])
                 self.assertEqual(feed["revoked"].count(key), 1)
                 self.assertNotIn("invalid", feed["revoked"])
-                self.assertEqual(feed["systems"]["other"], other)
+                self.assertEqual(previous.read_bytes(), prior_bytes)
+                self.assertEqual(set(feed["systems"]), {"windows-x64"})
                 program = feed["systems"]["windows-x64"]["program"]
                 self.assertEqual((program["version"], program["label"]), ("0.109.0", "rc10"))
-                self.assertIn("setup", program)
+                self.assertEqual(program["setupFull"]["name"], installer.name)
+                self.assertNotIn("setup", program)
+                self.assertNotIn("update", program)
                 previous = out
 
 

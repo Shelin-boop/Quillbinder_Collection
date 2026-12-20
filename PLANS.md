@@ -2,6 +2,8 @@
 
 ## Windows RC10 validation, 2026-12-20 15:20 UTC
 
+- 15:45 UTC. All 12 system shards reached execution and regression is running. Local Python discovery (tools/test_windows*.py) found three obsolete fixture errors. After aligning with source comparison and the Windows-only setupFull contract, 28 tool tests and 7 distribution tests passed, including rejection of legacy ZIP evidence and two feed refreshes preserving revocations. Test-only changes leave bf5aceb product binaries unchanged. Next inspect both native runs below, including the aggregate system audit and any skip markers.
+
 - Active on bf5aceb. Use `gh run view 50642930314` for full Windows regression and `gh run view 50642969513` for all 12 system and usability shards. All shards started. Inspect failed steps, reconcile all suite logs and skips, collect the setup digest and compare the installer under test with the proposed release. Do not duplicate queued work.
 - Completed. The duplicate variable in run 50624793990 was corrected. Run 50631608677 passed including independent archive verification. The archive job reported 738 passes, zero failures and one skip marker across the ten suites it listed. Its sole full installer offer was 0.109.0 rc10, 83943286 bytes, SHA-256 aadacda1bad7f5e13b2ad323e2f91e2b7a3e27a88c2355a7660576870c1df01e. This is a development artifact.
 - Pending. Verify the installed candidate, resolve the same-day counter finding, complete the device and peer checks below, and review privacy, signing and publication requirements before release. Earlier status snapshots below refer to prior runs.
