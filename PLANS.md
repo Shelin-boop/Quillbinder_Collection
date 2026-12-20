@@ -2,6 +2,9 @@
 
 ## Windows RC10 validation, 2026-12-20 15:20 UTC
 
+- 16:45 UTC. Full system run 50642969513 failed. Reconciliation job 156292250044 confirmed all 312 selections and results exactly once. WINDOWS_RC10_CASES.tsv preserves both campaigns. Of 295 clean, 16 skipped and one failed case, only U-16 changed from the prior campaign. Skips comprise 11 Android cases, Linux S-F15 and pending Windows peer/online cases S-F11–14. Separately, firewall-isolated C-09, S-N03 and S-K01 passed 60 assertions without skips.
+- U-16 on 5df7ee0 passed 32 checks with zero failures in job 156286701435, run 50649174861. Timing remains a hypothesis. Inspect three independent fixture attempts in focused run 50652114666 (bde7c99), then review the full regression logs from 50642930314, still executing. Preserve original failures. Device and history checks remain open.
+
 - 16:17 UTC. Native regression 50642930314 and system run 50642969513 still active. Eleven system shards finished. Ten Android cases and S-F11 through S-F15 reported skips in reviewed logs. Shard 6 returned four real U-16 assertion failures. Archive inspection 50649089957 confirmed Options Tab 1–4 failed while button naming and all eight Project Settings and Compile checks passed. Root cause unconfirmed.
 - Focused diagnostic 50649174861 on 5df7ee0 checks native modal activation and Options identity without forcing keyboard focus or removing assertions. Check its case result, shard 1 and the full campaign reconciliation next. If U-16 fails again, inspect its case.log with the restricted output pattern in windows-focus-evidence.yml. A single successful rerun cannot establish stability. Device checks and history investigation remain pending.
 
