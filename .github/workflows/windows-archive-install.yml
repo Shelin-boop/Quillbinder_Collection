@@ -15,7 +15,9 @@ jobs:
         with:
           persist-credentials: false
           ref: 4bee0cceab67a5c2ecf862fdf38f64c729041e36
-          sparse-checkout: tests/interop
+          sparse-checkout: |
+            tests/interop
+            src
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
@@ -103,6 +105,22 @@ jobs:
                 foreach ($window in $windows) {
                   $children = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
                   $children | Group-Object { $_.Current.ClassName } | Where-Object { $_.Name -match '^(qb::)?Q?[A-Za-z]+(Dialog|Box|Wizard|Window|View|Panel|Widget|Bar|Editor|Page)$' } | ForEach-Object { Write-Output "Widget $($_.Name) $($_.Count)" }
+                  foreach ($box in @($children | Where-Object { $_.Current.ClassName -eq 'QMessageBox' })) {
+                    $parts = $box.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                    $message = (@($box.Current.Name) + @($parts | ForEach-Object { $_.Current.Name })) -join ' '
+                    foreach ($word in 'Program Update','Open Project','Backup','restore','failure','version','copy','project','install','unable','read','write','access','folder','add-on','file','settings','OK','Cancel','Yes','No','already','failed','error','missing','save','permission','cannot','Windows','available','disk','crash','not found','library','language','Quillbinder') {
+                      if ($message -match "\b$word\b") { Write-Output "Dialog hint $word" }
+                    }
+                    $words = @([regex]::Matches($message,'[a-zA-Z]+') | ForEach-Object { $_.Value })
+                    for ($k=0; $k+4 -lt $words.Count; $k++) {
+                      $phrase = $words[$k..($k+4)] -join ' '
+                      $hits = @(git grep -inF -e $phrase -- src | Select-Object -First 3)
+                      if ($hits.Count) {
+                        $hits | ForEach-Object { if ($_ -match '^(src/[a-zA-Z0-9/_.-]+:[0-9]+):') { Write-Output "Dialog source $($Matches[1])" } }
+                        break
+                      }
+                    }
+                  }
                   $labels = @($children | ForEach-Object { $_.Current.Name })
                   foreach ($hint in 'Harbor Test','Open Project','Welcome','Backup','First Start','Draft','Recent Projects','Restore','Start a Project','New Project','Update','Warning','Language') {
                     if ($labels -match $hint) { Write-Output "UI contains $hint" }
