@@ -96,7 +96,15 @@ jobs:
               if ($project.Count -ne 1) {
                 Write-Output "Synthetic project lock present: $(Test-Path -LiteralPath $lock)"
                 Write-Output "Responding $($proc.Responding), CPU seconds $($proc.CPU), settings created $(Test-Path -LiteralPath (Join-Path $fixture 'settings'))"
+                $cmdline = (Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.Id)").CommandLine
+                Write-Output "Expected file argument present $($cmdline.Contains((Join-Path $fixture 'Harbor Test.qbx')))"
                 foreach ($window in $windows) {
+                  $children = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                  $labels = @($children | ForEach-Object { $_.Current.Name })
+                  foreach ($hint in 'Harbor Test','Open Project','Welcome','Backup','First Start','Draft','Recent Projects','Restore','Start a Project','New Project','Update','Warning','Language') {
+                    if ($labels -match $hint) { Write-Output "UI contains $hint" }
+                  }
+                  Write-Output "Accessible controls $($children.Count)"
                   $title = $window.Current.Name
                   $kind = switch -Regex ($title) {
                     'Harbor Test' { 'project'; break }
