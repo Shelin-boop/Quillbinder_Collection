@@ -1,6 +1,12 @@
 # Windows RC10 verification
 
-## Step 2 verification
+## Windows history correction on 76cc48c
+
+[Windows run 50667217949](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50667217949) verified an edit adding two draft words and eleven characters. Same-day draft counts advanced from 7 words and 40 characters to 9 and 51. Other writing remained at 6 words and 39 characters. The next-day edit recorded 2 words and 11 characters. Research changes after reopening preserved draft contributions. [Independent archive verification](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50677965907) confirmed both exported edits and intact previous-day totals. These synthetic results leave physical device exchange pending.
+
+The full regression failed five m6 drag assertions. The [system ledger](WINDOWS_RC10_CASES.tsv) records 296 clean cases and 16 skips on the corrected revision. S-F11 through S-F14 remain required external checks.
+
+## Earlier step 2 verification
 
 **13 of the original 31 markers have subsequent evidence.** The remaining 18 belong to m11. Step 2 is blocked on external verification. The results below are focused development checks against the frozen product source. No full installed release-candidate acceptance is implied.
 
@@ -32,7 +38,7 @@ Linux 0.109.1 RC10 full AppImage SHA-256 `89ffe40da4c06035164fe324ecbcfcd4fce0f2
 
 The Windows core in [run 50570727840](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50570727840) read that return, verified both edits, appended Windows 46., saved and reopened it. [Audit 50574169651](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50574169651) independently fingerprinted Final. The same reconstruction procedure matched all four files, including index `706b1618deeec4090eb94d230b08f427549a635f18b98c440b9a2828fbc4d787`. The Linux desktop recognized the copy, assigned a separate backup ID and displayed all three edits, bold Lighthouse, draft order and synopsis. This covers the synthetic core/desktop exchange only.
 
-**Open finding — writing history.** The original Day entry for December 19 recorded 7 draft words and 6 other words, with 40 and 39 characters. The Windows save on the same day reset all four values to zero. The first Linux edit on December 20 also recorded zero for that day. Document contents survived. DocumentStore::recount updates counts before Project::recordHistory initializes the daily baseline from device-local UI state. Without that state the first edit establishes the baseline and replaces the same-day entry. Repeat with the whole closed folder on distinct profiles and check the intended semantics against the approved reference. No product fix or metadata acceptance claimed.
+**Original writing-history defect before 76cc48c.** The original Day entry for December 19 recorded 7 draft words and 6 other words, with 40 and 39 characters. The Windows save on the same day reset all four values to zero. The first Linux edit on December 20 also recorded zero for that day. Document contents survived. DocumentStore::recount updates counts before Project::recordHistory initializes the daily baseline from device-local UI state. Without that state the first edit establishes the baseline and replaces the same-day entry. Repeat with the whole closed folder on distinct profiles and check the intended semantics against the approved reference. No product fix or metadata acceptance claimed.
 
 ## RC10 freeze • Step 1 regression reconciliation
 
