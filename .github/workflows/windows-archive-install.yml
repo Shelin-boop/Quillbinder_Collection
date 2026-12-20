@@ -76,7 +76,9 @@ jobs:
             Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
             $original = @(Get-DocumentHashes $fixture)
             if ($original.Count -ne 3) { throw 'Missing synthetic documents' }
+            $lock = Join-Path $fixture 'settings/lock'
             foreach ($attempt in 1,2) {
+              if (Test-Path -LiteralPath $lock) { throw 'Unexpected project lock before launch' }
               $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList "--no-restore `"$fixture`"" -PassThru
               $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
               $deadline = [DateTime]::UtcNow.AddSeconds(45)
@@ -85,9 +87,10 @@ jobs:
                 $proc.Refresh()
                 if ($proc.HasExited) { throw 'Unexpected application exit' }
                 $windows = $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $filter)
-                $project = @($windows | Where-Object { $_.Current.Name -like '*Harbor Test*Quillbinder*' -and $_.Current.IsEnabled })
+                $project = @($windows | Where-Object { $_.Current.ClassName -eq 'qb::MainWindow' -and $_.Current.IsEnabled -and (Test-Path -LiteralPath $lock) })
               } until ($project.Count -eq 1 -or [DateTime]::UtcNow -ge $deadline)
               if ($project.Count -ne 1) {
+                Write-Output "Synthetic project lock present: $(Test-Path -LiteralPath $lock)"
                 foreach ($window in $windows) {
                   $title = $window.Current.Name
                   $kind = switch -Regex ($title) {
@@ -106,6 +109,7 @@ jobs:
               $pattern = $project[0].GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
               $pattern.Close()
               if (!$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0) { throw 'Unclean shutdown' }
+              if (Test-Path -LiteralPath $lock) { throw 'Project lock left behind' }
               $saved = @(Get-DocumentHashes $fixture)
               if ($saved.Count -ne 3 -or (Compare-Object $original $saved -SyncWindow 0)) { throw 'Document bytes changed' }
               Write-Output "$lang setup, project cycle $attempt passed with three identical documents"
