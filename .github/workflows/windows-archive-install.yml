@@ -2,7 +2,7 @@ name: Verify archived Windows setup in English and German
 on:
   push:
     branches: ['windows/rc9-integration-installer-check']
-    paths: ['.github/workflows/windows-archive-install.yml']
+    paths: ['.github/workflows/windows-archive-install.yml', 'tools/windows-installed-backup.py']
 permissions:
   actions: read
   contents: read
@@ -16,6 +16,16 @@ jobs:
           persist-credentials: false
           ref: 4bee0cceab67a5c2ecf862fdf38f64c729041e36
           sparse-checkout: tests/interop
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: harness
+          persist-credentials: false
+          sparse-checkout: |
+            packaging/windows
+            tools
+      - name: Provision native Gpg4win
+        shell: pwsh
+        run: ./harness/packaging/windows/test-gpg4win.ps1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
@@ -99,6 +109,10 @@ jobs:
             $fixture = Join-Path $base.FullName 'Harbor Test.quillbinder'
             Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
             if (!(Test-Path -LiteralPath (Join-Path $fixture 'Harbor Test.qbx') -PathType Leaf)) { throw 'Project file missing' }
+            if ($lang -eq 'english') {
+              python -I harness/tools/windows-installed-backup.py prepare
+              if ($LASTEXITCODE) { throw 'Preparation failed' }
+            }
             $original = @(Get-DocumentHashes $fixture)
             if ($original.Count -ne 3) { throw 'Missing synthetic documents' }
             $lock = Join-Path $fixture 'settings/lock'
@@ -142,3 +156,6 @@ jobs:
               Write-Output "$lang setup, project cycle $attempt passed with three identical documents"
             }
           }
+      - name: Independently recover installed backups
+        shell: pwsh
+        run: python -I harness/tools/windows-installed-backup.py check
