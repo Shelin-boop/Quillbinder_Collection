@@ -744,7 +744,9 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
         check(waitWindow(*g, QStringLiteral("joinDialog")), QStringLiteral("%1: Join a Project... opens").arg(g->name));
         const bool listed = waitFor([&] { return ok(op(*g, "pick", {{"name", "joinTree"}, {"text", title}, {"in", "joinDialog"}})); }, 30000);
         check(listed, QStringLiteral("%1: the project of %2 is listed").arg(g->name, host.name),
-              QJsonDocument(op(*g, "items", {{"name", "joinTree"}}).value(QStringLiteral("items")).toArray()).toJson(QJsonDocument::Compact));
+              QJsonDocument(op(*g, "items", {{"name", "joinTree"}}).value(QStringLiteral("items")).toArray()).toJson(QJsonDocument::Compact)
+                  + QStringLiteral(" | %1: %2 | %3: %4").arg(g->name, QString::fromUtf8(QJsonDocument(op(*g, "liveSync")).toJson(QJsonDocument::Compact)),
+                                                         host.name, QString::fromUtf8(QJsonDocument(op(host, "liveSync")).toJson(QJsonDocument::Compact))));
         if (!listed)
             continue;
         settle(300);

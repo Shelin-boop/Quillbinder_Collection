@@ -242,8 +242,13 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
   # (Android 0.106.0, item 162) 6 GB and 12 GB of storage: A-R03's Qwen3 1.7B asks for about 2.8 GB, and the real models are on the
   # tablet twice (pushed, then in the app's folder); the runner has 16 GB
   echo "hw.initialOrientation=landscape"; echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=12G"
-  echo "hw.gpu.enabled=yes"; echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"
+  echo "hw.gpu.enabled=yes"; echo "showDeviceFrame=no"
 } >> "$CFG"
+# (Android 0.109.0) the emulator's drawing: ANGLE on SwiftShader's Vulkan (swangle_indirect). swiftshader_indirect, which Google
+# calls deprecated and unmaintained, stalled a program's drawing for good in eglSwapBuffers (rcCreateSyncKHR) in X-01, S-F03 and
+# S-F07 of the full runs of 2026-12-19 and 2026-12-20, its log full of "Failed to find ColorBuffer"; it stays the fallback when the
+# tablet does not start with the other (QB_EMU_GPU names one)
+GPU=${QB_EMU_GPU:-swangle_indirect}
 ADBBIN="$SDK/platform-tools/adb"
 "$ADBBIN" start-server > /dev/null 2>&1
 # (Android 0.106.0, item 341) this tablet by its serial: a second one joins for the cases of two computers in one network
@@ -251,16 +256,22 @@ printf '#!/bin/sh\nexec "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a;
 printf '#!/bin/sh\nexec "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
 ADB=/tmp/qb-adb-a
 ADBB=/tmp/qb-adb-b
-"$SDK/emulator/emulator" -avd qbtablet -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -no-metrics > "$OUT/st-emulator.log" 2>&1 &
-EMU=$!
 booted=0
-for _ in $(seq 1 150); do
-  if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
-  kill -0 $EMU 2>/dev/null || break
-  sleep 4
+for gpu in "$GPU" swiftshader_indirect; do
+  "$SDK/emulator/emulator" -avd qbtablet -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$gpu" \
+    -no-metrics > "$OUT/st-emulator.log" 2>&1 &
+  EMU=$!
+  for _ in $(seq 1 150); do
+    if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
+    kill -0 $EMU 2>/dev/null || break
+    sleep 4
+  done
+  [ $booted -eq 1 ] && { GPU=$gpu; break; }
+  [ "$gpu" = swiftshader_indirect ] && break
+  say "emulator: no start with -gpu $gpu ($(mins)), once more with swiftshader_indirect"
+  kill $EMU 2>/dev/null; sleep 5; kill -9 $EMU 2>/dev/null; "$ADB" kill-server > /dev/null 2>&1; "$ADBBIN" start-server > /dev/null 2>&1
 done
-say "emulator: booted=$booted ($(mins))"
+say "emulator: booted=$booted, drawing $GPU ($(mins))"
 if [ $booted -ne 1 ]; then
   tail -30 "$OUT/st-emulator.log" >> "$SUM"
   kill $EMU 2>/dev/null
@@ -387,8 +398,8 @@ start_partner() {
   local cfg2="$ANDROID_AVD_HOME/qbtablet2.avd/config.ini" ok=0 ipa ipb
   [ -f "$cfg2" ] || { say "second tablet: the virtual device could not be made"; return 0; }
   sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$cfg2"
-  printf 'hw.lcd.width=1472\nhw.lcd.height=920\nhw.lcd.density=160\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nshowDeviceFrame=no\n' >> "$cfg2"
-  "$SDK/emulator/emulator" -avd qbtablet2 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+  printf 'hw.lcd.width=1472\nhw.lcd.height=920\nhw.lcd.density=160\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nshowDeviceFrame=no\n' >> "$cfg2"
+  "$SDK/emulator/emulator" -avd qbtablet2 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$GPU" \
     -no-metrics > "$OUT/st-emulator2.log" 2>&1 &
   EMU2=$!
   for _ in $(seq 1 150); do

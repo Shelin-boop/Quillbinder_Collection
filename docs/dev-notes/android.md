@@ -2,6 +2,27 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the runs of 2026-12-20 on f0226ce (system 50561668405, suites 50561676558)
+
+- **The emulator's drawing stalled**: a program's Qt thread waited for good in `eglSwapBuffers` (the emulator's
+  `rcCreateSyncKHR`, its log full of "Failed to find ColorBuffer"; X-01, S-F07, earlier S-F03). The system test's tablets draw
+  with `-gpu swangle_indirect` now (ANGLE on SwiftShader's Vulkan); `swiftshader_indirect`, which Google calls deprecated and
+  unmaintained, is the fallback when a tablet does not start with it (`QB_EMU_GPU` names another).
+- **Keys waited on the event loop's own thread**: `TestInput.key`/`keys` blocked their caller until the key was sent, and a key
+  Android hands to Qt was taken only once that wait ended (X-17's Escape and Ctrl+Shift+F11 through a second process's driver).
+  Keys are tickets now, as the pointer's steps (`keyStart`, `keysStart`, `pointerState`); the caller waits with its event loop
+  running (`waitTicket`).
+- `programInFront` waits up to 3 s for a window that has the focus, then takes the program the case brought to the front last
+  (S-Y04's words went elsewhere).
+- X-06: Android's record of the planned crash is waited for before the next start (it came only in the check afterwards, which
+  reported the crash, and S-Y04's G1 on the same tablet found that report).
+- m10: the clipboard is waited for (Android answers through its own thread, and only to the window that has the focus).
+- Diagnostics: the driver's `liveSync` (what a program's Live Sync sees), shown when S-F01's Join a Project lists nothing; U-30
+  notes which widget gets its press; S-R07 shows the program's message when the add-on is not installed.
+- **Open**: C-34 and C-34e, Scrivener's .scrivx under each fault: the next save without the fault reports success, yet the disk
+  lacks the renamed document (`missing Draft[0]/Part 1[1]/Chapter 3[2]/Scene 9 [C34-50]`); S-T03's right-click on a picture; the
+  Live Sync cases between programs on one tablet; X-10 to X-12 while both programs write.
+
 ## Android 0.109.0: the full system test of 2026-12-20 (run 50547899496): the crash at a second process's end, keys into it
 
 - **The crash at a program's close was the test app's**: `tests/android/childrun.h` had `[[noreturn]]` over `ownSlot()` (meant

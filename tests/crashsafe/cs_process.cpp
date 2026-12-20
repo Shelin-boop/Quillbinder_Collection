@@ -1044,6 +1044,9 @@ void caseX06()
     QDir().mkpath(ctx().dir + QStringLiteral("/planned-crash"));
     for (const QString &f : fresh)
         QFile::rename(crash::reportDir() + QLatin1Char('/') + f, ctx().dir + QStringLiteral("/planned-crash/") + f);
+    // (Android 0.109.0) Android's record of the crash, before the next start looks at it (it comes a moment after the end: the
+    // full run of 2026-12-20 found it only in the check afterwards, which then reported the planned crash)
+    plat::endRecorded(crashed, 20000);
     QProcess *again = startProgram({path});
     check(waitUp(again), QStringLiteral("the program starts again normally"));
     endProgram(again);

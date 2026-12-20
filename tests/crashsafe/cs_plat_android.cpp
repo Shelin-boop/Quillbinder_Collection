@@ -115,16 +115,26 @@ QList<qint64> children()
 // from inside it: Android 16 refuses the app's own injection into another process's window, the full runs of 2026-12-19), else 0
 // for this app's own window when it has the focus; with no window that has it (Android's launcher holds it for a moment after a
 // start), the newest program, as the newest window is the one shown
+qint64 g_focused = 0;   // the program the case brought to the front last (focusMainWindow)
+
 qint64 programInFront()
 {
-    const QList<qint64> programs = children();
-    for (qint64 pid : programs)
-        if (driverCall(pid, {{"op", "inFront"}}, 5000).value(QStringLiteral("front")).toBool())
-            return pid;
-    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-    if (programs.isEmpty() || QJniObject::callStaticMethod<jboolean>(kInput, "inFront", "(Landroid/app/Activity;)Z", activity.object()))
-        return 0;
-    return programs.first();
+    // (a window that was just brought to the front gets the focus a moment later: up to 3 s are waited for one that has it; then
+    // the program the case brought to the front last, else the newest: S-Y04's words of the full run of 2026-12-20 went elsewhere)
+    QElapsedTimer t;
+    t.start();
+    QList<qint64> programs;
+    do {
+        programs = children();
+        for (qint64 pid : programs)
+            if (driverCall(pid, {{"op", "inFront"}}, 5000).value(QStringLiteral("front")).toBool())
+                return pid;
+        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+        if (programs.isEmpty() || QJniObject::callStaticMethod<jboolean>(kInput, "inFront", "(Landroid/app/Activity;)Z", activity.object()))
+            return 0;
+        settle(150);
+    } while (t.elapsed() < 3000);
+    return programs.contains(g_focused) ? g_focused : programs.first();
 }
 
 // TestInput's own window: this app's activity (a key Android refuses goes to its views)
@@ -176,20 +186,39 @@ bool focusMainWindow(qint64 pid)
     // the main window in front, its editor with the focus and the cursor at the end: what the click into its middle and ctrl+End do
     // on Linux (the pointer's click itself is not made: on a tablet it could land on a bar the program shows over the text)
     toFront(pid);
+    g_focused = pid;   // (plat::focusMainWindow gives the program's own process number)
     const bool ok = driverCall(pid, {{"op", "focusEditor"}, {"end", true}}).value(QStringLiteral("ok")).toBool();
     settle(400);
     return ok;
+}
+
+// (Android 0.109.0) a ticket of TestInput (keys, a key, the pointer's steps) waited for with this process's event loop running: in
+// this app (pid 0) or in a second process through its driver, whose event loop runs meanwhile too; true when it all went through
+bool waitTicket(qint64 pid, int ticket)
+{
+    if (ticket <= 0)
+        return false;
+    QElapsedTimer t;
+    t.start();
+    int state = 0;
+    while (t.elapsed() < 180000) {
+        state = pid ? driverCall(pid, {{"op", "pointerState"}, {"ticket", ticket}}).value(QStringLiteral("state")).toInt()
+                    : int(QJniObject::callStaticMethod<jint>(kInput, "pointerState", "(I)I", jint(ticket)));
+        if (state != 0)
+            break;
+        settle(pid ? 30 : 20);
+    }
+    return state == 1;
 }
 
 void pressKeys(const QStringList &chords)
 {
     // (Android 0.109.0) from the process whose window is in front (programInFront)
     if (const qint64 pid = programInFront())
-        driverCall(pid, {{"op", "keys"}, {"chords", QJsonArray::fromStringList(chords)}});
+        waitTicket(pid, driverCall(pid, {{"op", "keys"}, {"chords", QJsonArray::fromStringList(chords)}}).value(QStringLiteral("ticket")).toInt());
     else {
         inputToOwnWindow();
-        QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "keys", "([Ljava/lang/String;)Z",
-                                               javaStrings(chords).object<jobjectArray>());
+        waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keysStart", "([Ljava/lang/String;)I", javaStrings(chords).object<jobjectArray>()));
     }
     settle(150);
 }
@@ -197,10 +226,9 @@ void pressKeys(const QStringList &chords)
 bool key(int androidCode, bool down)
 {
     if (const qint64 pid = programInFront())
-        return driverCall(pid, {{"op", "key"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ok")).toBool();
+        return waitTicket(pid, driverCall(pid, {{"op", "key"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ticket")).toInt());
     inputToOwnWindow();
-    return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "key", "(IZ)Z", jint(androidCode),
-                                                  jboolean(down));
+    return waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keyStart", "(IZ)I", jint(androidCode), jboolean(down)));
 }
 
 void screenshot(const QString &file)
@@ -218,39 +246,17 @@ void screenshot(const QString &file)
 // driver starts them there, driver.cpp "pointer") or this app's own window.
 namespace {
 
-// the steps into this app's own window, the event loop running meanwhile (an in-process case's window answers as they come)
+// the steps into this app's own window, or a second process's through its driver, the event loops running meanwhile
 bool pointerHere(const QStringList &steps)
 {
     const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-    const jint ticket = QJniObject::callStaticMethod<jint>(kInput, "pointerStart", "(Landroid/app/Activity;[Ljava/lang/String;)I",
-                                                           activity.object(), javaStrings(steps).object<jobjectArray>());
-    if (ticket <= 0)
-        return false;
-    QElapsedTimer t;
-    t.start();
-    jint state = 0;
-    while ((state = QJniObject::callStaticMethod<jint>(kInput, "pointerState", "(I)I", ticket)) == 0 && t.elapsed() < 180000)
-        settle(20);
-    return state == 1;
+    return waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "pointerStart", "(Landroid/app/Activity;[Ljava/lang/String;)I",
+                                                            activity.object(), javaStrings(steps).object<jobjectArray>()));
 }
 
-// the steps into a second process's window through its driver, its event loop running meanwhile
 bool pointerThere(qint64 pid, const QStringList &steps)
 {
-    const QJsonObject a = driverCall(pid, {{"op", "pointer"}, {"steps", QJsonArray::fromStringList(steps)}});
-    if (!a.value(QStringLiteral("ok")).toBool())
-        return false;
-    const int ticket = a.value(QStringLiteral("ticket")).toInt();
-    QElapsedTimer t;
-    t.start();
-    int state = 0;
-    while (t.elapsed() < 180000) {
-        state = driverCall(pid, {{"op", "pointerState"}, {"ticket", ticket}}).value(QStringLiteral("state")).toInt();
-        if (state != 0)
-            break;
-        settle(30);
-    }
-    return state == 1;
+    return waitTicket(pid, driverCall(pid, {{"op", "pointer"}, {"steps", QJsonArray::fromStringList(steps)}}).value(QStringLiteral("ticket")).toInt());
 }
 
 } // namespace

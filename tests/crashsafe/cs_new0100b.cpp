@@ -160,13 +160,16 @@ bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &p
 }
 
 // File > Install Update or Add-on with a package: Install, then OK (or Later when a restart is asked for)
-void installThroughWindow(MainWindow *w, const QString &file)
+// (Android 0.109.0) the message the program showed, if one came (S-R07 of the full run of 2026-12-20: not installed, no clue why)
+QString installThroughWindow(MainWindow *w, const QString &file)
 {
+    BoxText said;
     clickLater(500, QStringLiteral("Install"));
     clickLater(1500, QStringLiteral("Later"), 10);
-    answerBoxLater(1500, QMessageBox::Ok);
+    answerBoxLater(1500, QMessageBox::Ok, &said);
     w->installPackage(file);
     settle(1500);
+    return QString(said);
 }
 
 // the tree item of a list by its first column
@@ -359,11 +362,11 @@ void caseSR07()
     // (the add-on's plug-in is the build's own in tool-plugins, loaded already; the package carries the add-on's folder)
     const bool made = makePackage(manifest, {{QStringLiteral("transcription-model/README.txt"), "The add-on's folder.\n"}}, pkg);
     check(made, QStringLiteral("(the add-on's package is made)"));
-    installThroughWindow(w, pkg);
+    const QString said = installThroughWindow(w, pkg);
     bool on = false;
     for (const addons::Installed &a : addons::installedAddons())
         on = on || (a.manifest.id == QLatin1String("transcription-model") && a.enabled);
-    check(on, QStringLiteral("the add-on is installed and on"));
+    check(on, QStringLiteral("the add-on is installed and on"), said);
     step(QStringLiteral("Edit > Writing Tools > Transcription Model: a file of one's own"));
     if (!chooseByMenu(w, QStringLiteral("tool:transcription-model.show")))
         toolhost::host().runCommand(QStringLiteral("transcription-model.show"));
@@ -735,8 +738,23 @@ void caseU30()
     if (where) {
         const QPoint c = where->mapToGlobal(where->rect().center());
         QApplication::clipboard()->setText(QStringLiteral("before"));
+        // (Android 0.109.0) which widget Qt gives the press to, and where (the full run of 2026-12-20: no window came on the tablet)
+        struct PressSeen : QObject {
+            QStringList seen;
+            bool eventFilter(QObject *o, QEvent *e) override
+            {
+                if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonRelease || e->type() == QEvent::TouchBegin)
+                    if (auto *me = dynamic_cast<QSinglePointEvent *>(e))
+                        seen << QStringLiteral("%1 %2 %3 at %4,%5").arg(int(e->type())).arg(QString::fromLatin1(o->metaObject()->className()), o->objectName())
+                                    .arg(qRound(me->globalPosition().x())).arg(qRound(me->globalPosition().y()));
+                return false;
+            }
+        } pressSeen;
+        qApp->installEventFilter(&pressSeen);
         xdo({QStringLiteral("mousemove"), QString::number(c.x()), QString::number(c.y()), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("click"), QStringLiteral("1")});
         settle(400);
+        qApp->removeEventFilter(&pressSeen);
+        fact(QStringLiteral("U-30 presses seen"), pressSeen.seen.mid(0, 8).join(QLatin1String(" | ")));
         if (FullMessageDialog *d = shownDialog()) {
             shownText = d->text();
             dialogSize = d->size();

@@ -573,8 +573,11 @@ int main(int argc, char **argv)
         check(inserted && !ed()->toPlainText().contains(chosen), QStringLiteral("Insert in Text puts the name at the cursor; one Undo takes it away"), chosen);
         results->clearSelection();
         ng->findChild<QPushButton *>(QStringLiteral("ngCopy"))->click();
-        check(QApplication::clipboard()->text().split(QLatin1Char('\n')).size() == results->count(),
-              QStringLiteral("Copy puts all names on the clipboard, one per line"));
+        // (Android 0.109.0) Android's clipboard answers through its own thread, and only to the app whose window has the focus: the
+        // names are waited for (the suites run of 2026-12-20 read the clipboard at once and found nothing, once in 140 suites)
+        const bool copied = waitFor([&] { return QApplication::clipboard()->text().split(QLatin1Char('\n')).size() == results->count(); }, 5000);
+        check(copied, QStringLiteral("Copy puts all names on the clipboard, one per line"),
+              QStringLiteral("%1 lines for %2 names").arg(QApplication::clipboard()->text().split(QLatin1Char('\n')).size()).arg(results->count()));
         // own list
         const QString elvish = home.path() + QStringLiteral("/elvish.txt");
         {

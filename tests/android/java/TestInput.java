@@ -26,11 +26,11 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -149,28 +149,42 @@ public class TestInput {
         }
     }
 
+    // (Android 0.109.0) keys are started on the worker thread and answered by a ticket (pointerState), as the pointer's steps: the
+    // caller waits with its event loop running. Waiting on the event loop's own thread kept a key Android hands to Qt from being
+    // taken until the wait ended (X-17's Escape and Ctrl+Shift+F11 through a second process's driver, the full run of 2026-12-20).
+    private static int ticketed(Callable<Boolean> job) {
+        final int t = tickets.incrementAndGet();
+        states.put(t, 0);
+        worker.submit(() -> {
+            boolean ok;
+            try {
+                ok = job.call();
+            } catch (Exception e) {
+                Log.w("Quillbinder", "test input: " + e);
+                ok = false;
+            }
+            states.put(t, ok ? 1 : 2);
+        });
+        return t;
+    }
+
     /** One key down or up (Android's key code), with the modifier keys held so far (the system test's fake input, X-17 and X-18). */
-    public static boolean key(int code, boolean down) {
-        Future<Boolean> f = worker.submit(() -> {
+    public static int keyStart(int code, boolean down) {
+        return ticketed(() -> {
             int m = metaOf(code);
             if (down)
                 keyMeta |= m;
             else
                 keyMeta &= ~m;
             long now = SystemClock.uptimeMillis();
-            send(new KeyEvent(now, now, down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0, keyMeta | (down ? 0 : 0)));
+            send(new KeyEvent(now, now, down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0, keyMeta));
             return true;
         });
-        try {
-            return f.get(30, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            return false;
-        }
     }
 
-    /** The chords one after the other ("ctrl+s", "Return", "shift+Tab"); false when one was not sent. */
-    public static boolean keys(String[] chords) {
-        Future<Boolean> f = worker.submit(() -> {
+    /** The chords one after the other ("ctrl+s", "Return", "shift+Tab"); its state is 2 when one was not sent. */
+    public static int keysStart(String[] chords) {
+        return ticketed(() -> {
             boolean all = true;
             for (String c : chords) {
                 try {
@@ -179,15 +193,9 @@ public class TestInput {
                     Log.w("Quillbinder", "test keys: " + c + ": " + e);
                     all = false;
                 }
-                SystemClock.sleep(40);
             }
             return all;
         });
-        try {
-            return f.get(60, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     // a character as the virtual keyboard types it: its key and whether shift is down; null when it has none
@@ -361,10 +369,7 @@ public class TestInput {
      * ticket for pointerState.
      */
     public static int pointerStart(final Activity a, final String[] steps) {
-        final int t = tickets.incrementAndGet();
-        states.put(t, 0);
-        worker.submit(() -> states.put(t, runPointer(a, steps) ? 1 : 2));
-        return t;
+        return ticketed(() -> runPointer(a, steps));
     }
 
     /** 0 while the steps run, 1 when every event reached the window, 2 when one did not (and then forgets the ticket). */
