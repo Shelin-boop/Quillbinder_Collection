@@ -74,6 +74,7 @@ jobs:
             $base = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "Fixture $lang")
             $fixture = Join-Path $base.FullName 'Harbor Test.quillbinder'
             Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
+            if (!(Test-Path -LiteralPath (Join-Path $fixture 'Harbor Test.qbx') -PathType Leaf)) { throw 'Project file missing' }
             $original = @(Get-DocumentHashes $fixture)
             if ($original.Count -ne 3) { throw 'Missing synthetic documents' }
             $lock = Join-Path $fixture 'settings/lock'
@@ -82,15 +83,19 @@ jobs:
               $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList ('"{0}"' -f (Join-Path $fixture 'Harbor Test.qbx')) -PassThru
               $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
               $deadline = [DateTime]::UtcNow.AddSeconds(45)
+              $project = @()
+              $windows = @()
               do {
                 Start-Sleep -Milliseconds 750
                 $proc.Refresh()
                 if ($proc.HasExited) { throw 'Unexpected application exit' }
+                if (!(Test-Path -LiteralPath $lock) -and [DateTime]::UtcNow -lt $deadline) { continue }
                 $windows = $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $filter)
                 $project = @($windows | Where-Object { $_.Current.ClassName -eq 'qb::MainWindow' -and $_.Current.IsEnabled -and (Test-Path -LiteralPath $lock) })
               } until ($project.Count -eq 1 -or [DateTime]::UtcNow -ge $deadline)
               if ($project.Count -ne 1) {
                 Write-Output "Synthetic project lock present: $(Test-Path -LiteralPath $lock)"
+                Write-Output "Responding $($proc.Responding), CPU seconds $($proc.CPU), settings created $(Test-Path -LiteralPath (Join-Path $fixture 'settings'))"
                 foreach ($window in $windows) {
                   $title = $window.Current.Name
                   $kind = switch -Regex ($title) {
