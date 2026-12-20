@@ -1,5 +1,13 @@
 # Windows RC10 verification
 
+## Windows development installer f79ab02
+
+[Development installer ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200/artifacts/17386894008) expires December 27. The ZIP SHA-256 is `960ce19eccf37b31dde383574949d3b8916327b458460a140def838d4aa73808`. The enclosed EXE is 83,950,203 bytes with SHA-256 `70d7d9593b40664b1dbe59500e675ba9fcce70c7c7080cd294cfa53d4ddc9ca1`.
+
+[Fresh Windows installation](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50680963644) verified the EXE digest before execution. Silent English and German setups produced matching relative paths and hashes for all 79 files. Both installed startup self-tests passed. The filename screen found none of the specified debug or key file extensions. This limited screen leaves the full privacy review and interactive language checks open.
+
+[Focused Windows build](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200) recorded 1,296 passes in 19 suites with five model skip markers. Each corresponding model suite later passed with real data on the build worker. Native drag suites m6 and v020 passed 55 and 121 checks. Native printing S-C05 and U-05 passed 37 checks. Recovery S-Z04, S-Z05, W-G01 and S-Z06 passed 72 checks. Separate installed and device tests are still required.
+
 ## Windows history correction on 76cc48c
 
 [Windows run 50667217949](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50667217949) verified an edit adding two draft words and eleven characters. Same-day draft counts advanced from 7 words and 40 characters to 9 and 51. Other writing remained at 6 words and 39 characters. The next-day edit recorded 2 words and 11 characters. Research changes after reopening preserved draft contributions. [Independent archive verification](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50677965907) confirmed both exported edits and intact previous-day totals. These synthetic results leave physical device exchange pending.

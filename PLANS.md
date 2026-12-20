@@ -4,6 +4,9 @@
 
 Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
 
+- 21:16 UTC. Archived installer verification 50680963644 passed for f79ab02. See WINDOWS_RC10_INTEGRATION.md for the exact download, hash and scope. All five real-model suites passed on build job 156366502908, including 48 voices. Inspect workers 156379485528, 156379485541, 156379485546 and 156379485622 for 21 verified voices each with zero failures and skips before reporting the complete voice inventory.
+- Full regression 50677950250 on 4bee0cc is still testing. Inspect the m6 and v020 results plus any DRAG lines. Keep installer hashes distinct. The focused archive passed two silent installations, but installed encryption, human EN/DE review, device playback and peer checks remain pending.
+
 - 20:17 UTC. Eleven completed shards in 50667220274 cover 294 unique cases, excluding three additional offline checks. 278 clean and 16 explicit skips (11 Android, Linux S-F15, Windows S-F11–14). U-16 passed all 32 assertions on shard 6. Shard 1 has 18 cases outstanding. Inspect the final reconciliation job and append its CASE rows to WINDOWS_RC10_CASES.tsv only after checking all IDs and assignments.
 - Full regression 50667217949 remains active. Separate model run 50674684200 on f79ab02 has identical application and packaging sources to 76cc48c. It includes the updated native drag diagnostics, handwriting and speech models, voice workers and an independent archive check. Inspect each job and retain distinct installer hashes. Local tests passed 33 tool and seven distribution checks. Physical playback, installed checks, peer and human evidence remain outstanding.
 
