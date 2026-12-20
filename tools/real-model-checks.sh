@@ -39,21 +39,27 @@ fetch() {  # <url> <file> <sha256>
     mv "$file.part" "$file"
 }
 SMALL="pocket-en pocket-de pocket-fr pocket-es pocket-it pocket-pt pocket-nl phonon-en"
-SPECS=("qwen3-tts-1.7b-q8 qwen" "whisper-large-v3-turbo-q8 whisper" "styles-en clips" "handwriting-ppocrv6-small hw")
+SPECS=("qwen3-tts-1.7b-q8 qwen" "styles-en clips" "handwriting-ppocrv6-small hw")
+if [ -z "${QB_WINDOWS_MODEL_TEST:-}" ]; then SPECS+=("whisper-large-v3-turbo-q8 whisper"); fi
 for m in $SMALL; do mkdir -p "$M/$m"; SPECS+=("$m $m"); done
 # 0.106.2 (items 221, 275): Qwen3-TTS 0.6B and the voice and style packs of every language, for v0106c (every voice of every model)
 mkdir -p "$M/qwen06" "$M/packs"
 SPECS+=("qwen3-tts-0.6b-q8 qwen06")
 for l in en de es fr pt it ru; do SPECS+=("voices-$l packs" "styles-$l packs"); done
+failed=0
 for spec in "${SPECS[@]}"; do
     # shellcheck disable=SC2086
-    list $spec | while read -r url file sha; do fetch "$url" "$file" "$sha"; done || exit 2
+    if ! list $spec | while read -r url file sha; do fetch "$url" "$file" "$sha"; done; then
+        # The Windows job has a fresh model directory. Still exercise independent suites.
+        [ -n "${QB_WINDOWS_MODEL_TEST:-}" ] || exit 2
+        failed=$((failed + 1))
+    fi
 done
 echo "models: $(du -sh "$M" | cut -f1) in $M"
 
 # a reference clip for Qwen3-TTS: the first clip of the English style pack (no text: the clip's voice alone)
 CLIP=$(find "$M/clips/x" -name '*.wav' 2>/dev/null | sort | head -1)
-if [ -z "$CLIP" ]; then
+if [ -z "$CLIP" ] && [ -f "$M/clips/read-aloud-styles-en.zip" ]; then
     rm -rf "$M/clips/x" && mkdir -p "$M/clips/x"
     # (Windows 0.100.0: Git Bash has no unzip; Python unpacks it there)
     if command -v unzip > /dev/null; then (cd "$M/clips/x" && unzip -q ../read-aloud-styles-en.zip)
@@ -61,7 +67,6 @@ if [ -z "$CLIP" ]; then
     CLIP=$(find "$M/clips/x" -name '*.wav' | sort | head -1)
 fi
 
-failed=0
 run() {  # <suite> <env ...>
     local s=$1; shift
     local exe=$B/tests/qb_${s}_tests log=$SHOTS/$s.log
@@ -77,6 +82,18 @@ run() {  # <suite> <env ...>
     env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 QB_DATA_DIR="$d" HOME="$h" XDG_RUNTIME_DIR="$h" "$@" \
         timeout "${QB_REAL_SUITE_LIMIT:-3600}" "$exe" "$SHOTS/$s" > "$log" 2>&1   # (Windows 0.106.0: GitHub's machines need longer for v0106c)
     local rc=$?
+    if [ -n "${QB_WINDOWS_MODEL_TEST:-}" ]; then
+        local passed rejected skips
+        passed=$(grep -c '^PASS' "$log")
+        rejected=$(grep -c '^FAIL' "$log")
+        skips=$(grep -Ec '^[[:space:]]*SKIP' "$log")
+        echo "$s: rc=$rc, $passed PASS, $rejected FAIL, $skips SKIP"
+        if [ "$rc" != 0 ] || [ "$passed" -eq 0 ] || [ "$rejected" -ne 0 ] || [ "$skips" -ne 0 ] ||
+           ! tr -d '\r' < "$log" | grep -x '0 failure(s)' >/dev/null; then
+            failed=$((failed + 1))
+        fi
+        return
+    fi
     echo "$s: rc=$rc, $(grep -c '^PASS' "$log") PASS, $(grep -c '^FAIL' "$log") FAIL, $(grep -c '^SKIP' "$log") SKIP; $(tail -n 1 "$log" | cut -c1-80)"
     grep -E '^(FAIL|SKIP)' "$log" | cut -c1-200 | head -12
     { [ $rc = 0 ] && tail -n 3 "$log" | grep -q ' 0 failure(s)\|^0 failure(s)'; } || failed=$((failed + 1))
@@ -91,9 +108,13 @@ if [ -f "$B/qbvoice/lib/qbvoice.dll" ]; then
 fi
 [ -f "$VL" ] || { VL=""; echo "small voices: no libqbvoice in $B/qbvoice (tools/build-qbvoice.sh): their real-model checks are left out"; }
 run v0100i QB_V0100I_REAL_DIR="$M" QB_V0100I_REAL_LIB="$VL"
-run v0100s
+if [ -z "${QB_WINDOWS_MODEL_TEST:-}" ]; then run v0100s; fi
 run v0100c QB_V0100C_REAL_DIR="$M/qwen" QB_V0100C_REAL_CLIP="$CLIP" QB_V0100C_REAL_CLIP_TEXT=""
-run v0990m QB_V0990M_REAL="$M/whisper/ggml-large-v3-turbo-q8_0.bin"
+if [ -n "${QB_WINDOWS_MODEL_TEST:-}" ]; then
+    run v0990o QB_HW_MODELS="$M/hw"
+else
+    run v0990m QB_V0990M_REAL="$M/whisper/ggml-large-v3-turbo-q8_0.bin"
+fi
 # (Windows 0.106.0, item 276 on Windows) QB_REAL_BRUSH_WRITERS=<n>: v0105b also reads n real writers' lines of BRUSH (research use
 # only), downloaded into the models folder (outside the repository) by tools/brush-lines.py at each run, as rc8 did by hand
 BRUSH=()
@@ -103,7 +124,7 @@ if [ -n "${QB_REAL_BRUSH_WRITERS:-}" ]; then
     if python3 -I "$(dirname "$0")/brush-lines.py" fetch "$bj" "$QB_REAL_BRUSH_WRITERS" > "$SHOTS/brush-fetch.log" 2>&1; then
         BRUSH=(QB_HW_BRUSH="$bj")
     else
-        echo "v0105b: the writers' lines could not be fetched: $(tail -n 2 "$SHOTS/brush-fetch.log" | tr '\n' ' ')"
+        echo "v0105b: the writers' lines could not be fetched"
         failed=$((failed + 1))
     fi
 fi

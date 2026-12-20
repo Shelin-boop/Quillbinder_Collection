@@ -64,15 +64,17 @@ int main(int argc, char **argv)
     if (!copy(QDir(args[1]).filePath(name), work))
         return 4;
     const bool returning = args[3] == QStringLiteral("return");
-    if (!returning && args[3] != QStringLiteral("outbound"))
+    const bool finalEdit = args[3] == QStringLiteral("final");
+    if (!returning && !finalEdit && args[3] != QStringLiteral("outbound"))
         return 5;
-    const QString before = returning ? marker : QString();
+    const QString linuxEdit = QStringLiteral("\nLinux 45.");
+    const QString before = finalEdit ? marker + linuxEdit : (returning ? marker : QString());
     QString error;
     auto project = Project::open(work, &error);
     if (!project || !verify(*project, before))
         return 6;
     std::puts("PASS  binder order, synopsis, bold text, multilingual content and research");
-    const QString extra = returning ? QStringLiteral("\nLinux 45.") : marker;
+    const QString extra = finalEdit ? QStringLiteral("\nWindows 46.") : (returning ? linuxEdit : marker);
     QTextCursor cursor(project->docs()->text(project->draft()->children.first()->id));
     cursor.movePosition(QTextCursor::End);
     cursor.insertText(extra);

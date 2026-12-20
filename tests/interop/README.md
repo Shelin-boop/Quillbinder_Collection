@@ -21,3 +21,9 @@ Use a fresh copy from Linux, separate from the file test. Only proceed on a priv
 4. Remove project access on the host. Check that the other device cannot rejoin. Stop sharing the test project and remove the test pairing. Leave internet testing for a separate session.
 
 Return only the fields in REPORT.txt. For failures include the step and a brief sanitized symptom. Do not send project files, codes, device names, network addresses, account names, full paths, screenshots, logs or credentials.
+
+## Frozen desktop return fixture
+
+The four files in `returned/Harbor Test.quillbinder` came from the Linux 0.109.1 RC10 desktop after appending “Linux 45.” to the output of Windows run 50518957007. All four input hashes matched the independent exchange manifest from run 50570283489. Only the index and three documents travel through the automated probe. Device settings, backup copies and local paths are excluded.
+
+The Windows job runs `qb_roundtrip tests/interop/returned kit/Final final` to verify both earlier edits and save and reopen “Windows 46.”. Use an empty folder for each run. Reopen Final on Linux and verify step 4 above. The probe checks the document contents, order, formatting and synopsis. It does not certify writing-history counters, the installed Windows UI or peer synchronization.
