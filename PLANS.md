@@ -1,10 +1,10 @@
 # Windows release execution plan
 
-## Full installer validation
+## Windows RC10 validation, 2026-12-20 15:20 UTC
 
-Isolated development build from 3ed8c9e with the requested full installer and updater changes. Run the focused Windows suites, inspect setup-run.log and compare the archived EXE with full-setup.sha256. Do not sign, publish or merge. Keep the existing RC10 device requirements open.
-
-Run 50624793990 passed 14 installer checks but v0920 could not compile because of a duplicate test variable. Repeat the same focused run after correcting the fixture.
+- Active on bf5aceb. Use `gh run view 50642930314` for full Windows regression and `gh run view 50642969513` for all 12 system and usability shards. All shards started. Inspect failed steps, reconcile all suite logs and skips, collect the setup digest and compare the installer under test with the proposed release. Do not duplicate queued work.
+- Completed. The duplicate variable in run 50624793990 was corrected. Run 50631608677 passed including independent archive verification. The archive job reported 738 passes, zero failures and one skip marker across the ten suites it listed. Its sole full installer offer was 0.109.0 rc10, 83943286 bytes, SHA-256 aadacda1bad7f5e13b2ad323e2f91e2b7a3e27a88c2355a7660576870c1df01e. This is a development artifact.
+- Pending. Verify the installed candidate, resolve the same-day counter finding, complete the device and peer checks below, and review privacy, signing and publication requirements before release. Earlier status snapshots below refer to prior runs.
 
 ## RC10 step 2 — external verification pending
 
@@ -15,7 +15,7 @@ Frozen product code remains at 496e581. Work is confined to Windows test infrast
 - Corrected run 50574064357 passed 16 focused suites. Run 50586004681 passed 17 focused suites plus all five real-model suites, including 132 voices. Both independent archive checks passed. Thirteen of 31 historical regression markers now have evidence.
 - Resume with [device checks](tests/interop/DEVICE_CHECKS.md) and the installer and kit linked in [the evidence](WINDOWS_RC10_INTEGRATION.md). Verify the EXE digest first. On an isolated Windows machine with working audio, use the same f57f747 checkout and run `bash tools/windows-dev-build.sh audio-results m11` in the configured MSVC/Git Bash environment. Inspect m11.txt inside test-output.zip for the clean summary, both backends and zero SKIP lines. The 18 missing playback results cannot be inferred from generated audio.
 - Collect installed encryption and human English/German evidence, complete the same-day history check on intact copies and coordinate authorized peers for S-F11/12/13 and online voice case S-F14. The 11 Android cases and Linux AppImage S-F15 remain outside Windows scope. If artifacts expire, rebuild the frozen revision and record its new digest before device testing.
-- No active CI remains. No baseline change, signing, publication or main merge. Keep the history finding open for the next authorized product review.
+- The earlier focused campaign finished. No baseline change, signing, publication or main merge. Keep the history finding open for the next authorized product review.
 
 ## RC10 feature freeze — step 1
 
