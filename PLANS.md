@@ -2,6 +2,10 @@
 
 ## Windows RC10 validation, 2026-12-20 15:20 UTC
 
+- 17:17 UTC. U-16 repeatability run 50652114666 job 156295896458 passed three fresh fixture attempts, each 32 passes, zero failures, rc and verify zero. Keep original failure in the campaign ledger.
+- Full regression 50642930314 on bf5aceb failed. Audit job 156267089213 counted 140 suites with nine failed assertions. v0940b (1) and v0100h (2) inspected retired packaging commands, v0990m (1) assumed an in-place update on Windows, and m6 (5) failed three native drag gestures and two resulting state checks. Setup digest 7b51c4d0ea57576a9003e9c93d056de62f8678d41437bfe97264819790d82e59 belongs to the failed development run only.
+- Active recheck 50655553545 on a34d016 covers those four suites, layout and setup. Local tool and distribution tests passed 28 + 7. Inspect build, regression audit and same-day probe separately. For m6 inspect the archived drag preconditions if needed. The synthetic probe changes only the fixture date and compares all four daily counters after an edit. A failure remains a defect, even if the suites pass. No product code changed. Installed device checks, peer tests and owner acceptance remain outstanding.
+
 - 16:45 UTC. Full system run 50642969513 failed. Reconciliation job 156292250044 confirmed all 312 selections and results exactly once. WINDOWS_RC10_CASES.tsv preserves both campaigns. Of 295 clean, 16 skipped and one failed case, only U-16 changed from the prior campaign. Skips comprise 11 Android cases, Linux S-F15 and pending Windows peer/online cases S-F11–14. Separately, firewall-isolated C-09, S-N03 and S-K01 passed 60 assertions without skips.
 - U-16 on 5df7ee0 passed 32 checks with zero failures in job 156286701435, run 50649174861. Timing remains a hypothesis. Inspect three independent fixture attempts in focused run 50652114666 (bde7c99), then review the full regression logs from 50642930314, still executing. Preserve original failures. Device and history checks remain open.
 
