@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: "Optional focused suite names separated by spaces (empty: all inherited suites)"
+        description: "Enter U-16 for keyboard focus diagnostics or leave empty for the full campaign"
         required: false
         type: string
 permissions:
   contents: read
 concurrency:
-  group: ${{ startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
+  group: ${{ inputs.suites == 'U-16' && 'windows-focus-test' || startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   test-fonts:
@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
+        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -233,7 +233,9 @@ jobs:
           grep -Fx 'result: built for the system test' results/summary.txt
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
-          if [[ "$SHARD" == dialogs ]]; then
+          if [[ "$SHARD" == focus ]]; then
+            args=(--shards 1 --index 0 --cases U-16)
+          elif [[ "$SHARD" == dialogs ]]; then
             echo "Focused dialog regression only"
             args=(--shards 1 --index 0 --cases 'S-C03 S-A07 S-P09 U-12 S-P07 S-A03 S-W06 S-C02 S-M01 S-W04 S-M02 S-L06 U-07 S-C04 S-L01 S-A02')
           else
@@ -264,6 +266,9 @@ jobs:
           printf "Selected case: %s\n" "${cases[@]}"
           test "${#cases[@]}" -gt 0
           if [[ "$SHARD" == dialogs ]]; then test "${#cases[@]}" -eq 16; fi
+          if [[ "$SHARD" == focus ]]; then
+            test "${#cases[@]}" -eq 1 && test "${cases[0]}" = U-16 || exit 1
+          fi
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
       - name: Offline author workflow with outbound traffic blocked for both executables
         if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
@@ -314,7 +319,7 @@ jobs:
 
   reconcile:
     needs: build
-    if: always() && !startsWith(github.event.head_commit.message, '[dialog-tests]')
+    if: always() && inputs.suites != 'U-16' && !startsWith(github.event.head_commit.message, '[dialog-tests]')
     runs-on: windows-2025
     timeout-minutes: 20
     steps:

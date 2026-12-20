@@ -831,6 +831,13 @@ void caseU16()
     fact(QStringLiteral("U-16 visible buttons / without a name or tool tip"), QStringLiteral("%1 / %2").arg(buttons).arg(unnamed.size()));
     for (const QString &a : {QStringLiteral("options"), QStringLiteral("projectSettings"), QStringLiteral("compile")}) {
         withModal<QDialog>(400, [a](QDialog *d) {
+            // Creating the first dialog can outlast the timer on a busy Windows desktop.
+            // Wait for native activation without assigning focus to any control.
+            const bool active = QTest::qWaitForWindowActive(d, 3000);
+            check(active && QApplication::activeModalWidget() == d,
+                  QStringLiteral("%1: tested dialog is the active modal window").arg(a));
+            if (a == QStringLiteral("options"))
+                check(qobject_cast<OptionsDialog *>(d) != nullptr, QStringLiteral("Options dialog identified"));
             for (int i = 0; i < 4; ++i) {
                 QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : d, Qt::Key_Tab);
                 QWidget *focus = QApplication::focusWidget();
