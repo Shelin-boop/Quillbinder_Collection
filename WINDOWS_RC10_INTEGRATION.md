@@ -8,6 +8,17 @@
 
 [Focused Windows build](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200) recorded 1,296 passes in 19 suites with five model skip markers. Each corresponding model suite later passed with real data on the build worker. Native drag suites m6 and v020 passed 55 and 121 checks. Native printing S-C05 and U-05 passed 37 checks. Recovery S-Z04, S-Z05, W-G01 and S-Z06 passed 72 checks. Separate installed and device tests are still required.
 
+### Voice coverage on f79ab02
+
+All 132 voices passed both automated sound and loudness checks. The build worker covered 48 Pocket and Phonon voices. The four Qwen workers each verified 21 voices across seven languages with 55 assertions, zero failures and zero skips per worker.
+
+| Model | Male voices | Female voices |
+| --- | --- | --- |
+| Qwen 1.7B | [21 verified](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200/job/156379485528) | [21 verified](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200/job/156379485541) |
+| Qwen 0.6B | [21 verified](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200/job/156379485546) | [21 verified](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200/job/156379485622) |
+
+These checks measure synthesized output. Listening, playback controls and the m11 checks on a Windows audio device remain open.
+
 ## Windows history correction on 76cc48c
 
 [Windows run 50667217949](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50667217949) verified an edit adding two draft words and eleven characters. Same-day draft counts advanced from 7 words and 40 characters to 9 and 51. Other writing remained at 6 words and 39 characters. The next-day edit recorded 2 words and 11 characters. Research changes after reopening preserved draft contributions. [Independent archive verification](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50677965907) confirmed both exported edits and intact previous-day totals. These synthetic results leave physical device exchange pending.

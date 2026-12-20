@@ -4,6 +4,9 @@
 
 Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
 
+- 21:47 UTC. Real-model run 50674684200 succeeded. All four Qwen jobs verified 21 voices each with 55 passes and no failures or skips per worker. Together with 48 Pocket and Phonon voices, all 132 passed sound and loudness checks. Physical playback remains pending.
+- Production configuration check 50684229056 on a99793b is pending behind full regression 50677950250. Inspect the latter for native drag results and the former for release-mode compilation, staged packages, self-test, flags and payload scan. The check intentionally keeps production outputs on the ephemeral runner. No signing or publication. Local checks passed 33 tool and seven distribution tests.
+
 - 21:16 UTC. Archived installer verification 50680963644 passed for f79ab02. See WINDOWS_RC10_INTEGRATION.md for the exact download, hash and scope. All five real-model suites passed on build job 156366502908, including 48 voices. Inspect workers 156379485528, 156379485541, 156379485546 and 156379485622 for 21 verified voices each with zero failures and skips before reporting the complete voice inventory.
 - Full regression 50677950250 on 4bee0cc is still testing. Inspect the m6 and v020 results plus any DRAG lines. Keep installer hashes distinct. The focused archive passed two silent installations, but installed encryption, human EN/DE review, device playback and peer checks remain pending.
 
