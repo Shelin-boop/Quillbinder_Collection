@@ -79,7 +79,7 @@ jobs:
             $lock = Join-Path $fixture 'settings/lock'
             foreach ($attempt in 1,2) {
               if (Test-Path -LiteralPath $lock) { throw 'Unexpected project lock before launch' }
-              $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList "--no-restore `"$fixture`"" -PassThru
+              $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList ('"{0}"' -f (Join-Path $fixture 'Harbor Test.qbx')) -PassThru
               $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
               $deadline = [DateTime]::UtcNow.AddSeconds(45)
               do {
