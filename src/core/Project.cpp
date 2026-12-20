@@ -748,29 +748,37 @@ int Project::sessionTargetToday() const
     return int(std::ceil(double(remaining) / days));
 }
 
-void Project::recordHistory()
+void Project::updateDocumentCounts(BinderItem *item, int words, int chars)
 {
     const QDate today = QDate::currentDate();
-    const int draftW = draftWordCount();
-    const int totalW = totalWordCount();
-    const int draftC = draftCharCount();
-    const int totalC = totalCharCount();
-    if (!uiState.contains(QStringLiteral("dayStartDate"))
-        || uiState.value(QStringLiteral("dayStartDate")).toDate() != today) {
+    if (uiState.value(QStringLiteral("dayStartDate")).toDate() != today) {
+        // The baseline is device-local, while the saved daily totals travel with the project.
+        // Recover the start of the day before applying this document's first change.
+        const CountSnapshot before = countSnapshot();
+        const WritingDay prior = !history.isEmpty() && history.last().date == today ? history.last() : WritingDay{};
         uiState[QStringLiteral("dayStartDate")] = today;
-        uiState[QStringLiteral("dayStartDraft")] = draftW;
-        uiState[QStringLiteral("dayStartTotal")] = totalW;
-        uiState[QStringLiteral("dayStartDraftChars")] = draftC;
-        uiState[QStringLiteral("dayStartTotalChars")] = totalC;
+        uiState[QStringLiteral("dayStartDraft")] = qint64(before.draftW) - prior.draftWords;
+        uiState[QStringLiteral("dayStartTotal")] = qint64(before.totalW) - prior.draftWords - prior.otherWords;
+        uiState[QStringLiteral("dayStartDraftChars")] = qint64(before.draftC) - prior.draftChars;
+        uiState[QStringLiteral("dayStartTotalChars")] = qint64(before.totalC) - prior.draftChars - prior.otherChars;
     }
+    item->wordCount = words;
+    item->charCount = chars;
+    const CountSnapshot after = countSnapshot();
+    const auto delta = [&](int value, const QString &key) -> qint64 {
+        return qint64(value) - uiState.value(key).toLongLong();
+    };
+    const auto bounded = [](qint64 value) {
+        return int(qBound(qint64(std::numeric_limits<int>::min()), value, qint64(std::numeric_limits<int>::max())));
+    };
+    const qint64 draftWords = delta(after.draftW, QStringLiteral("dayStartDraft"));
+    const qint64 draftChars = delta(after.draftC, QStringLiteral("dayStartDraftChars"));
     WritingDay day;
     day.date = today;
-    day.draftWords = draftW - uiState.value(QStringLiteral("dayStartDraft")).toInt();
-    day.otherWords = (totalW - draftW) - (uiState.value(QStringLiteral("dayStartTotal")).toInt()
-                                          - uiState.value(QStringLiteral("dayStartDraft")).toInt());
-    day.draftChars = draftC - uiState.value(QStringLiteral("dayStartDraftChars")).toInt();
-    day.otherChars = (totalC - draftC) - (uiState.value(QStringLiteral("dayStartTotalChars")).toInt()
-                                          - uiState.value(QStringLiteral("dayStartDraftChars")).toInt());
+    day.draftWords = bounded(draftWords);
+    day.otherWords = bounded(delta(after.totalW, QStringLiteral("dayStartTotal")) - draftWords);
+    day.draftChars = bounded(draftChars);
+    day.otherChars = bounded(delta(after.totalC, QStringLiteral("dayStartTotalChars")) - draftChars);
     if (!history.isEmpty() && history.last().date == today)
         history.last() = day;
     else

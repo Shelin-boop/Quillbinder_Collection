@@ -91,5 +91,22 @@ int main(int argc, char **argv)
     if (!project || !verify(*project, before + extra))
         return 10;
     std::puts("PASS  saved edit survives export and reopen");
+    // On the disposable reopened copy, verify a second device can add and
+    // remove research text without changing the saved draft contribution.
+    if (project->history.isEmpty() || project->history.last().date != QDate::currentDate())
+        return 11;
+    const WritingDay saved = project->history.last();
+    const auto size = project->history.size();
+    BinderItem *note = project->research()->children.first();
+    const int words = note->wordCount, chars = note->charCount;
+    for (int added : {1, 2, 0}) {
+        project->updateDocumentCounts(note, words + added, chars + 4 * added);
+        const WritingDay actual = project->history.last();
+        if (project->history.size() != size || actual.draftWords != saved.draftWords
+            || actual.draftChars != saved.draftChars || actual.otherWords != saved.otherWords + added
+            || actual.otherChars != saved.otherChars + 4 * added)
+            return 12;
+    }
+    std::puts("PASS  reopened daily totals preserve draft across research additions and removal");
     return 0;
 }
