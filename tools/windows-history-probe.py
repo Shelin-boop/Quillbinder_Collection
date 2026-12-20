@@ -17,6 +17,12 @@ def counts(path, day):
     return tuple(int(row.attrib[k]) for k in keys)
 
 
+def draft_counts(path):
+    draft, = ET.parse(path).findall(".//Item[@type='Draft']")
+    items = list(draft.iter("Item"))
+    return tuple(sum(int(item.attrib[k]) for item in items) for k in ("words", "chars"))
+
+
 def probe(root, original_day):
     folder = root / name
     shutil.copytree(Path("tests/interop") / name, folder)
@@ -42,7 +48,13 @@ def probe(root, original_day):
         print("Previous day changed", flush=True)
         return False
     baseline = before if same_day else (0, 0, 0, 0)
-    return after[0] > baseline[0] and after[2] > baseline[2] and after[1::2] == baseline[1::2]
+    # Require the exact persisted manuscript delta, including the first edit.
+    words, chars = (end - start for start, end in zip(draft_counts(src), draft_counts(saved)))
+    if words <= 0 or chars <= 0:
+        raise ValueError("Saved draft counts did not increase after appending text")
+    expected = (baseline[0] + words, baseline[1], baseline[2] + chars, baseline[3])
+    print("Expected daily counts", expected, flush=True)
+    return after == expected
 
 
 if __name__ == "__main__":

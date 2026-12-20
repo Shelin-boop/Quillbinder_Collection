@@ -2,6 +2,9 @@
 
 ## Windows RC10 validation, 2026-12-20 15:20 UTC
 
+- 18:16 UTC. Independent archive audit 50661846389 job 156326172408 verified all four logs from 50655553545 (213 passes, no skip markers) and the archived full setup SHA-256 fac41d2024022ca94b6e00368e625ad50b9a9e6cb61dda3f27e32d3f09e95a79. This does not clear the history failure.
+- Full regression 50658801505 job 156316843634 is still building and testing 0743cf1. Inspect the end-of-run audit and both history probes when complete. The next native build must also exercise the updated probe that compares daily totals against the exact saved draft delta. Local tests now reject partial and double counting (31 tool and 7 distribution checks passed). Product correction remains pending approval.
+
 - 17:47 UTC. Run 50655553545 job 156306625709 passed 213 assertions across v0940b (69), v0990m (40), v0100h (49) and m6 (55). Setup passed 14 and layout passed 10. The audit confirmed four suites with zero failures. The only failed step was the same-day history probe. Its synthetic project reopened with the edited text intact, but draft/other words and characters changed from (7, 6, 40, 39) to (0, 0, 0, 0).
 - Confirmed blocker on a fresh Windows project copy. DocumentStore::recount overwrites the old item totals before Project::recordHistory initializes a missing daily baseline. The latter subtracts the just-recorded totals from themselves and replaces today's existing row. Product changes await approval. Preserve prior same-day contributions and count the first edit, including on a new day. Test fresh and existing profiles, repeated saves and reopening.
 - Full native regression 50658801505 on 0743cf1 includes independent same-day and next-day probes. Inspect the suite audit, setup digest and both daily totals separately. Local 30 tool tests and 7 distribution checks passed. No device, signing, publication or merge clearance implied.
