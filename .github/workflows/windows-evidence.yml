@@ -55,35 +55,35 @@ jobs:
                   print('VERIFIED', name, passed, 'SKIP', markers)
           print('REGRESSION', len(rows), 'PASS', total, 'SKIP_MARKERS', skips)
           PY
+  exchange:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        include:
+          - run: 50518957007
+            revision: 496e5817feb1c7da2f23dd88c725f94df7d9d09c
+            folders: Linux Windows
+          - run: 50570727840
+            revision: f90e8ba330b432761a1d286d88e512d67235fcd9
+            folders: Final
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 50518957007
+          run-id: ${{ matrix.run }}
           name: windows-linux-roundtrip
           path: exchange
-      - name: Fingerprint the four synthetic files for independent desktop verification
-        shell: bash
+      - name: Fingerprint the synthetic files for independent desktop verification
+        env:
+          REVISION: ${{ matrix.revision }}
+          FOLDERS: ${{ matrix.folders }}
         run: |
-          python -I - <<'PY'
-          import hashlib, pathlib, re
-          from xml.etree import ElementTree as ET
-          root = pathlib.Path("exchange")
-          if (root / "windows-commit.txt").read_text().strip() != "496e5817feb1c7da2f23dd88c725f94df7d9d09c":
-              raise SystemExit("Incorrect exchange run")
-          for side in ("Linux", "Windows"):
-              folder = root / side / "Harbor Test.quillbinder"
-              index = folder / "Harbor Test.qbx"
-              files = [index, *sorted(folder.glob("content/*/text.md"))]
-              if len(files) != 4:
-                  raise SystemExit("Incomplete synthetic exchange")
-              for number, path in enumerate(files):
-                  print("EXCHANGE", side, number, hashlib.sha256(path.read_bytes()).hexdigest())
-              data = ET.parse(index)
-              if data.getroot().get("title") != "Harbor Test":
-                  raise SystemExit("Unexpected project")
-              for el in data.iter():
-                  for key in ("modified", "chars", "words", "date", "draft", "draftChars", "sessionStart"):
-                      value = el.get(key, "")
-                      if re.fullmatch(r"[0-9T:.+-]{1,30}", value):
-                          print("METRIC", side, el.tag if el.tag in ("Day", "Item", "Targets") else "other", key, value)
-          PY
+          set -euo pipefail
+          test "$(tr -d '\r\n' < exchange/windows-commit.txt)" = "$REVISION"
+          for folder in $FOLDERS; do
+            python3 -I tools/exchange-manifest.py "exchange/$folder"
+          done
