@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## Installed project cycles on 4bee0cc
+
+Run 50690525085 traced the startup wait to the bundled component notice in src/core/Addons.cpp. The Windows harness now accepts only the expected success text with a single OK button. Unexpected message boxes fail the test.
+
+[File reopening](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50690685766) and [file then folder reopening](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50690789147) verified the development setup digest below. Each run installed both English and German setups with matching 79-file manifests and passed startup self-tests. All eight desktop cycles acquired the synthetic project lock, closed cleanly, released the lock and preserved three document hashes. Folder launches used --no-restore. Each pair shared a Windows user profile. Silent setup language selection and automated project loading leave human translation and first-run walkthroughs outstanding.
+
 ## Unsigned production configuration
 
 [Run 50684229056](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50684229056) passed on a99793b. The staged archive passed integrity checks with 75 files, no duplicate names or prohibited extensions. Both test build options were off and the executable contained none of the three tested switch strings. Executable SHA-256 was `db64301cc2081c4cf145f1623f0e0485304ddc09124ad7c1f4e1e1bcf7bbd3e8`. This check exported no distribution files. Recheck the final signed package separately.
