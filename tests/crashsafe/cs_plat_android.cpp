@@ -233,7 +233,7 @@ void pressKeys(const QStringList &chords)
 bool key(int androidCode, bool down)
 {
     if (const qint64 pid = programInFront())
-        return waitTicket(pid, driverCall(pid, {{"op", "key"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ticket")).toInt(), 30000);
+        return waitTicket(pid, driverCall(pid, {{"op", "keyEvent"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ticket")).toInt(), 30000);
     inputToOwnWindow();
     return waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keyStart", "(IZ)I", jint(androidCode), jboolean(down)), 30000);
 }

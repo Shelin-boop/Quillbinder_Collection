@@ -586,6 +586,12 @@ private:
             QTextEdit *e = mainEditor();
             if (!e)
                 return {{"ok", false}};
+            // (Android 0.109.0) on the tablet the window comes to the front as Android's (its task first), as a desktop's window is
+            // raised: a program behind another has no focus, and its editor sends no Co-Op cursor (S-F09, the full run of 2026-12-20)
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            if (!QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront", "(Landroid/app/Activity;)Z",
+                                                        activity.object()))
+                qWarning("driver: focusEditor could not bring the window to the front");
             e->window()->raise();
             e->window()->activateWindow();
             e->setFocus(Qt::OtherFocusReason);
@@ -759,17 +765,19 @@ private:
                 sw.insert(QLatin1String(k), qEnvironmentVariableIsSet(k) ? QJsonValue(qEnvironmentVariable(k)) : QJsonValue());
             return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
                     {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
-                    {"switches", sw}};
+                    {"switches", sw}, {"fingerprint", c.fingerprint()}};
         }
         if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
             return {{"ok", true}, {"front", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "inFront", "(Landroid/app/Activity;)Z",
                                                                                           activity.object()))}};
         }
-        if (op == QLatin1String("pointer") || op == QLatin1String("keys") || op == QLatin1String("key") || op == QLatin1String("startSender")) {
+        if (op == QLatin1String("pointer") || op == QLatin1String("keys") || op == QLatin1String("keyEvent") || op == QLatin1String("startSender")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
             QJniObject::callStaticMethod<void>(kTestInput, "setActivity", "(Landroid/app/Activity;)V", activity.object());
-            if (op == QLatin1String("key")) {   // (a ticket, as the pointer's: "pointerState")
+            // (a ticket, as the pointer's: "pointerState"; "keyEvent", since "key" above is the old op that types a key sequence into
+            // the focused widget: X-17's keys from outside got no ticket, the full run of 2026-12-20)
+            if (op == QLatin1String("keyEvent")) {
                 const jint ticket = QJniObject::callStaticMethod<jint>(kTestInput, "keyStart", "(IZ)I", jint(q.value("code").toInt()),
                                                                        jboolean(q.value("down").toBool()));
                 return {{"ok", ticket > 0}, {"ticket", int(ticket)}};

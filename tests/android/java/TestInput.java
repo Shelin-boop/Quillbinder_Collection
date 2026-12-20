@@ -100,11 +100,80 @@ public class TestInput {
     // of 2026-12-19, also after 2 s of trying again) goes to the views of this process's window, as Android's input path gives a key
     // once its dispatcher has chosen the window. The C++ side sends keys from the process whose window is in front.
     private static void send(KeyEvent e) {
+        if (SECOND && onUiThread(own, decor -> decor.dispatchKeyEvent(fromKeyboard(e))))
+            return;
         try {
             inst.sendKeySync(e);
         } catch (SecurityException refused) {
-            if (!onUiThread(own, decor -> decor.dispatchKeyEvent(e)))
+            if (!onUiThread(own, decor -> decor.dispatchKeyEvent(fromKeyboard(e))))
                 throw refused;
+        }
+    }
+
+    // (Android 0.109.0) in a second process of the system test (a program the case started: ":child1" to ":child4") a key goes
+    // straight to the views of that program's own window, on its activity's thread, as Android's input path hands it on once its
+    // dispatcher has chosen the window. Android's injection there waited for each key to be finished, up to about two seconds a key:
+    // 15 s of fast typing took 560 to 655 s (X-10 to X-12), X-01's second minute 780 s, the full run of 2026-12-20. The app's own
+    // process keeps Android's input path, which the typing gate's numbers were measured through.
+    private static final boolean SECOND = secondProcess();
+
+    private static boolean secondProcess() {
+        try {
+            final String name = android.app.Application.getProcessName();
+            return name != null && name.contains(":");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    // a key as a keyboard's (Instrumentation gives the same source to an event without one)
+    private static KeyEvent fromKeyboard(KeyEvent e) {
+        final KeyEvent k = new KeyEvent(e);
+        if (k.getSource() == InputDevice.SOURCE_UNKNOWN)
+            k.setSource(InputDevice.SOURCE_KEYBOARD);
+        return k;
+    }
+
+    // the sender's key: in a second process handed to the window's thread without waiting for it, as a keyboard does not wait (in
+    // order: the thread's queue); elsewhere as send(). How long the keys took is counted for the sender's last report.
+    private static int slowSends = 0;
+    private static long slowestSendMs = 0;
+
+    private static void senderKey(KeyEvent e) {
+        final long at = SystemClock.uptimeMillis();
+        final Activity a = own;
+        if (SECOND && a != null && a.getWindow() != null) {
+            final KeyEvent k = fromKeyboard(e);
+            a.runOnUiThread(() -> {
+                try {
+                    if (a.getWindow() != null)
+                        a.getWindow().getDecorView().dispatchKeyEvent(k);
+                } catch (Exception x) {
+                    Log.w("Quillbinder", "test key sender: " + x);
+                }
+            });
+        } else {
+            send(e);
+        }
+        final long took = SystemClock.uptimeMillis() - at;
+        if (took > 200)
+            slowSends++;
+        slowestSendMs = Math.max(slowestSendMs, took);
+    }
+
+    // waits until the window's thread has handled every key handed to it (at most the given seconds); its wait in ms, -1 when the time
+    // ran out, 0 outside a second process
+    private static long drainWindowThread(int seconds) {
+        final Activity a = own;
+        if (!SECOND || a == null)
+            return 0;
+        final long at = SystemClock.uptimeMillis();
+        final CountDownLatch done = new CountDownLatch(1);
+        a.runOnUiThread(done::countDown);
+        try {
+            return done.await(seconds, TimeUnit.SECONDS) ? SystemClock.uptimeMillis() - at : -1;
+        } catch (InterruptedException x) {
+            return -1;
         }
     }
 
@@ -223,6 +292,8 @@ public class TestInput {
         stop.delete();
         senderStop = false;
         senderRunning = true;
+        slowSends = 0;
+        slowestSendMs = 0;
         worker.submit(() -> {
             try (BufferedWriter log = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(logFile), StandardCharsets.UTF_8))) {
                 String text = new String(Files.readAllBytes(Paths.get(textFile)), StandardCharsets.UTF_8);
@@ -265,22 +336,22 @@ public class TestInput {
                     if (sh != shift) {
                         if (held != null) {
                             waitUntil(t0, Math.min(held[1] / 1e9, t - 0.010));
-                            send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, (int) held[0], 0, shift ? shiftMeta : 0));
+                            senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, (int) held[0], 0, shift ? shiftMeta : 0));
                             held = null;
                         }
                         waitUntil(t0, t - 0.015);
-                        send(new KeyEvent(downAt, SystemClock.uptimeMillis(), sh ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP,
+                        senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), sh ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP,
                                 KeyEvent.KEYCODE_SHIFT_LEFT, 0, sh ? shiftMeta : 0));
                         shift = sh;
                     }
                     waitUntil(t0, t);
-                    send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, key[1], 0, shift ? shiftMeta : 0));
+                    senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, key[1], 0, shift ? shiftMeta : 0));
                     log.write("k " + key[0] + " " + System.nanoTime() + "\n");
                     log.flush();
                     n++;
                     if (held != null) {
                         waitUntil(t0, held[1] / 1e9);
-                        send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, (int) held[0], 0, shift ? shiftMeta : 0));
+                        senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, (int) held[0], 0, shift ? shiftMeta : 0));
                         held = null;
                     }
                     boolean rollover = next != null && next[2] == key[2] && next[1] != key[1] && rnd.nextDouble() < roll;
@@ -289,15 +360,15 @@ public class TestInput {
                         held = new long[] {key[1], (long) ((t + gap + overlap) * 1e9)};
                     } else {
                         waitUntil(t0, t + Math.min(0.080, gap * 0.5));
-                        send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, key[1], 0, shift ? shiftMeta : 0));
+                        senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, key[1], 0, shift ? shiftMeta : 0));
                     }
                     t += gap;
                     k++;
                 }
                 if (held != null)
-                    send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, (int) held[0], 0, shift ? shiftMeta : 0));
+                    senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, (int) held[0], 0, shift ? shiftMeta : 0));
                 if (shift) {
-                    send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0));
+                    senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0));
                     shift = false;
                 }
                 SystemClock.sleep(1500);
@@ -306,15 +377,19 @@ public class TestInput {
                     int[] key = keys.get(k);
                     int meta = key[2] == 1 ? shiftMeta : 0;
                     if (key[2] == 1)
-                        send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta));
-                    send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, key[1], 0, meta));
+                        senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta));
+                    senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, key[1], 0, meta));
                     log.write("b " + key[0] + " " + System.nanoTime() + "\n");
-                    send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, key[1], 0, meta));
+                    senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, key[1], 0, meta));
                     if (key[2] == 1)
-                        send(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0));
+                        senderKey(new KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0));
                     b++;
                     k++;
                 }
+                final long drained = drainWindowThread(300);
+                Log.w("Quillbinder", "test key sender: " + (n + b) + " keys, " + slowSends + " sends over 200 ms, the slowest "
+                                     + slowestSendMs + " ms" + (SECOND ? ", the window's thread done with them " + (drained < 0
+                                     ? "not within 300 s" : "after " + drained + " ms") : ""));
                 log.write("end " + (n + b) + "\n");
             } catch (Exception e) {
                 Log.w("Quillbinder", "test key sender: " + e);

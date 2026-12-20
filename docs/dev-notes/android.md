@@ -2,6 +2,27 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-20 on 9bb5c1c (system 50589288188, suites 50589294716: 140 of 140)
+
+- Fixed by the round before: U-30, S-R07, X-03, X-06, S-Y04, S-I03, S-R01, S-D01, S-D01e, S-W11 and S-V05 (the typing gate
+  passes again with SwiftShader).
+- **Typing into a second program took ten to forty times its time**: 15 s of fast typing took 560 to 655 s (X-10 to X-12), X-01's
+  second minute 780 s, while 20 s of slow typing took 21 s and the app's own process kept its pace. Android's injection waited
+  for each key to be finished. In a second process the sender's keys now go to the views of that program's own window on its
+  activity's thread, without waiting (in order), and the sender's last line comes once that thread has handled them; one key of
+  a ticket waits for it. The sender writes how many sends took over 200 ms and how long the window's thread needed (logcat,
+  "test key sender").
+- **X-17's keys got no ticket**: the driver's older op "key" (a key sequence into the focused widget) stood before the new one of
+  the same name. The single key event is "keyEvent" now.
+- C-34 and C-34e: after the faulted save of the .scrivx the binder was no longer marked as changed, and the next (full) save
+  left the .scrivx as it was. The detail now shows the .scrivx and the mark before the faulted save, after it with its
+  message, and after the next save.
+- Live Sync between programs on one tablet: the switches arrive (the port is the case's), yet Laptop reaches nothing at
+  127.0.0.1 and the other's port. The detail now shows each program's key print beside the one the case read for its id.
+- S-F09's words arrived in 33 to 95 ms; Laptop showed no cursor of Desk, whose window was behind Laptop's. The driver's
+  `focusEditor` brings the program's window to the front first, as a desktop raises it.
+- S-T03: no menu on a right-click on a picture; the case notes what there was instead.
+
 ## Android 0.109.0: the run of 2026-12-20 on f214e1f (system 50575422888, suites 50575430664: 140 of 140)
 
 - **swangle_indirect made every frame about ten times as slow** and did not end the stalls: the typing gate's median went from

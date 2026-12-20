@@ -452,6 +452,18 @@ QJsonObject call(Dev &d, const QJsonObject &q, int ms = 15000)
 
 bool ok(const QJsonObject &o) { return o.value(QStringLiteral("ok")).toBool(); }
 
+// (Android 0.109.0) the short form of a device's key as the case read it, as the program shows its own (Service::fingerprint)
+QString keyPrint(const Dev &d)
+{
+    if (d.spki.isEmpty())
+        return QStringLiteral("no key read");
+    const QByteArray h = col::net::DeviceIdentity::pinOfPublicKey(d.spki).left(8).toHex().toUpper();
+    QStringList parts;
+    for (int i = 0; i + 4 <= h.size(); i += 4)
+        parts << QString::fromLatin1(h.mid(i, 4));
+    return parts.join(QLatin1Char(' '));
+}
+
 QJsonObject op(Dev &d, const char *name, QJsonObject args = {})
 {
     args.insert(QStringLiteral("op"), QLatin1String(name));
@@ -746,7 +758,11 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
         check(listed, QStringLiteral("%1: the project of %2 is listed").arg(g->name, host.name),
               QJsonDocument(op(*g, "items", {{"name", "joinTree"}}).value(QStringLiteral("items")).toArray()).toJson(QJsonDocument::Compact)
                   + QStringLiteral(" | %1: %2 | %3: %4").arg(g->name, QString::fromUtf8(QJsonDocument(op(*g, "liveSync")).toJson(QJsonDocument::Compact)),
-                                                         host.name, QString::fromUtf8(QJsonDocument(op(host, "liveSync")).toJson(QJsonDocument::Compact))));
+                                                         host.name, QString::fromUtf8(QJsonDocument(op(host, "liveSync")).toJson(QJsonDocument::Compact)))
+                  // (Android 0.109.0) and the ids the case gave the others by the keys it read (each program's "fingerprint" above must
+                  // be the start of its key's; the full run of 2026-12-20: nothing reachable with the switches given)
+                  + QStringLiteral(" | by the keys the case read: %1 %2 (%3), %4 %5 (%6)")
+                        .arg(g->name, g->id, keyPrint(*g), host.name, host.id, keyPrint(host)));
         if (!listed)
             continue;
         settle(300);

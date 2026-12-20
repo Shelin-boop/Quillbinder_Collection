@@ -1441,8 +1441,15 @@ bool rightClickChoose(TextEditor *e, int position, const QString &entry, QString
         m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
         return m && m->isVisible();
     }, 1500);
-    if (!m)
+    if (!m) {
+        // (Android 0.109.0) what there was instead (S-T03 on the tablet: no menu on a picture, the full run of 2026-12-20)
+        QWidget *pop = QApplication::activePopupWidget(), *modal = QApplication::activeModalWidget();
+        note(QStringLiteral("(right click: no menu at %1,%2 of a viewport %3x%4; a popup: %5; a modal window: %6)")
+                 .arg(pos.x()).arg(pos.y()).arg(e->viewport()->width()).arg(e->viewport()->height())
+                 .arg(pop ? QString::fromLatin1(pop->metaObject()->className()) : QStringLiteral("none"),
+                      modal ? QString::fromLatin1(modal->metaObject()->className()) : QStringLiteral("none")));
         return false;
+    }
     return chooseInPopup(m, entry, entries);
 }
 
