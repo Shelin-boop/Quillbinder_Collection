@@ -26,10 +26,10 @@ def prepare():
         for role in roles:
             password = secrets.token_hex().encode()
             identity = role + '@example.invalid'
-            gpg('--quick-generate-key', identity, 'rsa2048', 'cert,sign', '1d', password=password)
+            gpg('--quick-generate-key', identity, 'ed25519', 'cert,sign', '0', password=password)
             rows = gpg('--with-colons', '--list-keys', identity).splitlines()
             fp = next(r.split(b':')[9].decode() for r in rows if r.startswith(b'fpr:'))
-            gpg('--quick-add-key', fp, 'rsa2048', 'encr', '1d', password=password)
+            gpg('--quick-add-key', fp, 'cv25519', 'encr', '0', password=password)
             marker[role+'Key'] = fp
             (private / role).write_bytes(gpg('--export-secret-keys', fp, password=password))
             (private / (role+'.pw')).write_bytes(password)
