@@ -2,6 +2,22 @@
 
 ## Step 2 verification
 
+[Native focused run 50574064357](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50574064357) passed on `f835c761ace868f6d3d903b734006ca96698b160`. All 16 suites passed, with 1,207 PASS lines and no failures. The usual v0100c real-voice marker remained in this focused run. Other counts were 35 program, 17 setup, 11 layout, 17 import, 37 printing and usability, and 72 independent recovery checks. The archived installer and focused evidence job also passed. [Development installer archive](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50574064357/artifacts/17346405972) expires December 27. The full setup EXE SHA-256 is `0a479b5adc4ecaf81aef23d04408c3e23fd884096822d11ff45e658976dc758d`. This is an unsigned development build.
+
+| Original markers | Verification on Windows | Outcome |
+| --- | --- | --- |
+| v0100f (1) | Compared the production RAM total to physical pages times page size from GetPerformanceInfo. | Passed the Windows equivalent. Linux procfs is inapplicable. |
+| v0102a (1) | Held all four synthetic files without delete sharing, compared every reported path, then released and deleted them. | Passed deletion failure and cleanup. No general ACL denial claim. |
+| v0990k (2) | Gpg4win generated key fixtures. Accepted supported Curve25519 and refused unsupported RSA. v0990e also checked both encryption directions. | Passed. Installed application evidence still required. |
+| m6 and v020 (2) | Native mouse drags on the isolated Windows desktop, including Alt to open a copyholder and an object moved to a folder. | Both passed. |
+| m14 (2) | S-C05 checked the Selection radio button with and without selected text and verified the printed PDF. U-05 checked Cancel. | Both covered through system tests. |
+| m11 (18) | The hosted machine lacked sound output. | Pending a Windows audio device. |
+| v0990o, v0100c, v0100i, v0105b, v0106c (5) | Separate real-model execution in 50570727840. | Pending result review. |
+
+The initial run 50570112275 and the model build 50570727840 had an MSVC collision between the Windows SDK macro `small` and an existing test variable. Their incomplete regression evidence was rejected. The corrected focused run supersedes those results for the affected suite. It does not replace the original full 140-suite record.
+
+### Synthetic exchange
+
 The [independent exchange audit](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50570283489) checked the original 496e581 Windows run and printed digests for the Linux and Windows versions of the synthetic index and three documents. Direct artifact download to the desktop was unavailable. The project was reconstructed from the committed fixture and the synthetic changes, then all four Windows SHA-256 values were matched before opening. Windows index `8170ab1748c414bcaf8ee21076afda16f8a249092ab48c59a8a909eb1e05aa8b`.
 
 Linux 0.109.1 RC10 full AppImage SHA-256 `89ffe40da4c06035164fe324ecbcfcd4fce0f2d48e762fed5ce16f82c45bcf55` matched release metadata. The extracted AppRun opened the project with a clean offline profile. Arrival preceded Abfahrt. The synopsis, bold Lighthouse, Windows 44., German, Japanese, Greek and Reference 43 were visible. Appended Linux 45., saved and closed. The [four returned files](tests/interop/returned) exclude local settings. Returned index SHA-256 `f85a282d49bf468858c15e6ef456b0c03a620a7a6de6b0f7ccc4d9c4d3cf8887`.

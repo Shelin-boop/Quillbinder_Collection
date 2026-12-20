@@ -311,6 +311,18 @@ jobs:
           gpg --version | head -1
           QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build recovery S-Z04 S-Z05 W-G01 S-Z06
 
+      - name: Preserve the compiled voice probe for independent Windows workers
+        if: always() && contains(github.event.head_commit.message, '[real-models]') && hashFiles('build/tests/qb_v0106c_tests.exe') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-voice-probe
+          path: |
+            build/tests/qb_v0106c_tests.exe
+            build/qbai/*.dll
+            build/qbvoice/lib/*.dll
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Check real handwriting and speech models
         if: always() && contains(github.event.head_commit.message, '[real-models]') && hashFiles('build/tests/qb_v0106c_tests.exe') != ''
         timeout-minutes: 180
@@ -371,3 +383,54 @@ jobs:
       - name: Verify the archived installer and focused suite results without running the binaries
         shell: bash
         run: python -I tools/windows-candidate-evidence.py evidence/results "$GITHUB_SHA"
+
+  voice-checks:
+    needs: build
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[real-models]') }}
+    runs-on: windows-2025
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [qwen3-tts-1.7b-q8, qwen3-tts-0.6b-q8]
+        group: [female, male]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-voice-probe
+          path: build
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+      - name: Verify the selected voices with both sound and loudness assertions
+        shell: bash
+        env:
+          QB_REAL_SUITE_LIMIT: '7200'
+          QB_WINDOWS_MODEL_TEST: '1'
+          QB_VOICE_MODEL: ${{ matrix.model }}
+          QB_VOICE_GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          test -f build/tests/qb_v0106c_tests.exe
+          test -f build/qbai/qbai.dll
+          test -f build/qbvoice/lib/qbvoice.dll
+          export PATH="$PWD/build:$PWD/build/tests:$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH"
+          export QB_REAL_SHOTS="$(cygpath -m "$RUNNER_TEMP/model-results")"
+          bash tools/real-model-checks.sh build "$(cygpath -m "$RUNNER_TEMP/models")"

@@ -6,7 +6,7 @@ Frozen product code remains at 496e581. Work is confined to Windows test infrast
 
 - Completed the synthetic exchange through the final Linux reopen. Digests verified in 50570283489 and 50574169651. The daily history change is open for investigation.
 - Windows run 50570112275 passed locked files, key imports, PDF printing and recovery but could not compile v0100f. The Windows SDK macro collision was corrected in f835c76. Run 50571102620 was stopped before repeating that known error and 50571029081 was superseded while queued.
-- Check `gh run view 50574064357` for corrected native tests, gesture and selection results and `gh run view 50570727840` for real model checks. The latter predates the compile correction. External device, installed encryption and human evidence are pending. No baseline change, signing, publication or main merge.
+- Corrected run 50574064357 passed all 16 focused suites and the independent archive check. Eight original markers have Windows evidence. Check `gh run view 50570727840` for real model results separately. That run predates the compile correction. External device, installed encryption and human evidence are pending. No baseline change, signing, publication or main merge.
 
 ## RC10 feature freeze — step 1
 
