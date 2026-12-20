@@ -261,7 +261,7 @@ jobs:
         if: always()
         run: python -I tests/windows_distribution.py
 
-      - name: Verify the full setup digest and update metadata
+      - name: Verify the full setup digest, update metadata and focused test logs
         if: always() && hashFiles('results/full-setup.sha256') != ''
         timeout-minutes: 5
         shell: bash

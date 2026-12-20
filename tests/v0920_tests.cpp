@@ -1446,10 +1446,10 @@ int main(int argc, char **argv)
                   QStringLiteral("Windows offers only the full installer on the same runtime"),
                   QString::fromUtf8(saidW) + whyW + offered.join(QLatin1String(", ")));
             Feed legacy = feedW;
-            QJsonObject oldProgram = progW;
-            oldProgram.insert(QStringLiteral("update"), oldProgram.take(QStringLiteral("setupFull")));
-            oldProgram.insert(QStringLiteral("setup"), oldProgram.value(QStringLiteral("update")));
-            legacy.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), oldProgram}});
+            QJsonObject legacyWindowsProgram = progW;
+            legacyWindowsProgram.insert(QStringLiteral("update"), legacyWindowsProgram.take(QStringLiteral("setupFull")));
+            legacyWindowsProgram.insert(QStringLiteral("setup"), legacyWindowsProgram.value(QStringLiteral("update")));
+            legacy.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), legacyWindowsProgram}});
             check(offersFor(legacy, QStringLiteral("windows-x64"), hereW).isEmpty(),
                   QStringLiteral("Windows rejects legacy program and plain setup offers"));
             hereW.runtime = QStringLiteral("another-runtime");
