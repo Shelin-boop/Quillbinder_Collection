@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-20 on 7232d1e (system 50632164371, suites 50632171756)
+
+- **The case's thread stood still, not the sender**: with the sender's log in the app's own storage the second program's sender
+  still finished in 64 s (none of its keys over 7 ms) while the case noted "the sender's last line after 782 s"; S-Y04 waited
+  out an 80 s wait after 902 s. The case's thread came back exactly when the time limit's stack dump attached to the process:
+  it stood in a system call that nothing else ended. The one new process of typing was the stand-in shell (a fork of the case's
+  process): it is gone; the case asks the sender itself (`SenderRun`, `senderEnded`, `endSender` in cs_process.cpp). A watch
+  thread writes into the case's log where the case's thread waits (`/proc/self/task/<thread>/syscall` and `wchan`) when it has
+  not come back to `settle()` for 60 s.
+- **C-34 and C-34e were the check's own doing**: the faulted save left the .scrivx as it was (the new title not in it, the binder
+  still marked as changed), and reading the disk for the check changed it: the "fresh data folder" (`plat::setDataHome`) set only
+  XDG_DATA_HOME, which the tablet's program never reads (it takes QB_DATA_DIR, core/Paths.h), so the reading synced the open
+  project's working copy into the .scriv. `dataHome`/`setDataHome` switch QB_DATA_DIR on the tablet as on Windows.
+- A plain connection between the two programs on one tablet works both ways (the driver's probe: "connects"); what stops them is
+  in Live Sync on one tablet. The cases of two programs run on two tablets now (the section below).
+- S-T03 passed.
+
 ## Android 0.109.0: Live Sync's cases of two programs on two tablets (2026-12-20)
 
 - Two programs on one tablet never reached each other (the run on 7dae8d4: the right keys, ports and addresses, nothing

@@ -153,30 +153,52 @@ Sent readSent(const QString &textFile, const QString &logFile)
     return s;
 }
 
-QProcess *startSender(const QString &base, const QString &profile, int seconds, quint32 seed)
+// (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's rhythm
+// and log. (Android 0.109.0) No process stands in for it any more: a small shell did, and starting it (a fork of the case's
+// process) held the case's thread up to fourteen minutes, until the time limit's stack dump freed it (X-01, X-10, X-12, S-Y04 in
+// the run on 7232d1e: the second program's sender had finished in 64 s); the case asks the sender itself
+struct SenderRun {
+    QString log, stop;
+    QElapsedTimer since;
+    QString how = QStringLiteral("waited out");   // how the sending ended, for the case's log
+};
+
+std::unique_ptr<SenderRun> startSender(const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     writeText(base + QStringLiteral(".txt"), gateText(seed, seconds * 12 + 400).toUtf8());
-    // (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's
-    // rhythm and log; a small shell stands in for its process (it ends when the log has its last line, and its end asks the sender
-    // to stop), so that the cases wait for it and end it as on Linux
-    const QString log = senderLog(base), stop = senderFile(base, ".stop");
-    QFile::remove(log);
-    QFile::remove(stop);
-    auto *stand = new QProcess;
-    stand->setProcessChannelMode(QProcess::MergedChannels);
-    if (plat::droid::startSender(base + QStringLiteral(".txt"), log, stop, profile, seconds, seed, 0, 0.3))
-        stand->start(QStringLiteral("/system/bin/sh"),
-                     {QStringLiteral("-c"), QStringLiteral("trap 'touch \"%1\"; exit 0' TERM; while ! grep -q '^end ' \"%2\" 2>/dev/null; do sleep 0.1; done").arg(stop, log)});
-    stand->waitForStarted(10000);
-    return stand;
-    auto *snd = new QProcess;
-    snd->setProcessChannelMode(QProcess::MergedChannels);
-    snd->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"),
-                                           base + QStringLiteral(".txt"), QStringLiteral("--log"), base + QStringLiteral(".log"), QStringLiteral("--profile"),
-                                           profile, QStringLiteral("--seconds"), QString::number(seconds), QStringLiteral("--seed"), QString::number(seed),
-                                           QStringLiteral("--burst"), QStringLiteral("0"), QStringLiteral("--start-delay"), QStringLiteral("0.3")});
-    snd->waitForStarted(10000);
-    return snd;
+    auto run = std::make_unique<SenderRun>();
+    run->log = senderLog(base);
+    run->stop = senderFile(base, ".stop");
+    QFile::remove(run->log);
+    QFile::remove(run->stop);
+    run->since.start();
+    if (!plat::droid::startSender(base + QStringLiteral(".txt"), run->log, run->stop, profile, seconds, seed, 0, 0.3))
+        run->how = QStringLiteral("the sender did not start");
+    return run;
+}
+
+// whether the sending has ended: its log's last line, or a sender that stopped without it (or never started)
+bool senderEnded(SenderRun &s)
+{
+    if (s.how == QLatin1String("the sender did not start"))
+        return true;
+    for (const QString &line : readText(s.log).split(QLatin1Char('\n')))
+        if (line.startsWith(QLatin1String("end "))) {
+            s.how = QStringLiteral("the sender's last line");
+            return true;
+        }
+    if (s.since.elapsed() > 5000 && !plat::droid::senderRunning()) {
+        s.how = QStringLiteral("the sender stopped without its last line");
+        return true;
+    }
+    return false;
+}
+
+// the sending ends (as a stand-in process's end did: the stop file, then the sender is asked to stop)
+void endSender(SenderRun &s)
+{
+    writeText(s.stop, QByteArray());
+    plat::droid::stopSender();
 }
 
 // the texts of every document, read as the next start reads them
@@ -506,7 +528,7 @@ void caseX02()
         // 10 to 50 s: with typing that never pauses for 2 s the program saves in the first gap of 0.3 s once
         // the changes are 5 s old (0.64), and every 30 s at the latest (Project::m_maxSaveWait)
         const int killAfterMs = 10000 + int(r() % 40000);
-        QProcess *snd = startSender(base, QStringLiteral("fast"), 60, ctx().seed + quint32(n));
+        const auto snd = startSender(base, QStringLiteral("fast"), 60, ctx().seed + quint32(n));
         const qint64 t0 = nowNs();
         // 0.64.1 (finding 8: a letter lost about 1 s after the typing starts): the window with the focus and the
         // program's windows every 100 ms for the first 3 s, and screenshots at 1 s and 3 s
@@ -525,12 +547,7 @@ void caseX02()
         killedAt = nowNs();
         plat::killHard(pid);
         proc->waitForFinished(10000);
-        snd->terminate();
-        if (!snd->waitForFinished(1000)) {
-            snd->kill();
-            snd->waitForFinished(3000);
-        }
-        delete snd;
+        endSender(*snd);
         delete proc;
         if (keyLog) {
             keyLog->terminate();
@@ -702,12 +719,9 @@ void caseX03()
         }
         focusProgram(proc);
         const QString base = ctx().dir + QStringLiteral("/x03-%1").arg(fx.first);
-        QProcess *snd = startSender(base, QStringLiteral("fast"), 20, ctx().seed + 50 + quint32(n));
-        QEventLoop loop;
-        QObject::connect(snd, &QProcess::finished, &loop, &QEventLoop::quit);
-        QTimer::singleShot(80000, &loop, &QEventLoop::quit);
-        loop.exec();
-        delete snd;
+        const auto snd = startSender(base, QStringLiteral("fast"), 20, ctx().seed + 50 + quint32(n));
+        if (!waitFor([&] { return senderEnded(*snd); }, 80000))
+            endSender(*snd);
         settle(1000);   // every key handled
         plat::terminate(plat::pidOf(proc));
         const bool ended = waitEnd(proc, 30000);
@@ -774,37 +788,12 @@ void endProgram(QProcess *proc, bool term = true)
 Sent typeInto(QProcess *proc, const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     focusProgram(proc);
-    QElapsedTimer took;
-    took.start();
-    QProcess *snd = startSender(base, profile, seconds, seed);
-    // (Android 0.109.0) the sender's own last line ends the wait too, and so does a sender that has stopped without it: the cases
-    // of real keys ran out of their time on the tablet with the keys typed and the program idle (X-01, X-09, the full run of
-    // 2026-12-20); the case's log says how the sending ended and how long it took
-    const QString log = senderLog(base);
-    const auto logEnded = [log] {
-        for (const QString &line : readText(log).split(QLatin1Char('\n')))
-            if (line.startsWith(QLatin1String("end ")))
-                return true;
-        return false;
-    };
-    QString how = QStringLiteral("waited out");
-    waitFor([&] {
-        if (snd->state() == QProcess::NotRunning)
-            how = QStringLiteral("the sender ended");
-        else if (logEnded())
-            how = QStringLiteral("the sender's last line");
-        else if (took.elapsed() > 5000 && !plat::droid::senderRunning())
-            how = QStringLiteral("the sender stopped without its last line");
-        else
-            return false;
-        return true;
-    }, (seconds + 60) * 1000);
-    note(QStringLiteral("typing %1 for %2 s: %3 after %4 s").arg(profile).arg(seconds).arg(how).arg(took.elapsed() / 1000));
-    if (snd->state() != QProcess::NotRunning) {
-        snd->terminate();
-        snd->waitForFinished(2000);
-    }
-    delete snd;
+    const auto snd = startSender(base, profile, seconds, seed);
+    // (Android 0.109.0) the case's log says how the sending ended and how long it took
+    const bool ended = waitFor([&] { return senderEnded(*snd); }, (seconds + 60) * 1000);
+    note(QStringLiteral("typing %1 for %2 s: %3 after %4 s").arg(profile).arg(seconds).arg(snd->how).arg(snd->since.elapsed() / 1000));
+    if (!ended)
+        endSender(*snd);
     settle(1500);
     return readSent(base + QStringLiteral(".txt"), senderLog(base));
 }

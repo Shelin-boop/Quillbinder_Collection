@@ -6,6 +6,10 @@
 #include "core/crypto/Vault.h"
 
 #include <deque>
+#include <unistd.h>
+#include <thread>
+#include <mutex>
+#include <atomic>
 #include <map>
 
 #include "compile/PluginManager.h"
@@ -228,14 +232,56 @@ void endWaiters()
     }
 }
 
+// (Android 0.109.0) a watch over the case's thread: when it has not come back to settle() for 60 s, the system call it waits in
+// (/proc/self/task/<thread>/syscall and wchan) goes to the log, once a minute. The cases of real keys stood still for up to
+// fourteen minutes until the time limit's stack dump freed the thread (X-01, X-10, X-12, S-Y04 in the run on 7232d1e: the second
+// program's sender had long finished)
+namespace {
+std::atomic<qint64> g_beat{0};
+std::atomic<int> g_caseTid{0};
+
+void watchCaseThread()
+{
+    static std::once_flag once;
+    std::call_once(once, [] {
+        g_caseTid = int(::gettid());
+        std::thread([] {
+            for (;;) {
+                std::this_thread::sleep_for(std::chrono::seconds(15));
+                const qint64 last = g_beat.load();
+                const qint64 now = QDateTime::currentMSecsSinceEpoch();
+                if (last == 0 || now - last < 60000)
+                    continue;
+                const auto proc = [](const char *what) {
+                    QFile f(QStringLiteral("/proc/self/task/%1/%2").arg(g_caseTid.load()).arg(QLatin1String(what)));
+                    return f.open(QIODevice::ReadOnly) ? QString::fromLatin1(f.readAll()).trimmed() : QStringLiteral("(unreadable)");
+                };
+                const QByteArray line = QStringLiteral("      (watch: the case's thread %1 has not come back for %2 s; it waits in: syscall %3; wchan %4)\n")
+                                            .arg(g_caseTid.load()).arg((now - last) / 1000).arg(proc("syscall"), proc("wchan")).toUtf8();
+                std::fputs(line.constData(), stdout);   // (the case's log)
+                std::fflush(stdout);
+                qWarning("test %s", line.trimmed().constData());
+                std::this_thread::sleep_for(std::chrono::seconds(45));
+            }
+        }).detach();
+    });
+}
+} // namespace
+
 void settle(int ms)
 {
+    if (QThread::currentThread() == qApp->thread()) {
+        watchCaseThread();
+        g_beat = QDateTime::currentMSecsSinceEpoch();
+    }
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < ms) {
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         QTest::qWait(10);
     }
+    if (QThread::currentThread() == qApp->thread())
+        g_beat = QDateTime::currentMSecsSinceEpoch();
 }
 
 bool waitFor(const std::function<bool()> &cond, int ms)

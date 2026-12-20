@@ -476,10 +476,14 @@ const QByteArray &caseDataDir()
 }
 }
 
+// (Android 0.109.0) the tablet's program takes its data folder from QB_DATA_DIR, as Windows' does (core/Paths.h), and never from
+// XDG_DATA_HOME: a "fresh data folder" of a case was the open project's own there, and reading a Scrivener project for the check
+// synced the open project's working copy into it (C-34 and C-34e: the faulted save's change on disk after "reading the disk", the run
+// on 7232d1e)
 QByteArray dataHome()
 {
     caseDataDir();
-    if (!isWindows)
+    if (!isWindows && !isAndroid)
         return qgetenv("XDG_DATA_HOME");
     return QByteArray("qbdata:") + qgetenv("QB_DATA_DIR") + '\n' + qgetenv("XDG_DATA_HOME");
 }
@@ -493,7 +497,7 @@ void setDataHome(const QByteArray &home)
         else
             qputenv(name, v);
     };
-    if (isWindows && home.startsWith("qbdata:")) {
+    if ((isWindows || isAndroid) && home.startsWith("qbdata:")) {
         const QByteArray rest = home.mid(7);
         const int nl = int(rest.indexOf('\n'));
         put("QB_DATA_DIR", rest.left(nl));
@@ -501,7 +505,7 @@ void setDataHome(const QByteArray &home)
         return;
     }
     put("XDG_DATA_HOME", home);
-    if (isWindows)
+    if (isWindows || isAndroid)
         put("QB_DATA_DIR", home.isEmpty() ? caseDataDir() : QDir::toNativeSeparators(QString::fromUtf8(home) + QStringLiteral("/Quillbinder")).toUtf8());
 }
 
