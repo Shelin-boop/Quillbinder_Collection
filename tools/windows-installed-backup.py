@@ -47,21 +47,23 @@ def prepare():
 
 def check():
     files = list(backups.rglob('*.zip.gpg'))
-    if not files or list(backups.rglob('*.zip')):
+    if len(files) != 2 or list(backups.rglob('*.zip')):
         raise ValueError('Expected encrypted backup only')
-    expected = {p.parent.name: p.read_bytes() for p in (project/'content').rglob('text.md')}
+    expected = {p.parent.name: p.read_bytes() for p in Path('tests/interop/Harbor Test.quillbinder/content').rglob('text.md')}
     if len(expected) != 3:
         raise ValueError('Expected three documents')
     for role in roles:
         with isolated() as gpg:
             gpg('--import', data=(private / role).read_bytes())
+            gpg('--decrypt', data=files[0].read_bytes(), password=secrets.token_hex().encode(), reject=True)
             for path in files:
                 plain = gpg('--decrypt', data=path.read_bytes(), password=(private / (role+'.pw')).read_bytes())
+                gpg('--decrypt', data=path.read_bytes()[:-10], password=(private / (role+'.pw')).read_bytes(), reject=True)
                 with zipfile.ZipFile(io.BytesIO(plain)) as archive:
                     docs = [n for n in archive.namelist() if n.endswith('/text.md')]
                     if archive.testzip() or len(docs) != 3 or {Path(n).parent.name: archive.read(n) for n in docs} != expected:
                         raise ValueError('Recovered documents differ')
-        print(f'Installed backup verified for {role}, {len(files)} archives with three matching documents each')
+        print(f'Installed backup verified for {role}, {len(files)} archives with three matching documents each, incorrect password and truncated backups rejected')
 
 
 if __name__ == '__main__':
