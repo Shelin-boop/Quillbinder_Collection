@@ -17,13 +17,13 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 50642930314
+          run-id: 50658801505
           name: windows-development-results
           path: evidence
       - name: Verify the archived full campaign against its source revision
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fx "commit: bf5aceb9cb31a6a3442b1a94b5818247873e5c3b" <(tr -d '\r' < evidence/results/summary.txt)
+          grep -Fx "commit: 0743cf156d4f8e122af2cd7e6ce9c8a3de1909d3" <(tr -d '\r' < evidence/results/summary.txt)
           (cd evidence/results && sha256sum -c full-setup.sha256)
           python3 -I tools/windows-regression-audit.py evidence/results
