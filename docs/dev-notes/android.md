@@ -2,6 +2,26 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the full system test of 2026-12-20 (run 50547899496): the crash at a second process's end, keys into it
+
+- **The crash at a program's close was the test app's**: `tests/android/childrun.h` had `[[noreturn]]` over `ownSlot()` (meant
+  for `end()`), so clang left `qb_android_ending` empty (size 0: its symbol stood on the next function, std::string's reading
+  of a stream) and every second process that ended normally jumped there with its exit code as a pointer, SIGSEGV at address 0
+  (debuggerd's backtrace in `crash-log.txt`: `qb_android_ending+23` called from `qb_program_main`). The program's own APK never
+  calls it (the symbol is weak there). Android's record of each such crash then turned up as a crash report at the next start.
+- **Keys and the sender into a second process's window**: Android 16 refused the test app's own injection into another
+  process's window too (X-07's Return, X-17's Ctrl+Shift+F11 and Escape, silently in `key()`). Keys, the key sender and the
+  pointer now go from the process whose window has the focus (`programInFront`: the driver's `inFront`; `keys`, `key`,
+  `startSender`, `senderRunning`, `stopSender`, `pointer`, `pointerState`), and a key Android refuses there goes to that
+  window's views (`TestInput.setActivity`, `send`).
+- **Two programs started at once**: only the one in front runs its `main()` (the other's Qt thread waited with no work: X-10,
+  X-11 "both programs start"); the second starts once the first is up.
+- **The model check's service** in the system test app read the script's arguments and ran the case again (S-R07: "its service
+  did not start", NUL bytes over `case.log`): `--check-asr-model-service` goes to the program's own main(), as in the suites.
+- X-06's planned crash is reported twice on a tablet (the program's own report, then Android's record at the next start): both
+  go into the case's folder. The script's loop over the sub-runs' logs used `$v`, which held the check afterwards' state (C-34,
+  A-A01, A-R03 and X-16 "ended early").
+
 ## Android 0.109.0: the full system test of 2026-12-19 (run 50529780837, 35 failed, one tablet without its list): causes
 
 - **No session markers on a tablet** (`core/CrashGuardAndroid.cpp`): `waitUp`/`waitUpOn` of the X cases waited 60 s for
@@ -17,7 +37,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (X-07's Return, A-I01's Escape, S-W17's sender).
 - **Program crashes at a program's close**: SIGSEGV (address 0) on Qt's main thread of a second process in S-F06, S-F07, S-F11,
   S-F14, X-17 and X-18 (Android's record: reason 5); the backtraces were not kept. `android-system-test.sh` now keeps the crash
-  buffer of each case (`crash-log.txt`, debuggerd's lines) and the sub-runs' logs (`variant-<name>.log`). Not settled yet.
+  buffer of each case (`crash-log.txt`, debuggerd's lines) and the sub-runs' logs (`variant-<name>.log`). (The cause: the section
+  above.)
 - **Cases that were wrong on the tablet**: S-R06 and S-R07 need Speech Transcription installed ("S": a part of the APK, not a
   plug-in of the build's folder); A-W01 measured the editor while the project showed a folder's corkboard; S-I12 expected a
   refusal for programs known by their first bytes on shared storage, where no file carries the right to run (the program asks

@@ -703,8 +703,10 @@ run_case() {
   # program's close and kept none of their backtraces), and the logs of the case's sub-runs (variant-<name>/case.log)
   "$ADB" logcat -d -b crash -v time 2>/dev/null | tail -300 | cut -c1-400 > "$OUT/st-logs/$name/crash-log.txt"
   [ -s "$OUT/st-logs/$name/crash-log.txt" ] || rm -f "$OUT/st-logs/$name/crash-log.txt"
-  for v in $("$ADB" shell "ls -d $DEV/results/$name/variant-* 2>/dev/null" | tr -d '\r'); do
-    "$ADB" pull "$v/case.log" "$OUT/st-logs/$name/$(basename "$v").log" > /dev/null 2>&1
+  # (its own name: $v holds the check afterwards' state, which a variant's folder took over in the run of 2026-12-20)
+  local vdir
+  for vdir in $("$ADB" shell "ls -d $DEV/results/$name/variant-* 2>/dev/null" | tr -d '\r'); do
+    "$ADB" pull "$vdir/case.log" "$OUT/st-logs/$name/$(basename "$vdir").log" > /dev/null 2>&1
   done
   [ -s "$OUT/st-logs/$name/children-log.txt" ] || rm -f "$OUT/st-logs/$name/children-log.txt"
   ran=$((ran + 1))

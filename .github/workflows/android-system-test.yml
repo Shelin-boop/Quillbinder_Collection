@@ -278,6 +278,7 @@ jobs:
             results/tool-plugins/*.so
             results/tool-plugins/gpg-keys/*.asc
             results/tool-plugins/tp-st/**/*.so
+            results/tool-plugins/speech/samples/*.wav
           retention-days: 3
 
   cases:

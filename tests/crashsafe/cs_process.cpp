@@ -1020,7 +1020,8 @@ void caseX06()
     QProcess *proc = startWith({path}, plat::crashEnv());
     waitUp(proc);
     settle(1500);
-    plat::crashProcess(plat::pidOf(proc));
+    const qint64 crashed = plat::pidOf(proc);
+    plat::crashProcess(crashed);
     waitFor([proc] { return proc->state() == QProcess::NotRunning; }, 30000);
     endProgram(proc, false);
     settle(500);
@@ -1046,6 +1047,12 @@ void caseX06()
     QProcess *again = startProgram({path});
     check(waitUp(again), QStringLiteral("the program starts again normally"));
     endProgram(again);
+    // (Android 0.109.0) the next start also tells the planned crash from Android's record of it, once its own report is gone (moved
+    // above): that report is the planned crash's too (the full run of 2026-12-19: G1 found crash-<time>-<pid>.txt of this crash)
+    const QString ofCrashed = QStringLiteral("-%1.txt").arg(crashed);
+    for (const QString &f : QDir(crash::reportDir()).entryList(QDir::Files))
+        if (!before.contains(f) && f.startsWith(QLatin1String("crash-")) && f.endsWith(ofCrashed))
+            QFile::rename(crash::reportDir() + QLatin1Char('/') + f, ctx().dir + QStringLiteral("/planned-crash/") + f);
 }
 
 // ================================================================ X-07 the first start after an update
@@ -1507,8 +1514,11 @@ void twoComputers(const TwoSetup &st)
     // ---- A: the laptop is offline; both write in the same scene; the laptop comes online while still open
     step(QStringLiteral("A: offline, both write in Scene 3"));
     QProcess *a = startWith({desk.open}, desk.env, log);
+    // (Android 0.109.0) on the tablet a program starts only once its window has been in front: the second starts when the first is up
+    // (X-11 of the full run of 2026-12-20: the first, behind the second from its start, never ran its main())
+    const bool aUp = waitUpOn(a, desk);
     QProcess *b = startWith({lap.open}, lap.env, log);
-    if (waitUpOn(a, desk) && waitUpOn(b, lap)) {
+    if (aUp && waitUpOn(b, lap)) {
         typed += plainOf(typeInto(a, ctx().dir + QStringLiteral("/a-desktop"), QStringLiteral("fast"), 15, ctx().seed).text) + QLatin1Char('\n');
         typed += plainOf(typeInto(b, ctx().dir + QStringLiteral("/a-laptop1"), QStringLiteral("fast"), 15, ctx().seed + 1).text) + QLatin1Char('\n');
         quitProgram(a);
@@ -1540,8 +1550,9 @@ void twoComputers(const TwoSetup &st)
         typed.clear();
         sync.start(2000);
         a = startWith({desk.open}, desk.env, log);
+        const bool aUpB = waitUpOn(a, desk);   // (Android 0.109.0: as in A)
         b = startWith({lap.open}, lap.env, log);
-        if (waitUpOn(a, desk) && waitUpOn(b, lap)) {
+        if (aUpB && waitUpOn(b, lap)) {
             // 0.64.2: whichever opened a moment later sees the other's lock (the sync program carries it within 2 s)
             // and asks; the writer, who means to work on both, opens it anyway (before, the keys typed next went
             // into the question, Cancel closed the project there, and the rest of the typing went nowhere)

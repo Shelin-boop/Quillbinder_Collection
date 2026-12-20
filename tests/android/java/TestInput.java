@@ -88,19 +88,23 @@ public class TestInput {
         return KeyEvent.KEYCODE_UNKNOWN;
     }
 
-    // (Android 0.109.0) a key Android refuses while no window of the app has the focus (its launcher holds it for a moment after a
-    // window comes or goes: X-07's Return, A-I01's Escape and S-W17's sender of the full run of 2026-12-19) is sent again for up to
-    // 2 s, as a writer presses it again once the window has the focus
+    // (Android 0.109.0) this process's activity, which the C++ side gives before each input (cs_plat_android.cpp, driver.cpp)
+    private static volatile Activity own;
+
+    public static void setActivity(Activity a) {
+        own = a;
+    }
+
+    // (Android 0.109.0) a key goes through Android's own input path first; one Android refuses (Instrumentation: "requires ... the
+    // INJECT_EVENTS permission": X-07's Return into a second process's window, S-W17's sender in the app's own window, the full runs
+    // of 2026-12-19, also after 2 s of trying again) goes to the views of this process's window, as Android's input path gives a key
+    // once its dispatcher has chosen the window. The C++ side sends keys from the process whose window is in front.
     private static void send(KeyEvent e) {
-        for (int tries = 0; ; tries++) {
-            try {
-                inst.sendKeySync(e);
-                return;
-            } catch (SecurityException refused) {
-                if (tries >= 20)
-                    throw refused;
-                SystemClock.sleep(100);
-            }
+        try {
+            inst.sendKeySync(e);
+        } catch (SecurityException refused) {
+            if (!onUiThread(own, decor -> decor.dispatchKeyEvent(e)))
+                throw refused;
         }
     }
 

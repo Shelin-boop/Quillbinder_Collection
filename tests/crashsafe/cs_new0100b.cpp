@@ -551,7 +551,15 @@ void caseSI13()
     settle(200);
     const QPoint a0 = view->mapFromScene(r1.topLeft() - QPointF(20, 20)), a1 = view->mapFromScene(r1.bottomRight() + QPointF(12, 12));
     const bool inside = vp->rect().contains(a0) && vp->rect().contains(a1);
-    const bool dragged = realDrag(vp, a0, vp, a1);
+    // (Android 0.109.0) the box with the pointer's steps, as the case's other steps go (xdo: the views of the window in front);
+    // realDrag records a drag as not done on a tablet (a drag of an item there waits in Qt's own drag), the box is no such drag
+    const QPoint g0 = vp->mapToGlobal(a0), g1 = vp->mapToGlobal(a1), gm = (g0 + g1) / 2;
+    const auto n = [](int v) { return QString::number(v); };
+    const bool dragged = xdo({QStringLiteral("mousemove"), n(g0.x()), n(g0.y()), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("mousedown"),
+                              QStringLiteral("1"), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("mousemove"), n(g0.x() + 12), n(g0.y() + 12),
+                              QStringLiteral("sleep"), QStringLiteral("0.3"), QStringLiteral("mousemove"), n(gm.x()), n(gm.y()), QStringLiteral("sleep"),
+                              QStringLiteral("0.3"), QStringLiteral("mousemove"), n(g1.x()), n(g1.y()), QStringLiteral("sleep"), QStringLiteral("0.4"),
+                              QStringLiteral("mouseup"), QStringLiteral("1")});
     settle(300);
     const QList<int> sel = sc->selectedIds();
     check(inside, QStringLiteral("(both ends of the drag are in view, the start beside the note)"),
@@ -740,6 +748,13 @@ void caseU30()
             if (auto *close = d->findChild<QPushButton *>(QStringLiteral("fullMessageClose")))
                 QTest::mouseClick(close, Qt::LeftButton);
             settle(200);
+        } else {
+            // (Android 0.109.0) what stands where the click went, when no window came (the full run of 2026-12-20)
+            const QWidget *at = QApplication::widgetAt(c);
+            fact(QStringLiteral("U-30 at the click point %1,%2").arg(c.x()).arg(c.y()),
+                 at ? QStringLiteral("%1 %2 in %3").arg(QString::fromLatin1(at->metaObject()->className()), at->objectName(),
+                                                        QString::fromLatin1(at->window()->metaObject()->className()))
+                    : QStringLiteral("nothing"));
         }
     }
     check(shownText == longText, QStringLiteral("a click on it opens a window with the whole text (%1)").arg(place), shownText.left(80));

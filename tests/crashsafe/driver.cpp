@@ -55,6 +55,8 @@
 
 namespace {
 
+constexpr const char *kTestInput = "io/github/shelin_boop/quillbinder/TestInput";   // (Android 0.109.0)
+
 QString cls(const QObject *o) { return QString::fromLatin1(o->metaObject()->className()); }
 
 bool inside(const QWidget *w, const char *className)
@@ -734,33 +736,52 @@ private:
                                                                        "(Landroid/app/Activity;)Z", activity.object());
             return {{"ok", bool(ok)}};
         }
-        if (op == QLatin1String("pointer")) {
-            // (Android 0.109.0) the pointer's steps into this program's window, given to its views on its activity's thread as Android's
-            // input path gives a mouse's events (tests/android/java/TestInput.java, pointerStart; Android 16 refuses the app's injected
-            // ones): only when this window has the focus, unless the case asks anyway (no window has it); the case asks for the
-            // ticket's state ("pointerState") meanwhile, so that this program's event loop runs while they come
+        // (Android 0.109.0) keys and the pointer from inside this program, when its window is the one in front (the case asks
+        // "inFront" first, cs_plat_android.cpp): Android 16 refuses the test app's own injection into another process's window, and
+        // any app's injected pointer events (tests/android/java/TestInput.java). Keys go through Android's input path from here (into
+        // this process's own window), one Android refuses and the pointer's steps to this window's views on its activity's thread.
+        if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-            const bool front = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "inFront",
-                                                                      "(Landroid/app/Activity;)Z", activity.object());
-            if (!front && !q.value("anyway").toBool())
-                return {{"ok", false}, {"front", false}};
-            const QJsonArray steps = q.value("steps").toArray();
+            return {{"ok", true}, {"front", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "inFront", "(Landroid/app/Activity;)Z",
+                                                                                          activity.object()))}};
+        }
+        if (op == QLatin1String("pointer") || op == QLatin1String("keys") || op == QLatin1String("key") || op == QLatin1String("startSender")) {
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            QJniObject::callStaticMethod<void>(kTestInput, "setActivity", "(Landroid/app/Activity;)V", activity.object());
+            if (op == QLatin1String("key"))
+                return {{"ok", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "key", "(IZ)Z", jint(q.value("code").toInt()),
+                                                                          jboolean(q.value("down").toBool())))}};
+            if (op == QLatin1String("startSender"))
+                return {{"ok", bool(QJniObject::callStaticMethod<jboolean>(
+                            kTestInput, "startSender", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJID)Z",
+                            QJniObject::fromString(q.value("text").toString()).object<jstring>(),
+                            QJniObject::fromString(q.value("log").toString()).object<jstring>(),
+                            QJniObject::fromString(q.value("stop").toString()).object<jstring>(),
+                            QJniObject::fromString(q.value("profile").toString()).object<jstring>(), jint(q.value("seconds").toInt()),
+                            jlong(q.value("seed").toDouble()), jint(q.value("burst").toInt()), jdouble(q.value("startDelay").toDouble())))}};
+            const QJsonArray items = q.value(op == QLatin1String("keys") ? "chords" : "steps").toArray();
             QJniEnvironment env;
-            jobjectArray arr = env->NewObjectArray(jsize(steps.size()), env.findClass("java/lang/String"), nullptr);
-            for (int i = 0; i < steps.size(); ++i) {
-                const QJniObject one = QJniObject::fromString(steps.at(i).toString());
+            jobjectArray arr = env->NewObjectArray(jsize(items.size()), env.findClass("java/lang/String"), nullptr);
+            for (int i = 0; i < items.size(); ++i) {
+                const QJniObject one = QJniObject::fromString(items.at(i).toString());
                 env->SetObjectArrayElement(arr, jsize(i), one.object<jstring>());
             }
             const QJniObject list = QJniObject::fromLocalRef(arr);
-            const jint ticket = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/TestInput", "pointerStart",
-                                                                   "(Landroid/app/Activity;[Ljava/lang/String;)I", activity.object(),
-                                                                   list.object<jobjectArray>());
-            return {{"ok", ticket > 0}, {"ticket", int(ticket)}, {"front", front}};
+            if (op == QLatin1String("keys"))
+                return {{"ok", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "keys", "([Ljava/lang/String;)Z",
+                                                                          list.object<jobjectArray>()))}};
+            const jint ticket = QJniObject::callStaticMethod<jint>(kTestInput, "pointerStart", "(Landroid/app/Activity;[Ljava/lang/String;)I",
+                                                                   activity.object(), list.object<jobjectArray>());
+            return {{"ok", ticket > 0}, {"ticket", int(ticket)}};
         }
-        if (op == QLatin1String("pointerState")) {
-            const jint state = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/TestInput", "pointerState", "(I)I",
-                                                                  jint(q.value("ticket").toInt()));
-            return {{"ok", true}, {"state", int(state)}};
+        if (op == QLatin1String("pointerState"))
+            return {{"ok", true}, {"state", int(QJniObject::callStaticMethod<jint>(kTestInput, "pointerState", "(I)I",
+                                                                                jint(q.value("ticket").toInt())))}};
+        if (op == QLatin1String("senderRunning"))
+            return {{"ok", true}, {"running", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "senderRunning", "()Z"))}};
+        if (op == QLatin1String("stopSender")) {
+            QJniObject::callStaticMethod<void>(kTestInput, "stopSender", "()V");
+            return {{"ok", true}};
         }
         if (op == QLatin1String("grab")) {
             QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);

@@ -91,6 +91,49 @@ qint64 newestChild()
     return best;
 }
 
+constexpr const char *kInput = "io/github/shelin_boop/quillbinder/TestInput";
+
+// (Android 0.109.0) the running programs of the case, the newest first (not a sub-run itself, which is in a slot too)
+QList<qint64> children()
+{
+    QList<std::pair<QDateTime, qint64>> l;
+    const QString ctl = QString::fromStdString(qbchild::controlDir());
+    for (int n = 1; n <= 4; ++n) {
+        const QFileInfo fi(ctl + QStringLiteral("/child-%1/pid").arg(n));
+        const qint64 pid = readText(fi.absoluteFilePath()).trimmed().toLongLong();
+        if (pid > 0 && pid != QCoreApplication::applicationPid() && alive(pid))
+            l.append({fi.lastModified(), pid});
+    }
+    std::sort(l.begin(), l.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
+    QList<qint64> out;
+    for (const auto &p : l)
+        out << p.second;
+    return out;
+}
+
+// (Android 0.109.0) where keys and the pointer go: the program whose window has the focus (a second process, whose driver sends them
+// from inside it: Android 16 refuses the app's own injection into another process's window, the full runs of 2026-12-19), else 0
+// for this app's own window when it has the focus; with no window that has it (Android's launcher holds it for a moment after a
+// start), the newest program, as the newest window is the one shown
+qint64 programInFront()
+{
+    const QList<qint64> programs = children();
+    for (qint64 pid : programs)
+        if (driverCall(pid, {{"op", "inFront"}}, 5000).value(QStringLiteral("front")).toBool())
+            return pid;
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    if (programs.isEmpty() || QJniObject::callStaticMethod<jboolean>(kInput, "inFront", "(Landroid/app/Activity;)Z", activity.object()))
+        return 0;
+    return programs.first();
+}
+
+// TestInput's own window: this app's activity (a key Android refuses goes to its views)
+void inputToOwnWindow()
+{
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<void>(kInput, "setActivity", "(Landroid/app/Activity;)V", activity.object());
+}
+
 } // namespace
 
 QStringList windowNames(qint64 pid)
@@ -140,9 +183,24 @@ bool focusMainWindow(qint64 pid)
 
 void pressKeys(const QStringList &chords)
 {
-    QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "keys", "([Ljava/lang/String;)Z",
-                                           javaStrings(chords).object<jobjectArray>());
+    // (Android 0.109.0) from the process whose window is in front (programInFront)
+    if (const qint64 pid = programInFront())
+        driverCall(pid, {{"op", "keys"}, {"chords", QJsonArray::fromStringList(chords)}});
+    else {
+        inputToOwnWindow();
+        QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "keys", "([Ljava/lang/String;)Z",
+                                               javaStrings(chords).object<jobjectArray>());
+    }
     settle(150);
+}
+
+bool key(int androidCode, bool down)
+{
+    if (const qint64 pid = programInFront())
+        return driverCall(pid, {{"op", "key"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ok")).toBool();
+    inputToOwnWindow();
+    return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "key", "(IZ)Z", jint(androidCode),
+                                                  jboolean(down));
 }
 
 void screenshot(const QString &file)
@@ -157,11 +215,8 @@ void screenshot(const QString &file)
 
 // (Android 0.109.0) where the pointer's steps go. Android 16 refuses the app's injected pointer events (TestInput.java), so the steps
 // are given to the views of the window in front, in the process that shows it: a program the case started (a second process: its
-// driver starts them there, driver.cpp "pointer") when its window has the focus, else this app's own window; with no window that has
-// the focus (Android's launcher holds it for a moment after a start), the newest program, as the newest window is the one shown.
+// driver starts them there, driver.cpp "pointer") or this app's own window.
 namespace {
-
-constexpr const char *kInput = "io/github/shelin_boop/quillbinder/TestInput";
 
 // the steps into this app's own window, the event loop running meanwhile (an in-process case's window answers as they come)
 bool pointerHere(const QStringList &steps)
@@ -179,12 +234,11 @@ bool pointerHere(const QStringList &steps)
     return state == 1;
 }
 
-// the steps into a second process's window through its driver; *taken: that program took them (its window has the focus, or `anyway`)
-bool pointerThere(qint64 pid, const QStringList &steps, bool anyway, bool *taken)
+// the steps into a second process's window through its driver, its event loop running meanwhile
+bool pointerThere(qint64 pid, const QStringList &steps)
 {
-    const QJsonObject a = driverCall(pid, {{"op", "pointer"}, {"steps", QJsonArray::fromStringList(steps)}, {"anyway", anyway}});
-    *taken = a.value(QStringLiteral("ok")).toBool();
-    if (!*taken)
+    const QJsonObject a = driverCall(pid, {{"op", "pointer"}, {"steps", QJsonArray::fromStringList(steps)}});
+    if (!a.value(QStringLiteral("ok")).toBool())
         return false;
     const int ticket = a.value(QStringLiteral("ticket")).toInt();
     QElapsedTimer t;
@@ -199,43 +253,12 @@ bool pointerThere(qint64 pid, const QStringList &steps, bool anyway, bool *taken
     return state == 1;
 }
 
-// the running programs of the case, the newest first
-QList<qint64> children()
-{
-    QList<std::pair<QDateTime, qint64>> l;
-    const QString ctl = QString::fromStdString(qbchild::controlDir());
-    for (int n = 1; n <= 4; ++n) {
-        const QFileInfo fi(ctl + QStringLiteral("/child-%1/pid").arg(n));
-        const qint64 pid = readText(fi.absoluteFilePath()).trimmed().toLongLong();
-        if (pid > 0 && pid != QCoreApplication::applicationPid() && alive(pid))   // (not a sub-run itself, which is in a slot too)
-            l.append({fi.lastModified(), pid});
-    }
-    std::sort(l.begin(), l.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
-    QList<qint64> out;
-    for (const auto &p : l)
-        out << p.second;
-    return out;
-}
-
 } // namespace
 
 bool mouse(const QStringList &steps)
 {
-    bool ok = false, taken = false;
-    const QList<qint64> programs = children();
-    for (qint64 pid : programs) {
-        ok = pointerThere(pid, steps, false, &taken);
-        if (taken)
-            break;
-    }
-    if (!taken) {
-        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-        const bool ownFront = QJniObject::callStaticMethod<jboolean>(kInput, "inFront", "(Landroid/app/Activity;)Z", activity.object());
-        if (!ownFront && !programs.isEmpty())
-            ok = pointerThere(programs.first(), steps, true, &taken);
-        if (!taken)
-            ok = pointerHere(steps);
-    }
+    const qint64 pid = programInFront();
+    const bool ok = pid ? pointerThere(pid, steps) : pointerHere(steps);
     settle(250);
     if (!ok)   // (the reason is in Android's log, "test pointer: ..." or "test mouse: ...", which the script keeps in children-log.txt)
         note(QStringLiteral("the pointer's steps did not all reach the window: %1").arg(steps.join(QLatin1String(" | ")).left(300)));
@@ -276,10 +299,21 @@ bool mouseScript(const QStringList &args)
     return mouse(steps);
 }
 
-// the typing gate's sender (sender.py on Linux): TestInput.startSender
+// the typing gate's sender (sender.py on Linux): TestInput.startSender. (Android 0.109.0) in the process whose window is in front
+// (programInFront: a second process's own sender, through its driver), so that its keys reach that window
+namespace {
+qint64 g_senderIn = 0;   // the second process the sender runs in (0: this app)
+}
+
 bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,
                  int burst, double startDelay)
 {
+    g_senderIn = programInFront();
+    if (g_senderIn)
+        return driverCall(g_senderIn, {{"op", "startSender"}, {"text", textFile}, {"log", logFile}, {"stop", stopFile}, {"profile", profile},
+                                       {"seconds", seconds}, {"seed", double(seed)}, {"burst", burst}, {"startDelay", startDelay}})
+            .value(QStringLiteral("ok")).toBool();
+    inputToOwnWindow();
     return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "startSender",
                                                   "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJID)Z",
                                                   QJniObject::fromString(textFile).object<jstring>(), QJniObject::fromString(logFile).object<jstring>(),
@@ -287,9 +321,23 @@ bool startSender(const QString &textFile, const QString &logFile, const QString 
                                                   jint(seconds), jlong(seed), jint(burst), jdouble(startDelay));
 }
 
-bool senderRunning() { return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "senderRunning", "()Z"); }
+bool senderRunning()
+{
+    if (g_senderIn)   // (a program that ended took its sender with it)
+        return alive(g_senderIn) && driverCall(g_senderIn, {{"op", "senderRunning"}}).value(QStringLiteral("running")).toBool();
+    return QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "senderRunning", "()Z");
+}
 
-void stopSender() { QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/TestInput", "stopSender", "()V"); }
+void stopSender()
+{
+    if (g_senderIn) {
+        if (alive(g_senderIn))
+            driverCall(g_senderIn, {{"op", "stopSender"}});
+        g_senderIn = 0;
+        return;
+    }
+    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/TestInput", "stopSender", "()V");
+}
 
 } // namespace droid
 } // namespace plat

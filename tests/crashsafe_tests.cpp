@@ -31,6 +31,7 @@
 #include <QStandardPaths>
 
 #include <cstdio>
+#include <cstring>
 #include <unistd.h>
 
 // (one harness since Android 0.100.0) the test program is an app there, started once per case by
@@ -95,6 +96,12 @@ static int csMain(int argc, char **argv)
         QCoreApplication core(argc, argv);
         return qb::ai::runCheckAsrModelCommand(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     }
+    // (Android 0.109.0) the model check's service (ModelCheckService, android:process=":modelcheck") starts this app's main with the
+    // program's argument: the program's own main() runs the check, as in the app (S-R07 of the full run of 2026-12-20: "its service
+    // did not start", the service's process read the script's arguments and ran the case again; the suites' app does the same)
+    for (int i = 1; i < argc; ++i)
+        if (std::strcmp(argv[i], "--check-asr-model-service") == 0)
+            return qb_program_main(argc, argv);
     cs_android::arguments(argc, argv); // the arguments and the environment from the script's file; the output into a file
     // Android 0.106.0 (item 342): a sub-run with faults (QB_TEST_PRELOAD=qbfault, cs_faults.cpp): the fault rules go into the call
     // tables of the app's libraries now, before anything is written (tests/crashsafe/faultinject_android.cpp)

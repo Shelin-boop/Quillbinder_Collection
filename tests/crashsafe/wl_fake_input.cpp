@@ -71,7 +71,7 @@ void FakeInput::key(unsigned code, bool down)
     const int k = androidKeyOfLinux(code);
     if (!k)
         return;
-    QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/TestInput", "key", "(IZ)Z", jint(k), jboolean(down));
+    plat::droid::key(k, down);   // (Android 0.109.0: from the process whose window is in front)
     flush();
 }
 void FakeInput::tap(unsigned code, std::initializer_list<unsigned> held)
