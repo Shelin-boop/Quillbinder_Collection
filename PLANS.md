@@ -2,6 +2,9 @@
 
 ## Windows RC10 validation, 2026-12-20 15:20 UTC
 
+- 16:17 UTC. Native regression 50642930314 and system run 50642969513 still active. Eleven system shards finished. Ten Android cases and S-F11 through S-F15 reported skips in reviewed logs. Shard 6 returned four real U-16 assertion failures. Archive inspection 50649089957 confirmed Options Tab 1–4 failed while button naming and all eight Project Settings and Compile checks passed. Root cause unconfirmed.
+- Focused diagnostic 50649174861 on 5df7ee0 checks native modal activation and Options identity without forcing keyboard focus or removing assertions. Check its case result, shard 1 and the full campaign reconciliation next. If U-16 fails again, inspect its case.log with the restricted output pattern in windows-focus-evidence.yml. A single successful rerun cannot establish stability. Device checks and history investigation remain pending.
+
 - 15:45 UTC. All 12 system shards reached execution and regression is running. Local Python discovery (tools/test_windows*.py) found three obsolete fixture errors. After aligning with source comparison and the Windows-only setupFull contract, 28 tool tests and 7 distribution tests passed, including rejection of legacy ZIP evidence and two feed refreshes preserving revocations. Test-only changes leave bf5aceb product binaries unchanged. Next inspect both native runs below, including the aggregate system audit and any skip markers.
 
 - Active on bf5aceb. Use `gh run view 50642930314` for full Windows regression and `gh run view 50642969513` for all 12 system and usability shards. All shards started. Inspect failed steps, reconcile all suite logs and skips, collect the setup digest and compare the installer under test with the proposed release. Do not duplicate queued work.
