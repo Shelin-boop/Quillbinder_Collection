@@ -269,6 +269,17 @@ jobs:
           if [[ "$SHARD" == focus ]]; then
             test "${#cases[@]}" -eq 1 && test "${cases[0]}" = U-16 || exit 1
           fi
+          if [[ "$SHARD" == focus ]]; then
+            # Use one build with independent fixtures and processes for each attempt.
+            failed=0
+            for attempt in 1 2 3; do
+              echo "U-16 attempt $attempt"
+              out="focus-$attempt"
+              bash packaging/windows/win-run-crashsafe.sh build "$out" U-16 || failed=1
+              grep -Eq '^U-16 rc=0 verify=0 pass=32 fail=0 time=[0-9]+s[[:space:]]*$' "$out/U-16/result.line" || failed=1
+            done
+            exit "$failed"
+          fi
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
       - name: Offline author workflow with outbound traffic blocked for both executables
         if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
@@ -307,6 +318,9 @@ jobs:
             offline-results/*/result.line
             offline-results/*/case.log
             offline-results/*/verify.log
+            focus-*/U-16/result.line
+            focus-*/U-16/case.log
+            focus-*/U-16/verify.log
             system-results/actual.txt
             system-results/summary.txt
             system-results/*/result.line
