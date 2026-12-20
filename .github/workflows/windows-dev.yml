@@ -68,7 +68,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 330
     env:
-      QB_SELECTED_SUITES: ${{ contains(github.event.head_commit.message, '[real-models]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k v0990o v0100i v0105b v0106c layout setup' || startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k layout setup' || inputs.suites || '' }}
+      QB_SELECTED_SUITES: ${{ contains(github.event.head_commit.message, '[real-models]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k v0990o v0100i v0105b v0106c layout setup' || startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k v0990e m6 v020 layout setup' || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -221,6 +221,7 @@ jobs:
       - name: Build and verify Windows development candidate
         shell: cmd
         env:
+          QB_NATIVE_DRAG: '1'
           QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1

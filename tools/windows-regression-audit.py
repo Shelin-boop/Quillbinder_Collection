@@ -17,8 +17,11 @@ checked = 0
 missing = []
 unclean = []
 required_checks = {
+    "m6": ("dragging with the mouse from the binder to the header bar loads the document",),
+    "v020": ("dragging Brookmere onto the folder in the list moves it there",),
     "v0100f": ("total RAM agrees with Windows physical page counts",),
     "v0102a": ("locked handwriting files are retained",),
+    "v0990e": ("decrypts what Quillbinder encrypted to GnuPG's key", "Quillbinder decrypts GnuPG's file to GnuPG's own key"),
     "v0990k": ("a v4 Curve25519 key made by gpg is taken as my key", "an RSA key is refused with a sentence"),
 }
 for suite, rc, row in rows:

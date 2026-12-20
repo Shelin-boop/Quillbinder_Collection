@@ -1426,6 +1426,12 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
                     }
                     release(edit);
                     release(e);
+                } else if (kind == QLatin1String("radio-enabled") || kind == QLatin1String("radio-disabled")) {
+                    IUIAutomationElement *e = findElement(a, root, arg, UIA_RadioButtonControlTypeId);
+                    BOOL enabled = FALSE;
+                    done = e && SUCCEEDED(e->get_CurrentIsEnabled(&enabled))
+                           && bool(enabled) == (kind == QLatin1String("radio-enabled"));
+                    release(e);
                 } else if (kind == QLatin1String("invoke")) {
                     IUIAutomationElement *e = findElement(a, root, arg, UIA_ButtonControlTypeId);
                     if (!e)

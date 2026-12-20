@@ -86,6 +86,8 @@
 #include <unistd.h>
 #endif
 
+#include "windows_drag.h"
+
 using namespace qb;
 using namespace qb::objects;
 
@@ -739,14 +741,15 @@ static void uiChecks()
         // F1 (item 158): a drag on the tablet is not driven by the test's mouse events (the run of 4e24a5b: nothing moved), as
         // the offscreen platform has none; the move itself is the same code as above
         std::printf("SKIP  drag and drop in the list: a drag on Android is not driven by a test's mouse events\n");
-    } else if (QGuiApplication::platformName() == QLatin1String("windows")) {
-        // (Windows 0.106.0: a drag runs Windows' own drag loop (OLE DoDragDrop), which reads the real mouse and waits for a real
-        // button; a test's mouse events never end it: the first Windows run stopped here at the time limit)
-        std::printf("SKIP  drag and drop in the list: Windows' own drag loop is not driven by a test's mouse events\n");
-    } else if (QTreeWidgetItem *bi = treeItem(panel->tree(), QStringLiteral("Brookmere")); bi && ai) {
+    } else if (QGuiApplication::platformName() == QLatin1String("windows") && qEnvironmentVariableIntValue("QB_NATIVE_DRAG") != 1) {
+        std::printf("SKIP  drag and drop needs an isolated Windows test desktop\n");
+    } else if (QTreeWidgetItem *bi = treeItem(panel->tree(), QStringLiteral("Brookmere")); bi && ai && ai->parent()) {
         QWidget *vp = panel->tree()->viewport();
         const QPoint from = panel->tree()->visualItemRect(bi).center();
         const QPoint to = panel->tree()->visualItemRect(ai->parent()).center();
+#ifdef Q_OS_WIN
+        check(windowsDrag(vp, from, vp, to), QStringLiteral("native list drag completed"));
+#else
         QTimer::singleShot(300, qApp, [vp, from, to] {
             for (int i = 1; i <= 6; ++i) {
                 QTest::mouseMove(vp, from + (to - from) * i / 6);
@@ -758,6 +761,7 @@ static void uiChecks()
         QTest::mouseMove(vp, from + QPoint(0, -12));
         QTest::mouseMove(vp, from + QPoint(0, -24));
         settle(1500);
+#endif
         QTreeWidgetItem *moved = treeItem(panel->tree(), QStringLiteral("Brookmere"));
         const Object *bo = nullptr;
         for (const Object *o : st->objects(QStringLiteral("locations")))
@@ -765,6 +769,8 @@ static void uiChecks()
                 bo = o;
         check(moved && moved->parent() && moved->parent()->text(0) == QLatin1String("Villages") && bo && bo->folder == villages,
               QStringLiteral("dragging Brookmere onto the folder in the list moves it there"));
+    } else {
+        check(false, QStringLiteral("drag source and destination exist"));
     }
     shot(&w, QStringLiteral("v020-06-folders"));
 

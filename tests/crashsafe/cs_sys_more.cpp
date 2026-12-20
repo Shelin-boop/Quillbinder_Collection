@@ -591,8 +591,30 @@ void caseSC05()
     chooseByMenu(w, QStringLiteral("printPreview"));
     settle(1500);
     BinderItem *it = textItems(p).value(4);
-    showDoc(w, it);
+    TextEditor *printEditor = showDoc(w, it);
 #ifdef Q_OS_WIN
+    if (printEditor) {
+        QTextCursor cursor = printEditor->textCursor();
+        for (const bool selected : {true, false}) {
+            cursor.movePosition(QTextCursor::Start);
+            if (selected)
+                cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor, 10);
+            printEditor->setTextCursor(cursor);
+            printEditor->setFocus();
+            settle(200);
+            const QString state = selected ? QStringLiteral("radio-enabled:Selection") : QStringLiteral("radio-disabled:Selection");
+            auto *dialog = plat::uiaStart(QStringLiteral("^Print"), {state, QStringLiteral("invoke:2")}, 20000);
+            chooseByMenu(w, QStringLiteral("print"));
+            QStringList seen;
+            QString why;
+            const bool driven = plat::uiaFinish(dialog, &seen, &why);
+            check(driven && cursor.hasSelection() == selected,
+                  selected ? QStringLiteral("native print offers Selection for selected text")
+                           : QStringLiteral("native print disables Selection without selected text"), why);
+        }
+    } else {
+        check(false, QStringLiteral("the document editor is available for printing"));
+    }
     // (Windows 0.106.0, item 305) File > Print opens Windows' own print window there (Qt's print dialog on Windows is always the
     // system's): driven through UI Automation as a writer uses it: the printer "Microsoft Print to PDF" chosen, Print; then that
     // printer's own Save window, the file's name typed, Save (until 0.104.0 not driven on Windows)
