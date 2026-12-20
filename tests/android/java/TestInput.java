@@ -267,15 +267,24 @@ public class TestInput {
         });
     }
 
-    // a character as the virtual keyboard types it: its key and whether shift is down; null when it has none
+    // a character as the virtual keyboard types it: its key and whether shift is down; null when it has none. (Android 0.109.0)
+    // Also null for a character that needs another modifier or a dead key first: the key alone typed another letter ("ß" as
+    // Alt+S became "s", "ä" through a dead key vanished; X-02, the run of 2026-12-20 on 7dae8d4), so it is left out and noted as
+    // the characters without a key are ("x" in the log).
     private static int[] keyOf(KeyCharacterMap map, char c) {
         KeyEvent[] events = map.getEvents(new char[] {c});
         if (events == null)
             return null;
-        for (KeyEvent e : events)
-            if (e.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(e.getKeyCode()))
-                return new int[] {e.getKeyCode(), (e.getMetaState() & KeyEvent.META_SHIFT_ON) != 0 ? 1 : 0};
-        return null;
+        final int shiftOnly = KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON | KeyEvent.META_SHIFT_RIGHT_ON;
+        int[] found = null;
+        for (KeyEvent e : events) {
+            if (e.getAction() != KeyEvent.ACTION_DOWN || KeyEvent.isModifierKey(e.getKeyCode()))
+                continue;
+            if (found != null || (e.getMetaState() & ~shiftOnly) != 0)
+                return null;
+            found = new int[] {e.getKeyCode(), (e.getMetaState() & KeyEvent.META_SHIFT_ON) != 0 ? 1 : 0};
+        }
+        return found;
     }
 
     /**

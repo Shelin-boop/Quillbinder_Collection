@@ -17,6 +17,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   to its own port.
 - S-T03: no menu, no popup, no modal window after the right-click on a picture (at 9,1990 of a viewport 500x3834); the note now
   lists the menus shown and the place on the screen.
+- X-02: "ß" (Alt+S on the virtual keyboard) came out as "s" and "ä" (a dead key first) vanished; the sender leaves out a
+  character that needs more than Shift, as one without a key. A-M01: the test's media files are on the tablet now.
 
 ## Android 0.109.0: the run of 2026-12-20 on 9bb5c1c (system 50589288188, suites 50589294716: 140 of 140)
 

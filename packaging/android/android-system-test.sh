@@ -776,6 +776,11 @@ for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d
 "$ADB" push docs "$DEV/source/" > /dev/null 2>&1
 # (Android 0.109.0) the add-ons' descriptions, which cases make their packages from (S-R07: "The package description is incomplete"
 # without them, the full run of 2026-12-20)
+# (and the test's media files, which A-M01 imports and plays: "tone.mp3 could not be copied", the run on 7dae8d4)
+if [ -d tests/media ]; then
+  "$ADB" shell mkdir -p "$DEV/source/tests" > /dev/null 2>&1
+  "$ADB" push tests/media "$DEV/source/tests/" > /dev/null 2>&1
+fi
 for m in addons/*/manifest.json; do
   [ -f "$m" ] || continue
   "$ADB" shell mkdir -p "$DEV/source/$(dirname "$m")" > /dev/null 2>&1
