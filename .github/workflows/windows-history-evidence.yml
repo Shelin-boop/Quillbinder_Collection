@@ -1,0 +1,51 @@
+name: Windows archived writing history
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-history-evidence.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50655553545
+          name: windows-linux-roundtrip
+          path: evidence
+      - name: Compare stored draft changes with recorded daily changes
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import runpy
+          probe = runpy.run_path("tools/windows-history-probe.py")
+          counts, draft = probe["counts"], probe["draft_counts"]
+          kit = Path("evidence")
+          if (kit / "windows-commit.txt").read_text().strip() != "a34d016a0dfc0d45fdc6969443777c8a65185175":
+              raise SystemExit("Unexpected source revision")
+          index = Path(probe["name"]) / probe["index"]
+          source = Path("tests/interop")
+          if (kit / "Linux" / index).read_bytes() != (source / index).read_bytes():
+              raise SystemExit("Unexpected input index")
+          failed = False
+          for folder, output in [(source, "Windows"), (source / "returned", "Final")]:
+              src, dst = folder / index, kit / output / index
+              words, chars = (b-a for a, b in zip(draft(src), draft(dst)))
+              prior = counts(src, "2026-12-19")
+              preserved = counts(dst, "2026-12-19") == prior
+              base = (0, 0, 0, 0) if output == "Windows" else counts(src, "2026-12-20")
+              expected = (base[0]+words, base[1], base[2]+chars, base[3])
+              actual = counts(dst, "2026-12-20")
+              print(output, "draft delta", words, chars, "prior intact", preserved,
+                    "expected", expected, "actual", actual)
+              failed |= not preserved or words <= 0 or chars <= 0 or actual != expected
+          if failed:
+              raise SystemExit("Stored writing totals diverge from manuscript edits")
+          PY
