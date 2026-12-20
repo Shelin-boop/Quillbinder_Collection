@@ -1,5 +1,17 @@
 # Windows RC10 verification
 
+## Unsigned production configuration
+
+[Run 50684229056](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50684229056) passed on a99793b. The staged archive passed integrity checks with 75 files, no duplicate names or prohibited extensions. Both test build options were off and the executable contained none of the three tested switch strings. Executable SHA-256 was `db64301cc2081c4cf145f1623f0e0485304ddc09124ad7c1f4e1e1bcf7bbd3e8`. This check exported no distribution files. Recheck the final signed package separately.
+
+## Full regression on 4bee0cc
+
+[Windows regression](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50677950250) and [independent archive recount](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50687359531) agree on 140 suites, 9,826 passes, zero failed assertions and 25 skip markers. The same native m6 gestures passed when scheduled first on a fresh desktop. The run also passed v020, all 14 setup checks, 10 layout checks, both daily history checks and the single full-file update offer check.
+
+The skips include five real-model checks covered by the separate f79ab02 build and two native print checks covered by S-C05 and U-05. The remaining 18 m11 checks require working audio output. Keep these evidence sources separate.
+
+[Development installer for device testing](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50687359531/artifacts/17390766487) expires December 27. ZIP SHA-256 is `085374a6b2725100dfa7635f1cca120820e7cf7c88c742325ca78f6062e300cf`. The 83,948,160-byte setup EXE has SHA-256 `9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869`. This test build has development switches enabled.
+
 ## Windows development installer f79ab02
 
 [Development installer ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50674684200/artifacts/17386894008) expires December 27. The ZIP SHA-256 is `960ce19eccf37b31dde383574949d3b8916327b458460a140def838d4aa73808`. The enclosed EXE is 83,950,203 bytes with SHA-256 `70d7d9593b40664b1dbe59500e675ba9fcce70c7c7080cd294cfa53d4ddc9ca1`.
@@ -23,7 +35,7 @@ These checks measure synthesized output. Listening, playback controls and the m1
 
 [Windows run 50667217949](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50667217949) verified an edit adding two draft words and eleven characters. Same-day draft counts advanced from 7 words and 40 characters to 9 and 51. Other writing remained at 6 words and 39 characters. The next-day edit recorded 2 words and 11 characters. Research changes after reopening preserved draft contributions. [Independent archive verification](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50677965907) confirmed both exported edits and intact previous-day totals. These synthetic results leave physical device exchange pending.
 
-The full regression failed five m6 drag assertions. The [system ledger](WINDOWS_RC10_CASES.tsv) records 296 clean cases and 16 skips on the corrected revision. S-F11 through S-F14 remain required external checks.
+The earlier 76cc48c full regression failed five m6 drag assertions. The [system ledger](WINDOWS_RC10_CASES.tsv) records 296 clean cases and 16 skips on the corrected revision. S-F11 through S-F14 remain required external checks.
 
 ## Earlier step 2 verification
 
