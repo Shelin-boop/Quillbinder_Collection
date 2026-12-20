@@ -79,9 +79,10 @@ jobs:
             $original = @(Get-DocumentHashes $fixture)
             if ($original.Count -ne 3) { throw 'Missing synthetic documents' }
             $lock = Join-Path $fixture 'settings/lock'
-            foreach ($attempt in 1,2) {
+            foreach ($attempt in 'file','folder') {
               if (Test-Path -LiteralPath $lock) { throw 'Unexpected project lock before launch' }
-              $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList ('"{0}"' -f (Join-Path $fixture 'Harbor Test.qbx')) -PassThru
+              $launchArgs = if ($attempt -eq 'file') { '"{0}"' -f (Join-Path $fixture 'Harbor Test.qbx') } else { '--no-restore "{0}"' -f $fixture }
+              $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList $launchArgs -PassThru
               $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
               $deadline = [DateTime]::UtcNow.AddSeconds(45)
               $project = @()
