@@ -475,14 +475,14 @@ int main(int argc, char **argv)
                   && build.contains(QLatin1String("$DIST/builtin-addons"))
                   && build.contains(QLatin1String("$PARTS_DIR/$id.qbpkg")),
               QStringLiteral("Windows stages each built-in package beside the program"));
-        check(build.contains(QLatin1String("BUILTIN_ARGS+=(--builtin")) && build.contains(QLatin1String("${BUILTIN_ARGS[@]}")),
-              QStringLiteral("the Windows core package carries the built-ins"));
+        check(build.contains(QLatin1String("cp -r \"$DIST\" full/")) && build.contains(QLatin1String("win-setup.sh \"$ver\" full/Quillbinder")),
+              QStringLiteral("the full Windows installer carries the staged program and built-ins"));
         const auto install = start.indexOf(QLatin1String("qb::addons::installBuiltinDue"));
         const auto guard = start.lastIndexOf(QLatin1String("if (!selftest) {"), install);
         check(guard > 0 && install > guard && start.left(guard).contains(QLatin1String("--versions"))
                   && start.mid(guard, install - guard).contains(QLatin1String("qb::addons::builtinFolders()")),
               QStringLiteral("the Windows startup path excludes self-test from built-in installation"));
-        check(build.contains(QLatin1String("is_part \"$p\" || echo")) && build.contains(QLatin1String("MISSING_PARTS")),
+        check(build.contains(QLatin1String("is_part \"$pkg\" && continue")) && build.contains(QLatin1String("MISSING_PARTS")),
               QStringLiteral("the Windows package list separates parts and detects missing packages"));
 #else
         const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh")));

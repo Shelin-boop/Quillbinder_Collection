@@ -649,7 +649,7 @@ static void fullInstall(const QString &work)
               && startup.count(QStringLiteral("qb::addons::installBundled(full,")) == 1,
           QStringLiteral("Windows installs bundled extras once and ignores obsolete extras after an overlay update"));
     const QString build = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/win-ci.sh"));
-    check(build.contains(QStringLiteral("cp $(fullset) full/Quillbinder/full-addons/")),
+    check(build.contains(QStringLiteral("cp \"$pkg\" full/Quillbinder/full-addons/ || exit 1")),
           QStringLiteral("Windows stages the full add-on set beside the program"));
 #else
     // the start script of the full AppImage calls the program once for the folder

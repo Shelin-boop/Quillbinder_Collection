@@ -72,6 +72,7 @@ jobs:
         ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') &&
             format('v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k {0} layout setup',
                    contains(github.event.head_commit.message, '[real-models]') && 'v0990o v0100i v0105b v0106c' || 'v0990e m6 v020')
+            || (startsWith(github.event.head_commit.message, '[rc10-recheck]') && 'v0940b v0990m v0100h m6 layout setup')
             || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -248,6 +249,13 @@ jobs:
           cp FUNCTIONAL_ACCEPTANCE.md kit/
           echo "$GITHUB_SHA" > kit/windows-commit.txt
 
+      - name: Verify same-day counters on a fresh synthetic project copy
+        if: always() && hashFiles('build/qb_roundtrip.exe') != ''
+        shell: bash
+        run: |
+          export PATH="$PWD/build:$PATH"
+          QT_QPA_PLATFORM=offscreen python -I tools/windows-history-probe.py
+
       - name: Preserve synthetic projects and device test instructions
         if: always() && hashFiles('kit/windows-commit.txt') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -269,7 +277,7 @@ jobs:
           set -euo pipefail
           (cd results && sha256sum -c full-setup.sha256 && cat full-setup.sha256)
           args=(--installer-only)
-          if [[ "$GITHUB_EVENT_NAME" == push && -n "$QB_SELECTED_SUITES" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push && "$QB_SELECTED_SUITES" == *v0109a* ]]; then
             args=()
           fi
           python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" "${args[@]}"

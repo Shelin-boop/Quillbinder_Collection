@@ -235,14 +235,18 @@ int main(int argc, char **argv)
             return QJsonObject{{"url", QStringLiteral("https://example.org/") + name}, {"name", name}, {"sha256", QString(64, QLatin1Char('a'))},
                                {"size", 10}};
         };
+        // Preserve the in-place package and AppImage cases on every test host.
+        QString fixtureSystem = QStringLiteral("linux-x86_64");
         auto feedFor = [&](const QString &programVersion) {
             QJsonObject program{{"version", programVersion}, {"runtime", QStringLiteral(QB_RUNTIME_ID)}, {"update", fileEntry(QStringLiteral("u.qbpkg"))},
                                 {"appimage", fileEntry(QStringLiteral("a.AppImage"))}};
+            program.insert(QStringLiteral("setupFull"), fileEntry(
+                QStringLiteral("Quillbinder-%1-full-windows-x64-setup.exe").arg(programVersion)));
             QJsonObject addon{{"id", QStringLiteral("speech-transcription")}, {"name", QStringLiteral("Speech Transcription")},
                               {"version", QStringLiteral("1.10")}, {"minApp", QStringLiteral("0.99.0")}, {"file", fileEntry(QStringLiteral("s.qbpkg"))}};
             Feed f;
             f.format = 1;
-            f.systems.insert(systemName(), QJsonObject{{"program", program}, {"addons", QJsonArray{addon}}});
+            f.systems.insert(fixtureSystem, QJsonObject{{"program", program}, {"addons", QJsonArray{addon}}});
             return f;
         };
         auto speechOffered = [](const QList<Offer> &o) {
@@ -255,17 +259,27 @@ int main(int argc, char **argv)
         here.runtime = QStringLiteral(QB_RUNTIME_ID);
         here.addons = {{QStringLiteral("speech-transcription"), QStringLiteral("1.9")}};
         here.appVersion = QStringLiteral("0.95.0");
-        const bool oldKeeps = !speechOffered(offersFor(feedFor(QStringLiteral("0.95.0")), systemName(), here));
-        const bool oldWithProgram = speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), here));
+        const bool oldKeeps = !speechOffered(offersFor(feedFor(QStringLiteral("0.95.0")), fixtureSystem, here));
+        const bool oldWithProgram = speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), fixtureSystem, here));
         Installed other = here;
         other.runtime = QStringLiteral("another-runtime");
-        const bool newImage = !speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), other));
+        const bool newImage = !speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), fixtureSystem, other));
         here.appVersion = QStringLiteral("0.99.0");
-        const bool current = speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), here));
+        const bool current = speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), fixtureSystem, here));
         check(oldKeeps && oldWithProgram && newImage && current,
               QStringLiteral("update file: 1.10 (minApp 0.99.0) is offered to 0.99.0, and to 0.95.0 only together with the program "
                              "update to 0.99.0; a 0.95.0 user without it, or whose program needs a new AppImage, keeps 1.9"),
               QStringLiteral("%1 %2 %3 %4").arg(oldKeeps).arg(oldWithProgram).arg(newImage).arg(current));
+        fixtureSystem = QStringLiteral("windows-x64");
+        const Feed winFeed = feedFor(QStringLiteral("0.99.0"));
+        const auto afterSetup = offersFor(winFeed, fixtureSystem, here);
+        here.appVersion = QStringLiteral("0.95.0");
+        const auto pending = offersFor(winFeed, fixtureSystem, here);
+        const auto changedRuntime = offersFor(winFeed, fixtureSystem, other);
+        check(pending.size() == 1 && pending.first().kind == Offer::Kind::NewSetup
+                  && changedRuntime.size() == 1 && changedRuntime.first().kind == Offer::Kind::NewSetup
+                  && speechOffered(afterSetup),
+              QStringLiteral("Windows defers incompatible add-ons until the full setup is installed for either runtime"));
     }
 
     // ---- a project and its editor

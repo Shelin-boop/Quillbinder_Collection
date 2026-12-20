@@ -3,6 +3,7 @@
 #ifdef Q_OS_WIN
 #include <QApplication>
 #include <QTest>
+#include <QDebug>
 #include <QWidget>
 #include <qt_windows.h>
 #include <atomic>
@@ -17,11 +18,16 @@ inline bool windowsDrag(QWidget *source, QPoint from, QWidget *target, QPoint to
     QWidget *window = source->window();
     window->raise();
     window->activateWindow();
+    const bool activated = QTest::qWaitForWindowActive(window, 3000);
     QTest::qWait(250);
     const QPoint a = source->mapToGlobal(from), b = target->mapToGlobal(to);
-    if (!window->isActiveWindow() || QApplication::widgetAt(a) != source || QApplication::widgetAt(b) != target
-        || !qFuzzyCompare(window->devicePixelRatioF(), 1.0))
+    if (!activated || !window->isActiveWindow() || QApplication::widgetAt(a) != source || QApplication::widgetAt(b) != target
+        || !qFuzzyCompare(window->devicePixelRatioF(), 1.0)) {
+        qWarning() << "Drag preconditions: active/source/target/scale"
+                   << (activated && window->isActiveWindow()) << (QApplication::widgetAt(a) == source)
+                   << (QApplication::widgetAt(b) == target) << qFuzzyCompare(window->devicePixelRatioF(), 1.0);
         return false;
+    }
 
     std::atomic<bool> done{false};
     bool ok = false;
