@@ -68,6 +68,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 330
     env:
+      QB_PRODUCTION_CHECK: ${{ startsWith(github.event.head_commit.message, '[production-check]') }}
       QB_SELECTED_SUITES: >-
         ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') &&
             format('v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k {0} layout setup',
@@ -223,7 +224,15 @@ jobs:
         shell: pwsh
         run: ./packaging/windows/test-gpg4win.ps1
 
+      - name: Verify unsigned production configuration without exporting files
+        if: env.QB_PRODUCTION_CHECK == 'true'
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-production-check.sh
+
       - name: Build and verify Windows development candidate
+        if: env.QB_PRODUCTION_CHECK != 'true'
         shell: cmd
         env:
           QB_NATIVE_DRAG: '1'
@@ -234,7 +243,7 @@ jobs:
         # The focused input is passed through the environment and read by the wrapper.
 
       - name: Open, edit and reopen the Linux RC10 fixture on Windows
-        if: ${{ !cancelled() && hashFiles('build/quillbinder.exe') != '' }}
+        if: ${{ !cancelled() && env.QB_PRODUCTION_CHECK != 'true' && hashFiles('build/quillbinder.exe') != '' }}
         timeout-minutes: 5
         shell: bash
         run: |
@@ -359,7 +368,7 @@ jobs:
           compression-level: 0
 
       - name: Preserve build logs and test artifacts
-        if: always()
+        if: always() && env.QB_PRODUCTION_CHECK != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-development-results
