@@ -2,7 +2,11 @@
 
 ## RC10 step 2 — active
 
-Run the focused Windows workflow on windows/rc9-integration. Require explicit PASS evidence for both GnuPG imports (accept Curve25519, reject RSA), locked handwriting files and physical memory. Inspect S-C05 and U-05 separately for actual native print coverage. No product change. Pending external evidence includes audio output, native drag, real models, two-device exchange, installed encryption and human acceptance. Resume with `gh run list -w windows-dev.yml -b windows/rc9-integration` and inspect the build, regression audit, native printing, recovery and archive jobs before counting any check.
+Frozen product code remains at 496e581. Work is confined to Windows test infrastructure, synthetic fixtures and evidence. See [the step 2 review](WINDOWS_RC10_INTEGRATION.md) and [external device checks](tests/interop/DEVICE_CHECKS.md).
+
+- Completed the synthetic exchange through the final Linux reopen. Digests verified in 50570283489 and 50574169651. The daily history change is open for investigation.
+- Windows run 50570112275 passed locked files, key imports, PDF printing and recovery but could not compile v0100f. The Windows SDK macro collision was corrected in f835c76. Run 50571102620 was stopped before repeating that known error and 50571029081 was superseded while queued.
+- Check `gh run view 50574064357` for corrected native tests, gesture and selection results and `gh run view 50570727840` for real model checks. The latter predates the compile correction. External device, installed encryption and human evidence are pending. No baseline change, signing, publication or main merge.
 
 ## RC10 feature freeze — step 1
 

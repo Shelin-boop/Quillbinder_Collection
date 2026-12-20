@@ -1,5 +1,15 @@
 # Windows RC10 verification
 
+## Step 2 verification
+
+The [independent exchange audit](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50570283489) checked the original 496e581 Windows run and printed digests for the Linux and Windows versions of the synthetic index and three documents. Direct artifact download to the desktop was unavailable. The project was reconstructed from the committed fixture and the synthetic changes, then all four Windows SHA-256 values were matched before opening. Windows index `8170ab1748c414bcaf8ee21076afda16f8a249092ab48c59a8a909eb1e05aa8b`.
+
+Linux 0.109.1 RC10 full AppImage SHA-256 `89ffe40da4c06035164fe324ecbcfcd4fce0f2d48e762fed5ce16f82c45bcf55` matched release metadata. The extracted AppRun opened the project with a clean offline profile. Arrival preceded Abfahrt. The synopsis, bold Lighthouse, Windows 44., German, Japanese, Greek and Reference 43 were visible. Appended Linux 45., saved and closed. The [four returned files](tests/interop/returned) exclude local settings. Returned index SHA-256 `f85a282d49bf468858c15e6ef456b0c03a620a7a6de6b0f7ccc4d9c4d3cf8887`.
+
+The Windows core in [run 50570727840](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50570727840) read that return, verified both edits, appended Windows 46., saved and reopened it. [Audit 50574169651](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50574169651) independently fingerprinted Final. The same reconstruction procedure matched all four files, including index `706b1618deeec4090eb94d230b08f427549a635f18b98c440b9a2828fbc4d787`. The Linux desktop recognized the copy, assigned a separate backup ID and displayed all three edits, bold Lighthouse, draft order and synopsis. This covers the synthetic core/desktop exchange only.
+
+**Open finding — writing history.** The original Day entry for December 19 recorded 7 draft words and 6 other words, with 40 and 39 characters. The Windows save on the same day reset all four values to zero. The first Linux edit on December 20 also recorded zero for that day. Document contents survived. DocumentStore::recount updates counts before Project::recordHistory initializes the daily baseline from device-local UI state. Without that state the first edit establishes the baseline and replaces the same-day entry. Repeat with the whole closed folder on distinct profiles and check the intended semantics against the approved reference. No product fix or metadata acceptance claimed.
+
 ## RC10 freeze • Step 1 regression reconciliation
 
 [Full native run 50518957007](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50518957007) at `496e5817feb1c7da2f23dd88c725f94df7d9d09c` passed. No suite filter. The current runner includes v0109a. All 129 required and 11 exploratory suites passed. The archive audit reported TOTAL 140 0. Static readiness 50518956998 and seven offline distribution checks also passed.
