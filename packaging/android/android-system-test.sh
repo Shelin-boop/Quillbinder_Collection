@@ -674,7 +674,9 @@ run_case() {
   case "$id" in A-R02) fetch_models ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
   # (item 341) S-F12 over the internet, this tablet the host (the run of a branch android-wan-peer/<word>: QB_ST_WAN_NONCE)
   case "$id" in S-F12) [ -n "${QB_ST_WAN_NONCE:-}" ] && EXTRA_ENV+=("QB_CS_ROLE=host" "QB_CS_NONCE=$QB_ST_WAN_NONCE" "QB_CS_LIMIT_SEC=6600") ;; esac
-  case "$id" in S-F11|S-F13)
+  # (Android 0.109.0) and the Live Sync cases of two programs: Laptop runs there (two programs on one tablet never reached each
+  # other, the run of 2026-12-20 on 7dae8d4)
+  case "$id" in S-F01|S-F02|S-F03|S-F08|S-F09|S-F11|S-F13)
     start_partner
     [ -n "$PARTNER" ] && EXTRA_ENV+=("QB_CS_PARTNER=$PARTNER" "QB_CS_SELF=$SELF") ;;
   esac

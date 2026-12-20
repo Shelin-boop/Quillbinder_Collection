@@ -104,17 +104,37 @@ QString homeEntry(const Dev &d)
 }
 
 // a question to the agent of another computer: one JSON line each way
-QJsonObject agentCall(Dev &d, const QJsonObject &q, int ms = 30000)
+QJsonObject agentLine(QTcpSocket *s, const QJsonObject &q, int ms)
 {
-    if (!d.agent || d.agent->state() != QAbstractSocket::ConnectedState)
+    if (!s || s->state() != QAbstractSocket::ConnectedState)
         return {{"ok", false}, {"error", "no agent"}};
-    d.agent->readAll(); // (an answer that came too late for its question)
-    d.agent->write(QJsonDocument(q).toJson(QJsonDocument::Compact) + '\n');
-    d.agent->flush();
-    if (!waitFor([&] { return d.agent->canReadLine() || d.agent->state() != QAbstractSocket::ConnectedState; }, ms) || !d.agent->canReadLine())
+    s->readAll(); // (an answer that came too late for its question)
+    s->write(QJsonDocument(q).toJson(QJsonDocument::Compact) + '\n');
+    s->flush();
+    if (!waitFor([&] { return s->canReadLine() || s->state() != QAbstractSocket::ConnectedState; }, ms) || !s->canReadLine())
         return {{"ok", false}, {"error", "no answer from the agent"}};
-    return QJsonDocument::fromJson(d.agent->readLine()).object();
+    return QJsonDocument::fromJson(s->readLine()).object();
 }
+
+bool ok(const QJsonObject &o) { return o.value(QStringLiteral("ok")).toBool(); }
+
+// (Android 0.109.0) the agent can hold several devices: a question names the one it is about
+QJsonObject agentCall(Dev &d, QJsonObject q, int ms = 30000)
+{
+    if (!q.contains(QStringLiteral("dev")))
+        q.insert(QStringLiteral("dev"), d.name);
+    return agentLine(d.agent, q, ms);
+}
+
+// (Android 0.109.0) the run's second tablet for the Live Sync cases of two programs (S-F01, S-F02, S-F03, S-F08, S-F09): two
+// programs on one tablet never reached each other (the run of 2026-12-20 on 7dae8d4: the right keys, ports and addresses, nothing
+// reachable), so the case's second program runs on the second tablet, through its agent, as two writers' computers do. A folder
+// there is written with "partner:" before its path; the helpers that read folders ask the agent for it.
+QTcpSocket *g_partner = nullptr; // the case's connection to the agent (its Fleet holds it)
+const QString kThere = QStringLiteral("partner:");
+bool isThere(const QString &path) { return path.startsWith(kThere); }
+QString herePart(const QString &path) { return isThere(path) ? path.mid(kThere.size()) : path; }
+QJsonObject partnerCall(const QJsonObject &q, int ms = 60000) { return agentLine(g_partner, q, ms); }
 
 struct Made {
     QString folder, file, ch1, ch2, ch3;
@@ -194,6 +214,8 @@ QString norm(const QString &s)
 // a file's bytes, read through the vault (an encrypted project's files are read decrypted with the run's keys)
 QByteArray fileBytes(const QString &path)
 {
+    if (isThere(path))
+        return QByteArray::fromBase64(partnerCall({{"op", "file"}, {"path", herePart(path)}}).value(QStringLiteral("bytes")).toString().toLatin1());
     QByteArray b;
     if (qb::vault::readFile(path, &b))
         return b;
@@ -204,12 +226,20 @@ QByteArray fileBytes(const QString &path)
 // the text of a document as the file on disk holds it (normalized)
 QString rawDoc(const QString &folder, const QString &docId)
 {
+    if (isThere(folder))
+        return partnerCall({{"op", "doc"}, {"folder", herePart(folder)}, {"docId", docId}}).value(QStringLiteral("text")).toString();
     return norm(QString::fromUtf8(fileBytes(folder + QStringLiteral("/content/") + docId + QStringLiteral("/text.md"))));
 }
 
 // the plain text of a document as the next start reads it: a copy of the folder, opened
 QString textOnDisk(const QString &folder, const QString &docId, QString *error = nullptr)
 {
+    if (isThere(folder)) {
+        const QJsonObject o = partnerCall({{"op", "text"}, {"folder", herePart(folder)}, {"docId", docId}}, 120000);
+        if (error && !o.value(QStringLiteral("error")).toString().isEmpty())
+            *error = o.value(QStringLiteral("error")).toString();
+        return o.value(QStringLiteral("text")).toString();
+    }
     static int n = 0;
     const QString copy = ctx().work + QStringLiteral("/read-%1/%2").arg(++n).arg(QFileInfo(folder).fileName());
     copyTree(folder, copy);
@@ -228,6 +258,8 @@ QString textOnDisk(const QString &folder, const QString &docId, QString *error =
 // every file below a folder, as text (normalized), for "is it anywhere there?"
 QString allFilesText(const QString &folder)
 {
+    if (isThere(folder))
+        return partnerCall({{"op", "all"}, {"folder", herePart(folder)}}, 120000).value(QStringLiteral("text")).toString();
     QString all;
     QDirIterator it(folder, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
     while (it.hasNext()) {
@@ -242,6 +274,12 @@ QString allFilesText(const QString &folder)
 // the snapshot titles of a document (a plain look at a copy of the folder)
 QStringList snapshotTitlesOf(const QString &folder, const QString &docId)
 {
+    if (isThere(folder)) {
+        QStringList l;
+        for (const QJsonValue &v : partnerCall({{"op", "snaps"}, {"folder", herePart(folder)}, {"docId", docId}}, 120000).value(QStringLiteral("titles")).toArray())
+            l << v.toString();
+        return l;
+    }
     static int n = 0;
     const QString copy = ctx().work + QStringLiteral("/snaps-%1/%2").arg(++n).arg(QFileInfo(folder).fileName());
     copyTree(folder, copy);
@@ -289,10 +327,38 @@ public:
             }
         for (auto &d : devs)
             delete d->sock;
+        if (partner) { // (the agent closes its devices and waits for the next case)
+            agentLine(partner.get(), {{"op", "reset"}}, 90000);
+            partner->disconnectFromHost();
+            if (g_partner == partner.get())
+                g_partner = nullptr;
+        }
     }
 
-    Dev &add(const QString &name)
+    // (Android 0.109.0) where a device's program runs: here, or on the run's second tablet when there is one (QB_CS_PARTNER, the
+    // Android script gives it to the cases that ask for it); without the second tablet it runs here, as before
+    enum Place { Here, OnPartner };
+
+    Dev &add(const QString &name, Place place = Here)
     {
+        if (place == OnPartner && !qEnvironmentVariableIsEmpty("QB_CS_PARTNER") && connectPartner()) {
+            auto d = std::make_unique<Dev>();
+            d->name = name;
+            d->agent = partner.get();
+            d->switches = false;   // Live Sync as installed there: its own port, its discovery
+            d->port = col::kDefaultPort;
+            const bool added = ok(agentCall(*d, {{"op", "add"}, {"name", name}, {"switches", false}, {"liveSync", true}}));
+            check(added, QStringLiteral("%1 runs on the second tablet").arg(name));
+            // the devices here as installed too: two computers in one network find each other so
+            for (auto &o : devs)
+                if (!o->agent) {
+                    o->switches = false;
+                    o->port = col::kDefaultPort;
+                }
+            split = true;
+            devs.push_back(std::move(d));
+            return *devs.back();
+        }
         auto d = std::make_unique<Dev>();
         d->name = name;
         d->root = ctx().work + QLatin1Char('/') + ctx().id.toLower() + QLatin1Char('-') + name.toLower();
@@ -311,8 +377,32 @@ public:
         copyTree(QFileInfo(mine).absolutePath(), d->config + QStringLiteral("/Quillbinder"));
         setLiveSync(*d, true);
         d->own = makeProject(d->root + QStringLiteral("/own"), name + QStringLiteral(" Notes")).file;
+        if (split) {
+            d->switches = false;
+            d->port = col::kDefaultPort;
+        }
         devs.push_back(std::move(d));
         return *devs.back();
+    }
+
+    // the address at which `to`'s program is reached from `from`'s: the second tablet's address in the shared Wi-Fi, this tablet's
+    // there (QB_CS_SELF), or this computer itself
+    QString addressOf(const Dev &to, const Dev &from) const
+    {
+        if (to.agent && !from.agent)
+            return partnerHost + QLatin1Char(':') + QString::number(to.port);
+        if (!to.agent && from.agent)
+            return qEnvironmentVariable("QB_CS_SELF") + QLatin1Char(':') + QString::number(to.port);
+        return QStringLiteral("127.0.0.1:%1").arg(to.port);
+    }
+
+    // whether `holder` keeps `other` as paired (its peer store, there through the agent)
+    bool keepsPaired(Dev &holder, const Dev &other)
+    {
+        const QByteArray pin = col::net::DeviceIdentity::pinOfPublicKey(other.spki);
+        if (holder.agent)
+            return ok(agentCall(holder, {{"op", "paired"}, {"pin", QString::fromLatin1(pin.toBase64())}}));
+        return col::net::PeerStore(holder.lsdir).contains(pin);
     }
 
     // Live Sync on or off in a device's settings (as File > Options > Live Sync leaves them)
@@ -368,6 +458,16 @@ public:
         QStringList why;   // (Android 0.106.0, the Android phase: S-F03 failed here on the tablet without a word) each device's state
         for (auto &dp : devs) {
             Dev &d = *dp;
+            if (d.agent) { // (on the second tablet: its agent makes the key there)
+                const QJsonObject o = agentCall(d, {{"op", "identity"}}, 60000);
+                d.id = o.value(QStringLiteral("id")).toString();
+                d.instance = o.value(QStringLiteral("instance")).toString();
+                d.spki = QByteArray::fromBase64(o.value(QStringLiteral("spki")).toString().toLatin1());
+                all = all && !d.id.isEmpty();
+                if (d.id.isEmpty())
+                    why << QStringLiteral("%1 (on the second tablet): %2").arg(d.name, QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)).left(300));
+                continue;
+            }
             QProcess p;
             QProcessEnvironment pe = QProcessEnvironment::systemEnvironment();
             const QMap<QString, QString> e = env(d, false);
@@ -409,7 +509,6 @@ public:
     {
         for (size_t i = 0; i < devs.size(); ++i) {
             auto &a = devs[i];
-            col::net::PeerStore ps(a->lsdir);
             for (size_t j = 0; j < devs.size(); ++j) {
                 auto &b = devs[j];
                 if (a == b)
@@ -426,12 +525,49 @@ public:
                 };
                 r.myKey = key(i, j);
                 r.discoveryKey = key(j, i);
-                ps.add(r);
+                if (a->agent) // (the second tablet's device: its agent writes the record there)
+                    check(ok(agentCall(*a, {{"op", "pair"}, {"pin", QString::fromLatin1(r.pin.toBase64())}, {"spki", QString::fromLatin1(r.publicKey.toBase64())},
+                                            {"name", r.name}, {"instance", r.instanceId}, {"myKey", QString::fromLatin1(r.myKey.toBase64())},
+                                            {"discoveryKey", QString::fromLatin1(r.discoveryKey.toBase64())}})),
+                          QStringLiteral("%1 on the second tablet keeps %2 as paired").arg(a->name, b->name));
+                else
+                    col::net::PeerStore(a->lsdir).add(r);
             }
         }
     }
 
     std::vector<std::unique_ptr<Dev>> devs;
+    bool split = false;        // a device runs on the second tablet: Live Sync as installed on all
+    QString partnerHost;       // the second tablet's address
+
+private:
+    std::unique_ptr<QTcpSocket> partner;
+
+    bool connectPartner()
+    {
+        if (partner && partner->state() == QAbstractSocket::ConnectedState)
+            return true;
+        const QString where = qEnvironmentVariable("QB_CS_PARTNER");
+        const int colon = where.lastIndexOf(QLatin1Char(':'));
+        partnerHost = where.left(colon);
+        const quint16 port = quint16(where.mid(colon + 1).toUInt());
+        partner = std::make_unique<QTcpSocket>();
+        const bool reached = waitFor([&] {
+            if (partner->state() == QAbstractSocket::ConnectedState)
+                return true;
+            partner->abort();
+            partner->connectToHost(partnerHost, port);
+            partner->waitForConnected(2000);
+            return partner->state() == QAbstractSocket::ConnectedState;
+        }, 120000);
+        check(reached, QStringLiteral("the second tablet's agent answers (%1)").arg(where), partner->errorString());
+        if (!reached) {
+            partner.reset();
+            return false;
+        }
+        g_partner = partner.get();
+        return true;
+    }
 };
 
 // ---------------------------------------------------------------- talking to a program's driver
@@ -449,8 +585,6 @@ QJsonObject call(Dev &d, const QJsonObject &q, int ms = 15000)
         return {{"ok", false}, {"error", "no answer"}};
     return QJsonDocument::fromJson(d.sock->readLine()).object();
 }
-
-bool ok(const QJsonObject &o) { return o.value(QStringLiteral("ok")).toBool(); }
 
 // (Android 0.109.0) the short form of a device's key as the case read it, as the program shows its own (Service::fingerprint)
 QString keyPrint(const Dev &d)
@@ -637,6 +771,11 @@ bool spawn(Fleet &f, Dev &d, const QString &open)
 // the program of a device starts (with a project, or with the device's own); true once its main window shows the project
 bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString())
 {
+    if (d.agent) { // (Android 0.109.0: on the second tablet, through its agent, which starts it there as below)
+        const QJsonObject o = agentCall(d, {{"op", "start"}, {"open", open.isEmpty() ? QStringLiteral("own") : herePart(open)}, {"title", title}}, 150000);
+        check(ok(o), QStringLiteral("%1 starts on the second tablet").arg(d.name), QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)).left(300));
+        return ok(o);
+    }
     if (!spawn(f, d, open))
         return false;
     const QString want = title.isEmpty() ? QFileInfo(open.isEmpty() ? d.own : open).completeBaseName() : title;
@@ -719,6 +858,8 @@ void killDev(Dev &d)
 
 QString uuidHostedBy(Dev &d, const QString &title)
 {
+    if (d.agent)
+        return agentCall(d, {{"op", "hosted"}, {"title", title}}).value(QStringLiteral("uuid")).toString();
     col::Registry r(d.lsdir);
     for (const col::RegistryEntry &e : r.entries())
         if (e.host && !e.stopped && e.title == title)
@@ -779,7 +920,14 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
     return uuid;
 }
 
-QString replicaOf(Dev &d, const QString &uuid) { return entryOf(d, uuid).folder; }
+QString replicaOf(Dev &d, const QString &uuid)
+{
+    const QString f = entryOf(d, uuid).folder;
+    return d.agent && !f.isEmpty() && d.agent == g_partner ? kThere + f : f;
+}
+
+// a project's file in a folder (one on the second tablet as it is: its agent finds the file there)
+QString projectFileOfCopy(const QString &folder) { return isThere(folder) ? folder : Project::resolveProjectFile(folder); }
 
 // every device shows the same text of a document on disk (normalized), and it holds what is expected
 bool sameEverywhere(const QList<QString> &folders, const QString &docId, const QString &want, QString *detail)
@@ -858,7 +1006,7 @@ void caseSF01()
 {
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
-    Dev &b = f.add(QStringLiteral("Laptop"));
+    Dev &b = f.add(QStringLiteral("Laptop"), Fleet::OnPartner);   // (Android 0.109.0: on the second tablet when there is one)
     if (!f.identities())
         return;
     const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Shared Novel"));
@@ -886,7 +1034,7 @@ void caseSF01()
           QStringLiteral("Laptop: Pair a Device... from there"));
     click(b, QStringLiteral("pairByAddress"), QStringLiteral("pairingDialog"));
     {
-        const bool waited = waitFor([&] { return ok(op(b, "input", {{"text", QStringLiteral("127.0.0.1:%1").arg(a.port)}})); }, 10000);
+        const bool waited = waitFor([&] { return ok(op(b, "input", {{"text", f.addressOf(a, b)}})); }, 10000);
         check(waited,
           QStringLiteral("Laptop: Connect by Address... takes the desk's address and port"));
     }
@@ -915,9 +1063,7 @@ void caseSF01()
           op(a, "find", {{"name", "pairState"}}).value(QStringLiteral("text")).toString() + QStringLiteral(" / ") + op(b, "find", {{"name", "pairState"}}).value(QStringLiteral("text")).toString());
     }
     {
-        col::net::PeerStore pa(a.lsdir), pb(b.lsdir);
-        check(pa.contains(col::net::DeviceIdentity::pinOfPublicKey(b.spki)) && pb.contains(col::net::DeviceIdentity::pinOfPublicKey(a.spki)),
-              QStringLiteral("each device keeps the other as paired"));
+        check(f.keepsPaired(a, b) && f.keepsPaired(b, a), QStringLiteral("each device keeps the other as paired"));
     }
     op(a, "close", {{"in", "pairingDialog"}});
     op(b, "close", {{"in", "pairingDialog"}});
@@ -984,7 +1130,7 @@ void caseSF01()
     step(QStringLiteral("both programs closed and started again"));
     check(quit(b), QStringLiteral("Laptop closes normally"));
     check(quit(a), QStringLiteral("Desk closes normally"));
-    if (!start(f, a, m.file) || !start(f, b, Project::resolveProjectFile(rb), QStringLiteral("Shared Novel")))
+    if (!start(f, a, m.file) || !start(f, b, projectFileOfCopy(rb), QStringLiteral("Shared Novel")))
         return;
     QString e1, e2;
     const bool again = waitFor([&] {
@@ -1015,7 +1161,7 @@ void caseSF02()
 {
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
-    Dev &b = f.add(QStringLiteral("Laptop"));
+    Dev &b = f.add(QStringLiteral("Laptop"), Fleet::OnPartner);   // (Android 0.109.0: on the second tablet when there is one)
     if (!f.identities())
         return;
     f.pairAll();
@@ -1126,7 +1272,7 @@ void caseSF03()
 {
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
-    Dev &b = f.add(QStringLiteral("Laptop"));
+    Dev &b = f.add(QStringLiteral("Laptop"), Fleet::OnPartner);   // (Android 0.109.0: on the second tablet when there is one)
     if (!f.identities())
         return;
     f.pairAll();
@@ -1778,7 +1924,7 @@ void caseSF08()
 {
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
-    Dev &b = f.add(QStringLiteral("Laptop"));
+    Dev &b = f.add(QStringLiteral("Laptop"), Fleet::OnPartner);   // (Android 0.109.0: on the second tablet when there is one)
     if (!f.identities())
         return;
     f.pairAll();
@@ -1913,7 +2059,7 @@ void caseSF09()
 {
     Fleet f;
     Dev &a = f.add(QStringLiteral("Desk"));
-    Dev &b = f.add(QStringLiteral("Laptop"));
+    Dev &b = f.add(QStringLiteral("Laptop"), Fleet::OnPartner);   // (Android 0.109.0: on the second tablet when there is one)
     if (!f.identities())
         return;
     f.pairAll();
@@ -2819,6 +2965,7 @@ int remoteAgent(quint16 port)
         qputenv("QB_LS_PORT", qgetenv("QB_CS_AGENT_LSPORT"));
     auto fleet = std::make_unique<Fleet>();
     Dev *dev = nullptr;
+    QMap<QString, Dev *> named;   // (Android 0.109.0) the devices of the case by name; a question may name its device ("dev")
     Made made;
     QTcpSocket *s = nullptr;
     bool end = false;
@@ -2852,16 +2999,32 @@ int remoteAgent(quint16 port)
         const QString what = q.value(QStringLiteral("op")).toString();
         QJsonObject a{{"ok", true}};
         Fleet &f = *fleet;
+        if (named.contains(q.value(QStringLiteral("dev")).toString()))
+            dev = named.value(q.value(QStringLiteral("dev")).toString());
         if (what == QLatin1String("reset")) {
-            // (the end of one case: its device closes, the next case gets a device of its own)
-            if (dev)
+            // (the end of one case: its devices close, the next case gets devices of its own)
+            for (Dev *d : std::as_const(named))
+                quit(*d);
+            if (dev && !named.values().contains(dev))
                 quit(*dev);
             dev = nullptr;
+            named.clear();
             fleet = std::make_unique<Fleet>();
         } else if (what == QLatin1String("add")) {
             dev = &f.add(q.value(QStringLiteral("name")).toString());
             dev->switches = q.value(QStringLiteral("switches")).toBool();
             Fleet::setLiveSync(*dev, q.value(QStringLiteral("liveSync")).toBool(true));
+            named.insert(dev->name, dev);
+        } else if (what == QLatin1String("file")) {   // (Android 0.109.0) the reading helpers for a folder there
+            a["bytes"] = QString::fromLatin1(fileBytes(q.value(QStringLiteral("path")).toString()).toBase64());
+        } else if (what == QLatin1String("text")) {
+            QString err;
+            a["text"] = textOnDisk(q.value(QStringLiteral("folder")).toString(), q.value(QStringLiteral("docId")).toString(), &err);
+            a["error"] = err;
+        } else if (what == QLatin1String("all")) {
+            a["text"] = allFilesText(q.value(QStringLiteral("folder")).toString());
+        } else if (what == QLatin1String("snaps")) {
+            a["titles"] = QJsonArray::fromStringList(snapshotTitlesOf(q.value(QStringLiteral("folder")).toString(), q.value(QStringLiteral("docId")).toString()));
         } else if (!dev) {
             a = {{"ok", false}, {"error", "no device yet"}};
         } else if (what == QLatin1String("identity")) {
@@ -2881,8 +3044,14 @@ int remoteAgent(quint16 port)
             a["ch2"] = made.ch2;
             a["ch3"] = made.ch3;
         } else if (what == QLatin1String("start")) {
-            const QString open = q.value(QStringLiteral("open")).toString();
-            a["ok"] = start(f, *dev, open == QLatin1String("own") ? QString() : open, q.value(QStringLiteral("title")).toString());
+            QString open = q.value(QStringLiteral("open")).toString();
+            if (open == QLatin1String("own"))
+                open.clear();
+            else if (QFileInfo(open).isDir())   // (a joined copy's folder: its project file)
+                open = Project::resolveProjectFile(open);
+            a["ok"] = start(f, *dev, open, q.value(QStringLiteral("title")).toString());
+        } else if (what == QLatin1String("hosted")) {
+            a["uuid"] = uuidHostedBy(*dev, q.value(QStringLiteral("title")).toString());
         } else if (what == QLatin1String("drv")) {
             a = call(*dev, q.value(QStringLiteral("q")).toObject(), q.value(QStringLiteral("ms")).toInt(15000));
         } else if (what == QLatin1String("entry")) {
@@ -2921,7 +3090,9 @@ int remoteAgent(quint16 port)
         s->flush();
         s->waitForBytesWritten(5000);
     }
-    if (dev)
+    for (Dev *d : std::as_const(named))
+        quit(*d);
+    if (dev && !named.values().contains(dev))
         quit(*dev);
     std::printf("agent ends\n");
     return 0;

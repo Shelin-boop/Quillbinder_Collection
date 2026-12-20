@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: Live Sync's cases of two programs on two tablets (2026-12-20)
+
+- Two programs on one tablet never reached each other (the run on 7dae8d4: the right keys, ports and addresses, nothing
+  reachable). Since a writer has one Quillbinder on a tablet, and Live Sync between the run's two tablets worked (S-F11), the
+  cases of two programs (S-F01, S-F02, S-F03, S-F08, S-F09) run Laptop on the second tablet when the run has one:
+  `Fleet::add(name, Fleet::OnPartner)`. Both run Live Sync as installed then (their own port, their discovery); Laptop pairs by
+  this tablet's address in the shared Wi-Fi (`Fleet::addressOf`).
+- The second tablet's agent holds several devices now; a question names its device ("dev"). A folder there is written with
+  "partner:" before its path (`replicaOf`), and the helpers that read folders (`fileBytes`, `rawDoc`, `textOnDisk`,
+  `allFilesText`, `snapshotTitlesOf`) ask the agent for it; `start`, `identities`, `pairAll`, `uuidHostedBy` and
+  `keepsPaired` go through the agent for a device there.
+- Still on one tablet: S-F04, S-F05 and S-F10 (three or four programs, more than the two tablets), S-F07 (the encryption keys
+  would have to go to the second tablet too) and X-08 (two programs on one project folder).
+
 ## Android 0.109.0: the run of 2026-12-20 on 7dae8d4 (system 50605354393, suites 50605362952: 140 of 140)
 
 - **The second program's typing was never slow**: its sender's own report (logcat, "test key sender") says 492 keys, none over
