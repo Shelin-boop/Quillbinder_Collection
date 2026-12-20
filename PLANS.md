@@ -1,6 +1,14 @@
 # Windows release execution plan
 
-## Windows RC10 validation, 2026-12-20 15:20 UTC
+## Current RC10 feature freeze, 2026-12-20 19:06 UTC
+
+Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
+
+- Revision 76cc48c restores the daily baseline from pre-edit totals and any saved same-day contributions. The reopened-copy check also exercises research additions and removal. Local checks passed (31 tool tests and seven distribution checks).
+- Follow system run 50667220274 and full regression 50667217949 on 76cc48c. Check all suite and installer outcomes, exact daily deltas, reopened research checks and aggregate system results. Resolve further bugs directly. Prior run 50658801505 uses the unfixed revision and can supply comparison evidence only.
+- Installed device tests, real audio, peer/online verification and human review remain open.
+
+## Historical validation notes, 2026-12-20
 
 - 18:47 UTC. Archive comparison 50665245588 job 156336831098 failed its history assertion on both saved Windows projects from 50655553545. Source revision and original index matched. Both manuscript deltas were +2 words and +11 characters, while December 20 history showed zero for all counters. December 19 was unchanged in both. The returned project started with a zero row for December 20, so this establishes a lost increment. The earlier date-adjusted probe separately establishes loss of existing nonzero counts.
 - Full Windows run 50658801505 is still executing. Review its native same-day and next-day results, regression audit, setup and layout independently. No rebuild was needed for the archive comparison. The stricter probe still needs a native run on an approved corrected build. No product edits or release actions.

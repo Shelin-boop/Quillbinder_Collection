@@ -1,6 +1,10 @@
 # Handover to Codex — 2026-12-18
 
-## RC10 step 2 · 2026-12-20
+## RC10 feature freeze · 2026-12-20
+
+Windows bug fixes are authorized. Continue fixing and retesting without waiting for additional bug-fix approval. Start with the current section of [PLANS.md](PLANS.md). Earlier restrictions on product fixes are historical.
+
+## Previous RC10 step 2 · 2026-12-20
 
 Start with [PLANS.md](PLANS.md) and the [verification record](WINDOWS_RC10_INTEGRATION.md). Native runs 50574064357 and 50586004681 passed. The synthetic desktop exchange preserved manuscript text and formatting but daily counters reset. External playback, installed encryption, peer and human evidence are outstanding. Earlier campaign notes below are historical.
 
