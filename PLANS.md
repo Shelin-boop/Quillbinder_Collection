@@ -4,6 +4,9 @@
 
 Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
 
+- 19:18 UTC. All 12 system shards on 76cc48c were building. Full regression 50667217949 is pending behind 50658801505 (0743cf1, printing stage). Inspect the prior run for any independent failures once its logs are available. Do not duplicate these builds.
+- Recount 50668472410 verified the earlier bf5aceb archive digest and reproduced its nine failures across four suites, with 9,818 passes and 25 skip markers across 140 suites. This failed comparison run is historical. The four suites subsequently passed in isolation. For 76cc48c, use the updated tools/windows-regression-audit.py against the archived results after confirming the source SHA. Check the skip counts separately from the pass total. All 32 local tool tests and seven distribution checks passed.
+
 - Revision 76cc48c restores the daily baseline from pre-edit totals and any saved same-day contributions. The reopened-copy check also exercises research additions and removal. Local checks passed (31 tool tests and seven distribution checks).
 - Follow system run 50667220274 and full regression 50667217949 on 76cc48c. Check all suite and installer outcomes, exact daily deltas, reopened research checks and aggregate system results. Resolve further bugs directly. Prior run 50658801505 uses the unfixed revision and can supply comparison evidence only.
 - Installed device tests, real audio, peer/online verification and human review remain open.
