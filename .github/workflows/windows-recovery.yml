@@ -1,0 +1,27 @@
+name: Validate Windows recovery verifier with synthetic exports
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-recovery.yml', 'tools/windows-recovery.py']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packaging/windows
+            tests/interop
+            tools
+      - name: Provision native Gpg4win
+        shell: pwsh
+        run: ./packaging/windows/test-gpg4win.ps1
+      - name: Test verifier independently of application
+        shell: pwsh
+        run: |
+          if ((Get-Command gpg.exe).Source -ne (Join-Path $env:QB_NATIVE_GPG 'gpg.exe')) { throw 'Unexpected GnuPG' }
+          python -I tools/windows-recovery.py --selftest
