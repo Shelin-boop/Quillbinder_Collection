@@ -391,6 +391,7 @@ public class TestInput {
                                      + slowestSendMs + " ms" + (SECOND ? ", the window's thread done with them " + (drained < 0
                                      ? "not within 300 s" : "after " + drained + " ms") : ""));
                 log.write("end " + (n + b) + "\n");
+                log.flush();   // (the last line out before the file is closed)
             } catch (Exception e) {
                 Log.w("Quillbinder", "test key sender: " + e);
             } finally {

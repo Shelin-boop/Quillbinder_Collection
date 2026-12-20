@@ -53,6 +53,7 @@
 #include <QTreeWidget>
 #include <QJniEnvironment>
 #include <QJniObject>
+#include <QTcpSocket>
 #include <QtCore/qcoreapplication_platform.h>
 
 namespace {
@@ -763,9 +764,23 @@ private:
             QJsonObject sw;
             for (const char *k : {"QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK"})
                 sw.insert(QLatin1String(k), qEnvironmentVariableIsSet(k) ? QJsonValue(qEnvironmentVariable(k)) : QJsonValue());
+            // (and whether a plain connection reaches each other's address, and this program's own port, from here: the run on
+            // 7dae8d4 had the right keys, ports and addresses and still nothing reachable)
+            QJsonObject tcp;
+            QStringList targets = qEnvironmentVariable("QB_LS_PEERS").split(QLatin1Char(';'), Qt::SkipEmptyParts);
+            targets << QStringLiteral("self=127.0.0.1:%1").arg(c.port());
+            for (const QString &t : targets) {
+                const QString addr = t.section(QLatin1Char('='), 1);
+                QTcpSocket probe;
+                probe.connectToHost(addr.section(QLatin1Char(':'), 0, 0), quint16(addr.section(QLatin1Char(':'), 1).toUInt()));
+                const bool reached = probe.waitForConnected(2000);
+                tcp.insert(t.section(QLatin1Char('='), 0, 0).left(8) + QLatin1Char('@') + addr,
+                           reached ? QStringLiteral("connects") : probe.errorString());
+                probe.abort();
+            }
             return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
                     {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
-                    {"switches", sw}, {"fingerprint", c.fingerprint()}};
+                    {"switches", sw}, {"fingerprint", c.fingerprint()}, {"tcp", tcp}};
         }
         if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());

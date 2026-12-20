@@ -351,7 +351,8 @@ void caseC34()
                 const QString rule = k.second.arg(t.pattern(p.get()));
                 // (Android 0.109.0) for a .scriv also the .scrivx (checksum and time) and the binder's change mark before the save under the fault,
                 // after it, and after the next save (C-34 and C-34e on the tablet: the success held the old binder; the full run of 2026-12-20)
-                const auto scrivxState = [&p, scriv]() -> QString {
+                const QByteArray markBytes = QStringLiteral("[C34-%1]").arg(runs).toUtf8();
+                const auto scrivxState = [&p, scriv, markBytes]() -> QString {
                     if (!scriv)
                         return QString();
                     const QFileInfoList l = QDir(p->scrivenerPath).entryInfoList({QStringLiteral("*.scrivx")}, QDir::Files);
@@ -359,9 +360,10 @@ void caseC34()
                         return QStringLiteral("no .scrivx");
                     QFile f(l.first().absoluteFilePath());
                     const QByteArray b = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-                    return QStringLiteral("%1 bytes, sha1 %2, %3").arg(b.size())
+                    return QStringLiteral("%1 bytes, sha1 %2, %3, the new title %4").arg(b.size())
                         .arg(QString::fromLatin1(QCryptographicHash::hash(b, QCryptographicHash::Sha1).toHex().left(12)),
-                             l.first().lastModified().toString(QStringLiteral("HH:mm:ss.zzz")));
+                             l.first().lastModified().toString(QStringLiteral("HH:mm:ss.zzz")),
+                             b.contains(markBytes) ? QStringLiteral("in it") : QStringLiteral("not in it"));
                 };
                 const QString scrivxAtStart = scrivxState();
                 const bool markedAtStart = p->binderChangedSinceSync;
@@ -370,20 +372,22 @@ void caseC34()
                 const bool ok = p->save(&err);
                 clearFaults();
                 const QStringList fired = firedFaults(true);
+                const QString scrivxAfterFault = scrivxState();
+                const bool binderMarked = p->binderChangedSinceSync;
                 QString err3;
                 judge(what, rule, ok, err, fired, before, after, diskModel(path, &err3));
                 // without the fault the next save works and holds everything
                 const QString scrivxBefore = scrivxState();
-                const bool binderMarked = p->binderChangedSinceSync;
                 QString err2;
                 const bool saved2 = p->save(&err2);
                 const auto diff2 = modelDiff(after, diskModel(path, &err2));   // 0.64.2: what differs is printed
                 check(saved2 && diff2.isEmpty(), QStringLiteral("%1: the next save without the fault holds everything").arg(what),
                       err2 + QLatin1Char(' ') + diff2.left(600)
                           + (scriv ? QStringLiteral(" | the .scrivx before the faulted save: %1 (binder marked: %2); after it: %3 (marked: %4; "
-                                                    "its message: %5); after the next save: %6")
-                                         .arg(scrivxAtStart, markedAtStart ? QStringLiteral("yes") : QStringLiteral("no"), scrivxBefore,
-                                              binderMarked ? QStringLiteral("yes") : QStringLiteral("no"), err.left(160), scrivxState())
+                                                    "its message: %5; the faults hit: %6); after reading the disk: %7; after the next save: %8")
+                                         .arg(scrivxAtStart, markedAtStart ? QStringLiteral("yes") : QStringLiteral("no"), scrivxAfterFault,
+                                              binderMarked ? QStringLiteral("yes") : QStringLiteral("no"), err.left(160),
+                                              fired.mid(0, 4).join(QLatin1String("; ")).left(400), scrivxBefore, scrivxState())
                                    : QString()));
                 ++runs;
             }

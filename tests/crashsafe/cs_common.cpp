@@ -1444,10 +1444,17 @@ bool rightClickChoose(TextEditor *e, int position, const QString &entry, QString
     if (!m) {
         // (Android 0.109.0) what there was instead (S-T03 on the tablet: no menu on a picture, the full run of 2026-12-20)
         QWidget *pop = QApplication::activePopupWidget(), *modal = QApplication::activeModalWidget();
-        note(QStringLiteral("(right click: no menu at %1,%2 of a viewport %3x%4; a popup: %5; a modal window: %6)")
-                 .arg(pos.x()).arg(pos.y()).arg(e->viewport()->width()).arg(e->viewport()->height())
+        QStringList menus;
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible())
+                menus << QStringLiteral("%1 entries at %2,%3").arg(menu->actions().size()).arg(menu->x()).arg(menu->y());
+        const QPoint global = e->viewport()->mapToGlobal(pos);
+        note(QStringLiteral("(right click: no menu at %1,%2 of a viewport %3x%4 (on the screen %5,%6); a popup: %7; a modal window: %8; "
+                            "menus shown: %9)")
+                 .arg(pos.x()).arg(pos.y()).arg(e->viewport()->width()).arg(e->viewport()->height()).arg(global.x()).arg(global.y())
                  .arg(pop ? QString::fromLatin1(pop->metaObject()->className()) : QStringLiteral("none"),
-                      modal ? QString::fromLatin1(modal->metaObject()->className()) : QStringLiteral("none")));
+                      modal ? QString::fromLatin1(modal->metaObject()->className()) : QStringLiteral("none"),
+                      menus.isEmpty() ? QStringLiteral("none") : menus.join(QLatin1String("; "))));
         return false;
     }
     return chooseInPopup(m, entry, entries);

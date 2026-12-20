@@ -22,6 +22,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QCryptographicHash>
 #include <QTextDocument>
 #include <QTimer>
@@ -122,6 +123,22 @@ struct Sent {
     QList<qint64> times;       // monotonic ns of each press
 };
 
+// (Android 0.109.0) the sender's log and stop file lie in the app's own storage, which all its processes share: in the shared
+// folder the case did not see the log's last line until twelve minutes after a second program's sender had written it, and
+// that sender stood in closing the file all that time (X-01, X-10 to X-12 in the run of 2026-12-20 on 9bb5c1c: 15 s of typing
+// waited 560 s; the sender's own report: every key sent within 7 ms)
+QString senderFile(const QString &base, const char *suffix)
+{
+    static const QString dir = [] {
+        const QString d = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/test-sender");
+        QDir().mkpath(d);
+        return d;
+    }();
+    const QByteArray key = QCryptographicHash::hash(base.toUtf8(), QCryptographicHash::Sha1).toHex().left(10);
+    return dir + QLatin1Char('/') + QFileInfo(base).fileName() + QLatin1Char('-') + QString::fromLatin1(key) + QLatin1String(suffix);
+}
+QString senderLog(const QString &base) { return senderFile(base, ".log"); }
+
 Sent readSent(const QString &textFile, const QString &logFile)
 {
     Sent s;
@@ -142,7 +159,7 @@ QProcess *startSender(const QString &base, const QString &profile, int seconds, 
     // (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's
     // rhythm and log; a small shell stands in for its process (it ends when the log has its last line, and its end asks the sender
     // to stop), so that the cases wait for it and end it as on Linux
-    const QString log = base + QStringLiteral(".log"), stop = base + QStringLiteral(".stop");
+    const QString log = senderLog(base), stop = senderFile(base, ".stop");
     QFile::remove(log);
     QFile::remove(stop);
     auto *stand = new QProcess;
@@ -529,7 +546,7 @@ void caseX02()
         const bool recorded = plat::endRecorded(pid, 20000);
         const bool markerLeft = !endLookedAt(pid);
         // what the next start finds
-        const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
+        const Sent sent = readSent(base + QStringLiteral(".txt"), senderLog(base));
         // The procedure assumed at most 2 s + 1 s of loss; the program saves 2 s after a pause, while the
         // typing goes on in the first gap of 0.3 s once the changes are 5 s old (0.64: about 6 s of loss
         // for a writer, recorded as a fact), and every 30 s at the latest: the check holds that bound
@@ -594,7 +611,7 @@ void caseX02()
         }
         {
             QString down;
-            for (const QString &l : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n')))
+            for (const QString &l : readText(senderLog(base)).split(QLatin1Char('\n')))
                 if (l.startsWith(QLatin1String("d ")))
                     down = l.mid(2).trimmed();
             fact(QStringLiteral("X-02 round %1: keys still down in the X server when the typing began (released by the sender)").arg(n),
@@ -696,7 +713,7 @@ void caseX03()
         const bool ended = waitEnd(proc, 30000);
         const bool normal = ended && proc->exitStatus() == QProcess::NormalExit;
         delete proc;
-        const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
+        const Sent sent = readSent(base + QStringLiteral(".txt"), senderLog(base));
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
         const QString ins = added(before, after, &where);
@@ -763,7 +780,7 @@ Sent typeInto(QProcess *proc, const QString &base, const QString &profile, int s
     // (Android 0.109.0) the sender's own last line ends the wait too, and so does a sender that has stopped without it: the cases
     // of real keys ran out of their time on the tablet with the keys typed and the program idle (X-01, X-09, the full run of
     // 2026-12-20); the case's log says how the sending ended and how long it took
-    const QString log = base + QStringLiteral(".log");
+    const QString log = senderLog(base);
     const auto logEnded = [log] {
         for (const QString &line : readText(log).split(QLatin1Char('\n')))
             if (line.startsWith(QLatin1String("end ")))
@@ -789,7 +806,7 @@ Sent typeInto(QProcess *proc, const QString &base, const QString &profile, int s
     }
     delete snd;
     settle(1500);
-    return readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
+    return readSent(base + QStringLiteral(".txt"), senderLog(base));
 }
 
 // typographic marks back to the keys that were typed (the corrections while typing change them)

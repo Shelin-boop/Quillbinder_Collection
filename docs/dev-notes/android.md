@@ -2,6 +2,22 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-20 on 7dae8d4 (system 50605354393, suites 50605362952: 140 of 140)
+
+- **The second program's typing was never slow**: its sender's own report (logcat, "test key sender") says 492 keys, none over
+  7 ms, done 64 s after the start; the case still waited 780 s for the log's last line (X-01; X-10 to X-12: 560 s for 15 s). The
+  log lay in the shared folder (Download/qbst, through Android's FUSE), and the sender's closing of it and the case's view of it
+  waited all that time. The sender's log and stop file now lie in the app's own storage (`senderFile`, cs_process.cpp), which all
+  its processes share; the last line is flushed before the file is closed.
+- C-34 and C-34e: the faulted save of the .scrivx said "Cannot write ...Novel.scrivx", yet the .scrivx had changed (+9 bytes)
+  and the binder was no longer marked as changed. The detail now shows the file right after the faulted save, after the case
+  read the disk, and after the next save, whether the new title is in it, and which files the faults hit.
+- Live Sync between programs on one tablet: each program's key print matches the one the case read, the switches and ports are
+  right, and still nothing is reachable. The driver's `liveSync` now also tries a plain connection to each other's address and
+  to its own port.
+- S-T03: no menu, no popup, no modal window after the right-click on a picture (at 9,1990 of a viewport 500x3834); the note now
+  lists the menus shown and the place on the screen.
+
 ## Android 0.109.0: the run of 2026-12-20 on 9bb5c1c (system 50589288188, suites 50589294716: 140 of 140)
 
 - Fixed by the round before: U-30, S-R07, X-03, X-06, S-Y04, S-I03, S-R01, S-D01, S-D01e, S-W11 and S-V05 (the typing gate
