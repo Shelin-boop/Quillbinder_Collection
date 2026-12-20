@@ -4,6 +4,9 @@
 
 Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
 
+- 20:17 UTC. Eleven completed shards in 50667220274 cover 294 unique cases, excluding three additional offline checks. 278 clean and 16 explicit skips (11 Android, Linux S-F15, Windows S-F11–14). U-16 passed all 32 assertions on shard 6. Shard 1 has 18 cases outstanding. Inspect the final reconciliation job and append its CASE rows to WINDOWS_RC10_CASES.tsv only after checking all IDs and assignments.
+- Full regression 50667217949 remains active. Separate model run 50674684200 on f79ab02 has identical application and packaging sources to 76cc48c. It includes the updated native drag diagnostics, handwriting and speech models, voice workers and an independent archive check. Inspect each job and retain distinct installer hashes. Local tests passed 33 tool and seven distribution checks. Physical playback, installed checks, peer and human evidence remain outstanding.
+
 - 19:48 UTC. Full regression 50667217949 on 76cc48c is executing. Six completed system shards (0, 5, 8, 9, 10 and 11) had only explicit skips, including pending S-F12/13. All three firewall-isolated cases passed. Six shards and aggregate reconciliation remain pending.
 - Earlier 0743cf1 regression 50658801505 and independent recount 50671536995 reported 9,823 passes, five m6 failures and 25 skip markers in 140 suites. Both old history probes recorded zero. Archive logs could not distinguish drag preconditions from input failures. Updated the test helper to emit fixed labels to stdout without weakening mouse checks. All 33 local tool tests passed. If the corrected full campaign repeats m6 failures, run a focused diagnostic with m6 and v020 on the latest branch and inspect DRAG lines. Do not count an isolated pass as full acceptance.
 
