@@ -71,7 +71,7 @@ jobs:
       QB_SELECTED_SUITES: >-
         ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') &&
             format('v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k {0} layout setup',
-                   contains(github.event.head_commit.message, '[real-models]') && 'v0990o v0100i v0105b v0106c' || 'v0990e m6 v020')
+                   contains(github.event.head_commit.message, '[real-models]') && 'v0990o v0100i v0105b v0106c m6 v020' || 'v0990e m6 v020')
             || (startsWith(github.event.head_commit.message, '[rc10-recheck]') && 'v0940b v0990m v0100h m6 layout setup')
             || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
