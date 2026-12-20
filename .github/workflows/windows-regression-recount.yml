@@ -1,0 +1,29 @@
+name: Recount archived Windows regression results
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-regression-recount.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  recount:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50642930314
+          name: windows-development-results
+          path: evidence
+      - name: Verify the archived full campaign against its source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fx "commit: bf5aceb9cb31a6a3442b1a94b5818247873e5c3b" <(tr -d '\r' < evidence/results/summary.txt)
+          (cd evidence/results && sha256sum -c full-setup.sha256)
+          python3 -I tools/windows-regression-audit.py evidence/results

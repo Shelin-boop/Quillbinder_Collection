@@ -14,6 +14,7 @@ summary = (root / "tests-run.log").read_text(errors="replace", encoding="utf-8")
 rows = re.findall(r"^([\w-]+) rc=([\d-]+)(.*)$", summary, re.M)
 archive = zipfile.ZipFile(root / "test-output.zip")
 checked = 0
+pass_total = skip_total = 0
 missing = []
 unclean = []
 required_checks = {
@@ -30,10 +31,21 @@ for suite, rc, row in rows:
         missing.append(suite)
         continue
     lines = archive.read(suite + ".txt").decode("utf-8", "replace").splitlines()
+    passed = [line for line in lines if line.startswith("PASS")]
+    pass_total += len(passed)
+    skips = sum(line.lstrip().startswith("SKIP") or "SKIPPED" in line for line in lines)
+    skip_total += skips
+    if skips:
+        print("SKIP_MARKERS", suite, skips)
+    declared = re.search(r"\bpass=(\d+)\b", row)
+    failures = [(i, s[4:].strip()) for i, s in enumerate(lines, 1) if s.startswith("FAIL")]
+    summaries = [m[1] for line in lines for m in re.finditer(r"(\d+) failure\(s\)", line)]
+    if (archive.namelist().count(suite + ".txt") != 1 or not declared
+            or int(declared[1]) != len(passed) or not passed or summaries[-1:] != [str(len(failures))]):
+        print("Invalid or incomplete archive evidence", suite)
+        unclean.append(suite)
     if suite in required_checks:
-        passed = [line for line in lines if line.startswith("PASS")]
-        if (archive.namelist().count(suite + ".txt") != 1
-                or any(line.lstrip().startswith("SKIP") for line in lines)
+        if (any(line.lstrip().startswith("SKIP") for line in lines)
                 or any(sum(label in line for line in passed) != 1 for label in required_checks[suite])):
             unclean.append(suite)
             print("Missing, skipped or duplicate Windows checks", suite)
@@ -44,14 +56,14 @@ for suite, rc, row in rows:
             timing = re.search(r"COMBINED docs=150 words=134250 cold_ms=[0-9]+ warm_ms=[0-9]+", line)
             if timing:
                 print(timing.group())
-    failures = [(i, s[4:].strip()) for i, s in enumerate(lines, 1) if s.startswith("FAIL")]
     count = re.search(r"fail=(\d+)", row)
     if not count or int(count[1]) != len(failures):
         sys.exit("Failure count mismatch in " + suite)
     checked += len(failures)
     if rc == "0" and not failures and " 0 failure(s)" in row and "pass=0 " not in row:
         continue
-    unclean.append(suite)
+    if suite not in unclean:
+        unclean.append(suite)
     print("SUITE", suite, rc, len(failures), "explore" if "(explore)" in row else "required")
     for number, message in failures:
         # Match static test labels even if the diagnostic appends actual values.
@@ -75,6 +87,7 @@ for suite, rc, row in rows:
         print("CHECK", suite, number, hashlib.sha256(message.encode()).hexdigest()[:12],
               sorted(hits, reverse=True)[:3])
 print("TOTAL", len(rows), checked)
+print("ARCHIVED_PASS", pass_total, "SKIP_MARKERS", skip_total)
 inventory = runpy.run_path(str(Path(__file__).with_name("windows-readiness.py")))["suites"]()
 targets = inventory["required"] + inventory["exploratory"]
 known = {t if t == "qb_tests" else t.removeprefix("qb_").removesuffix("_tests") for t in targets}
