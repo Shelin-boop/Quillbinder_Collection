@@ -285,7 +285,27 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 # the screen stays on, and no screen lock (a long run)
 "$ADB" shell svc power stayon true > /dev/null 2>&1
 "$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
+# (Android 0.109.0) Android's freezer of cached apps stops every thread of a process with no window in front, ten seconds after it
+# went behind: the case's own process, while a program it started was in front (the case's thread and its watch stood still for
+# thirteen minutes, until the time limit's stack dump woke the process: X-01, X-09, the run on 5f3d271), and a program behind
+# another, which then took connections in the kernel and answered none (Live Sync between two programs on one tablet). A writer's
+# tablet keeps it: there the app in front is the writer's.
+no_freezer() {   # $1: the adb of the tablet
+  "$1" shell settings put global cached_apps_freezer disabled > /dev/null 2>&1
+  "$1" shell device_config put activity_manager_native_boot use_freezer false > /dev/null 2>&1
+  "$1" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//'
+}
 "$ADB" root > /dev/null 2>&1; sleep 4; "$ADB" wait-for-device > /dev/null 2>&1; sleep 2
+FREEZER=$(no_freezer "$ADB")
+case "$FREEZER" in
+  *true*)   # (taken over only at the framework's start)
+    "$ADB" shell stop > /dev/null 2>&1; sleep 3; "$ADB" shell start > /dev/null 2>&1
+    for _ in $(seq 1 60); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+    sleep 15
+    "$ADB" shell input keyevent 82 > /dev/null 2>&1
+    FREEZER="after the framework's restart: $("$ADB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//')" ;;
+esac
+say "the freezer of cached apps: ${FREEZER:-not shown}"
 say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r') (API $("$ADB" shell getprop ro.build.version.sdk | tr -d '\r')), screen $("$ADB" shell wm size | tr -d '\r' | tr '\n' ' ')"
 # (Android 0.106.0, S-W17's German half) the emulator's AT keyboard with Android's German layout: its own key character map
 # (Android's generic map with the German overlay of InputDevices.apk laid over it, packaging/android/kcm-keys.py), which Android
@@ -414,6 +434,16 @@ start_partner() {
   "$ADBB" shell input keyevent 82 > /dev/null 2>&1
   "$ADBB" shell svc power stayon true > /dev/null 2>&1
   "$ADBB" root > /dev/null 2>&1; sleep 4; "$ADBB" wait-for-device > /dev/null 2>&1; sleep 2
+  local fz; fz=$(no_freezer "$ADBB")   # (as on the first tablet: the agent's process is behind its programs)
+  case "$fz" in
+    *true*)
+      "$ADBB" shell stop > /dev/null 2>&1; sleep 3; "$ADBB" shell start > /dev/null 2>&1
+      for _ in $(seq 1 60); do [ "$("$ADBB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+      sleep 15
+      "$ADBB" shell input keyevent 82 > /dev/null 2>&1
+      fz="after the framework's restart: $("$ADBB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//')" ;;
+  esac
+  say "second tablet: the freezer of cached apps: ${fz:-not shown}"
   "$ADBB" install -r /tmp/qb-system-test.apk > "$OUT/st-install2.txt" 2>&1
   "$ADBB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
   "$ADBB" shell mkdir -p "$DEV/agent" > /dev/null 2>&1

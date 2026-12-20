@@ -404,6 +404,9 @@ void onTermSignal(int sig)
         const ssize_t r = ::write(g_termPipe[1], &c, 1);
         (void)r;
     }
+    // the end comes all the same, if the main thread does not get to the save within 30 s (a thread that stands, a process
+    // that Android holds still): SIGALRM's own action ends the process
+    ::alarm(30);
 }
 } // namespace
 } // namespace crash

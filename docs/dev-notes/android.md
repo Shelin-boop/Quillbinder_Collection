@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-20 on 5f3d271 (system 50653320183, suites 50653326788: 140 of 140)
+
+- **Android's freezer of cached apps**: X-01 and X-09 still waited 780 s, and the new watch over the case's thread wrote its
+  first line only after 779 s, though it looks every 15 s: the whole process had stood still, the watch thread too, until the
+  time limit's stack dump. Android freezes a process with no window in front ten seconds after it went behind: the case's own
+  process while a program it started is in front, and a program behind another (which then takes connections in the kernel and
+  answers none: Live Sync between two programs on one tablet, the driver's probe "connects"). The script turns the freezer
+  off on both tablets (`no_freezer`: `cached_apps_freezer` and `use_freezer`, the framework restarted when it has to) and writes
+  its state into the summary.
+- A frozen program never ran the save that SIGTERM asks for (the handler only wakes the event loop): tablet 3's cases after C-28
+  found "all four slots stayed busy". The handler now also sets an alarm of 30 s, whose own action ends the process.
+- The moved Live Sync cases get much further on two tablets: S-F01 pairs, shares and joins (24 checks passed; Laptop's view of
+  chapter two failed), S-F03 runs both rounds, S-F09's agent gave no answer (frozen, like the rest).
+
 ## Android 0.109.0: the run of 2026-12-20 on 7232d1e (system 50632164371, suites 50632171756)
 
 - **The case's thread stood still, not the sender**: with the sender's log in the app's own storage the second program's sender

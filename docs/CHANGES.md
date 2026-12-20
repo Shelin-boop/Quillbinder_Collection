@@ -79,7 +79,7 @@ computer with 0.109 share a project.
 - **Mind maps zoom around the pointer near the board's edge too.**
 - **Ended by a command, the app saves first**, as on a computer: a SIGTERM, SIGINT or SIGHUP (from a shell, not from Android,
   which saves the app when it puts it away) saves the project and ends the app normally; before, the last keys since the
-  last automatic save were lost.
+  last automatic save were lost. If the save cannot run within 30 s, the app ends all the same.
 
 ## 0.106.2 rc8
 
