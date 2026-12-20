@@ -41,3 +41,14 @@ class RegressionEvidence(unittest.TestCase):
             code, report = self.audit(lines, "v0940b", **changes)
             self.assertNotEqual(code, 0)
             self.assertNotIn("private fixture path", report)
+
+    def test_drag_diagnostics_only_emit_fixed_fields(self):
+        lines = ["PASS dragging with the mouse from the binder to the header bar loads the document",
+                 "Drag preconditions: active/source/target/scale true false true true",
+                 "Drag preconditions: active/source/target/scale true true true true private fixture path",
+                 "Drag native input failed"]
+        code, report = self.audit(lines, "m6")
+        self.assertEqual(code, 0, report)
+        self.assertIn("DRAG m6 active/source/target/scale true false true true", report)
+        self.assertIn("DRAG m6 native input failed", report)
+        self.assertNotIn("private fixture path", report)

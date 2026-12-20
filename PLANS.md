@@ -4,6 +4,9 @@
 
 Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
 
+- 19:48 UTC. Full regression 50667217949 on 76cc48c is executing. Six completed system shards (0, 5, 8, 9, 10 and 11) had only explicit skips, including pending S-F12/13. All three firewall-isolated cases passed. Six shards and aggregate reconciliation remain pending.
+- Earlier 0743cf1 regression 50658801505 and independent recount 50671536995 reported 9,823 passes, five m6 failures and 25 skip markers in 140 suites. Both old history probes recorded zero. Archive logs could not distinguish drag preconditions from input failures. Updated the test helper to emit fixed labels to stdout without weakening mouse checks. All 33 local tool tests passed. If the corrected full campaign repeats m6 failures, run a focused diagnostic with m6 and v020 on the latest branch and inspect DRAG lines. Do not count an isolated pass as full acceptance.
+
 - 19:18 UTC. All 12 system shards on 76cc48c were building. Full regression 50667217949 is pending behind 50658801505 (0743cf1, printing stage). Inspect the prior run for any independent failures once its logs are available. Do not duplicate these builds.
 - Recount 50668472410 verified the earlier bf5aceb archive digest and reproduced its nine failures across four suites, with 9,818 passes and 25 skip markers across 140 suites. This failed comparison run is historical. The four suites subsequently passed in isolation. For 76cc48c, use the updated tools/windows-regression-audit.py against the archived results after confirming the source SHA. Check the skip counts separately from the pass total. All 32 local tool tests and seven distribution checks passed.
 

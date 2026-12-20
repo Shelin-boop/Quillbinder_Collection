@@ -3,7 +3,7 @@
 #ifdef Q_OS_WIN
 #include <QApplication>
 #include <QTest>
-#include <QDebug>
+#include <cstdio>
 #include <QWidget>
 #include <qt_windows.h>
 #include <atomic>
@@ -21,11 +21,16 @@ inline bool windowsDrag(QWidget *source, QPoint from, QWidget *target, QPoint to
     const bool activated = QTest::qWaitForWindowActive(window, 3000);
     QTest::qWait(250);
     const QPoint a = source->mapToGlobal(from), b = target->mapToGlobal(to);
-    if (!activated || !window->isActiveWindow() || QApplication::widgetAt(a) != source || QApplication::widgetAt(b) != target
-        || !qFuzzyCompare(window->devicePixelRatioF(), 1.0)) {
-        qWarning() << "Drag preconditions: active/source/target/scale"
-                   << (activated && window->isActiveWindow()) << (QApplication::widgetAt(a) == source)
-                   << (QApplication::widgetAt(b) == target) << qFuzzyCompare(window->devicePixelRatioF(), 1.0);
+    const bool active = activated && window->isActiveWindow();
+    const bool atSource = QApplication::widgetAt(a) == source;
+    const bool atTarget = QApplication::widgetAt(b) == target;
+    const bool scale = qFuzzyCompare(window->devicePixelRatioF(), 1.0);
+    if (!active || !atSource || !atTarget || !scale) {
+        // Qt warnings can go to the debugger on Windows. Keep these fixed
+        // labels in the suite log without recording window names or paths.
+        std::printf("Drag preconditions: active/source/target/scale %s %s %s %s\n",
+                    active ? "true" : "false", atSource ? "true" : "false",
+                    atTarget ? "true" : "false", scale ? "true" : "false");
         return false;
     }
 
@@ -70,6 +75,8 @@ inline bool windowsDrag(QWidget *source, QPoint from, QWidget *target, QPoint to
         QTest::qWait(25);
     input.join();
     QTest::qWait(400);
+    if (!ok)
+        std::puts("Drag native input failed");
     return ok;
 }
 #endif

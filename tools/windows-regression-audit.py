@@ -31,11 +31,13 @@ for suite, rc, row in rows:
         missing.append(suite)
         continue
     lines = archive.read(suite + ".txt").decode("utf-8", "replace").splitlines()
-    if suite == "m6":
+    if suite in {"m6", "v020"}:
         for line in lines:
+            if line.strip() == "Drag native input failed":
+                print("DRAG", suite, "native input failed")
             match = re.search(r"Drag preconditions: active/source/target/scale((?: (?:true|false)){4})\s*$", line)
             if match:
-                print("DRAG active/source/target/scale", match[1].strip())
+                print("DRAG", suite, "active/source/target/scale", match[1].strip())
     passed = [line for line in lines if line.startswith("PASS")]
     pass_total += len(passed)
     skips = sum(line.lstrip().startswith("SKIP") or "SKIPPED" in line for line in lines)
