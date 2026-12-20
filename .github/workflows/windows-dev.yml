@@ -68,7 +68,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 330
     env:
-      QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 layout setup' || inputs.suites || '' }}
+      QB_SELECTED_SUITES: ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') && 'v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k layout setup' || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -212,6 +212,12 @@ jobs:
         shell: bash
         run: python tools/windows-readiness.py --output readiness.json
 
+      - name: Provision Gpg4win for key imports and independent recovery
+        timeout-minutes: 10
+        id: gpg
+        shell: pwsh
+        run: ./packaging/windows/test-gpg4win.ps1
+
       - name: Build and verify Windows development candidate
         shell: cmd
         env:
@@ -275,14 +281,21 @@ jobs:
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
           QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build split S-M02
 
-      - name: Provision Gpg4win for the independent recovery probe
+      - name: Exercise Windows native printing
         if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
-        timeout-minutes: 10
-        id: gpg
-        shell: pwsh
-        run: ./packaging/windows/test-gpg4win.ps1
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build printing S-C05 U-05
+          for id in S-C05 U-05; do
+            grep -Eq "^$id rc=0 verify=0 pass=[1-9][0-9]* fail=0 " "printing/$id/result.line"
+            if grep -q ' skipped:' "printing/$id/result.line"; then exit 1; fi
+          done
+
       - name: Independently decrypt the recovery fixture
-        if: always() && steps.gpg.outcome == 'success'
+        if: always() && steps.gpg.outcome == 'success' && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 40
         shell: bash
         run: |
@@ -309,6 +322,7 @@ jobs:
             results/
             readiness.json
             vcpkg.log
+            printing/*/result.line
             recovery/summary.txt
             recovery/*/result.line
             recovery/*/case.log

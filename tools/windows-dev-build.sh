@@ -22,6 +22,9 @@ if [[ -n "$selection" ]]; then
     [[ "$selection" =~ ^[a-zA-Z0-9_,\ ]+$ ]] || { echo "Invalid suite names" >&2; exit 2; }
     export QB_WIN_SWITCHES="[suites: $selection]"
 fi
+if [[ -n "${QB_NATIVE_GPG:-}" ]]; then
+    export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PATH"
+fi
 bash packaging/windows/win-ci.sh "$out"
 # The inherited runner intentionally exits zero even when configure/build/tests fail.
 # Validate its summary instead. A partial run never qualifies for release.

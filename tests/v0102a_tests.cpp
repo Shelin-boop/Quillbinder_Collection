@@ -214,12 +214,34 @@ static void learningTests()
         closed = closed && open.isEmpty();
         check(closed, QStringLiteral("384: the lines and their folder are readable by their owner only"), open.join(QLatin1Char(' ')));
     }
-    // a file that cannot be deleted: a folder with a file in it stands under the text's name
+    // Exercise deletion failures on both parts of each stored line.
     const QString stuck = folder + QStringLiteral("/1600000000000-1");
     writeFile(stuck + QStringLiteral(".png"), "x");
     writeFile(stuck + QStringLiteral(".txt"), "x");
-    QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
     QStringList left;
+#ifdef Q_OS_WIN
+    // Directory read-only attributes do not prevent Windows file deletion.
+    // Hold each file without FILE_SHARE_DELETE, even on an elevated runner.
+    QList<HANDLE> locks;
+    QStringList expected;
+    for (const QFileInfo &entry : QDir(folder).entryInfoList(QDir::Files)) {
+        const QString path = QDir::toNativeSeparators(entry.absoluteFilePath());
+        HANDLE handle = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (handle != INVALID_HANDLE_VALUE)
+            locks.append(handle);
+        expected << path;
+    }
+    const int removed = LearningStore::removeAll(&left);
+    for (HANDLE handle : locks)
+        CloseHandle(handle);
+    expected.sort();
+    left.sort();
+    check(locks.size() == 4 && removed == 0 && left == expected && LearningStore::count() == 2,
+          QStringLiteral("locked handwriting files are retained and each undeleted path is reported"));
+    left.clear();
+#else
+    QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
     const int removed = LearningStore::removeAll(&left);
     const bool canWriteAnyway = QFileInfo(folder).isWritable();   // (a run as root)
     QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
@@ -227,6 +249,7 @@ static void learningTests()
         std::printf("SKIP  a folder that cannot be written: these checks run with rights that write everywhere\n");
     else
         check(removed == 0 && left.size() == 4, QStringLiteral("files that cannot be deleted do not count as deleted, and they are named"), QStringLiteral("%1, %2").arg(removed).arg(left.join(QLatin1Char(' '))));
+#endif
     LearningStore::removeAll(&left);
     check(LearningStore::count() == 0 && QDir(folder).entryList(QDir::Files).isEmpty(), QStringLiteral("then all of it goes"));
     check(LearningStore::add(img, QStringLiteral("a")), QStringLiteral("(one line)"));

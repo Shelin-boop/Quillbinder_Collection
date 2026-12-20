@@ -1,5 +1,9 @@
 # Windows release execution plan
 
+## RC10 step 2 — active
+
+Run the focused Windows workflow on windows/rc9-integration. Require explicit PASS evidence for both GnuPG imports (accept Curve25519, reject RSA), locked handwriting files and physical memory. Inspect S-C05 and U-05 separately for actual native print coverage. No product change. Pending external evidence includes audio output, native drag, real models, two-device exchange, installed encryption and human acceptance. Resume with `gh run list -w windows-dev.yml -b windows/rc9-integration` and inspect the build, regression audit, native printing, recovery and archive jobs before counting any check.
+
 ## RC10 feature freeze — step 1
 
 Step 1 complete on the frozen Windows integration branch. [Full Windows run](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50518957007) and [independent recount](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50528806307) passed for 496e581. All 140 suites passed with 9,810 PASS lines, zero failures and 31 skip markers. See WINDOWS_RC10_INTEGRATION.md for the 46-finding reconciliation and remaining coverage. Next is step 2, starting with the skipped checks and external verification. No signing, publication, baseline change or main merge.

@@ -125,11 +125,11 @@ static void forgetDevice()
 static QProcessEnvironment gpgEnv(const QString &home)
 {
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
-    e.insert(QStringLiteral("GNUPGHOME"), home);
+    e.insert(QStringLiteral("GNUPGHOME"), QDir::toNativeSeparators(home));
     return e;
 }
 
-static QByteArray gpgKey(const QString &home, const QString &algo, const QString &pass, QString *log)
+static QByteArray gpgKey(const QString &home, const QString &algo, const QString &pass)
 {
     QDir().mkpath(home);
     QFile::setPermissions(home, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
@@ -138,8 +138,6 @@ static QByteArray gpgKey(const QString &home, const QString &algo, const QString
         p.setProcessEnvironment(gpgEnv(home));
         p.start(QStringLiteral("gpg"), args);
         p.waitForFinished(60000);
-        if (log)
-            *log += QString::fromUtf8(p.readAllStandardError());
         return p.readAllStandardOutput();
     };
     run({QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"), pass,
@@ -420,10 +418,9 @@ int main(int argc, char **argv)
 
     // ---------------------------------------------------------------- Import a Key File (made by gpg)
     {
-        QString log;
-        const QByteArray ed = gpgKey(work.path() + QStringLiteral("/gpg-ed"), QStringLiteral("default"), QStringLiteral("kleo passphrase one"), &log);
+        const QByteArray ed = gpgKey(work.path() + QStringLiteral("/gpg-ed"), QStringLiteral("default"), QStringLiteral("kleo passphrase one"));
         if (ed.isEmpty()) {
-            std::printf("SKIPPED  gpg made no key (%s)\n", qPrintable(log.left(200)));
+            std::printf("SKIPPED  gpg made no key\n");
         } else {
             QFile f(work.path() + QStringLiteral("/kleo.asc"));
             f.open(QIODevice::WriteOnly);
@@ -450,7 +447,7 @@ int main(int argc, char **argv)
             page.findChild<QPushButton *>(QStringLiteral("encImportFile"))->click();
             check(qc::KeyRing::device().keys().isEmpty() && !g_notes.isEmpty(), QStringLiteral("Import a Key File: a wrong passphrase takes nothing"));
         }
-        const QByteArray rsa = gpgKey(work.path() + QStringLiteral("/gpg-rsa"), QStringLiteral("rsa2048"), QStringLiteral("rsa pass one two"), &log);
+        const QByteArray rsa = gpgKey(work.path() + QStringLiteral("/gpg-rsa"), QStringLiteral("rsa2048"), QStringLiteral("rsa pass one two"));
         if (rsa.isEmpty()) {
             std::printf("SKIPPED  gpg made no RSA key\n");
         } else {

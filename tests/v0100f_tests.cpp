@@ -47,6 +47,10 @@
 #include <QVBoxLayout>
 #include <cstdio>
 #include <functional>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#endif
 
 using namespace qb;
 
@@ -298,6 +302,15 @@ int main(int argc, char **argv)
         check(real.valid() && real.total > 100 * MB && real.available > 0,
               QStringLiteral("115: the system's memory reader gives the total and the available memory"),
               QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(real.available / MB));
+#ifdef Q_OS_WIN
+        // Independent of the production GlobalMemoryStatusEx call.
+        PERFORMANCE_INFORMATION perf{};
+        const bool read = GetPerformanceInfo(&perf, sizeof(perf));
+        const qint64 kernelTotal = qint64(perf.PhysicalTotal) * qint64(perf.PageSize);
+        check(read && kernelTotal > 0 && qAbs(real.total - kernelTotal) <= kernelTotal / 10,
+              QStringLiteral("115: total RAM agrees with Windows physical page counts within 10 %"),
+              QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(kernelTotal / MB));
+#else
         // the reader against the kernel's own figure, where an app may read it (/proc/meminfo; Android, Linux)
         QFile meminfo(QStringLiteral("/proc/meminfo"));
         qint64 kernelTotal = 0;
@@ -311,7 +324,8 @@ int main(int argc, char **argv)
                   QStringLiteral("... its total is the kernel's (/proc/meminfo, within 10 %)"),
                   QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(kernelTotal / MB));
         else
-            std::printf("SKIP  /proc/meminfo cannot be read here (Windows)\n");
+            std::printf("SKIP  /proc/meminfo cannot be read here\n");
+#endif
         // a second reading a moment later: the figures are read at each call, not kept
         const sysmem::Figures again = sysmem::ram();
         check(again.valid() && again.total == real.total, QStringLiteral("... and reads them again at each call"),

@@ -16,12 +16,26 @@ archive = zipfile.ZipFile(root / "test-output.zip")
 checked = 0
 missing = []
 unclean = []
+required_checks = {
+    "v0100f": ("total RAM agrees with Windows physical page counts",),
+    "v0102a": ("locked handwriting files are retained",),
+    "v0990k": ("a v4 Curve25519 key made by gpg is taken as my key", "an RSA key is refused with a sentence"),
+}
 for suite, rc, row in rows:
     if suite + ".txt" not in archive.namelist():
         print("MISSING suite log", suite, "rc", rc)
         missing.append(suite)
         continue
     lines = archive.read(suite + ".txt").decode("utf-8", "replace").splitlines()
+    if suite in required_checks:
+        passed = [line for line in lines if line.startswith("PASS")]
+        if (archive.namelist().count(suite + ".txt") != 1
+                or any(line.lstrip().startswith("SKIP") for line in lines)
+                or any(sum(label in line for line in passed) != 1 for label in required_checks[suite])):
+            unclean.append(suite)
+            print("Missing, skipped or duplicate Windows checks", suite)
+        else:
+            print("Verified Windows checks", suite, len(required_checks[suite]))
     if suite == "v0108b":
         for line in lines:
             timing = re.search(r"COMBINED docs=150 words=134250 cold_ms=[0-9]+ warm_ms=[0-9]+", line)
