@@ -1,0 +1,50 @@
+name: Verify archived Windows setup in English and German
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-archive-install.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50674684200
+          name: windows-development-installer
+          path: installer
+      - name: Verify exact executable and compare two isolated installations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem installer -Force)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'Quillbinder-0.109.0-full-windows-x64-setup.exe') { throw 'Unexpected archive contents' }
+          $setup = $files[0].FullName
+          $digest = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($digest -ne '70d7d9593b40664b1dbe59500e675ba9fcce70c7c7080cd294cfa53d4ddc9ca1') { throw 'Installer mismatch' }
+          Write-Output "Verified setup $digest"
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QB_NO_DIALOGS = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          foreach ($lang in 'english','german') {
+            $dir = Join-Path $env:RUNNER_TEMP "Test Ä $lang"
+            if (Test-Path $dir) { throw 'Expected a fresh destination' }
+            $proc = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=$lang /DIR=`"$dir`"" -PassThru -Wait
+            if ($proc.ExitCode -ne 0) { throw 'Setup failed' }
+            $manifest = @(Get-ChildItem $dir -File -Recurse -Force | ForEach-Object {
+              $name = [IO.Path]::GetRelativePath($dir, $_.FullName)
+              if ($name -match '(?i)\.(pdb|pfx|p12|pem|key|dmp)$') { throw 'Unexpected sensitive file type in payload' }
+              $name + ' ' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+            } | Sort-Object)
+            if ($lang -eq 'english') { $reference = $manifest }
+            elseif (Compare-Object $reference $manifest -CaseSensitive) { throw 'Installed payloads differ' }
+            $log = Join-Path $env:RUNNER_TEMP "$lang-startup.txt"
+            $app = Join-Path $dir 'quillbinder.exe'
+            $test = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList '--selftest' -RedirectStandardOutput $log -PassThru -Wait
+            if ($test.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch 'selftest ok' -Quiet)) { throw 'Startup self-test failed' }
+            Write-Output "$lang installed and started with $($manifest.Count) files"
+          }
