@@ -244,7 +244,8 @@ jobs:
           python -I tools/exchange-manifest.py kit/Final
           mkdir -p kit/Linux
           cp -r "tests/interop/Harbor Test.quillbinder" kit/Linux/
-          cp tests/interop/README.md tests/interop/REPORT.txt kit/
+          cp tests/interop/README.md tests/interop/REPORT.txt tests/interop/DEVICE_CHECKS.md kit/
+          cp FUNCTIONAL_ACCEPTANCE.md kit/
           echo "$GITHUB_SHA" > kit/windows-commit.txt
 
       - name: Preserve synthetic projects and device test instructions

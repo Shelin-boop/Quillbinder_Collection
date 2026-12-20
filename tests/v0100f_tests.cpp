@@ -391,15 +391,15 @@ int main(int argc, char **argv)
     {
         const ai::Catalog &cat = ai::Catalog::builtIn();
         check(cat.models.size() == 11, QStringLiteral("(the checks' catalog is read)"), QString::number(cat.models.size()));
-        const ai::CatalogModel &small = *cat.model(QStringLiteral("t-qwen-small")), &large = *cat.model(QStringLiteral("t-qwen-large"));
-        check(ai::fitsThisComputer(small).kind == ai::Fit::Fits, QStringLiteral("4.2 GB on 16 GB with 12 GB free: fits"), ai::fitsThisComputer(small).text);
+        const ai::CatalogModel &smallModel = *cat.model(QStringLiteral("t-qwen-small")), &large = *cat.model(QStringLiteral("t-qwen-large"));
+        check(ai::fitsThisComputer(smallModel).kind == ai::Fit::Fits, QStringLiteral("4.2 GB on 16 GB with 12 GB free: fits"), ai::fitsThisComputer(smallModel).text);
         check(ai::fitsThisComputer(large).kind == ai::Fit::TooLarge && ai::fitsThisComputer(large).text.contains(QLatin1String("Does not fit")),
               QStringLiteral("a model of 20 GB on 16 GB (over the 80 % line) does not fit, and the text says so"), ai::fitsThisComputer(large).text);
         sysmem::setFakeRam(sysmem::Figures{16 * 1024 * MB, 2 * 1024 * MB});
-        check(ai::fitsThisComputer(small).kind == ai::Fit::FitsAfterUnload, QStringLiteral("the same model with 14 of 16 GB in use: fits after others make room"),
-              ai::fitsThisComputer(small).text);
+        check(ai::fitsThisComputer(smallModel).kind == ai::Fit::FitsAfterUnload, QStringLiteral("the same model with 14 of 16 GB in use: fits after others make room"),
+              ai::fitsThisComputer(smallModel).text);
         sysmem::setFakeRam(sysmem::Figures{});
-        check(ai::fitsThisComputer(small).kind == ai::Fit::Unknown, QStringLiteral("memory not known: the answer is \"not known\""));
+        check(ai::fitsThisComputer(smallModel).kind == ai::Fit::Unknown, QStringLiteral("memory not known: the answer is \"not known\""));
         sysmem::setFakeRam(sysmem::Figures{16 * 1024 * MB, 12 * 1024 * MB});
         installByHand(QStringLiteral("t-whisper"));
         const ai::CatalogModel &w = *cat.model(QStringLiteral("t-whisper"));
