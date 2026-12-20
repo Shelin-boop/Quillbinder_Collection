@@ -1,0 +1,44 @@
+name: Windows accessibility evidence
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-focus-evidence.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50642969513
+          name: windows-system-results-6
+          path: evidence
+      - name: Classify U-16 without printing raw logs
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import re
+          log, = Path("evidence").glob("**/U-16/case.log")
+          counts = {"options": 0, "projectSettings": 0, "compile": 0}
+          failures = 0
+          for number, line in enumerate(log.read_text(errors="replace").splitlines(), 1):
+              if not re.match(r"^\s*(PASS|FAIL)\b", line):
+                  continue
+              failed = line.strip().startswith("FAIL")
+              failures += failed
+              label = "other"
+              if "visible buttons have accessible names" in line:
+                  label = "button names"
+              for dialog in counts:
+                  if dialog + ": Tab reaches" in line:
+                      counts[dialog] += 1
+                      label = f"{dialog} Tab {counts[dialog]}"
+              if failed or label != "other":
+                  print(number, "FAIL" if failed else "PASS", label)
+          if failures != 4:
+              raise SystemExit("Unexpected failure count")
+          PY
