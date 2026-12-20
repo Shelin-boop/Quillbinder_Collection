@@ -17,13 +17,23 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 50667217949
+          run-id: 50677950250
           name: windows-development-results
           path: evidence
       - name: Verify the archived full campaign against its source revision
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fx "commit: 76cc48c2712b7cf881c27b865cc29baf4828790f" <(tr -d '\r' < evidence/results/summary.txt)
+          grep -Fx "commit: 4bee0cceab67a5c2ecf862fdf38f64c729041e36" <(tr -d '\r' < evidence/results/summary.txt)
           (cd evidence/results && sha256sum -c full-setup.sha256)
           python3 -I tools/windows-regression-audit.py evidence/results
+          echo '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869  evidence/results/Quillbinder-0.109.0-full-windows-x64-setup.exe' | sha256sum --check
+          python3 -I tools/windows-candidate-evidence.py evidence/results 4bee0cceab67a5c2ecf862fdf38f64c729041e36 --installer-only
+      - name: Retain only the verified development installer for device checks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-development-installer
+          path: evidence/results/Quillbinder-0.109.0-full-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
