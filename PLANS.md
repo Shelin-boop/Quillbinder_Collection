@@ -2,6 +2,9 @@
 
 ## Windows RC10 validation, 2026-12-20 15:20 UTC
 
+- 18:47 UTC. Archive comparison 50665245588 job 156336831098 failed its history assertion on both saved Windows projects from 50655553545. Source revision and original index matched. Both manuscript deltas were +2 words and +11 characters, while December 20 history showed zero for all counters. December 19 was unchanged in both. The returned project started with a zero row for December 20, so this establishes a lost increment. The earlier date-adjusted probe separately establishes loss of existing nonzero counts.
+- Full Windows run 50658801505 is still executing. Review its native same-day and next-day results, regression audit, setup and layout independently. No rebuild was needed for the archive comparison. The stricter probe still needs a native run on an approved corrected build. No product edits or release actions.
+
 - 18:16 UTC. Independent archive audit 50661846389 job 156326172408 verified all four logs from 50655553545 (213 passes, no skip markers) and the archived full setup SHA-256 fac41d2024022ca94b6e00368e625ad50b9a9e6cb61dda3f27e32d3f09e95a79. This does not clear the history failure.
 - Full regression 50658801505 job 156316843634 is still building and testing 0743cf1. Inspect the end-of-run audit and both history probes when complete. The next native build must also exercise the updated probe that compares daily totals against the exact saved draft delta. Local tests now reject partial and double counting (31 tool and 7 distribution checks passed). Product correction remains pending approval.
 
