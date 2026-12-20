@@ -1,5 +1,9 @@
 # Handover to Codex — 2026-12-18
 
+## RC10 step 2 · 2026-12-20
+
+Start with [PLANS.md](PLANS.md) and the [verification record](WINDOWS_RC10_INTEGRATION.md). Native runs 50574064357 and 50586004681 passed. The synthetic desktop exchange preserved manuscript text and formatting but daily counters reset. External playback, installed encryption, peer and human evidence are outstanding. Earlier campaign notes below are historical.
+
 ## Combined Text performance • verified 2026-12-19 15:53 UTC
 
 [Windows development run 50504497271](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271) at f82251b84f0771091f82b061063ba602bf9bd244 passed, including independent archive verification and static readiness 50504497252. [Installer ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50504497271/artifacts/17317666168) expires December 26. Setup EXE SHA-256 c5c8c2ea65a01af3036194b157ea07e5531e3205bbc341dbab8c01f899d8102d.

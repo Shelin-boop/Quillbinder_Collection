@@ -1,12 +1,15 @@
 # Windows release execution plan
 
-## RC10 step 2 — active
+## RC10 step 2 — external verification pending
 
 Frozen product code remains at 496e581. Work is confined to Windows test infrastructure, synthetic fixtures and evidence. See [the step 2 review](WINDOWS_RC10_INTEGRATION.md) and [external device checks](tests/interop/DEVICE_CHECKS.md).
 
 - Completed the synthetic exchange through the final Linux reopen. Digests verified in 50570283489 and 50574169651. The daily history change is open for investigation.
 - Windows run 50570112275 passed locked files, key imports, PDF printing and recovery but could not compile v0100f. The Windows SDK macro collision was corrected in f835c76. Run 50571102620 was stopped before repeating that known error and 50571029081 was superseded while queued.
-- Corrected run 50574064357 passed all 16 focused suites and the independent archive check. Eight original markers have Windows evidence. Check `gh run view 50570727840` for real model results separately. That run predates the compile correction. External device, installed encryption and human evidence are pending. No baseline change, signing, publication or main merge.
+- Corrected run 50574064357 passed 16 focused suites. Run 50586004681 passed 17 focused suites plus all five real-model suites, including 132 voices. Both independent archive checks passed. Thirteen of 31 historical regression markers now have evidence.
+- Resume with [device checks](tests/interop/DEVICE_CHECKS.md) and the installer and kit linked in [the evidence](WINDOWS_RC10_INTEGRATION.md). Verify the EXE digest first. On an isolated Windows machine with working audio, use the same f57f747 checkout and run `bash tools/windows-dev-build.sh audio-results m11` in the configured MSVC/Git Bash environment. Inspect m11.txt inside test-output.zip for the clean summary, both backends and zero SKIP lines. The 18 missing playback results cannot be inferred from generated audio.
+- Collect installed encryption and human English/German evidence, complete the same-day history check on intact copies and coordinate authorized peers for S-F11/12/13 and online voice case S-F14. The 11 Android cases and Linux AppImage S-F15 remain outside Windows scope. If artifacts expire, rebuild the frozen revision and record its new digest before device testing.
+- No active CI remains. No baseline change, signing, publication or main merge. Keep the history finding open for the next authorized product review.
 
 ## RC10 feature freeze — step 1
 
