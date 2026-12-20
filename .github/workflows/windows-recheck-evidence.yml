@@ -1,0 +1,56 @@
+name: Windows focused archive audit
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-recheck-evidence.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50655553545
+          name: windows-development-results
+          path: evidence
+      - name: Check setup hashes and classify suite startup without disclosing paths
+        shell: bash
+        run: |
+          python -I - <<'PY'
+          import hashlib, re, zipfile
+          from pathlib import Path
+          folder = Path('evidence/results')
+          installer, = folder.glob('Quillbinder-*-windows-x64-setup.exe')
+          with installer.open("rb") as binary:
+              digest = hashlib.file_digest(binary, "sha256").hexdigest()
+          if digest != "fac41d2024022ca94b6e00368e625ad50b9a9e6cb61dda3f27e32d3f09e95a79":
+              raise SystemExit("Installer differs from native job")
+          print("Verified archived installer", digest)
+          summary = (folder / 'summary.txt').read_text(encoding='utf-8', errors='replace').splitlines()
+          if 'commit: a34d016a0dfc0d45fdc6969443777c8a65185175' not in summary or not any(line.startswith('result: partial ok (') for line in summary):
+              raise SystemExit('Unexpected build or incomplete results')
+          rows = re.findall(r'^([\w-]+) rc=(\d+) pass=(\d+) fail=(\d+) time=\d+s (.*)$',
+                            (folder / 'tests-run.log').read_text(encoding='utf-8', errors='replace'), re.M)
+          if len(rows) != 4 or {r[0] for r in rows} != {'v0940b', 'v0990m', 'v0100h', 'm6'}:
+              raise SystemExit('Incorrect suite inventory')
+          total = skips = 0
+          with zipfile.ZipFile(folder / 'test-output.zip') as archive:
+              for name, rc, count, failures, last in rows:
+                  if archive.namelist().count(name+'.txt') != 1:
+                      raise SystemExit('Missing or duplicate suite log')
+                  lines = archive.read(name+'.txt').splitlines()
+                  passed = sum(l.startswith(b'PASS') for l in lines)
+                  markers = sum(l.startswith(b'SKIP') or b'SKIPPED' in l for l in lines)
+                  if (rc != '0' or failures != '0' or not passed or passed != int(count)
+                          or any(l.startswith(b'FAIL') for l in lines)
+                          or not any(re.search(rb'(?<!\d)0 failure\(s\)', l) for l in lines)):
+                      raise SystemExit('Invalid suite result '+name)
+                  total += passed
+                  skips += markers
+                  print('VERIFIED', name, passed, 'SKIP', markers)
+          print('REGRESSION', len(rows), 'PASS', total, 'SKIP_MARKERS', skips)
+          PY
