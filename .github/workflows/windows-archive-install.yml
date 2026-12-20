@@ -71,6 +71,8 @@ jobs:
           foreach ($lang in 'english','german') {
             $dir = Join-Path $env:RUNNER_TEMP "Test Ä $lang"
             $app = Join-Path $dir 'quillbinder.exe'
+            $exeText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($app))
+            Write-Output "Test hooks present $($exeText.Contains('QB_SKIP_FIRST_START'))"
             $base = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "Fixture $lang")
             $fixture = Join-Path $base.FullName 'Harbor Test.quillbinder'
             Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
@@ -100,6 +102,7 @@ jobs:
                 Write-Output "Expected file argument present $($cmdline.Contains((Join-Path $fixture 'Harbor Test.qbx')))"
                 foreach ($window in $windows) {
                   $children = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                  $children | Group-Object { $_.Current.ClassName } | Where-Object { $_.Name -match '^(qb::)?Q?[A-Za-z]+(Dialog|Box|Wizard|Window|View|Panel|Widget|Bar|Editor|Page)$' } | ForEach-Object { Write-Output "Widget $($_.Name) $($_.Count)" }
                   $labels = @($children | ForEach-Object { $_.Current.Name })
                   foreach ($hint in 'Harbor Test','Open Project','Welcome','Backup','First Start','Draft','Recent Projects','Restore','Start a Project','New Project','Update','Warning','Language') {
                     if ($labels -match $hint) { Write-Output "UI contains $hint" }
