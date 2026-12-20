@@ -131,7 +131,8 @@ static QProcessEnvironment gpgEnv(const QString &home)
 
 static QByteArray gpgKey(const QString &home, const QString &algo, const QString &pass)
 {
-    QDir().mkpath(home);
+    if (!QDir().mkpath(home))
+        return {};
     QFile::setPermissions(home, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     auto run = [&](const QStringList &args) {
         QProcess p;
@@ -177,6 +178,8 @@ int main(int argc, char **argv)
     installHooks();
 
     QTemporaryDir work;
+    if (!home.isValid() || !work.isValid())
+        return 1;
     const QString stick = work.path() + QStringLiteral("/stick");
     const QString stick2 = work.path() + QStringLiteral("/stick2");
     const QString projects = work.path() + QStringLiteral("/Projects/My Novel.quillbinder");

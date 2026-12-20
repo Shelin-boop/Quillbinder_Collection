@@ -217,13 +217,17 @@ struct Gpg {
 
 static void interop(const QString &program, const QString &tmp, KeyRing &ring, const QString &writer, const QString &recovery)
 {
-    QTemporaryDir home(QStringLiteral("/tmp/qbgpg-XXXXXX"));
+    QTemporaryDir home(QDir::tempPath() + QStringLiteral("/qbgpg-XXXXXX"));
+    if (!home.isValid()) {
+        check(false, QStringLiteral("GnuPG has an isolated home"));
+        return;
+    }
     QFile::setPermissions(home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     Gpg gpg;
     gpg.program = program;
     gpg.home = home.path();
     gpg.env = QProcessEnvironment::systemEnvironment();
-    gpg.env.insert(QStringLiteral("GNUPGHOME"), home.path());
+    gpg.env.insert(QStringLiteral("GNUPGHOME"), QDir::toNativeSeparators(home.path()));
     gpg.env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
     const Run version = gpg({QStringLiteral("--version")});
     const QString name = QString::fromUtf8(version.out.split('\n').value(0)).trimmed();
@@ -359,6 +363,8 @@ int main(int argc, char **argv)
     qputenv("QB_TEST_KEYSTORE", "memory");
     QCoreApplication app(argc, argv);
     QTemporaryDir tmpDir;
+    if (!home.isValid() || !tmpDir.isValid())
+        return 1;
     const QString tmp = tmpDir.path();
     QElapsedTimer timer;
 
@@ -741,7 +747,9 @@ int main(int argc, char **argv)
         for (const char *v : {"QB_TEST_KEYSTORE", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP",
                               "KDE_SESSION_VERSION", "KDE_FULL_SESSION", "DESKTOP_SESSION", "GNOME_DESKTOP_SESSION_ID"})
             env.remove(QString::fromLatin1(v));
-        QTemporaryDir childHome(QStringLiteral("/tmp/qbks-XXXXXX"));
+        QTemporaryDir childHome(QDir::tempPath() + QStringLiteral("/qbks-XXXXXX"));
+        if (!childHome.isValid())
+            return 1;
         childHome.setAutoRemove(false); // (removed below, once the key store's daemon is gone)
         env.insert(QStringLiteral("HOME"), childHome.path());
         env.insert(QStringLiteral("XDG_RUNTIME_DIR"), childHome.path());
