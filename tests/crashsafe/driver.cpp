@@ -169,6 +169,30 @@ QTreeView *binderTree()
     return nullptr;
 }
 
+// (Android 0.109.0) why no binder was found: the windows, the binder trees with the first hidden one above them (Laptop's binder on
+// the second tablet answered nothing, while its editor answered: the full run of 2026-12-20 on 7d91b94)
+QString binderWhy()
+{
+    QStringList l;
+    for (QWidget *t : tops())
+        l << QStringLiteral("%1 %2x%3%4").arg(cls(t)).arg(t->width()).arg(t->height()).arg(t->isVisible() ? QString() : QStringLiteral(" hidden"));
+    QMainWindow *mw = mainWindow();
+    if (mw)
+        for (QTreeView *v : mw->findChildren<QTreeView *>()) {
+            if (cls(v) != QLatin1String("qb::BinderTree"))
+                continue;
+            QString above;
+            for (QWidget *p = v; p && p != mw; p = p->parentWidget())
+                if (p->isHidden()) {
+                    above = cls(p) + (p->objectName().isEmpty() ? QString() : QLatin1Char(' ') + p->objectName());
+                    break;
+                }
+            l << QStringLiteral("binder %1x%2%3").arg(v->width()).arg(v->height())
+                     .arg(v->isVisible() ? QStringLiteral(" shown") : QStringLiteral(" hidden by ") + (above.isEmpty() ? QStringLiteral("?") : above));
+        }
+    return l.join(QStringLiteral("; "));
+}
+
 void rowsOf(QAbstractItemModel *m, const QModelIndex &parent, int depth, QList<QPair<QModelIndex, int>> *out)
 {
     for (int r = 0; r < m->rowCount(parent); ++r) {
@@ -543,7 +567,7 @@ private:
         if (op == QLatin1String("binder")) {
             QTreeView *v = binderTree();
             if (!v)
-                return {{"ok", false}};
+                return {{"ok", false}, {"why", binderWhy()}};
             v->expandAll();
             QList<QPair<QModelIndex, int>> rows;
             rowsOf(v->model(), QModelIndex(), 0, &rows);
@@ -557,11 +581,11 @@ private:
         if (op == QLatin1String("show")) {
             QTreeView *v = binderTree();
             if (!v)
-                return {{"ok", false}};
+                return {{"ok", false}, {"why", binderWhy()}};
             v->expandAll();
             const QModelIndex i = binderRow(v, q.value("title").toString());
             if (!i.isValid())
-                return {{"ok", false}};
+                return {{"ok", false}, {"why", QStringLiteral("no row of that title")}};
             v->scrollTo(i);
             const QRect r = v->visualRect(i);
             QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());

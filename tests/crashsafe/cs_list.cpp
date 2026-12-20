@@ -44,7 +44,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("C-32"), QStringLiteral("Stamps and the versions kept"), 60, 60, QString(), caseC32, false},
         {QStringLiteral("C-33"), QStringLiteral("Opening and closing write nothing"), 90, 90, QString(), caseC33, false},
         {QStringLiteral("C-34"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors"), 150, 180, QString(), caseC34, false},
-        {QStringLiteral("C-34e"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors (encrypted project)"), 205, 244, QString(), caseC34, false},
+        {QStringLiteral("C-34e"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors (encrypted project)"), 400, 480, QString(), caseC34, false},
         {QStringLiteral("C-35"), QStringLiteral("Backups, snapshots, copies and exports under injected faults"), 60, 60, QString(), caseC35, false},
         {QStringLiteral("C-35e"), QStringLiteral("Backups, snapshots, copies and exports under injected faults (encrypted project)"), 88, 88, QString(), caseC35, false},
         {QStringLiteral("C-36"), QStringLiteral("Interrupted writes: killed in the middle of a file"), 75, 75, QString(), caseC36, false},

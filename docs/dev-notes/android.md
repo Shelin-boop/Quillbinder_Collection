@@ -2,6 +2,27 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-20 on 7d91b94 (system 50674125042: 17 not clean; suites 50674131281: 140 of 140)
+
+- With the freezer off the typing hangs are gone (X-01, X-09, X-11, X-12, S-Y04 clean), and so are tablet 3's busy slots; C-34
+  is clean. The freezer's line says "not shown" (the setting's name in `dumpsys activity settings` differs), but the hangs went.
+- **A case ran twice**: S-F04, S-F05 and S-F07 found their own projects "already there". Android had started the app again
+  after the case's process ended while a program it started was in front, and the app read the same `next-args.txt` again
+  (the second run's log replaced the first). A start now takes the arguments (`next-args.used`); a start without new ones
+  writes a line into the case's log and ends (tests/android/st_android.cpp).
+- **The agent on the second tablet** kept its devices' folders from case to case: the second case of a tablet found "Laptop
+  Notes" and the first case's pairing there. A device's folder is new for each case now, and a device of the same name left
+  over from a case stopped at its time limit is closed first.
+- **Laptop's binder on the second tablet** answered nothing while its editor answered: S-F01's "Laptop chapter two" and with it
+  S-F02, S-F03 and S-F08's later steps failed. The cause is not known yet; `show` and `binder` now say why (the windows, the
+  binder's size and the hidden widget above it), and `showOn` writes it into the case's log.
+- S-E04 (the menu monkey) went through all 2000 entries in 226 s; its check afterwards never ran: Android handed the start to
+  the app's empty window (result code 3, no process). The script clears the task and starts again then.
+- C-34e's fault sub-run got through 46 of 90 steps in its 10 min (encrypted saves); the sub-run waits up to 30 min now, the
+  case's estimate is 480 s.
+- S-F10 and S-F11 found two letters swapped at the pen handover ("aLptop", "Te htablet"): a key typed when the lock had come
+  but its answer had not reached the editor went in ahead of the waiting keys. A program fix (TextEditor), checked in v0106b.
+
 ## Android 0.109.0: the run of 2026-12-20 on 5f3d271 (system 50653320183, suites 50653326788: 140 of 140)
 
 - **Android's freezer of cached apps**: X-01 and X-09 still waited 780 s, and the new watch over the case's thread wrote its

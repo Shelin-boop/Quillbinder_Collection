@@ -77,6 +77,8 @@ computer with 0.109 share a project.
   its recording after one question, and the option that deletes a recording once its text is written works there (before,
   both tried the trash, and every recording was kept).
 - **Mind maps zoom around the pointer near the board's edge too.**
+- **Letters in their order at a pen handover.** In a shared document, a key typed in the moment the lock arrives now goes in
+  after the keys that waited for it; before, two letters could come out swapped ("aLptop").
 - **Ended by a command, the app saves first**, as on a computer: a SIGTERM, SIGINT or SIGHUP (from a shell, not from Android,
   which saves the app when it puts it away) saves the project and ends the app normally; before, the last keys since the
   last automatic save were lost. If the save cannot run within 30 s, the app ends all the same.

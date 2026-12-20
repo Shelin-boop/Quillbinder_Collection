@@ -584,6 +584,18 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   } > /tmp/qbst-args.txt
   "$ADB" push /tmp/qbst-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
+  # (Android 0.109.0, S-E04 in the run of 2026-12-20 on 7d91b94) a case that ends while another window is in front leaves its
+  # activity in the task without a process; Android then hands the next start to that empty top ("intent has been delivered to
+  # currently running top-most instance", result code 3) and starts no process: the check afterwards never ran. With no
+  # process of the app left, the task is cleared and the start asked again
+  if grep -q 'delivered to currently running top-most' /tmp/qbst-start.txt; then
+    sleep 2
+    if [ -z "$(alive)" ]; then
+      echo "  (the start went to an empty window of the app: its task cleared, the start asked again)" >> "$SUM"   # (not to stdout: run_app answers there)
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
+      qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
+    fi
+  fi
   local t=0 seen=0 acted=0 planned=0 onext=1 misses=0
   local invite=""
   # (Android 0.106.0, the Android phase) on Android 16 "am start -W" answers only when the activity is drawn: a short run (the

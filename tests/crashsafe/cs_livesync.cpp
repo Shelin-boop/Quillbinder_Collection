@@ -339,6 +339,9 @@ public:
     // Android script gives it to the cases that ask for it); without the second tablet it runs here, as before
     enum Place { Here, OnPartner };
 
+    // a device's folder (its home, its data, its own project)
+    static QString rootOf(const QString &name) { return ctx().work + QLatin1Char('/') + ctx().id.toLower() + QLatin1Char('-') + name.toLower(); }
+
     Dev &add(const QString &name, Place place = Here)
     {
         if (place == OnPartner && !qEnvironmentVariableIsEmpty("QB_CS_PARTNER") && connectPartner()) {
@@ -361,7 +364,7 @@ public:
         }
         auto d = std::make_unique<Dev>();
         d->name = name;
-        d->root = ctx().work + QLatin1Char('/') + ctx().id.toLower() + QLatin1Char('-') + name.toLower();
+        d->root = rootOf(name);
         d->home = d->root + QStringLiteral("/home");
         d->data = d->home + QStringLiteral("/.local/share");
         // (Windows 0.106.0) the settings folder: XDG_CONFIG_HOME on Linux; on Windows "settings" in the data folder (QB_DATA_DIR)
@@ -666,7 +669,11 @@ bool tipHas(const QMap<QString, QStringList> &m, const QString &title, const QSt
 
 bool showOn(Dev &d, const QString &title)
 {
-    const bool shown = ok(op(d, "show", {{"title", title}}));
+    const QJsonObject a = op(d, "show", {{"title", title}});
+    const bool shown = ok(a);
+    if (!shown)   // (Android 0.109.0) why, in the case's log
+        std::printf("      (%s could not show \"%s\": %s)\n", qPrintable(d.name), qPrintable(title),
+                    qPrintable(a.value(QStringLiteral("why")).toString() + QLatin1Char(' ') + a.value(QStringLiteral("error")).toString()));
     settle(500);
     return shown;
 }
@@ -3001,8 +3008,8 @@ int remoteAgent(quint16 port)
         Fleet &f = *fleet;
         if (named.contains(q.value(QStringLiteral("dev")).toString()))
             dev = named.value(q.value(QStringLiteral("dev")).toString());
-        if (what == QLatin1String("reset")) {
-            // (the end of one case: its devices close, the next case gets devices of its own)
+        // (the end of one case: its devices close, the next case gets devices of its own)
+        auto resetAll = [&] {
             for (Dev *d : std::as_const(named))
                 quit(*d);
             if (dev && !named.values().contains(dev))
@@ -3010,8 +3017,19 @@ int remoteAgent(quint16 port)
             dev = nullptr;
             named.clear();
             fleet = std::make_unique<Fleet>();
+        };
+        if (what == QLatin1String("reset")) {
+            resetAll();
         } else if (what == QLatin1String("add")) {
-            dev = &f.add(q.value(QStringLiteral("name")).toString());
+            // (Android 0.109.0) a device of the same name still there: the case before ended without its reset (stopped at its time
+            // limit); and the device's folder as new, not the one an earlier case left (its pairing, its copies: the second case of a
+            // tablet found "Laptop Notes" there, the full run of 2026-12-20 on 7d91b94)
+            const QString name = q.value(QStringLiteral("name")).toString();
+            if (named.contains(name))
+                resetAll();
+            QDir(Fleet::rootOf(name)).removeRecursively();
+            Fleet &g = *fleet;
+            dev = &g.add(name);
             dev->switches = q.value(QStringLiteral("switches")).toBool();
             Fleet::setLiveSync(*dev, q.value(QStringLiteral("liveSync")).toBool(true));
             named.insert(dev->name, dev);

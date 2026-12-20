@@ -225,7 +225,9 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
     step(QStringLiteral("variant %1 in a fresh home").arg(variantName));
     if (!pr.waitForStarted(10000))
         return -1;
-    waitFor([&pr] { return pr.state() == QProcess::NotRunning; }, 600000);
+    // (Android 0.109.0) up to 30 min: C-34e's encrypted saves under faults take about 20 min on an emulated tablet (the case's own
+    // time limit is the script's; the 10 min before stopped the sub-run halfway, the full run of 2026-12-20 on 7d91b94)
+    waitFor([&pr] { return pr.state() == QProcess::NotRunning; }, 1800000);
     if (pr.state() != QProcess::NotRunning) {
         pr.kill();
         pr.waitForFinished(5000);
