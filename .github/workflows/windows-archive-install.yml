@@ -11,10 +11,15 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: 4bee0cceab67a5c2ecf862fdf38f64c729041e36
+          sparse-checkout: tests/interop
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 50674684200
+          run-id: 50687359531
           name: windows-development-installer
           path: installer
       - name: Verify exact executable and compare two isolated installations
@@ -25,7 +30,7 @@ jobs:
           if ($files.Count -ne 1 -or $files[0].Name -ne 'Quillbinder-0.109.0-full-windows-x64-setup.exe') { throw 'Unexpected archive contents' }
           $setup = $files[0].FullName
           $digest = (Get-FileHash $setup -Algorithm SHA256).Hash
-          if ($digest -ne '70d7d9593b40664b1dbe59500e675ba9fcce70c7c7080cd294cfa53d4ddc9ca1') { throw 'Installer mismatch' }
+          if ($digest -ne '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869') { throw 'Installer mismatch' }
           Write-Output "Verified setup $digest"
           $env:QT_QPA_PLATFORM = 'offscreen'
           $env:QB_NO_DIALOGS = '1'
@@ -47,4 +52,40 @@ jobs:
             $test = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList '--selftest' -RedirectStandardOutput $log -PassThru -Wait
             if ($test.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch 'selftest ok' -Quiet)) { throw 'Startup self-test failed' }
             Write-Output "$lang installed and started with $($manifest.Count) files"
+          }
+      - name: Open and reopen the synthetic project in the installed Windows application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:QB_NO_DIALOGS = '1'
+          $env:QB_SKIP_FIRST_START = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          $env:QT_QPA_PLATFORM = 'windows'
+          function Get-DocumentHashes($root) {
+            @(Get-ChildItem -LiteralPath (Join-Path $root 'content') -Recurse -Filter text.md |
+              Sort-Object FullName | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash })
+          }
+          foreach ($lang in 'english','german') {
+            $dir = Join-Path $env:RUNNER_TEMP "Test Ä $lang"
+            $app = Join-Path $dir 'quillbinder.exe'
+            $base = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "Fixture $lang")
+            $fixture = Join-Path $base.FullName 'Harbor Test.quillbinder'
+            Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
+            $original = @(Get-DocumentHashes $fixture)
+            if ($original.Count -ne 3) { throw 'Missing synthetic documents' }
+            foreach ($attempt in 1,2) {
+              $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList "--no-restore `"$fixture`"" -PassThru
+              $deadline = [DateTime]::UtcNow.AddSeconds(60)
+              do {
+                Start-Sleep -Milliseconds 500
+                $proc.Refresh()
+                if ($proc.HasExited) { throw 'Unexpected application exit' }
+                $ready = $proc.MainWindowTitle -like '*Harbor Test*Quillbinder*' -and $proc.Responding
+              } until ($ready -or [DateTime]::UtcNow -ge $deadline)
+              if (!$ready) { throw 'Project window did not become ready' }
+              if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0) { throw 'Unclean shutdown' }
+              $saved = @(Get-DocumentHashes $fixture)
+              if ($saved.Count -ne 3 -or (Compare-Object $original $saved -SyncWindow 0)) { throw 'Document bytes changed' }
+              Write-Output "$lang setup, project cycle $attempt passed with three identical documents"
+            }
           }
