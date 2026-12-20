@@ -26,6 +26,7 @@
 #include "ui/MainWindow.h"
 #include "ui/TextEditor.h"
 
+#include <QCryptographicHash>
 #include <QLabel>
 #include <QAbstractButton>
 #include <QDir>
@@ -356,11 +357,30 @@ void caseC34()
                 QString err3;
                 judge(what, rule, ok, err, fired, before, after, diskModel(path, &err3));
                 // without the fault the next save works and holds everything
+                // (Android 0.109.0) for a .scriv also whether that save wrote its .scrivx again, by its checksum and time before and
+                // after (C-34 and C-34e on the tablet: the success held the old binder; the full run of 2026-12-20)
+                const auto scrivxState = [&p, scriv]() -> QString {
+                    if (!scriv)
+                        return QString();
+                    const QFileInfoList l = QDir(p->scrivenerPath).entryInfoList({QStringLiteral("*.scrivx")}, QDir::Files);
+                    if (l.isEmpty())
+                        return QStringLiteral("no .scrivx");
+                    QFile f(l.first().absoluteFilePath());
+                    const QByteArray b = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+                    return QStringLiteral("%1 bytes, sha1 %2, %3").arg(b.size())
+                        .arg(QString::fromLatin1(QCryptographicHash::hash(b, QCryptographicHash::Sha1).toHex().left(12)),
+                             l.first().lastModified().toString(QStringLiteral("HH:mm:ss.zzz")));
+                };
+                const QString scrivxBefore = scrivxState();
+                const bool binderMarked = p->binderChangedSinceSync;
                 QString err2;
                 const bool saved2 = p->save(&err2);
                 const auto diff2 = modelDiff(after, diskModel(path, &err2));   // 0.64.2: what differs is printed
                 check(saved2 && diff2.isEmpty(), QStringLiteral("%1: the next save without the fault holds everything").arg(what),
-                      err2 + QLatin1Char(' ') + diff2.left(600));
+                      err2 + QLatin1Char(' ') + diff2.left(600)
+                          + (scriv ? QStringLiteral(" | the .scrivx before: %1; after: %2; the binder marked as changed before: %3")
+                                         .arg(scrivxBefore, scrivxState(), binderMarked ? QStringLiteral("yes") : QStringLiteral("no"))
+                                   : QString()));
                 ++runs;
             }
         }

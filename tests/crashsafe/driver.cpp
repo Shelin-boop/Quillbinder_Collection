@@ -753,8 +753,13 @@ private:
                 hosts.append(h.second + QLatin1Char(' ') + h.first.left(8));
             for (const qb::livesync::RemoteProject &r : c.remoteProjects())
                 projects.append(QStringLiteral("%1 by %2%3").arg(r.title, r.hostName, r.hostOnline ? QString() : QStringLiteral(" (not reachable)")));
+            // (and the switches this program was given: the case's port, discovery off, the others' addresses)
+            QJsonObject sw;
+            for (const char *k : {"QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK"})
+                sw.insert(QLatin1String(k), qEnvironmentVariableIsSet(k) ? QJsonValue(qEnvironmentVariable(k)) : QJsonValue());
             return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
-                    {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects}};
+                    {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
+                    {"switches", sw}};
         }
         if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());

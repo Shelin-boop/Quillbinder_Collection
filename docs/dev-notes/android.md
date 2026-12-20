@@ -2,6 +2,30 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-20 on f214e1f (system 50575422888, suites 50575430664: 140 of 140)
+
+- **swangle_indirect made every frame about ten times as slow** and did not end the stalls: the typing gate's median went from
+  3 ms to 28 ms (S-W11, S-V05, S-I03, S-D01, S-D01e and S-R01 failed G7), and S-F07 and S-F09 still stalled, now in
+  `dequeueBuffer` (a window that is not shown waits for a free buffer). The tablets draw with `swiftshader_indirect` again;
+  `swangle_indirect` is the fallback.
+- **Qt's coordinates start below the status bar**: a point aimed by Qt's numbers (xdotool's words, `dragMouse`) landed the
+  bar's height too high (U-30's press 24 px above the message line). `mouseScript` and `dragMouse` add where Qt's coordinates
+  start on the screen (`qtOriginOnScreen`: Qt's view of the largest window less its place in Qt's numbers). A-I01's points,
+  taken from Android's numbers of the view, are unchanged.
+- **The app ignored SIGTERM** (the Android crash guard kept the save but never ran it): X-03's program died without saving its
+  last key and without a normal end. It saves and ends as on Linux now (`CrashGuardAndroid.cpp`, a pipe from the handler to
+  the event loop).
+- X-06: Android's record of the planned crash has the crash's second, so its report has the name of the first, which is in the
+  case's folder already; the rename onto it failed and G1 found the report. It goes in as `...-android-record.txt`.
+- S-R07: the add-ons' `manifest.json` files are on the tablet now (the case makes its package from them: "The package
+  description is incomplete").
+- Diagnostics: typing notes how the sender ended and after how long (X-01 and X-09 ran out of their time with the keys typed
+  and the program idle; the wait ends on the sender's last line too); a key ticket waits 30 s, and every ticket that does not
+  go through is noted (X-17's Escape and Ctrl+Shift+F11); the driver's `liveSync` shows the Live Sync switches a program was
+  given (S-F01: nothing found, nothing reachable); C-34 shows whether the save after the fault wrote the .scrivx again.
+- **Open**: the Live Sync cases between programs on one tablet (S-F01, S-F03, S-F04, S-F05, S-F07, S-F09, S-F10, S-F13), X-10 to
+  X-12 and S-Y04, C-34 and C-34e, X-17's keys, S-F11 (clean before; stopped at its last step).
+
 ## Android 0.109.0: the runs of 2026-12-20 on f0226ce (system 50561668405, suites 50561676558)
 
 - **The emulator's drawing stalled**: a program's Qt thread waited for good in `eglSwapBuffers` (the emulator's

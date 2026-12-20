@@ -757,8 +757,32 @@ void endProgram(QProcess *proc, bool term = true)
 Sent typeInto(QProcess *proc, const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     focusProgram(proc);
+    QElapsedTimer took;
+    took.start();
     QProcess *snd = startSender(base, profile, seconds, seed);
-    waitFor([snd] { return snd->state() == QProcess::NotRunning; }, (seconds + 60) * 1000);
+    // (Android 0.109.0) the sender's own last line ends the wait too, and so does a sender that has stopped without it: the cases
+    // of real keys ran out of their time on the tablet with the keys typed and the program idle (X-01, X-09, the full run of
+    // 2026-12-20); the case's log says how the sending ended and how long it took
+    const QString log = base + QStringLiteral(".log");
+    const auto logEnded = [log] {
+        for (const QString &line : readText(log).split(QLatin1Char('\n')))
+            if (line.startsWith(QLatin1String("end ")))
+                return true;
+        return false;
+    };
+    QString how = QStringLiteral("waited out");
+    waitFor([&] {
+        if (snd->state() == QProcess::NotRunning)
+            how = QStringLiteral("the sender ended");
+        else if (logEnded())
+            how = QStringLiteral("the sender's last line");
+        else if (took.elapsed() > 5000 && !plat::droid::senderRunning())
+            how = QStringLiteral("the sender stopped without its last line");
+        else
+            return false;
+        return true;
+    }, (seconds + 60) * 1000);
+    note(QStringLiteral("typing %1 for %2 s: %3 after %4 s").arg(profile).arg(seconds).arg(how).arg(took.elapsed() / 1000));
     if (snd->state() != QProcess::NotRunning) {
         snd->terminate();
         snd->waitForFinished(2000);
@@ -1052,10 +1076,17 @@ void caseX06()
     endProgram(again);
     // (Android 0.109.0) the next start also tells the planned crash from Android's record of it, once its own report is gone (moved
     // above): that report is the planned crash's too (the full run of 2026-12-19: G1 found crash-<time>-<pid>.txt of this crash)
+    // (Android 0.109.0) Android's record has the crash's second, so its report has the name of the first one, which is in the case's
+    // folder already: a rename onto it failed, and G1 found the report (the full run of 2026-12-20). It goes in under a name of its
+    // own.
     const QString ofCrashed = QStringLiteral("-%1.txt").arg(crashed);
     for (const QString &f : QDir(crash::reportDir()).entryList(QDir::Files))
-        if (!before.contains(f) && f.startsWith(QLatin1String("crash-")) && f.endsWith(ofCrashed))
-            QFile::rename(crash::reportDir() + QLatin1Char('/') + f, ctx().dir + QStringLiteral("/planned-crash/") + f);
+        if (!before.contains(f) && f.startsWith(QLatin1String("crash-")) && f.endsWith(ofCrashed)) {
+            QString to = ctx().dir + QStringLiteral("/planned-crash/") + f;
+            if (QFileInfo::exists(to))
+                to.replace(to.size() - 4, 4, QStringLiteral("-android-record.txt"));
+            check(QFile::rename(crash::reportDir() + QLatin1Char('/') + f, to), QStringLiteral("(the report of Android's record of the crash goes with the case's)"), f);
+        }
 }
 
 // ================================================================ X-07 the first start after an update

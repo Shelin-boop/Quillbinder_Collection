@@ -244,11 +244,12 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
   echo "hw.initialOrientation=landscape"; echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=12G"
   echo "hw.gpu.enabled=yes"; echo "showDeviceFrame=no"
 } >> "$CFG"
-# (Android 0.109.0) the emulator's drawing: ANGLE on SwiftShader's Vulkan (swangle_indirect). swiftshader_indirect, which Google
-# calls deprecated and unmaintained, stalled a program's drawing for good in eglSwapBuffers (rcCreateSyncKHR) in X-01, S-F03 and
-# S-F07 of the full runs of 2026-12-19 and 2026-12-20, its log full of "Failed to find ColorBuffer"; it stays the fallback when the
-# tablet does not start with the other (QB_EMU_GPU names one)
-GPU=${QB_EMU_GPU:-swangle_indirect}
+# (Android 0.109.0) the emulator's drawing: SwiftShader (swiftshader_indirect). ANGLE on SwiftShader's Vulkan (swangle_indirect),
+# tried in the full run of 2026-12-20 because the other had stalled a program's drawing in eglSwapBuffers, stalled in the same
+# cases all the same (a window that is not shown waits for a free buffer) and made every frame about ten times as slow (the typing
+# gate's median from 3 ms to 28 ms in S-W11 and S-V05: five cases failed it); it stays the fallback when the tablet does not start
+# with SwiftShader (QB_EMU_GPU names one)
+GPU=${QB_EMU_GPU:-swiftshader_indirect}
 ADBBIN="$SDK/platform-tools/adb"
 "$ADBBIN" start-server > /dev/null 2>&1
 # (Android 0.106.0, item 341) this tablet by its serial: a second one joins for the cases of two computers in one network
@@ -257,7 +258,8 @@ printf '#!/bin/sh\nexec "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b;
 ADB=/tmp/qb-adb-a
 ADBB=/tmp/qb-adb-b
 booted=0
-for gpu in "$GPU" swiftshader_indirect; do
+FALLBACK_GPU=swangle_indirect; [ "$GPU" = swangle_indirect ] && FALLBACK_GPU=swiftshader_indirect
+for gpu in "$GPU" "$FALLBACK_GPU"; do
   "$SDK/emulator/emulator" -avd qbtablet -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$gpu" \
     -no-metrics > "$OUT/st-emulator.log" 2>&1 &
   EMU=$!
@@ -267,8 +269,8 @@ for gpu in "$GPU" swiftshader_indirect; do
     sleep 4
   done
   [ $booted -eq 1 ] && { GPU=$gpu; break; }
-  [ "$gpu" = swiftshader_indirect ] && break
-  say "emulator: no start with -gpu $gpu ($(mins)), once more with swiftshader_indirect"
+  [ "$gpu" = "$FALLBACK_GPU" ] && break
+  say "emulator: no start with -gpu $gpu ($(mins)), once more with $FALLBACK_GPU"
   kill $EMU 2>/dev/null; sleep 5; kill -9 $EMU 2>/dev/null; "$ADB" kill-server > /dev/null 2>&1; "$ADBBIN" start-server > /dev/null 2>&1
 done
 say "emulator: booted=$booted, drawing $GPU ($(mins))"
@@ -772,6 +774,13 @@ mkdir -p "$OUT/st-shots" "$OUT/st-logs"
 "$ADB" shell mkdir -p "$DEV/source/tests" "$DEV/build" "$DEV/results" > /dev/null 2>&1
 for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d" "$DEV/source/tests/" > /dev/null 2>&1; done
 "$ADB" push docs "$DEV/source/" > /dev/null 2>&1
+# (Android 0.109.0) the add-ons' descriptions, which cases make their packages from (S-R07: "The package description is incomplete"
+# without them, the full run of 2026-12-20)
+for m in addons/*/manifest.json; do
+  [ -f "$m" ] || continue
+  "$ADB" shell mkdir -p "$DEV/source/$(dirname "$m")" > /dev/null 2>&1
+  "$ADB" push "$m" "$DEV/source/$m" > /dev/null 2>&1
+done
 # (audit ANDROIDFLOW-6) the parts the cases install from <build>/addons-dist (Speech Transcription's package of this build)
 APKDIR=$(dirname "$APKIN")
 if [ -d "$APKDIR/addons-dist" ]; then

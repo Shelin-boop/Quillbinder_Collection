@@ -24,6 +24,7 @@
 #include <QPoint>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QWindow>
 #include <QtCore/qcoreapplication_platform.h>
 
 #include <algorithm>
@@ -194,20 +195,26 @@ bool focusMainWindow(qint64 pid)
 
 // (Android 0.109.0) a ticket of TestInput (keys, a key, the pointer's steps) waited for with this process's event loop running: in
 // this app (pid 0) or in a second process through its driver, whose event loop runs meanwhile too; true when it all went through
-bool waitTicket(qint64 pid, int ticket)
+// (keys: at most 30 s, the case's log says when they did not go through in that time; a pointer's steps, which can hold pauses of
+// their own: 180 s)
+bool waitTicket(qint64 pid, int ticket, int limitMs = 180000)
 {
-    if (ticket <= 0)
+    if (ticket <= 0) {
+        note(QStringLiteral("input: no ticket from %1").arg(pid ? QStringLiteral("the process %1").arg(pid) : QStringLiteral("this app")));
         return false;
+    }
     QElapsedTimer t;
     t.start();
     int state = 0;
-    while (t.elapsed() < 180000) {
+    while (t.elapsed() < limitMs) {
         state = pid ? driverCall(pid, {{"op", "pointerState"}, {"ticket", ticket}}).value(QStringLiteral("state")).toInt()
                     : int(QJniObject::callStaticMethod<jint>(kInput, "pointerState", "(I)I", jint(ticket)));
         if (state != 0)
             break;
         settle(pid ? 30 : 20);
     }
+    if (state != 1)
+        note(QStringLiteral("input: ticket %1 %2 after %3 s").arg(ticket).arg(state == 0 ? QStringLiteral("not done") : QStringLiteral("failed")).arg(t.elapsed() / 1000));
     return state == 1;
 }
 
@@ -215,10 +222,10 @@ void pressKeys(const QStringList &chords)
 {
     // (Android 0.109.0) from the process whose window is in front (programInFront)
     if (const qint64 pid = programInFront())
-        waitTicket(pid, driverCall(pid, {{"op", "keys"}, {"chords", QJsonArray::fromStringList(chords)}}).value(QStringLiteral("ticket")).toInt());
+        waitTicket(pid, driverCall(pid, {{"op", "keys"}, {"chords", QJsonArray::fromStringList(chords)}}).value(QStringLiteral("ticket")).toInt(), 30000);
     else {
         inputToOwnWindow();
-        waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keysStart", "([Ljava/lang/String;)I", javaStrings(chords).object<jobjectArray>()));
+        waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keysStart", "([Ljava/lang/String;)I", javaStrings(chords).object<jobjectArray>()), 30000);
     }
     settle(150);
 }
@@ -226,9 +233,9 @@ void pressKeys(const QStringList &chords)
 bool key(int androidCode, bool down)
 {
     if (const qint64 pid = programInFront())
-        return waitTicket(pid, driverCall(pid, {{"op", "key"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ticket")).toInt());
+        return waitTicket(pid, driverCall(pid, {{"op", "key"}, {"code", androidCode}, {"down", down}}).value(QStringLiteral("ticket")).toInt(), 30000);
     inputToOwnWindow();
-    return waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keyStart", "(IZ)I", jint(androidCode), jboolean(down)));
+    return waitTicket(0, QJniObject::callStaticMethod<jint>(kInput, "keyStart", "(IZ)I", jint(androidCode), jboolean(down)), 30000);
 }
 
 void screenshot(const QString &file)
@@ -271,11 +278,41 @@ bool mouse(const QStringList &steps)
     return ok;
 }
 
+namespace {
+// (Android 0.109.0) where Qt's coordinates start on the screen, in pixels: Qt's view of the largest shown window (TestWindow.java)
+// less that window's place in Qt's coordinates. The cases' points are Qt's, and Qt's coordinates start below Android's status bar:
+// a point aimed by them alone landed the bar's height too high (U-30's press 24 px above the message line, the full run of
+// 2026-12-20). Kept from the last time this process's window was shown (a second program's window lies the same way).
+QPoint qtOriginOnScreen()
+{
+    static QPoint known;
+    QWindow *main = nullptr;
+    const auto area = [](const QWindow *w) { return qint64(w->width()) * w->height(); };
+    for (QWindow *t : QGuiApplication::topLevelWindows())
+        if (t->isVisible() && (t->type() == Qt::Window || t->type() == Qt::Dialog) && (!main || area(t) > area(main)))
+            main = t;
+    if (!main)
+        return known;
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const QString raw = QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "facts",
+                                                           "(Landroid/app/Activity;)Ljava/lang/String;", activity.object())
+                            .toString();
+    const QStringList p = raw.split(QLatin1Char(' '));
+    if (raw.startsWith(QLatin1String("error")) || p.size() < 18 || p.at(14).toInt() <= 0)
+        return known;
+    const qreal r = main->devicePixelRatio();
+    known = QPoint(p.at(12).toInt() - qRound(main->x() * r), p.at(13).toInt() - qRound(main->y() * r));
+    return known;
+}
+} // namespace
+
 bool dragMouse(const QPoint &a, const QPoint &b)
 {
-    // the same movements as xdotool's on Linux; the screen's pixels are Qt's device-independent ones times the screen's ratio
+    // the same movements as xdotool's on Linux; the screen's pixels are Qt's device-independent ones times the screen's ratio, from
+    // where Qt's coordinates start
     const qreal r = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->devicePixelRatio() : 1.0;
-    const auto at = [r](const QPoint &p) { return QStringLiteral("move %1 %2").arg(qRound(p.x() * r)).arg(qRound(p.y() * r)); };
+    const QPoint o = qtOriginOnScreen();
+    const auto at = [r, o](const QPoint &p) { return QStringLiteral("move %1 %2").arg(o.x() + qRound(p.x() * r)).arg(o.y() + qRound(p.y() * r)); };
     const QPoint mid = (a + b) / 2;
     return mouse({at(a), QStringLiteral("sleep 200"), QStringLiteral("down 1"), QStringLiteral("sleep 200"), at(a + QPoint(12, 12)),
                   QStringLiteral("sleep 300"), at(mid), QStringLiteral("sleep 300"), at(b), QStringLiteral("sleep 400"), QStringLiteral("up 1"),
@@ -286,11 +323,12 @@ bool mouseScript(const QStringList &args)
 {
     // xdotool's words: mousemove x y, sleep s, click n, mousedown n, mouseup n (4, 5: the wheel up and down)
     const qreal r = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->devicePixelRatio() : 1.0;
+    const QPoint o = qtOriginOnScreen();
     QStringList steps;
     for (int i = 0; i < args.size(); ++i) {
         const QString w = args.at(i);
         if (w == QLatin1String("mousemove") && i + 2 < args.size()) {
-            steps << QStringLiteral("move %1 %2").arg(qRound(args.at(i + 1).toDouble() * r)).arg(qRound(args.at(i + 2).toDouble() * r));
+            steps << QStringLiteral("move %1 %2").arg(o.x() + qRound(args.at(i + 1).toDouble() * r)).arg(o.y() + qRound(args.at(i + 2).toDouble() * r));
             i += 2;
         } else if (w == QLatin1String("sleep") && i + 1 < args.size()) {
             steps << QStringLiteral("sleep %1").arg(qRound(args.at(++i).toDouble() * 1000));
