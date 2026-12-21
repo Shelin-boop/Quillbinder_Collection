@@ -55,7 +55,9 @@ $proc.Refresh()
 if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'No focus' }
 [System.Windows.Forms.SendKeys]::SendWait('^,')
 $page = Find-Control 'Encryption page' { $_.Current.Name -eq 'Encryption' }
-$page.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+$list = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($page)
+$list.SetFocus()
+[System.Windows.Forms.SendKeys]::SendWait("{HOME}{RIGHT 8}")
 Press-Button 'CreateKeys'
 $writer = (Wizard-Field 'wizWords').Current.Name
 Press-Button 'Next'
@@ -78,3 +80,5 @@ foreach ($file in 'my-key-secret.asc','recovery-key-secret.asc','my-key-public.a
     if (@(Get-ChildItem $keys.FullName -Recurse -File -Filter $file).Count -ne 1) { throw "Expected $file" }
 }
 Write-Output 'Wizard exported both key pairs and README'
+@($writer, $recovery) | python -I harness/tools/windows-wizard-check.py
+if ($LASTEXITCODE) { throw 'Independent export check failed' }
