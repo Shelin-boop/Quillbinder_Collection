@@ -311,18 +311,7 @@ public:
         m_server->listen(name);
         connect(m_server, &QLocalServer::newConnection, this, [this] {
             while (QLocalSocket *s = m_server->nextPendingConnection()) {
-                connect(s, &QLocalSocket::readyRead, this, [this, s] {
-                    while (s->canReadLine()) {
-                        const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
-                        QJsonObject a;
-                        std::function<void()> later;
-                        a = handle(q, &later);
-                        s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
-                        s->flush();
-                        if (later)
-                            QTimer::singleShot(0, this, later);
-                    }
-                });
+                connect(s, &QLocalSocket::readyRead, this, [this, s] { serve(s); });
                 connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
             }
         });
@@ -332,6 +321,32 @@ public:
     }
 
 private:
+    void serve(QLocalSocket *s)
+    {
+        // (Android 0.109.0, S-F14 on 1cd9c7b) not while the window waits for the Live Sync service with its old project closed
+        // (MainWindow's "qbLinking"): a question about the binder in that moment ended the program; a window that asks something
+        // (a modal one) is answered all the same
+        QMainWindow *mw = mainWindow();
+        if (mw && mw->property("qbLinking").toBool() && !QApplication::activeModalWidget()) {
+            QPointer<QLocalSocket> p(s);
+            QTimer::singleShot(50, this, [this, p] {
+                if (p)
+                    serve(p);
+            });
+            return;
+        }
+        while (s->canReadLine()) {
+            const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
+            QJsonObject a;
+            std::function<void()> later;
+            a = handle(q, &later);
+            s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
+            s->flush();
+            if (later)
+                QTimer::singleShot(0, this, later);
+        }
+    }
+
     QJsonObject handle(const QJsonObject &q, std::function<void()> *later)
     {
         const QString op = q.value("op").toString();

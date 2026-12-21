@@ -43,7 +43,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("C-31"), QStringLiteral("The lock file and its judgment"), 30, 30, QString(), caseC31, false},
         {QStringLiteral("C-32"), QStringLiteral("Stamps and the versions kept"), 60, 60, QString(), caseC32, false},
         {QStringLiteral("C-33"), QStringLiteral("Opening and closing write nothing"), 90, 90, QString(), caseC33, false},
-        {QStringLiteral("C-34"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors"), 150, 180, QString(), caseC34, false},
+        {QStringLiteral("C-34"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors"), 240, 300, QString(), caseC34, false},
         {QStringLiteral("C-34e"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors (encrypted project)"), 400, 480, QString(), caseC34, false},
         {QStringLiteral("C-35"), QStringLiteral("Backups, snapshots, copies and exports under injected faults"), 60, 60, QString(), caseC35, false},
         {QStringLiteral("C-35e"), QStringLiteral("Backups, snapshots, copies and exports under injected faults (encrypted project)"), 88, 88, QString(), caseC35, false},

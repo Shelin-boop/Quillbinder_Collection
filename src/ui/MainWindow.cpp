@@ -3581,8 +3581,15 @@ bool MainWindow::openProject(const QString &path)
             std::fprintf(stderr, "Live Sync: the list of a hosted project's files could not be kept: %s\n", qPrintable(baseErr));
     } else if (liveShared && !liveSyncRunning() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
         liveSyncOpenWithoutService(!awake, liveHostName);
-    else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
-        return false;
+    else if (liveShared) { // 0.99.0 (Live Sync): the window is a follower of the service
+        // (Android 0.109.0) "qbLinking" while the window waits for the service with its old project closed: the system test's
+        // driver answers no question then (S-F14: a question about the binder in that moment ended the program on the tablet)
+        setProperty("qbLinking", true);
+        const bool linked = liveSyncBegin(file);
+        setProperty("qbLinking", false);
+        if (!linked)
+            return false;
+    }
     QString err;
     auto p = Project::open(file, &err, liveSyncFollower());
     if (!p && QFile::exists(Project::spareCopyOf(file))) {

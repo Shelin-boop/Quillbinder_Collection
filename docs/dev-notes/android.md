@@ -2,6 +2,22 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-21 on 1cd9c7b (system 50732420631: 5 not clean, tablets 0, 2 and 4 clean; suites 50732429312: 140 of 140)
+
+- S-F02, S-F13 and the other moved Live Sync cases are clean; S-E04's check afterwards runs now (the browser in front ended).
+- **S-F14**: Desk ended (SIGSEGV) right after the share: openProject > liveSyncBegin > ServiceClient::attach waits in an event
+  loop with the old project closed, and the driver's socket was served inside it (frames 0 to 3 in the driver's code, named
+  from the APK library's exported symbols: `llvm-symbolizer` and `nm -D` on the artifact's APK). MainWindow sets "qbLinking"
+  for that moment and the driver waits while it is set (unless a modal window asks). The engine install step is gone: the
+  reading began without it once the device's QB_DATA_DIR was right.
+- **S-Y04**: a second program ended in `getenv` on Android's RenderThread (EGL's loader) while the program's thread set its
+  environment (`setenv` is not safe beside another thread's `getenv`); seen once. Not changed yet.
+- **S-E04**: the check afterwards found one item's format runs differ ("--u-" against "----", an underline on a script heading)
+  between the case's model and the file reopened; the monkey's last commands are random. Not changed yet.
+- **C-34**: stopped at 675 s (the fault sub-run took 548 to 579 s before): its estimate is 300 s now.
+- **A-I01**: the press set the cursor (at 4), the moves did not extend it; the case now counts what reached the editor's
+  viewport (presses, moves with and without the left button, Qt's event source).
+
 ## Android 0.109.0: the run of 2026-12-21 on e327802 (system 50716580535: 4 not clean, tablets 0 and 2 to 5 clean; suites 50716587935: 140 of 140)
 
 - The moved Live Sync cases pass on the full-screen second tablet (S-F01, S-F03, S-F08, S-F13); X-08, S-A09, S-M01, A-M01 and

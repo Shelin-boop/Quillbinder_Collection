@@ -4014,21 +4014,6 @@ void caseSF14()
         const QString dir = a.data + QStringLiteral("/Quillbinder/ai-models/pocket-en");
         check(copyTree(pocket, dir) && writeText(dir + QStringLiteral("/.checked"), QByteArray()), QStringLiteral("Pocket TTS's English voice is installed"));
     }
-    if (plat::isAndroid) {
-        // (Android 0.109.0) the AI engine and the voice engine are packages on the tablet, in the app's own folder, which every
-        // program of the app shares: installed as Install the Engine installs them (as A-R02 does); without them Play opened
-        // File > Options ("the engine or the voice is not there", the full runs of 2026-12-20 and 2026-12-21)
-        QStringList log, found;
-        QString err;
-        bool restart = false, all = true;
-        const QDir engines(ctx().buildDir + QStringLiteral("/addons-dist/engines"));
-        for (const QString &kind : {QStringLiteral("ai-engine-android-*.qbpkg"), QStringLiteral("voice-engine-android-*.qbpkg")}) {
-            const QStringList l = engines.entryList({kind}, QDir::Files, QDir::Name);
-            all = all && !l.isEmpty() && addons::install(engines.filePath(l.first()), &log, &err, &restart);
-            found << l;
-        }
-        check(all, QStringLiteral("(the AI engine and the voice engine are installed on the tablet)"), found.join(QLatin1String(", ")) + QLatin1Char(' ') + err);
-    }
     if (!f.identities())
         return;
     const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Reading Novel"));

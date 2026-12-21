@@ -1068,6 +1068,30 @@ void caseAI01()
         const QRect b = ed->cursorRect(c);
         // (Android 0.109.0) the drag in two parts, so that the detail says where the selection went: none while the button was
         // down, or one that the release took away (A-I01 found none in every full run)
+        // (and what reached the editor: presses, moves with the left button and without it, and Qt's source of the events)
+        struct Seen : QObject {
+            int press = 0, leftMoves = 0, bareMoves = 0, release = 0;
+            QStringList sources;
+            bool eventFilter(QObject *, QEvent *e) override
+            {
+                if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseMove || e->type() == QEvent::MouseButtonRelease) {
+                    auto *m = static_cast<QMouseEvent *>(e);
+                    if (e->type() == QEvent::MouseButtonPress)
+                        ++press;
+                    else if (e->type() == QEvent::MouseButtonRelease)
+                        ++release;
+                    else if (m->buttons() & Qt::LeftButton)
+                        ++leftMoves;
+                    else
+                        ++bareMoves;
+                    const QString src = QString::number(int(m->source())) + QLatin1Char('/') + QString::number(int(m->pointingDevice() ? int(m->pointingDevice()->type()) : -1));
+                    if (!sources.contains(src))
+                        sources << src;
+                }
+                return false;
+            }
+        } seen;
+        ed->viewport()->installEventFilter(&seen);
         plat::droid::mouse({moveTo(screenAt(ed->viewport(), a.center())), QStringLiteral("down 1"), QStringLiteral("sleep 200"),
                             moveTo(screenAt(ed->viewport(), (a.center() + b.center()) / 2)), QStringLiteral("sleep 150"),
                             moveTo(screenAt(ed->viewport(), b.center())), QStringLiteral("sleep 300")});
@@ -1077,6 +1101,9 @@ void caseAI01()
         const bool focus = ed->hasFocus();
         plat::droid::mouse({QStringLiteral("up 1"), QStringLiteral("sleep 300")});
         settle(500);
+        ed->viewport()->removeEventFilter(&seen);
+        fact(QStringLiteral("A-I01 drag events"), QStringLiteral("%1 press, %2 moves with the left button, %3 without, %4 release; source/device %5")
+                                                      .arg(seen.press).arg(seen.leftMoves).arg(seen.bareMoves).arg(seen.release).arg(seen.sources.join(QLatin1String(", "))));
         const QString sel = ed->textCursor().selectedText();
         check(sel.contains(QLatin1String("first")), QStringLiteral("the drag selects the words between its ends"),
               QStringLiteral("after the release \"%1\"; with the button down \"%2\", the cursor at %3 (the ends at 4 and 15), %4; "
