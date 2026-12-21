@@ -137,3 +137,61 @@ foreach ($doc in $docs) {
     if ((Get-FileHash -LiteralPath $doc.FullName).Hash -ne (Get-FileHash -LiteralPath $source).Hash) { throw 'Restored text changed' }
 }
 Write-Host 'Verified independent ZIP extraction and installed reopening without original path'
+
+# Distinguish the current text from the backed-up revision before using File > Back Up.
+Move-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'Withheld original.quillbinder') -Destination $fixture
+$originalDocs = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'content') -Recurse -Filter text.md)
+$edited = $originalDocs[0].FullName
+[IO.File]::AppendAllText($edited, "`nNewer disposable revision`n")
+function Get-Hashes($files) {
+    $files | Sort-Object FullName | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash }
+}
+$before = @(Get-Hashes $originalDocs)
+$env:QB_LANGUAGE = 'en'
+$proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $fixture) -PassThru
+$filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty,[int]$proc.Id)
+$deadline = [DateTime]::UtcNow.AddSeconds(30)
+while (!(Test-Path $lock)) {
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'Edited original did not open' }
+    Start-Sleep -Milliseconds 500
+}
+Start-Sleep -Seconds 2
+if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'Window focus failed' }
+foreach ($key in '%f','b','r') {
+    [System.Windows.Forms.SendKeys]::SendWait($key)
+    Start-Sleep -Milliseconds 500
+}
+function Invoke-RestoreButton($name) {
+    for ($i = 0; $i -lt 15; $i++) {
+        $controls = @(Get-Controls)
+        $buttons = @($controls | Where-Object { $_.Current.Name.Replace('&','') -eq $name -and $_.Current.IsEnabled -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
+        if ($buttons.Count -eq 1) {
+            if ($name -eq 'Open Restored Project' -and !($controls | Where-Object { $_.Current.Name -match '^The backup was restored into:' })) { throw 'Full restore confirmation missing' }
+            $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Write-Host "Verified $name"
+            return
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "Missing restore action $name"
+}
+Invoke-RestoreButton 'Restore and Open'
+Invoke-RestoreButton 'Open Restored Project'
+$deadline = [DateTime]::UtcNow.AddSeconds(30)
+do {
+    Start-Sleep -Milliseconds 500
+    $folders = @(Get-ChildItem -LiteralPath $env:RUNNER_TEMP -Directory -Filter 'Harbor Test (restored *)')
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Restore transition failed, folders $($folders.Count)" }
+} until ($folders.Count -eq 1 -and !(Test-Path $lock) -and (Test-Path (Join-Path $folders[0].FullName 'Harbor Test.quillbinder/settings/lock')))
+$restoredRoot = Join-Path $folders[0].FullName 'Harbor Test.quillbinder'
+Start-Sleep -Seconds 2
+$proc.Refresh()
+if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -or (Test-Path (Join-Path $restoredRoot 'settings/lock'))) { throw 'Restored shutdown failed' }
+if (Compare-Object $before @(Get-Hashes $originalDocs) -SyncWindow 0) { throw 'Restore overwrote current text' }
+$recoveredDocs = @(Get-ChildItem -LiteralPath (Join-Path $restoredRoot 'content') -Recurse -Filter text.md)
+if ($recoveredDocs.Count -ne 3) { throw 'Incomplete in-app restore' }
+foreach ($doc in $recoveredDocs) {
+    $source = Join-Path 'tests/interop/Harbor Test.quillbinder/content' "$($doc.Directory.Name)/text.md"
+    if ((Get-FileHash -LiteralPath $doc.FullName).Hash -ne (Get-FileHash -LiteralPath $source).Hash) { throw 'In-app restore changed archived text' }
+}
+Write-Host 'Verified in-app restore preserved newer original and opened all three backed-up documents separately'
