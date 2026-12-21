@@ -512,7 +512,16 @@ private:
     // 0.108.0 (item 363): the next (or previous) hit of the project search: in the documents shown first, then the next result
     // (or the one before), opened at its first (or last) hit; at the end of the list it goes on from the other end
     void stepSearchHit(bool backward);
-    void fillQuickSearch();
+    // the quick search's list made anew from the text in the field; dropDown: the list is shown (not for an arrow's step)
+    void fillQuickSearch(bool dropDown = true);
+    // 0.109.2: an entry of the quick search opened in the active pane, at its first match (last: at its last one)
+    // note: shown in the status bar (with where the match is, for a finding by title or synopsis)
+    void openQuickFinding(BinderItem *it, bool last, const QString &note = QString());
+    // 0.109.2: the quick search's arrows: to the next (previous) match in the document opened from it, then on to the next
+    // (previous) document of its list at its first (last) match, around from the end to the start
+    void stepQuickSearch(bool backward);
+    // 0.109.2: the quick search's findings, arrows and marks gone (the field emptied, the project closed)
+    void clearQuickFindings(bool marks);
     void updateTargetsDisplay();
     void applySettings();
     void rebuildRecentMenu();
@@ -870,6 +879,14 @@ private:
     QTimer *m_autoQuitTimer = nullptr;
     void notifySnapshots(int count);        // File > Options > Behaviors > Snapshots (0.21)
     bool m_quickSearchMark = false; // the matches of a quick search are marked in the editor
+    // 0.109.2: the quick search's list as the arrows go through it (the documents' IDs and the kind of each finding, in the
+    // order of the list), the document opened from it last, its arrows and the timer that makes the list after a key
+    QStringList m_quickIds;
+    QList<int> m_quickKinds;
+    QString m_quickAt;
+    QAction *m_quickPrev = nullptr;
+    QAction *m_quickNext = nullptr;
+    QTimer *m_quickTimer = nullptr;
     FontScopeBar *m_fontScope = nullptr;
     struct FontOffer {
         QPointer<TextEditor> editor;

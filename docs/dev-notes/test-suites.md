@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
+
+- `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);
+  a project with a title finding ("The Old House"), a synopsis finding ("old housekeeper"), a text with three matches (Dusk),
+  one with "the house was old" (not listed) and one with one match (Sea): the list in its order; no arrows while the field is
+  empty, both shown with the list, inside the field in the order X, previous, next (Qt keeps the X leftmost); the list as tall
+  as its seven rows (the headings get the height of a finding); Down and Up keep the typed text in the
+  field; a click on Dusk (mouse on the completer's viewport) opens it at its first match with three marks; the arrows are
+  pressed as buttons (`QToolButton` whose `defaultAction` is `quickSearchPrev`/`quickSearchNext`): match by match, on to Sea,
+  around to "The Old House" (status note "first match"), Keeper, Dusk; back the same way, into Dusk at its last match; typing
+  more keeps the old list and the marks (checked at once, before the 0.2 s), then the new list; one document with one match
+  hides the arrows, with two shows them, one letter empties the list; the X empties field and list and removes marks and
+  arrows. The writing history: the first change of a day (baseline of yesterday) counts; a second computer (no baseline,
+  today's 5 words saved) goes on to 6. Import and Split: "***" at the end with empty lines after it gives two documents, also
+  with two empty lines as the separator; a last part with text and empty lines stays.
+- `qb_v0106b_tests` (259): the first Down now leaves "the" in the field (it showed the hit's title before 0.109.2).
+
 ## v0109a, storyarc and v0100c (Linux 0.109.1, items 363, 408, 409)
 
 - `qb_v0109a_tests`: the quick search (363): all findings listed (15, not ten of each kind); a finding clicked with the mouse on
