@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 03:22 UTC Windows checkpoint
+
+- Run 50720405314 passed installed in-app restore from a plain automatic backup. All three archived documents matched and the original retained its newer edit. See WINDOWS_RC10_INTEGRATION.md. No application change or active build.
+- Next review installed encrypted restoration through the same command and available physical device results. Keep physical playback, human EN/DE review, authorized peer tests, online voice and signed automatic update acceptance open. No signing, publication or merge without explicit owner acceptance.
+
 ## 2026-12-21 02:51 UTC Windows checkpoint
 
 - Native run 50716882283 passed normal first-start privacy disclosure, update opt-out persistence, English to German menu change, two automatic ZIP comparisons and reopening with the original path unavailable. See WINDOWS_RC10_INTEGRATION.md. Local Windows tooling tests passed 33/33. No active build.
