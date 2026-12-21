@@ -1,7 +1,7 @@
 name: Windows readiness (static only)
 on:
   push:
-    branches: [main, windows/rc9-integration]
+    branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
     paths:
       - 'tools/windows-*.py'
       - 'tools/test_windows*.py'
@@ -28,7 +28,7 @@ permissions:
   contents: read
 jobs:
   readiness:
-    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

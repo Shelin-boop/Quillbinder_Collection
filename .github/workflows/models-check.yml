@@ -2,7 +2,7 @@ name: Windows model and source checks
 on:
   workflow_dispatch:
   push:
-    branches: [windows/rc9-integration, main]
+    branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
     paths:
       - '.github/workflows/models-check.yml'
       - 'addons/translation-proofreading/source/resources/catalog.json'
@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   models:
-    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -33,7 +33,7 @@ jobs:
           done
           python3 -I tools/windows-models.py "$RUNNER_TEMP/models"
   code-check:
-    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

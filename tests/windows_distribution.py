@@ -12,6 +12,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "Shelin-boop/Quillbinder_Windows"
+# The Windows line builds in the collection since 2026-12-21 (branch windows/main).
+HOME = "Shelin-boop/Quillbinder_Collection"
 DEV = ".github/workflows/windows-dev.yml"
 
 
@@ -67,7 +69,7 @@ class Isolation(unittest.TestCase):
     def test_development_only(self):
         dev = read(DEV)
         for marker in ("workflow_dispatch:", "runs-on: windows-2025",
-                       f"github.repository == '{REPO}'", "tools/windows-dev-build.sh results",
+                       f"github.repository == '{HOME}'", "tools/windows-dev-build.sh results",
                        "tools/windows-regression-audit.py", "sha256sum -c full-setup.sha256",
                        "tools/windows-candidate-evidence.py", "actions/upload-artifact@"):
             self.assertIn(marker, dev)

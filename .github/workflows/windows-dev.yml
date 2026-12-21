@@ -1,8 +1,9 @@
 name: Windows development build
 on:
+  # The Windows line of the collection (2026-12-21): every push to the line or its work branch builds and tests Windows;
+  # a commit of notes only carries [skip ci]. A newer push to a work branch replaces a run that is still going.
   push:
-    branches: ['windows/rc9-integration-installer-check']
-    paths: ['.github/workflows/windows-dev.yml']
+    branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
   workflow_dispatch:
     inputs:
       suites:
@@ -13,13 +14,13 @@ permissions:
   contents: read
 concurrency:
   group: windows-dev-build-${{ contains(github.event.head_commit.message, '[real-models]') && 'models-' || '' }}${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/windows/main' }}
 jobs:
   test-fonts:
     # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
     # 24.04's packages, unchanged (the same step as in release-windows.yml)
     if: >-
-      github.repository == 'Shelin-boop/Quillbinder_Windows'
+      github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -64,7 +65,7 @@ jobs:
 
   build:
     needs: test-fonts
-    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: windows-2025
     timeout-minutes: 330
     env:

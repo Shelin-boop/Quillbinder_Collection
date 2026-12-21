@@ -3,8 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 remote=$(git remote get-url origin)
-if [[ "$remote" != "https://github.com/Shelin-boop/Quillbinder_Windows" && "$remote" != "https://github.com/Shelin-boop/Quillbinder_Windows.git" && "$remote" != "git@github.com:Shelin-boop/Quillbinder_Windows.git" ]]; then
-    echo "Refusing to build outside Quillbinder_Windows." >&2; exit 2
+# (2026-12-21) the Windows line is back in the collection, branch windows/main
+if [[ "$remote" != "https://github.com/Shelin-boop/Quillbinder_Collection" && "$remote" != "https://github.com/Shelin-boop/Quillbinder_Collection.git" && "$remote" != "git@github.com:Shelin-boop/Quillbinder_Collection.git" ]]; then
+    echo "Refusing to build outside Quillbinder_Collection." >&2; exit 2
 fi
 out=${1:-results}
 selection=${2:-${QB_SELECTED_SUITES:-}}
