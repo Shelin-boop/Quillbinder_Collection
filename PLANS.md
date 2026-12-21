@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 07:51 UTC Windows checkpoint
+
+- Owner granted networking acceptance. Keep per-scenario physical results distinct from acceptance. Continue 50754190647 for supplemental Co-Op and takeover coverage.
+- Signing preflight found no GitHub environments or release workflow. Secret metadata access returned HTTP 403. Confirm availability of QB_SIGNING_KEY by name only and obtain explicit verification-only approval before signing. Prepare isolated signing and validation separately. No authorization to publish or merge.
+
 ## 2026-12-21 07:47 UTC Windows checkpoint
 
 - Verified 10/10 peer sessions on 50749723482. No timeout recurred. See WINDOWS_RC10_INTEGRATION.md.
