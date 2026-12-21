@@ -41,6 +41,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
+#include <QSettings>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFile>
@@ -265,7 +266,11 @@ static bool setUp(Fixture &f, const QStringList &files)
     templates::setMarkdown(f.proj, f.transcript, QStringLiteral("Interview with the keeper.\n[00:07] The boat came at seven.\n"));
     QStringList paths, warnings;
     for (const QString &n : files)
+#ifdef Q_OS_WIN
+        paths << QDir(qEnvironmentVariable("QB_M11_MEDIA", QStringLiteral(QB_TEST_MEDIA_DIR))).filePath(n);
+#else
         paths << QStringLiteral(QB_TEST_MEDIA_DIR "/") + n;
+#endif
     const QList<BinderItem *> imported = importer::importFiles(f.proj, paths, f.proj->research(), -1, &warnings);
     for (BinderItem *it : imported)
         for (const QString &n : files)
@@ -455,6 +460,12 @@ int main(int argc, char **argv)
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
+#ifdef Q_OS_WIN
+    if (qEnvironmentVariableIsSet("QB_M11_MEDIA")) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, qEnvironmentVariable("QB_DATA_DIR"));
+    }
+#endif
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);

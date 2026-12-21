@@ -420,6 +420,11 @@ trc=$?
 grep -E ' rc=| FAIL' "$OUT/tests-run.log" >> "$SUM"
 say "$(grep -E '^tests: ' "$OUT/tests-run.log" || echo 'tests: did not finish')"
 
+# Keep only the two test packages for the separate, opt-in playback kit.
+if [ "$STAGE" = test ] && [ "${QB_SELECTED_SUITES:-}" = m11 ]; then
+  mkdir -p device-kit/addons &&
+    cp "$OUT"/addons/media-{playback,extra-formats}-windows.qbpkg device-kit/addons/ || exit 1
+fi
 # Only the full installer is retained as a development download.
 rm -rf "$OUT/addons" "$OUT/c-update" "$OUT/c-linux-addon" full
 
