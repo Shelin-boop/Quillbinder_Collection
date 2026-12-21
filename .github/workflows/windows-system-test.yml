@@ -10,6 +10,10 @@ on:
         description: "Enter U-16 for keyboard focus diagnostics or leave empty for the full campaign"
         required: false
         type: string
+      cases:
+        description: "Case ids separated by spaces: only these, on one machine (a failed case again; no campaign accounting)"
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -72,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
+        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || inputs.cases != '' && '["cases"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -230,6 +234,7 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
+          CASES: ${{ inputs.cases }}
         run: |
           set -euo pipefail
           grep -Fx 'result: built for the system test' results/summary.txt
@@ -237,6 +242,10 @@ jobs:
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
           if [[ "$SHARD" == focus ]]; then
             args=(--shards 1 --index 0 --cases U-16)
+          elif [[ "$SHARD" == cases ]]; then
+            # (2026-12-21) cases named by hand: a failed case once more, without the whole campaign
+            [[ "$CASES" =~ ^[A-Z]-[A-Z]*[0-9]+e?( [A-Z]-[A-Z]*[0-9]+e?)*$ ]] || { echo "::error::cases: ids separated by spaces"; exit 1; }
+            args=(--shards 1 --index 0 --cases "$CASES")
           elif [[ "$SHARD" == dialogs ]]; then
             echo "Focused dialog regression only"
             args=(--shards 1 --index 0 --cases 'S-C03 S-A07 S-P09 U-12 S-P07 S-A03 S-W06 S-C02 S-M01 S-W04 S-M02 S-L06 U-07 S-C04 S-L01 S-A02')
@@ -335,7 +344,7 @@ jobs:
 
   reconcile:
     needs: build
-    if: always() && needs.build.result != 'skipped' && inputs.suites != 'U-16' && !startsWith(github.event.head_commit.message, '[dialog-tests]')
+    if: always() && needs.build.result != 'skipped' && inputs.suites != 'U-16' && inputs.cases == '' && !startsWith(github.event.head_commit.message, '[dialog-tests]')
     runs-on: windows-2025
     timeout-minutes: 20
     steps:

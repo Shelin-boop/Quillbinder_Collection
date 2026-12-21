@@ -86,7 +86,9 @@ run_case() { # <list line> <limit in seconds>
     if [ -n "$state" ] && [ "$fail" -eq 0 ]; then fail=1; fi
     {
         echo "$id rc=$rc verify=$vrc pass=$pass fail=$fail time=$(( $(date +%s) - start ))s $state"
-        grep -h "^FAIL" "$d/case.log" "$d/verify.log" | head -8 | sed 's/^/    /'
+        # (2026-12-21) each FAIL line with the detail lines the case wrote below it (what it found)
+        cat "$d/case.log" "$d/verify.log" | awk '/^FAIL/ { print; d = 1; next } d && /^      / { print; next } { d = 0 }' \
+            | head -16 | cut -c1-400 | sed 's/^/    /'
         grep -h "^UNANSWERED" "$d/case.log" | head -4 | sed 's/^/    /' | cut -c1-220
         if [ -n "$(ls -A "$h/data/CrashReports" 2>/dev/null)" ]; then
             mkdir -p "$d/reports" && cp "$h/data/CrashReports/"* "$d/reports/" 2>/dev/null
