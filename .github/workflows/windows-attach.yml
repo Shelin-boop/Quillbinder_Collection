@@ -1,0 +1,29 @@
+name: Attach approved signed Windows files
+on:
+  push:
+    branches: [windows/rc9-integration-installer-check]
+    paths: [.github/workflows/windows-attach.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  attach:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: 50779814323
+          github-token: ${{ github.token }}
+          name: signed-release
+          path: ready
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd ready
+          setup=Quillbinder-0.109.0-full-windows-x64-setup.exe
+          echo "be49c215f785390889f93c0e8a48d2574b42c0dbd37469d1932ae9d09c6968b1 *$setup" | sha256sum -c -
+          sha256sum -c full-setup.sha256
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/491037946 --jq '[.tag_name,.draft]|@tsv')" = "$(printf 'v0.109.0\ttrue')"
+          gh release upload v0.109.0 --repo "$GITHUB_REPOSITORY" "$setup" full-setup.sha256 full-setup.sha256.sig
