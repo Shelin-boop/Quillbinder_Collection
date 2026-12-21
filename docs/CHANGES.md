@@ -3,6 +3,14 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.109.1
+
+- **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.
+- **English and German, as on Linux.** The program, its manual and the spelling check speak English and German (the dictionaries for American and British English and for German of Germany, Austria and Switzerland come with the program); texts in other languages stay as they are.
+- **The Story Arc Analyzer numbers its documents as on Linux.**
+- **The manual describes the Windows version**, with the Story Arc Analyzer and the volume of Read Aloud.
+- **Windows releases come from the Quillbinder Collection again.** The check for updates reads the collection's update file; Quillbinder 0.109.0 for Windows does not find this version by itself: run the new setup program once.
+
 ## Windows 0.109.0
 
 - **Quick Search keeps individual matches available as you navigate.**
