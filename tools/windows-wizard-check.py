@@ -37,6 +37,15 @@ for name, password in zip(('my', 'recovery'), passwords):
             ciphertext = (root / source.name / doc.relative_to(source)).read_bytes()
             if gpg('--decrypt', data=ciphertext, password=password) != doc.read_bytes():
                 raise ValueError('Wizard manuscript mismatch')
+        if os.environ.get('QB_VERIFY_RESTORED'):
+            restored = Path(os.environ['QB_VERIFY_RESTORED'])
+            if restored == root / source.name or len(list((restored / 'content').rglob('text.md'))) != 3:
+                raise ValueError('Unexpected restore location or document count')
+            for doc in docs:
+                encrypted = (restored / doc.relative_to(source)).read_bytes()
+                if gpg('--decrypt', data=encrypted, password=password) != doc.read_bytes():
+                    raise ValueError('Restored encrypted text differs')
+            print(f'Verified all three restored encrypted documents with {name} export')
         for backup in backups:
             plain = gpg('--decrypt', data=backup.read_bytes(), password=password)
             with zipfile.ZipFile(io.BytesIO(plain)) as archive:

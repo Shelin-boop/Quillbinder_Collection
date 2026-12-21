@@ -127,6 +127,7 @@ $upgrade = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NO
 if ($upgrade.ExitCode -or (Compare-Object $before @(Get-PreservedFiles) -CaseSensitive)) { throw 'Upgrade changed protected files or failed' }
 Write-Host "Upgrade preserved $($before.Count) data, project, key and backup files"
 Confirm-Version '0.109.0'
+$env:QB_NO_DIALOGS = $null
 $proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $fixture) -PassThru
 $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
 $deadline = [DateTime]::UtcNow.AddSeconds(45)
@@ -136,7 +137,38 @@ while (!(Test-Path (Join-Path $fixture 'settings/lock'))) {
     if (@(Get-Controls | Where-Object { $_.Current.Name -match '^These parts are now part of the program and are switched on: [^\r\n]+\. Help > Add-ons and Updates > Add-on Manager switches each of them off\.$' }).Count -eq 1) { Press-Button 'OK' }
 }
 Start-Sleep -Seconds 3
+if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'Upgrade window focus failed' }
+$sourceLock = Join-Path $fixture 'settings/lock'
+$prior = @(Get-ChildItem $backup.FullName -File -Recurse -Filter '*.zip.gpg')
+[System.Windows.Forms.SendKeys]::SendWait('^+b')
+$deadline = [DateTime]::UtcNow.AddSeconds(30)
+while (@(Get-ChildItem $backup.FullName -File -Recurse -Filter '*.zip.gpg').Count -le $prior.Count) {
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'No new encrypted backup after upgrade' }
+    Start-Sleep -Milliseconds 500
+}
+Write-Host 'Verified new encrypted backup after upgrade'
+Start-Sleep -Seconds 2
+foreach ($key in '%f','b','r') {
+    [System.Windows.Forms.SendKeys]::SendWait($key)
+    Start-Sleep -Milliseconds 600
+}
+Press-Button 'RestoreandOpen'
+$null = Find-Control 'successful encrypted restore' { $_.Current.Name -match '^The backup was restored into:' }
+Press-Button 'OpenRestoredProject'
+$deadline = [DateTime]::UtcNow.AddSeconds(30)
+do {
+    Start-Sleep -Milliseconds 500
+    $folders = @(Get-ChildItem -LiteralPath $env:RUNNER_TEMP -Directory -Filter 'Harbor Test (restored *)')
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Encrypted restore transition failed, folders $($folders.Count)" }
+} until ($folders.Count -eq 1 -and !(Test-Path $sourceLock) -and (Test-Path (Join-Path $folders[0].FullName 'Harbor Test.quillbinder/settings/lock')))
+$restored = Join-Path $folders[0].FullName 'Harbor Test.quillbinder'
+$marker = Get-Content -Raw (Join-Path $restored 'encryption.json') | ConvertFrom-Json
+if (!$marker.encryptedProject -or $marker.converting -or $marker.writerKey -ne $state.writerKey -or $marker.recoveryKey -ne $state.recoveryKey) { throw 'Restored project encryption state mismatch' }
+Start-Sleep -Seconds 2
+$env:QB_VERIFY_RESTORED = $restored
 $proc.Refresh()
 if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path (Join-Path $fixture 'settings/lock'))) { throw 'Upgraded shutdown failed' }
 @($writer, $recovery) | python -I harness/tools/windows-wizard-check.py
 if ($LASTEXITCODE) { throw 'Post-upgrade recovery failed' }
+if (Test-Path (Join-Path $restored 'settings/lock')) { throw 'Stale restored lock' }
+Write-Host 'Verified separate encrypted restore and clean shutdown'
