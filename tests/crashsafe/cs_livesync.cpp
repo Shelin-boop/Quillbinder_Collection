@@ -1972,6 +1972,9 @@ void caseSF08()
         const bool waited = waitFor([&] { return allFilesText(rb + QStringLiteral("/livesync-local")).contains(draftTail); }, 20000);
         check(waited,
           QStringLiteral("Laptop's text that was not saved is a recovery draft there"));
+        // (Android 0.109.1) the check above reads every file of Laptop's Live Sync folder: whether Laptop counts it as a draft
+        fact(QStringLiteral("S-F08 Laptop's Live Sync after the takeover"),
+             QString::fromUtf8(QJsonDocument(op(b, "liveSync").value(QStringLiteral("shared")).toArray()).toJson(QJsonDocument::Compact)));
     }
     // Desk writes on and leaves the document
     op(a, "focusEditor");
@@ -1987,7 +1990,23 @@ void caseSF08()
     settle(3000);
 
     step(QStringLiteral("Laptop opens Recovery Drafts: Compare, Keep as Copy, Take Over"));
-    check(trigger(b, QStringLiteral("lsRecoveryDrafts")) && waitWindow(b, QStringLiteral("draftsDialog")), QStringLiteral("Recovery Drafts... opens on Laptop"));
+    {
+        // (Android 0.109.1: it stayed closed in the runs of 2026-12-21 on d0d7209, without a word) the command's state, the
+        // windows open and what Laptop's Live Sync counts (the menu offers the command only when it counts a draft)
+        const QJsonObject cmd = op(b, "trigger", {{"name", QStringLiteral("lsRecoveryDrafts")}});
+        const bool opened = ok(cmd) && waitWindow(b, QStringLiteral("draftsDialog"));
+        QString why;
+        if (!opened) {
+            QStringList wins;
+            for (const QJsonValue &v : op(b, "windows").value(QStringLiteral("windows")).toArray())
+                wins << v.toObject().value(QStringLiteral("name")).toString() + QLatin1Char('/') + v.toObject().value(QStringLiteral("title")).toString();
+            const QJsonArray shared = op(b, "liveSync").value(QStringLiteral("shared")).toArray();
+            why = QStringLiteral("the command: found %1, enabled %2; the windows: %3; Laptop's Live Sync: %4")
+                      .arg(cmd.value(QStringLiteral("found")).toBool()).arg(cmd.value(QStringLiteral("enabled")).toBool())
+                      .arg(wins.join(QStringLiteral(", ")), QString::fromUtf8(QJsonDocument(shared).toJson(QJsonDocument::Compact)));
+        }
+        check(opened, QStringLiteral("Recovery Drafts... opens on Laptop"), why);
+    }
     // (the newest draft of chapter one: the list is in the order of time)
     auto pick = [&] { return ok(op(b, "pick", {{"name", "draftsTree"}, {"text", "Chapter One"}, {"column", 1}, {"in", "draftsDialog"}, {"last", true}})); };
     {
@@ -2148,10 +2167,16 @@ void caseSF09()
     step(QStringLiteral("1 s after Desk's last key Laptop types: still Desk's token"));
     waitFor([] { return false; }, qMax<qint64>(0, 1000 - quiet.elapsed()));
     op(b, "focusEditor");
+    // (Android 0.109.1) when Laptop's keys were handled, counted from Desk's last key (it failed once on two emulated tablets:
+    // whether the keys came in time is part of the answer)
+    const qint64 soonFrom = quiet.elapsed();
     typeOn(b, QStringLiteral("SOON"), 60);
     waitTyped(b, 10000);
+    const qint64 soonTo = quiet.elapsed();
     settle(1500);
-    check(!editorText(b).contains(QLatin1String("SOON")), QStringLiteral("before 5 s have passed the token stays with Desk"));
+    fact(QStringLiteral("S-F09 Laptop's keys 1 s after Desk's last key, handled (ms after it)"), QStringLiteral("%1 to %2").arg(soonFrom).arg(soonTo));
+    check(!editorText(b).contains(QLatin1String("SOON")), QStringLiteral("before 5 s have passed the token stays with Desk"),
+          QStringLiteral("Laptop's keys went from %1 ms to %2 ms after Desk's last key").arg(soonFrom).arg(soonTo));
 
     step(QStringLiteral("7 s after Desk's last key Laptop types: the token is free"));
     waitFor([] { return false; }, qMax<qint64>(0, 7000 - quiet.elapsed()));

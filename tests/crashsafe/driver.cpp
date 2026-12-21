@@ -817,9 +817,16 @@ private:
                            reached ? QStringLiteral("connects") : probe.errorString());
                 probe.abort();
             }
+            // (Android 0.109.1) and the shared projects as the menu counts them: role, state, requests not yet confirmed, recovery
+            // drafts (S-F08's Recovery Drafts... stayed closed on Laptop in the runs of 2026-12-21 on d0d7209, with no clue why)
+            QJsonArray shared;
+            for (const qb::collab::ProjectStatus &p : qb::livesync::liveSyncControl().model()->projects())
+                shared.append(QStringLiteral("%1: role %2, state %3, pending %4, drafts %5%6")
+                                  .arg(p.title).arg(int(p.role)).arg(int(p.state)).arg(p.pendingChanges).arg(p.draftCount)
+                                  .arg(p.readOnly ? QStringLiteral(", read-only (") + p.readOnlyReason + QLatin1Char(')') : QString()));
             return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
                     {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
-                    {"switches", sw}, {"fingerprint", c.fingerprint()}, {"tcp", tcp}};
+                    {"shared", shared}, {"switches", sw}, {"fingerprint", c.fingerprint()}, {"tcp", tcp}};
         }
         if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
