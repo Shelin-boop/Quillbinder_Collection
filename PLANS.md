@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 00:53 UTC Windows checkpoint
+
+- Installed key wizard passed 50703196296. Full wizard to project encryption to backup recovery passed 50703581916. See WINDOWS_RC10_INTEGRATION.md. Both private exports independently recovered all three files directly and through both backup encryption layers. No product changes or active builds.
+- Next review remaining release evidence and prepare cross-version portable update checks with an approved prior Windows artifact if available. Keep device playback, human EN/DE review, authorized peers, online voice, signed update and final candidate validation open. Explicit acceptance remains required for signing, publishing and merging.
+
 ## 2026-12-21 00:19 UTC Windows checkpoint
 
 - Installed manuscript recovery and GnuPG index input passed 50699602873. Normal desktop unlock and persistence across processes passed 50699826086. Both runs verified backup recovery and byte comparisons with each disposable recipient. See WINDOWS_RC10_INTEGRATION.md. All 33 local Windows tooling tests passed. No application changes or active builds.

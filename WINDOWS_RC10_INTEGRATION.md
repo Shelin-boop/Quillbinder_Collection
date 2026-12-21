@@ -12,7 +12,11 @@
 
 [Run 50696698159](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50696698159) repeated the check against the original pinned checkout. Both recipients recovered exactly two archives with three matching documents per archive. GnuPG rejected an incorrect passphrase for the first archive in each fresh key store and rejected both archives with the final ten bytes removed.
 
-Still required are app-generated key exports through the wizard and final candidate verification.
+## Installed wizard exports
+
+[Windows run 50703196296](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50703196296) drove the installed English Create Keys wizard in a disposable installation, completed the two-word challenge and verified both key pairs and README. [Run 50703581916](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50703581916) repeated the wizard, enabled encrypted project storage in Options, made a backup through Ctrl+Shift+B and closed cleanly. Each exported private key was imported separately into a temporary Gpg4win store. Both recovered the three installed Markdown documents and the three encrypted entries inside the encrypted ZIP. Every comparison used the original pinned fixture bytes. The earlier 50703393654 comparison omitted the inner decryption documented in tests/v0990f_tests.cpp. Only the verifier changed. No keys or phrases were uploaded as artifacts.
+
+The wizard test used the 4bee0cc development installer. Final candidate verification and human walkthroughs remain required.
 
 ## Recovery verifier qualification
 
