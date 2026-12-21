@@ -9,14 +9,12 @@
 //   S-I14  a new note being edited, then Undo (the keys and Edit > Undo), many times (the path of S-I06's crash)
 //   U-30   a message cut off in the footer and under the binder opens in full, with Copy and Close
 //   S-A09  a part of the program switched off in the Add-on Manager: its commands are gone after a restart, and back (three starts)
-//   S-A10  a spelling dictionary offered, No, then Yes: downloaded from a local server, installed; removed in the Add-on Manager
 #include "cs.h"
 #include "../speech_test_model.h"
 
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
-#include "core/Dictionaries.h"
 #include "core/MindMap.h"
 #include "tools/ToolApi.h"
 #include "ui/AddonDialogs.h"
@@ -883,142 +881,6 @@ void caseSA09()
         check(installed && enabled, QStringLiteral("the third start: the part is on"));
         check(!commands.isEmpty(), QStringLiteral("its commands are back in the menus"), commands.join(QLatin1String(", ")));
     }
-    finishProject(w);
-}
-
-// ================================================================ S-A10 a spelling dictionary downloaded when its language is chosen
-void caseSA10()
-{
-    const QString release = ctx().work + QStringLiteral("/release");
-    const QJsonObject manifest{{QStringLiteral("id"), QStringLiteral("dictionary-fr")}, {QStringLiteral("name"), QStringLiteral("French spelling dictionary")},
-                               {QStringLiteral("version"), QStringLiteral("1.0")}, {QStringLiteral("description"), QStringLiteral("A test dictionary.")},
-                               {QStringLiteral("author"), QStringLiteral("Test")}, {QStringLiteral("minApp"), QStringLiteral("0.90.0")}};
-    const bool made = makePackage(manifest, {{QStringLiteral("dictionaries/fr_FR.dic"), "3\nbonjour\nmaison\nlivre\n"}, {QStringLiteral("dictionaries/fr_FR.aff"), "SET UTF-8\n"}},
-                                  release + QStringLiteral("/dictionary-fr.qbpkg"));
-    check(made, QStringLiteral("(the dictionary's package is made)"));
-    if (!made)
-        return;
-    QFile pf(release + QStringLiteral("/dictionary-fr.qbpkg"));
-    const QByteArray pkg = pf.open(QIODevice::ReadOnly) ? pf.readAll() : QByteArray();
-    QTcpServer server;
-    int requests = 0;
-    QString lastPath;
-    server.listen(QHostAddress::LocalHost);
-    QObject::connect(&server, &QTcpServer::newConnection, [&] {
-        while (QTcpSocket *c = server.nextPendingConnection()) {
-            QObject::connect(c, &QTcpSocket::readyRead, c, [&, c] {
-                const QByteArray req = c->readAll();
-                ++requests;
-                lastPath = QString::fromLatin1(req.split(' ').value(1));
-                if (lastPath.endsWith(QLatin1String("/dictionary-fr.qbpkg")))
-                    c->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(pkg.size()) + "\r\nConnection: close\r\n\r\n" + pkg);
-                else
-                    c->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                c->disconnectFromHost();
-            });
-        }
-    });
-    qputenv("QB_AI_ENGINE_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort()).toUtf8());
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1400, 900);
-    if (!w || !w->project())
-        return;
-    check(!dictionaries::installed(QStringLiteral("dictionary-fr")), QStringLiteral("(no French dictionary at the start)"));
-    struct Seen {
-        bool combo = false, listed = false, backAfterNo = false, chosen = false;
-        QString entry, question, after;
-        int requestsAfterNo = -1;
-    } s;
-    step(QStringLiteral("File > Options > Corrections > Spelling: French"));
-    {
-        ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
-        withModal<OptionsDialog>(400, [&](OptionsDialog *d) {
-            d->showSection(OptionsDialog::SCorrections, QStringLiteral("Spelling"));
-            settle(300);
-            auto *combo = d->findChild<QComboBox *>(QStringLiteral("optSpellLanguage"));
-            s.combo = combo != nullptr;
-            const int fr = combo ? combo->findData(QStringLiteral("fr_FR")) : -1;
-            if (!combo || fr < 0) {
-                d->reject();
-                return;
-            }
-            s.entry = combo->itemText(fr);
-            s.listed = s.entry.contains(QLatin1String("not downloaded"));
-            shot(d, QStringLiteral("a10-spelling"));
-            const int before = combo->currentIndex();
-            {
-                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
-                withModal<QMessageBox>(200, [&](QMessageBox *b) {
-                    s.question = b->text();
-                    b->button(QMessageBox::No)->click();
-                }, 60, ask.alive);
-                combo->setCurrentIndex(fr);
-                emit combo->activated(fr);
-                settle(300);
-            }
-            s.backAfterNo = combo->currentIndex() == before && !dictionaries::installed(QStringLiteral("dictionary-fr"));
-            s.requestsAfterNo = requests;
-            {
-                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
-                withModal<QMessageBox>(200, [](QMessageBox *b) { b->button(QMessageBox::Yes)->click(); }, 60, ask.alive);
-                combo->setCurrentIndex(fr);
-                emit combo->activated(fr);
-                waitFor([] { return dictionaries::installed(QStringLiteral("dictionary-fr")); }, 20000);
-                settle(300);
-            }
-            s.chosen = combo->currentData().toString() == QLatin1String("fr_FR");
-            s.after = combo->currentText();
-            shot(d, QStringLiteral("a10-downloaded"));
-            QPushButton *ok = d->findChild<QDialogButtonBox *>() ? d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok) : nullptr;
-            if (ok)
-                QTest::mouseClick(ok, Qt::LeftButton);
-            if (d->isVisible())
-                d->accept();
-        }, 100, waiter.alive);
-        chooseByMenu(w, QStringLiteral("options"));
-        settle(600);
-    }
-    check(s.combo && s.listed, QStringLiteral("the spelling languages list French as not downloaded"), s.entry);
-    check(s.question.contains(QLatin1String("French")) && s.question.contains(QLatin1String("Download")), QStringLiteral("choosing it asks before anything is fetched"), s.question);
-    check(s.backAfterNo && s.requestsAfterNo == 0, QStringLiteral("No: the choice goes back and nothing is fetched"), QString::number(s.requestsAfterNo));
-    check(dictionaries::installed(QStringLiteral("dictionary-fr")) && requests == 1 && lastPath.endsWith(QLatin1String("/dictionary-fr.qbpkg")) && s.chosen,
-          QStringLiteral("Yes: downloaded from the server, installed, French stays chosen"), QStringLiteral("%1 request(s), %2, %3").arg(requests).arg(lastPath, s.after));
-    bool listedPart = false, removable = false, removed = false;
-    step(QStringLiteral("Help > Add-on Manager: Remove"));
-    {
-        ScopedWaiter waiter(AddonManagerDialog::staticMetaObject.className());
-        withModal<AddonManagerDialog>(400, [&](AddonManagerDialog *d) {
-            auto *parts = d->findChild<QTreeWidget *>(QStringLiteral("addonParts"));
-            QTreeWidgetItem *it = itemNamed(parts, QStringLiteral("French spelling dictionary"));
-            listedPart = it != nullptr;
-            QPushButton *remove = nullptr;
-            for (QPushButton *b : d->findChildren<QPushButton *>())
-                if (b->text() == QLatin1String("Remove Add-on"))
-                    remove = b;
-            if (it) {
-                parts->setCurrentItem(it);
-                settle(100);
-                removable = remove && remove->isEnabled();
-                shot(d, QStringLiteral("a10-manager"));
-                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
-                withModal<QMessageBox>(200, [](QMessageBox *b) {
-                    if (QAbstractButton *yes = b->button(QMessageBox::Yes))
-                        yes->click();
-                    else
-                        b->accept();
-                }, 60, ask.alive);
-                if (remove)
-                    QTest::mouseClick(remove, Qt::LeftButton);
-                settle(300);
-                removed = !itemNamed(parts, QStringLiteral("French spelling dictionary"));
-            }
-            d->reject();
-        }, 100, waiter.alive);
-        chooseByMenu(w, QStringLiteral("addonManager"));   // (a dictionary needs no restart: no question after the window)
-        settle(1200);
-    }
-    check(listedPart && removable, QStringLiteral("the downloaded dictionary is listed with the parts, and it can be removed"));
-    check(removed && !dictionaries::installed(QStringLiteral("dictionary-fr")), QStringLiteral("Remove Add-on and Yes: it is gone"));
-    qunsetenv("QB_AI_ENGINE_SOURCE");
     finishProject(w);
 }
 

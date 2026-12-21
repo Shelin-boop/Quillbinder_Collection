@@ -257,8 +257,8 @@ void Config::reload()
 
 bool languageHasModel(const QString &code)
 {
-    static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                                       QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"), QStringLiteral("nl")};
+    // 0.108.0 (the user, 2026-12-17): English and German only
+    static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de")};
     return spoken.contains(code);
 }
 
@@ -985,6 +985,7 @@ bool removeVoicePacksIfNoQwen(const ai::Catalog &catalog)
             ai::removeModel(m);
             any = true;
         }
+    // the other languages' folders too: an installation from before 0.108.0 may still hold them
     for (const QString &l : QStringList{QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
                                         QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
     {
@@ -1354,13 +1355,7 @@ static QString testSentence(const QString &lang)
 {
     static const QHash<QString, QString> t = {
         {QStringLiteral("en"), QStringLiteral("The quick brown fox jumps over the lazy dog.")},
-        {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")},
-        {QStringLiteral("es"), QStringLiteral("El rápido zorro marrón salta sobre el perro perezoso.")},
-        {QStringLiteral("fr"), QStringLiteral("Le rapide renard brun saute par-dessus le chien paresseux.")},
-        {QStringLiteral("pt"), QStringLiteral("A rápida raposa marrom pula sobre o cão preguiçoso.")},
-        {QStringLiteral("it"), QStringLiteral("La rapida volpe marrone salta sopra il cane pigro.")},
-        {QStringLiteral("nl"), QStringLiteral("De snelle bruine vos springt over de luie hond.")},
-        {QStringLiteral("ru"), QStringLiteral("Быстрая коричневая лиса прыгает через ленивую собаку.")}};
+        {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")}};
     return t.value(lang, t.value(QStringLiteral("en")));
 }
 

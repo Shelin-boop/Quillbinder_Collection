@@ -7,7 +7,7 @@ package by hand, the full version has done that for you.
 
 An add-on for [Quillbinder](https://github.com/Shelin-boop/Quillbinder_Collection) (Linux, version 0.80.0 or later, and
 since 2026-11-16 Windows 11, Quillbinder for Windows 0.91.1 or later) that
-translates between any two of eleven languages (1.5) and checks English text for spelling and grammar, on your own computer. Once a
+translates between English and German and checks text for spelling and grammar, on your own computer. Once a
 model is downloaded, it works without any internet connection.
 
 **This tool gives suggestions only. Its translations are not precise: check each one, which needs a working knowledge of both languages.**
@@ -18,15 +18,11 @@ model is downloaded, it works without any internet connection.
   the top, the result comes out at the bottom, the controls are between them) and a window of its own (the text left,
   the result right, the controls above and between). Open the window with the add-on's button on the toolbar or with
   **Edit > Writing Tools > Translation Helper...**.
-- **Eleven languages** (1.5). With **Translate**, two drop-down lists name the language of your text and the language of the
-  translation, any two of English, German, Spanish, French, Portuguese (Brazil), Italian, Russian, Indonesian, Turkish,
-  Polish and Dutch. Every language has two OPUS-MT models (to and from English); a pair without English goes through
-  English (two steps, so a mistake of the first is carried into the second, which the output says). A dictionary per
-  language except English (an extract of the Wiktionary, CC BY-SA 4.0, a separate download whose license is shown first)
-  gives the word classes and meanings of a single word; a language without a dictionary gets the model's translations
-  only. A single word keeps its correction, shown as a suggestion. The add-on's own texts are in the eleven languages
-  of the program (the add-on reads the program's language; English where there is no translation). The line above
-  stands in the window under the controls.
+- **English and German** (since Quillbinder 0.108.0; 1.5 to 0.107.0 had eleven languages). With **Translate**, two drop-down
+  lists name the language of your text and the language of the translation. The German dictionary (an extract of the
+  Wiktionary, CC BY-SA 4.0, a separate download whose license is shown first) gives the word classes and meanings of a
+  single German word. A single word keeps its correction, shown as a suggestion. The add-on's own texts are in English
+  and German (the add-on reads the program's language). The line above stands in the window under the controls.
 - **One rule for the memory** (1.6, with Quillbinder 0.99.0 or later). The add-on reports its models to the program's model list: the program decides before a load whether it fits, unloads a model that was not used for the set time, and shows "Model change in progress". The processor cores and the unload time are the program's one setting for all AI functions (File > Options > General > AI Models); with an older Quillbinder the add-on keeps its own two fields.
 - **English text is proofread, German text is translated.** With **Automatic** the add-on tells the two apart by
   itself; you can also choose **Proofread English** or **Translate German to English**. **More Formal** lets the model
@@ -98,12 +94,6 @@ The models are not part of the add-on. You choose which ones to download:
 | OPUS-MT Big, German to English (University of Helsinki) | translation (1.1): better for whole sentences, unreliable for single words (those always go to the small model) | 218 MB | about 0.5 GB | CC BY 4.0 |
 | OPUS-MT English to German, small (University of Helsinki) | translation (1.3): English to German, the way back | about 79 MB (set from the release models-3) | about 0.3 GB | CC BY 4.0 |
 | German dictionary (extract of the Wiktionary) | a single German word (1.3): classes, meanings, English words | set from the release models-3 | small | CC BY-SA 4.0 (shown before the download) |
-| OPUS-MT Spanish, French, Italian, Indonesian, Dutch, Turkish and Polish to English, and English to Spanish, French, Italian, Russian, Indonesian and Dutch (University of Helsinki) | translation (1.5), release models-4 | set from the release | about 0.3 GB | Apache-2.0 |
-| OPUS-MT Russian to English (University of Helsinki) | translation (1.5) | set from the release | about 0.3 GB | CC BY 4.0 |
-| OPUS-MT English to Polish: the West Slavic model (University of Helsinki), told to write Polish | translation (1.5) | set from the release | about 0.3 GB | Apache-2.0 |
-| OPUS-MT Portuguese (Brazil) to English: the Romance model (University of Helsinki) | translation (1.5) | set from the release | about 0.3 GB | Apache-2.0 |
-| OPUS-MT English to Turkish and English to Portuguese (Brazil): the larger tc-big models (University of Helsinki) | translation (1.5) | set from the release | about 0.35 GB | CC BY 4.0 |
-| Dictionaries of Spanish, French, Portuguese, Italian, Russian, Indonesian, Turkish, Polish and Dutch (extracts of the Wiktionary, by kaikki.org) | a single word of that language (1.5) | set from the release models-4 | small | CC BY-SA 4.0 (shown before the download) |
 
 The Qwen models are general models told what to do: fix only real errors and leave your words, style and dialogue
 alone, or translate. One downloaded Qwen model does both and is loaded once.
