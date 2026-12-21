@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-21 on e327802 (system 50716580535: 4 not clean, tablets 0 and 2 to 5 clean; suites 50716587935: 140 of 140)
+
+- The moved Live Sync cases pass on the full-screen second tablet (S-F01, S-F03, S-F08, S-F13); X-08, S-A09, S-M01, A-M01 and
+  A-R02 are clean.
+- **S-E04**: the menu monkey opened a web page; Android's browser (org.chromium.webview_shell) sat on top of the app's task and
+  got every start of the app ("delivered to currently running top-most instance", the browser named as the activity). The
+  script ends such an app before it starts again.
+- **S-F14**: on the tablet the AI engine and the voice engine are packages in the app's own folder (addonsRoot is
+  AppLocalDataLocation, shared by all of the app's programs); the case installs both from <build>/addons-dist/engines, as A-R02
+  does. Before, Play opened File > Options.
+- **S-F02**: Desk's Decline was not found at the moment of the click (the bar is built anew while Desk types); the click is
+  tried for up to 3 s.
+- **A-I01**: the drag is split at the release; the detail says whether the selection was there with the button down.
+
 ## Android 0.109.0: the run of 2026-12-21 on d309fb1 (system 50695057092: 13 not clean; tablets 3, 4 and 5 clean)
 
 - The suites did not build: the new held-key check in v0106b had a line break inside a string. Fixed; the suites run again.

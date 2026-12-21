@@ -594,6 +594,14 @@ run_app() { # <seconds> <log file on the device> <arguments...>
     sleep 2
     if [ -z "$(alive)" ]; then
       echo "  (the start went to an empty window of the app: its task cleared, the start asked again)" >> "$SUM"   # (not to stdout: run_app answers there)
+      # (Android 0.109.0, S-E04 on e327802) another app's window on top of the app's task (the menu monkey opened a web page:
+      # org.chromium.webview_shell in front) gets every start of the app; that app is ended first
+      local top
+      top=$("$ADB" shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 'topResumedActivity' | sed -E 's/.* u0 ([A-Za-z0-9_.]+)\/.*/\1/')
+      case "$top" in
+        ""|"$PKG"|com.android.launcher3|*launcher*) ;;
+        *) echo "  (in front: $top, which is ended)" >> "$SUM"; "$ADB" shell am force-stop "$top" > /dev/null 2>&1 ;;
+      esac
       "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
       qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
       # (Android 0.109.0, S-E04 on d309fb1: no process after the second start either) what Android answered and had in front

@@ -1066,12 +1066,24 @@ void caseAI01()
         const QRect a = ed->cursorRect(c);
         c.setPosition(15);
         const QRect b = ed->cursorRect(c);
+        // (Android 0.109.0) the drag in two parts, so that the detail says where the selection went: none while the button was
+        // down, or one that the release took away (A-I01 found none in every full run)
         plat::droid::mouse({moveTo(screenAt(ed->viewport(), a.center())), QStringLiteral("down 1"), QStringLiteral("sleep 200"),
                             moveTo(screenAt(ed->viewport(), (a.center() + b.center()) / 2)), QStringLiteral("sleep 150"),
-                            moveTo(screenAt(ed->viewport(), b.center())), QStringLiteral("sleep 300"), QStringLiteral("up 1"), QStringLiteral("sleep 300")});
+                            moveTo(screenAt(ed->viewport(), b.center())), QStringLiteral("sleep 300")});
+        settle(300);
+        const QString during = ed->textCursor().selectedText();
+        const int at = ed->textCursor().position();
+        const bool focus = ed->hasFocus();
+        plat::droid::mouse({QStringLiteral("up 1"), QStringLiteral("sleep 300")});
         settle(500);
         const QString sel = ed->textCursor().selectedText();
-        check(sel.contains(QLatin1String("first")), QStringLiteral("the drag selects the words between its ends"), sel);
+        check(sel.contains(QLatin1String("first")), QStringLiteral("the drag selects the words between its ends"),
+              QStringLiteral("after the release \"%1\"; with the button down \"%2\", the cursor at %3 (the ends at 4 and 15), %4; "
+                             "the ends on the screen %5,%6 and %7,%8")
+                  .arg(sel, during).arg(at).arg(focus ? QStringLiteral("the editor has the focus") : QStringLiteral("not the editor's focus"))
+                  .arg(screenAt(ed->viewport(), a.center()).x()).arg(screenAt(ed->viewport(), a.center()).y())
+                  .arg(screenAt(ed->viewport(), b.center()).x()).arg(screenAt(ed->viewport(), b.center()).y()));
     }
 
     step(QStringLiteral("Android's Back closes a window"));
