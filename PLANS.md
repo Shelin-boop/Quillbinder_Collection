@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 09:18 UTC Windows checkpoint
+
+- At ca45d66 replaced reliance on equal package counts with an additional pre-assembly check of exact filenames, archive members, payload bytes, nested bundles and signatures against the application trust anchor. Native Windows run 50768234951 job 156664178445 passed the disposable-key round trip and rejected missing signatures, swapped names, changed nested payload and an untrusted signer. Local tooling 34/34 and distribution 7/7 passed. No production key used.
+- On production approval keep original stage/packages intact and sign a separate copy. Pass both directories to win-release.sh, which runs the comparison before setup assembly. Actual production inputs remain untested. No active build or release. Pages disabled. Await owner decision on version, production signing, merge and publication.
+
 ## 2026-12-21 08:47 UTC Windows checkpoint
 
 - In a disposable export of 8803405, clearing only APP_VERSION_LABEL_WINDOWS reproduced two offline feed errors caused by hardcoded RC10 fixture names. Updated fixtures to use the Windows CMake version and label. Reran tools 33/33 and distribution 7/7 under both RC10 and the empty label. These are offline checks. No production label change or new Windows build.
