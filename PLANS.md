@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 05:15 UTC Windows checkpoint
+
+- Owner reports physical audio and language passed. Networking appears functional. Clarify coverage of S-F11 local Co-Op, S-F12 internet invitation and join, S-F13 takeover and reconnection, and S-F14 online sync with Read Aloud. Do not ask for repeat tests already confirmed.
+- Run 50730429152 completed the focused m11 build but the isolated kit rejected the checksum manifest before launching. Replaced platform-specific formatting with explicit UTF-8 output and verified the format locally. Follow run 50733777662 at bc76381 for kit smoke and upload. Avoid duplicate builds. Keep signed update and final acceptance separate.
+
 ## 2026-12-21 04:48 UTC Windows checkpoint
 
 - Active focused Windows build 50730429152, job 156542991837, commit 7c4db37. Do not duplicate. The exchange kit lacked the m11 executable. This build stages a separate windows-device-playback-test artifact with both media packages, five samples, Qt runtime, checksums and an isolated launcher. Local tooling 33/33, distribution tests 7/7 and shell syntax passed. No product feature changes.

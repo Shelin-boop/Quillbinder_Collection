@@ -1,5 +1,9 @@
 # Windows RC10 verification
 
+## Owner device report, 21 December 2026
+
+The owner reported that physical audio and language checks passed and networking appeared to work. Record audio and language as owner-reported passes. The report did not identify a build, individual decoder counts or specific network scenarios. Keep the hosted m11 skip count separate. Networking is provisional pending identification of the scenarios exercised. No signing, publication or merge decision was included.
+
 ## Damaged backup rejection and retry
 
 [Plain ZIP run 50726908200](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50726908200) and [encrypted ZIP run 50726908216](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50726908216) exercised the installed Restore From Backup command on disposable projects. The harness moved the valid archives aside and presented copies missing their final ten bytes. Both runs confirmed the explicit failure message, unchanged index and document hashes, continuing source lock and absence of a partial restored folder. The harness then returned the originals to the backup folder. Both restores succeeded in the same application sessions. The plain case preserved a newer edit. Both independent key exports recovered the encrypted restored documents and both archives. These checks cover truncation on development builds.
