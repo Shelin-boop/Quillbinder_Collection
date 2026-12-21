@@ -75,6 +75,7 @@ jobs:
                    contains(github.event.head_commit.message, '[real-models]') && 'v0990o v0100i v0105b v0106c m6 v020' || 'v0990e m6 v020')
             || (startsWith(github.event.head_commit.message, '[rc10-recheck]') && 'v0940b v0990m v0100h m6 layout setup')
             || (startsWith(github.event.head_commit.message, '[device-audio]') && 'm11')
+            || (startsWith(github.event.head_commit.message, '[windows-peer]') && 'wan1 wan2 wan3')
             || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -242,6 +243,32 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
         # The focused input is passed through the environment and read by the wrapper.
+
+      - name: Build Windows Live Sync peer harness
+        if: startsWith(github.event.head_commit.message, '[windows-peer]')
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --build build --target qb_lsx_tests
+
+      - name: Verify two Windows processes through the local test relay
+        if: startsWith(github.event.head_commit.message, '[windows-peer]')
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $env:PATH = "$PWD\dist\Quillbinder;$env:QT_ROOT_DIR\bin;$env:PATH"
+          $env:QB_WAN_LIB = (Resolve-Path build/qbwan/lib/qbwan.dll).Path
+          $log = Join-Path $env:RUNNER_TEMP 'lsx.txt'
+          & .\build\tests\qb_lsx_tests.exe *> $log
+          $rc = $LASTEXITCODE
+          $lines = Get-Content $log
+          $passed = @($lines -cmatch '^PASS  ').Count
+          Write-Host "Peer checks passed $passed, exit $rc"
+          $lines -cmatch '^FAIL  ' | ForEach-Object { Write-Host $_ }
+          if ($rc -ne 0 -or ($lines -match 'FAIL  |nothing to check') -or
+              !($lines -cmatch '^PASS  both are online at the relay') -or
+              !($lines -cmatch '^PASS  Stop Sharing on the far device') -or
+              $lines[-1] -ne '0 failure(s)') { throw 'Incomplete Windows peer verification' }
 
       - name: Stage portable Windows playback test
         if: env.QB_SELECTED_SUITES == 'm11'
