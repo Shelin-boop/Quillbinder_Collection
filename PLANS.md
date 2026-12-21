@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 07:47 UTC Windows checkpoint
+
+- Verified 10/10 peer sessions on 50749723482. No timeout recurred. See WINDOWS_RC10_INTEGRATION.md.
+- Follow gh run view 50754190647 --json jobs,conclusion at 1ad1835. Review the Co-Op step for S-F11 and S-F13 case and verify counts. Diagnose any failing assertion number in tests/crashsafe/cs_livesync.cpp. This runs two app instances on one Windows host with loopback-only agent control. No physical checks replaced. YAML, Bash syntax and 33 local tooling tests passed.
+- Physical networking coverage remains provisional. Signed update and owner acceptance pending. No release, signing or merge.
+
 ## 2026-12-21 07:16 UTC Windows checkpoint
 
 - Both WAN suite logs verified. Peer diagnostic 50745486930 passed 49/49. Earlier timeout remains unexplained. See WINDOWS_RC10_INTEGRATION.md.

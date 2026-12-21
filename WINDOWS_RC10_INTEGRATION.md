@@ -1,5 +1,9 @@
 # Windows RC10 verification
 
+## Windows Live Sync repeatability, 21 December 2026 07:47 UTC
+
+[Run 50749723482](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50749723482/job/156603754941) at 5d223e0 completed ten fresh sessions on one Windows runner. Each session logged five phases, 49 passes and exit 0, including relay connection, Stop Sharing and clean peer shutdown. All 490 repeated assertions passed. The three WAN suites passed 31, 60 and 80 checks with no failures. The original timeout did not recur and its cause remains unknown. This is local relay evidence only.
+
 ## Windows Live Sync, 21 December 2026 07:16 UTC
 
 [Diagnostic run](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50745486930/job/156591771873) at 3a8231b passed all 49 peer checks in five phases from 07:06:31 to 07:06:36 UTC, exit 0. Two processes on one hosted Windows machine paired, exchanged edits in both directions, used the local test relay, stopped sharing and shut down cleanly. The WAN suites passed 31, 60 and 80 checks respectively with zero failures on both this run and 50741445905. The latter timed out in the separate peer step after 12 minutes. The rerun changed the test environment and diagnostics. It does not establish the cause of the timeout or verify physical devices, public internet connectivity or simultaneous Read Aloud.
