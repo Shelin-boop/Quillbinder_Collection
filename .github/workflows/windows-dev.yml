@@ -228,11 +228,18 @@ jobs:
         run: ./packaging/windows/test-gpg4win.ps1
 
       - name: Verify unsigned production configuration without exporting files
-        if: env.QB_PRODUCTION_CHECK == 'true'
+        if: env.QB_PRODUCTION_CHECK == 'true' && !contains(github.event.head_commit.message, '[rehearse]')
         shell: cmd
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-production-check.sh
+
+      - name: Rehearse full Windows packaging with a disposable key
+        if: env.QB_PRODUCTION_CHECK == 'true' && contains(github.event.head_commit.message, '[rehearse]')
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-rehearse.sh
 
       - name: Build and verify Windows development candidate
         if: env.QB_PRODUCTION_CHECK != 'true'
