@@ -1,5 +1,9 @@
 # Windows RC10 verification
 
+## Co-Op and takeover, 21 December 2026 08:18 UTC
+
+[Windows job 156617995359](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50754190647/job/156617995359) at 1ad1835 exercised two application instances on a single runner. S-F11 Co-Op passed 30 checks in 56 seconds. S-F13 takeover and reunion passed 29 checks in 141 seconds. Both returned case and verification exit codes 0 with zero failures or skips. Keep the original system ledger intact. These supplemental results do not attest to separate physical computers or S-F12 and S-F14.
+
 ## Production Windows update verification, 21 December 2026 08:09 UTC
 
 [Isolated signer](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50755640505/job/156622461955) signed a fixed, offline-only fixture under verification approval. No checkout or artifact export in the signing job. The fixture used verification.invalid and a synthetic digest. The one-time workflow was removed at 1f21050.

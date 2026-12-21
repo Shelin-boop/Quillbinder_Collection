@@ -116,7 +116,7 @@ class Offer(unittest.TestCase):
         name = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
         tag = f"v{version}{suffix}"
         with tempfile.TemporaryDirectory() as tmp:
-            dist = Path(tmp) / "dist"
+            dist = Path(tmp) / "files"
             dist.mkdir()
             out = Path(tmp) / "feed.json"
             def generate():
@@ -146,6 +146,24 @@ class Offer(unittest.TestCase):
             self.assertEqual(program["setupFull"], dict(name=name, size=len(data),
                 sha256=hashlib.sha256(data).hexdigest(),
                 url=f"https://github.com/{REPO}/releases/download/{tag}/{name}"))
+
+            render = runpy.run_path(str(ROOT / "tools/windows-release-draft.py"))["draft"]
+            stage = Path(tmp)
+            checks = stage / "full-setup.sha256"
+            checks.write_text(hashlib.sha256(data).hexdigest() + "  " + name + "\n")
+            body = render(stage, out, tag)
+            self.assertIn("INTERNAL TEMPLATE", body)
+            self.assertEqual(body.count(program["setupFull"]["url"]), 2)
+            self.assertIn(f"/{tag}/full-setup.sha256)", body)
+            for wrong_tag in (tag + "-wrong", "../bad"):
+                with self.assertRaises(ValueError):
+                    render(stage, out, wrong_tag)
+            (dist / name).write_bytes(data + b"X")
+            with self.assertRaisesRegex(ValueError, "sha256"):
+                render(stage, out, tag)
+            checks.write_text(hashlib.sha256(data + b"X").hexdigest() + "  " + name)
+            with self.assertRaisesRegex(ValueError, "Feed"):
+                render(stage, out, tag)
 
 
 if __name__ == "__main__":

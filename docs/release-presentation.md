@@ -27,3 +27,13 @@ The download pages are source files only until Pages is enabled. No release or s
 - Encryption: `src/core/crypto/OpenPgp.h`, `OpenPgp.cpp` and `ProjectCrypto.h` specify RNP/Botan OpenPGP v4 Curve25519 keys, AES-256 SEIPD v1/MDC, individual project files and .zip.gpg backups with writer/recovery recipients. Compatible tools can decrypt with the proper private key and passphrase. Avoid claiming all historical or arbitrary GPG implementations support these keys. `tests/v0990e_tests.cpp` contains two-way GnuPG tests that can skip when gpg is absent; real candidate decryption must be demonstrated before publication. No Windows runtime result is asserted here.
 
 Owner privacy is a publication gate: follow [OWNER_PRIVACY.md](../OWNER_PRIVACY.md). Use neutral project attribution and repository contact links; no personal names, email addresses or other private owner information in public copy or installer metadata. The fictional Shelin profile/theme is permitted.
+
+## Offline Windows release draft
+
+After win-release.sh and feed generation, run the following in Git Bash with the actual stage output, feed path and intended tag. Keep the draft outside the files directory.
+
+```bash
+python -I tools/windows-release-draft.py "$OUT" "$FEED" "$TAG" > release-draft.md
+```
+
+The draft uses the full-setup.sha256 asset name produced by win-release.sh. It compares the local installer bytes against the checksum and the Windows feed and fills both installer links. The internal warning stays in place pending review. Check the signature, approved asset names, hosting and live download separately. The command neither signs nor publishes anything.

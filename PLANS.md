@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 08:18 UTC Windows checkpoint
+
+- Completed Windows run 50754190647. Verified S-F11 30/30 and S-F13 29/29 on one runner. No repeat needed. Physical and public internet coverage remain distinct.
+- Added offline draft generator and tested against generated Windows feed fixtures including altered bytes and incorrect tags. Local distribution 7/7 and tooling 33/33. See docs/release-presentation.md.
+- No production signing, publishing or merging approval. Current Windows version 0.109.0-rc10. Confirm intended final label before building signed packages. Run win-release.sh with approved packages, verify setup and signed checksums, generate the full-only feed and render the bilingual draft. Pages disabled. Verify live URL after authorized deployment.
+
 ## 2026-12-21 08:09 UTC Windows checkpoint
 
 - Signed offline feed verification completed on 50755640505 at 84c73c8. All three groups passed. No additional key use needed for this check. See WINDOWS_RC10_INTEGRATION.md.
