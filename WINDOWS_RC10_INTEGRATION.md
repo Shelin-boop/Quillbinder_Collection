@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## Playback kit verification, 21 December 2026 05:45 UTC
+
+[Run 50733777662](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50733777662/job/156553541625) at bc76381 passed checksum validation and isolated startup after the manifest fix. Exit 0, 62 passes including child output, 18 sound-dependent skips on the hosted runner. The earlier regression audit counted only 44 direct PASS lines for m11. These counts overlap. Device results are recorded separately below.
+
+[Playback test ZIP](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50733777662/artifacts/17410197142), 44,952,671 bytes, expires 28 December 2026 05:33 UTC. GitHub SHA-256 `6014b38b8f97522978212727e48970430cf632b60ef96b2862d04d870f2ed17b`. Internal test use only.
+
 ## Owner device report, 21 December 2026
 
 The owner reported that physical audio and language checks passed and networking appeared to work. Record audio and language as owner-reported passes. The report did not identify a build, individual decoder counts or specific network scenarios. Keep the hosted m11 skip count separate. Networking is provisional pending identification of the scenarios exercised. No signing, publication or merge decision was included.

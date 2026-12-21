@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 05:45 UTC Windows checkpoint
+
+- Playback kit rerun 50733777662 passed after the UTF-8 fix. Artifact 17410197142 and hosted counts are recorded in WINDOWS_RC10_INTEGRATION.md. No rebuild needed.
+- GitHub reports Pages disabled. Removed the inactive site link from the draft. The main branch has the linked Quick Start and bug form. Restore the site link only after live verification.
+- Owner audio and language passed. Network coverage S-F11 through S-F14 remains provisional. Signed update testing and owner acceptance remain open. No publication, signing or merge.
+
 ## 2026-12-21 05:15 UTC Windows checkpoint
 
 - Owner reports physical audio and language passed. Networking appears functional. Clarify coverage of S-F11 local Co-Op, S-F12 internet invitation and join, S-F13 takeover and reconnection, and S-F14 online sync with Read Aloud. Do not ask for repeat tests already confirmed.

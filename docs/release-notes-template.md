@@ -9,7 +9,7 @@ Windows 11 · 64-bit · English / German · INSTALLER_SIZE
 
 Download the single setup file, open it and follow the installation instructions. AI models and voices can be downloaded separately in the program if you want to use them. No account or mandatory online activation.
 
-[Deutsch](#deutsch) · [Download page](https://shelin-boop.github.io/Quillbinder_Windows/) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Windows/blob/main/docs/quick-start.md)
+[Deutsch](#deutsch) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Windows/blob/main/docs/quick-start.md)
 
 ## Everything for your book
 
