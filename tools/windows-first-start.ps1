@@ -159,6 +159,7 @@ while (!(Test-Path $lock)) {
 }
 Start-Sleep -Seconds 2
 if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'Window focus failed' }
+& "$PSScriptRoot/windows-damaged-restore.ps1" $backup '*.zip' $fixture
 foreach ($key in '%f','b','r') {
     [System.Windows.Forms.SendKeys]::SendWait($key)
     Start-Sleep -Milliseconds 600

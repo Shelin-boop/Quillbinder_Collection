@@ -148,6 +148,7 @@ while (@(Get-ChildItem $backup.FullName -File -Recurse -Filter '*.zip.gpg').Coun
 }
 Write-Host 'Verified new encrypted backup after upgrade'
 Start-Sleep -Seconds 2
+& "$PSScriptRoot/windows-damaged-restore.ps1" $backup.FullName '*.zip.gpg' $fixture
 foreach ($key in '%f','b','r') {
     [System.Windows.Forms.SendKeys]::SendWait($key)
     Start-Sleep -Milliseconds 600

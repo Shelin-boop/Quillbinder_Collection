@@ -2,7 +2,7 @@ name: Check Windows first start and update opt-out
 on:
   push:
     branches: ['windows/rc9-integration-installer-check']
-    paths: ['.github/workflows/windows-first-start.yml', 'tools/windows-first-start.ps1']
+    paths: ['tools/windows-damaged-restore.ps1', '.github/workflows/windows-first-start.yml', 'tools/windows-first-start.ps1']
 permissions:
   actions: read
   contents: read

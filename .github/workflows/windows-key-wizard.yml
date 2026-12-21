@@ -2,7 +2,7 @@ name: Check installed Windows key wizard
 on:
   push:
     branches: ['windows/rc9-integration-installer-check']
-    paths: ['.github/workflows/windows-key-wizard.yml', 'tools/windows-key-wizard.ps1', 'tools/windows-wizard-check.py']
+    paths: ['tools/windows-damaged-restore.ps1', '.github/workflows/windows-key-wizard.yml', 'tools/windows-key-wizard.ps1', 'tools/windows-wizard-check.py']
 permissions:
   actions: read
   contents: read
