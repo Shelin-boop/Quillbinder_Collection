@@ -113,7 +113,7 @@ if ($LASTEXITCODE) { throw 'Backup verification failed' }
 $restored = Join-Path $env:RUNNER_TEMP 'Recovered Ä'
 $latest = Get-ChildItem -LiteralPath $backup -Filter '*.zip' -Recurse | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 Expand-Archive -LiteralPath $latest.FullName -DestinationPath $restored
-$indexes = @(Get-ChildItem -LiteralPath $restored -Filter '*.qbx' -File -Recurse)
+$indexes = @(Get-ChildItem -LiteralPath $restored -Filter '*.qbx' -File -Recurse | Where-Object { $_.Directory.Name -eq 'Harbor Test.quillbinder' })
 if ($indexes.Count -ne 1) { throw 'Expected one recovered project index' }
 $copy = $indexes[0].DirectoryName
 $copyLock = Join-Path $copy 'settings/lock'
