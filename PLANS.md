@@ -1,5 +1,9 @@
 # Windows release execution plan
 
+## 2026-12-21 10:10 UTC release execution
+
+Owner approved Windows 0.109.0 final, production signing, merge and publication. Build the unlabelled Windows version with the production trust anchor. Keep signing separate, verify all artifacts and publish one full setup. Pages enablement API denied (403), owner notified. Do not duplicate the active production build.
+
 ## 2026-12-21 10:08 UTC Windows checkpoint
 
 - Completed full offline rehearsal 50773505707 at 8934edf. Corrected the win-setup.sh arguments and removed references to absent legacy setup, core and partial-update files. Verified actual media bundle and remaining engine installs. 29 packages, 14 setup checks and 18 release checks passed. No release payload exported. Companion 50773505681 and local 41 checks passed.

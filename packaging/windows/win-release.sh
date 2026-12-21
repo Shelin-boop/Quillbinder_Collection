@@ -155,7 +155,14 @@ rm -rf "$C"
 cp "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64.zip"
 cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64.zip" "$FILES/Quillbinder-$ver-full$sfx-windows-x64.zip"
 cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe" "$FILES/Quillbinder-$ver-full$sfx-windows-x64-setup.exe"
-cp "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64-symbols.zip"
+# Production workers retain debug symbols locally. Transfer their digest only.
+if [ -s "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
+    cp "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64-symbols.zip" || exit 1
+else
+    grep -Eq '^[0-9a-f]{64} [ *]Quillbinder-' "$STAGE/symbols.sha256" &&
+        grep -Fq "Quillbinder-$ver-windows-x64-symbols.zip" "$STAGE/symbols.sha256" &&
+        cp "$STAGE/symbols.sha256" "$FILES/symbols.sha256" || exit 1
+fi
 for p in "$SIGNED"/media-all-formats*.qbpkg; do
     [ -f "$p" ] || continue
     b=$(basename "$p")

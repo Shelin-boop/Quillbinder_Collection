@@ -33,7 +33,7 @@ endif()
 # APP_VERSION_LABEL, so that the program, AppInfo.h and the shown version see one label. A normal release has an
 # empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
 set(APP_VERSION_LABEL "rc9")
-set(APP_VERSION_LABEL_WINDOWS "rc10")
+set(APP_VERSION_LABEL_WINDOWS "")
 set(APP_VERSION_LABEL_ANDROID "rc9")
 if(WIN32)
   set(APP_VERSION_LABEL "${APP_VERSION_LABEL_WINDOWS}")
