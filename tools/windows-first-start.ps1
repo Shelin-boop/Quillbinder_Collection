@@ -139,6 +139,8 @@ foreach ($doc in $docs) {
 Write-Host 'Verified independent ZIP extraction and installed reopening without original path'
 
 # Distinguish the current text from the backed-up revision before using File > Back Up.
+# Retire the extracted copy first so its backup ID can follow the original back.
+Move-Item -LiteralPath $restored -Destination (Join-Path $env:RUNNER_TEMP "Retired extraction")
 Move-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'Withheld original.quillbinder') -Destination $fixture
 $originalDocs = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'content') -Recurse -Filter text.md)
 $edited = $originalDocs[0].FullName
