@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 07:55 UTC Windows checkpoint
+
+- One-time Windows job 156621125799 in run 50755224747 confirmed the repository signing secret parses and matches the embedded Ed25519 public key. Removed the temporary check. No signing, publication or merge. Await explicit signing approval before signed update verification.
+- Continue supplemental Co-Op run 50754190647. Owner networking acceptance recorded below.
+
 ## 2026-12-21 07:51 UTC Windows checkpoint
 
 - Owner granted networking acceptance. Keep per-scenario physical results distinct from acceptance. Continue 50754190647 for supplemental Co-Op and takeover coverage.
