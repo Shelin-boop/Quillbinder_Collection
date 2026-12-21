@@ -559,6 +559,10 @@ void caseSR05()
     const QString id = QStringLiteral("speech-transcription");
     speechtest::installCatalogModel();   // 0.100.0: the one model of the program's catalog (the fake engine reads it)
     toolhost::host().setSetting(id, QStringLiteral("deleteRecording"), false);
+    // (Windows 0.109.1) the recordings in a folder of this case: the default one is in the user's own Documents, which Windows
+    // does not take from HOME, so every case of a shard shares it (S-R01 before this case left its recordings there, and the
+    // other computer then had seven waiting instead of three)
+    toolhost::host().setSetting(id, QStringLiteral("folder"), ctx().work + QStringLiteral("/Transcriptions"));
     const QString speechWav = ctx().work + QStringLiteral("/walk.wav");
     writeSpeechWav(speechWav, 12);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
