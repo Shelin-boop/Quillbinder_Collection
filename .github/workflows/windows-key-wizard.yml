@@ -1,0 +1,37 @@
+name: Check installed Windows key wizard
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-key-wizard.yml', 'tools/windows-key-wizard.ps1']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: 4bee0cceab67a5c2ecf862fdf38f64c729041e36
+          sparse-checkout: tests/interop
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: harness
+          persist-credentials: false
+          sparse-checkout: |
+            packaging/windows
+            tools
+      - name: Provision native Gpg4win
+        shell: pwsh
+        run: ./harness/packaging/windows/test-gpg4win.ps1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50687359531
+          name: windows-development-installer
+          path: installer
+      - name: Exercise disposable key export
+        shell: pwsh
+        run: ./harness/tools/windows-key-wizard.ps1
