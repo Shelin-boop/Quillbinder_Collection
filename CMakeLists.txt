@@ -12,8 +12,8 @@ set(APP_ID   "quillbinder")
 # Python tools take --system android); the build takes them as APP_VERSION and APP_VERSION_LABEL, so that the program, the
 # packages and AppInfo.h see one number. A word after the number ("rc2"; empty for a normal release) is shown in Help > About
 # and System Information and is never part of version comparisons.
-set(APP_VERSION_ANDROID "0.109.0")
-set(APP_VERSION_LABEL_ANDROID "rc2")
+set(APP_VERSION_ANDROID "0.109.1")
+set(APP_VERSION_LABEL_ANDROID "rc3")
 set(APP_VERSION "${APP_VERSION_ANDROID}")
 set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")
 if(APP_VERSION_LABEL)
