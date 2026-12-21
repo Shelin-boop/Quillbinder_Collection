@@ -14,6 +14,9 @@ $setup = (Get-Item installer/*.exe).FullName
 if ((Get-FileHash $setup).Hash -ne '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869') { throw 'Setup mismatch' }
 $install = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=english /DIR=`"$dir`"" -PassThru -Wait
 if ($install.ExitCode) { throw 'Setup failed' }
+$backup = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'Wizard Backups')
+$settings = New-Item -ItemType Directory -Force (Join-Path $dir 'data/settings/Quillbinder')
+@('[backup]','onOpen=false','onClose=false',('dir=' + $backup.FullName.Replace('\','/'))) | Set-Content (Join-Path $settings.FullName 'Quillbinder.ini')
 $proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('"{0}"' -f $fixture) -PassThru
 $desktop = [System.Windows.Automation.AutomationElement]::RootElement
 $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
@@ -80,5 +83,21 @@ foreach ($file in 'my-key-secret.asc','recovery-key-secret.asc','my-key-public.a
     if (@(Get-ChildItem $keys.FullName -Recurse -File -Filter $file).Count -ne 1) { throw "Expected $file" }
 }
 Write-Output 'Wizard exported both key pairs and README'
+(Wizard-Field 'encProject').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+Press-Button 'OK'
+$deadline = [DateTime]::UtcNow.AddSeconds(45)
+while (!(Test-Path (Join-Path $fixture 'project.qbx')) -or !(Test-Path (Join-Path $fixture 'settings/lock'))) {
+    if ([DateTime]::UtcNow -gt $deadline) { throw 'Wizard project conversion timeout' }
+    Start-Sleep -Milliseconds 500
+}
+Start-Sleep -Seconds 2
+[System.Windows.Forms.SendKeys]::SendWait('^+b')
+$deadline = [DateTime]::UtcNow.AddSeconds(25)
+while (!(Get-ChildItem $backup.FullName -Recurse -Filter '*.zip.gpg')) {
+    if ([DateTime]::UtcNow -gt $deadline) { throw 'Wizard encrypted backup timeout' }
+    Start-Sleep -Milliseconds 500
+}
+$proc.Refresh()
+if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path (Join-Path $fixture 'settings/lock'))) { throw 'Wizard application shutdown failed' }
 @($writer, $recovery) | python -I harness/tools/windows-wizard-check.py
 if ($LASTEXITCODE) { throw 'Independent export check failed' }

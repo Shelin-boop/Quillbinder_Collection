@@ -1,6 +1,8 @@
 """Test only synthetic wizard exports. Passphrases arrive via stdin."""
 from pathlib import Path
 import os
+import io
+import zipfile
 import runpy
 import sys
 
@@ -9,6 +11,12 @@ directory = Path(os.environ['RUNNER_TEMP']) / 'Disposable Keys'
 passwords = sys.stdin.buffer.read().splitlines()
 if len(passwords) != 2 or passwords[0] == passwords[1]:
     raise ValueError('Expected two distinct disposable phrases')
+root = directory.parent
+source = Path('tests/interop/Harbor Test.quillbinder')
+docs = list((source / 'content').rglob('text.md'))
+backups = list((root / 'Wizard Backups').rglob('*.zip.gpg'))
+if len(docs) != 3 or not backups or list((root / 'Wizard Backups').rglob('*.zip')):
+    raise ValueError('Unexpected manuscript or backup inventory')
 original = next(Path('tests/interop/Harbor Test.quillbinder/content').rglob('text.md')).read_bytes()
 with isolated() as gpg:
     for path in directory.rglob('*-key-public.asc'):
@@ -25,4 +33,15 @@ for name, password in zip(('my', 'recovery'), passwords):
         gpg('--decrypt', data=message, password=b'wrong synthetic phrase', reject=True)
         if gpg('--decrypt', data=message, password=password) != original:
             raise ValueError('Unexpected recovered document')
+        for doc in docs:
+            ciphertext = (root / source.name / doc.relative_to(source)).read_bytes()
+            if gpg('--decrypt', data=ciphertext, password=password) != doc.read_bytes():
+                raise ValueError('Wizard manuscript mismatch')
+        for backup in backups:
+            plain = gpg('--decrypt', data=backup.read_bytes(), password=password)
+            with zipfile.ZipFile(io.BytesIO(plain)) as archive:
+                files = [n for n in archive.namelist() if n.endswith('/text.md')]
+                if archive.testzip() or len(files) != 3 or {Path(n).parent.name: archive.read(n) for n in files} != {d.parent.name: d.read_bytes() for d in docs}:
+                    raise ValueError('Wizard backup mismatch')
+        print(f'Verified {name} wizard recovery for all three installed manuscripts and {len(backups)} backups')
         print(f'Verified {name} wizard export in independent GnuPG store')
