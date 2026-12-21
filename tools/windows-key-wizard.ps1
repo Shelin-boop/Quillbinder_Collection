@@ -12,9 +12,17 @@ $fixture = Join-Path $env:RUNNER_TEMP 'Harbor Test.quillbinder'
 Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
 $setup = (Get-Item installer/*.exe).FullName
 if ((Get-FileHash $setup).Hash -ne '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869') { throw 'Setup mismatch' }
-$install = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=english /DIR=`"$dir`"" -PassThru -Wait
+$previous = Join-Path $env:RUNNER_TEMP 'previous.exe'
+$install = Start-Process $previous -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=english /DIR=`"$dir`"" -PassThru -Wait
 if ($install.ExitCode) { throw 'Setup failed' }
 $backup = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'Wizard Backups')
+function Confirm-Version($version) {
+    $log = Join-Path $env:RUNNER_TEMP "version-$version.txt"
+    $v = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList '--version' -RedirectStandardOutput $log -PassThru -Wait
+    if ($v.ExitCode -or (Get-Content $log -Raw).Trim() -ne "Quillbinder $version") { throw "Expected $version" }
+    Write-Host "Verified installed $version"
+}
+Confirm-Version '0.108.0'
 $settings = New-Item -ItemType Directory -Force (Join-Path $dir 'data/settings/Quillbinder')
 @('[backup]','onOpen=false','onClose=false',('dir=' + $backup.FullName.Replace('\','/'))) | Set-Content (Join-Path $settings.FullName 'Quillbinder.ini')
 $proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('"{0}"' -f $fixture) -PassThru
@@ -101,3 +109,29 @@ $proc.Refresh()
 if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path (Join-Path $fixture 'settings/lock'))) { throw 'Wizard application shutdown failed' }
 @($writer, $recovery) | python -I harness/tools/windows-wizard-check.py
 if ($LASTEXITCODE) { throw 'Independent export check failed' }
+
+function Get-PreservedFiles {
+    foreach ($root in @((Join-Path $dir 'data'), $fixture, $keys.FullName, $backup.FullName)) {
+        $items = @(Get-ChildItem -LiteralPath $root -File -Recurse -Force | Sort-Object FullName)
+        if (!$items.Count) { throw 'Empty preservation source' }
+        foreach ($item in $items) { $item.FullName + ' ' + (Get-FileHash -LiteralPath $item.FullName).Hash }
+    }
+}
+$before = @(Get-PreservedFiles)
+$upgrade = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=english /DIR=`"$dir`"" -PassThru -Wait
+if ($upgrade.ExitCode -or (Compare-Object $before @(Get-PreservedFiles) -CaseSensitive)) { throw 'Upgrade changed protected files or failed' }
+Write-Host "Upgrade preserved $($before.Count) data, project, key and backup files"
+Confirm-Version '0.109.0'
+$proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $fixture) -PassThru
+$filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
+$deadline = [DateTime]::UtcNow.AddSeconds(45)
+while (!(Test-Path (Join-Path $fixture 'settings/lock'))) {
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'Upgrade reopen failure' }
+    Start-Sleep -Milliseconds 750
+    if (@(Get-Controls | Where-Object { $_.Current.Name -match '^These parts are now part of the program and are switched on: [^\r\n]+\. Help > Add-ons and Updates > Add-on Manager switches each of them off\.$' }).Count -eq 1) { Press-Button 'OK' }
+}
+Start-Sleep -Seconds 3
+$proc.Refresh()
+if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path (Join-Path $fixture 'settings/lock'))) { throw 'Upgraded shutdown failed' }
+@($writer, $recovery) | python -I harness/tools/windows-wizard-check.py
+if ($LASTEXITCODE) { throw 'Post-upgrade recovery failed' }
