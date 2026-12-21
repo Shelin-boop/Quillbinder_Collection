@@ -322,8 +322,9 @@ int main(int argc, char **argv)
             || !QJsonDocument(win).toJson().contains("qb-transcription-model")
             || !readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/win-addons.sh")).contains(QLatin1String("$dir/plugins.txt")))
             missing += QLatin1String("Windows staging ");
-        if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/CMakeLists.txt")).contains(QLatin1String("qb-transcription-model")))
-            missing += QLatin1String("CMakeLists.txt");
+        // (Windows 0.109.1, as on Linux: the plug-in's own CMake list; the program's list named it only for the Android package)
+        if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/plugins/tools/transcription-model/CMakeLists.txt")).contains(QLatin1String("qb_tool_plugin(qb-transcription-model")))
+            missing += QLatin1String("plugins/tools/transcription-model/CMakeLists.txt");
         check(missing.isEmpty(), QStringLiteral("... in the platform staging list and CMake"), missing);
     }
     toolhost::host().attachTools();   // as the window does at its start: the settings are switched over

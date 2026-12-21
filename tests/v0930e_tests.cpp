@@ -288,7 +288,6 @@ static void labelChecks(MainWindow &w)
           QStringLiteral("the manual takes the label through a placeholder, the Quick Start names the full setup program"));
     const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
-    const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
     check(readme.contains(QStringLiteral("/releases/download/v%1-windows/Quillbinder-%1-full-windows-x64-setup.exe")
                               .arg(QLatin1String(QB_APP_VERSION)))
               && readme.count(QStringLiteral("/releases/download/")) == 1,
@@ -308,7 +307,7 @@ static void labelChecks(MainWindow &w)
                     tb = b;
         const QString shown = tb ? tb->toPlainText() : QString();
         check(tb && !shown.contains(QLatin1String("{{")) && (QLatin1String(name) == QLatin1String("manual") ? (label.isEmpty() ? !shown.contains(QLatin1String("is  software")) : shown.contains(label + QStringLiteral(" software")))
-                                                                                                             : shown.contains(QStringLiteral("-full%1-x86_64").arg(dashLabel))),
+                                                                                                             : shown.contains(QLatin1String("-full-windows-x64-setup.exe"))),
               QStringLiteral("Help > %1 shows the label \"%2\"").arg(QLatin1String(name), label),
               QString::number(tb != nullptr) + QStringLiteral(" braces %1 ").arg(shown.indexOf(QLatin1String("{{"))) + shown.mid(shown.indexOf(QLatin1String("Getting the program")), 900));
         if (tb)
