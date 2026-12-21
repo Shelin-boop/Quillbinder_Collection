@@ -97,7 +97,8 @@ class WindowsFeed(unittest.TestCase):
                 self.assertEqual(feed["revoked"].count(key), 1)
                 self.assertNotIn("invalid", feed["revoked"])
                 self.assertEqual(previous.read_bytes(), prior_bytes)
-                self.assertEqual(set(feed["systems"]), {"windows-x64"})
+                self.assertEqual(set(feed["systems"]), {"windows-x64", "other"})
+                self.assertEqual(feed["systems"]["other"], other)
                 program = feed["systems"]["windows-x64"]["program"]
                 self.assertEqual((program["version"], program["label"]), (VERSION, LABEL))
                 self.assertEqual(program["setupFull"]["name"], installer.name)

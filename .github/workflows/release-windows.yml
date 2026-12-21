@@ -1,0 +1,721 @@
+# The public Windows release of a version, from the collection's Windows line (Windows 0.109.1, 2026-12-21: the Windows
+# line came back from its own repository; its 0.109.0 was published there with two one-time workflows, whose steps this
+# workflow keeps).
+#
+# Linux is the master line and Windows follows it: "version" checks that a Linux release of the same first two numbers is
+# published and that this source passed the Windows development build and the full Windows system test (a commit with
+# the same source tree). Started by hand on windows/main; the release environment holds the keys and lets only windows/main
+# (and main, android/main) use them. A push of this file to the work branch only registers the workflow: every job asks
+# for a start by hand.
+#
+#  1. "build": the program with the production settings (tools/windows-production-check.sh: packaging/windows/win-ci.sh with
+#     QB_WIN_STAGE=release, no test switches) and its packages, unsigned.
+#  2. "sign-packages": the packages signed with the project's release key (tools/make-package.py of this commit).
+#  3. "assemble": the one full setup program with the signed packages inside, installed and checked with the program as
+#     released (packaging/windows/win-release.sh); Windows' block of the update file (tools/update-feed.py
+#     --windows-full-only on top of the published file: the Linux and Android blocks stay as they are) and the release
+#     notes (tools/windows-release-draft.py, docs/release-notes-template.md).
+#  4. "sources": the source code of the third-party parts only the Windows build carries, for "third-party-sources".
+#  5. "sign-checksums": full-setup.sha256 and updates-1.json signed with the release key and checked against
+#     packaging/quillbinder-signing-public.pem.
+#  6. "publish": the release v<version>-windows (never "Latest": that is Linux's) with the setup program, its checksum and
+#     signature and THIRD-PARTY-SOURCES-windows.txt; the sources into "third-party-sources".
+#  7. "download-page": the download page again, made by the master line's tools (main's tools/download-page.py), with
+#     this run's update file.
+name: Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Put the files into the release (off: build, sign and check only)'
+        type: boolean
+        default: true
+      page_only:
+        description: 'Only make the download page again (after its job failed); nothing is built or published'
+        type: boolean
+        default: false
+  push:
+    branches: ['claude/project-thread-qdfosz']
+    paths: ['.github/workflows/release-windows.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-windows
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: >-
+      github.repository == 'Shelin-boop/Quillbinder_Collection' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/windows/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
+      label: ${{ steps.v.outputs.label }}
+      linux-tag: ${{ steps.v.outputs.linux-tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+          PAGE_ONLY: ${{ inputs.page_only }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^set(APP_VERSION_WINDOWS "\(.*\)")/\1/p' CMakeLists.txt)
+          LABEL=$(sed -n 's/^set(APP_VERSION_LABEL_WINDOWS "\(.*\)")/\1/p' CMakeLists.txt)
+          case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::no Windows version in CMakeLists.txt"; exit 1 ;; esac
+          case "$LABEL" in *[!a-z0-9]*) echo "::error::the Windows label \"$LABEL\" is not lower-case letters and digits"; exit 1 ;; esac
+          TAG="v$VERSION-windows${LABEL:+-$LABEL}"
+          { echo "tag=$TAG"; echo "version=$VERSION"; echo "label=$LABEL"; } >> "$GITHUB_OUTPUT"
+          # Linux leads: a published Linux release of the same first two numbers (a Windows or Android tag ends in
+          # "-windows" or "-android", with or without a label)
+          LEVEL=$(echo "$VERSION" | cut -d. -f1,2)
+          linux=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft | not) | .tag_name
+                    | select(startswith(\"v$LEVEL.\")) | select(test(\"-(windows|android)(-|\$)\") | not)] | .[0] // empty")
+          [ -n "$linux" ] || { echo "::error title=No Linux release $LEVEL.x::Linux leads: Windows $VERSION needs a published Linux $LEVEL.x first."; exit 1; }
+          echo "linux-tag=$linux" >> "$GITHUB_OUTPUT"
+          echo "Windows $VERSION, release $TAG; Linux at the same level: $linux"
+          [ "$PAGE_ONLY" = true ] && exit 0
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2> /dev/null | grep -q -- '-setup\.exe$'; then
+            echo "::error title=Released already::$TAG has its setup program; a new fix gets a new number"
+            exit 1
+          fi
+          # the tests of this source: a passed development build (the test suites) and a passed full system test, each of a
+          # commit with this commit's source tree
+          want=$(git rev-parse "HEAD^{tree}")
+          passed() {
+            local shas sha
+            shas=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?status=success&per_page=100" --jq '.workflow_runs[].head_sha')
+            for sha in $shas; do
+              if [ "$(git rev-parse "$sha^{tree}" 2> /dev/null || true)" = "$want" ]; then echo "$sha"; return 0; fi
+            done
+          }
+          dev=$(passed windows-dev.yml); st=$(passed windows-system-test.yml)
+          if [ "$PUBLISH" = true ]; then
+            [ -n "$dev" ] || { echo "::error title=Not tested::no passed Windows development build of this source"; exit 1; }
+            [ -n "$st" ] || { echo "::error title=Not tested::no passed Windows system test of this source"; exit 1; }
+          fi
+          echo "development build passed on ${dev:-none}, system test passed on ${st:-none} (the same source)"
+
+  build:
+    needs: version
+    if: ${{ !inputs.page_only }}
+    runs-on: windows-2025
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      SCCACHE_GHA_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
+        with:
+          persist-credentials: false
+
+      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
+      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
+      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
+      # cannot be patched, so the step installs and caches Qt itself.
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+          echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+          ls /c/Qt/6.12.1/msvc2022_64/plugins
+
+      - name: Compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      # (before vcpkg since 0.91.3: the packs' recipes name the compiler's version)
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: vcpkg cache
+        id: vcpkgcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
+
+      # 0.91.3 (D1): the pinned pack of this recipe (vcpkg's installed/<triplet> folder) first; otherwise vcpkg as before,
+      # and a recipe without a pack gets one
+      - name: Hunspell and zlib (pack or vcpkg)
+        id: vcpkg
+        shell: bash
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
+          bash packaging/windows/win-deps-pack.sh recipe hunspell
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"   # (Windows 0.93.0)
+          rm -rf hunspell-pack
+          if bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack > vcpkg.log 2>&1; then
+            mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET"
+            cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET" && rm -rf hunspell-pack
+            echo "pack=yes" >> "$GITHUB_OUTPUT"
+            cat vcpkg.log
+            ls "$VR/installed/$VCPKG_TRIPLET/lib"
+            exit 0
+          fi
+          cat vcpkg.log
+          echo "pack=no" >> "$GITHUB_OUTPUT"
+          bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
+          mkdir -p .vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+            || { tail -60 vcpkg.log; exit 1; }
+          tail -5 vcpkg.log
+          # (Windows 0.100.0, audit WINwinflow-5) packs are published only by windows-packs.yml
+
+      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
+      # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
+      - name: Speech model cache (tests)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.models
+          key: speech-models-ggml-tiny-v1
+
+      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading", built with
+      # MSVC by the add-on's own script (packaging/windows/win-ci.sh calls it when the folder is empty)
+      - name: Translator libraries cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.translator-deps
+          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
+
+      # MSVC's environment only inside this step: exported to all later steps (first run), its
+      # search path broke Git Bash there (exit code 127).
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-about) and compiled files (tools/build-qbwan.sh, called by
+      # packaging/windows/win-ci.sh; rustup is on the runner and installs the toolchain of rust-toolchain.toml)
+      - name: WAN library cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin
+            engines/qbwan/target
+          key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
+      - name: Production build (no test switches)
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-production-check.sh
+
+      - name: Version, label and inventory
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          LABEL: ${{ needs.version.outputs.label }}
+        run: |
+          set -euo pipefail
+          cd production-check/stage
+          test "$(tr -d '\r\n' < version.txt)" = "$VERSION"
+          ls packages/*.qbpkg > /dev/null
+          sha256sum program-folder.zip version.txt packages/*.qbpkg > inventory.sha256
+          sha256sum inventory.sha256
+          echo "packages: $(ls packages/*.qbpkg | wc -l)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-unsigned
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            production-check/stage/program-folder.zip
+            production-check/stage/packages/*.qbpkg
+            production-check/stage/version.txt
+            production-check/stage/inventory.sha256
+
+  sign-packages:
+    # the keys are kept in this environment, limited to the release branches; no third-party code runs here (the runner's
+    # Python and tools/make-package.py of this commit)
+    needs: [version, build]
+    runs-on: windows-2025
+    timeout-minutes: 20
+    environment: release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-unsigned
+          path: stage
+      - name: Check the build's files and make a copy to sign
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd stage && sha256sum -c --quiet inventory.sha256)
+          cp -r stage/packages signed
+      - name: Sign the packages
+        shell: bash
+        env:
+          PEM: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          keydata=$PEM
+          unset PEM
+          [ -n "$keydata" ] || { echo "::error::the release key is not in the release environment"; exit 1; }
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$keydata" > "$key"
+          unset keydata
+          QB_SIGNING_KEY_FILE="$(cygpath -w "$key")" python -I tools/make-package.py sign signed/*.qbpkg > /dev/null
+          echo "signed: $(ls signed/*.qbpkg | wc -l) packages"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-signed-packages
+          path: signed/*.qbpkg
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  assemble:
+    needs: [version, sign-packages]
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-unsigned
+          path: stage
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-signed-packages
+          path: signed
+      - name: Assemble, install and check the full setup program
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd stage && sha256sum -c --quiet inventory.sha256)
+          rc=0
+          bash packaging/windows/win-release.sh stage signed result > assembly.log 2>&1 || rc=$?
+          grep -Eo '^check [a-zA-Z0-9_-]+: (ok|FAIL).*|^checks: .*|^setup checks: .*' result/summary.txt || true
+          grep -Eo '^check [a-zA-Z0-9_-]+: FAIL.*' result/setup-run.log 2> /dev/null || true
+          [ "$rc" = 0 ] || { tail -40 assembly.log; exit 1; }
+          (cd result/files && sha256sum -c ../full-setup.sha256)
+      - name: Windows' block of the update file, on top of the published file
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir previous ready
+          page=https://shelin-boop.github.io/Quillbinder_Collection
+          # the other systems' blocks must stay: without the published file (or with a signature that is not the release
+          # key's) nothing is made
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json "$page/updates-1.json"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json.sig "$page/updates-1.json.sig"
+          openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \
+            -sigfile previous/updates-1.json.sig
+          python -I tools/update-feed.py --system windows-x64 --windows-full-only --repo "$GITHUB_REPOSITORY" --tag "$TAG" \
+            --dist result/files --previous previous/updates-1.json --out ready/updates-1.json
+          python -I - previous/updates-1.json ready/updates-1.json <<'PY'
+          import json, sys
+          old = json.load(open(sys.argv[1], encoding="utf-8"))["systems"]
+          new = json.load(open(sys.argv[2], encoding="utf-8"))["systems"]
+          kept = {k: v for k, v in old.items() if k != "windows-x64"}
+          if {k: v for k, v in new.items() if k != "windows-x64"} != kept:
+              raise SystemExit("the other systems' blocks changed")
+          print("kept as published:", ", ".join(sorted(kept)) or "none")
+          PY
+          python -I tools/windows-release-draft.py result ready/updates-1.json "$TAG" --repo "$GITHUB_REPOSITORY" > draft.md
+          sed '1d' draft.md > ready/notes.md
+          cp result/files/*-setup.exe result/full-setup.sha256 ready/
+          cat ready/full-setup.sha256
+          ls -la ready
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-ready
+          path: ready/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  sources:
+    # the source code of the third-party parts that only the Windows build carries, under the file names its
+    # license list (Help > Third-Party Licenses, resources/licenses-windows/index.json) and its add-ons name.
+    # Qt's own source (qt-everywhere-src-<version>.tar.xz) is the same file the Linux release names; fetched when missing.
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-unsigned
+          path: stage
+
+      - name: Collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p sources
+          names=$(grep -o 'third-party-sources, file [^ ;)(]*' resources/licenses-windows/index.json | awk '{print $3}' | sort -u)
+          echo "the license list names: $names"
+          have=$(gh release view third-party-sources --json assets --jq '.assets[].name')
+          # Qt's own source release. The Linux release's list names the same file, but tools/publish-release.sh has
+          # never uploaded it (it takes only *.src.tar; found 2026-11-14): when it is missing, it is fetched here from
+          # the Qt Project, as tools/collect-sources.py does for Linux, and "publish" adds it.
+          qt=$(echo "$names" | grep '^qt-everywhere-src-')
+          if echo "$have" | grep -qxF "$qt"; then
+            echo "there already: $qt"
+          else
+            qv=${qt#qt-everywhere-src-}; qv=${qv%.tar.xz}
+            url="https://download.qt.io/official_releases/qt/${qv%.*}/$qv/single/$qt"
+            curl -fsSL --retry 10 --retry-delay 15 --retry-all-errors -o "sources/$qt" "$url"
+            want=$(curl -fsSL --retry 5 "$url.sha256" | awk '{print $1}' | head -1 || true)
+            if [ -n "$want" ]; then
+              echo "$want  sources/$qt" | sha256sum -c --quiet
+              echo "checked against the SHA-256 the Qt Project publishes: $qt"
+            else
+              echo "::error::the Qt Project publishes no SHA-256 beside $qt: not checked (audit WINwinflow-10)"
+              exit 1
+            fi
+            size=$(stat -c %s "sources/$qt")
+            echo "$qt: $size bytes"
+            [ "$size" -lt 2147483648 ] || { echo "::error::$qt is larger than a release file may be (2 GiB)"; exit 1; }
+          fi
+          # Qt PDF's source (Windows 0.93.1, to-do item 48): since Qt 6.12 Qt PDF is a Qt Extensions release built from Qt
+          # WebEngine's source, which qt-everywhere-src no longer holds. The Linux release (tools/collect-sources.py) puts
+          # it on third-party-sources; when it is missing, it is fetched from the Qt Project and checked against the MD5
+          # list published beside it (the Qt Project gives no SHA-256 for it)
+          pdf=$(echo "$names" | grep '^qtwebengine-everywhere-src-')
+          [ -n "$pdf" ] || { echo "::error::the license list names no source of Qt PDF"; exit 1; }
+          if echo "$have" | grep -qxF "$pdf"; then
+            echo "there already: $pdf"
+          else
+            pv=${pdf#qtwebengine-everywhere-src-}; pv=${pv%.tar.xz}
+            url="https://download.qt.io/official_releases/qtwebengine/${pv%.*}/$pv/src/$pdf"
+            curl -fsSL --retry 10 --retry-delay 15 --retry-all-errors -o "sources/$pdf" "$url"
+            want=$(curl -fsSL --retry 5 "${url%/*}/md5sums.txt" | awk -v f="$pdf" '{n = $NF; sub(/^\*/, "", n); if (n == f) print tolower($1)}' | head -1)
+            [ -n "$want" ] || { echo "::error::the Qt Project's md5sums.txt names no sum for $pdf"; exit 1; }
+            echo "$want  sources/$pdf" | md5sum -c --quiet
+            echo "$pdf: MD5 as published; SHA-256 $(sha256sum "sources/$pdf" | cut -d' ' -f1)"
+          fi
+          # Hunspell, the version vcpkg builds (the archive of its tag)
+          hs=$(echo "$names" | grep '^hunspell-')
+          hv=${hs#hunspell-}; hv=${hv%.tar.gz}
+          curl -fsSL --retry 5 -o "sources/$hs" "https://github.com/hunspell/hunspell/archive/refs/tags/v$hv.tar.gz"
+          # (audit WINwinflow-10) the same archive as the build: the SHA-512 of the overlay port
+          hsum=$(sed -n 's/^ *SHA512 \([0-9a-f]*\).*/\1/p' packaging/windows/vcpkg-ports/hunspell/portfile.cmake)
+          [ -n "$hsum" ] && echo "$hsum  sources/$hs" | sha512sum -c --quiet || { echo "::error::$hs is not the archive the build used"; exit 1; }
+          # the German dictionaries, as packaging/windows/win-dictionaries.sh fetches them (LibreOffice's repository at its tag)
+          lo=$(echo "$names" | grep '^libreoffice-dictionaries-')
+          lt=$(sed -n 's/^TAG=//p' packaging/windows/win-dictionaries.sh)
+          [ "$lo" = "libreoffice-dictionaries-${lt#libreoffice-}-de.tar" ] || { echo "::error::the license list names $lo, the build fetches $lt"; exit 1; }
+          git -c advice.detachedHead=false clone -q --depth 1 --branch "$lt" --filter=blob:none --sparse https://github.com/LibreOffice/dictionaries lo
+          git -C lo sparse-checkout set de
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-01-01 00:00:00Z' -cf "sources/$lo" -C lo de
+          # FFmpeg as the add-on "Extra Video and Audio Formats" carries it (since Windows 0.93.0 the project's own build of
+          # FFmpeg's release; Qt's Windows package before): the original archive
+          # of the version the add-on's own report names
+          pkg=$(ls stage/packages/media-extra-formats*.qbpkg | head -1)
+          ffline=$(unzip -p "$pkg" '*ffmpeg-build.txt' | tr -d '\r' | sed -n 's/^FFmpeg version: //p' | head -1)
+          ffv=$(echo "$ffline" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+          [ -n "$ffv" ] || { echo "::error::no FFmpeg version in the add-on's report ($ffline)"; exit 1; }
+          curl -fsSL --retry 5 -o "sources/ffmpeg-$ffv.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$ffv.tar.xz"
+          # (audit WINwinflow-10) the archive the build checked: the version and SHA-256 of packaging/windows/win-ffmpeg.sh
+          [ "$ffv" = "$(sed -n 's/^VERSION=//p' packaging/windows/win-ffmpeg.sh)" ] || { echo "::error::the add-on's FFmpeg $ffv is not win-ffmpeg.sh's"; exit 1; }
+          fsum=$(sed -n 's/^SHA256=\([0-9a-f]*\).*/\1/p' packaging/windows/win-ffmpeg.sh)
+          echo "$fsum  sources/ffmpeg-$ffv.tar.xz" | sha256sum -c --quiet || { echo "::error::ffmpeg-$ffv.tar.xz is not the archive the build used"; exit 1; }
+          for f in sources/*; do [ "$(stat -c %s "$f")" -gt 100000 ] || { echo "::error::$f is too small"; exit 1; }; done
+          {
+            echo "Quillbinder $VERSION for Windows: source code of the third-party parts"
+            echo
+            echo "The files are in the release \"Third-party source code\":"
+            echo "https://github.com/$GH_REPO/releases/tag/third-party-sources"
+            echo
+            echo "$qt"
+            echo "    Qt 6, as The Qt Company built it for Windows (the Qt Project's source release)"
+            echo "$pdf"
+            echo "    Qt PDF, as The Qt Company built it for Windows (the Qt Project's source release of Qt WebEngine and Qt PDF)"
+            echo "$hs"
+            echo "    Hunspell, the version the program is linked with"
+            echo "$lo"
+            echo "    the German spelling dictionaries (the English ones are their own source)"
+            echo "ffmpeg-$ffv.tar.xz"
+            echo "    FFmpeg ($ffline), built by the project with the configuration of Qt Multimedia"
+            echo "    (packaging/windows/win-ffmpeg.sh, Windows 0.93.0; The Qt Company's own build before), in the add-on"
+            echo "    \"Extra Video and Audio Formats\"; how it was built: ffmpeg-build.txt inside the add-on"
+            echo
+            echo "zlib, Monocypher, whisper.cpp and the icons: see Help > Third-Party Licenses in the program."
+          } > THIRD-PARTY-SOURCES-windows.txt
+          cat THIRD-PARTY-SOURCES-windows.txt
+          ls -la sources
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-sources
+          path: |
+            sources
+            THIRD-PARTY-SOURCES-windows.txt
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  sign-checksums:
+    # the keys are kept in this environment, limited to the release branches
+    needs: [version, assemble]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-ready
+          path: ready
+      - name: Sign the checksum and the update file
+        env:
+          PEM: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          keydata=$PEM
+          unset PEM
+          [ -n "$keydata" ] || { echo "::error::the release key is not in the release environment"; exit 1; }
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$keydata" > "$key"
+          unset keydata
+          cd ready
+          sha256sum -c full-setup.sha256
+          for file in full-setup.sha256 updates-1.json; do
+            openssl pkeyutl -sign -inkey "$key" -rawin -in "$file" -out "$file.sig"
+            test "$(wc -c < "$file.sig")" = 64
+          done
+      - name: Check both signatures with the project's public key
+        run: |
+          set -euo pipefail
+          for file in full-setup.sha256 updates-1.json; do
+            openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in "ready/$file" -sigfile "ready/$file.sig"
+          done
+          ls -la ready
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-signed-release
+          path: ready/
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-update-file
+          path: |
+            ready/updates-1.json
+            ready/updates-1.json.sig
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    # the only job that writes to the releases: it adds what the jobs before it built, signed and checked
+    needs: [version, sign-checksums, sources]
+    if: ${{ inputs.publish && !inputs.page_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      VERSION: ${{ needs.version.outputs.version }}
+      LABEL: ${{ needs.version.outputs.label }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-signed-release
+          path: ready
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-sources
+          path: src
+      - name: Third-party source code
+        run: |
+          set -euo pipefail
+          have=$(gh release view third-party-sources --json assets --jq '.assets[].name')
+          for f in src/sources/*; do
+            n=$(basename "$f")
+            if echo "$have" | grep -qxF "$n"; then echo "kept: $n"; else gh release upload third-party-sources "$f"; echo "added: $n"; fi
+          done
+      - name: The Windows release
+        run: |
+          set -euo pipefail
+          cd ready
+          sha256sum -c full-setup.sha256
+          setup=$(ls *-setup.exe)
+          cp ../src/THIRD-PARTY-SOURCES-windows.txt .
+          files=("$setup" full-setup.sha256 full-setup.sha256.sig THIRD-PARTY-SOURCES-windows.txt)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            # never "Latest": GitHub's badge and .../releases/latest lead to Linux, the master line
+            gh release create "$TAG" --title "Quillbinder $VERSION for Windows${LABEL:+ ($LABEL)}" --notes-file notes.md \
+              --latest=false --target "$GITHUB_SHA" "${files[@]}"
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+  download-page:
+    # the download page again, now with the Windows release (the steps of release-android.yml's job, with the master line's
+    # page tools: main's tools/download-page.py and tools/keep-update-feed.sh)
+    needs: [version, publish]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.page_only }}
+        with:
+          name: win-update-file
+          path: updates
+
+      - name: The page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-names site
+          # the page is built around the master line's newest published release (a Windows or Android tag ends in
+          # "-windows" or "-android", with or without a label)
+          main=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft | not) | select(.prerelease | not) | .tag_name
+                   | select(startswith("v")) | select(test("-(windows|android)(-|$)") | not)] | .[0] // empty')
+          [ -n "$main" ] || { echo "::error title=No release of the master line::the download page is built around the newest Linux release; none is published"; exit 1; }
+          gh release view "$main" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "release-names/$n"; done
+          also=()
+          i=0
+          while IFS= read -r t; do
+            [ -n "$t" ] && [ "$t" != "$main" ] || continue
+            i=$((i + 1)); mkdir -p "older-$i"
+            gh release view "$t" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "older-$i/$n"; done
+            also+=(--also "older-$i" "$t")
+          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
+          python3 -I tools/download-page.py release-names "$main" site "${also[@]}"
+          # the page is replaced as a whole; the update file the programs read is carried along: this run's file (Windows'
+          # block made anew), unless the published one is newer, and never one that would take back another system's block
+          new=updates
+          page=https://shelin-boop.github.io/Quillbinder_Collection
+          if [ -f updates/updates-1.json ] && curl -fsSL --max-time 30 -o published.json "$page/updates-1.json"; then
+            if python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["date"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["date"]; sys.exit(0 if b > a else 1)' updates/updates-1.json published.json; then
+              echo "the published update file is newer than this run's: kept"
+              new=
+            fi
+            if [ -n "$new" ] && ! python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["systems"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["systems"]; sys.exit(0 if all(a.get(k) == v for k, v in b.items() if k != "windows-x64") else 1)' updates/updates-1.json published.json; then
+              echo "::error title=Update file::another release changed the published update file after this run read it; start the Windows release again"
+              exit 1
+            fi
+          fi
+          [ -f updates/updates-1.json ] || new=
+          tools/keep-update-feed.sh site $new
+          grep -o 'releases/download/[^/]*/[^"]*' site/index.html | sort -u
+          echo "the add-ons page:"
+          grep -o 'releases/download/[^/]*/[^"]*' site/addons/index.html | sort -u
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+          name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait until the page artifact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 18); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages-$ATTEMPT" --jq .total_count || echo 0)
+            if [ "${n:-0}" -ge 1 ]; then echo "github-pages-$ATTEMPT is listed."; exit 0; fi
+            echo "github-pages-$ATTEMPT not listed yet ($i of 18)"
+            sleep 10
+          done
+          echo "::warning title=Page artifact not listed::going on to the deploy anyway"
+
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Pause before the second try
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

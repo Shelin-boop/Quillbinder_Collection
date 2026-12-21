@@ -11,7 +11,7 @@ Download the single setup file, open it and follow the installation instructions
 
 **Using a test build with the same version number?** Download and run the full installer above. The update checker only offers versions with a higher number.
 
-[Deutsch](#deutsch) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Windows/blob/main/docs/quick-start.md)
+[Deutsch](#deutsch) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Collection/blob/windows/main/docs/quick-start.md)
 
 ## Everything for your book
 
@@ -123,6 +123,6 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 
 ---
 
-[Signed checksums / Signierte Prüfsummen](CHECKSUM_URL) · [Source / Quellcode](https://github.com/Shelin-boop/Quillbinder_Windows) · [Report a problem / Problem melden](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=bug-report.yml)
+[Signed checksums / Signierte Prüfsummen](CHECKSUM_URL) · [Source / Quellcode](https://github.com/Shelin-boop/Quillbinder_Collection) · [Report a problem / Problem melden](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new?template=bug-report.yml)
 
 Keep backups of your manuscripts. / Bewahre Sicherungskopien deiner Manuskripte auf.

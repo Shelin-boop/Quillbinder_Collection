@@ -4,9 +4,9 @@
 
 ## Download for Windows
 
-**[Download Quillbinder 0.109.0 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/Quillbinder-0.109.0-full-windows-x64-setup.exe)**
+**[Download Quillbinder 0.109.1 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/Quillbinder-0.109.1-full-windows-x64-setup.exe)**
 
-Run the full installer to install or upgrade. If you have a test build numbered 0.109.0, use this installer to switch to the final version. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Windows/releases)
+Run the full installer to install or upgrade; your settings and add-ons stay. Quillbinder 0.109.0 for Windows does not find this version by itself: run this installer once. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Collection/releases)
 
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
@@ -19,7 +19,7 @@ Run the full installer to install or upgrade. If you have a test build numbered 
 
 Linux Quillbinder is the master version. Matching main and sub-version numbers require complete functional, look-and-feel and interoperability parity. Windows bugfix numbers are independent. See the [project mandate](PROJECT.md).
 
-The Windows 0.109.0 release uses the Quillbinder Collection 0.109.1 RC10 baseline. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
+Windows 0.109.1 follows Linux 0.109, the master line of the Quillbinder Collection. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
 
 ## What it can do
 
@@ -80,8 +80,8 @@ All of it runs on your own computer, and your text is sent nowhere. No model com
 
 Reports from real use help the most. You need a GitHub account; write in English or German.
 
-- [Report a problem](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=bug-report.yml). Please do not attach your manuscript: everyone can see it.
-- [Propose a function](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=feature-request.yml), or [talk about an idea](https://github.com/Shelin-boop/Quillbinder_Windows/discussions).
+- [Report a problem](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new?template=bug-report.yml). Please do not attach your manuscript: everyone can see it.
+- [Propose a function](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new?template=feature-request.yml), or [talk about an idea](https://github.com/Shelin-boop/Quillbinder_Collection/discussions).
 - A security problem: please not in public, see [SECURITY.md](SECURITY.md).
 
 ## More to read

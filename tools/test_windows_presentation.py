@@ -37,13 +37,13 @@ class Distribution(unittest.TestCase):
                 links = page.elements("a")
                 self.assertIn(switch, [(x.get("hreflang"), x["href"]) for x in links])
                 hrefs = [x["href"] for x in links]
-                base = "https://github.com/Shelin-boop/Quillbinder_Windows"
+                base = "https://github.com/Shelin-boop/Quillbinder_Collection"
                 for doc in ("manual.md", "quick-start.md"):
                     target = f"{help_folder}/{doc}"
-                    self.assertIn(f"{base}/blob/main/{target}", hrefs)
+                    self.assertIn(f"{base}/blob/windows/main/{target}", hrefs)
                     self.assertTrue(Path(target).is_file())
-                setup = "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/Quillbinder-0.109.0-full-windows-x64-setup.exe"
-                checksum = "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/full-setup.sha256"
+                setup = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/Quillbinder-0.109.1-full-windows-x64-setup.exe"
+                checksum = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/full-setup.sha256"
                 self.assertEqual([x for x in hrefs if "/download/" in x], [setup, checksum])
                 for href in hrefs:
                     if href in (setup, checksum):

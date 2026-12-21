@@ -235,7 +235,9 @@ def main():
         elif old.get("id"):
             addons[old["id"]]["security"] = merged(addons[old["id"]]["security"], old.get("security"))
 
-    systems = {} if windows else dict(previous.get("systems") or {})
+    # Windows 0.109.1: Windows releases from the collection again, whose file names every system: the other blocks stay as
+    # published (Windows 0.109.0 wrote a file of its own repository with the Windows block alone)
+    systems = dict(previous.get("systems") or {})
     block = {"addons": [addons[k] for k in sorted(addons)]}
     if any(k in program for k in FILE_KINDS):
         block["program"] = program

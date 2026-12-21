@@ -24,7 +24,8 @@ QString feedAddress()
     const QString test = QB_TEST_ENV("QB_TEST_UPDATE_URL");   // the tests' own server
     if (!test.isEmpty())
         return test;
-    return QStringLiteral("https://shelin-boop.github.io/Quillbinder_Windows/updates-1.json");
+    // Windows 0.109.1: the collection's update file again, as for Linux and Android (Windows 0.109.0 read its own repository's)
+    return QStringLiteral("https://shelin-boop.github.io/Quillbinder_Collection/updates-1.json");
 }
 
 QString systemName()

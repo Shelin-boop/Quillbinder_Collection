@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def draft(stage, feed_path, tag):
+def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection"):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
         raise ValueError("Expected one versioned GitHub tag")
     tools = runpy.run_path(str(ROOT / "tools/update-feed.py"))
@@ -30,11 +30,12 @@ def draft(stage, feed_path, tag):
     checksum = (stage / "full-setup.sha256").read_text(encoding="ascii").rstrip("\n")
     if checksum not in (digest.hexdigest() + "  " + name, digest.hexdigest() + " *" + name):
         raise ValueError("Installer and full-setup.sha256 disagree")
-    base = f"https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/{tag}/"
+    base = f"https://github.com/{repo}/releases/download/{tag}/"
     size = setup.stat().st_size
     feed = json.loads(feed_path.read_bytes())
-    if feed["format"] != 1 or list(feed["systems"]) != ["windows-x64"]:
-        raise ValueError("Expected a Windows-only format 1 feed")
+    # Windows 0.109.1: the collection's feed, the other systems' blocks as published
+    if feed["format"] != 1 or "windows-x64" not in feed["systems"]:
+        raise ValueError("Expected a format 1 feed with a Windows block")
     program = feed["systems"]["windows-x64"]["program"]
     if (program["version"] != version or program["label"] != label
             or program["runtime"] != tools["windows_runtime"]()
@@ -57,8 +58,9 @@ if __name__ == "__main__":
     parser.add_argument("stage", type=Path)
     parser.add_argument("feed", type=Path)
     parser.add_argument("tag")
+    parser.add_argument("--repo", default="Shelin-boop/Quillbinder_Collection")
     args = parser.parse_args()
     try:
-        sys.stdout.buffer.write(draft(args.stage, args.feed, args.tag).encode("utf-8"))
+        sys.stdout.buffer.write(draft(args.stage, args.feed, args.tag, args.repo).encode("utf-8"))
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))

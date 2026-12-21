@@ -1,6 +1,6 @@
 # Windows build preparation and handover
 
-This preparation does not approve any Linux commit or start a Windows application build. The Windows repository can be developed, tested and maintained autonomously; Collection remains strictly read-only. No automatic application build or release on push.
+This preparation does not approve any Linux commit or start a Windows application build. The Windows line (windows/main of Quillbinder_Collection since 2026-12-21) can be developed, tested and maintained autonomously; the Linux and Android lines remain read-only from here. Releases: .github/workflows/release-windows.yml, started by hand on windows/main. No automatic application build or release on push.
 
 ## What is prepared
 

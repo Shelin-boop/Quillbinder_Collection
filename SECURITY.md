@@ -8,7 +8,7 @@ before a fix is out.
 Report it privately instead:
 
 1. Open the repository's **Security** tab and choose **Report a vulnerability**, or go straight to
-   <https://github.com/Shelin-boop/Quillbinder_Windows/security/advisories/new>. Only the project reads
+   <https://github.com/Shelin-boop/Quillbinder_Collection/security/advisories/new>. Only the project reads
    such a report. You need a GitHub account.
 2. If that page does not offer the form, open an ordinary issue that says only "I would like to report
    a security problem" and nothing about the problem itself. The project then opens a private channel

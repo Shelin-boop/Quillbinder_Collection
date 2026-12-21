@@ -11,7 +11,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "Shelin-boop/Quillbinder_Windows"
+REPO = "Shelin-boop/Quillbinder_Collection"
 # The Windows line builds in the collection since 2026-12-21 (branch windows/main).
 HOME = "Shelin-boop/Quillbinder_Collection"
 DEV = ".github/workflows/windows-dev.yml"
@@ -21,7 +21,7 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/Quillbinder-0.109.0-full-windows-x64-setup.exe"
+INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/Quillbinder-0.109.1-full-windows-x64-setup.exe"
 
 
 class Preview(unittest.TestCase):
@@ -49,7 +49,7 @@ class Preview(unittest.TestCase):
                 self.assertEqual(page.count("/releases/download/"), 2)
                 self.assertNotRegex(page.replace(INSTALLER_URL, ""), r"(?i)<script|/releases/latest|href\s*=\s*[^>]*\.(exe|zip|apk|appimage|qbpkg)")
                 manual = "docs/manual.md" if lang == "en" else "docs/i18n/de/manual.md"
-                self.assertIn(f"{REPO}/blob/main/{manual}", page)
+                self.assertIn(f"{REPO}/blob/windows/main/{manual}", page)
                 self.assertTrue((ROOT / manual).is_file())
                 self.assertIn(f"{REPO}/issues", page)
 
@@ -83,10 +83,31 @@ class Isolation(unittest.TestCase):
             with self.subTest(file=file.name):
                 text = read(file)
                 self.assertRegex(text, r"(?m)^permissions:\n(?:  actions: read\n)?  contents: read$")
-                self.assertNotRegex(text, r"(?i)\bsecrets\b|:\s*['\"]?write\b|write-all|gh release (create|upload)|deploy-pages@|addon-entry\.py run|make-package\.py sign")
+                if file.name != "release-windows.yml":
+                    self.assertNotRegex(text, r"(?i)\bsecrets\b|:\s*['\"]?write\b|write-all|gh release (create|upload)|deploy-pages@|addon-entry\.py run|make-package\.py sign")
                 self.assertEqual(text.count("actions/checkout@"), text.count("persist-credentials: false"))
                 for action in re.findall(r"(?m)^\s*(?:- )?uses:\s*(\S+)", text):
                     self.assertRegex(action, r"@[a-f0-9]{40}$")
+
+
+    def test_release_workflow(self):
+        # Windows 0.109.1: the one workflow that signs and publishes; started by hand on windows/main only, the keys only in
+        # jobs of the release environment, writes only in "publish" (releases) and "download-page" (the page)
+        text = read(ROOT / ".github/workflows/release-windows.yml")
+        jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
+        self.assertEqual(list(jobs), ["version", "build", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
+                                      "download-page"])
+        self.assertIn("github.event_name == 'workflow_dispatch'", jobs["version"])
+        self.assertIn("github.ref == 'refs/heads/windows/main'", jobs["version"])
+        for name, body in jobs.items():
+            with self.subTest(job=name):
+                if "secrets." in body or "make-package.py sign" in body:
+                    self.assertIn("    environment: release\n", body)
+                self.assertEqual(name in ("publish", "download-page"), bool(re.search(r":\s*write\b", body)))
+                self.assertEqual(name == "publish", "gh release create" in body or "gh release upload" in body)
+                self.assertEqual(name == "download-page", "deploy-pages@" in body)
+        self.assertIn("--latest=false", jobs["publish"])
+        self.assertNotIn("Quillbinder_Windows", text)
 
 
 class Addon(unittest.TestCase):
@@ -121,7 +142,7 @@ class Offer(unittest.TestCase):
         version, label = var("APP_VERSION_WINDOWS"), var("APP_VERSION_LABEL_WINDOWS")
         suffix = "-" + label if label else ""
         name = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
-        tag = f"v{version}{suffix}"
+        tag = f"v{version}-windows{suffix}"
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp) / "files"
             dist.mkdir()

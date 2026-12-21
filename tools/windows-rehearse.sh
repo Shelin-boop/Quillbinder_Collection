@@ -28,6 +28,6 @@ if [[ -f rehearsal/setup-run.log ]]; then
 fi
 [[ $rc == 0 ]]
 (cd rehearsal/files && sha256sum -c ../full-setup.sha256)
-python -I tools/update-feed.py --system windows-x64 --windows-full-only --repo Shelin-boop/Quillbinder_Windows --tag rehearsal --dist rehearsal/files --out rehearsal/feed.json
+python -I tools/update-feed.py --system windows-x64 --windows-full-only --repo Shelin-boop/Quillbinder_Collection --tag rehearsal --dist rehearsal/files --out rehearsal/feed.json
 python -I tools/windows-release-draft.py rehearsal rehearsal/feed.json rehearsal > rehearsal/draft.md
 echo "Offline full installer and release draft verified"

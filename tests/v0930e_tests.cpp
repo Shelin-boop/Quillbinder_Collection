@@ -289,7 +289,7 @@ static void labelChecks(MainWindow &w)
     const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
-    check(readme.contains(QStringLiteral("/releases/download/v%1/Quillbinder-%1-full-windows-x64-setup.exe")
+    check(readme.contains(QStringLiteral("/releases/download/v%1-windows/Quillbinder-%1-full-windows-x64-setup.exe")
                               .arg(QLatin1String(QB_APP_VERSION)))
               && readme.count(QStringLiteral("/releases/download/")) == 1,
           QStringLiteral("The README links only the approved full Windows installer"));
