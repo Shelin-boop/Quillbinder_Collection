@@ -2,7 +2,7 @@ name: Verify archived Windows setup in English and German
 on:
   push:
     branches: ['windows/rc9-integration-installer-check']
-    paths: ['.github/workflows/windows-archive-install.yml', 'tools/windows-installed-backup.py']
+    paths: ['.github/workflows/windows-archive-install.yml', 'tools/windows-installed-backup.py', 'tools/windows-installed-manuscript.py']
 permissions:
   actions: read
   contents: read
@@ -159,3 +159,32 @@ jobs:
       - name: Independently recover installed backups
         shell: pwsh
         run: python -I harness/tools/windows-installed-backup.py check
+      - name: Resume installed manuscript encryption from a GnuPG index
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -I harness/tools/windows-installed-manuscript.py prepare
+          if ($LASTEXITCODE) { throw 'Conversion fixture failed' }
+          $env:QB_TEST_KEYSTORE = "file:$env:RUNNER_TEMP/disposable-exports/test-store.json"
+          $env:QB_NO_DIALOGS = '1'
+          $env:QB_SKIP_FIRST_START = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          $env:QT_QPA_PLATFORM = 'windows'
+          $dir = Join-Path $env:RUNNER_TEMP 'Test Ä english'
+          $folder = Join-Path $env:RUNNER_TEMP 'Conversion/Harbor Test.quillbinder'
+          $lock = Join-Path $folder 'settings/lock'
+          $proc = Start-Process -FilePath (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $folder) -PassThru
+          $deadline = [DateTime]::UtcNow.AddSeconds(60)
+          do {
+            Start-Sleep -Milliseconds 500
+            $proc.Refresh()
+            if ($proc.HasExited) { throw 'Conversion process exited prematurely' }
+            if ([DateTime]::UtcNow -ge $deadline) {
+              $marker = Get-Content -Raw (Join-Path $folder 'encryption.json') | ConvertFrom-Json
+              Write-Output "Incomplete marker $([bool]$marker.converting), responsive $($proc.Responding)"
+              throw 'Encrypted project lock timeout'
+            }
+          } until (Test-Path -LiteralPath $lock)
+          Start-Sleep -Seconds 2
+          if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path $lock)) { throw 'Encrypted project shutdown failed' }
+          python -I harness/tools/windows-installed-manuscript.py check
