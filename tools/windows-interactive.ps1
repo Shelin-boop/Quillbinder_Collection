@@ -13,6 +13,7 @@ if ($file.name -cne $name -or $file.sha256 -ne $digest -or $file.size -ne (Get-I
 Write-Host "Verified unsigned local feed $($file.size) bytes"
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
 $desktop = [System.Windows.Automation.AutomationElement]::RootElement
 $env:QB_NO_UPDATE_CHECK = '1'
 $env:QB_NO_DIALOGS = '1'
@@ -27,7 +28,8 @@ function Wait-Page($hint,$button) {
         $buttons = @($controls | Where-Object { ($_.Current.Name -replace '[&> ]','') -eq $button -and $_.Current.IsEnabled })
         if (($names -match $hint) -and $buttons.Count -eq 1) {
             Write-Host "Verified $lang $button page"
-            $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            if (!(New-Object -ComObject WScript.Shell).AppActivate($windows[0].Current.ProcessId)) { throw "Focus failed" }
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
             return
         }
     } until ([DateTime]::UtcNow -gt $deadline)
