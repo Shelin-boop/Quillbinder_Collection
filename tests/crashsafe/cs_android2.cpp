@@ -36,7 +36,6 @@
 #include "ui/handwriting/InkCanvas.h"
 #include "ui/handwriting/Recognizer.h"
 
-#include <QTest>
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -1125,21 +1124,6 @@ void caseAI01()
                                                       .arg(seen.press).arg(seen.leftMoves).arg(seen.bareMoves).arg(seen.release).arg(seen.sources.join(QLatin1String(", ")))
                                                       .arg(a.center().x()).arg(a.center().y()).arg(b.center().x()).arg(b.center().y())
                                                       .arg(seen.trail.join(QLatin1String(" | "))));
-        // the same drag as Qt's own events, straight to the viewport: does the editor select from them on the tablet?
-        {
-            QTextCursor none(ed->document());
-            none.setPosition(30);
-            ed->setTextCursor(none);
-            QTest::mousePress(ed->viewport(), Qt::LeftButton, Qt::NoModifier, a.center());
-            QTest::mouseMove(ed->viewport(), (a.center() + b.center()) / 2);
-            QTest::mouseMove(ed->viewport(), b.center());
-            QTest::mouseRelease(ed->viewport(), Qt::LeftButton, Qt::NoModifier, b.center());
-            settle(300);
-            fact(QStringLiteral("A-I01 Qt's own drag"), QStringLiteral("selected \"%1\", the cursor at %2").arg(ed->textCursor().selectedText()).arg(ed->textCursor().position()));
-            QTextCursor back(ed->document());
-            back.setPosition(4);
-            ed->setTextCursor(back);
-        }
         const QString sel = ed->textCursor().selectedText();
         check(sel.contains(QLatin1String("first")), QStringLiteral("the drag selects the words between its ends"),
               QStringLiteral("after the release \"%1\"; with the button down \"%2\", the cursor at %3 (the ends at 4 and 15), %4; "
