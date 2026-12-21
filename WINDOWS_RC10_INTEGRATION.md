@@ -1,12 +1,18 @@
 # Windows RC10 verification
 
+## Installed manuscript recovery
+
+[Windows run 50699602873](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50699602873) used the archived 4bee0cc development setup and a separate synthetic copy with an interrupted encryption marker. GnuPG encrypted the project index for two disposable recipients. The installed application loaded the project with the writer export and a temporary test store, completed encryption of the three previously plain manuscript files, released its lock and cleared the conversion marker. Separate Gpg4win key stores recovered each file with each recipient and compared the result byte for byte with the pinned originals. Each recipient rejected an incorrect password for the first file and truncated copies of all three files. This covers the supported Ed25519/Cv25519 fixture and simulated interruption.
+
+[Run 50699826086](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50699826086) repeated the conversion and then launched the installed app twice with the test key store and test wallet passphrase unset. Desktop automation supplied the disposable writer password through the Unlock prompt only in the first process. The next process reopened without password input. Both acquired and released the project lock and exited cleanly. Independent manuscript recovery passed again after both cycles. This demonstrates persistence on the Windows runner without inspecting the underlying store.
+
 ## Installed backup recovery
 
 [Run 50696541170](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50696541170) tested the archived development installer with two nonexpiring GnuPG Ed25519/Cv25519 public recipients. The harness provisioned the portable public ring, backup settings and encryption marker directly in a synthetic project. The installed English setup produced encrypted ZIPs before and after same-version repair. Gpg4win recovered both archives separately with the writer and recovery exports in isolated key stores. Each contained all three matching Markdown files. The German installation remained a plain control. The earlier RSA fixture in 50696487478 failed the encrypted backup requirement and was replaced with supported key types.
 
 [Run 50696698159](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50696698159) repeated the check against the original pinned checkout. Both recipients recovered exactly two archives with three matching documents per archive. GnuPG rejected an incorrect passphrase for the first archive in each fresh key store and rejected both archives with the final ten bytes removed.
 
-Still required are app-generated key exports through the wizard, installed encrypted manuscript recovery, reverse decryption of GnuPG output by the app and final candidate verification.
+Still required are app-generated key exports through the wizard and final candidate verification.
 
 ## Recovery verifier qualification
 

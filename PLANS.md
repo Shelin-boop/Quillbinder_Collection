@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 00:19 UTC Windows checkpoint
+
+- Installed manuscript recovery and GnuPG index input passed 50699602873. Normal desktop unlock and persistence across processes passed 50699826086. Both runs verified backup recovery and byte comparisons with each disposable recipient. See WINDOWS_RC10_INTEGRATION.md. All 33 local Windows tooling tests passed. No application changes or active builds.
+- Next use a separate disposable installation for key wizard exports. See src/ui/EncryptionPage.cpp KeyWizard and tools/windows-installed-manuscript.py. Keep generated secrets and recovery words off logs and artifacts. Preserve device audio, human EN/DE walkthroughs, authorized peer and online voice checks, signed update and final candidate verification. Signing, publication and merge still require explicit acceptance.
+
 ## Current RC10 feature freeze, 2026-12-20 19:06 UTC
 
 Windows bug fixes and retesting are authorized throughout the feature freeze. Earlier restrictions on product fixes are superseded. Preserve the existing feature set, baseline, privacy and release acceptance requirements.
