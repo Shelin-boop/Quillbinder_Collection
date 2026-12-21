@@ -69,6 +69,12 @@ nbundle=$(echo $singles | tr ' ' '\n' | grep -vc '/dictionary-')
 [ "$nbuilt" -eq "$nsigned" ] && [ -f "$bundle" ] && [ "$nfull" -ge 4 ] && pass signed-all \
     || fail signed-all "built $nbuilt, signed $nsigned, for the full version $nfull"
 
+if ! python -I "$ROOT/tools/windows-verify-packages.py" "$STAGE/packages" "$SIGNED" >> "$SUM" 2>&1; then
+    fail package-verification "signed packages do not match the build or trust anchor"
+    exit 1
+fi
+pass package-verification
+
 # ---- the full version: the program with every signed add-on beside it
 cp -r "$MAIN" "$WORK/full/"
 FULL="$WORK/full/Quillbinder"
