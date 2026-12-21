@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 01:49 UTC Windows checkpoint
+
+- Run 50709848517 passed visible English and German setup and offline full-only feed checks against the archived development installer. The 33 local tooling tests and win-release.sh syntax check passed. No active build. See WINDOWS_RC10_INTEGRATION.md.
+- Next check first-start app UI with normal dialogs and test offline preferences on a disposable installation. Keep physical audio, authorized peers, online voice, human EN/DE review and signed automatic update open. The release script expects externally signed packages. No signing, publication or merge without owner acceptance.
+
 ## 2026-12-21 01:23 UTC Windows checkpoint
 
 - Cross-version encrypted portable upgrade passed 50706831720. Both installed versions verified, 221 paths and hashes preserved, encrypted project reopened and both exports recovered all documents and backup before and after. See WINDOWS_RC10_INTEGRATION.md. The workflow uses archived RC9 results expiring Dec 25 and the RC10 installer expiring Dec 27. No build in progress.

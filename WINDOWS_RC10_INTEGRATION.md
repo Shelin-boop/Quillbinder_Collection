@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## Visible setup and offline update feed
+
+[Windows run 50709848517](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50709848517) used the archived 4bee0cc development installer. With each language selected by command line, UI Automation matched localized text and an enabled navigation button on the welcome, destination and completion pages. Keyboard navigation completed both installations into separate Unicode paths and both contained quillbinder.exe. Human language, typography and layout acceptance remain open.
+
+The same run used a disposable copy under the RC10 release filename. The offline test feed matched the 83,948,160-byte installer digest and size, Windows runtime win64-qt6.12-msvc-r2 and setupFull name. Neither legacy program field was present. The feed used a fixture repository and tag. No signing, hosting or client update was performed. Release verification must regenerate the feed from the final staged installer and retain verified prior security metadata.
+
 ## Cross-version encrypted portable upgrade
 
 [Windows run 50706831720](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50706831720) verified the archived RC9 results digest from 50286912962 (artifact 17223253458, expires December 25). The full 0.108.0 installer SHA-256 was `7460ea194d0efa1379311d53ba09801c3579fbba33c4417b32a4fb4fa37274df`. The installed version was checked before and after installing the archived 4bee0cc full 0.109.0 setup into the same folder.
