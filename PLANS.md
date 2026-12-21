@@ -1,4 +1,10 @@
 # Windows release execution plan
+
+## 2026-12-21 06:45 UTC Windows checkpoint
+
+- Run 50741445905 job 156577572194 built the candidate and peer executable successfully. The Live Sync step timed out at 06:42:12 after 12 minutes before its local log was summarized. Root cause unknown. Printing was still running at 06:45. Inspect the finished job for wan1/2/3 audit and remaining results.
+- Follow gh run view 50745486930 --json jobs,conclusion at 3a8231b. This single retry is serialized behind the first run. The workflow checks the relay executable, selects Qt's Windows runtime and streams numbered phases and check outcomes without peer data. Timeout 20 minutes. Require relay, Stop Sharing, clean child exit and zero failures. YAML parsed and 33 local tests passed. If stalled, map phase and check numbers to runConductor in tests/lsx_tests.cpp before another run.
+- No device checks waived. Networking remains provisional. Signed update and final owner acceptance remain open.
 ## 2026-12-21 06:15 UTC Windows checkpoint
 
 - Static readiness 50741270498 passed at edb5743. Local inventory found 2,134 resource references, none missing. Of 145 targets, 129 regular and 11 exploratory leave the separate system harness, two mobile tests, a D-Bus test and the Live Sync peer harness. Local Windows tooling tests passed 33/33 after the workflow edit.
