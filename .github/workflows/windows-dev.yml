@@ -76,6 +76,7 @@ jobs:
             || (startsWith(github.event.head_commit.message, '[rc10-recheck]') && 'v0940b v0990m v0100h m6 layout setup')
             || (startsWith(github.event.head_commit.message, '[device-audio]') && 'm11')
             || (startsWith(github.event.head_commit.message, '[windows-peer]') && 'wan1 wan2 wan3')
+            || (startsWith(github.event.head_commit.message, '[windows-coop]') && 'wan1')
             || inputs.suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -387,6 +388,35 @@ jobs:
         run: |
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
           QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build split S-M02
+
+      - name: Exercise Co-Op and takeover on one Windows runner
+        if: startsWith(github.event.head_commit.message, '[windows-coop]')
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GH_TOKEN
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          export QB_CS_PROFILE=full QB_CS_EXACT=1 QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1
+          export QB_CS_PROGRAM="$(cygpath -w "$PWD/build/quillbinder.exe")"
+          export QB_CS_FIXTURES="$(cygpath -w "$PWD/coop/fixtures")"
+          mkdir -p coop/agent
+          QB_CS_LOOPBACK_AGENT=1 QB_CS_AGENT_LSPORT=39452 QB_DATA_DIR="$(cygpath -w "$PWD/coop/agent/data")" \
+            build/tests/qb_crashsafe_tests.exe --remote-agent 39451 "$(cygpath -w "$PWD/coop/agent")" >coop/agent.log 2>&1 &
+          agent=$!
+          trap 'kill "$agent" 2>/dev/null || true' EXIT
+          export QB_CS_PARTNER=127.0.0.1:39451 QB_CS_SELF=127.0.0.1
+          rc=0
+          bash packaging/windows/win-run-crashsafe.sh build coop S-F11 S-F13 >coop/controller.log 2>&1 || rc=$?
+          for id in S-F11 S-F13; do
+            line="coop/$id/result.line"
+            if [[ ! -s "$line" ]]; then echo "$id missing result"; rc=1; continue; fi
+            head -1 "$line" | cut -d' ' -f1-6
+            awk '/^(PASS|FAIL)/ { n++ } /^FAIL/ { print "Failed assertion", n }' "coop/$id/case.log" "coop/$id/verify.log"
+            grep -Eq "^$id rc=0 verify=0 pass=[1-9][0-9]* fail=0 " "$line" || rc=1
+            if grep -Eq ' skipped:|^SKIP' "$line" "coop/$id/case.log" "coop/$id/verify.log"; then rc=1; fi
+          done
+          exit "$rc"
 
       - name: Exercise Windows native printing
         if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''

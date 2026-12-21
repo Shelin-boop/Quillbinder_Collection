@@ -2800,7 +2800,10 @@ void caseX17()
 int remoteAgent(quint16 port)
 {
     QTcpServer server;
-    if (!server.listen(QHostAddress::Any, port)) {
+    // Keep the single-runner test control socket on loopback.
+    const auto bindAddress = qEnvironmentVariableIsSet("QB_CS_LOOPBACK_AGENT")
+        ? QHostAddress::LocalHost : QHostAddress::Any;
+    if (!server.listen(bindAddress, port)) {
         std::printf("the agent cannot listen on port %d: %s\n", port, qPrintable(server.errorString()));
         return 1;
     }
