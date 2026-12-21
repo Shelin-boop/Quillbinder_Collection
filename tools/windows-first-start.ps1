@@ -1,0 +1,71 @@
+$ErrorActionPreference = 'Stop'
+$setup = (Get-Item installer/*.exe).FullName
+$digest = '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869'
+if ((Get-FileHash $setup).Hash -ne $digest) { throw 'Installer mismatch' }
+foreach ($flag in 'QB_NO_DIALOGS','QB_SKIP_FIRST_START','QB_NO_UPDATE_CHECK','QB_DATA_DIR') {
+    if (Test-Path "Env:$flag") { throw 'Unexpected startup override' }
+}
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$desktop = [System.Windows.Automation.AutomationElement]::RootElement
+$dir = Join-Path $env:RUNNER_TEMP 'First Start Ä'
+$backup = Join-Path $env:RUNNER_TEMP 'Backup Ä'
+$fixture = Join-Path $env:RUNNER_TEMP 'Harbor Test.quillbinder'
+$state = Join-Path $dir 'data/updates-state.json'
+$lock = Join-Path $fixture 'settings/lock'
+Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
+$install = Start-Process $setup -ArgumentList "/VERYSILENT /LANG=english /NORESTART /DIR=`"$dir`"" -PassThru -Wait
+if ($install.ExitCode -or (Test-Path $state)) { throw 'Expected clean install' }
+function Get-Controls {
+    foreach ($win in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $filter)) {
+        $win.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+    }
+}
+function Confirm-OptOut {
+    $saved = Get-Content -LiteralPath $state -Raw | ConvertFrom-Json
+    if ($saved.enabled -isnot [bool] -or $saved.enabled -or $saved.noteShown -ne $true -or $saved.lastCheck -or $saved.feedDate) { throw 'Update preference or recorded check unexpected' }
+}
+function Press-OK($controls) {
+    $buttons = @($controls | Where-Object { $_.Current.Name -eq 'OK' -and $_.Current.IsEnabled -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
+    if ($buttons.Count -ne 1) { throw 'Expected unique OK' }
+    $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+foreach ($attempt in 1,2) {
+    $proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('"{0}"' -f $fixture) -PassThru
+    $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty,[int]$proc.Id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(55)
+    $answered = $false
+    while (!(Test-Path $lock)) {
+        Start-Sleep -Milliseconds 800
+        if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Project startup failed on launch $attempt, answered $answered" }
+        $items = @(Get-Controls)
+        if ($items | Where-Object { $_.Current.Name -match '^These parts are now part of the program and are switched on: [^\r\n]+\. Help > Add-ons and Updates > Add-on Manager switches each of them off\.$' }) {
+            Press-OK $items
+            Write-Host 'Confirmed bundled components'
+            continue
+        }
+        $updates = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstUpdates') })
+        if (!$updates.Count) { continue }
+        if ($attempt -ne 1 -or $answered -or $updates.Count -ne 1) { throw 'Repeated first start' }
+        $note = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstUpdatesNote') })
+        if ($note.Count -ne 1 -or $note[0].Current.Name -notmatch 'GitHub.*internet address') { throw 'Privacy disclosure missing' }
+        $toggle = $updates[0].GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($toggle.Current.ToggleState -eq 'On') { $toggle.Toggle() }
+        if ($toggle.Current.ToggleState -ne 'Off') { throw 'Cannot disable automatic checks' }
+        $entry = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstBackupFolder') })
+        if ($entry.Count -ne 1) { throw 'No backup field' }
+        $entry[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($backup)
+        Press-OK $items
+        $answered = $true
+        Write-Host 'Confirmed privacy disclosure, opted out and selected backup destination'
+    }
+    if ($attempt -eq 1 -and !$answered) { throw 'First start skipped' }
+    Start-Sleep -Seconds 8
+    Confirm-OptOut
+    $proc.Refresh()
+    if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -or (Test-Path $lock)) { throw 'Unclean close' }
+    Confirm-OptOut
+    Write-Host "Verified launch $attempt with no recorded update check and clean shutdown"
+}
+if (!(Get-ChildItem -LiteralPath $backup -Filter '*.zip' -Recurse)) { throw 'No automatic backup' }
+Write-Host 'Verified automatic backup creation'
