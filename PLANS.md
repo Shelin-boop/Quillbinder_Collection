@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 10:08 UTC Windows checkpoint
+
+- Completed full offline rehearsal 50773505707 at 8934edf. Corrected the win-setup.sh arguments and removed references to absent legacy setup, core and partial-update files. Verified actual media bundle and remaining engine installs. 29 packages, 14 setup checks and 18 release checks passed. No release payload exported. Companion 50773505681 and local 41 checks passed.
+- No duplicate rehearsal needed. Await owner authorization for production version, signing, merge and publication. Keep rehearsal key and build out of production. Rebuild with the unchanged production trust anchor after label approval. Isolate signing from builds, verify final outputs, then check authorized live Pages and release assets. Owner acceptance of networking does not change the physical evidence ledger.
+
 ## 2026-12-21 09:18 UTC Windows checkpoint
 
 - At ca45d66 replaced reliance on equal package counts with an additional pre-assembly check of exact filenames, archive members, payload bytes, nested bundles and signatures against the application trust anchor. Native Windows run 50768234951 job 156664178445 passed the disposable-key round trip and rejected missing signatures, swapped names, changed nested payload and an untrusted signer. Local tooling 34/34 and distribution 7/7 passed. No production key used.

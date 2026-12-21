@@ -1,5 +1,9 @@
 # Windows RC10 verification
 
+## Full installer rehearsal, 21 December 2026 10:08 UTC
+
+[Windows run 50773505707](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50773505707/job/156681946548) took 19m33s. A disposable test key replaced the trust anchor only in the runner checkout for an offline production-configuration build. The run staged 29 packages, verified signed contents, rejected an unsigned package, installed the media bundle and AI, handwriting and voice engines, and passed first start. All 14 setup checks and 18 release checks passed. The single RC10 installer checksum, local feed and bilingual draft matched. Only test fonts were retained. This rehearsal used no production signing key and produced no distributable release.
+
 ## Co-Op and takeover, 21 December 2026 08:18 UTC
 
 [Windows job 156617995359](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50754190647/job/156617995359) at 1ad1835 exercised two application instances on a single runner. S-F11 Co-Op passed 30 checks in 56 seconds. S-F13 takeover and reunion passed 29 checks in 141 seconds. Both returned case and verification exit codes 0 with zero failures or skips. Keep the original system ledger intact. These supplemental results do not attest to separate physical computers or S-F12 and S-F14.
