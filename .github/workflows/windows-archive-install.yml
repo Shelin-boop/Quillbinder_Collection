@@ -188,3 +188,51 @@ jobs:
           Start-Sleep -Seconds 2
           if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path $lock)) { throw 'Encrypted project shutdown failed' }
           python -I harness/tools/windows-installed-manuscript.py check
+      - name: Unlock through the desktop and reopen with the normal Windows store
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:QB_TEST_KEYSTORE -or $env:QB_TEST_WALLET_PASSPHRASE) { throw 'Unexpected test storage' }
+          $env:QB_SKIP_FIRST_START = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          $env:QT_QPA_PLATFORM = 'windows'
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $dir = Join-Path $env:RUNNER_TEMP 'Test Ä english'
+          $folder = Join-Path $env:RUNNER_TEMP 'Conversion/Harbor Test.quillbinder'
+          $lock = Join-Path $folder 'settings/lock'
+          $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+          foreach ($attempt in 1,2) {
+            if (Test-Path $lock) { throw 'Stale lock' }
+            $proc = Start-Process -FilePath (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $folder) -PassThru
+            $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
+            $deadline = [DateTime]::UtcNow.AddSeconds(45)
+            $submitted = $false
+            do {
+              Start-Sleep -Milliseconds 750
+              $proc.Refresh()
+              if ($proc.HasExited) { throw 'Unexpected exit' }
+              if ([DateTime]::UtcNow -ge $deadline) { throw "Unlock timeout on attempt $attempt, submitted $submitted" }
+              if (!$submitted -and !(Test-Path $lock)) {
+                foreach ($window in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $filter)) {
+                  $controls = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                  $buttons = @($controls | Where-Object { $_.Current.Name -eq 'Unlock' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
+                  if ($buttons.Count -ne 1) { continue }
+                  if ($attempt -ne 1) { throw 'Passphrase requested again after restart' }
+                  $inputs = @($controls | Where-Object { $_.Current.IsPassword })
+                  if ($inputs.Count -ne 1) { throw 'No unique password control' }
+                  $value = $inputs[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+                  try { $value.SetValue([IO.File]::ReadAllText((Join-Path $env:RUNNER_TEMP 'disposable-exports/writer.pw'))) }
+                  catch { throw 'Password control did not accept UI automation' }
+                  $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                  $submitted = $true
+                  break
+                }
+              }
+            } until (Test-Path $lock)
+            if ($attempt -eq 1 -and !$submitted) { throw 'Passphrase prompt not verified' }
+            Start-Sleep -Seconds 3
+            if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path $lock)) { throw 'Encrypted close failed' }
+            Write-Output "Normal store cycle $attempt passed, password supplied $submitted"
+          }
+          python -I harness/tools/windows-installed-manuscript.py check
