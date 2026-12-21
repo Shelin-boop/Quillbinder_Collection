@@ -3,6 +3,23 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.2 rc10
+
+The quick search in its combined form, and two fixes that the Windows version 0.109.0 already had.
+
+- **The quick search searches one phrase and has arrows.** What you type is searched as one phrase: "old house" finds
+  "old house" (in any case, also in "old housekeeper"), no longer "the house was old"; the list now finds exactly what the
+  text marks. Each document is listed once, from two letters on. **Down** and **Up** leave what you typed in the field
+  (before, the field showed the chosen title). While the findings have more than one place, two arrows inside the field go
+  from match to match in the open document and then on to the next document of the list at its first match, around from
+  the last to the first; the arrow back goes into the document before at its last match. A document found by its title or
+  synopsis alone is opened by one press and left by the next. The **X** also takes the marks and the arrows away. The list
+  is as tall as its findings, up to 22 rows (it showed about five and scrolled).
+- **The writing history keeps the whole day.** The first change of a day was not counted, and opening the project on a
+  second computer on the same day started that day's numbers again at zero. Both are fixed: the first change counts, and
+  the second computer goes on from the day's saved numbers.
+- **Import and Split makes no empty last document** when the file ends with a separator followed only by empty lines.
+
 ## 0.109.1 rc10
 
 Three points the writer found in 0.109.0 rc10.

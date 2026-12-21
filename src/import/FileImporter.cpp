@@ -1320,7 +1320,13 @@ QList<BinderItem *> importAndSplit(Project *p, const QString &path, const QStrin
             start = i + 1;
         }
     }
-    if (start < blocks)
+    // 0.109.2 (as Windows 0.109.0): a separator at the end followed only by empty lines starts no further document (it gave an
+    // empty last one)
+    int tail = start;
+    if (!atScenes && start > 0)
+        while (tail < blocks && whole.findBlockByNumber(tail).text().trimmed().isEmpty())
+            ++tail;
+    if (tail < blocks)
         ranges.append({start, blocks - 1});
     int n = 1;
     const QString base = QFileInfo(path).completeBaseName();

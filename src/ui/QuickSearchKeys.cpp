@@ -2,6 +2,7 @@
 
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
+#include <QAction>
 #include <QCompleter>
 #include <QEvent>
 #include <QItemSelectionModel>
@@ -10,6 +11,7 @@
 #include <QMouseEvent>
 #include <QPointer>
 #include <QTimer>
+#include <QToolButton>
 
 namespace qb {
 namespace quicksearch {
@@ -51,7 +53,7 @@ protected:
         const int step = k->key() == Qt::Key_Down ? 1 : -1;
         const int next = from < 0 && step < 0 ? -1 : nextChoice(view->model(), from, step);
         if (next >= 0) {
-            view->setCurrentIndex(view->model()->index(next, 0)); // (selects it: the completer shows it in the field)
+            view->setCurrentIndex(view->model()->index(next, 0)); // (selects it; the field keeps what was typed: keepTextCompleter)
         } else if (step < 0 && from >= 0) {
             // Up from the first hit: no row is chosen, the field shows what was typed (as Qt's completer does it)
             if (view->selectionModel())
@@ -93,7 +95,34 @@ private:
     std::function<void()> m_refill;
 };
 
+// (0.109.2) the text a row puts into the field: the field's own text, so it stays as it is
+class KeepTextCompleter : public QCompleter
+{
+public:
+    using QCompleter::QCompleter;
+    QString pathFromIndex(const QModelIndex &) const override
+    {
+        auto *field = qobject_cast<QLineEdit *>(widget());
+        return field ? field->text() : completionPrefix();
+    }
+};
+
 } // namespace
+
+QCompleter *keepTextCompleter(QAbstractItemModel *model, QObject *parent)
+{
+    return new KeepTextCompleter(model, parent);
+}
+
+void addTrailingAction(QLineEdit *field, QAction *action)
+{
+    if (!field || !action)
+        return;
+    field->addAction(action, QLineEdit::TrailingPosition);
+    for (QToolButton *b : field->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly))
+        if (b->defaultAction() == action)
+            b->setVisible(action->isVisible());
+}
 
 void skipHeadings(QCompleter *completer)
 {

@@ -13582,6 +13582,22 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>Mit Auswahl als &amp;Titel</translation>
     </message>
     <message>
+        <source>Previous match</source>
+        <translation>Vorherige Fundstelle</translation>
+    </message>
+    <message>
+        <source>Previous match: the one before in this document, then the last one of the document above in the list</source>
+        <translation>Vorherige Fundstelle: die davor in diesem Dokument, dann die letzte des Dokuments darüber in der Liste</translation>
+    </message>
+    <message>
+        <source>Next match</source>
+        <translation>Nächste Fundstelle</translation>
+    </message>
+    <message>
+        <source>Next match: the next one in this document, then the first one of the next document in the list</source>
+        <translation>Nächste Fundstelle: die nächste in diesem Dokument, dann die erste des nächsten Dokuments in der Liste</translation>
+    </message>
+    <message>
         <source>Place This Toolbar</source>
         <translation>Diese Symbolleiste platzieren</translation>
     </message>
@@ -14660,6 +14676,22 @@ Für %1 gibt es kein Element derselben Art. Deren Absätze werden zu allgemeinem
     <message>
         <source>Text</source>
         <translation>Text</translation>
+    </message>
+    <message>
+        <source>Found in the title.</source>
+        <translation>Im Titel gefunden.</translation>
+    </message>
+    <message>
+        <source>Found in the synopsis.</source>
+        <translation>In der Synopse gefunden.</translation>
+    </message>
+    <message>
+        <source>Continued from the last match.</source>
+        <translation>Bei der letzten Fundstelle weitergemacht.</translation>
+    </message>
+    <message>
+        <source>Continued from the first match.</source>
+        <translation>Bei der ersten Fundstelle weitergemacht.</translation>
     </message>
     <message>
         <source>Delete Old Snapshots</source>

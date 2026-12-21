@@ -5,6 +5,8 @@
 #include <QRegularExpression>
 #include <QVariantMap>
 
+#include <limits>
+
 namespace qb {
 
 class Project;
@@ -15,8 +17,10 @@ QList<BinderItem *> searchProject(Project *p, const SearchQuery &q);
 QList<BinderItem *> quickSearch(Project *p, const QString &text, int max = 20);
 
 // The toolbar field's list: documents whose title, synopsis or text contains
-// the words, the best `perKind` of each kind. A document is listed once, under
-// the first kind it matches.
+// the typed text, the best `perKind` of each kind. A document is listed once, under
+// the first kind it matches. 0.109.2: the typed text is one phrase (its words
+// together and in that order, case ignored, also inside longer words), as the
+// editor marks it (search::quickPattern).
 struct QuickHit {
     enum Kind { Title = 0, Synopsis = 1, Text = 2 };
     BinderItem *item = nullptr;
@@ -36,6 +40,11 @@ QString patternError(const SearchQuery &q);
 QRegularExpression pattern(const QString &text, bool caseSensitive, bool wholeWord, bool regex);
 // The words around the first match, on one line.
 QString excerpt(const QString &text, const QRegularExpression &re, int context = 30);
+// 0.109.2: the pattern of the quick search: the typed text (trimmed) as one phrase, case ignored. The list, the marks in the
+// editor and the steps of its arrows all go by it.
+QRegularExpression quickPattern(const QString &typed);
+// 0.109.2: how often `re` matches in `text`, counted up to `max` (it stops there)
+int countMatches(const QString &text, const QRegularExpression &re, int max = std::numeric_limits<int>::max());
 
 // Queries as plain data (kept with the project so that "Search Results"
 // can run the last search again).
