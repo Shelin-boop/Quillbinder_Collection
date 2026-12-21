@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 10:26 UTC production progress
+
+- Owner approved final release including merge, production signing and publication. Build 50777345146 at 811fa2a passed. Signed input manifests completed via 50779814323 job 156703012234. Follow assembly, checksums and draft jobs in that run. Never repeat signing of completed inputs. One-time workflows retired from branch. Target source 5d6026f differs only in tests and presentation.
+- Preserve exact signed feed bytes under docs, verify both signatures and full installer digest, fast-forward main after checking remote ancestry and publish v0.109.0. Verify public assets independently. GitHub denied Pages enablement (403), owner notified. Monitor Pages separately.
+
 ## 2026-12-21 10:10 UTC release execution
 
 Owner approved Windows 0.109.0 final, production signing, merge and publication. Build the unlabelled Windows version with the production trust anchor. Keep signing separate, verify all artifacts and publish one full setup. Pages enablement API denied (403), owner notified. Do not duplicate the active production build.
