@@ -1,4 +1,9 @@
 # Windows release execution plan
+## 2026-12-21 06:15 UTC Windows checkpoint
+
+- Static readiness 50741270498 passed at edb5743. Local inventory found 2,134 resource references, none missing. Of 145 targets, 129 regular and 11 exploratory leave the separate system harness, two mobile tests, a D-Bus test and the Live Sync peer harness. Local Windows tooling tests passed 33/33 after the workflow edit.
+- Follow Windows run 50741445905 at 04cc14c with gh run view 50741445905 --json jobs,conclusion. Inspect wan1/2/3 and the two-process qb_lsx_tests step including relay and Stop Sharing assertions. Fix failures before retrying. Avoid duplicate builds. Keep raw peer logs private.
+- Local relay coverage cannot close physical S-F11 through S-F14. Owner audio and language passed. Signed update and owner acceptance pending. No signing, publishing or merge.
 
 ## 2026-12-21 05:45 UTC Windows checkpoint
 
