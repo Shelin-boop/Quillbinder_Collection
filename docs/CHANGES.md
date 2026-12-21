@@ -79,8 +79,6 @@ computer with 0.109 share a project.
 - **Mind maps zoom around the pointer near the board's edge too.**
 - **Not underlined stays not underlined.** Text made not underlined by hand inside a style that underlines (such as a
   script's Act Heading) stays so after the project is saved and opened again, as text made not bold or not italic does.
-- **Selecting with a mouse on the tablet.** A mouse drag in the text selects it; before, a drag that began in the word at the
-  cursor selected nothing.
 - **A part switched off stays off.** A part switched off in **Help > Add-on Manager** (such as Scratch Pad) is no longer
   loaded after the restart; before, the app loaded it all the same and its commands stayed in the menus.
 - **Letters in their order at a pen handover.** In a shared document, a key typed in the moment the lock arrives now goes in

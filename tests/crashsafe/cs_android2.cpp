@@ -36,6 +36,7 @@
 #include "ui/handwriting/InkCanvas.h"
 #include "ui/handwriting/Recognizer.h"
 
+#include <QTest>
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -1071,9 +1072,23 @@ void caseAI01()
         // (and what reached the editor: presses, moves with the left button and without it, and Qt's source of the events)
         struct Seen : QObject {
             int press = 0, leftMoves = 0, bareMoves = 0, release = 0;
-            QStringList sources;
+            QStringList sources, trail;
+            TextEditor *editor = nullptr;
             bool eventFilter(QObject *, QEvent *e) override
             {
+                // (each event with its place and the cursor as it is when the event comes: the next line shows what the one
+                // before did; input method events too)
+                if (editor && trail.size() < 24
+                    && (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseMove || e->type() == QEvent::MouseButtonRelease
+                        || e->type() == QEvent::InputMethod || e->type() == QEvent::FocusIn || e->type() == QEvent::FocusOut)) {
+                    const QTextCursor c = editor->textCursor();
+                    QString at = QString::number(int(e->type()));
+                    if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseMove || e->type() == QEvent::MouseButtonRelease) {
+                        auto *m = static_cast<QMouseEvent *>(e);
+                        at += QStringLiteral("@%1,%2 b%3").arg(m->position().x(), 0, 'f', 0).arg(m->position().y(), 0, 'f', 0).arg(int(m->buttons()));
+                    }
+                    trail << at + QStringLiteral(" c%1/%2").arg(c.anchor()).arg(c.position());
+                }
                 if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseMove || e->type() == QEvent::MouseButtonRelease) {
                     auto *m = static_cast<QMouseEvent *>(e);
                     if (e->type() == QEvent::MouseButtonPress)
@@ -1091,7 +1106,9 @@ void caseAI01()
                 return false;
             }
         } seen;
+        seen.editor = ed;
         ed->viewport()->installEventFilter(&seen);
+        ed->installEventFilter(&seen);
         plat::droid::mouse({moveTo(screenAt(ed->viewport(), a.center())), QStringLiteral("down 1"), QStringLiteral("sleep 200"),
                             moveTo(screenAt(ed->viewport(), (a.center() + b.center()) / 2)), QStringLiteral("sleep 150"),
                             moveTo(screenAt(ed->viewport(), b.center())), QStringLiteral("sleep 300")});
@@ -1102,8 +1119,27 @@ void caseAI01()
         plat::droid::mouse({QStringLiteral("up 1"), QStringLiteral("sleep 300")});
         settle(500);
         ed->viewport()->removeEventFilter(&seen);
-        fact(QStringLiteral("A-I01 drag events"), QStringLiteral("%1 press, %2 moves with the left button, %3 without, %4 release; source/device %5")
-                                                      .arg(seen.press).arg(seen.leftMoves).arg(seen.bareMoves).arg(seen.release).arg(seen.sources.join(QLatin1String(", "))));
+        ed->removeEventFilter(&seen);
+        fact(QStringLiteral("A-I01 drag events"), QStringLiteral("%1 press, %2 moves with the left button, %3 without, %4 release; source/device %5; "
+                                                                 "the ends in the viewport %6,%7 and %8,%9; trail: %10")
+                                                      .arg(seen.press).arg(seen.leftMoves).arg(seen.bareMoves).arg(seen.release).arg(seen.sources.join(QLatin1String(", ")))
+                                                      .arg(a.center().x()).arg(a.center().y()).arg(b.center().x()).arg(b.center().y())
+                                                      .arg(seen.trail.join(QLatin1String(" | "))));
+        // the same drag as Qt's own events, straight to the viewport: does the editor select from them on the tablet?
+        {
+            QTextCursor none(ed->document());
+            none.setPosition(30);
+            ed->setTextCursor(none);
+            QTest::mousePress(ed->viewport(), Qt::LeftButton, Qt::NoModifier, a.center());
+            QTest::mouseMove(ed->viewport(), (a.center() + b.center()) / 2);
+            QTest::mouseMove(ed->viewport(), b.center());
+            QTest::mouseRelease(ed->viewport(), Qt::LeftButton, Qt::NoModifier, b.center());
+            settle(300);
+            fact(QStringLiteral("A-I01 Qt's own drag"), QStringLiteral("selected \"%1\", the cursor at %2").arg(ed->textCursor().selectedText()).arg(ed->textCursor().position()));
+            QTextCursor back(ed->document());
+            back.setPosition(4);
+            ed->setTextCursor(back);
+        }
         const QString sel = ed->textCursor().selectedText();
         check(sel.contains(QLatin1String("first")), QStringLiteral("the drag selects the words between its ends"),
               QStringLiteral("after the release \"%1\"; with the button down \"%2\", the cursor at %3 (the ends at 4 and 15), %4; "
