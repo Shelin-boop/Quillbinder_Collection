@@ -169,6 +169,9 @@ QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
     QList<QuickHit> titles, synopses, texts;
     SearchQuery q;
     q.text = text;
+    // 0.109.2: the typed text as one phrase ("old house" finds "old house", not "the house was old"): the list now finds what
+    // the editor marks (before, all words in any order, and a document found so showed no mark)
+    q.exactPhrase = true;
     const Matcher m(q);
     if (m.res.isEmpty())
         return titles;
@@ -235,6 +238,25 @@ QRegularExpression pattern(const QString &text, bool caseSensitive, bool wholeWo
     if (wholeWord)
         pat = wholeWordPattern(pat);
     return QRegularExpression(pat, optionsFor(caseSensitive));
+}
+
+QRegularExpression quickPattern(const QString &typed)
+{
+    return pattern(typed.trimmed(), false, false, false);
+}
+
+int countMatches(const QString &text, const QRegularExpression &re, int max)
+{
+    if (!re.isValid() || re.pattern().isEmpty() || max <= 0)
+        return 0;
+    int n = 0;
+    QRegularExpressionMatchIterator it = re.globalMatch(text);
+    while (n < max && it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        if (m.capturedLength() > 0)
+            ++n;
+    }
+    return n;
 }
 
 QString excerpt(const QString &text, const QRegularExpression &re, int context)

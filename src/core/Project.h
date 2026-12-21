@@ -329,7 +329,11 @@ public:
     int sessionWords() const;
     int sessionChars() const;
     int sessionTargetToday() const; // may be derived from the deadline
-    void recordHistory();
+    // The new counts of a document that changed, and today's line of the writing history. 0.109.2 (as Windows 0.109.0): the
+    // day's baseline is set before the first change of the day counts (that change was lost), and from today's saved totals
+    // where the project has them (the baseline is kept on this computer only: a second computer started the day at zero
+    // and overwrote what the first one had written that day)
+    void updateDocumentCounts(BinderItem *item, int words, int chars);
 
     // Replace the project's styles and bring all text up to date (the whole
     // project: open documents at once, the others in their files). renamed:

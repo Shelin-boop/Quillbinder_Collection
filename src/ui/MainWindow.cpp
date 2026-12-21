@@ -4094,6 +4094,7 @@ bool MainWindow::closeProject()
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
     m_project.reset();
+    clearQuickFindings(true); // 0.109.2: the quick search's findings and arrows were of this project (its text stays)
     m_hostedOffline = false;
     clearStatusNote(); // 0.103.1 (item 227): the notes of the project (a copy's read-only note) go with it
     live.reset(); // (after the project, which points at its follower)

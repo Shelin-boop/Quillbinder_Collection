@@ -5,8 +5,21 @@ Manual in the program) describes every function.
 
 ## 0.109.1 rc3 (Android)
 
-Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before.
+Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before. The first three
+came with Linux 0.109.2 rc10.
 
+- **The quick search searches one phrase and has arrows.** What you type is searched as one phrase: "old house" finds
+  "old house" (in any case, also in "old housekeeper"), no longer "the house was old"; the list now finds exactly what the
+  text marks. Each document is listed once, from two letters on. **Down** and **Up** leave what you typed in the field
+  (before, the field showed the chosen title). While the findings have more than one place, two arrows inside the field go
+  from match to match in the open document and then on to the next document of the list at its first match, around from
+  the last to the first; the arrow back goes into the document before at its last match. A document found by its title or
+  synopsis alone is opened by one press and left by the next. The **X** also takes the marks and the arrows away. The list
+  is as tall as its findings, up to 22 rows (it showed about five and scrolled).
+- **The writing history keeps the whole day.** The first change of a day was not counted, and opening the project on a
+  second device on the same day started that day's numbers again at zero. Both are fixed: the first change counts, and
+  the second device goes on from the day's saved numbers.
+- **Import and Split makes no empty last document** when the file ends with a separator followed only by empty lines.
 - **Android 17's memory limit.** Android 17 gives each app a share of the tablet's memory and slows an app above it, more so
   while the app is not shown. The app now reads that limit where Android 17 sets it (the app's own group of processes,
   before only its single process) and keeps the AI models below it; when you put the app away above the limit for apps

@@ -38,6 +38,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   German layout of a keyboard: no way to choose it for the emulator's keyboard from a test was found (the test's keys use
   Android's virtual US map); it stays with the user's check on the tablet (U1).
 - **345**: done in rc2 (the suites on Android 16, run 50784504470).
+- **The combined quick search and two parity fixes** (the user's choice of 2026-12-21, spec
+  `/mnt/project-files/quick-search/quick-search-0.110.md`): Linux 0.109.2 rc10's commit af9f0b0 (branch linux/0.109.2) applied as
+  it is (src, tests v0109b/v0106b/v0940a, the German .ts, the manuals); the source files were the same as Linux's. The German
+  .qm is made with lrelease from this line's .ts (Qt 6.4's lrelease gave rc2's .qm byte for byte). The manuals keep Linux's
+  "since 0.109.2" (as rc2 kept Linux's numbers); CHANGES names Android's version. v0109b is in the tablet's suites.
 - The German manual's Options > General listed eleven program languages; the Read Aloud part named other languages.
 
 ## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)

@@ -166,7 +166,9 @@ static void quickSearchKeys(MainWindow &w)
     const QModelIndex first = pop->currentIndex();
     check(first.isValid() && first.row() == 1 && (first.flags() & Qt::ItemIsSelectable),
           QStringLiteral("the first Down chooses the first hit (not the heading)"), QString::number(first.row()));
-    check(quick->text() == first.data().toString(), QStringLiteral("... and the field shows its title"), quick->text());
+    // (0.109.2: the field keeps what was typed the whole time; before, it showed the chosen hit's title)
+    check(quick->text() == QLatin1String("the"), QStringLiteral("... and the field keeps what was typed (not the hit's title)"),
+          quick->text());
     int lastRow = first.row();
     bool allHits = true, moved = false;
     for (int i = 0; i < m->rowCount() + 2; ++i) {
