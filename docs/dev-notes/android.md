@@ -44,6 +44,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   .qm is made with lrelease from this line's .ts (Qt 6.4's lrelease gave rc2's .qm byte for byte). The manuals keep Linux's
   "since 0.109.2" (as rc2 kept Linux's numbers); CHANGES names Android's version. v0109b is in the tablet's suites.
 - The German manual's Options > General listed eleven program languages; the Read Aloud part named other languages.
+- **The system test on d0d7209** (full run 50886316357: 304 of 308 clean; alone again 50911139162): S-T03 (a right-click on a
+  picture, no menu) and S-D01 (the typing gate's p99 at 107 % of the fast limit) passed alone. **S-F08** failed the same 11
+  checks twice: Recovery Drafts... did not open on Laptop (the draft's text was in Laptop's folder); the case did not say whether
+  the command was offered. With the details of 84d3841 it passed (Laptop counted 1 draft right after the takeover); the step
+  now asks for the command for up to 20 s until it is offered and chooses it once. **S-F09** is timing on two emulators: the goal
+  "half within 0.5 s" failed in 2 of 3 runs (1 or 2 of 5 words under 0.5 s, all within 1.5 s); once Laptop's SOON got in before
+  5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held).
 
 ## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)
 

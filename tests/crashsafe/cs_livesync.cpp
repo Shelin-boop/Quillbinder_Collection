@@ -1992,8 +1992,16 @@ void caseSF08()
     step(QStringLiteral("Laptop opens Recovery Drafts: Compare, Keep as Copy, Take Over"));
     {
         // (Android 0.109.1: it stayed closed in the runs of 2026-12-21 on d0d7209, without a word) the command's state, the
-        // windows open and what Laptop's Live Sync counts (the menu offers the command only when it counts a draft)
-        const QJsonObject cmd = op(b, "trigger", {{"name", QStringLiteral("lsRecoveryDrafts")}});
+        // windows open and what Laptop's Live Sync counts (the menu offers the command only when it counts a draft). The command is
+        // asked for up to 20 s, as a writer opens the menu again, until it is offered; it is chosen once (it passed on 84d3841 with
+        // the draft counted, and the run before did not say whether the command was offered)
+        QJsonObject cmd;
+        waitFor([&] {
+            cmd = op(b, "trigger", {{"name", QStringLiteral("lsRecoveryDrafts")}});
+            if (!ok(cmd))
+                settle(250);
+            return ok(cmd);
+        }, 20000);
         const bool opened = ok(cmd) && waitWindow(b, QStringLiteral("draftsDialog"));
         QString why;
         if (!opened) {
