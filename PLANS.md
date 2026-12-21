@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 01:23 UTC Windows checkpoint
+
+- Cross-version encrypted portable upgrade passed 50706831720. Both installed versions verified, 221 paths and hashes preserved, encrypted project reopened and both exports recovered all documents and backup before and after. See WINDOWS_RC10_INTEGRATION.md. The workflow uses archived RC9 results expiring Dec 25 and the RC10 installer expiring Dec 27. No build in progress.
+- Next inspect remaining Windows acceptance evidence, especially the signed updater preflight and user-facing setup language checks. Keep human EN/DE review, physical audio, authorized network peers and online voice open. No signing, publishing or merging before explicit acceptance.
+
 ## 2026-12-21 00:53 UTC Windows checkpoint
 
 - Installed key wizard passed 50703196296. Full wizard to project encryption to backup recovery passed 50703581916. See WINDOWS_RC10_INTEGRATION.md. Both private exports independently recovered all three files directly and through both backup encryption layers. No product changes or active builds.

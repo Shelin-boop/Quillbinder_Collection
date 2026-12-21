@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## Cross-version encrypted portable upgrade
+
+[Windows run 50706831720](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50706831720) verified the archived RC9 results digest from 50286912962 (artifact 17223253458, expires December 25). The full 0.108.0 installer SHA-256 was `7460ea194d0efa1379311d53ba09801c3579fbba33c4417b32a4fb4fa37274df`. The installed version was checked before and after installing the archived 4bee0cc full 0.109.0 setup into the same folder.
+
+The RC9 wizard generated both keys, encrypted the project and created a backup. All 221 files across portable data, the external project, exported keys and backup kept their paths and hashes through installation. RC10 opened the original encrypted project without session restore and closed cleanly. Both exports independently recovered the three original documents directly and through both backup encryption layers before and after upgrade. RC9 retains the original index name, so conversion was checked using encryption.json. This covers an English manual installer upgrade with development builds. Signed automatic update acceptance remains open.
+
 ## Installed manuscript recovery
 
 [Windows run 50699602873](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50699602873) used the archived 4bee0cc development setup and a separate synthetic copy with an interrupted encryption marker. GnuPG encrypted the project index for two disposable recipients. The installed application loaded the project with the writer export and a temporary test store, completed encryption of the three previously plain manuscript files, released its lock and cleared the conversion marker. Separate Gpg4win key stores recovered each file with each recipient and compared the result byte for byte with the pinned originals. Each recipient rejected an incorrect password for the first file and truncated copies of all three files. This covers the supported Ed25519/Cv25519 fixture and simulated interruption.
@@ -24,7 +30,7 @@ The wizard test used the 4bee0cc development installer. Final candidate verifica
 
 ## Same-version portable repair
 
-[Run 50693379133](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50693379133) reinstalled the verified development setup after moving qwindows.dll out of each disposable installation and adding a dummy obsolete package. Both English and German setups restored the exact plugin, removed the obsolete package and retained matching paths and SHA-256 digests for 201 portable data files and eight external project files per installation. Each repaired application reopened the folder without restoring the session and exited cleanly. Cross-version upgrade and signed update checks remain separate.
+[Run 50693379133](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50693379133) reinstalled the verified development setup after moving qwindows.dll out of each disposable installation and adding a dummy obsolete package. Both English and German setups restored the exact plugin, removed the obsolete package and retained matching paths and SHA-256 digests for 201 portable data files and eight external project files per installation. Each repaired application reopened the folder without restoring the session and exited cleanly. See the cross-version run above for upgrade evidence.
 
 ## Installed project cycles on 4bee0cc
 
