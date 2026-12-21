@@ -17,7 +17,7 @@ docs = list((source / 'content').rglob('text.md'))
 backups = list((root / 'Wizard Backups').rglob('*.zip.gpg'))
 if len(docs) != 3 or not backups or list((root / 'Wizard Backups').rglob('*.zip')):
     raise ValueError('Unexpected manuscript or backup inventory')
-original = next(Path('tests/interop/Harbor Test.quillbinder/content').rglob('text.md')).read_bytes()
+original = docs[0].read_bytes()
 with isolated() as gpg:
     for path in directory.rglob('*-key-public.asc'):
         gpg('--import', data=path.read_bytes())
@@ -41,7 +41,12 @@ for name, password in zip(('my', 'recovery'), passwords):
             plain = gpg('--decrypt', data=backup.read_bytes(), password=password)
             with zipfile.ZipFile(io.BytesIO(plain)) as archive:
                 files = [n for n in archive.namelist() if n.endswith('/text.md')]
-                if archive.testzip() or len(files) != 3 or {Path(n).parent.name: archive.read(n) for n in files} != {d.parent.name: d.read_bytes() for d in docs}:
+                if archive.testzip() or len(files) != 3:
+                    raise ValueError('Wizard archive integrity or document count')
+                # Backups preserve the encrypted project files inside the encrypted ZIP.
+                recovered = {Path(n).parent.name: gpg('--decrypt', data=archive.read(n), password=password)
+                             for n in files}
+                if recovered != {d.parent.name: d.read_bytes() for d in docs}:
                     raise ValueError('Wizard backup mismatch')
         print(f'Verified {name} wizard recovery for all three installed manuscripts and {len(backups)} backups')
         print(f'Verified {name} wizard export in independent GnuPG store')
