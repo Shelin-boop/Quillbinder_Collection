@@ -253,21 +253,35 @@ jobs:
 
       - name: Verify two Windows processes through the local test relay
         if: startsWith(github.event.head_commit.message, '[windows-peer]')
-        timeout-minutes: 12
+        timeout-minutes: 20
         shell: pwsh
         run: |
-          $env:PATH = "$PWD\dist\Quillbinder;$env:QT_ROOT_DIR\bin;$env:PATH"
+          Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$PWD\dist\Quillbinder;$env:PATH"
+          $env:QT_QPA_PLATFORM = 'windows'
+          $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR\plugins"
           $env:QB_WAN_LIB = (Resolve-Path build/qbwan/lib/qbwan.dll).Path
-          $log = Join-Path $env:RUNNER_TEMP 'lsx.txt'
-          & .\build\tests\qb_lsx_tests.exe *> $log
+          $null = Resolve-Path build/qbwan/bin/qbwan-testrelay.exe
+          $count = 0
+          $phase = 0
+          # Only emit fixed markers. Peer output may contain identifiers or paths.
+          $lines = @(& .\build\tests\qb_lsx_tests.exe 2>&1 | ForEach-Object {
+            $line = [string]$_
+            if ($line -cmatch '^== ') {
+              $phase++
+              Write-Host "Peer phase $phase"
+            } elseif ($line -cmatch '^(PASS|FAIL)  ') {
+              $count++
+              Write-Host "Peer check $count $($Matches[1])"
+            }
+            $line
+          })
           $rc = $LASTEXITCODE
-          $lines = Get-Content $log
-          $passed = @($lines -cmatch '^PASS  ').Count
-          Write-Host "Peer checks passed $passed, exit $rc"
-          $lines -cmatch '^FAIL  ' | ForEach-Object { Write-Host $_ }
+          Write-Host "Peer checks $count, exit $rc"
           if ($rc -ne 0 -or ($lines -match 'FAIL  |nothing to check') -or
               !($lines -cmatch '^PASS  both are online at the relay') -or
               !($lines -cmatch '^PASS  Stop Sharing on the far device') -or
+              !($lines -cmatch '^PASS  the far device ends cleanly') -or
               $lines[-1] -ne '0 failure(s)') { throw 'Incomplete Windows peer verification' }
 
       - name: Stage portable Windows playback test
