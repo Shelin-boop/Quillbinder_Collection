@@ -136,11 +136,7 @@
     "en",
     "de"
    ],
-   "voiceGains": {
-    "es-male2": 5.9,
-    "pt-male1": 2.3,
-    "pt-male3": 14.7
-   },
+   "voiceGains": {},
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Qwen3-TTS by the Qwen team (Alibaba), GGUF files by Serveurperso (Apache License 2.0)",
@@ -185,11 +181,7 @@
    ],
    "voiceGains": {
     "de-female3": 3.2,
-    "en-female1": 2.5,
-    "es-male2": 11.0,
-    "fr-female2": -0.9,
-    "pt-male1": 3.8,
-    "pt-male3": 14.3
+    "en-female1": 2.5
    },
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",

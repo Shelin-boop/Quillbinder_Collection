@@ -926,14 +926,12 @@ QWidget *OptionsDialog::generalSection()
     m_language = new QComboBox(startup);
     m_language->setObjectName(QStringLiteral("optLanguage"));
     for (const QString &code : language::available())
-        m_language->addItem(language::listLabel(code), code);
+        m_language->addItem(language::displayName(code), code);
     m_language->setCurrentIndex(qMax(0, m_language->findData(s.language)));
     m_language->setEnabled(m_optScope == AllProjects);
     f->addRow(tr("Language:"), m_language);
     f->addRow(hint(tr("The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; "
-                      "it changes at the next start of the program. A language marked as a machine translation has not "
-                      "been checked by a speaker yet. Spelling dictionaries for other languages are add-ons "
-                      "(Help > Add-ons and Updates)."),
+                      "it changes at the next start of the program."),
                    startup));
     // 0.90.1 (UR-18): large numbers with their digits grouped, as the language writes them
     m_groupDigits = new QCheckBox(tr("Group the digits of large numbers (%1)").arg(language::numberExample()), startup);
@@ -3466,9 +3464,9 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
         m_spellLang->addItem(l, l);
     int at = m_spellLang->findData(current);
     if (at < 0 && !current.isEmpty()) {
-        // the language in use has no dictionary on this device (a tablet without the English one): it stays chosen, named as
-        // such; before, the first language of the list was shown, and OK switched the spelling to it
-        m_spellLang->insertItem(0, tr("%1, no dictionary on this device").arg(current), current);
+        // the language in use has no dictionary on this computer (German before hunspell-de-de is installed): it stays chosen,
+        // named as such; before, the first language of the list was shown, and OK switched the spelling to it
+        m_spellLang->insertItem(0, tr("%1, no dictionary on this computer").arg(current), current);
         at = 0;
     }
     m_spellLang->setCurrentIndex(at >= 0 ? at : 0);

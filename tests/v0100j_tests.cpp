@@ -318,7 +318,7 @@ int main(int argc, char **argv)
         check(s.voice == QLatin1String("male1") && s.point() == StylePoint({4, 2}) && std::fabs(s.speedValue() - 0.9) < 1e-9 && s.seed == 42 && s.presetId == id
                   && s.sentencePauseMs == 400 && s.paragraphPauseMs == 1200,
               QStringLiteral("choosing a preset puts its values into the settings that Read Aloud reads with"));
-        check(presets::counterpart(QStringLiteral("builtin:en:male2:action"), QStringLiteral("fr")) == QLatin1String("builtin:fr:male2:action")
+        check(presets::counterpart(QStringLiteral("builtin:en:male2:action"), QStringLiteral("de")) == QLatin1String("builtin:de:male2:action")
                   && presets::counterpart(id, QStringLiteral("de")) == QLatin1String("builtin:de:male1:neutral"),
               QStringLiteral("another language: the same voice and style (an own preset: the same voice, neutral)"));
         presets::remove(id);

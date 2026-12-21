@@ -100,8 +100,7 @@ static void spellingTests()
         {"de", "de_AT", {"de_AT", "de_DE", "en_US"}, "de_AT"},  {"de", "en_US", {"de_DE", "en_US"}, "de_DE"},
         {"de", "de_DE", {"en_US"}, "en_US"},                    {"en", "en_AU", {"en_GB", "en_US"}, "en_GB"},
         {"en", "en_US", {"en_GB", "en_US"}, "en_US"},           {"en", "C", {"en_US"}, "en_US"},
-        {"fr", "fr_CA", {"fr_FR", "en_US"}, "fr_FR"},           {"pt", "pt_BR", {"pt_BR"}, "pt_BR"},
-        {"pt", "de_DE", {"pt_BR"}, "pt_BR"},                    {"nl", "", {}, "en_US"},
+        {"de", "de_CH", {"de_CH", "de_DE"}, "de_CH"},           {"de", "", {}, "en_US"}, // (0.108.0: English and German only)
     };
     QStringList bad;
     for (const Case &c : cases) {

@@ -71,27 +71,25 @@ static QByteArray readAll(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
+// 0.108.0 (the user, 2026-12-17): the program speaks English and German; the nine other languages are gone
 static const QStringList kCodes = {QStringLiteral("en"), QStringLiteral("de")};
-static const QStringList referenceCodes = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                                   QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"), QStringLiteral("id"),
-                                   QStringLiteral("tr"), QStringLiteral("pl"), QStringLiteral("nl")};
+static const QStringList kGone = {QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"),
+                                  QStringLiteral("id"), QStringLiteral("tr"), QStringLiteral("pl"), QStringLiteral("nl")};
 
 // ------------------------------------------------------------------ the list
 
 static void listAndMarks()
 {
-    std::printf("== the language list and its marks\n");
-    check(language::available() == kCodes, QStringLiteral("Windows offers only English and German"));
-    for (const QString &code : kCodes) {
-        const QString name = code == QLatin1String("de") ? QStringLiteral("Deutsch") : QStringLiteral("English");
-        check(language::displayName(code) == name && language::listLabel(code) == name && !language::machineTranslated(code),
-              QStringLiteral("%1 has its native name without a machine translation mark").arg(code));
-    }
-    QTranslator de;
-    check(de.load(QStringLiteral(":/translations/quillbinder_de.qm")), QStringLiteral("the German catalog loads"));
-    check(language::localeFor(QStringLiteral("de")).language() == QLocale::German
-              && language::localeFor(QStringLiteral("en")) == QLocale::system(),
-          QStringLiteral("German and English use their specified number and date locales"));
+    std::printf("== the language list\n");
+    check(language::available() == kCodes, QStringLiteral("two languages: en de"), language::available().join(QLatin1Char(' ')));
+    check(language::displayName(QStringLiteral("en")) == QLatin1String("English") && language::displayName(QStringLiteral("de")) == QLatin1String("Deutsch"),
+          QStringLiteral("each language is shown by its own name"));
+    QStringList known;
+    for (const QString &c : kGone)
+        if (language::available().contains(c) || language::localeFor(c).language() != QLocale::system().language())
+            known << c;
+    check(known.isEmpty(), QStringLiteral("the nine languages of earlier versions are unknown (their numbers: the system's, as English)"), known.join(QLatin1Char(' ')));
+    check(language::localeFor(QStringLiteral("de")).language() == QLocale::German, QStringLiteral("German numbers, dates and units for German"));
 }
 
 // ------------------------------------------------------------------ the first start
@@ -125,21 +123,19 @@ static void firstStart()
     s.clear();
     s.sync();
     QStringList wrong;
-    const QList<QPair<QString, QString>> systems = {{QStringLiteral("de_DE.UTF-8"), QStringLiteral("de")}, {QStringLiteral("es-ES"), QStringLiteral("es")},
-                                                    {QStringLiteral("fr_CA"), QStringLiteral("fr")}, {QStringLiteral("pt_BR"), QStringLiteral("pt")},
-                                                    {QStringLiteral("pt_PT"), QStringLiteral("pt")}, {QStringLiteral("it"), QStringLiteral("it")},
-                                                    {QStringLiteral("ru_RU"), QStringLiteral("ru")}, {QStringLiteral("id_ID"), QStringLiteral("id")},
-                                                    {QStringLiteral("tr"), QStringLiteral("tr")}, {QStringLiteral("pl_PL"), QStringLiteral("pl")},
-                                                    {QStringLiteral("nl-NL"), QStringLiteral("nl")}, {QStringLiteral("en_GB"), QStringLiteral("en")},
-                                                    {QStringLiteral("ja_JP"), QStringLiteral("en")}, {QStringLiteral("zh-CN"), QStringLiteral("en")},
-                                                    {QStringLiteral("C"), QStringLiteral("en")}, {QStringLiteral("DE"), QStringLiteral("de")}};
+    const QList<QPair<QString, QString>> systems = {{QStringLiteral("de_DE.UTF-8"), QStringLiteral("de")}, {QStringLiteral("de_AT"), QStringLiteral("de")},
+                                                    {QStringLiteral("de-CH"), QStringLiteral("de")}, {QStringLiteral("DE"), QStringLiteral("de")},
+                                                    {QStringLiteral("en_GB"), QStringLiteral("en")}, {QStringLiteral("es-ES"), QStringLiteral("en")},
+                                                    {QStringLiteral("fr_CA"), QStringLiteral("en")}, {QStringLiteral("pt_BR"), QStringLiteral("en")},
+                                                    {QStringLiteral("ru_RU"), QStringLiteral("en")}, {QStringLiteral("nl-NL"), QStringLiteral("en")},
+                                                    {QStringLiteral("ja_JP"), QStringLiteral("en")}, {QStringLiteral("C"), QStringLiteral("en")}};
     for (const auto &sys : systems) {
         qputenv("QB_SYSTEM_LANGUAGE", sys.first.toUtf8());
         const QString expected = kCodes.contains(sys.second) ? sys.second : QStringLiteral("en");
         if (language::fromSystem() != expected || language::configured() != expected)
             wrong << sys.first + QStringLiteral("->") + language::fromSystem() + QLatin1Char('/') + language::configured();
     }
-    check(wrong.isEmpty(), QStringLiteral("a true first start takes the system's language when it is one of the two UI languages, else English (%1 systems)").arg(systems.size()),
+    check(wrong.isEmpty(), QStringLiteral("a true first start takes the system's language when it is German, else English (%1 systems)").arg(systems.size()),
           wrong.join(QStringLiteral("; ")));
     qputenv("QB_SYSTEM_LANGUAGE", "de_DE");
     check(language::isFirstStart() && language::configured() == QLatin1String("de"), QStringLiteral("... no settings at all: a first start"));
@@ -154,9 +150,14 @@ static void firstStart()
     }
     check(early.isEmpty(), QStringLiteral("an installation that updates (settings from an earlier version) is no first start and keeps English"), early.join(QLatin1Char(' ')));
     s.clear();
-    s.setValue(QStringLiteral("app/language"), QStringLiteral("en"));
+    s.setValue(QStringLiteral("app/language"), QStringLiteral("de"));
     s.sync();
-    check(language::configured() == QLatin1String("en"), QStringLiteral("a stored language wins over the system's"));
+    qputenv("QB_SYSTEM_LANGUAGE", "en_US");
+    check(language::configured() == QLatin1String("de"), QStringLiteral("a stored language wins over the system's"));
+    s.setValue(QStringLiteral("app/language"), QStringLiteral("fr"));
+    s.sync();
+    check(language::configured() == QLatin1String("en"), QStringLiteral("a language that an earlier version stored and the program no longer speaks: English"),
+          language::configured());
     s.setValue(QStringLiteral("app/language"), QStringLiteral("xx"));
     s.sync();
     check(language::configured() == QLatin1String("en"), QStringLiteral("... and an unknown stored one is English"));
@@ -166,7 +167,7 @@ static void firstStart()
     qunsetenv("QB_SYSTEM_LANGUAGE");
     s.clear();
     s.sync();
-    // AppSettings keeps every one of the two UI languages
+    // AppSettings keeps each of the two
     AppSettings &as = AppSettings::instance();
     QStringList lost;
     for (const QString &c : kCodes) {
@@ -177,24 +178,26 @@ static void firstStart()
         if (as.language != c)
             lost << c;
     }
-    check(lost.isEmpty(), QStringLiteral("the settings keep each of the two UI languages"), lost.join(QLatin1Char(' ')));
+    check(lost.isEmpty(), QStringLiteral("the settings keep each of the two languages"), lost.join(QLatin1Char(' ')));
     s.clear();
     s.sync();
 
-    // whole starts: a child with no settings and the system's language Spanish; one that was used before
+    // whole starts: a child with no settings on a German system, on a Spanish one; one that was used before
     QTemporaryDir root;
+    QProcessEnvironment de;
+    de.insert(QStringLiteral("QB_SYSTEM_LANGUAGE"), QStringLiteral("de_DE.UTF-8"));
+    const QString fresh = runChild(root.path() + QStringLiteral("/a"), {QStringLiteral("--child-first")}, de, QStringLiteral("menu"));
+    const QString freshLang = runChild(root.path() + QStringLiteral("/a"), {QStringLiteral("--child-first")}, de, QStringLiteral("language"));
+    check(freshLang == QLatin1String("de") && fresh == QLatin1String("&Datei"),
+          QStringLiteral("first start on a German system: the program speaks German (File menu: %1)").arg(fresh), freshLang);
+    const QString used = runChild(root.path() + QStringLiteral("/b"), {QStringLiteral("--child-first"), QStringLiteral("used")}, de, QStringLiteral("language"));
+    check(used == QLatin1String("en"), QStringLiteral("an installation that was used before keeps English"), used);
     QProcessEnvironment es;
     es.insert(QStringLiteral("QB_SYSTEM_LANGUAGE"), QStringLiteral("es_ES.UTF-8"));
-    const QString fresh = runChild(root.path() + QStringLiteral("/a"), {QStringLiteral("--child-first")}, es, QStringLiteral("menu"));
-    const QString freshLang = runChild(root.path() + QStringLiteral("/a"), {QStringLiteral("--child-first")}, es, QStringLiteral("language"));
-    check(freshLang == QLatin1String("en") && fresh == QLatin1String("&File"),
-          QStringLiteral("first start on a Spanish system: the program falls back to English (File menu: %1)").arg(fresh), freshLang);
-    const QString used = runChild(root.path() + QStringLiteral("/b"), {QStringLiteral("--child-first"), QStringLiteral("used")}, es, QStringLiteral("language"));
-    check(used == QLatin1String("en"), QStringLiteral("an installation that was used before keeps English"), used);
-    const QString varOnly = runChild(root.path() + QStringLiteral("/c"), {QStringLiteral("--child-first")},
-                                     [] { QProcessEnvironment e; e.insert(QStringLiteral("QB_SYSTEM_LANGUAGE"), QStringLiteral("ja_JP")); return e; }(),
-                                     QStringLiteral("language"));
-    check(varOnly == QLatin1String("en"), QStringLiteral("first start on a system in a language the program does not speak: English"), varOnly);
+    const QString spanish = runChild(root.path() + QStringLiteral("/c"), {QStringLiteral("--child-first")}, es, QStringLiteral("menu"));
+    const QString spanishLang = runChild(root.path() + QStringLiteral("/c"), {QStringLiteral("--child-first")}, es, QStringLiteral("language"));
+    check(spanishLang == QLatin1String("en") && spanish == QLatin1String("&File"),
+          QStringLiteral("first start on a Spanish system (a language the program does not speak): English"), spanishLang + QLatin1Char(' ') + spanish);
 }
 
 // ------------------------------------------------------------------ the interface texts
@@ -261,49 +264,38 @@ static QStringList placeholders(const QString &t)
 
 static void interfaceTexts(const QString &src)
 {
-    std::printf("== the interface of every language: complete, compiled from its .ts, placeholders kept\n");
-    // the reference: every text that one of the nine new languages has (the German file also holds texts the program no longer
-    // has, and the texts of 0.95.0 itself are only in German until the others are translated)
-    QSet<QString> refKeys;
-    for (const QString &code : referenceCodes) {
-        if (code == QLatin1String("en") || code == QLatin1String("de"))
-            continue;
-        for (const TsMessage &m : readTs(src + QStringLiteral("/translations/quillbinder_%1.ts").arg(code)))
-            // (the options note about the language was reworded in 0.95.0: the nine languages have the old text until translated)
-            if (!m.vanished && m.context != QLatin1String("QObject") && !m.source.startsWith(QLatin1String("The language of menus, windows and messages")))
-                refKeys.insert(m.context + QLatin1Char('\x1f') + m.source + QLatin1Char('\x1f') + m.comment);
-    }
+    std::printf("== the German interface: complete, compiled from its .ts, placeholders kept; no other language\n");
+    QStringList other;
+    for (const QString &f : QDir(src + QStringLiteral("/translations")).entryList({QStringLiteral("*.ts"), QStringLiteral("*.qm")}, QDir::Files))
+        if (!f.endsWith(QLatin1String("_de.ts")) && !f.endsWith(QLatin1String("_de.qm")))
+            other << f;
+    for (const QString &c : kGone)
+        if (QFile::exists(QStringLiteral(":/translations/quillbinder_%1.qm").arg(c)) || QFile::exists(QStringLiteral(":/translations/qt_%1.qm").arg(c)))
+            other << QStringLiteral(":/translations/*_") + c;
+    check(other.isEmpty(), QStringLiteral("translations/ and the program hold the German texts only"), other.join(QLatin1Char(' ')));
     for (const QString &code : kCodes) {
         if (code == QLatin1String("en"))
             continue;
         const QString path = src + QStringLiteral("/translations/quillbinder_%1.ts").arg(code);
         const QList<TsMessage> ts = readTs(path);
         int unfinished = 0, empty = 0;
-        QStringList badHolders;
-        QSet<QString> keys;
+        QStringList badHolders, firstUnfinished;
         for (const TsMessage &m : ts) {
             if (m.vanished)
                 continue;
-            keys.insert(m.context + QLatin1Char('\x1f') + m.source + QLatin1Char('\x1f') + m.comment);
-            if (m.unfinished)
+            if (m.unfinished) {
                 ++unfinished;
-            else if (m.translation.trimmed().isEmpty() && !m.numerus)
+                if (firstUnfinished.size() < 6)
+                    firstUnfinished << m.source.left(60);
+            } else if (m.translation.trimmed().isEmpty() && !m.numerus)
                 ++empty;
             if (!m.numerus && !m.unfinished && !m.translation.isEmpty() && placeholders(m.source) != placeholders(m.translation)
                 && badHolders.size() < 8)
                 badHolders << m.source.left(60) + QStringLiteral(" => ") + m.translation.left(60);
         }
-        int missing = 0;
-        QString firstMissing;
-        for (const QString &k : refKeys)
-            if (!keys.contains(k)) {
-                if (missing < 6)
-                    firstMissing += QStringLiteral(" [") + k.left(70).replace(QLatin1Char('\x1f'), QLatin1Char('|')).replace(QLatin1Char('\n'), QLatin1Char(' ')) + QLatin1Char(']');
-                ++missing;
-            }
-        check(ts.size() > 4000 && unfinished == 0 && empty == 0 && missing == 0,
-              QStringLiteral("%1: %2 texts, all translated, none missing against the other languages").arg(code).arg(ts.size()),
-              QStringLiteral("%1 unfinished, %2 empty, %3 missing (first: %4)").arg(unfinished).arg(empty).arg(missing).arg(firstMissing));
+        check(ts.size() > 4000 && unfinished == 0 && empty == 0,
+              QStringLiteral("%1: %2 texts, all translated").arg(code).arg(ts.size()),
+              QStringLiteral("%1 unfinished, %2 empty (first: %3)").arg(unfinished).arg(empty).arg(firstUnfinished.join(QStringLiteral(" | "))));
         check(badHolders.isEmpty(), QStringLiteral("%1: every placeholder (%%1, %%n ...) of a text is in its translation").arg(code),
               badHolders.join(QStringLiteral("; ")));
         // the compiled file is the one of the .ts
@@ -379,7 +371,11 @@ static QList<Heading> headingsOfFile(const QByteArray &md)
 
 static void documents(const QString &src)
 {
-    std::printf("== the manual, the quick start guide and the welcome project of every language\n");
+    std::printf("== the German manual, quick start guide and welcome project; no other language\n");
+    const QStringList docLangs = QDir(src + QStringLiteral("/docs/i18n")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    const QStringList welcomeLangs = QDir(src + QStringLiteral("/resources/welcome/i18n")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    check(docLangs == QStringList{QStringLiteral("de")} && welcomeLangs == QStringList{QStringLiteral("de")},
+          QStringLiteral("docs/i18n and resources/welcome/i18n hold German only"), docLangs.join(QLatin1Char(' ')) + QStringLiteral(" / ") + welcomeLangs.join(QLatin1Char(' ')));
     const QList<Heading> english = headingsOfFile(readAll(src + QStringLiteral("/docs/manual.md")));
     const QList<Heading> englishQuick = headingsOfFile(readAll(src + QStringLiteral("/docs/quick-start.md")));
     check(english.size() > 100, QStringLiteral("the English manual has %1 headings").arg(english.size()));
@@ -424,8 +420,10 @@ static void documents(const QString &src)
     }
     check(language::docResource(QStringLiteral("manual.md"), QStringLiteral("en")) == QLatin1String(":/docs/manual.md")
               && language::welcomeRoot(QStringLiteral("en")) == QLatin1String(":/welcome")
-              && language::docResource(QStringLiteral("manual.md"), QStringLiteral("xx")) == QLatin1String(":/docs/manual.md"),
-          QStringLiteral("English (and a language without files) gets the English ones"));
+              && language::docResource(QStringLiteral("manual.md"), QStringLiteral("xx")) == QLatin1String(":/docs/manual.md")
+              && language::docResource(QStringLiteral("manual.md"), QStringLiteral("fr")) == QLatin1String(":/docs/manual.md")
+              && language::welcomeRoot(QStringLiteral("fr")) == QLatin1String(":/welcome"),
+          QStringLiteral("English (and a language without files, such as French now) gets the English ones"));
 }
 
 // ------------------------------------------------------------------ the Choice values of the object lists
@@ -468,53 +466,25 @@ static void objectChoices(const QString &src)
 
 static void pluralForms()
 {
-    std::printf("== plural forms by language\n");
-    auto word = [](int n, const QString &lang, const QString &one, const QString &many) {
-        text::pluralLanguage() = lang;
-        const QString r = text::pluralForm(n, one, many);
-        text::pluralLanguage() = QStringLiteral("en");
-        return r;
-    };
-    const QString one = QStringLiteral("документ"), many = QStringLiteral("документа|документов");
-    QStringList ru;
-    for (int n : {0, 1, 2, 3, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111})
-        ru << word(n, QStringLiteral("ru"), one, many);
-    check(ru == QStringList({QStringLiteral("документов"), one, QStringLiteral("документа"), QStringLiteral("документа"), QStringLiteral("документа"),
-                             QStringLiteral("документов"), QStringLiteral("документов"), QStringLiteral("документов"), QStringLiteral("документов"), one,
-                             QStringLiteral("документа"), QStringLiteral("документов"), one, QStringLiteral("документов")}),
-          QStringLiteral("Russian: one, few (2 to 4, 22 ...) and many"), ru.join(QLatin1Char(' ')));
-    QStringList pl;
-    for (int n : {0, 1, 2, 4, 5, 12, 22, 25})
-        pl << word(n, QStringLiteral("pl"), QStringLiteral("dokument"), QStringLiteral("dokumenty|dokumentów"));
-    check(pl == QStringList({QStringLiteral("dokumentów"), QStringLiteral("dokument"), QStringLiteral("dokumenty"), QStringLiteral("dokumenty"),
-                             QStringLiteral("dokumentów"), QStringLiteral("dokumentów"), QStringLiteral("dokumenty"), QStringLiteral("dokumentów")}),
-          QStringLiteral("Polish: one, few and many"), pl.join(QLatin1Char(' ')));
-    check(word(0, QStringLiteral("fr"), QStringLiteral("page"), QStringLiteral("pages")) == QLatin1String("page")
-              && word(2, QStringLiteral("fr"), QStringLiteral("page"), QStringLiteral("pages")) == QLatin1String("pages")
-              && word(1, QStringLiteral("pt"), QStringLiteral("página"), QStringLiteral("páginas")) == QStringLiteral("página")
-              && word(0, QStringLiteral("pt"), QStringLiteral("página"), QStringLiteral("páginas")) == QStringLiteral("página"),
-          QStringLiteral("French and Portuguese: 0 and 1 are singular"));
-    check(word(5, QStringLiteral("id"), QStringLiteral("halaman"), QStringLiteral("halaman")) == QLatin1String("halaman")
-              && word(5, QStringLiteral("tr"), QStringLiteral("sayfa"), QStringLiteral("sayfalar")) == QLatin1String("sayfa"),
-          QStringLiteral("Indonesian and Turkish: no plural after a number"));
-    check(word(0, QStringLiteral("en"), QStringLiteral("page"), QStringLiteral("pages")) == QLatin1String("pages")
-              && word(1, QStringLiteral("de"), QStringLiteral("Seite"), QStringLiteral("Seiten")) == QLatin1String("Seite")
-              && word(2, QStringLiteral("es"), QStringLiteral("página"), QStringLiteral("páginas")) == QStringLiteral("páginas")
-              && word(2, QStringLiteral("en"), QStringLiteral("page"), QStringLiteral("pages|many")) == QLatin1String("many"),
-          QStringLiteral("English, German, Spanish: as before"));
-    text::pluralLanguage() = QStringLiteral("ru");
-    const QString full = text::plural(3, one, many);
-    text::pluralLanguage() = QStringLiteral("en");
-    check(full.endsWith(QStringLiteral(" документа")) && full.startsWith(QLocale().toString(3)), QStringLiteral("plural() writes the number and the form"), full);
+    std::printf("== plural forms: English and German call only 1 singular\n");
+    check(text::pluralForm(0, QStringLiteral("page"), QStringLiteral("pages")) == QLatin1String("pages")
+              && text::pluralForm(1, QStringLiteral("page"), QStringLiteral("pages")) == QLatin1String("page")
+              && text::pluralForm(2, QStringLiteral("Seite"), QStringLiteral("Seiten")) == QLatin1String("Seiten")
+              && text::pluralForm(-1, QStringLiteral("Seite"), QStringLiteral("Seiten")) == QLatin1String("Seiten"),
+          QStringLiteral("0, 2 and -1 plural, 1 singular"));
+    check(text::pluralForm(5, QStringLiteral("page"), QStringLiteral("few|many")) == QLatin1String("many"),
+          QStringLiteral("a plural word with forms of an earlier version: the last one"));
+    const QString full = text::plural(3, QStringLiteral("Seite"), QStringLiteral("Seiten"));
+    check(full == QLocale().toString(3) + QStringLiteral(" Seiten"), QStringLiteral("plural() writes the number and the form"), full);
 }
 
 // ------------------------------------------------------------------ the drop-down lists
 
 static void dropDowns()
 {
-    std::printf("== the first-start page and File > Options offer the two UI languages\n");
+    std::printf("== the first-start page and File > Options offer English and German\n");
     AppSettings &as = AppSettings::instance();
-    as.language = QStringLiteral("en");
+    as.language = QStringLiteral("de");
     {
         FirstStartDialog d;
         d.show();
@@ -528,17 +498,17 @@ static void dropDowns()
         int marked = 0;
         for (const QString &t : texts)
             marked += t.contains(QLatin1String("(machine translation)")) ? 1 : 0;
-        check(box && codes == kCodes && marked == 0 && box->currentData().toString() == QLatin1String("en"),
-              QStringLiteral("the first-start page has the list: English and German, neither marked, the language now in use chosen"), texts.join(QStringLiteral(" | ")));
+        check(box && codes == kCodes && marked == 0 && box->currentData().toString() == QLatin1String("de"),
+              QStringLiteral("the first-start page has the list: English and German, the language now in use chosen"), texts.join(QStringLiteral(" | ")));
         auto *hint = d.findChild<QLabel *>(QStringLiteral("firstLanguageHint"));
         check(hint && hint->text().contains(QLatin1String("next start")), QStringLiteral("... and says that a new language is used from the next start"));
         shot(&d, QStringLiteral("v0950f-first-start-language"));
         if (box)
-            box->setCurrentIndex(box->findData(QStringLiteral("de")));
+            box->setCurrentIndex(box->findData(QStringLiteral("en")));
         d.take();
         QSettings s;
-        check(as.language == QLatin1String("de") && s.value(QStringLiteral("app/language")).toString() == QLatin1String("de"),
-              QStringLiteral("OK keeps the choice (German) in the settings"));
+        check(as.language == QLatin1String("en") && s.value(QStringLiteral("app/language")).toString() == QLatin1String("en"),
+              QStringLiteral("OK keeps the choice (English) in the settings"));
     }
     {
         MainWindow w;
@@ -554,7 +524,7 @@ static void dropDowns()
             codes << box->itemData(i).toString();
             marked += box->itemText(i).contains(QLatin1String("(machine translation)")) ? 1 : 0;
         }
-        check(box && codes == kCodes && marked == 0 && box->currentData().toString() == QLatin1String("de"),
+        check(box && codes == kCodes && marked == 0 && box->currentData().toString() == QLatin1String("en"),
               QStringLiteral("File > Options > General > Startup: the same list, with the language now chosen"), codes.join(QLatin1Char(' ')));
         dlg.showSection(OptionsDialog::SGeneral);
         shot(&dlg, QStringLiteral("v0950f-options-language"));
@@ -565,10 +535,10 @@ static void dropDowns()
         check(hintText.contains(QLatin1String("manual")) && hintText.contains(QLatin1String("next start")) && !hintText.contains(QLatin1String("stay in English")),
               QStringLiteral("... its note no longer says that the manual and the welcome project stay in English"), hintText);
         if (box)
-            box->setCurrentIndex(box->findData(QStringLiteral("en")));
+            box->setCurrentIndex(box->findData(QStringLiteral("de")));
         dlg.accept();
         settle(100);
-        check(as.language == QLatin1String("en"), QStringLiteral("OK takes the choice (English), for the next start"));
+        check(as.language == QLatin1String("de"), QStringLiteral("OK takes the choice (German), for the next start"));
     }
     as.language = QStringLiteral("en");
     as.save();

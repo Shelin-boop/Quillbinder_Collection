@@ -1256,6 +1256,18 @@ void pruneOldPartCopies()
     }
 }
 
+QStringList pruneLanguageAddons()
+{
+    QStringList removed;
+    for (const QString &id : QDir(addonsRoot()).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (!id.startsWith(QLatin1String("dictionary-")) || id == QLatin1String("dictionary-en") || id == QLatin1String("dictionary-de"))
+            continue;
+        if (removeAddon(id, nullptr))
+            removed << id;
+    }
+    return removed;
+}
+
 bool install(const QString &file, QStringList *log, QString *error, bool *restartNeeded, Unsigned policy)
 {
     if (restartNeeded)

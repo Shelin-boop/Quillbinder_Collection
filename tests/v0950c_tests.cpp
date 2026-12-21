@@ -629,7 +629,7 @@ int main(int argc, char **argv)
                   QStringLiteral("review 1d: a command without a slash is in the question at an import"), profiles::placesIn(cmd).join(QLatin1Char(',')));
             // a file put into the profiles folder by hand (copied or synced)
             writeText(profiles::userDir() + QLatin1String("/Foreign.qbprofile"),
-                      "[profile]\nversion=1\nname=Foreign\n[backup]\ndir=/somewhere/else\n[app]\ncitationsApp=sh -c x\n[editing]\nspellLanguage=fr_FR\n");
+                      "[profile]\nversion=1\nname=Foreign\n[backup]\ndir=/somewhere/else\n[app]\ncitationsApp=sh -c x\n[editing]\nspellLanguage=de_CH\n");
             check(profiles::exists(QStringLiteral("Foreign")), QStringLiteral("(a foreign file in the folder is listed)"));
             const QStringList ask = profiles::placesAsked(QStringLiteral("Foreign"));
             check(ask.contains(QStringLiteral("backup/dir")) && ask.contains(QStringLiteral("app/citationsApp")),
@@ -644,7 +644,7 @@ int main(int argc, char **argv)
             QSettings after;
             after.sync();
             check(r.ok && !after.contains(QStringLiteral("backup/dir")) && !after.contains(QStringLiteral("app/citationsApp"))
-                      && after.value(QStringLiteral("editing/spellLanguage")).toString() == QLatin1String("fr_FR") && r.places.size() == ask.size(),
+                      && after.value(QStringLiteral("editing/spellLanguage")).toString() == QLatin1String("de_CH") && r.places.size() == ask.size(),
                   QStringLiteral("review 1d: refused places are not taken at the switch, the rest is"), r.error);
             profiles::switchTo(QStringLiteral("Default"));
             QString e2;

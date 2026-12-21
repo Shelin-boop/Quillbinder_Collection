@@ -138,6 +138,9 @@ QString partsInstalledNotice(const QStringList &newParts);
 void addStartNotice(const QString &text);
 // removes the packed copies of the parts from the program versions that are neither running, active nor the one to go back to (BUILTIN-12)
 void pruneOldPartCopies();
+// 0.108.0 (the user, 2026-12-17): the program speaks English and German only. Removes the spelling dictionary add-ons of the
+// other languages that versions 0.95 to 0.107 downloaded ("dictionary-fr" ...); returns the ids it removed.
+QStringList pruneLanguageAddons();
 
 // Windows 0.92.0: moves the folder of a newly unpacked version into its place. Windows refuses to move a folder
 // while a file in it is still open: a program update was just started from it for its self-test and may not be

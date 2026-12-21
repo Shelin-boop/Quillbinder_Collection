@@ -44,8 +44,6 @@ public:
     void apply();                                   // the widgets -> the settings
     HandwritingSettings shown() const;              // what the widgets show now
     void load(const HandwritingSettings &s);        // the settings -> the widgets
-    // the language list: every program language, Russian greyed out with "no model for this language yet"
-    static QString languageLabel(const QString &code);
 
 private:
     void refreshInstall();

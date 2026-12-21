@@ -312,7 +312,7 @@ int main(int argc, char **argv)
     {
         const QString dist = work + QStringLiteral("/dist");
         QDir().mkpath(dist);
-        for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("dictionary-fr"), QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("voice-engine"), QStringLiteral("transcription-model")})
+        for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("voice-engine"), QStringLiteral("transcription-model")})
             makePackage(work, id, id, QStringLiteral("1.0"), QStringLiteral("scripts/x.json"), "{}", dist + QLatin1Char('/') + id + QStringLiteral(".qbpkg"));
         writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-x86_64.AppImage"), "x");
         writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-full-x86_64.AppImage"), "x");
@@ -321,11 +321,11 @@ int main(int argc, char **argv)
         bool noParts = code == 0;
         for (const QString &id : addons::builtinIds())
             noParts = noParts && !notes.contains(id + QStringLiteral(".qbpkg"));
-        check(noParts && notes.contains(QLatin1String("dictionary-fr.qbpkg")) && notes.contains(QLatin1String("media-extra-formats.qbpkg"))
-                  && notes.contains(QLatin1String("ai-engine.qbpkg")),
-              QStringLiteral("release-notes.py: no line for a part of the program, lines for a dictionary, the extra formats and the engine"), notes.left(300));
-        check(notes.contains(QLatin1String("with its add-ons built in")) && notes.contains(QLatin1String("downloaded when you choose their language")),
-              QStringLiteral("... and says that the add-ons are built in and the dictionaries are downloaded"));
+        check(noParts && notes.contains(QLatin1String("media-extra-formats.qbpkg")) && notes.contains(QLatin1String("ai-engine.qbpkg")),
+              QStringLiteral("release-notes.py: no line for a part of the program, lines for the extra formats and the engine"), notes.left(300));
+        check(notes.contains(QLatin1String("with its add-ons built in")) && notes.contains(QLatin1String("their spelling dictionaries come from your system"))
+                  && !notes.contains(QLatin1String("dictionar(y|ies) of the program's languages are downloaded")),
+              QStringLiteral("... and says that the add-ons are built in and English and German spelling comes from the system"));
         const QString size = work + QStringLiteral("/size");
         const QString sizeOut = runPython({kSource + QStringLiteral("/tools/full-addons-size.py"), dist, size}, &code);
         check(code == 0 && QFileInfo::exists(size) && sizeOut.contains(QLatin1String("(5 packages)")),
@@ -351,7 +351,7 @@ int main(int argc, char **argv)
         const QString builtinScript = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-builtin-appimage.sh")));
         const QString update = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-update.sh")));
         const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-        check(build.contains(QLatin1String("builtin-addons.txt")) && build.contains(QLatin1String("dictionary-*")) && build.contains(QLatin1String("--install-builtin-folder"))
+        check(build.contains(QLatin1String("builtin-addons.txt")) && !build.contains(QLatin1String("dictionary-*")) && build.contains(QLatin1String("--install-builtin-folder"))
                   && builtinScript.contains(QLatin1String("--install-builtin-folder")) && builtinScript.contains(QLatin1String("usr/share/$APP_ID/builtin-addons"))
                   && update.contains(QLatin1String("--builtin")),
               QStringLiteral("the AppImage, full AppImage and update scripts carry and install the parts"));

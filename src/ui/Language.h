@@ -1,6 +1,6 @@
 #pragma once
-// The shipped languages are English and German. The registry in Language.cpp
-// controls the choices independently of document text and spelling dictionaries.
+// 0.70.0 (the writer's decision of 2026-11-10, audit A S-06): the program speaks English or German; 0.95.0 to 0.107.0 eleven
+// languages (item 102); since 0.108.0 (the user, 2026-12-17) English and German again, nothing of any other language.
 // The language is a program-wide setting (app/language: "en" or "de"; File > Options > General > Startup) and
 // takes effect at the next start; QB_LANGUAGE overrides it (the checks). The German texts are
 // translations/quillbinder_de.ts (made with lupdate; compiled with lrelease into quillbinder_de.qm, a resource).
@@ -13,13 +13,9 @@
 namespace qb {
 namespace language {
 
-QStringList available();
-QString displayName(const QString &code); // each language's own name
-// The registry flags translations that still need review by a speaker.
-bool machineTranslated(const QString &code);
-// the name for a list: the name, with "(machine translation)" (in the program's language) while it is not checked
-QString listLabel(const QString &code);
-// the system's language when it is available, else "en" (QB_SYSTEM_LANGUAGE names it in the checks)
+QStringList available();                 // "en", "de"
+QString displayName(const QString &code); // each language's own name: "English", "Deutsch"
+// the system's language when it is English or German, else "en" (QB_SYSTEM_LANGUAGE names it in the checks)
 QString fromSystem();
 // a true first start: no settings of the program yet (an installation that updates is not one)
 bool isFirstStart();

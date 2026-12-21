@@ -408,6 +408,11 @@ speech::EngineSettings SpeechTool::engineSettings() const
     s.device = setting(QStringLiteral("device"), QStringLiteral("auto")).toString();   // 1.10: "auto", "cpu", "gpu:<name>"
     s.mainLanguage = setting(QStringLiteral("main"), QStringLiteral("en")).toString();
     s.fallbackLanguage = setting(QStringLiteral("fallback"), QStringLiteral("de")).toString();
+    // 0.108.0: English and German only; a language stored by an older version becomes English (the text) or none (also spoken)
+    if (s.mainLanguage != QLatin1String("en") && s.mainLanguage != QLatin1String("de"))
+        s.mainLanguage = QStringLiteral("en");
+    if (!s.fallbackLanguage.isEmpty() && s.fallbackLanguage != QLatin1String("en") && s.fallbackLanguage != QLatin1String("de"))
+        s.fallbackLanguage.clear();
     s.keepOriginal = setting(QStringLiteral("keepOriginal"), false).toBool();
     s.careful = setting(QStringLiteral("careful"), false).toBool();
     s.hint = setting(QStringLiteral("hint")).toString();
@@ -1503,7 +1508,7 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_fallback = new QComboBox(langBox);
     m_fallback->setObjectName(QStringLiteral("speechFallback"));
     m_fallback->addItem(tr("(none)"), QString());
-    QList<speech::Language> langs = speech::supportedLanguages(); // 0.95.0: the 11 languages of the program
+    QList<speech::Language> langs = speech::supportedLanguages(); // 0.108.0: English and German
     std::sort(langs.begin(), langs.end(), [](const speech::Language &a, const speech::Language &b) { return a.name < b.name; });
     for (const speech::Language &l : langs) {
         m_main->addItem(l.name, l.code);
@@ -1582,12 +1587,6 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
 
     // ---- values
     const speech::EngineSettings s = m_tool->engineSettings();
-    // a language stored by an older version that is not one of the 11 stays selectable
-    for (QComboBox *box : {m_main, m_fallback}) {
-        const QString stored = box == m_main ? s.mainLanguage : s.fallbackLanguage;
-        if (!stored.isEmpty() && box->findData(stored) < 0)
-            box->addItem(speech::languageName(stored), stored);
-    }
     m_main->setCurrentIndex(qMax(0, m_main->findData(s.mainLanguage)));
     m_fallback->setCurrentIndex(qMax(0, m_fallback->findData(s.fallbackLanguage)));
     m_accuracy->setCurrentIndex(s.careful ? 1 : 0);

@@ -332,9 +332,8 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     m_addons->setRootIsDecorated(false);
     m_addons->header()->setStretchLastSection(true);
     lay->addWidget(m_addons, 2);
-    // 0.100.0 (item 145): the parts of the program and the downloaded spelling dictionaries, in a section of their own
-    lay->addWidget(new QLabel(tr("<b>Built-in parts and spelling dictionaries</b> — untick to switch one off; "
-                                 "only a downloaded dictionary can be removed"), this));
+    // 0.100.0 (item 145): the parts of the program, in a section of their own
+    lay->addWidget(new QLabel(tr("<b>Built-in parts</b> — untick to switch one off; a part cannot be removed"), this));
     m_parts = new QTreeWidget(this);
     m_parts->setObjectName(QStringLiteral("addonParts"));
     m_parts->setHeaderLabels({tr("Part"), tr("Version"), tr("Contains")});
