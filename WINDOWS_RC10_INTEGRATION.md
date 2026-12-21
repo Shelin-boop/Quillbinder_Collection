@@ -1,5 +1,9 @@
 # Windows RC10 verification
 
+## Damaged backup rejection and retry
+
+[Plain ZIP run 50726908200](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50726908200) and [encrypted ZIP run 50726908216](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50726908216) exercised the installed Restore From Backup command on disposable projects. The harness moved the valid archives aside and presented copies missing their final ten bytes. Both runs confirmed the explicit failure message, unchanged index and document hashes, continuing source lock and absence of a partial restored folder. The harness then returned the originals to the backup folder. Both restores succeeded in the same application sessions. The plain case preserved a newer edit. Both independent key exports recovered the encrypted restored documents and both archives. These checks cover truncation on development builds.
+
 ## Installed encrypted restore after upgrade
 
 [Run 50723462700](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50723462700) upgraded the disposable 0.108.0 installation to 0.109.0, created another encrypted backup, invoked Restore From Backup and opened the restored project separately. The original lock cleared, the restored project acquired and released its own lock, and the restored encryption marker retained both recipients. Gpg4win independently recovered all three restored manuscripts and both encrypted backups with each wizard export. The three documents matched the pinned originals directly and inside both archives.
