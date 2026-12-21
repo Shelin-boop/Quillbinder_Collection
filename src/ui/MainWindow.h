@@ -512,7 +512,7 @@ private:
     // 0.108.0 (item 363): the next (or previous) hit of the project search: in the documents shown first, then the next result
     // (or the one before), opened at its first (or last) hit; at the end of the list it goes on from the other end
     void stepSearchHit(bool backward);
-    void fillQuickSearch();
+    void fillQuickSearch(bool show = true); // (0.109.1: show = false when an arrow refreshes the list)
     void updateTargetsDisplay();
     void applySettings();
     void rebuildRecentMenu();
@@ -842,8 +842,7 @@ private:
     TargetLineEdit *m_quickSearch = nullptr;
     QAction *m_quickPrevious = nullptr, *m_quickNext = nullptr;
     QTimer *m_quickTimer = nullptr;
-    QString m_quickDocument;
-    int m_quickKind = -1, m_quickOccurrence = -1;
+    QString m_quickDocument; // the document of the entry opened last (the arrows step on from it)
     QList<int> m_quickRows;
     int m_quickPosition = -1;
     QCompleter *m_completer = nullptr;

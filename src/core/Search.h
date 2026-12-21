@@ -15,16 +15,14 @@ QList<BinderItem *> searchProject(Project *p, const SearchQuery &q);
 QList<BinderItem *> quickSearch(Project *p, const QString &text, int max = 20);
 
 // The toolbar field's list: documents whose title, synopsis or text contains
-// the words, the best `perKind` of each kind. A document is listed once, under
-// the first kind it matches.
+// the typed text as one phrase (search::quickPattern), the first `perKind` of each kind. A document is listed once, under
+// the first kind it matches (title, then synopsis, then text). 0.109.1 (item 363): the combined quick search of all systems.
 struct QuickHit {
     enum Kind { Title = 0, Synopsis = 1, Text = 2 };
     BinderItem *item = nullptr;
     Kind kind = Title;
     QString excerpt;   // synopsis and text hits: the words around the match
-    int occurrence = 0; // zero-based within this document
 };
-// perKind == 0 lists every occurrence of the literal phrase, including text in title hits.
 QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind = 10);
 
 namespace search {
@@ -36,6 +34,9 @@ QRegularExpression pattern(const SearchQuery &q);
 QString patternError(const SearchQuery &q);
 // The pattern of a plain "find this text" (find bar, project replace).
 QRegularExpression pattern(const QString &text, bool caseSensitive, bool wholeWord, bool regex);
+// 0.109.1 (item 363): the quick search's pattern: the trimmed text as one phrase, case ignored, parts of longer words found;
+// the list, the marks in the editor and the stepping by match all go by it
+QRegularExpression quickPattern(const QString &text);
 // The words around the first match, on one line.
 QString excerpt(const QString &text, const QRegularExpression &re, int context = 30);
 

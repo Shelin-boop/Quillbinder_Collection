@@ -5,7 +5,9 @@
 // and skip the headings; Up from the first hit goes back to the text that was typed.
 
 class QAbstractItemModel;
+class QAction;
 class QCompleter;
+class QLineEdit;
 
 namespace qb {
 namespace quicksearch {
@@ -15,6 +17,9 @@ namespace quicksearch {
 int nextChoice(const QAbstractItemModel *model, int from, int step);
 // Down and Up in the completer's list skip the rows that cannot be chosen
 void skipHeadings(QCompleter *completer);
+// 0.109.1 (item 363): an action at the field's right end that stays hidden until it is made visible (Qt shows the button of an
+// action that is added while hidden, so the button is hidden after it is added)
+void addTrailingAction(QLineEdit *field, QAction *action);
 
 } // namespace quicksearch
 } // namespace qb

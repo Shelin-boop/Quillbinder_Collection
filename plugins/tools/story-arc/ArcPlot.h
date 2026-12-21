@@ -8,54 +8,11 @@
 #include "ArcData.h"
 
 #include <QImage>
-#include <QFontMetricsF>
-#include <algorithm>
 #include <QWidget>
 
 #include <array>
 
 namespace storyarc {
-
-// One normalized edge per document, plus the right edge of the last one.
-// Keep the final number visible even when the last documents are very short.
-inline QList<QPair<int, QRectF>> numberLabels(const QList<double> &edges, const QRectF &area, const QFontMetricsF &metrics)
-{
-    QList<QPair<int, QRectF>> labels;
-    const int last = int(edges.size()) - 2;
-    if (last < 0)
-        return labels;
-    auto bounds = [&](int i) {
-        const double w = metrics.horizontalAdvance(QString::number(i + 1)) + 2;
-        const double center = area.left() + area.width() * (edges[i] + edges[i + 1]) / 2;
-        const double x = std::clamp(center - w / 2, area.left(), std::max(area.left(), area.right() - w));
-        return QRectF(x, area.bottom() + 2, w, metrics.height());
-    };
-    // Match the reference's round tick spacing, reserving room for the final label.
-    const double width = metrics.horizontalAdvance(QString::number(last + 1)) + 8;
-    const double perDoc = area.width() / (last + 1);
-    int step = 1;
-    for (int scale = 1; scale <= 1000000 && perDoc * step < width; scale *= 10) {
-        for (int multiple : {1, 2, 5}) {
-            step = scale * multiple;
-            if (perDoc * step >= width)
-                break;
-        }
-    }
-    const QRectF end = bounds(last);
-    double right = area.left() - 8;
-    for (int i = 0; i <= last; ++i) {
-        if (i != 0 && i != last && (i + 1) % step != 0)
-            continue;
-        const QRectF label = bounds(i);
-        if (i != last && (label.left() < right + 8 || label.right() + 8 > end.left()))
-            continue;
-        labels.append(qMakePair(i + 1, label));
-        right = label.right();
-    }
-    return labels;
-}
-
-
 
 struct Band {
     QString title, id;

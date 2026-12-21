@@ -25,6 +25,8 @@
 #include <QTextCursor>
 #include <QTimer>
 
+#include <limits>
+
 namespace qb {
 
 void MainWindow::applySearchHighlights()
@@ -251,16 +253,37 @@ bool MainWindow::findFormatting(bool backward)
     return false;
 }
 
-void MainWindow::fillQuickSearch()
+// 0.109.1 (item 363): the combined quick search of all systems. One entry per document (title, then synopsis, then text), the
+// title shown and the words around the match in the tooltip; the typed text as one phrase; the list from 2 letters on. The
+// arrows in the field are shown when there is more than one place to go to (two entries, or one whose text has two matches).
+void MainWindow::fillQuickSearch(bool show)
 {
     m_completerModel->clear();
     m_quickRows.clear();
     m_quickPosition = -1;
-    if (!m_project || m_quickSearch->text().trimmed().isEmpty())
+    const QString term = m_quickSearch->text().trimmed();
+    if (!m_project || term.size() < 2) {
+        if (m_completer && m_completer->popup())
+            m_completer->popup()->hide();
+        m_quickNext->setVisible(false);
+        m_quickPrevious->setVisible(false);
         return;
-    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text().trimmed(), 0);
-    m_quickNext->setVisible(hits.size() > 1);
-    m_quickPrevious->setVisible(hits.size() > 1);
+    }
+    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), term, std::numeric_limits<int>::max());
+    int places = int(hits.size());
+    if (places == 1 && hits.first().item->hasText()) {
+        // one document: the matches in its text are the places the arrows go to
+        const QRegularExpression re = search::quickPattern(term);
+        auto all = re.globalMatch(m_project->docs()->plainText(hits.first().item->id));
+        int found = 0;
+        while (all.hasNext() && found < 2) {
+            all.next();
+            ++found;
+        }
+        places = qMax(places, found);
+    }
+    m_quickNext->setVisible(places > 1);
+    m_quickPrevious->setVisible(places > 1);
     int lastKind = -1;
     for (const QuickHit &h : hits) {
         if (int(h.kind) != lastKind) {
@@ -278,22 +301,21 @@ void MainWindow::fillQuickSearch()
         BinderItem *it = h.item;
         auto *row = new QStandardItem(icons::forItem(m_project.get(), it), it->title.isEmpty() ? tr("Untitled") : it->title);
         row->setData(it->id, Qt::UserRole + 1);
-        row->setData(h.occurrence, Qt::UserRole + 3);
         row->setData(int(h.kind), Qt::UserRole + 4);
-        if (it->id == m_quickDocument && h.occurrence == m_quickOccurrence && int(h.kind) == m_quickKind)
+        if (it->id == m_quickDocument)
             m_quickPosition = int(m_quickRows.size());
         m_quickRows.append(m_completerModel->rowCount());
-        if (h.kind == QuickHit::Text)
-            row->setText(row->text() + QStringLiteral(" · %1  ").arg(h.occurrence + 1) + h.excerpt);
         QString path;
         for (BinderItem *p = it->parent; p && p->parent; p = p->parent)
             path.prepend(p->title + QStringLiteral(" › "));
         row->setToolTip(h.excerpt.isEmpty() ? path + it->title : path + it->title + QLatin1Char('\n') + h.excerpt);
         m_completerModel->appendRow(row);
     }
-    if (m_completer->widget() && m_completer->widget()->hasFocus() && !hits.isEmpty()) {
-        m_completer->setCompletionPrefix(QString());
+    if (show && m_completer->widget() && m_completer->widget()->hasFocus() && !hits.isEmpty()) {
+        m_completer->setCompletionPrefix(m_quickSearch->text());
         m_completer->complete();
+    } else if (hits.isEmpty() && m_completer->popup()) {
+        m_completer->popup()->hide();
     }
 }
 

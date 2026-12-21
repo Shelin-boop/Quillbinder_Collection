@@ -438,12 +438,7 @@ void MainWindow::createMenus()
     menuAlias(labelIn, QStringLiteral("tintCards"), tr("&Index Cards"));
     add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
     // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
-#ifdef Q_OS_ANDROID
-    QMenu *smallMenu = view->addMenu(tr("Sm&all Interface")); // (Android 0.100.0) the same letter as the check item of the other systems: "m" is Composition Mode's
-    add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
-#else
     add(view, {"smallInterface"});
-#endif
 
     // ---- Navigate
     QMenu *nav = mb->addMenu(tr("&Navigate"));
@@ -762,9 +757,7 @@ void MainWindow::createMenus()
     trouble->setObjectName(QStringLiteral("troubleMenu"));
     add(trouble, {"systemInfo", "thisComputer", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
-#ifndef Q_OS_ANDROID
     add(help, {"", "uninstall"});   // 0.104.0 (item 235)
-#endif
 
     // binder footer menus
     m_addMenu = new QMenu(this);
@@ -870,15 +863,17 @@ void MainWindow::createToolBars()
     m_quickSearch->setClearButtonEnabled(true);
     m_quickSearch->setMinimumWidth(240); // (0.91.0: 260 before; the Search bar is as wide as its controls)
     m_quickSearch->setMaximumWidth(380);
-    auto searchAction = [this](const QString &name, const QString &label, QStyle::StandardPixmap icon) {
-        auto *action = new QAction(m_quickSearch->style()->standardIcon(icon), label, this);
+    // 0.109.1 (item 363): Previous and Next match inside the field, as on Linux (Next added first: Qt shows X, Previous, Next)
+    auto searchAction = [this](const QString &name, const QString &label, const QString &icon) {
+        auto *action = new QAction(icons::action(icon), label, this);
         action->setObjectName(name);
+        action->setToolTip(label);
         action->setVisible(false);
-        m_quickSearch->addAction(action, QLineEdit::TrailingPosition);
+        quicksearch::addTrailingAction(m_quickSearch, action);
         return action;
     };
-    m_quickNext = searchAction(QStringLiteral("quickNext"), tr("Next finding"), QStyle::SP_ArrowRight);
-    m_quickPrevious = searchAction(QStringLiteral("quickPrevious"), tr("Previous finding"), QStyle::SP_ArrowLeft);
+    m_quickNext = searchAction(QStringLiteral("quickNext"), tr("Next match"), QStringLiteral("go-down"));
+    m_quickPrevious = searchAction(QStringLiteral("quickPrevious"), tr("Previous match"), QStringLiteral("go-up"));
     wrap(QStringLiteral("search"), m_quickSearch);
     // 0.106.0 (item 254): on an upright toolbar an icon that opens the quick search in a small popup; the field there types into
     // this one (its list of matches under the popup's field)
@@ -887,8 +882,8 @@ void MainWindow::createToolBars()
         ed->setObjectName(QStringLiteral("quickSearchPopupField"));
         ed->setPlaceholderText(m_quickSearch->placeholderText());
         ed->setClearButtonEnabled(true);
-        ed->addAction(m_quickNext, QLineEdit::TrailingPosition);
-        ed->addAction(m_quickPrevious, QLineEdit::TrailingPosition);
+        quicksearch::addTrailingAction(ed, m_quickNext);
+        quicksearch::addTrailingAction(ed, m_quickPrevious);
         ed->setMinimumWidth(280);
         ed->setText(m_quickSearch->text());
         if (m_completer) {
@@ -1007,65 +1002,96 @@ void MainWindow::createToolBars()
     results->reopen = [qsTimer] { qsTimer->start(); };
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
+    // 0.109.1 (item 363), the combined quick search: while the writer types, the old list and the marks stay until the new list is
+    // ready (0.2 s after the last key, from 2 letters on); fewer than 2 letters fold the list up and hide the arrows; an emptied
+    // field (its X, or every letter deleted) takes the list, the marks and the arrows away
     connect(m_quickSearch, &QLineEdit::textChanged, this, [this, qsTimer](const QString &text) {
+        const QString term = text.trimmed();
+        if (term.size() >= 2) {
+            qsTimer->start();
+            return;
+        }
         qsTimer->stop();
         m_completer->popup()->hide();
         m_completerModel->clear();
         m_quickRows.clear();
-        m_quickDocument.clear();
         m_quickPosition = -1;
         m_quickPrevious->setVisible(false);
         m_quickNext->setVisible(false);
-        if (m_quickSearchMark) {
-            m_quickSearchMark = false;
-            applySearchHighlights();
+        if (term.isEmpty()) {
+            m_quickDocument.clear();
+            if (m_quickSearchMark) {
+                m_quickSearchMark = false;
+                applySearchHighlights();
+            }
         }
-        if (!text.trimmed().isEmpty())
-            qsTimer->start();
     });
-    connect(qsTimer, &QTimer::timeout, this, &MainWindow::fillQuickSearch);
-    auto openFinding = [this, qsTimer](const QModelIndex &idx) {
+    connect(qsTimer, &QTimer::timeout, this, [this] { fillQuickSearch(); });
+    // an entry opened (a click, Enter, or an arrow): the document opens, is selected in the binder, every match is marked and the
+    // first one (the last one, when Previous came from the next document) is selected; the list folds up, the field keeps the text
+    auto openFinding = [this, qsTimer](const QModelIndex &idx, bool atLast) {
         if (!m_project || !m_active)
             return;
         const QString id = idx.data(Qt::UserRole + 1).toString();
-        const int occurrence = idx.data(Qt::UserRole + 3).toInt();
+        const int kind = idx.data(Qt::UserRole + 4).toInt();
         const QString term = m_quickSearch->text().trimmed();
         BinderItem *it = m_project->item(id);
-        if (!it || term.isEmpty())
+        if (!it || term.size() < 2)
             return;
         qsTimer->stop();
         m_quickDocument = id;
-        m_quickOccurrence = occurrence;
-        m_quickKind = idx.data(Qt::UserRole + 4).toInt();
-        m_quickPosition = m_quickRows.indexOf(idx.row());
+        m_quickPosition = int(m_quickRows.indexOf(idx.row()));
         m_completer->popup()->hide();
         EditorPane *pane = m_active;
         loadInPane(pane, {it});
         m_updatingUi = true;
-        m_binder->reveal(it);
+        m_binder->select({it}, false);
         m_updatingUi = false;
         m_quickSearchMark = true;
-        QTimer::singleShot(0, pane, [this, pane, term, id, occurrence] {
+        QTimer::singleShot(0, pane, [this, pane, term, id, kind, atLast] {
             if (!m_project || !m_quickSearchMark || pane != m_active || term != m_quickSearch->text().trimmed()
                 || pane->items().size() != 1 || pane->items().first()->id != id)
                 return;
             pane->focusEditor();
             pane->setSearchHighlight(term);
-            pane->revealFirstMatch(occurrence);
+            const bool found = atLast ? pane->revealLastMatch() : pane->revealFirstMatch();
+            if (!found && kind == int(QuickHit::Title))
+                showMessage(tr("Found in the title."), 4000);
+            else if (!found && kind == int(QuickHit::Synopsis))
+                showMessage(tr("Found in the synopsis."), 4000);
         });
     };
-    connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, openFinding);
+    connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this,
+            [openFinding](const QModelIndex &idx) { openFinding(idx, false); });
+    // Previous and Next: the next match inside the open document; after its last match the next document of the list at its first
+    // match; after the last document the first one again (Previous the same way backward). A document found only by its title or
+    // synopsis is opened by one press and left by the next.
     auto step = [this, openFinding](int direction) {
         if (m_quickTimer->isActive()) {
             m_quickTimer->stop();
-            fillQuickSearch();
+            fillQuickSearch(false);
         }
         const int count = int(m_quickRows.size());
         if (!count)
             return;
-        const int next = m_quickPosition < 0 ? (direction > 0 ? 0 : count - 1)
-                                              : (m_quickPosition + direction + count) % count;
-        openFinding(m_completerModel->index(m_quickRows.at(next), 0));
+        EditorPane *pane = m_active;
+        if (m_quickPosition >= 0 && m_quickSearchMark && pane && pane->items().size() == 1
+            && pane->items().first()->id == m_quickDocument && pane->stepMatch(direction < 0))
+            return;
+        int next = m_quickPosition < 0 ? (direction > 0 ? 0 : count - 1) : m_quickPosition + direction;
+        bool wrapped = false;
+        if (next >= count) {
+            next = 0;
+            wrapped = m_quickPosition >= 0;
+        } else if (next < 0) {
+            next = count - 1;
+            wrapped = m_quickPosition >= 0;
+        }
+        openFinding(m_completerModel->index(m_quickRows.at(next), 0), direction < 0);
+        if (wrapped)
+            QTimer::singleShot(0, this, [this, direction] {
+                showMessage(direction > 0 ? tr("Continued from the first match.") : tr("Continued from the last match."), 4000);
+            });
     };
     connect(m_quickPrevious, &QAction::triggered, this, [step] { step(-1); });
     connect(m_quickNext, &QAction::triggered, this, [step] { step(1); });

@@ -2,12 +2,15 @@
 
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
+#include <QAction>
 #include <QCompleter>
 #include <QEvent>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QPointer>
 #include <QSignalBlocker>
+#include <QToolButton>
 
 namespace qb {
 namespace quicksearch {
@@ -79,6 +82,18 @@ void skipHeadings(QCompleter *completer)
     if (!completer || !completer->popup())
         return;
     completer->popup()->installEventFilter(new HeadingSkipper(completer));
+}
+
+void addTrailingAction(QLineEdit *field, QAction *action)
+{
+    if (!field || !action)
+        return;
+    const bool shown = action->isVisible();
+    field->addAction(action, QLineEdit::TrailingPosition);
+    action->setVisible(shown);
+    for (QToolButton *b : field->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly))
+        if (b->defaultAction() == action)
+            b->setVisible(shown);
 }
 
 } // namespace quicksearch

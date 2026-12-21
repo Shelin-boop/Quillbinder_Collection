@@ -737,22 +737,12 @@ int main(int argc, char **argv)
             const QModelIndex idx = completer->model()->index(i, 0);
             const bool header = !(completer->model()->flags(idx) & Qt::ItemIsSelectable);
             headers += header;
-            if (header) {
-                rows << QStringLiteral("[") + idx.data().toString() + QLatin1Char(']');
-            } else {
-                const auto *item = proj->item(idx.data(Qt::UserRole + 1).toString());
-                const QString title = item ? item->title : QString();
-                const bool body = idx.data(Qt::UserRole + 4).toInt() == int(QuickHit::Text);
-                const QString prefix = title + QStringLiteral(" · %1  ").arg(idx.data(Qt::UserRole + 3).toInt() + 1);
-                const QString display = idx.data().toString();
-                rows << (body && display.startsWith(prefix) && display.contains(QLatin1String("keeper"), Qt::CaseInsensitive)
-                             ? prefix.trimmed() : display);
-            }
+            rows << (header ? QStringLiteral("[") + idx.data().toString() + QLatin1Char(']') : idx.data().toString());
         }
         const QString list = rows.join(QLatin1String(" | "));
-        check(list == QStringLiteral("[Titles] | The Keeper | [Synopses] | Counting Ships | [Text] | Counting Ships · 1 | The Logbook · 1 | The Logbook · 2 | Morning Fog · 1 | The Wreck · 1")
+        check(list == QLatin1String("[Titles] | The Keeper | [Synopses] | Counting Ships | [Text] | The Logbook | Morning Fog | The Wreck")
                   && headers == 3 && completer->popup()->isVisible(),
-              QStringLiteral("quick search groups titles, synopses and each numbered text occurrence"), list);
+              QStringLiteral("quick search lists titles, synopses and text under headings, each document once"), list);
         shot(&w, QStringLiteral("m8-03-quick-search"));
         completer->popup()->hide();
         quick->clear();

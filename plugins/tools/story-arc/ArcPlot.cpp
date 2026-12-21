@@ -117,8 +117,39 @@ double ArcPlot::centerOf(int i) const
 QList<int> ArcPlot::numbered(const QRect &r) const
 {
     QList<int> out;
-    for (const auto &label : numberLabels(edges(), area(r), QFontMetricsF(font())))
-        out << label.first - 1;
+    if (docs.isEmpty())
+        return out;
+    const QRectF a = area(r);
+    const QList<double> e = edges();
+    const QFontMetricsF fm(font());
+    const double gap = 8;
+    const double widest = fm.horizontalAdvance(QString::number(docs.size())) + gap;
+    // the smallest round step at which the numbers have room on average
+    const double perDoc = a.width() / double(docs.size());
+    int step = 1;
+    for (int k = 1; k <= 1000000; k *= 10) {
+        int found = 0;
+        for (int m : {1, 2, 5})
+            if (perDoc * m * k >= widest) {
+                found = m * k;
+                break;
+            }
+        if (found) {
+            step = found;
+            break;
+        }
+    }
+    double lastRight = -1e18;
+    for (int i = 0; i < docs.size(); ++i) {
+        if (i != 0 && (i + 1) % step != 0)
+            continue;
+        const double x = a.left() + a.width() * (e[i] + e[i + 1]) / 2;
+        const double half = fm.horizontalAdvance(QString::number(i + 1)) / 2;
+        if (x - half < lastRight + gap)   // (by words the documents are not equally wide: no number on top of another)
+            continue;
+        out << i;
+        lastRight = x + half;
+    }
     return out;
 }
 
@@ -245,8 +276,8 @@ void ArcPlot::paint(QPainter &p, const QRect &r) const
             draw(curveColor(palette(), i + 1), kExtraFeatures[i]);
     draw(curveColor(palette(), 0), -1);
     p.setPen(fg);
-    for (const auto &label : numberLabels(edges(), a, QFontMetricsF(font())))
-        p.drawText(label.second, Qt::AlignCenter, QString::number(label.first));
+    for (int i : numbered(r))   // 0.109.1 (item 409): thinned out so that they stay readable
+        p.drawText(QRectF(xy(i, 0).x() - 30, a.bottom() + 3, 60, 15), Qt::AlignCenter, QString::number(i + 1));
     p.drawText(QRectF(a.left(), r.bottom() - 19, a.width(), 18), Qt::AlignCenter,
                wordAxis ? tr("Position in the manuscript by words") : tr("Order of the documents"));
 }
