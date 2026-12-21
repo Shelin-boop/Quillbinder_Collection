@@ -283,8 +283,9 @@ static void labelChecks(MainWindow &w)
     const QString quick = readText(kRoot + QStringLiteral("/docs/quick-start.md"));
     const QString readme = readText(kRoot + QStringLiteral("/README.md"));
     // 0.99.0: a release without a label (1.0.0 and later) has no label in the names; the placeholders stay in the documents
-    check(manual.contains(QLatin1String("{{APP}} is {{LABEL}} software")) && quick.contains(QLatin1String("-full-{{LABEL}}-x86_64")),
-          QStringLiteral("the manual and the Quick Start take the label through a placeholder"));
+    // (Windows 0.109.1) the Quick Start names the full Windows setup program, which carries no label
+    check(manual.contains(QLatin1String("{{APP}} is {{LABEL}} software")) && quick.contains(QLatin1String("-full-windows-x64-setup.exe")),
+          QStringLiteral("the manual takes the label through a placeholder, the Quick Start names the full setup program"));
     const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;

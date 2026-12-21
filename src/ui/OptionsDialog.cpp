@@ -2473,7 +2473,7 @@ QWidget *OptionsDialog::correctionsSection()
     m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
     fillSpellLanguages(s.spellLanguage);
     f->addRow(tr("Dictionary:"), m_spellLang);
-    f->addRow(hint(tr("The dictionaries for English and German come from your system (for German, install the package hunspell-de-de)."), spell));
+    f->addRow(hint(tr("The dictionaries for English and German come with the program."), spell));
     auto *words = new QPushButton(tr("View Personal Word List..."), spell);
     words->setObjectName(QStringLiteral("optPersonalWords"));
     f->addRow(words);
@@ -3460,7 +3460,7 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
         m_spellLang->addItem(l, l);
     int at = m_spellLang->findData(current);
     if (at < 0 && !current.isEmpty()) {
-        // the language in use has no dictionary on this computer (German before hunspell-de-de is installed): it stays chosen,
+        // the language in use has no dictionary on this computer (a dictionary file removed from the program folder): it stays chosen,
         // named as such; before, the first language of the list was shown, and OK switched the spelling to it
         m_spellLang->insertItem(0, tr("%1, no dictionary on this computer").arg(current), current);
         at = 0;
