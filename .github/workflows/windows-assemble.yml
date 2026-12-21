@@ -1,0 +1,164 @@
+name: Assemble approved Windows 0.109.0
+on:
+  push:
+    branches: [windows/rc9-integration-installer-check]
+    paths: [.github/workflows/windows-assemble.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  BUILD_COMMIT: 5d6026f989cb7106534294fb09f39977cd2c910d
+  INVENTORY: c0af49338801b6edf131f2a90bfc71586564d6652e7b4f1c605e631e665bd8c5
+jobs:
+  packages:
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows' && github.run_attempt == 1
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ env.BUILD_COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: 50777345146
+          github-token: ${{ github.token }}
+          name: unsigned-build-inputs
+          path: stage
+      - name: Validate immutable input and make a signing copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd stage
+          echo "$INVENTORY  inventory.sha256" | sha256sum -c -
+          sha256sum -c inventory.sha256 >/dev/null
+          [ "$(ls packages/*.qbpkg | wc -l)" = 29 ]
+          cp -r packages ../signed
+      - name: Sign release package manifests
+        shell: bash
+        env:
+          PEM: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          keydata=$PEM
+          unset PEM
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$keydata" > "$key"
+          unset keydata
+          QB_SIGNING_KEY_FILE="$(cygpath -w "$key")" python -I tools/make-package.py sign signed/*.qbpkg > /dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-inputs
+          path: signed/*.qbpkg
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  assembly:
+    needs: packages
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ env.BUILD_COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: 50777345146
+          github-token: ${{ github.token }}
+          name: unsigned-build-inputs
+          path: stage
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-inputs
+          path: signed
+      - name: Assemble, install, test and verify full setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd stage && echo "$INVENTORY  inventory.sha256" | sha256sum -c - && sha256sum -c inventory.sha256 >/dev/null)
+          rc=0
+          bash packaging/windows/win-release.sh stage signed result > assembly.log 2>&1 || rc=$?
+          grep -Eo '^check [a-zA-Z0-9_-]+: (ok|FAIL)|^checks: .*|^setup checks: .*' result/summary.txt || true
+          grep -Eo '^check [a-zA-Z0-9_-]+: FAIL' result/setup-run.log || true
+          test "$rc" = 0
+          (cd result/files && sha256sum -c ../full-setup.sha256)
+          mkdir ready
+          python -I tools/update-feed.py --system windows-x64 --windows-full-only --repo Shelin-boop/Quillbinder_Windows --tag v0.109.0 --dist result/files --out ready/updates-1.json
+          python -I tools/windows-release-draft.py result ready/updates-1.json v0.109.0 > draft.md
+          sed '1d' draft.md > ready/notes.md
+          cp result/files/*.exe result/full-setup.sha256 ready/
+          cat ready/full-setup.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-setup
+          path: ready/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+  checksums:
+    needs: assembly
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-setup
+          path: ready
+      - name: Sign only the verified checksum and Windows feed
+        shell: bash
+        env:
+          PEM: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          keydata=$PEM
+          unset PEM
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$keydata" > "$key"
+          unset keydata
+          cd ready
+          sha256sum -c full-setup.sha256
+          for file in full-setup.sha256 updates-1.json; do
+            openssl pkeyutl -sign -inkey "$key" -rawin -in "$file" -out "$file.sig"
+            test "$(wc -c < "$file.sig")" = 64
+          done
+      - name: Verify both signatures against embedded Ed25519 public key
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ready
+          python -I -c "open('../pub.der','wb').write(bytes.fromhex('302a300506032b6570032100bc3c5800083f66e66044ee544a5fd107a4c956c21bf2db6f73d2c41f15c908f8'))"
+          for file in full-setup.sha256 updates-1.json; do
+            openssl pkeyutl -verify -pubin -keyform DER -inkey ../pub.der -rawin -in "$file" -sigfile "$file.sig"
+            echo "public-$file=$(openssl base64 -A -in "$file")"
+            echo "public-$file.sig=$(openssl base64 -A -in "$file.sig")"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-release
+          path: ready/
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+  draft:
+    needs: checksums
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-release
+          path: ready
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd ready
+          sha256sum -c full-setup.sha256
+          gh release create v0.109.0 --draft --target "$BUILD_COMMIT" --repo "$GITHUB_REPOSITORY" --title "Quillbinder 0.109.0 for Windows" --notes-file notes.md Quillbinder-0.109.0-full-windows-x64-setup.exe full-setup.sha256 full-setup.sha256.sig
