@@ -109,3 +109,31 @@ for path in archives:
 print(f'Verified {len(archives)} automatic backups with all three original documents')
 '@ | python -I -
 if ($LASTEXITCODE) { throw 'Backup verification failed' }
+# Keep the original intact but unavailable at its remembered path.
+$restored = Join-Path $env:RUNNER_TEMP 'Recovered Ä'
+$latest = Get-ChildItem -LiteralPath $backup -Filter '*.zip' -Recurse | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+Expand-Archive -LiteralPath $latest.FullName -DestinationPath $restored
+$indexes = @(Get-ChildItem -LiteralPath $restored -Filter '*.qbx' -File -Recurse)
+if ($indexes.Count -ne 1) { throw 'Expected one recovered project index' }
+$copy = $indexes[0].DirectoryName
+$copyLock = Join-Path $copy 'settings/lock'
+if (Test-Path $copyLock) { throw 'Backup includes a stale project lock' }
+Move-Item -LiteralPath $fixture -Destination (Join-Path $env:RUNNER_TEMP 'Withheld original.quillbinder')
+$proc = Start-Process (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $indexes[0].FullName) -PassThru
+$deadline = [DateTime]::UtcNow.AddSeconds(35)
+while (!(Test-Path $copyLock)) {
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'Recovered project failed to open' }
+    Start-Sleep -Milliseconds 500
+}
+Start-Sleep -Seconds 8
+$proc.Refresh()
+if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -or (Test-Path $copyLock)) { throw 'Recovered project close failed' }
+Confirm-OptOut
+if (Test-Path $fixture) { throw 'Original path was recreated' }
+$docs = @(Get-ChildItem -LiteralPath (Join-Path $copy 'content') -Recurse -Filter text.md)
+if ($docs.Count -ne 3) { throw 'Unexpected restored document count' }
+foreach ($doc in $docs) {
+    $source = Join-Path 'tests/interop/Harbor Test.quillbinder/content' "$($doc.Directory.Name)/text.md"
+    if ((Get-FileHash -LiteralPath $doc.FullName).Hash -ne (Get-FileHash -LiteralPath $source).Hash) { throw 'Restored text changed' }
+}
+Write-Host 'Verified independent ZIP extraction and installed reopening without original path'
