@@ -1,5 +1,9 @@
 # Windows release execution plan
 
+## 2026-12-21 10:32 UTC verified release files
+
+All three draft assets verified against the signed Windows feed and checksum for v0.109.0. Release ID 491037946. See WINDOWS_RC10_INTEGRATION.md. No further production signing needed. Publish this draft only, verify anonymous asset downloads, and check Pages deployment separately. GitHub Pages creation denied by integration, owner notified.
+
 ## 2026-12-21 10:26 UTC production progress
 
 - Owner approved final release including merge, production signing and publication. Build 50777345146 at 811fa2a passed. Signed input manifests completed via 50779814323 job 156703012234. Follow assembly, checksums and draft jobs in that run. Never repeat signing of completed inputs. One-time workflows retired from branch. Target source 5d6026f differs only in tests and presentation.
