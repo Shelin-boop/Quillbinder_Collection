@@ -111,8 +111,9 @@ with tempfile.TemporaryDirectory() as tmp:
     prev = os.path.join(tmp, "previous.json")
     with open(prev, "w") as f:
         json.dump({"format": 1, "date": "2026-12-01T00:00:00Z", "systems": {
-            "android-arm64": {"addons": [old("ai-engine"), old("handwriting-engine"), old("voice-engine"), old("other-addon")]},
-            "linux-x86_64": {"addons": []}}}, f)
+            "android-arm64": {"addons": [old("ai-engine"), old("handwriting-engine"), old("voice-engine"), old("other-addon"),
+                                         old("dictionary-es")]},
+            "linux-x86_64": {"addons": [dict(old("dictionary-fr"), runtime=""), dict(old("template-linux"), runtime="")]}}}, f)
     out = os.path.join(tmp, "updates-1.json")
     r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "update-feed.py"), "--dist", dist, "--tag", "v-test",
                         "--repo", "o/r", "--out", out, "--system", "android-arm64", "--runtime", runtime[0] if runtime else "",
@@ -122,6 +123,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("an APK-only release: Android's block names the APK and no engine package, other add-ons stay",
           r.returncode == 0 and str(((block.get("program") or {}).get("apk") or {}).get("url", "")).endswith("/" + name)
           and not any(str(i).endswith("-engine") for i in ids) and "other-addon" in ids, (r.returncode, r.stderr[-300:], ids))
+    # (Android 0.109.0, item 369; the release of 2026-12-21 stopped at it) English and German are inside the APK: no dictionary
+    # add-on in Android's block, neither one the Android block before named nor one of Linux's; Linux's other add-ons stay
+    check("... and no dictionary add-on, neither Android's earlier one nor Linux's; Linux's template stays",
+          r.returncode == 0 and not any(str(i).startswith("dictionary-") for i in ids) and "template-linux" in ids, ids)
 
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

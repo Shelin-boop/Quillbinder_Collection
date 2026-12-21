@@ -186,10 +186,15 @@ def main():
                     addons[entry["id"]] = entry
     # Android 0.93.0: the add-ons without libraries come with the Linux release only (no runtime in Linux's block); a
     # tablet installs them too, so Android's block names them, with their files in the Linux release
+    # Android 0.109.0 (item 369): English and German only, both inside the APK: Android's block names no dictionary add-on,
+    # neither Linux's nor one an older Android release named (the release stopped: "names a dictionary add-on")
+    def not_for_android(addon_id):
+        return addon_id.endswith("-engine") or addon_id.startswith("dictionary-")
+
     if args.system.startswith("android"):
         linux_block = (previous.get("systems") or {}).get("linux-x86_64") or {}
         for old in linux_block.get("addons") or []:
-            if old.get("id") and not old.get("runtime") and old["id"] not in addons:
+            if old.get("id") and not old.get("runtime") and old["id"] not in addons and not not_for_android(str(old["id"])):
                 addons[old["id"]] = old
     # add-ons of this system that this release does not carry (released on their own): kept as they were; 0.109.0 (item 387):
     # in the Linux block only those this source still has, in a version not older than the source's (the full version carries
@@ -198,7 +203,7 @@ def main():
     for old in old_sys.get("addons") or []:
         # Android 0.109.0 (items 354 and 355): the APK is the full version and carries the engines; the block names none, so no
         # tablet is offered an engine package of an older release
-        if args.system.startswith("android") and str(old.get("id") or "").endswith("-engine"):
+        if args.system.startswith("android") and not_for_android(str(old.get("id") or "")):
             continue
         if old.get("id") and old["id"] not in addons:
             if known is not None and (old["id"] not in known
