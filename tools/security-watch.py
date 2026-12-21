@@ -826,6 +826,12 @@ class Watch:
                 seen.add((name, ver))
                 queries.append({"package": {"name": name, "ecosystem": block.get("ecosystem", "crates.io")}, "version": ver})
                 owners.append((f"{name} {ver} (Rust crate in {lib})", f"crate: {name}", None))
+        # (Android 0.109.1, item 401) the GitHub actions the workflows use, pinned to commits: GitHub's advisory database through OSV
+        # (Dependabot, which watches them for Linux, takes its settings from .github/dependabot.yml on main, the Linux line)
+        act = wl.get("actions") or {}
+        for name, ver in sorted((act.get("packages") or {}).items()):
+            queries.append({"package": {"name": name, "ecosystem": act.get("ecosystem", "GitHub Actions")}, "version": ver})
+            owners.append((f"{name} {ver} (a GitHub action of the workflows)", f"action: {name}", None))
         canaries = []
         for cq in wl.get("osv_canaries") or []:
             q = dict(cq)
@@ -840,7 +846,7 @@ class Watch:
         try:
             results = self.osv_batch(queries)
         except SourceError as e:
-            self.not_checked("OSV.dev (every part's commit, the Ubuntu packages, the crates)", e)
+            self.not_checked("OSV.dev (every part's commit, the Ubuntu packages, the crates, the actions)", e)
             results = None
         if results is not None:
             # a canary that finds nothing means OSV's answers changed form: then no OSV answer of this run is trusted
@@ -880,6 +886,12 @@ class Watch:
             self.say(f"Ubuntu packages in the AppImage ({ub['ecosystem']}): {len(ub_parts)} asked, "
                      f"{sum(osv_count.get(p, 0) for p in ub_parts)} known vulnerabilities, "
                      f"{sum(1 for k in ub_keys if self.is_high(self.findings[k]))} rated High or Critical")
+        ac_parts = [o[0] for o in owners if o and o[1].startswith("action: ")]
+        if ac_parts:
+            ac_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(ac_parts)]
+            self.say(f"GitHub actions of the workflows ({act.get('ecosystem', 'GitHub Actions')}): {len(ac_parts)} asked, "
+                     f"{sum(osv_count.get(p, 0) for p in ac_parts)} known vulnerabilities, "
+                     f"{sum(1 for k in ac_keys if self.is_high(self.findings[k]))} rated High or Critical")
         cr_parts = [o[0] for o in owners if o and o[1].startswith("crate: ")]
         if cr_parts:
             cr_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(cr_parts)]
@@ -893,6 +905,8 @@ class Watch:
             return f"{group[8:]} (the Ubuntu package in the AppImage)"
         if group.startswith("crate: "):
             return f"{group[7:]} (a Rust crate in libqbwan, the library of Live Sync over the internet)"
+        if group.startswith("action: "):
+            return f"{group[8:]} (a GitHub action the workflows use, pinned to a commit)"
         if group.startswith("release: "):
             return group[9:]
         for c in [self.wl["qt"]] + self.wl["components"]:
