@@ -1,0 +1,33 @@
+name: Verify public Windows 0.109.0 assets
+on:
+  push:
+    branches: [windows/rc9-integration-installer-check]
+    paths: [.github/workflows/windows-public-check.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the public release without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir public-check
+          cd public-check
+          python -I -c "open('pub.der','wb').write(bytes.fromhex('302a300506032b6570032100bc3c5800083f66e66044ee544a5fd107a4c956c21bf2db6f73d2c41f15c908f8'))"
+          setup=Quillbinder-0.109.0-full-windows-x64-setup.exe
+          for file in "$setup" full-setup.sha256 full-setup.sha256.sig; do
+            curl -fsSL --retry 4 --retry-all-errors --max-time 180 "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/$file" -o "$file"
+          done
+          for file in full-setup.sha256 ../docs/updates-1.json; do
+            openssl pkeyutl -verify -pubin -keyform DER -inkey pub.der -rawin -in "$file" -sigfile "$file.sig"
+          done
+          sha256sum -c full-setup.sha256
+          mkdir files
+          mv "$setup" files/
+          python -I ../tools/windows-release-draft.py . ../docs/updates-1.json v0.109.0 > check.md
+          echo "Verified release files against signed feed"
