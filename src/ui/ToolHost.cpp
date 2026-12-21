@@ -596,6 +596,12 @@ tools::ToolExtension *Host::extension(tools::ToolInterface *tool)
 QString Host::linkDir()
 {
     QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+#ifdef Q_OS_ANDROID
+    // (Android 0.109.0) Qt gives the app's cache folder here whatever XDG_RUNTIME_DIR says; a program started with a folder of its
+    // own (the system test's second "computer", X-08) uses it, as on Linux, and does not hand its project to the other program
+    if (qEnvironmentVariableIsSet("XDG_RUNTIME_DIR"))
+        base = qEnvironmentVariable("XDG_RUNTIME_DIR");
+#endif
     QString dir;
     if (!base.isEmpty() && QFileInfo(base).isWritable())
         dir = base + QLatin1String("/" QB_APP_ID);

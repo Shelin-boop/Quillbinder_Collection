@@ -20,6 +20,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QPluginLoader>
+#include <QSet>
 #include <QProcess>
 #include <csignal>
 #include <sys/types.h>
@@ -297,6 +298,16 @@ void PluginManager::load()
         m_exporters << e;
         seenIds << e->id();
     }
+    // (Android 0.109.0, S-A09) the APK's library folder holds the library of every part: a part switched off in the Add-on Manager
+    // is not loaded from there (before, its commands stayed in the menus after the restart)
+    QSet<QString> offLibs, offIds;
+    for (const addons::Installed &in : addons::installedAddons())
+        if (!in.enabled) {
+            offIds << in.manifest.id;
+            for (const addons::FileEntry &f : in.manifest.files)
+                if (f.path.endsWith(QLatin1String(".so")))
+                    offLibs << QFileInfo(f.path).fileName();
+        }
     for (const QString &dir : searchDirs()) {
         QDir d(dir);
         if (!d.exists())
@@ -306,10 +317,13 @@ void PluginManager::load()
         QStringList apkFolders;
         for (const QString &apk : qEnvironmentVariable("QT_PLUGIN_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts))
             apkFolders << QDir::cleanPath(apk);
+        const bool inApk = apkFolders.contains(dir);
         const QStringList patterns = apkFolders.contains(dir)
                                          ? QStringList{QStringLiteral("libqb-*.so"), QStringLiteral("libmarkdown-exporter*.so")}
                                          : platform::libraryPatterns();
         for (const QFileInfo &fi : d.entryInfoList(patterns, QDir::Files)) {
+            if (inApk && offLibs.contains(fi.fileName()))
+                continue;
             QPluginLoader loader(fi.absoluteFilePath());
             QObject *obj = loader.instance();
             if (!obj) {
@@ -319,6 +333,8 @@ void PluginManager::load()
             if (auto *tool = qobject_cast<tools::ToolInterface *>(obj)) {
                 if (this->tool(tool->id()))
                     continue;
+                if (inApk && (offIds.contains(tool->id()) || offIds.contains(QStringLiteral("tool-") + tool->id())))
+                    continue;   // (a part switched off: see above)
                 m_tools << tool;
                 m_toolObjects.insert(tool, obj);
                 m_messages << QObject::tr("Loaded writing tool %1 %2 (%3)").arg(tool->name(), tool->version(), fi.fileName());

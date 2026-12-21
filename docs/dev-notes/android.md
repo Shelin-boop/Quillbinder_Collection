@@ -2,6 +2,24 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: the run of 2026-12-21 on d309fb1 (system 50695057092: 13 not clean; tablets 3, 4 and 5 clean)
+
+- The suites did not build: the new held-key check in v0106b had a line break inside a string. Fixed; the suites run again.
+- C-34e, S-F04, S-F05, S-F07, S-F10, S-F11 and A-R03 are clean. The second start of a case is seen and stopped (X-08's log
+  ends with "!! Android started the app again").
+- **Laptop's binder on the second tablet** was hidden by the program's small interface: that tablet had 1,472 x 920 pixels, and
+  below 1,920 x 1,080 the program puts the binder into a panel ("qb::MainWindow 1472x840; binder hidden by qb::BinderPanel").
+  The second tablet has the first one's screen now. S-F01, S-F02, S-F03, S-F08 and S-F13 all failed on it.
+- **X-08**: the second program found the first through the link between running programs (Qt's runtime folder on Android is the
+  app's cache, whatever XDG_RUNTIME_DIR says), handed the project to it and ended; the case's kill of that ended program then
+  went to process -1, which ends every process of the app, the case too. The program honors XDG_RUNTIME_DIR on Android now
+  (ToolHost); killHard, terminate and crashProcess refuse a pid below 2.
+- **S-A09**: a part switched off was loaded from the APK's library folder all the same (a program fix in PluginManager).
+- **S-F14**: a device's data folder on the tablet is named in its environment (QB_DATA_DIR), as on Windows; the case's own
+  would go to every device, and the voice put into the device's folder was "not there".
+- S-M01, A-M01 and A-R02 found no test files (a push that did not arrive): the pushes are counted and tried again.
+- S-E04's check afterwards still found no process after the task was cleared; the summary now says what Android answered.
+
 ## Android 0.109.0: the run of 2026-12-20 on 7d91b94 (system 50674125042: 17 not clean; suites 50674131281: 140 of 140)
 
 - With the freezer off the typing hangs are gone (X-01, X-09, X-11, X-12, S-Y04 clean), and so are tablet 3's busy slots; C-34

@@ -109,22 +109,35 @@ static qint64 realPid(qint64 pid)
 
 qint64 pidOf(const QProcess *p) { return p ? realPid(p->processId()) : 0; }
 
+// (Android 0.109.0) a program that has ended has no process to find: kill(0) and kill(-1) would hit the case itself and every
+// process of the app (X-08 in the full run of 2026-12-20 on d309fb1: the case and its first program ended at once)
+static bool realOne(qint64 pid)
+{
+    if (pid > 1)
+        return true;
+    std::printf("      (no process to end: %lld)\n", static_cast<long long>(pid));
+    return false;
+}
+
 void killHard(qint64 pid)
 {
     pid = realPid(pid);
-    ::kill(pid_t(pid), SIGKILL);
+    if (realOne(pid))
+        ::kill(pid_t(pid), SIGKILL);
 }
 
 void terminate(qint64 pid)
 {
     pid = realPid(pid);
-    ::kill(pid_t(pid), SIGTERM);
+    if (realOne(pid))
+        ::kill(pid_t(pid), SIGTERM);
 }
 
 void crashProcess(qint64 pid)
 {
     pid = realPid(pid);
-    ::kill(pid_t(pid), SIGSEGV);
+    if (realOne(pid))
+        ::kill(pid_t(pid), SIGSEGV);
 }
 
 QMap<QString, QString> crashEnv()

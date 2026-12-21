@@ -420,7 +420,9 @@ start_partner() {
   local cfg2="$ANDROID_AVD_HOME/qbtablet2.avd/config.ini" ok=0 ipa ipb
   [ -f "$cfg2" ] || { say "second tablet: the virtual device could not be made"; return 0; }
   sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$cfg2"
-  printf 'hw.lcd.width=1472\nhw.lcd.height=920\nhw.lcd.density=160\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nshowDeviceFrame=no\n' >> "$cfg2"
+  # (Android 0.109.0) the first tablet's screen: below 1,920 x 1,080 the program takes its small interface, with the binder in
+  # a panel (Laptop's binder answered nothing, S-F01, S-F02, S-F03 and S-F08 in the full run of 2026-12-20 on d309fb1)
+  printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nshowDeviceFrame=no\n' "$W" "$H" "$DPI" >> "$cfg2"
   "$SDK/emulator/emulator" -avd qbtablet2 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$GPU" \
     -no-metrics > "$OUT/st-emulator2.log" 2>&1 &
   EMU2=$!
@@ -594,6 +596,13 @@ run_app() { # <seconds> <log file on the device> <arguments...>
       echo "  (the start went to an empty window of the app: its task cleared, the start asked again)" >> "$SUM"   # (not to stdout: run_app answers there)
       "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
       qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
+      # (Android 0.109.0, S-E04 on d309fb1: no process after the second start either) what Android answered and had in front
+      sleep 4
+      if [ -z "$(alive)" ]; then
+        { echo "  (still no process: Android answered: $(tr -d '\r' < /tmp/qbst-start.txt | grep -v '^$' | tr '\n' ' ' | cut -c1-400))"
+          echo "  (in front: $("$ADB" shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E 'topResumedActivity|ResumedActivity:|mFocusedApp|mLastPausedActivity' | sed 's/^ *//' | head -4 | tr '\n' ' ' | cut -c1-500))"
+        } >> "$SUM"
+      fi
     fi
   fi
   local t=0 seen=0 acted=0 planned=0 onext=1 misses=0
@@ -815,16 +824,24 @@ mkdir -p "$OUT/st-shots" "$OUT/st-logs"
 
 # ---- the files the cases read from the repository, the list of cases, the fixtures
 "$ADB" shell rm -rf "$DEV" > /dev/null 2>&1
-"$ADB" shell mkdir -p "$DEV/source/tests" "$DEV/build" "$DEV/results" > /dev/null 2>&1
-for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d" "$DEV/source/tests/" > /dev/null 2>&1; done
-"$ADB" push docs "$DEV/source/" > /dev/null 2>&1
+# (Android 0.109.0) the pushes are checked and tried again: on some machines the shared storage took them only later (S-M01,
+# A-M01 and A-R02 found no test files on tablet 2 in the full run of 2026-12-20 on d309fb1, and A-M01 on 7dae8d4)
+pushed_files() {   # how many of the test files are on the tablet
+  "$ADB" shell "find $DEV/source/tests $DEV/source/docs -type f 2>/dev/null | wc -l" 2>/dev/null | tr -dc '0-9'
+}
+want=$(find tests/import tests/media tests/fonts docs -type f 2>/dev/null | wc -l)
+for try in 1 2 3; do
+  "$ADB" shell mkdir -p "$DEV/source/tests" "$DEV/build" "$DEV/results" > /dev/null 2>&1
+  for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d" "$DEV/source/tests/" > /dev/null 2>&1; done
+  "$ADB" push docs "$DEV/source/" > /dev/null 2>&1
+  got=$(pushed_files)
+  [ "${got:-0}" -ge "$want" ] && break
+  say "the test files on the tablet: ${got:-0} of $want (try $try); again in 20 s"
+  sleep 20
+done
+say "the test files on the tablet: $(pushed_files) of $want"
 # (Android 0.109.0) the add-ons' descriptions, which cases make their packages from (S-R07: "The package description is incomplete"
 # without them, the full run of 2026-12-20)
-# (and the test's media files, which A-M01 imports and plays: "tone.mp3 could not be copied", the run on 7dae8d4)
-if [ -d tests/media ]; then
-  "$ADB" shell mkdir -p "$DEV/source/tests" > /dev/null 2>&1
-  "$ADB" push tests/media "$DEV/source/tests/" > /dev/null 2>&1
-fi
 for m in addons/*/manifest.json; do
   [ -f "$m" ] || continue
   "$ADB" shell mkdir -p "$DEV/source/$(dirname "$m")" > /dev/null 2>&1

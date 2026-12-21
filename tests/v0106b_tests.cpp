@@ -329,8 +329,7 @@ static void heldKeys(const QString &tmp)
           QStringLiteral("the keys typed while the lock is asked for are typed when it comes after 3 s, the first one too"), ed.toPlainText().right(30));
     // (Android 0.109.0, S-F10 and S-F11 on the tablets: "aLptop") the lock is there before its answer reached the editor: a key
     // typed in that moment goes behind the keys that wait, not ahead of them
-    std::printf("== a key typed when the lock is there but its answer has not come yet goes behind the waiting keys
-");
+    std::printf("== a key typed when the lock is there but its answer has not come yet goes behind the waiting keys\n");
     held = false;
     c = ed.textCursor();
     c.movePosition(QTextCursor::End);
