@@ -692,6 +692,15 @@ jobs:
             gh release view "$t" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "older-$i/$n"; done
             also+=(--also "older-$i" "$t")
           done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
+          # (Android 0.109.1, item 371) the official add-ons' published releases: the add-ons page names the systems that
+          # have a package of each (and Android where the app carries it), whichever line's release writes the page
+          j=0
+          while IFS= read -r t; do
+            [ -n "$t" ] || continue
+            j=$((j + 1)); mkdir -p "addon-$j"
+            gh release view "$t" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "addon-$j/$n"; done
+            also+=(--addon "addon-$j" "$t")
+          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("addon-")) | .tag_name')
           python3 -I tools/download-page.py release-names "$main" site "${also[@]}"
           # 0.92.0: the page is replaced as a whole; the update file the programs read is carried along. Android 0.92.0:
           # this run's file (Android's block made anew) takes its place, unless the published one is newer (a later release

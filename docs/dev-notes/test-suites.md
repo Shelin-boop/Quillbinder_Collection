@@ -1120,10 +1120,22 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   Handwriting none of ru; the ten word lists), the licensed voices (never juergen), the pins, the workflow's rights (write only
   in `publish`, catalog.json last, no --clobber, pinned actions, the stub job `voices`), the scripts' small parts (word filter,
   the codec's decoding) and a made-up run of the catalog step with a pin that does not hold.
+- `relgate` (Android 0.109.1, items 386 and 403, `tests/release_gate_tests.py`, Python only, no build): the release's
+  gate (`tools/release-gate.py`) on a made-up git history: a full run with no failure, or with its failed cases passed
+  again alone on the same source tree, opens it; another tree, a missing case, a missing tablet or a run of another kind
+  keeps it shut; and the workflows' use of the ci/ branches (no untested input, the APK as a file of the run).
+- `packpins` (Android 0.109.1, items 206, 207, 215 and 220, `tests/pack_pins_tests.py`, Python only, no build): the
+  ready-made packs' pins in `android.yml` and `android-system-test.yml` against their recipes
+  (`packaging/android/android-deps-pack.sh`, with a made-up NDK), so a pack from before a change is not used.
+- `dlpage` (Android 0.109.1, item 371, `tests/download_page_tests.py`, Python only, no build): the official add-ons on
+  the shared add-ons page name the systems with a package on the add-on's published releases, and Android where the app
+  carries it; the command line's `--addon` and the release's page job that passes the releases.
 - `secwatch` (2026-11-21, `tests/security_watch_tests.py`, Python only, no build): the security watch
   (`tools/security-watch.py`) offline: versions and ranges, the CVE records' ratings and versions, Qt's list,
   GitHub's advisories, whole runs against made-up sources (what is reported, one issue per project, comments,
   failed sources, a part pinned by a commit), the watch list's versions against the build's files, and the workflow's rights.
+  Since Android 0.109.1 (item 401) also the workflows' GitHub actions (ecosystem GitHub Actions): each pinned to a commit
+  with its version, the list equal to the workflows' actions, a canary.
 - `deps` (0.93.0, `tests/deps_packs_tests.py`, Python only, no build; since S0 also the workflows of every push, see
   the section at the top): the dependency packs of the Linux build
   (`tools/deps-pack.sh`): the six recipes (0.99.0: crypto, onnxruntime, aiengine) and the texts of their pre-releases (what is inside, license, source), the
