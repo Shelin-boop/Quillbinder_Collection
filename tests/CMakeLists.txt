@@ -763,6 +763,11 @@ target_link_libraries(qb_v0108a_tests PRIVATE qbui Qt6::Test)
 # The fixes of the audit of 2026-12-18 at the level of functions (374 to 381, 390, 391) (xvfb-run -a ./qb_v0108b_tests /tmp/shots)
 add_executable(qb_v0109a_tests v0109a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0109a_tests PRIVATE qbui Qt6::Test)
+# 0.109.2 (Linux) on Windows 0.109.1: the quick search as the writer chose it (one phrase, the field keeps the typed text, arrows
+# from match to match, the X takes the marks away), the daily writing history's first change and second computer, Import and
+# Split's empty last part
+add_executable(qb_v0109b_tests v0109b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
 
 add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)

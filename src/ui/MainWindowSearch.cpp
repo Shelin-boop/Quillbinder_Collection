@@ -14,12 +14,13 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 
-#include <QApplication>
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QCompleter>
 #include <QDirIterator>
 #include <QLocale>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QSet>
 #include <QStandardItemModel>
@@ -254,37 +255,23 @@ bool MainWindow::findFormatting(bool backward)
     return false;
 }
 
-// 0.109.1 (item 363): the combined quick search of all systems. One entry per document (title, then synopsis, then text), the
-// title shown and the words around the match in the tooltip; the typed text as one phrase; the list from 2 letters on. The
-// arrows in the field are shown when there is more than one place to go to (two entries, or one whose text has two matches).
-void MainWindow::fillQuickSearch(bool show)
+void MainWindow::fillQuickSearch(bool dropDown)
 {
     m_completerModel->clear();
-    m_quickRows.clear();
-    m_quickPosition = -1;
-    const QString term = m_quickSearch->text().trimmed();
-    if (!m_project || term.size() < 2) {
+    // 0.109.2: the arrows go through the list as it is shown now
+    m_quickIds.clear();
+    m_quickKinds.clear();
+    if (!m_project || m_quickSearch->text().trimmed().size() < 2) {
+        // 0.109.1 (item 363): the field emptied (its X, the text deleted): the list goes too; Qt's completer had opened it again
+        // with the old findings when the text changed, and an emptied list stayed open as an empty box
         if (m_completer && m_completer->popup())
             m_completer->popup()->hide();
+        m_quickPrev->setVisible(false);
         m_quickNext->setVisible(false);
-        m_quickPrevious->setVisible(false);
         return;
     }
-    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), term, std::numeric_limits<int>::max());
-    int places = int(hits.size());
-    if (places == 1 && hits.first().item->hasText()) {
-        // one document: the matches in its text are the places the arrows go to
-        const QRegularExpression re = search::quickPattern(term);
-        auto all = re.globalMatch(m_project->docs()->plainText(hits.first().item->id));
-        int found = 0;
-        while (all.hasNext() && found < 2) {
-            all.next();
-            ++found;
-        }
-        places = qMax(places, found);
-    }
-    m_quickNext->setVisible(places > 1);
-    m_quickPrevious->setVisible(places > 1);
+    // 0.109.1 (item 363): all findings (before, ten of each kind); the list scrolls
+    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text(), std::numeric_limits<int>::max());
     int lastKind = -1;
     for (const QuickHit &h : hits) {
         if (int(h.kind) != lastKind) {
@@ -302,31 +289,144 @@ void MainWindow::fillQuickSearch(bool show)
         BinderItem *it = h.item;
         auto *row = new QStandardItem(icons::forItem(m_project.get(), it), it->title.isEmpty() ? tr("Untitled") : it->title);
         row->setData(it->id, Qt::UserRole + 1);
-        row->setData(int(h.kind), Qt::UserRole + 4);
-        if (it->id == m_quickDocument)
-            m_quickPosition = int(m_quickRows.size());
-        m_quickRows.append(m_completerModel->rowCount());
         QString path;
         for (BinderItem *p = it->parent; p && p->parent; p = p->parent)
             path.prepend(p->title + QStringLiteral(" › "));
         row->setToolTip(h.excerpt.isEmpty() ? path + it->title : path + it->title + QLatin1Char('\n') + h.excerpt);
         m_completerModel->appendRow(row);
+        m_quickIds << it->id;
+        m_quickKinds << int(h.kind);
     }
-    // 0.109.1 (as Linux 0.109.2): the headings as tall as a finding; the completer sizes its popup from the first row, a
-    // heading, and a shorter heading showed about five rows (the list is unfiltered: the popup's rows are the model's)
-    if (QAbstractItemView *view = m_completer->popup(); view && !m_quickRows.isEmpty()) {
-        const int height = view->sizeHintForRow(m_quickRows.first());
-        for (int r = 0; r < m_completerModel->rowCount(); ++r) {
-            QStandardItem *item = m_completerModel->item(r);
-            if (height > 0 && item && item->data(Qt::UserRole + 2).toString() == QLatin1String("header"))
-                item->setSizeHint(QSize(-1, height));
+    // 0.109.2: the headings as high as a finding: Qt's completer counts the list's height from its first row, a heading in the
+    // smaller font, and showed about five rows of the 22 it may show
+    if (QAbstractItemView *view = m_completer->popup(); view && m_completerModel->rowCount() > 1) {
+        const int h = view->sizeHintForRow(1);
+        for (int r = 0; h > 0 && r < m_completerModel->rowCount(); ++r)
+            if (QStandardItem *head = m_completerModel->item(r); head && !(head->flags() & Qt::ItemIsSelectable))
+                head->setSizeHint(QSize(view->sizeHintForIndex(head->index()).width(), h));
+    }
+    // 0.109.2: the arrows while there is more than one match to go to: two documents or more, or one with two matches in its text
+    bool several = hits.size() > 1;
+    if (hits.size() == 1 && hits.first().item->hasText())
+        several = search::countMatches(m_project->docs()->plainText(hits.first().item->id),
+                                       search::quickPattern(m_quickSearch->text()), 2)
+                  > 1;
+    m_quickPrev->setVisible(several);
+    m_quickNext->setVisible(several);
+    if (!dropDown)
+        return;
+    // (0.109.2: what was typed is the prefix: Up past the first finding gives it back to the field)
+    if (auto *field = qobject_cast<QLineEdit *>(m_completer->widget()))
+        m_completer->setCompletionPrefix(field->text());
+    m_completer->complete();
+}
+
+void MainWindow::clearQuickFindings(bool marks)
+{
+    if (m_completerModel)
+        m_completerModel->clear();
+    if (m_completer && m_completer->popup())
+        m_completer->popup()->hide();
+    m_quickIds.clear();
+    m_quickKinds.clear();
+    m_quickAt.clear();
+    if (m_quickPrev)
+        m_quickPrev->setVisible(false);
+    if (m_quickNext)
+        m_quickNext->setVisible(false);
+    if (marks && m_quickSearchMark) {
+        m_quickSearchMark = false;
+        applySearchHighlights(); // (the project search's marks, where its results are shown, or none)
+    }
+}
+
+void MainWindow::openQuickFinding(BinderItem *it, bool last, const QString &note)
+{
+    if (!m_project || !it || !m_active)
+        return;
+    // the words searched for are marked in the text and the first one is selected (0.14.1; 0.109.2: the last one when the
+    // Previous arrow comes to the document)
+    const QString term = m_quickSearch->term.trimmed();
+    m_quickAt = it->id;
+    EditorPane *pane = m_active;
+    loadInPane(pane, {it});
+    m_updatingUi = true;
+    m_binder->select({it}, false);
+    m_updatingUi = false;
+    if (!term.isEmpty()) {
+        m_quickSearchMark = true;
+        pane->setSearchHighlight(term);
+    }
+    const int row = int(m_quickIds.indexOf(it->id));
+    const int kind = row >= 0 ? m_quickKinds.value(row, QuickHit::Text) : int(QuickHit::Text);
+    // (after the completer has written into the field: the field keeps the search; the list has folded up)
+    QTimer::singleShot(0, this, [this, pane = QPointer<EditorPane>(pane), term, last, kind, note] {
+        if (m_quickSearch && !m_quickSearch->term.isEmpty() && m_quickSearch->text() != m_quickSearch->term)
+            m_quickSearch->setText(m_quickSearch->term);
+        if (!pane)
+            return;
+        pane->focusEditor();
+        const bool shown = !term.isEmpty() && (last ? pane->revealLastMatch() : pane->revealFirstMatch());
+        // 0.109.2: a document found by its title or its synopsis alone opens; the status bar says where the match is
+        QStringList notes;
+        if (!note.isEmpty())
+            notes << note;
+        if (!term.isEmpty() && !shown && kind == QuickHit::Title)
+            notes << tr("Found in the title.");
+        else if (!term.isEmpty() && !shown && kind == QuickHit::Synopsis)
+            notes << tr("Found in the synopsis.");
+        if (!notes.isEmpty())
+            showStatusNote(notes.join(QLatin1Char(' ')), 4000);
+    });
+}
+
+void MainWindow::stepQuickSearch(bool backward)
+{
+    if (!m_project || !m_active)
+        return;
+    // a list still waiting for its 0.2 s is made now (the arrows go by the text in the field), without dropping it down
+    if (m_quickTimer && m_quickTimer->isActive()) {
+        m_quickTimer->stop();
+        fillQuickSearch(false);
+    }
+    const QString term = m_quickSearch->term.trimmed();
+    const int n = int(m_quickIds.size());
+    if (term.size() < 2 || n == 0)
+        return;
+    if (m_completer && m_completer->popup())
+        m_completer->popup()->hide();
+    // 1. the next match in the document opened from the list, after (before) the cursor
+    const int row = int(m_quickIds.indexOf(m_quickAt));
+    BinderItem *at = row >= 0 ? m_project->item(m_quickAt) : nullptr;
+    if (at && m_active->items() == QList<BinderItem *>{at}) {
+        if (!m_quickSearchMark || m_active->searchPattern().pattern() != search::quickPattern(term).pattern()) {
+            m_quickSearchMark = true; // (marked again: another document was chosen in between, or the text changed)
+            m_active->setSearchHighlight(term);
+        }
+        if (m_active->stepMatch(backward)) {
+            m_active->focusEditor();
+            return;
         }
     }
-    if (show && m_completer->widget() && m_completer->widget()->hasFocus() && !hits.isEmpty()) {
-        m_completer->setCompletionPrefix(m_quickSearch->text());
-        m_completer->complete();
-    } else if (hits.isEmpty() && m_completer->popup()) {
-        m_completer->popup()->hide();
+    // 2. the next (previous) document of the list, at its first (last) match; after the end the first one (and the other way
+    // round); a document no longer in the project (deleted, in the Trash) is passed over
+    int next = row;
+    bool wrapped = false;
+    for (int tries = 0; tries < n; ++tries) {
+        if (next < 0)
+            next = backward ? n - 1 : 0;
+        else
+            next += backward ? -1 : 1;
+        if (next < 0 || next >= n) {
+            next = backward ? n - 1 : 0;
+            wrapped = true;
+        }
+        BinderItem *it = m_project->item(m_quickIds.at(next));
+        if (!it || m_project->isInTrash(it))
+            continue;
+        openQuickFinding(it, backward,
+                         !wrapped ? QString() : backward ? tr("Continued from the last match.") : tr("Continued from the first match."));
+        return;
     }
 }
 

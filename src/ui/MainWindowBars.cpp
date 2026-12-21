@@ -52,10 +52,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCompleter>
-#include <QAbstractItemView>
-#include <QMouseEvent>
-#include <QStyle>
-#include <QAction>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -81,32 +77,6 @@
 #include <tuple>
 
 namespace qb {
-
-namespace {
-// Results navigate to documents. They must never replace the query with a document title.
-class SearchCompleter final : public QCompleter
-{
-public:
-    using QCompleter::QCompleter;
-    std::function<void()> reopen;
-    QString pathFromIndex(const QModelIndex &) const override
-    {
-        auto *field = qobject_cast<QLineEdit *>(widget());
-        return field ? field->text() : QString();
-    }
-protected:
-    bool eventFilter(QObject *object, QEvent *event) override
-    {
-        if (object == widget() && event->type() == QEvent::MouseButtonRelease
-            && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
-            auto *field = qobject_cast<QLineEdit *>(object);
-            if (field && !field->text().trimmed().isEmpty() && reopen)
-                reopen();
-        }
-        return QCompleter::eventFilter(object, event);
-    }
-};
-} // namespace
 
 // ------------------------------------------------------------------ menus
 
@@ -863,21 +833,24 @@ void MainWindow::createToolBars()
     m_quickSearch->setClearButtonEnabled(true);
     m_quickSearch->setMinimumWidth(240); // (0.91.0: 260 before; the Search bar is as wide as its controls)
     m_quickSearch->setMaximumWidth(380);
-    // 0.109.1 (item 363): Previous and Next match inside the field, as on Linux (Next added first: Qt shows X, Previous, Next)
-    auto searchAction = [this](const QString &name, const QString &label, const QString &tip, const QString &icon) {
-        auto *action = new QAction(icons::action(icon), label, this);
-        action->setObjectName(name);
-        action->setToolTip(tip);
-        action->setVisible(false);
-        quicksearch::addTrailingAction(m_quickSearch, action);
-        return action;
-    };
-    m_quickNext = searchAction(QStringLiteral("quickSearchNext"), tr("Next match"),
-                               tr("Next match: the next one in this document, then the first one of the next document in the list"),
-                               QStringLiteral("go-down"));
-    m_quickPrevious = searchAction(QStringLiteral("quickSearchPrev"), tr("Previous match"),
-                                   tr("Previous match: the one before in this document, then the last one of the document above in the list"),
-                                   QStringLiteral("go-up"));
+    // 0.109.2: the arrows inside the field, shown while the findings have more than one match to go to: from match to match in
+    // the document, then on to the next document of the list (the icons of Previous Hit and Next Hit of the project search)
+    m_quickPrev = new QAction(icons::action(QStringLiteral("go-up")), tr("Previous match"), this);
+    m_quickPrev->setObjectName(QStringLiteral("quickSearchPrev"));
+    m_quickPrev->setToolTip(tr("Previous match: the one before in this document, then the last one of the document above "
+                               "in the list"));
+    m_quickPrev->setVisible(false);
+    m_quickNext = new QAction(icons::action(QStringLiteral("go-down")), tr("Next match"), this);
+    m_quickNext->setObjectName(QStringLiteral("quickSearchNext"));
+    m_quickNext->setToolTip(tr("Next match: the next one in this document, then the first one of the next document in the "
+                               "list"));
+    m_quickNext->setVisible(false);
+    // (Qt keeps the field's X to the left of these buttons and puts each one added later left of the one before: on the screen
+    // X, previous, next, as on Windows)
+    quicksearch::addTrailingAction(m_quickSearch, m_quickNext);
+    quicksearch::addTrailingAction(m_quickSearch, m_quickPrev);
+    connect(m_quickPrev, &QAction::triggered, this, [this] { stepQuickSearch(true); });
+    connect(m_quickNext, &QAction::triggered, this, [this] { stepQuickSearch(false); });
     wrap(QStringLiteral("search"), m_quickSearch);
     // 0.106.0 (item 254): on an upright toolbar an icon that opens the quick search in a small popup; the field there types into
     // this one (its list of matches under the popup's field)
@@ -886,16 +859,18 @@ void MainWindow::createToolBars()
         ed->setObjectName(QStringLiteral("quickSearchPopupField"));
         ed->setPlaceholderText(m_quickSearch->placeholderText());
         ed->setClearButtonEnabled(true);
-        quicksearch::addTrailingAction(ed, m_quickNext);
-        quicksearch::addTrailingAction(ed, m_quickPrevious);
         ed->setMinimumWidth(280);
         ed->setText(m_quickSearch->text());
+        // 0.109.2: the same arrows in the popup's field
+        quicksearch::addTrailingAction(ed, m_quickNext);
+        quicksearch::addTrailingAction(ed, m_quickPrev);
         if (m_completer) {
             m_completer->setWidget(ed);
             connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), popup, &QWidget::close, Qt::QueuedConnection);
         }
         connect(ed, &QLineEdit::textEdited, this, [this](const QString &t) {
             m_quickSearch->setText(t);
+            Q_EMIT m_quickSearch->textEdited(t);
         });
         connect(ed, &QLineEdit::returnPressed, this, [this] { Q_EMIT m_quickSearch->returnPressed(); });
         connect(ed, &QObject::destroyed, this, [this] {
@@ -995,110 +970,41 @@ void MainWindow::createToolBars()
 
     // quick search completer
     m_completerModel = new QStandardItemModel(this);
-    auto *results = new SearchCompleter(m_completerModel, this);
-    m_completer = results;
+    m_completer = quicksearch::keepTextCompleter(m_completerModel, this); // 0.109.2: the field keeps what was typed
     m_completer->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
     m_completer->setMaxVisibleItems(22);
     m_quickSearch->setCompleter(m_completer);
     quicksearch::skipHeadings(m_completer); // 0.106.2 (item 259): Down and Up go from hit to hit, past the headings
     auto *qsTimer = new QTimer(this);
     m_quickTimer = qsTimer;
-    results->reopen = [qsTimer] { qsTimer->start(); };
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
-    // 0.109.1 (item 363), the combined quick search: while the writer types, the old list and the marks stay until the new list is
-    // ready (0.2 s after the last key, from 2 letters on); fewer than 2 letters fold the list up and hide the arrows; an emptied
-    // field (its X, or every letter deleted) takes the list, the marks and the arrows away
-    connect(m_quickSearch, &QLineEdit::textChanged, this, [this, qsTimer](const QString &text) {
-        const QString term = text.trimmed();
-        if (term.size() >= 2) {
-            qsTimer->start();
-            return;
-        }
-        qsTimer->stop();
-        m_completer->popup()->hide();
-        m_completerModel->clear();
-        m_quickRows.clear();
-        m_quickPosition = -1;
-        m_quickPrevious->setVisible(false);
-        m_quickNext->setVisible(false);
-        if (term.isEmpty()) {
-            m_quickDocument.clear();
-            if (m_quickSearchMark) {
-                m_quickSearchMark = false;
-                applySearchHighlights();
-            }
-        }
-    });
+    // 0.109.1 (item 363): what the writer typed is the search. Qt's completer writes the title of the row that is pressed or
+    // chosen by the keys into the field; rc10 then searched the document for that title (nothing marked, no jump) and emptied the
+    // field. The typed text is kept here and is what the list, the marks and the field go by.
+    connect(m_quickSearch, &QLineEdit::textEdited, this, [this](const QString &t) { m_quickSearch->term = t; });
+    connect(m_quickSearch, &QLineEdit::textEdited, qsTimer, qOverload<>(&QTimer::start));
     connect(qsTimer, &QTimer::timeout, this, [this] { fillQuickSearch(); });
-    // an entry opened (a click, Enter, or an arrow): the document opens, is selected in the binder, every match is marked and the
-    // first one (the last one, when Previous came from the next document) is selected; the list folds up, the field keeps the text
-    auto openFinding = [this, qsTimer](const QModelIndex &idx, bool atLast) {
-        if (!m_project || !m_active)
-            return;
-        const QString id = idx.data(Qt::UserRole + 1).toString();
-        const int kind = idx.data(Qt::UserRole + 4).toInt();
-        const QString term = m_quickSearch->text().trimmed();
-        BinderItem *it = m_project->item(id);
-        if (!it || term.size() < 2)
+    // 0.109.2: the field emptied (its X, the text deleted): the findings, the arrows and the marks in the editor go at once
+    connect(m_quickSearch, &QLineEdit::textChanged, this, [this, qsTimer](const QString &t) {
+        if (!t.isEmpty())
             return;
         qsTimer->stop();
-        m_quickDocument = id;
-        m_quickPosition = int(m_quickRows.indexOf(idx.row()));
-        m_completer->popup()->hide();
-        EditorPane *pane = m_active;
-        loadInPane(pane, {it});
-        m_updatingUi = true;
-        m_binder->select({it}, false);
-        m_updatingUi = false;
-        m_quickSearchMark = true;
-        QTimer::singleShot(0, pane, [this, pane, term, id, kind, atLast] {
-            if (!m_project || !m_quickSearchMark || pane != m_active || term != m_quickSearch->text().trimmed()
-                || pane->items().size() != 1 || pane->items().first()->id != id)
-                return;
-            pane->focusEditor();
-            pane->setSearchHighlight(term);
-            const bool found = atLast ? pane->revealLastMatch() : pane->revealFirstMatch();
-            if (!found && kind == int(QuickHit::Title))
-                showMessage(tr("Found in the title."), 4000);
-            else if (!found && kind == int(QuickHit::Synopsis))
-                showMessage(tr("Found in the synopsis."), 4000);
-        });
-    };
-    connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this,
-            [openFinding](const QModelIndex &idx) { openFinding(idx, false); });
-    // Previous and Next: the next match inside the open document; after its last match the next document of the list at its first
-    // match; after the last document the first one again (Previous the same way backward). A document found only by its title or
-    // synopsis is opened by one press and left by the next.
-    auto step = [this, openFinding](int direction) {
-        if (m_quickTimer->isActive()) {
-            m_quickTimer->stop();
-            fillQuickSearch(false);
-        }
-        const int count = int(m_quickRows.size());
-        if (!count)
+        clearQuickFindings(true);
+    });
+    // a click into the field while it holds a search drops the findings down again, made anew from the project (the X at the
+    // field's right end empties the field and the list: then a click shows nothing)
+    quicksearch::dropDownOnClick(m_quickSearch, [this] {
+        if (m_quickSearch->text() != m_quickSearch->term && !m_quickSearch->term.trimmed().isEmpty())
+            m_quickSearch->setText(m_quickSearch->term);   // (a title the keys chose in the list and left in the field)
+        fillQuickSearch();
+    });
+    connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, [this](const QModelIndex &idx) {
+        if (!m_project)
             return;
-        EditorPane *pane = m_active;
-        if (m_quickPosition >= 0 && m_quickSearchMark && pane && pane->items().size() == 1
-            && pane->items().first()->id == m_quickDocument && pane->stepMatch(direction < 0))
-            return;
-        int next = m_quickPosition < 0 ? (direction > 0 ? 0 : count - 1) : m_quickPosition + direction;
-        bool wrapped = false;
-        if (next >= count) {
-            next = 0;
-            wrapped = m_quickPosition >= 0;
-        } else if (next < 0) {
-            next = count - 1;
-            wrapped = m_quickPosition >= 0;
-        }
-        openFinding(m_completerModel->index(m_quickRows.at(next), 0), direction < 0);
-        if (wrapped)
-            QTimer::singleShot(0, this, [this, direction] {
-                showMessage(direction > 0 ? tr("Continued from the first match.") : tr("Continued from the last match."), 4000);
-            });
-    };
-    connect(m_quickPrevious, &QAction::triggered, this, [step] { step(-1); });
-    connect(m_quickNext, &QAction::triggered, this, [step] { step(1); });
+        if (BinderItem *it = m_project->item(idx.data(Qt::UserRole + 1).toString()))
+            openQuickFinding(it, false);
+    });
 
     createColorButtons();
 

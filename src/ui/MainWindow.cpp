@@ -3726,15 +3726,6 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         proj->docs()->setZoom(zoom::defaultFactor(QLatin1String(zoom::kEditor)));
     m_editedSinceSave.clear();
     m_changedSinceOpen.clear();
-    auto refreshQuick = [this] {
-        if (!m_quickSearch->text().trimmed().isEmpty())
-            m_quickTimer->start();
-    };
-    connect(proj->docs(), &DocumentStore::textEdited, this, refreshQuick);
-    connect(proj, &Project::itemChanged, this, refreshQuick);
-    connect(proj->model(), &QAbstractItemModel::rowsInserted, this, refreshQuick);
-    connect(proj->model(), &QAbstractItemModel::rowsRemoved, this, refreshQuick);
-    connect(proj->model(), &QAbstractItemModel::rowsMoved, this, refreshQuick);
     connect(proj->docs(), &DocumentStore::textEdited, this, [this](const QString &id) {
         m_editedSinceSave.insert(id);
         // 0.92.0 (the shown lock): the first change of a document here is told to other devices
@@ -4124,8 +4115,8 @@ bool MainWindow::closeProject()
     clearBinderSteps();
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
-    m_quickSearch->clear();
     m_project.reset();
+    clearQuickFindings(true); // 0.109.2: the quick search's findings and arrows were of this project (its text stays)
     m_hostedOffline = false;
     clearStatusNote(); // 0.103.1 (item 227): the notes of the project (a copy's read-only note) go with it
     live.reset(); // (after the project, which points at its follower)

@@ -1363,7 +1363,7 @@ int main(int argc, char **argv)
                 if (wm.hasMatch())
                     versionW = wm.captured(1);
             }
-            // ---- Windows: the independent feed ignores legacy files and other systems
+            // ---- Windows: its block in the shared file ignores legacy files; the other systems stay
             const QString distW = W + QStringLiteral("/dist-windows");
             const QString winRuntime = QStringLiteral("win64-test-runtime");
             const QByteArray setupPlain = "the setup program", setupFull = "the full setup program, larger";
@@ -1419,11 +1419,15 @@ int main(int argc, char **argv)
             QStringList offered;
             for (const Offer &o : offersW)
                 offered << o.id + QLatin1Char(' ') + o.version;
-            check(readW && feedW.systems.size() == 1 && !progW.contains(QStringLiteral("setup"))
+            // (Windows 0.109.1: Windows releases from the collection again, whose file names every system: the other systems stay
+            // as the file before had them; Windows 0.109.0 wrote a file of its own repository with the Windows block alone)
+            check(readW && feedW.systems.size() == feed.systems.size()
+                      && feedW.systems.value(QStringLiteral("linux-x86_64")) == feed.systems.value(QStringLiteral("linux-x86_64"))
+                      && !progW.contains(QStringLiteral("setup"))
                       && !progW.contains(QStringLiteral("update")) && offersW.size() == 1
                       && offersW.first().kind == Offer::Kind::NewSetup
                       && offersW.first().file.url == startW + nameWFull + QStringLiteral("-setup.exe"),
-                  QStringLiteral("Windows offers only the full installer on the same runtime"),
+                  QStringLiteral("Windows offers only the full installer on the same runtime; the file keeps the other systems"),
                   QString::fromUtf8(saidW) + whyW + offered.join(QLatin1String(", ")));
             Feed legacy = feedW;
             QJsonObject legacyWindowsProgram = progW;

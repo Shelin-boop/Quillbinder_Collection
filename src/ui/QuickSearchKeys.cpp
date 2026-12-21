@@ -8,8 +8,9 @@
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMouseEvent>
 #include <QPointer>
-#include <QSignalBlocker>
+#include <QTimer>
 #include <QToolButton>
 
 namespace qb {
@@ -40,31 +41,21 @@ protected:
         if (e->type() != QEvent::KeyPress || !m_completer)
             return false;
         auto *k = static_cast<QKeyEvent *>(e);
+        if (k->key() != Qt::Key_Down && k->key() != Qt::Key_Up)
+            return false;
         if ((k->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier)
             return false;
         QAbstractItemView *view = m_completer->popup();
         if (o != view || !view->isVisible() || !view->model())
             return false;
         const QModelIndex now = view->currentIndex();
-        if (k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter) {
-            if (!now.isValid() || !(now.flags() & Qt::ItemIsSelectable))
-                return false;
-            // Navigate by the selected index. A result title is not a completion of the query.
-            Q_EMIT m_completer->activated(now);
-            return true;
-        }
-        if (k->key() != Qt::Key_Down && k->key() != Qt::Key_Up)
-            return false;
         const int from = now.isValid() && (now.flags() & Qt::ItemIsSelectable) ? now.row() : -1;
         const int step = k->key() == Qt::Key_Down ? 1 : -1;
         const int next = from < 0 && step < 0 ? -1 : nextChoice(view->model(), from, step);
         if (next >= 0) {
-            view->setCurrentIndex(view->model()->index(next, 0));
+            view->setCurrentIndex(view->model()->index(next, 0)); // (selects it; the field keeps what was typed: keepTextCompleter)
         } else if (step < 0 && from >= 0) {
             // Up from the first hit: no row is chosen, the field shows what was typed (as Qt's completer does it)
-            // Qt emits an empty completion when the current index becomes invalid.
-            // That must not clear the query and destroy the list being navigated.
-            const QSignalBlocker keepQuery(m_completer.data());
             if (view->selectionModel())
                 view->selectionModel()->clear();
         }
@@ -75,7 +66,63 @@ private:
     QPointer<QCompleter> m_completer;
 };
 
+// (on the field: the press is passed on, so the field takes the focus and places its cursor as always; the list drops down after
+// it. A press on the field's clear button goes to the button, not to the field.)
+class ClickDropper : public QObject
+{
+public:
+    ClickDropper(QLineEdit *field, std::function<void()> refill) : QObject(field), m_field(field), m_refill(std::move(refill)) {}
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o != m_field || e->type() != QEvent::MouseButtonPress || !m_refill)
+            return false;
+        if (static_cast<QMouseEvent *>(e)->button() != Qt::LeftButton || m_field->text().trimmed().size() < 2)
+            return false;
+        QCompleter *c = m_field->completer();
+        if (c && c->popup() && c->popup()->isVisible())
+            return false;
+        QTimer::singleShot(0, this, [this] {
+            if (m_field && m_field->text().trimmed().size() >= 2)
+                m_refill();
+        });
+        return false;
+    }
+
+private:
+    QPointer<QLineEdit> m_field;
+    std::function<void()> m_refill;
+};
+
+// (0.109.2) the text a row puts into the field: the field's own text, so it stays as it is
+class KeepTextCompleter : public QCompleter
+{
+public:
+    using QCompleter::QCompleter;
+    QString pathFromIndex(const QModelIndex &) const override
+    {
+        auto *field = qobject_cast<QLineEdit *>(widget());
+        return field ? field->text() : completionPrefix();
+    }
+};
+
 } // namespace
+
+QCompleter *keepTextCompleter(QAbstractItemModel *model, QObject *parent)
+{
+    return new KeepTextCompleter(model, parent);
+}
+
+void addTrailingAction(QLineEdit *field, QAction *action)
+{
+    if (!field || !action)
+        return;
+    field->addAction(action, QLineEdit::TrailingPosition);
+    for (QToolButton *b : field->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly))
+        if (b->defaultAction() == action)
+            b->setVisible(action->isVisible());
+}
 
 void skipHeadings(QCompleter *completer)
 {
@@ -84,16 +131,10 @@ void skipHeadings(QCompleter *completer)
     completer->popup()->installEventFilter(new HeadingSkipper(completer));
 }
 
-void addTrailingAction(QLineEdit *field, QAction *action)
+void dropDownOnClick(QLineEdit *field, std::function<void()> refill)
 {
-    if (!field || !action)
-        return;
-    const bool shown = action->isVisible();
-    field->addAction(action, QLineEdit::TrailingPosition);
-    action->setVisible(shown);
-    for (QToolButton *b : field->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly))
-        if (b->defaultAction() == action)
-            b->setVisible(shown);
+    if (field)
+        field->installEventFilter(new ClickDropper(field, std::move(refill)));
 }
 
 } // namespace quicksearch

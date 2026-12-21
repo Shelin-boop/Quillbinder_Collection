@@ -36,6 +36,8 @@ for report in "$out"/{errors,tests-errors,systemtest-errors}.txt; do
         grep -Eo '[a-zA-Z0-9_.-]+\([0-9,]+\): (fatal )?error [A-Z]+[0-9]+|error LNK[0-9]+' "$report" | sort -u | head -40 || true
     fi
 done
+# (Windows 0.109.1) every failed check of the run first: the summary's end alone left out those of the earlier suites
+tr -d '\r' < "$out/summary.txt" | grep -E 'FAIL' | cut -c1-400 | head -80 || true
 tr -d '\r' < "$out/summary.txt" | tail -35
 if [[ -n "$selection" ]]; then
     grep -q '^result: partial ok (' "$out/summary.txt"

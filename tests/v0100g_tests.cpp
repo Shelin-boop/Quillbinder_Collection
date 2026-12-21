@@ -296,12 +296,14 @@ int main(int argc, char **argv)
         check(worker.contains(QLatin1String("QTimer::singleShot(timeoutSeconds * 1000, m_process")) && worker.contains(QLatin1String("m_process->kill()")),
               QStringLiteral("Windows stops a model check that exceeds the timeout"));
         const QString mainSrc = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/src/main.cpp"));
-        const int svc = mainSrc.indexOf(QLatin1String("kAsrCheckServiceArgument"));
+        // (Windows 0.109.1: the Windows line has no Android service; the check is the program's own process on Windows)
+        const int svc = mainSrc.indexOf(QLatin1String("\"--check-asr-model\""));
         check(svc > 0 && svc < mainSrc.indexOf(QLatin1String("maybeRunInstalledCore")) && svc < mainSrc.indexOf(QLatin1String("QApplication app(")),
               QStringLiteral("... and main() runs the check there before the loader and the window"));
         const QString plugin = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/plugins/tools/transcription-model/TranscriptionModel.cpp"));
-        check(!plugin.contains(QLatin1String("not supported on Android")) && plugin.contains(QLatin1String("ModelCheckService")),
-              QStringLiteral("... the add-on uses it on Android instead of refusing a file of one's own"));
+        check(plugin.contains(QLatin1String("{QStringLiteral(\"--check-asr-model\"), modelFile, wavFile}"))
+                  && plugin.contains(QLatin1String("BELOW_NORMAL_PRIORITY_CLASS")),
+              QStringLiteral("... the add-on starts the program itself for the check, below normal priority"));
         QFile e(QStringLiteral(QB_TEST_SOURCE_DIR "/official-addons/transcription-model.json"));
         const QByteArray em = e.open(QIODevice::ReadOnly) ? e.readAll() : QByteArray();
         const QJsonObject entry = QJsonDocument::fromJson(em).object();

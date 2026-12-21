@@ -44,8 +44,6 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
-#include <QCompleter>
-#include <QToolButton>
 #include <QListWidget>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -586,92 +584,6 @@ static void emptyFormatBar(MainWindow &w)
     check(!line || line->currentText().isEmpty(), QStringLiteral("391: the spacing field stays empty"), line ? line->currentText() : QString());
 }
 
-// 0.109.1 (item 363): the combined quick search of all systems: one entry per document, the arrows step from match to match and
-// then on to the next document, the X takes everything away
-static void quickFindings(MainWindow &w)
-{
-    std::printf("== 363: the quick search's entries, its arrows and its X (0.109.1)\n");
-    auto *field = w.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
-    auto *prev = actionOf(w, "quickSearchPrev"), *next = actionOf(w, "quickSearchNext");
-    check(field && field->completer() && prev && next, QStringLiteral("quick search controls exist"));
-    if (!field || !field->completer() || !prev || !next)
-        return;
-    check(prev->text() == QLatin1String("Previous match") && next->text() == QLatin1String("Next match"),
-          QStringLiteral("the arrows are named Previous match and Next match"));
-    Project *p = w.project();
-    auto add = [p](const QString &title, const QString &body) {
-        auto *item = p->model()->createItem(p->draft(), -1, ItemType::Text, title);
-        QTextDocument doc;
-        doc.setPlainText(body);
-        p->docs()->setContent(item->id, &doc);
-        return item;
-    };
-    const QString query = QStringLiteral("saffron quay");
-    const QString line = query + QStringLiteral(" here.\n");
-    auto *one = add(QStringLiteral("Harbor"), line + line + QStringLiteral("saffron and the quay apart."));
-    auto *two = add(QStringLiteral("Arrival"), query + QStringLiteral(" once"));
-    settle(300);
-    auto *popup = field->completer()->popup();
-    auto count = [&] { return field->completer()->model()->rowCount(); };
-    field->setFocus();
-    QTest::keyClicks(field, QStringLiteral("s"));
-    settle(400);
-    check(!popup->isVisible() && count() == 0 && !next->isVisible(), QStringLiteral("one letter: no list and no arrows"));
-    QTest::keyClicks(field, query.mid(1));
-    check(QTest::qWaitFor([&] { return popup->isVisible() && count() == 3; }, 3000) && prev->isVisible() && next->isVisible(),
-          QStringLiteral("one heading and one entry per document (the words as one phrase), both arrows"), QString::number(count()));
-    check(popup->sizeHintForRow(0) == popup->sizeHintForRow(1) && popup->sizeHintForRow(1) > 0,
-          QStringLiteral("a heading is as tall as an entry (the popup is sized from its first row)"),
-          QStringLiteral("%1 / %2").arg(popup->sizeHintForRow(0)).arg(popup->sizeHintForRow(1)));
-    const QModelIndex first = popup->model()->index(1, 0);
-    check(first.data().toString() == QLatin1String("Harbor") && first.data(Qt::ToolTipRole).toString().contains(query),
-          QStringLiteral("an entry shows the title; the words around the match are in its tooltip"), first.data().toString());
-    if (!first.isValid() || !popup->isVisible()) {
-        field->clear();
-        return;
-    }
-    QTest::mouseClick(popup->viewport(), Qt::LeftButton, Qt::NoModifier, popup->visualRect(first).center());
-    auto selected = [&](BinderItem *item, int pos) {
-        auto *pane = paneOf(w);
-        auto *e = pane ? pane->currentEditor() : nullptr;
-        return e && e->item() == item && e->textCursor().selectionStart() == pos && e->textCursor().selectedText() == query
-               && e->hasCurrentHit() && field->text() == query && !popup->isVisible();
-    };
-    check(QTest::qWaitFor([&] { return selected(one, 0); }, 3000), QStringLiteral("a click opens the document at its first match and keeps the phrase"));
-    next->trigger();
-    check(QTest::qWaitFor([&] { return selected(one, int(line.size())); }, 3000), QStringLiteral("Next: the next match in the same document"));
-    next->trigger();
-    check(QTest::qWaitFor([&] { return selected(two, 0); }, 3000), QStringLiteral("Next after the document's last match: the next document"));
-    next->trigger();
-    check(QTest::qWaitFor([&] { return selected(one, 0); }, 3000), QStringLiteral("Next after the last document: the first match of the first one"));
-    prev->trigger();
-    check(QTest::qWaitFor([&] { return selected(two, 0); }, 3000), QStringLiteral("Previous from the first match: back to the last document"));
-    prev->trigger();
-    check(QTest::qWaitFor([&] { return selected(one, int(line.size())); }, 3000),
-          QStringLiteral("Previous from a document's first match: the previous document at its last match"));
-    if (selected(one, int(line.size())))
-        paneOf(w)->currentEditor()->insertPlainText(QStringLiteral("replaced"));
-    settle(400);
-    check(count() == 3 && !popup->isVisible() && next->isVisible(), QStringLiteral("editing updates the entries without opening the list"));
-    QTest::mouseClick(field, Qt::LeftButton);
-    check(QTest::qWaitFor([&] { return popup->isVisible() && count() == 3; }, 3000), QStringLiteral("a click into the field drops the list down again"));
-    field->selectAll();
-    QTest::keyClicks(field, QStringLiteral("quay once"));
-    check(QTest::qWaitFor([&] { return count() == 2 && popup->isVisible(); }, 3000) && !prev->isVisible() && !next->isVisible(),
-          QStringLiteral("one entry with one match: no arrows"));
-    QTest::keyClick(popup, Qt::Key_Escape);
-    settle(250);
-    for (auto *button : field->findChildren<QToolButton *>())
-        if (button->isVisible() && button->defaultAction() != prev && button->defaultAction() != next) {
-            QTest::mouseClick(button, Qt::LeftButton);
-            break;
-        }
-    settle(500);
-    check(field->text().isEmpty() && count() == 0 && !popup->isVisible() && !next->isVisible() && !prev->isVisible(),
-          QStringLiteral("the X empties the field and the list and hides the arrows"));
-    field->clear();
-}
-
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -729,7 +641,6 @@ int main(int argc, char **argv)
     combinedNote(w);
     settingsSearch(w);
     openDocumentKept(w);
-    quickFindings(w);
     emptyFormatBar(w);
     uninstallOwn(w, tmp.path());
 

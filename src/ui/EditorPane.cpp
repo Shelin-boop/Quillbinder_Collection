@@ -1779,7 +1779,8 @@ bool EditorPane::stepMatch(bool backward)
 
 void EditorPane::setSearchHighlight(const QString &term)
 {
-    setSearchPattern(search::pattern(term, false, false, false), term);
+    // (0.109.2: the quick search's pattern, the typed text as one phrase, as its list finds it)
+    setSearchPattern(search::quickPattern(term), term.trimmed());
 }
 
 void EditorPane::setSearchPattern(const QRegularExpression &re, const QString &findText)
