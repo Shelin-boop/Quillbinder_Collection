@@ -30,6 +30,10 @@ on:
         type: choice
         options: [suites, system]
         default: suites
+      cases:
+        description: "only these cases (or suites), separated by spaces, on one tablet; empty: all of them on six"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -90,10 +94,14 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         env:
           KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
         run: |
+          # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
+          C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
+          S=6; [ -n "$(echo $C)" ] && S=1
           case "$KIND" in
-            system) printf 'kind: system\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
-            *) printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+            system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
           esac
 
       # (Android 0.106.0, item 341) a branch android-wan-peer/<word> runs S-F12 over the internet with this tablet as the host (the
@@ -308,10 +316,14 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         env:
           KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
         run: |
+          # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
+          C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
+          S=6; [ -n "$(echo $C)" ] && S=1
           case "$KIND" in
-            system) printf 'kind: system\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
-            *) printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+            system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
           esac
 
       # (item 341) a wan-peer branch runs S-F12 (as in the build job)
@@ -407,10 +419,14 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         env:
           KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
         run: |
+          # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
+          C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
+          S=6; [ -n "$(echo $C)" ] && S=1
           case "$KIND" in
-            system) printf 'kind: system\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
-            *) printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt ;;
+            system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
           esac
 
       # (item 341) a wan-peer branch runs S-F12 (as in the build job)
