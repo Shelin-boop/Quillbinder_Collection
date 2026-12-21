@@ -4,6 +4,41 @@ Moved out of `CLAUDE.md` unchanged on 2026-12-05 (S0 of the 1.0 process), so tha
 names of the project's working documents were brought up to date. Search with grep and read only the section a job
 needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says otherwise, it wins.
 
+## 0.109.0 (the audit of 2026-12-18): releases, CI output, fuzzing
+
+- **No untested releases** (item 403): `untested-release.yml` and `publish-release.yml` are gone, and `release.yml` has no
+  `untested` input; its system test gate cannot be skipped. The download page takes published releases only (no
+  pre-release). **The release's job `build` restores no cache** (item 400): everything whose files are signed is built from
+  its pinned sources in every release; the caches are still written on main for the job `tests` and the test builds.
+- **CI output on branches** (item 386): `system-test.yml` and `wan-peer.yml` write their raw output to `ci/linux-st` and
+  `ci/wan-peer` with `tools/ci-branch.sh` (reset, notes, put, remove, get, show), not to pre-releases among the downloads.
+  Read a run with `git fetch --depth 1 origin ci/linux-st && git show FETCH_HEAD:NOTES`; `release.yml` reads its gate there.
+  Each job that writes has `contents: write` of its own; the workflows are read-only otherwise (item 398).
+- **Fuzzing** (item 389): `fuzz.yml` runs every libFuzzer harness of `tests/fuzz` (the HTML reader of the web importer
+  included) once a week, 10 minutes each; findings are its artifact `fuzz-findings`. **Dependabot** (item 401,
+  `.github/dependabot.yml`) proposes updates of the pinned actions in one weekly pull request.
+- **GitHub settings that only the owner can make** (item 393): the environment `release` limited to `main` and tags `v*`, with
+  the owner as required reviewer, and the keys only as that environment's secrets (U4 of the to-do list).
+
+## RELEASE_HANDOVER.md and handover/ (0.108.0, item 367)
+
+- Every release, untested ones too, carries RELEASE_HANDOVER.md beside its files (not in the signed checksum list):
+  `tools/release-handover.py` (Python's standard library, git, gh) in the job `handover` of `release.yml`,
+  `untested-release.yml` and `publish-release.yml`, after the release is out. The same job commits the file to the root of
+  `main` and takes the entry files it used out of `handover/` (`tools/handover-commit.sh`, with the workflow's own token
+  and `[skip ci]`, so the commit starts no workflow); a failure there leaves the release and shows in the run.
+- The range: the newest earlier release on the Releases page with a Linux AppImage and another source commit (so the
+  tested release of an untested release's files, same commit, has the same range, now with the suite results of the
+  run behind `linux/full`). The layout and its headings are fixed (`HEADINGS` in the script).
+- Entries: one file per change in `handover/`, format in `handover/README.md`. An entry is verified only when it names
+  suites and all of them passed in the release's own run. Changed program files that no entry covers are listed as
+  coverage gaps and under "Changes without description" with their commits; files only the Windows or Android programs
+  used are left out (`other_system()`).
+- Dependencies: the pin files and patterns of `tools/security-watch.json` and every `Cargo.lock`, at both commits.
+- The suite `handover` (`tests/release_handover_tests.py`) runs the script on a history it makes, checks the entry files
+  of the repository and the three workflows. A work branch starts from `main` after the last release's handover commit,
+  or merges it, so that its source tree is the one the release gate compares.
+
 ## Hard rules
 
 - **One line** (since 0.60.0 alpha, 2026-10-31): there is one source and one version number for everyone.

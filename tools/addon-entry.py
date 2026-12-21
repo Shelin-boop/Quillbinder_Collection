@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The pinned entries of the official add-ons (official-addons/<id>.json), for the workflow "Official add-on"
-(.github/workflows/addon-release.yml, 0.91.3). Developer tool.
+"""The pinned entries of the official add-ons (official-addons/<id>.json), for the workflow "Official add-on for Android"
+(.github/workflows/addon-release-android.yml; 0.91.3 for Linux, 2026-11-16 for Android). Developer tool.
 
     addon-entry.py check <entry>                      # checks the entry; prints id=, name=, version=, tag=,
                                                       # repository=, commit= (for $GITHUB_OUTPUT)
@@ -9,20 +9,20 @@
     addon-entry.py testdata <entry>                   # the test data's key and variable (for $GITHUB_OUTPUT)
     addon-entry.py fetch-testdata <entry> <dir>       # downloads it (gh; GH_TOKEN) from the add-on's releases
     addon-entry.py check-package <entry> <package>    # the package fits the entry and Quillbinder's runtime, unsigned
-    addon-entry.py sources <entry> <source> <out>     # the add-on's source, the Ubuntu source of the system libraries
-                                                      # it carries, SOURCES.txt
+    addon-entry.py sources <entry> <source> <out>     # the add-on's source at the reviewed commit, SOURCES.txt
     addon-entry.py notes <entry> <package> <files> <out.md>   # the release text
 
-Each command takes --windows (2026-11-16): the entry's Windows build instead (its "windows" block: the reviewed commit
-and the build for Quillbinder for Windows, .github/workflows/addon-release-windows.yml), or --android (2026-11-16, the
-"android" block: the build for Quillbinder for Android's tablets, .github/workflows/addon-release-android.yml).
-Without either, everything is as before (Linux).
+The Android line (Android 0.109.0, to-do item 369, stage 3b): an entry describes the add-on for Quillbinder for
+Android's tablets alone, at its top: the reviewed commit, the date of the review and the build. It has no "windows" or
+"android" block any more (Linux and Windows keep their entries in their own lines), and the build names no Ubuntu
+packages, system libraries or Microsoft redistributables; the libraries of the NDK's toolchain linked into the add-on
+are named in "toolchainLibraries". Each command still takes --android (the workflow passes it; it changes nothing);
+--windows is refused. The release tag is addon-<id>-<version>-android, as before.
 
 An entry may name the add-on's folder inside its repository (0.93.1, "folder", e.g. "addons/translation-proofreading/source"
-for the project's own add-on, whose source is a folder of Quillbinder's repository); a Windows or Android block may name
-its own. Every path of the entry (cache folders and key files, setup and steps, system libraries, redistributables and
-dependency sources) is then inside that folder, the commands run there, and the source archive holds that folder only.
-Without it the folder is the repository's top (as before).
+for the project's own add-on, whose source is a folder of Quillbinder's repository). Every path of the entry (cache
+folders and key files, setup and steps, dependency sources) is then inside that folder, the commands run there, and the
+source archive holds that folder only. Without it the folder is the repository's top.
 
 The entries are written by the project (see official-addons/README.md); their commands run in the build job only.
 """
@@ -36,8 +36,8 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES_RELEASE = "third-party-sources"
-REQUIRED_PROGRAM = "0.91.3"   # the first Quillbinder that trusts add-on keys
-SYSTEM = "linux"              # "windows" with --windows, "android" with --android (2026-11-16)
+REQUIRED_PROGRAM = "0.91.3"   # the first Quillbinder that trusts add-on keys (and the first for Android that installs add-ons)
+SYSTEM = "android"            # (Android 0.109.0) the only system of this line
 ANDROID_PLATFORM = "android-arm64"   # the public Android app is for arm64 tablets (0.91.3)
 # what an Android add-on's libraries may need: Android's own libraries, the C++ library and Qt's, all loaded by the app
 ANDROID_NEEDED = re.compile(r"^(libc|libm|libdl|liblog|libandroid|libEGL|libGLESv2|libGLESv3|libjnigraphics|libvulkan|"
@@ -51,7 +51,10 @@ class EntryError(Exception):
 def cmake_var(name):
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         m = re.search(r'^set\(%s\s+"([^"]*)"\)' % re.escape(name), f.read(), re.M)
-    return m.group(1) if m else ""
+    v = m.group(1) if m else ""
+    # (the Android line since 0.109.0: APP_VERSION is "${APP_VERSION_ANDROID}" and so on: one step of a reference is followed)
+    ref = re.fullmatch(r"\$\{(\w+)\}", v)
+    return cmake_var(ref.group(1)) if ref and ref.group(1) != name else v
 
 
 def relative(path, what):
@@ -102,52 +105,13 @@ def load(path):
     if not isinstance(nc, list) or not all(isinstance(d, dict) and isinstance(d.get("name"), str) and d["name"]
                                            and isinstance(d.get("license"), str) and d["license"] for d in nc):
         raise EntryError("nonCommercialData must be a list of {name, license}")
-    b = e.get("build")
-    if not isinstance(b, dict):
-        raise EntryError("build is missing")
-    strings(b.get("packages", []), "build.packages", True)
-    for p in b.get("packages", []):
-        if not re.match(r"^[a-z0-9][a-z0-9+.-]*$", p):
-            raise EntryError("build.packages: %r is not a package name" % p)
-    for p in strings(b.get("cachePaths", []), "build.cachePaths", True):
-        relative(p, "build.cachePaths")
-    for p in strings(b.get("cacheKeyFiles", []), "build.cacheKeyFiles", True):
-        relative(p, "build.cacheKeyFiles")
-    strings(b.get("setup", []), "build.setup", True)
-    strings(b.get("steps"), "build.steps")
-    td = b.get("testData")
-    if td is not None:
-        if not isinstance(td, dict) or not re.match(r"^[A-Z][A-Z0-9_]*$", str(td.get("variable", ""))):
-            raise EntryError("build.testData must name a variable")
-        for d in downloads(td):
-            if not re.match(r"^[A-Za-z0-9_.-]+$", str(d.get("release", ""))):
-                raise EntryError("build.testData: each download names a release")
-            for p in d.get("patterns", []):
-                if not isinstance(p, str) or not re.match(r"^[A-Za-z0-9_.*?-]+$", p):
-                    raise EntryError("build.testData: %r is no file pattern" % p)
-    for lib in b.get("systemLibraries", []):
-        if not isinstance(lib, dict) or not isinstance(lib.get("from"), str) or not lib["from"].startswith("/usr/lib/"):
-            raise EntryError("build.systemLibraries: each needs file and from (a library under /usr/lib)")
-        relative(lib.get("file"), "build.systemLibraries")
-    for dep in b.get("dependencySources", []):
-        if not isinstance(dep, dict) or not isinstance(dep.get("name"), str) or not dep["name"]:
-            raise EntryError("build.dependencySources: each needs name and dir")
-        relative(dep.get("dir"), "build.dependencySources")
-    w = e.get("windows")
-    if w is not None:
-        check_system_block(w, "windows")
-    a = e.get("android")
-    if a is not None:
-        check_system_block(a, "android")
-    if SYSTEM in ("windows", "android"):
-        block = w if SYSTEM == "windows" else a
-        if block is None:
-            raise EntryError("the entry has no %s build (%s)" % ("Windows" if SYSTEM == "windows" else "Android", SYSTEM))
-        e = dict(e)
-        e["commit"], e["build"], e["system"] = block["commit"], block["build"], SYSTEM
-        e["reviewed"] = block.get("reviewed", e["reviewed"])
-        if "folder" in block:
-            e["folder"] = block["folder"]
+    for key in ("windows", "android"):
+        if key in e:
+            raise EntryError("the entry has a \"%s\" block: the Android line's entries hold the Android build at their top "
+                             "(Linux and Windows keep their entries in their own lines)" % key)
+    check_build(e.get("build"), "build")
+    e = dict(e)
+    e["system"] = SYSTEM
     return e
 
 
@@ -156,59 +120,40 @@ def source_dir(e, src):
     return os.path.join(src, e["folder"]) if e.get("folder") else src
 
 
-def check_windows(w):
-    check_system_block(w, "windows")
-
-
-def check_system_block(w, name):
-    """The Windows block (2026-11-16): {"commit", "reviewed"?, "build"} with build as for Linux, but without Ubuntu
-    packages and system libraries; Microsoft's redistributable DLLs it carries are named in "redistributables".
-    The Android block (2026-11-16): the same form; its build runs on Ubuntu with the Android NDK and Qt for Android, and
-    the libraries of the NDK's toolchain linked into the add-on are named in "toolchainLibraries" ({name, source})."""
-    if not isinstance(w, dict):
-        raise EntryError("%s must be an object" % name)
-    if not isinstance(w.get("commit"), str) or not re.match(r"^[0-9a-f]{40}$", w["commit"]):
-        raise EntryError("%s.commit is missing or has the wrong form" % name)
-    if "reviewed" in w and not re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", str(w["reviewed"])):
-        raise EntryError("%s.reviewed has the wrong form" % name)
-    if "folder" in w:
-        relative(w["folder"], "%s.folder" % name)
-    b = w.get("build")
+def check_build(b, name):
+    """The build for Quillbinder for Android's tablets (2026-11-16 as the "android" block, the whole entry since Android
+    0.109.0): it runs on Ubuntu with the Android NDK and Qt for Android; no Ubuntu packages, system libraries or
+    Microsoft's redistributables; the libraries of the NDK's toolchain linked into the add-on are named in
+    "toolchainLibraries" ({name, source})."""
     if not isinstance(b, dict):
-        raise EntryError("%s.build is missing" % name)
+        raise EntryError("%s is missing" % name)
     if b.get("packages") or b.get("systemLibraries"):
-        raise EntryError("%s.build: no Ubuntu packages or system libraries for %s" % (name, name.capitalize()))
-    for p in strings(b.get("cachePaths", []), "%s.build.cachePaths" % name, True):
-        relative(p, "%s.build.cachePaths" % name)
-    for p in strings(b.get("cacheKeyFiles", []), "%s.build.cacheKeyFiles" % name, True):
-        relative(p, "%s.build.cacheKeyFiles" % name)
-    strings(b.get("setup", []), "%s.build.setup" % name, True)
-    strings(b.get("steps"), "%s.build.steps" % name)
+        raise EntryError("%s: no Ubuntu packages or system libraries for Android (the add-on carries only its own libraries)" % name)
+    if b.get("redistributables"):
+        raise EntryError("%s: redistributables are Windows' (Microsoft's DLLs), not Android's" % name)
+    for p in strings(b.get("cachePaths", []), "%s.cachePaths" % name, True):
+        relative(p, "%s.cachePaths" % name)
+    for p in strings(b.get("cacheKeyFiles", []), "%s.cacheKeyFiles" % name, True):
+        relative(p, "%s.cacheKeyFiles" % name)
+    strings(b.get("setup", []), "%s.setup" % name, True)
+    strings(b.get("steps"), "%s.steps" % name)
     td = b.get("testData")
     if td is not None:
         if not isinstance(td, dict) or not re.match(r"^[A-Z][A-Z0-9_]*$", str(td.get("variable", ""))):
-            raise EntryError("%s.build.testData must name a variable" % name)
+            raise EntryError("%s.testData must name a variable" % name)
         for d in downloads(td):
             if not re.match(r"^[A-Za-z0-9_.-]+$", str(d.get("release", ""))):
-                raise EntryError("%s.build.testData: each download names a release" % name)
+                raise EntryError("%s.testData: each download names a release" % name)
             for p in d.get("patterns", []):
                 if not isinstance(p, str) or not re.match(r"^[A-Za-z0-9_.*?-]+$", p):
-                    raise EntryError("%s.build.testData: %r is no file pattern" % (name, p))
-    if name != "windows" and b.get("redistributables"):
-        raise EntryError("%s.build: redistributables are Windows' (Microsoft's DLLs)" % name)
-    for r in b.get("redistributables", []):
-        if not isinstance(r, dict) or not isinstance(r.get("name"), str) or not r["name"]:
-            raise EntryError("%s.build.redistributables: each needs file and name" % name)
-        relative(r.get("file"), "%s.build.redistributables" % name)
-    if name != "android" and b.get("toolchainLibraries"):
-        raise EntryError("%s.build: toolchainLibraries are Android's (the NDK's)" % name)
+                    raise EntryError("%s.testData: %r is no file pattern" % (name, p))
     for t in b.get("toolchainLibraries", []):
         if not isinstance(t, dict) or not all(isinstance(t.get(k), str) and t[k].strip() for k in ("name", "source")):
-            raise EntryError("%s.build.toolchainLibraries: each needs name and source" % name)
+            raise EntryError("%s.toolchainLibraries: each needs name and source" % name)
     for dep in b.get("dependencySources", []):
         if not isinstance(dep, dict) or not isinstance(dep.get("name"), str) or not dep["name"]:
-            raise EntryError("%s.build.dependencySources: each needs name and dir" % name)
-        relative(dep.get("dir"), "%s.build.dependencySources" % name)
+            raise EntryError("%s.dependencySources: each needs name and dir" % name)
+        relative(dep.get("dir"), "%s.dependencySources" % name)
 
 
 def downloads(td):
@@ -250,10 +195,9 @@ def cmd_fetch_testdata(path, out):
 
 
 def tag(e):
-    # never "v...": the program's releases and the download page take the tags that start with v
-    if e.get("system") in ("windows", "android"):
-        return "addon-%s-%s-%s" % (e["id"], e["version"], e["system"])
-    return "addon-%s-%s" % (e["id"], e["version"])
+    # never "v...": the program's releases and the download page take the tags that start with v; "-android" keeps
+    # them apart from the Linux and Windows releases of the same add-on in this repository
+    return "addon-%s-%s-android" % (e["id"], e["version"])
 
 
 def cmd_check(path):
@@ -270,13 +214,12 @@ def cmd_cache(path, src):
     src = source_dir(e, src)
     b = e["build"]
     h = hashlib.sha256()
-    h.update(json.dumps({"setup": b.get("setup", []), "packages": b.get("packages", [])}, sort_keys=True).encode())
+    h.update(json.dumps({"setup": b.get("setup", []), "packages": []}, sort_keys=True).encode())
     for f in b.get("cacheKeyFiles", []):
         h.update(f.encode() + b"\0")
         with open(os.path.join(src, f), "rb") as fh:
             h.update(fh.read())
-    print("key=addon-%s-deps-%s-%s" % (e["id"], h.hexdigest()[:16], {"windows": "windows-2025", "android": "ubuntu-24.04-android"}
-                                        .get(e.get("system"), "ubuntu-24.04")))
+    print("key=addon-%s-deps-%s-ubuntu-24.04-android" % (e["id"], h.hexdigest()[:16]))
     print("paths<<PATHS_END")
     for p in b.get("cachePaths", []):
         print(os.path.join(src, p))
@@ -294,8 +237,7 @@ def cmd_run(path, which, src):
         raise EntryError("the add-on's folder %s is not in the source" % e.get("folder", "."))
     for c in e["build"].get(which, []):
         print("::group::%s" % c, flush=True)
-        # (QB_BASH: Git Bash on Windows; there "bash" alone could be found in System32 first)
-        r = subprocess.run([os.environ.get("QB_BASH") or "bash", "-euo", "pipefail", "-c", c], cwd=src)
+        r = subprocess.run(["bash", "-euo", "pipefail", "-c", c], cwd=src)
         print("::endgroup::", flush=True)
         if r.returncode != 0:
             print("::error title=The add-on's build failed::%s (exit status %d)" % (c, r.returncode), flush=True)
@@ -315,20 +257,9 @@ def cmd_check_package(path, package):
             problems.append("the manifest's version is %r, the entry's %r" % (m.get("version"), e["version"]))
         if m.get("kind", "addon") != "addon":
             problems.append("the package is no add-on (kind %r)" % m.get("kind"))
-        has_libraries = any(n.endswith(".so") or ".so." in n for n in names)
-        if e.get("system") == "windows":
-            # Quillbinder for Windows takes an add-on of its own system only ("platform"; no runtime id, no .so files)
-            if m.get("platform") != "windows-x64":
-                problems.append("the manifest's platform is %r, Quillbinder for Windows needs 'windows-x64'" % m.get("platform"))
-            if has_libraries:
-                problems.append("the package carries Linux libraries (.so)")
-        elif e.get("system") == "android":
-            # Quillbinder for Android (0.91.3): its own platform and runtime, and 0.91.3 or later (the first that installs
-            # add-ons); its libraries need only what the app loads and keep to 16 KB pages
-            problems += android_problems(z, m, names)
-        elif has_libraries and m.get("runtime") != cmake_var("APP_RUNTIME"):
-            problems.append("the package names the runtime %r, Quillbinder's AppImage has %r"
-                            % (m.get("runtime"), cmake_var("APP_RUNTIME")))
+        # Quillbinder for Android (0.91.3): its own platform and runtime, and 0.91.3 or later (the first that installs
+        # add-ons); its libraries need only what the app loads and keep to 16 KB pages
+        problems += android_problems(z, m, names)
         if "manifest.sig" in names:
             problems.append("the package is signed already (only the workflow's signing job signs)")
         listed = set()
@@ -347,10 +278,7 @@ def cmd_check_package(path, package):
     for p in problems:
         print("::error title=The package does not fit::%s" % p)
     if not problems:
-        if e.get("system") in ("windows", "android"):
-            print("%s %s: fits (%d files, platform %s)" % (m["id"], m["version"], len(listed), m.get("platform")))
-        else:
-            print("%s %s: fits (%d files, runtime %s)" % (m["id"], m["version"], len(listed), m.get("runtime", "none")))
+        print("%s %s: fits (%d files, platform %s)" % (m["id"], m["version"], len(listed), m.get("platform")))
     return 1 if problems else 0
 
 
@@ -359,7 +287,7 @@ def version_tuple(v):
 
 
 def android_runtime():
-    """Quillbinder for Android's runtime id (its own line of APP_RUNTIME, inside if(ANDROID) in CMakeLists.txt)."""
+    """Quillbinder for Android's runtime id (APP_RUNTIME in CMakeLists.txt; inside if(ANDROID) up to Android 0.108)."""
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         m = re.search(r'set\(APP_RUNTIME\s+"(android-[^"]*)"\)', f.read())
     return m.group(1) if m else ""
@@ -413,9 +341,7 @@ def cmd_sources(path, src, out):
     e = load(path)
     os.makedirs(out, exist_ok=True)
     lines = []
-    windows = e.get("system") == "windows"
-    android = e.get("system") == "android"
-    archive = "%s-%s-%ssource.tar.gz" % (e["id"], e["version"], "windows-" if windows else "android-" if android else "")
+    archive = "%s-%s-android-source.tar.gz" % (e["id"], e["version"])
     folder = e.get("folder", "")
     with open(os.path.join(out, archive), "wb") as f:
         # (0.93.1: with a folder, only the add-on's folder of the reviewed commit)
@@ -424,20 +350,6 @@ def cmd_sources(path, src, out):
     lines.append("%s\n    the add-on's own source, the reviewed commit %s of %s%s\n"
                  % (archive, e["commit"], e["repository"], " (its folder %s)" % folder if folder else ""))
     src = source_dir(e, src)
-    for lib in e["build"].get("systemLibraries", []):
-        built = os.path.join(src, lib["file"])
-        with open(built, "rb") as a, open(os.path.realpath(lib["from"]), "rb") as b:
-            if a.read() != b.read():
-                raise EntryError("%s is not the system's %s" % (lib["file"], lib["from"]))
-        name = sh(sys.executable, "-I", os.path.join(ROOT, "tools", "collect-sources.py"), "--of-file", lib["from"], out)
-        pkg = sh(sys.executable, "-I", os.path.join(ROOT, "tools", "collect-sources.py"), "--name", "ubuntu", lib["from"])
-        lines.append("%s\n    the Ubuntu 24.04 source package %s %s, of %s inside the add-on\n"
-                     % (name.splitlines()[-1], pkg.split()[0], pkg.split()[1], os.path.basename(lib["file"])))
-    for r in e["build"].get("redistributables", []):
-        if not os.path.isfile(os.path.join(src, r["file"])):
-            raise EntryError("%s is not in the build" % r["file"])
-        lines.append("%s (no source: %s, redistributable code of Microsoft's Visual Studio, unchanged)\n"
-                     % (os.path.basename(r["file"]), r["name"]))
     for t in e["build"].get("toolchainLibraries", []):
         lines.append("%s (linked into the add-on from the build's toolchain)\n    source: %s\n" % (t["name"], t["source"]))
     for dep in e["build"].get("dependencySources", []):
@@ -452,19 +364,10 @@ def cmd_sources(path, src, out):
     with open(os.path.join(out, "SOURCES.txt"), "w", encoding="utf-8") as f:
         f.write("Source code of the add-on \"%s\" %s\n%s\n\n" % (e["name"], e["version"], "=" * (30 + len(e["name"]))))
         f.write("\n".join(lines))
-        if android:
-            f.write("\nThe Android add-on carries no part of Qt (Quillbinder for Android brings Qt %s, its TLS plugin and\n"
-                    "OpenSSL): the Qt Project's source release and OpenSSL's are on the release \"%s\" of the Quillbinder\n"
-                    "project (qt-everywhere-src-%s.tar.xz, openssl-*.tar.gz).\n"
-                    % (cmake_var("QB_QT_VERSION"), SOURCES_RELEASE, cmake_var("QB_QT_VERSION")))
-        elif windows:
-            f.write("\nThe Windows add-on carries no part of Qt (Quillbinder for Windows brings Qt %s and its TLS plugin):\n"
-                    "the Qt Project's source release is on the release \"%s\" of the Quillbinder project\n"
-                    "(qt-everywhere-src-%s.tar.xz).\n" % (cmake_var("QB_QT_VERSION"), SOURCES_RELEASE, cmake_var("QB_QT_VERSION")))
-        else:
-            f.write("\nQt's TLS plugin, if the add-on carries it, is part of Qt %s: the Qt Project's source release is on the\n"
-                    "release \"%s\" of the Quillbinder project (qt-everywhere-src-%s.tar.xz).\n"
-                    % (cmake_var("QB_QT_VERSION"), SOURCES_RELEASE, cmake_var("QB_QT_VERSION")))
+        f.write("\nThe Android add-on carries no part of Qt (Quillbinder for Android brings Qt %s, its TLS plugin and\n"
+                "OpenSSL): the Qt Project's source release and OpenSSL's are on the release \"%s\" of the Quillbinder\n"
+                "project (qt-everywhere-src-%s.tar.xz, openssl-*.tar.gz).\n"
+                % (cmake_var("QB_QT_VERSION"), SOURCES_RELEASE, cmake_var("QB_QT_VERSION")))
     print("\n".join(sorted(os.listdir(out))))
     return 0
 
@@ -489,41 +392,18 @@ def cmd_notes(path, package, files_dir, out):
     # later (an add-on built for the runtime of 0.93.0 needs 0.93.0; the text said "0.91.3 or later")
     min_app = m.get("minApp", "0.80.0")
     need = min_app if version_tuple(min_app) > version_tuple(REQUIRED_PROGRAM) else REQUIRED_PROGRAM
-    unsigned_warning = version_tuple(min_app) < version_tuple(REQUIRED_PROGRAM)
-    windows = e.get("system") == "windows"
-    android = e.get("system") == "android"
-    text = ["# %s %s%s, an official add-on for Quillbinder" % (e["name"], e["version"],
-                                                              " for Windows" if windows else " for Android" if android else ""), "",
+    text = ["# %s %s for Android, an official add-on for Quillbinder" % (e["name"], e["version"]), "",
             e["summary"], "",
             "Written by %s under the %s; reviewed for the official list of Quillbinder add-ons on %s and built by the "
             "Quillbinder project from the reviewed source ([%s at %s](%s))."
             % (e["author"], e["license"], e["reviewed"], e["repository"], e["commit"][:12], src_url), "",
             non_commercial_sentence(e), "",
             "## Installing", ""]
-    if android:
-        text += ["In Quillbinder for Android %s or later (tablets, 64-bit ARM): download `%s` on the tablet, then "
-                 "**Help > Add-ons and Updates > Install Update or Add-on** in Quillbinder (the file window opens in the Download folder) and "
-                 "choose it. The install window says that the add-on is signed with the add-on key \"Quillbinder official "
-                 "add-ons\", which the Quillbinder project vouches for; Quillbinder offers to start again, which loads it. The add-on is kept "
-                 "in the app's own folder; its models are downloaded from the add-on's window (**Models...**). (For Linux and "
-                 "Windows, the add-on has releases of its own.)" % (need, pkg), ""]
-    elif windows:
-        text += ["In Quillbinder for Windows %s or later: **Help > Add-ons and Updates > Install Update or Add-on**, choose `%s`. The install "
-                 "window says that the add-on is signed with the add-on key \"Quillbinder official add-ons\", which the "
-                 "Quillbinder project vouches for.%s (For Linux, the add-on has a release of its own.)"
-                 % (need, pkg, (" Quillbinder for Windows %s does not know add-on keys yet and warns that the add-on is not "
-                                "signed: update Quillbinder first." % min_app) if unsigned_warning else ""), ""]
-    else:
-        text += [
-            "In Quillbinder for Linux %s or later: **Help > Add-ons and Updates > Install Update or Add-on**, choose `%s`. The install window "
-            "says that the add-on is signed with the add-on key \"Quillbinder official add-ons\", which the Quillbinder "
-            "project vouches for." % (need, pkg)]
-        # (0.93.0) the warning only matters when the add-on installs on a program that does not know add-on keys; an
-        # add-on built for a newer runtime has a minApp above that program
-        if unsigned_warning:
-            text[-1] += (" Quillbinder %s to %s does not know add-on keys yet and warns that the add-on is not "
-                         "signed: update Quillbinder first." % (m.get("minApp", "0.80.0"), "0.91.2"))
-        text += [""]
+    text += ["In Quillbinder for Android %s or later (tablets, 64-bit ARM): download `%s` on the tablet, then "
+             "**Help > Add-ons and Updates > Install Update or Add-on** in Quillbinder (the file window opens in the Download folder) and "
+             "choose it. The install window says that the add-on is signed with the add-on key \"Quillbinder official "
+             "add-ons\", which the Quillbinder project vouches for; Quillbinder offers to start again, which loads it. The add-on is kept "
+             "in the app's own folder; its models are downloaded from the add-on's window (**Models...**)." % (need, pkg), ""]
     if m.get("whatsNew"):
         text += ["## What is new", ""] + ["- %s" % w for w in m["whatsNew"]] + [""]
     text += ["## Files", ""]
@@ -536,8 +416,6 @@ def cmd_notes(path, package, files_dir, out):
             what = "what each source file holds, and the exact commits of the libraries built from source"
         elif f.endswith("-source.tar.gz"):
             what = "the add-on's source at the reviewed commit"
-        elif f.endswith(".src.tar"):
-            what = "the Ubuntu source package of a system library inside the add-on"
         else:
             what = ""
         text.append("- `%s`%s" % (f, ": " + what if what else ""))
@@ -549,11 +427,11 @@ def cmd_notes(path, package, files_dir, out):
 
 
 def main(argv):
-    global SYSTEM
-    for flag in ("--windows", "--android"):
-        if flag in argv[2:]:
-            SYSTEM = flag[2:]
-            argv = [a for i, a in enumerate(argv) if not (i >= 2 and a == flag)]
+    if "--windows" in argv[2:]:
+        print("::error title=The add-on's entry::the Android line has no Windows build (Windows keeps its entries in its own line)")
+        return 2
+    # (the workflow passes --android; the Android line's entries describe the Android build alone, so it changes nothing)
+    argv = [a for i, a in enumerate(argv) if not (i >= 2 and a == "--android")]
     try:
         if len(argv) == 3 and argv[1] == "check":
             return cmd_check(argv[2])

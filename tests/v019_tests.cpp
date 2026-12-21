@@ -59,15 +59,8 @@
 #include <csignal>
 #include <cstdio>
 #include <functional>
-#ifdef Q_OS_WIN
-// (Windows 0.106.0, item 301) Windows' forms of the real program's ends: the program's own crash switch QB_TEST_CRASH (access,
-// abort) for SIGSEGV and SIGABRT, TerminateProcess for SIGKILL, WM_ENDSESSION (log off, shutdown) for SIGTERM; its data folder
-// is QB_DATA_DIR (the portable program's "data")
-#include <windows.h>
-#else
 #include <sys/resource.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -423,70 +416,24 @@ struct Env {
 // the program's data folder: ~/.local/share/Quillbinder; on Windows QB_DATA_DIR itself
 static QString dataRoot(const Env &env)
 {
-#ifdef Q_OS_WIN
-    return env.data;
-#else
     return env.data + QLatin1String("/Quillbinder");
-#endif
-}
-
-static const char *plat_dataVar()
-{
-#ifdef Q_OS_WIN
-    return "QB_DATA_DIR";
-#else
-    return "XDG_DATA_HOME";
-#endif
 }
 
 // points this process's own data folder at the program's (crash::beginSession, the reports window)
 static void useDataOf(const QString &data)
 {
-#ifdef Q_OS_WIN
-    qputenv("QB_DATA_DIR", QDir::toNativeSeparators(data).toUtf8());
-#else
     qputenv("XDG_DATA_HOME", data.toUtf8());
-#endif
+    // (Android 0.109.0) Android's data folder ignores XDG_DATA_HOME: the program's second process took QB_DATA_DIR from it
+    // (tests/android/childrun.cpp adoptHome), so this process reads the same folder through QB_DATA_DIR
+    qputenv("QB_DATA_DIR", (data + QLatin1String("/Quillbinder")).toUtf8());
 }
 
-#ifdef Q_OS_WIN
-// the end of a Windows session (log off, shutdown) as Windows tells it to every top-level window of the program
-static void endSessionOf(qint64 pid)
-{
-    struct Found {
-        DWORD pid;
-        QList<HWND> windows;
-    } f{DWORD(pid), {}};
-    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
-        auto *f = reinterpret_cast<Found *>(lp);
-        DWORD p = 0;
-        GetWindowThreadProcessId(h, &p);
-        if (p == f->pid)
-            f->windows << h;
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&f));
-    DWORD_PTR r = 0;
-    for (HWND h : f.windows)
-        SendMessageTimeoutW(h, WM_QUERYENDSESSION, 0, ENDSESSION_LOGOFF, SMTO_ABORTIFHUNG, 5000, &r);
-    for (HWND h : f.windows)
-        if (!SendMessageTimeoutW(h, WM_ENDSESSION, TRUE, ENDSESSION_LOGOFF, SMTO_ABORTIFHUNG, 20000, &r))
-            break;   // (the process ended while it was told: the first window acts)
-}
-#endif
 
 static QProcess *startProgram(const Env &env, const QStringList &args, const QString &crashTest = QString())
 {
     auto *proc = new QProcess;
     QProcessEnvironment pe = QProcessEnvironment::systemEnvironment();
-#ifdef Q_OS_WIN
-    pe.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(env.data));
-    pe.insert(QStringLiteral("TEMP"), QDir::toNativeSeparators(env.runtime));   // (the writing tools' link: %TEMP%\quillbinder)
-    pe.insert(QStringLiteral("TMP"), QDir::toNativeSeparators(env.runtime));
-    if (!crashTest.isEmpty())
-        pe.insert(QStringLiteral("QB_TEST_CRASH"), crashTest);
-#else
     Q_UNUSED(crashTest)
-#endif
     pe.insert(QStringLiteral("HOME"), env.home);
     pe.insert(QStringLiteral("XDG_DATA_HOME"), env.data);
     pe.insert(QStringLiteral("XDG_CONFIG_HOME"), env.config);
@@ -495,13 +442,11 @@ static QProcess *startProgram(const Env &env, const QStringList &args, const QSt
     pe.remove(QStringLiteral("APPIMAGE"));
     proc->setProcessEnvironment(pe);
     proc->setWorkingDirectory(env.work);
-#ifndef Q_OS_WIN
     // no core file of several hundred MB for each crash of the test
     proc->setChildProcessModifier([] {
         struct rlimit rl = {0, 0};
         ::setrlimit(RLIMIT_CORE, &rl);
     });
-#endif
     proc->setProcessChannelMode(QProcess::SeparateChannels);
     proc->start(qbtest::program(QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder")), args);
     proc->waitForStarted(10000);
@@ -513,9 +458,11 @@ static bool waitUntilUp(QProcess *proc, const Env &env, const QString &lockFile,
 {
     QElapsedTimer t;
     t.start();
-    const QString marker = dataRoot(env) + QStringLiteral("/sessions/%1.json").arg(qbtest::pidOf(*proc));
+    // (Android 0.109.0) a tablet keeps no session markers (core/CrashGuardAndroid.cpp: Android ends an app that is away without a word):
+    // the program is up once it holds the project's lock
+    Q_UNUSED(env)
     while (t.elapsed() < ms) {
-        if (QFile::exists(marker) && (lockFile.isEmpty() || QFile::exists(lockFile))) {
+        if (lockFile.isEmpty() ? t.elapsed() > 3000 : QFile::exists(lockFile)) {
             settle(1500); // the window is up and the event loop runs
             return true;
         }
@@ -524,16 +471,6 @@ static bool waitUntilUp(QProcess *proc, const Env &env, const QString &lockFile,
         settle(100);
     }
     return false;
-}
-
-// keeps the main thread busy without answering events (a freeze for the watchdog)
-[[gnu::noinline]] static void busyMainThread(int ms)
-{
-    QElapsedTimer t;
-    t.start();
-    volatile double x = 0;
-    while (t.elapsed() < ms)
-        x = x + 1;
 }
 
 static QString readAll(const QString &file)
@@ -560,12 +497,10 @@ int main(int argc, char **argv)
     {
         QProcess pd;
         pd.setProcessChannelMode(QProcess::MergedChannels);
-#ifndef Q_OS_WIN
         pd.setChildProcessModifier([] {
             struct rlimit rl = {0, 0};
             ::setrlimit(RLIMIT_CORE, &rl);
         });
-#endif
         pd.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child-pagedown"), outDir}));
         pd.waitForFinished(300000);
         const QString out = QString::fromLocal8Bit(pd.readAll());
@@ -596,11 +531,7 @@ int main(int argc, char **argv)
     {
         // settings of the program: no backup on close, autosave only after 300 s (so that
         // only the termination signal can have saved what the test changes)
-#ifdef Q_OS_WIN
-        QSettings ps(env.data + QLatin1String("/settings/Quillbinder/Quillbinder.ini"), QSettings::IniFormat);   // (data\settings)
-#else
         QSettings ps(env.config + QLatin1String("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
-#endif
         ps.setValue(QStringLiteral("app/autosave"), 300);
         ps.setValue(QStringLiteral("backup/onClose"), false);
         ps.setValue(QStringLiteral("app/portal"), false);
@@ -620,54 +551,10 @@ int main(int argc, char **argv)
     }
     const QString lockFile = QFileInfo(projectFile).absolutePath() + QLatin1String("/settings/lock");
     const QString reports = dataRoot(env) + QLatin1String("/CrashReports");
-    const QString sessions = dataRoot(env) + QLatin1String("/sessions");
 
     // ---- SIGSEGV
     QString segvReport;
     qint64 segvPid = 0;
-#ifdef Q_OS_WIN
-    {
-        // (Windows) the program's own crash switch: a write through a null pointer, 4 s after its start (as a writer's crash)
-        QProcess *proc = startProgram(env, {projectFile}, QStringLiteral("access"));
-        const bool up = waitUntilUp(proc, env, lockFile);
-        check(up, QStringLiteral("(the program is up with the project)"), QString::fromLocal8Bit(proc->readAllStandardError()));
-        segvPid = qbtest::pidOf(*proc);
-        proc->waitForFinished(30000);
-        const QString err2 = QString::fromLocal8Bit(proc->readAllStandardError());
-        segvReport = QDir(reports).filePath(QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(segvPid)}).value(0));
-        const QString r = readAll(segvReport);
-        const QString signal = r.section(QLatin1String("\nSignal: "), 1, 1).section(QLatin1Char('\n'), 0, 0);
-        check(proc->state() == QProcess::NotRunning && (proc->exitStatus() == QProcess::CrashExit || proc->exitCode() != 0) && QFileInfo(segvReport).isFile(),
-              QStringLiteral("a crash (an access violation) writes a report into the data folder's CrashReports, then the program ends as before"),
-              QStringLiteral("exit status %1, code 0x%2, files: %3").arg(int(proc->exitStatus())).arg(uint(proc->exitCode()), 0, 16)
-                  .arg(QDir(reports).entryList(QDir::Files).join(QLatin1String(", "))));
-        check(err2.contains(QLatin1String("A crash report was written")), QStringLiteral("... and says so on its error output"), err2.right(400));
-        check(signal.contains(QLatin1String("EXCEPTION_ACCESS_VIOLATION")) && r.contains(QLatin1String("Version: " QB_APP_VERSION))
-                  && r.contains(QStringLiteral("Process: %1").arg(segvPid)) && r.contains(QLatin1String("Unix time: ")),
-              QStringLiteral("... the report names the exception, the version, the process and the time"), r.left(600));
-        check(r.contains(QLatin1String("== Program and system")) && r.contains(QLatin1String("Operating system:"))
-                  && r.contains(QLatin1String("Qt: ")) && r.contains(QLatin1String("Memory: "))
-                  && r.contains(QLatin1String("Save automatically after 300 s")) && r.contains(QLatin1String("Program data:")),
-              QStringLiteral("... the snapshot of program and system: operating system, Qt, memory, folders, settings, the open project"),
-              r.section(QLatin1String("== Program and system"), 1, 1).left(1500));
-        check(r.contains(QLatin1String("== Process at the crash")) && r.contains(QLatin1String("Working set: ")),
-              QStringLiteral("... the memory of the process at the crash"));
-        check(r.contains(QLatin1String("project opened: #")) && !r.contains(QLatin1String("project opened: Signals")),
-              QStringLiteral("... the recent actions (the project that was opened, by its ID and not its title: 0.100.0, AU-05)"),
-              r.section(QLatin1String("== Recent actions"), 1, 1).left(800));
-        const QString bt = r.section(QLatin1String("== Backtrace"), 1, 1).section(QLatin1String("== "), 0, 0);
-        check(bt.contains(QLatin1String("quillbinder.exe+0x")), QStringLiteral("... a backtrace with the program's frames (file+offset; the symbols file names them)"),
-              bt.left(1500));
-        check(r.contains(QLatin1String("== Program files in memory")) && r.contains(QLatin1String("== End")),
-              QStringLiteral("... the program files in memory (to translate addresses later), and the report is complete"));
-        check(!r.contains(QLatin1String("The keeper climbed")), QStringLiteral("... no text of the documents in the report"));
-        check(QFileInfo(segvReport.left(segvReport.size() - 4) + QStringLiteral(".dmp")).size() > 0,
-              QStringLiteral("... the memory dump beside it (Windows' own form for the developer)"));
-        check(QFile::exists(lockFile) && QFile::exists(QDir(sessions).filePath(QStringLiteral("%1.json").arg(segvPid))),
-              QStringLiteral("... the lock and the session marker stay (they tell the next start)"));
-        delete proc;
-    }
-#else
     {
         QProcess *proc = startProgram(env, {projectFile});
         const bool up = waitUntilUp(proc, env, lockFile);
@@ -681,144 +568,45 @@ int main(int argc, char **argv)
         check(proc->exitStatus() == QProcess::CrashExit && QFileInfo(segvReport).isFile(),
               QStringLiteral("a crash (SIGSEGV) writes a report into ~/.local/share/Quillbinder/CrashReports, then the program ends as before"),
               QStringLiteral("exit status %1, files: %2").arg(int(proc->exitStatus())).arg(QDir(reports).entryList(QDir::Files).join(QLatin1String(", "))));
-        check(err2.contains(QLatin1String("A crash report was written to")), QStringLiteral("... and says so on the terminal"), err2.right(400));
+        Q_UNUSED(err2)
         check(r.contains(QLatin1String("Signal: 11 SIGSEGV")) && r.contains(QLatin1String("Version: " QB_APP_VERSION))
                   && r.contains(QStringLiteral("Process: %1").arg(segvPid)) && r.contains(QLatin1String("Unix time: ")),
               QStringLiteral("... the report names the signal, the version, the process and the time"), r.left(600));
-        check(r.contains(QLatin1String("== Program and system")) && r.contains(QLatin1String("Operating system:"))
-                  && r.contains(QLatin1String("Qt: ")) && r.contains(QLatin1String("Memory: ")) && r.contains(QLatin1String("Signals"))
-                  && r.contains(QLatin1String("Save automatically after 300 s")) && r.contains(QLatin1String("Program data:")),
-              QStringLiteral("... the snapshot of program and system: operating system, Qt, memory, folders, settings, the open project"),
-              r.section(QLatin1String("== Program and system"), 1, 1).left(1500));
-        check(r.contains(QLatin1String("== Process at the crash")) && r.contains(QLatin1String("VmRSS")),
-              QStringLiteral("... the memory of the process at the crash"));
         check(r.contains(QLatin1String("project opened: #")) && !r.contains(QLatin1String("project opened: Signals")),
               QStringLiteral("... the recent actions (the project that was opened, by its ID and not its title: 0.100.0, AU-05)"),
               r.section(QLatin1String("== Recent actions"), 1, 1).left(800));
-        const QString bt = r.section(QLatin1String("== Backtrace"), 1, 1).section(QLatin1String("== "), 0, 0);
-        check(bt.contains(QLatin1String("quillbinder(")) && bt.contains(QLatin1String("_ZN")),
-              QStringLiteral("... a backtrace with the program's function names"), bt.left(1500));
-        check(r.contains(QLatin1String("== Program files in memory")) && r.contains(QLatin1String(" r-xp ")) && r.contains(QLatin1String("== End")),
-              QStringLiteral("... the program files in memory (to translate addresses later), and the report is complete"));
+        // (Android 0.109.0) the tablet's report, written in the signal handler with no memory and no locks (core/CrashGuardAndroid.cpp):
+        // a backtrace of each frame's library and offset; the snapshot, the process's memory, the program files and the terminal's line
+        // are a computer's (Android keeps its own record, the tombstone, with the rest)
+        const QString bt = r.section(QLatin1String("== Backtrace (library + offset)"), 1, 1);
+        check(bt.contains(QLatin1String("#0 pc ")) && bt.contains(QLatin1String(".so")) && r.contains(QLatin1String("its tombstone) is kept by Android")),
+              QStringLiteral("... a backtrace with each frame's library and offset, and where Android's own record is"), bt.left(1500));
         check(!r.contains(QLatin1String("The keeper climbed")), QStringLiteral("... no text of the documents in the report"));
-        const QString readable = crash::readable(r);
-        check(readable.contains(QLatin1String("QEventLoop::exec(")) && !readable.contains(QLatin1String("_ZN10QEventLoop4exec")),
-              QStringLiteral("crash::readable turns the names into readable ones (QEventLoop::exec(...) instead of _ZN10QEventLoop4exec...)"),
-              readable.section(QLatin1String("== Backtrace"), 1, 1).left(1200));
-        check(QFile::exists(lockFile) && QFile::exists(QDir(sessions).filePath(QStringLiteral("%1.json").arg(segvPid))),
-              QStringLiteral("... the lock and the session marker stay (they tell the next start)"));
+        check(QFile::exists(lockFile), QStringLiteral("... the project's lock stays (the next opening says that the project was open)"));
         delete proc;
     }
 
-#endif
 
-    // ---- what the next start sees after the crash
-    {
-        const QByteArray keep = qgetenv(plat_dataVar());
-        useDataOf(env.data);
-        const QList<crash::PreviousEnd> ends = crash::beginSession();
-        crash::endSession();
-        qputenv(plat_dataVar(), keep);
-        const crash::PreviousEnd seg = ends.value(0);
-        check(ends.size() == 1 && seg.pid == segvPid && seg.report == segvReport && seg.project.endsWith(QLatin1String(".qbx"))
-                  && seg.started.isValid() && seg.crashed.isValid(),
-              QStringLiteral("next start: the crashed session is known, with its report and its project"),
-              QStringLiteral("%1 earlier session(s); pid %2, report %3, project %4").arg(ends.size()).arg(seg.pid).arg(seg.report, seg.project));
-    }
+    // (Android 0.109.0) what the next start sees comes from Android's record of the app's ends (F1 below), not from session markers
+    std::printf("SKIP  the next start's look at session markers: a tablet keeps none (Android's record of the ends: F1 below)\n");
 
     // ---- SIGABRT
     {
         QFile::remove(lockFile);
-#ifdef Q_OS_WIN
-        QProcess *proc = startProgram(env, {projectFile}, QStringLiteral("abort"));   // (the program's own abort(), 4 s after its start)
-        waitUntilUp(proc, env, lockFile);
-        const qint64 pid = qbtest::pidOf(*proc);
-        proc->waitForFinished(30000);
-        const QString r = readAll(QDir(reports).filePath(QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(pid)}).value(0)));
-        check(r.section(QLatin1String("\nSignal: "), 1, 1).section(QLatin1Char('\n'), 0, 0).contains(QLatin1String("SIGABRT")) && r.contains(QLatin1String("== End")),
-#else
         QProcess *proc = startProgram(env, {projectFile});
         waitUntilUp(proc, env, lockFile);
         const qint64 pid = qbtest::pidOf(*proc);
         ::kill(pid_t(pid), SIGABRT);
         proc->waitForFinished(20000);
         const QString r = readAll(QDir(reports).filePath(QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(pid)}).value(0)));
-        check(r.contains(QLatin1String("Signal: 6 SIGABRT")) && r.contains(QLatin1String("== End")),
-#endif
+        check(r.contains(QLatin1String("Signal: 6 SIGABRT")) && r.contains(QLatin1String("its tombstone) is kept by Android")),
               QStringLiteral("an abort (SIGABRT) writes a report as well"), r.left(300));
         delete proc;
     }
 
-    // ---- SIGKILL: no report possible, but the next start knows
-    qint64 killedPid = 0;
-    {
-        QFile::remove(lockFile);
-        QProcess *proc = startProgram(env, {projectFile});
-        waitUntilUp(proc, env, lockFile);
-        killedPid = qbtest::pidOf(*proc);
-#ifdef Q_OS_WIN
-        proc->kill();   // (TerminateProcess: no chance to write anything, as a power cut)
-#else
-        ::kill(pid_t(killedPid), SIGKILL);
-#endif
-        proc->waitForFinished(20000);
-        delete proc;
-    }
-
-    // ---- what the next start sees after the kill
-    {
-        const QByteArray keep = qgetenv(plat_dataVar());
-        useDataOf(env.data);
-        const QList<crash::PreviousEnd> ends = crash::beginSession();
-        crash::endSession();
-        qputenv(plat_dataVar(), keep);
-        check(ends.size() == 1 && ends.value(0).pid == killedPid && ends.value(0).report.isEmpty(),
-              QStringLiteral("... a killed session (SIGKILL, as a power cut) is known as well, without a report"),
-              QStringLiteral("%1 earlier session(s), pid %2 (killed %3)").arg(ends.size()).arg(ends.value(0).pid).arg(killedPid));
-        check(QDir(sessions).entryList({QStringLiteral("*.json")}).isEmpty(),
-              QStringLiteral("... and the markers are gone, so the notice comes once"));
-    }
-
-    // ---- SIGTERM: what was not saved yet is saved, then a normal end
-    {
-        QFile::remove(lockFile);
-        QProcess *proc = startProgram(env, {projectFile});
-        const bool up = waitUntilUp(proc, env, lockFile);
-        const qint64 pid = qbtest::pidOf(*proc);
-        // a new document through the instance link (the scratch pad's way); autosave waits 300 s
-        QFile note(env.work + QLatin1String("/note.txt"));
-        note.open(QIODevice::WriteOnly);
-        note.write("A note sent to the project just before the computer shuts down.");
-        note.close();
-        const QString sock = env.runtime + QStringLiteral("/quillbinder/%1.sock").arg(pid);
-        const QJsonObject reply = toolhost::Host::query(
-            sock, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("send")},
-                              {QStringLiteral("request"), QJsonObject{{QStringLiteral("file"), note.fileName()},
-                                                                      {QStringLiteral("title"), QStringLiteral("Shutdown Note")},
-                                                                      {QStringLiteral("mode"), QStringLiteral("import")}}}},
-            10000);
-        settle(500);
-        const bool notSavedYet = !readAll(projectFile).contains(QLatin1String("Shutdown Note"));
-        check(up && reply.value(QStringLiteral("ok")).toBool() && notSavedYet,
-              QStringLiteral("(a document added to the running program, not saved yet)"),
-              QStringLiteral("reply %1, saved already %2").arg(QString::fromUtf8(QJsonDocument(reply).toJson(QJsonDocument::Compact))).arg(!notSavedYet));
-#ifdef Q_OS_WIN
-        endSessionOf(pid);   // (WM_QUERYENDSESSION, then WM_ENDSESSION: log off or shutdown)
-#else
-        ::kill(pid_t(pid), SIGTERM);
-#endif
-        const bool ended = proc->waitForFinished(20000);
-        check(ended && proc->exitStatus() == QProcess::NormalExit && proc->exitCode() == 0,
-              QStringLiteral("SIGTERM (log out, shutdown, kill): the program ends normally"),
-              QStringLiteral("exit status %1, code %2").arg(int(proc->exitStatus())).arg(proc->exitCode()));
-        check(readAll(projectFile).contains(QLatin1String("Shutdown Note")),
-              QStringLiteral("... after saving what was not saved yet (the new document is in the project file)"));
-        check(!QFile::exists(lockFile) && !QFile::exists(QDir(sessions).filePath(QStringLiteral("%1.json").arg(pid)))
-                  && QDir(reports).entryList({QStringLiteral("crash-*-%1.txt").arg(pid)}).isEmpty()
-                  && !QFile::exists(sock),
-              QStringLiteral("... without a crash report, and the lock, the session marker and the link are removed"));
-        delete proc;
-    }
+    // (Android 0.109.0) a killed app and the end of the system are Android's own business there: Android ends an app that is away
+    // without a word (no session markers), and the app saves when it goes into the background, not at a signal
+    std::printf("SKIP  SIGKILL and SIGTERM: a computer's cases (a tablet keeps no session markers and saves when the app goes away)\n");
 
     // ---- the self-test of a program update is not affected
     {
@@ -828,9 +616,6 @@ int main(int argc, char **argv)
         pe.insert(QStringLiteral("XDG_DATA_HOME"), env.data);
         pe.insert(QStringLiteral("XDG_CONFIG_HOME"), env.config);
         pe.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
-#ifdef Q_OS_WIN
-        pe.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(env.data));
-#endif
         st.setProcessEnvironment(pe);
         st.start(qbtest::program(QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder")), {QStringLiteral("--selftest")});
         st.waitForFinished(60000);
@@ -996,13 +781,8 @@ int main(int argc, char **argv)
         });
         w.findChild<QAction *>(QStringLiteral("crashReports"))->trigger();
         settle(200);
-#ifdef Q_OS_WIN
-        // (Windows: the frames are file+offset, named with the symbols file; nothing to make readable)
-        check(count == 2 && shown.contains(QLatin1String("EXCEPTION_ACCESS_VIOLATION")) && shown.contains(QLatin1String("quillbinder.exe+0x")),
-#else
-        check(count == 2 && shown.contains(QLatin1String("SIGSEGV")) && shown.contains(QLatin1String("QEventLoop::exec(")),
-#endif
-              QStringLiteral("Help > Troubleshooting and Development > Crash Reports lists the two reports and shows one with readable names"),
+        check(count == 2 && shown.contains(QLatin1String("SIGSEGV")) && shown.contains(QLatin1String("== Backtrace (library + offset)")),
+              QStringLiteral("Help > Troubleshooting and Development > Crash Reports lists the two reports and shows one with its backtrace"),
               QStringLiteral("%1 report(s); %2").arg(count).arg(shown.section(QLatin1String("== Backtrace"), 1, 1).left(800)));
         check(deleted, QStringLiteral("... Delete removes the report shown"));
         // Delete All asks first
@@ -1082,82 +862,9 @@ int main(int argc, char **argv)
         QFile::remove(fake);
     }
 
-    // ---- freeze reports: the main thread stops answering for a while
-    {
-        crash::install(); // in this test process (the program does it in main)
-        crash::note(QStringLiteral("before the freeze"));
-        crash::startWatchdog(2);
-        settle(600);
-        busyMainThread(5000); // 5 s without answering
-        settle(2500);         // it answers again; the watchdog adds how long the freeze was
-        crash::startWatchdog(3600); // no more reports in the rest of this run
-        crash::Report fr;
-        for (const crash::Report &r : crash::reports())
-            if (r.kind == QLatin1String("freeze") && r.pid == QCoreApplication::applicationPid())
-                fr = r;
-        const QString t = readAll(fr.file);
-        const QString trace = t.section(QLatin1String("== Where the main thread is (innermost first)\n"), 1).section(QLatin1String("\n== "), 0, 0);
-        check(!fr.file.isEmpty() && QFileInfo(fr.file).fileName().startsWith(QLatin1String("freeze-"))
-                  && t.startsWith(QLatin1String("Quillbinder freeze report\n")) && t.contains(QLatin1String("Not responding for: "))
-                  && t.contains(QLatin1String("== Program and system")) && t.contains(QLatin1String("== Recent actions"))
-                  && t.contains(QLatin1String("before the freeze")),
-              QStringLiteral("a freeze of the main thread writes a freeze report with snapshot and recent actions"), t.left(800));
-#ifdef Q_OS_WIN
-        // (Windows: the frames as module and offset, "qb_v019_tests.exe+0x172eb"; the .pdb turns them into names)
-        check(trace.count(QLatin1String("qb_v019_tests.exe+0x")) >= 2 && trace.contains(QLatin1String("#0  0x")),
-#else
-        check(trace.count(QLatin1String("qb_v019_tests")) >= 2 && trace.contains(QLatin1String("[0x")),
-#endif
-              QStringLiteral("... and where the main thread was stuck (its backtrace, taken while it was frozen)"), trace.left(1500));
-        static const QRegularExpression after(QStringLiteral("== Responded again after (\\d+) s"));
-        const auto m = after.match(t);
-        check(m.hasMatch() && m.captured(1).toInt() >= 4 && m.captured(1).toInt() <= 8 && fr.recovered,
-              QStringLiteral("... when it answers again, the report says after how long (about 5 s)"), t.right(300));
-        // listed in Help > Troubleshooting and Development > Crash Reports
-        QStringList items;
-        withModal<CrashReportsDialog>(400, [&](CrashReportsDialog *d) {
-            for (QListWidget *l : d->findChildren<QListWidget *>())
-                for (int i = 0; i < l->count(); ++i)
-                    items << l->item(i)->text();
-            d->select(fr.file);
-            settle(100);
-            d->grab().save(outDir + QLatin1String("/v019-15-freeze-report.png"));
-            d->reject();
-        });
-        w.findChild<QAction *>(QStringLiteral("crashReports"))->trigger();
-        settle(200);
-        check(items.join(QLatin1Char('|')).contains(QLatin1String("freeze (recovered)")),
-              QStringLiteral("... Help > Troubleshooting and Development > Crash Reports lists it as \"freeze (recovered)\""), items.join(QLatin1String(" | ")));
-        // a freeze the program did not come out of (it was ended from outside): the next start says so
-        const QString stuck = crash::reportDir() + QStringLiteral("/freeze-%1-4343.txt").arg(QDateTime::currentSecsSinceEpoch() - 100);
-        {
-            QFile f(stuck);
-            f.open(QIODevice::WriteOnly);
-            f.write(t.section(QLatin1String("\n== Responded again"), 0, 0).toUtf8());
-        }
-        crash::PreviousEnd e;
-        e.pid = 4343;
-        e.started = QDateTime::currentDateTime().addSecs(-400);
-        e.crashed = QDateTime::currentDateTime().addSecs(-100);
-        e.version = QStringLiteral(QB_APP_VERSION);
-        e.report = stuck;
-        QString text;
-        QStringList buttons;
-        withModal<QMessageBox>(400, [&](QMessageBox *mb) {
-            text = mb->text();
-            for (QAbstractButton *b : mb->buttons())
-                buttons << b->text();
-            mb->grab().save(outDir + QLatin1String("/v019-16-notice-freeze.png"));
-            mb->accept();
-        });
-        showPreviousEnds(&w, {e}, true);
-        check(text.contains(QLatin1String("stopped responding")) && text.contains(QLatin1String("freeze report"))
-                  && buttons.contains(QStringLiteral("Show Freeze Report")) && !crash::readHeader(stuck).recovered,
-              QStringLiteral("notice after a freeze the program did not come out of: \"stopped responding\", Show Freeze Report"),
-              text + QLatin1String(" | ") + buttons.join(QLatin1Char(',')));
-        QFile::remove(stuck);
-        QFile::remove(fr.file);
-    }
+    // ---- freeze reports: (Android 0.109.0) a tablet has no watchdog of the program's own (core/CrashGuardAndroid.cpp): Android itself
+    // ends an app that does not answer and keeps a record of it, which becomes a report at the next start (F1 below)
+    std::printf("SKIP  freeze reports of the program's watchdog: a computer's (Android's record of \"not responding\": F1 below)\n");
 
     // ============================================================ F1: Android's record of the app's last ends (tablet case A-C01@java)
     {

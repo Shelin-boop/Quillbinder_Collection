@@ -89,14 +89,7 @@ QSize sizeFor(const QSize &vp, const QSize &stored)
 namespace {
 int gripSize()
 {
-#ifdef Q_OS_ANDROID
     return 40;
-#else
-    for (const QInputDevice *d : QInputDevice::devices())
-        if (d->type() == QInputDevice::DeviceType::TouchScreen)
-            return 40;
-    return 22;
-#endif
 }
 } // namespace
 

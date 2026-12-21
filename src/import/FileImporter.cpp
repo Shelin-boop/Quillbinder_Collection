@@ -36,7 +36,10 @@
 #include <QTextDocument>
 #include <QTextDocumentFragment>
 #include <QTextList>
+#include <QThread>
 #include <QUrl>
+
+#include <memory>
 #include <QUuid>
 #include <QXmlStreamReader>
 
@@ -815,10 +818,8 @@ bool readOdt(const QString &path, QTextDocument *doc, const Formatting &f, QStri
 
 static QString sofficeProgram()
 {
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) an app starts no other program on Android, and a tablet has no LibreOffice
     return QString();
-#endif
     // QB_SOFFICE: the program to use, or "none" (as for the add-on; tests)
     const QString forced = QB_TEST_ENV("QB_SOFFICE");
     if (forced == QLatin1String("none"))
@@ -840,13 +841,9 @@ static bool readWithLibreOffice(const QString &path, QTextDocument *doc, const F
     const QString soffice = sofficeProgram();
     if (soffice.isEmpty()) {
         if (error)
-#ifdef Q_OS_ANDROID
             // (Android 0.106.0: before, the tablet said that LibreOffice "is not installed", which no tablet can change)
             *error = QObject::tr("%1: a Word 6.0 or 95 file is read through LibreOffice, which a tablet does not have. Save it as .docx on a "
                                  "computer, then add that file.").arg(QFileInfo(path).fileName());
-#else
-            *error = QObject::tr("%1: LibreOffice is not installed.").arg(QFileInfo(path).fileName());
-#endif
         return false;
     }
     QTemporaryDir work;
@@ -1098,13 +1095,39 @@ BinderItem *addWebPage(Project *p, const importers::WebPage &page, BinderItem *p
     return it;
 }
 
-QList<BinderItem *> importFiles(Project *p, const QStringList &paths, BinderItem *parent, int row, QStringList *warnings)
+static ReadRunner &readRunner()
 {
-    SessionExclusion keepSession(p); // imported text is not written in the session (0.94.0, item 73)
+    static ReadRunner r;
+    return r;
+}
+
+void setReadRunner(const ReadRunner &runner) { readRunner() = runner; }
+
+// (374) what one read gives. The document is made in the thread that reads (a QTextDocument makes objects of its own as it
+// is filled, and they must live in its thread) and handed to the window's thread at the end of the read; it is deleted there,
+// also after a read that was left.
+struct FileRead {
+    QTextDocument *doc = nullptr;
+    QString err, titlePage;
+    QStringList warnings;
+    bool ok = false;
+    ~FileRead()
+    {
+        if (doc)
+            doc->deleteLater();
+    }
+};
+
+static QList<BinderItem *> importFilesIn(Project *p, const QStringList &paths, BinderItem *parent, int row, QStringList *warnings,
+                                         int *cancelledAt)
+{
     QList<BinderItem *> out;
     if (!parent)
         parent = p->research();
-    for (const QString &path : paths) {
+    for (int index = 0; index < paths.size(); ++index) {
+        const QString &path = paths.at(index);
+        if (*cancelledAt >= 0)
+            break;
         const QFileInfo fi(path);
         if (fi.isDir()) {
             // import folders recursively
@@ -1115,20 +1138,40 @@ QList<BinderItem *> importFiles(Project *p, const QStringList &paths, BinderItem
             for (const QFileInfo &c : QDir(path).entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
                 children << c.absoluteFilePath();
             out << folder;
-            out << importFiles(p, children, folder, -1, warnings);
+            out << importFilesIn(p, children, folder, -1, warnings, cancelledAt);
             continue;
         }
         const FileKind kind = classify(path);
         if (kind == FileKind::Text) {
-            QTextDocument tmp;
-            QString err, titlePage;
-            if (!readTextFile(path, &tmp, p->formatting, p->storage == StorageFormat::Rtf, &err, &titlePage, warnings)) {
+            // 0.109.0 (item 374): the reading runs where the window's runner puts it (a worker thread, with Cancel)
+            auto r = std::make_shared<FileRead>();
+            const Formatting f = p->formatting;
+            const bool keep = p->storage == StorageFormat::Rtf;
+            QThread *home = QThread::currentThread();
+            const std::function<void()> read = [r, path, f, keep, home] {
+                if (const int ms = QB_TEST_ENV_INT("QB_TEST_IMPORT_DELAY_MS", nullptr); ms > 0) // (a slow file, for the tests)
+                    QThread::msleep(ulong(ms));
+                auto *doc = new QTextDocument;
+                r->ok = readTextFile(path, doc, f, keep, &r->err, &r->titlePage, &r->warnings);
+                doc->moveToThread(home);
+                r->doc = doc;
+            };
+            if (readRunner() && !readRunner()(fi.fileName(), index, int(paths.size()), read)) {
+                *cancelledAt = index;
+                break;
+            }
+            if (!readRunner())
+                read();
+            if (warnings)
+                warnings->append(r->warnings);
+            if (!r->ok) {
                 if (warnings)
-                    warnings->append(err);
+                    warnings->append(r->err);
                 continue;
             }
             BinderItem *it = p->model()->createItem(parent, row, ItemType::Text, fi.completeBaseName());
-            p->docs()->setContent(it->id, &tmp);
+            p->docs()->setContent(it->id, r->doc);
+            const QString titlePage = r->titlePage;
             if (isScriptFile(path)) {
                 // a script: the document is in script mode, the title page goes into its notes
                 it->scriptMode = true;
@@ -1161,6 +1204,16 @@ QList<BinderItem *> importFiles(Project *p, const QStringList &paths, BinderItem
         if (row >= 0)
             ++row;
     }
+    return out;
+}
+
+QList<BinderItem *> importFiles(Project *p, const QStringList &paths, BinderItem *parent, int row, QStringList *warnings)
+{
+    SessionExclusion keepSession(p); // imported text is not written in the session (0.94.0, item 73)
+    int cancelledAt = -1;
+    const QList<BinderItem *> out = importFilesIn(p, paths, parent, row, warnings, &cancelledAt);
+    if (cancelledAt >= 0 && warnings)
+        warnings->append(QObject::tr("The import was cancelled: what was imported before stays, the rest was not imported."));
     return out;
 }
 

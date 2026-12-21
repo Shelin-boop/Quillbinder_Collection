@@ -99,6 +99,14 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
         std::setvbuf(stdout, nullptr, _IOLBF, 0);
     if (std::freopen((dir + "/err.log").c_str(), "a", stderr))
         std::setvbuf(stderr, nullptr, _IONBF, 0);
+    // (Android 0.109.0) a program that ends by exit() itself, as QCommandLineParser does for an unknown option (X-05: Qt's
+    // EXIT_FAILURE), never reaches qb_android_ending: its slot gets 1 then, so that the case sees an end and not a kill (an end
+    // through end() writes its own code and leaves by _exit, without this)
+    std::atexit([] {
+        const std::string rc = slotDir(g_slot) + "/rc";
+        if (g_slot > 0 && ::access(rc.c_str(), F_OK) != 0)
+            writeFile(rc, "1\n");
+    });
     return true;
 }
 
@@ -139,8 +147,9 @@ void startServer()
     if (started.exchange(true))
         return;
     const std::string ctl = controlDir();
-    // a fresh folder: the slots of an earlier start of the app are over
-    std::system(("rm -rf '" + ctl + "'").c_str());
+    // a fresh folder: the slots of an earlier start of the app are over. (Android 0.109.0) without a shell: the system test's app ended
+    // at its start in the child that std::system() forks (its list of cases never came, runs of 2026-12-19)
+    QDir(QString::fromStdString(ctl)).removeRecursively();
     ::mkdir((ctl.substr(0, ctl.rfind('/'))).c_str(), 0700);
     ::mkdir(ctl.c_str(), 0700);
     const QJniObject context(QNativeInterface::QAndroidApplication::context());

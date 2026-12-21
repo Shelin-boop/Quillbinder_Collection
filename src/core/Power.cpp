@@ -10,13 +10,8 @@
 
 #include <atomic>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
-#endif
 
 namespace qb {
 namespace power {
@@ -63,7 +58,6 @@ Source readSysfs(const QString &folder)
     return discharging ? Source::Battery : Source::Mains;
 }
 
-#ifdef Q_OS_ANDROID
 // 0.106.0 (item 233): Android's battery broadcast (Intent.ACTION_BATTERY_CHANGED) is sticky: registering for it with no receiver gives
 // its last state at once. EXTRA_PLUGGED ("plugged") is 0 while the tablet runs on its battery (else AC, USB, wireless or dock);
 // EXTRA_PRESENT ("present") false: no battery.
@@ -90,7 +84,6 @@ static Source readAndroid()
         return Source::Unknown;
     return how == 0 ? Source::Battery : Source::Mains;
 }
-#endif
 
 Source readSource()
 {
@@ -103,28 +96,13 @@ Source readSource()
     if (test.startsWith(QLatin1String("sysfs:")))
         return readSysfs(test.mid(6));
 #endif
-#if defined(Q_OS_WIN)
-    SYSTEM_POWER_STATUS st;
-    if (!GetSystemPowerStatus(&st))
-        return Source::Unknown;
-    if (st.BatteryFlag == 128 || st.BatteryFlag == 255)   // no system battery, or unknown
-        return Source::Mains;
-    return st.ACLineStatus == 0 ? Source::Battery : Source::Mains;
-#elif defined(Q_OS_ANDROID)
     return readAndroid();
-#elif defined(Q_OS_LINUX)
-    return readSysfs(QStringLiteral("/sys/class/power_supply"));
-#else
-    return Source::Unknown;
-#endif
 }
 
 bool savingActive()
 {
-#ifdef Q_OS_ANDROID
     if (s_battery.load())
         return true;
-#endif
     return s_saving.load();
 }
 

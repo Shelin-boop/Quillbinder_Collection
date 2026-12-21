@@ -122,6 +122,7 @@ void Settings::clamp()
     paragraphPauseMs = qBound(0, paragraphPauseMs, 5000);
     innerPauseFactor = qBound(0.25, innerPauseFactor, 4.0);
     speedRate = speedRate > 0 ? qBound(0.7, speedRate, 1.4) : 0.0;
+    volume = qBound(0, volume, 200);
     if (!engineIds().contains(engine))
         engine = QStringLiteral("auto");
 }
@@ -156,6 +157,7 @@ Settings Settings::load()
     s.style = pick(q.value(QStringLiteral("style"), s.style).toString(), styleIds(), s.style);
     s.speed = pick(q.value(QStringLiteral("speed"), s.speed).toString(), speedIds(), s.speed);
     s.barShown = q.value(QStringLiteral("barShown"), s.barShown).toBool();
+    s.volume = q.value(QStringLiteral("volume"), s.volume).toInt();
     s.settingsOpened = q.value(QStringLiteral("settingsOpened"), false).toBool();
     s.emotion = q.value(QStringLiteral("emotion"), s.emotion).toInt();
     s.expression = q.value(QStringLiteral("expression"), s.expression).toInt();
@@ -187,6 +189,7 @@ void Settings::save() const
     q.setValue(QStringLiteral("style"), style);
     q.setValue(QStringLiteral("speed"), speed);
     q.setValue(QStringLiteral("barShown"), barShown);
+    q.setValue(QStringLiteral("volume"), volume);
     q.setValue(QStringLiteral("settingsOpened"), settingsOpened);
     q.setValue(QStringLiteral("emotion"), emotion);
     q.setValue(QStringLiteral("expression"), expression);
@@ -214,11 +217,7 @@ bool Config::isAndroid()
 {
     if (androidForce >= 0)
         return androidForce != 0;
-#ifdef Q_OS_ANDROID
     return true;
-#else
-    return false;
-#endif
 }
 void Config::forceAndroid(int on) { androidForce = on; }
 
@@ -254,14 +253,15 @@ void Config::reload()
 
 bool languageHasModel(const QString &code)
 {
-    static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                                       QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"), QStringLiteral("nl")};
+    // 0.108.0 (the user, 2026-12-17): English and German only
+    static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de")};
     return spoken.contains(code);
 }
 
 QString effectiveLanguage(const Settings &s)
 {
-    if (!s.language.isEmpty())
+    // (0.108.0: a language of an earlier version that is not English or German counts as not chosen)
+    if (!s.language.isEmpty() && languageHasModel(s.language))
         return s.language;
     const QString own = QLocale().name().left(2);
     return languageHasModel(own) && languageHasVoice(own) ? own : QStringLiteral("en");
@@ -876,7 +876,7 @@ static bool installPackInto(const QString &zipFile, const QString &target, const
 
 bool installStylePack(const QString &zipFile, const QString &language, QString *error)
 {
-    if (!plainLanguage(language)) {
+    if (!plainLanguage(language) || !languageHasModel(language)) { // (0.108.0: English and German only)
         if (error)
             *error = tr("The language of the style pack is not valid.");
         return false;
@@ -911,7 +911,7 @@ bool installVoicePack(const QString &zipFile, const QString &language, QString *
             *error = why;
         return false;
     };
-    if (!plainLanguage(language))
+    if (!plainLanguage(language) || !languageHasModel(language)) // (0.108.0: English and German only)
         return fail(tr("The language of the voice pack is not valid."));
     const ZipReader zip(zipFile);
     if (!zip.isValid())
@@ -982,6 +982,7 @@ bool removeVoicePacksIfNoQwen(const ai::Catalog &catalog)
             ai::removeModel(m);
             any = true;
         }
+    // the other languages' folders too: an installation from before 0.108.0 may still hold them
     for (const QString &l : QStringList{QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
                                         QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
     {
@@ -1351,13 +1352,7 @@ static QString testSentence(const QString &lang)
 {
     static const QHash<QString, QString> t = {
         {QStringLiteral("en"), QStringLiteral("The quick brown fox jumps over the lazy dog.")},
-        {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")},
-        {QStringLiteral("es"), QStringLiteral("El rápido zorro marrón salta sobre el perro perezoso.")},
-        {QStringLiteral("fr"), QStringLiteral("Le rapide renard brun saute par-dessus le chien paresseux.")},
-        {QStringLiteral("pt"), QStringLiteral("A rápida raposa marrom pula sobre o cão preguiçoso.")},
-        {QStringLiteral("it"), QStringLiteral("La rapida volpe marrone salta sopra il cane pigro.")},
-        {QStringLiteral("nl"), QStringLiteral("De snelle bruine vos springt over de luie hond.")},
-        {QStringLiteral("ru"), QStringLiteral("Быстрая коричневая лиса прыгает через ленивую собаку.")}};
+        {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")}};
     return t.value(lang, t.value(QStringLiteral("en")));
 }
 
@@ -1548,8 +1543,8 @@ protected:
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
             }
-            // 0.103.0 (item 204): all voices equally loud; 0.106.0 (item 331): each sentence brought to -21 LUFS (at most 6 dB)
-            readaloud::audio::level(pcm, rate, voice.gainDb);
+            readaloud::audio::gain(pcm, voice.gainDb);   // 0.103.0 (item 204): all voices equally loud
+            readaloud::audio::normalizeLoudness(pcm, rate); // 0.108.0 (item 331): each sentence at -21 LUFS (at most 6 dB)
             // gaps inside the sentence, then speed and pitch, then the model's own silence at both ends cut down and the pause the
             // writer chose put after it (the sentence's pause is silence in real time: speed does not stretch it)
             if (i < inner.size() && inner[i] && !qFuzzyCompare(innerFactor, 1.0))
@@ -1780,6 +1775,9 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     m_out = out;
     m_rate = 0;
     m_endMs.clear();
+    m_writtenPcm.clear();
+    m_baseMs = 0;
+    m_volume = qBound(0, s.volume, 200);
     m_pending.clear();
     m_written = 0;
     m_playing = -1;
@@ -1887,7 +1885,11 @@ void Session::flushPending()
         return;
     while (!m_pending.isEmpty()) {
         const Ready r = m_pending.takeFirst();
-        m_out->write(r.pcm.constData(), r.pcm.size());
+        // 0.109.1 (item 408): played at the reading's volume; kept as it came until it has played (a volume change queues it anew)
+        QVector<float> pcm = r.pcm;
+        audio::applyVolume(pcm, m_rate, m_volume);
+        m_out->write(pcm.constData(), pcm.size());
+        m_writtenPcm.append(r.pcm);
         const qint64 prev = m_endMs.isEmpty() ? 0 : m_endMs.last();
         m_endMs.append(prev + qint64(std::llround(1000.0 * double(r.pcm.size()) / double(m_rate))));
         ++m_written;
@@ -1927,13 +1929,17 @@ void Session::poll()
         return;
     if (m_state != Playing && m_state != Paused)
         return;
-    const qint64 p = m_out->playedMs();
+    const qint64 p = m_baseMs + m_out->playedMs();
     int k = -1;
     for (int i = 0; i < int(m_endMs.size()); ++i)
         if (p + 30 < m_endMs[i]) {   // (a few ms of rounding between the output's clock and the lengths)
             k = i;
             break;
         }
+    // (0.109.1: what played more than a second ago is not needed for a volume change any more)
+    for (int i = 0; i < int(m_writtenPcm.size()) && m_endMs.value(i) + 1000 < p; ++i)
+        if (!m_writtenPcm[i].isEmpty())
+            m_writtenPcm[i] = QVector<float>();
     const bool underrun = k < 0;
     if (k < 0) {
         if (m_workerDone && m_written >= int(m_spans.size())) {
@@ -1958,6 +1964,33 @@ void Session::poll()
     if (k != m_playing) {
         m_playing = k;
         emit sentence(m_spans[k].start, m_spans[k].length);
+    }
+}
+
+void Session::setVolume(int percent)
+{
+    percent = qBound(0, percent, 200);
+    if (percent == m_volume)
+        return;
+    const int was = m_volume;
+    m_volume = percent;
+    if (!m_out || m_rate <= 0 || m_written == 0 || (m_state != Playing && m_state != Paused))
+        return;   // (nothing queued yet: the sentences are written at the new volume)
+    const qint64 p = m_baseMs + m_out->playedMs();
+    const audio::ResumePoint at = audio::resumeAt(m_endMs, p, m_rate);
+    if (at.sentence < 0 || at.sentence >= int(m_writtenPcm.size()) || m_writtenPcm[at.sentence].isEmpty())
+        return;   // (all that was written has played: the next sentence comes at the new volume)
+    // the output drops what it has queued and starts its clock at 0 again; the rest is written anew from where it stands (a paused
+    // output stays paused)
+    m_out->stop();
+    m_baseMs = p;
+    qint64 samples = 0;
+    for (int j = at.sentence; j < m_written && j < int(m_writtenPcm.size()); ++j) {
+        QVector<float> pcm = j == at.sentence ? m_writtenPcm[j].mid(at.sample) : m_writtenPcm[j];
+        audio::applyVolume(pcm, m_rate, m_volume, j == at.sentence ? was : -1);
+        m_out->write(pcm.constData(), pcm.size());
+        samples += pcm.size();
+        m_endMs[j] = p + qint64(std::llround(1000.0 * double(samples) / double(m_rate)));
     }
 }
 
@@ -1988,6 +2021,8 @@ void Session::endReading(bool completed)
         m_out = nullptr;
     }
     m_pending.clear();
+    m_writtenPcm.clear();
+    m_baseMs = 0;
     const bool was = m_state != Idle;
     setState(Idle);
     emit sentence(-1, 0);

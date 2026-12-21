@@ -4,7 +4,7 @@
 # Ruy (its GEMM backend for ARM, which also has float and int8 kernels for x86_64) instead of oneDNN, which it uses
 # only on Intel and AMD processors; OpenMP is LLVM's from the NDK (linked into the engine statically).
 #   packaging/build-deps-android.sh <ndk folder> <abi: arm64-v8a | x86_64>      (about 10 to 20 minutes per ABI)
-# The sources are fetched into deps/ (the same tags as packaging/build-deps.sh, which stays the Linux recipe).
+# The sources are fetched into deps/ (the tags below).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 NDK=${1:?ndk folder}

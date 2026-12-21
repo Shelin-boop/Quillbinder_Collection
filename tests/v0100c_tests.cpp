@@ -2,7 +2,8 @@
 // a fixed seed, pitch), the pauses (after a sentence, after a paragraph, inside a sentence), the gaps on synthetic audio, the style
 // clips and the 0.99.0 voice clips as the fallback, the pronunciation list (whole words, case, every language; kept in a backup, in an
 // encrypted project, through a reload and through Live Sync), the switch of a 0.99.0 setting from Pocket TTS, the list of the files of
-// removed models, the model state for the Play button, the read-ahead's "waiting" and the catalog without Pocket TTS.
+// removed models, the model state for the Play button, the read-ahead's "waiting" and the catalog without Pocket TTS; the volume
+// changed while a reading plays or is paused (0.109.1, item 408).
 // A fake libqbai (tests/fakeqbai) makes the speech; one check with the real model is skipped with a clear line when its files are not
 // there (QB_V0100C_REAL_DIR: a folder with talker.gguf and tokenizer-12hz-Q8_0.gguf; QB_V0100C_REAL_CLIP: a reference clip as .wav and
 // QB_V0100C_REAL_CLIP_TEXT what it says; the engine is <build>/qbai/libqbai.so.1).
@@ -100,11 +101,13 @@ static QByteArray wavFile(int rate, int samples, int amplitude = 3000)
 // ---- the fake engine's own functions
 typedef void (*OutStats)(int *, long long *, int *, int *, int *, int *);
 typedef void (*OutScale)(double);
+typedef void (*OutLevel)(double *, double *);
 typedef void (*LastSynth)(int *, double *, long long *, int *);
 typedef long long (*LastVoice)(char *, int, char *, int);
 typedef double (*LastPitch)();
 static OutStats g_outStats = nullptr;
 static OutScale g_outScale = nullptr;
+static OutLevel g_outLevel = nullptr;
 static LastSynth g_lastSynth = nullptr;
 static LastVoice g_lastVoice = nullptr;
 static LastPitch g_lastPitch = nullptr;
@@ -388,11 +391,21 @@ static void catalogTests(const QString &sourceDir)
           QStringLiteral("the table of the models: the biggest first"));
     const ai::CatalogModel *m = cat.model(modelId());
     check(m && m->engineKind() == QBAI_TTS_QWEN && m->memoryMB == 5800 && m->sizeMB == 2261, QStringLiteral("... the 2,261 MB model that needs about 5,800 MB"));
-    check(!languageHasModel(QStringLiteral("id")) && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")), QStringLiteral("id, tr and pl stay unavailable"));
-    int seven = 0;
-    for (const QString &l : {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
-        seven += languageHasModel(l) && m && m->languages.contains(l) ? 1 : 0;
-    check(seven == 7, QStringLiteral("the seven languages with designed voices (en, de, es, fr, pt, it, ru) are available"));
+    // 0.108.0 (the user, 2026-12-17): English and German only
+    QStringList other;
+    for (const QString &l : {QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"),
+                             QStringLiteral("id"), QStringLiteral("tr"), QStringLiteral("pl"), QStringLiteral("nl")})
+        if (languageHasModel(l))
+            other << l;
+    check(other.isEmpty() && languageHasModel(QStringLiteral("en")) && languageHasModel(QStringLiteral("de"))
+              && m && m->languages == QStringList({QStringLiteral("en"), QStringLiteral("de")}),
+          QStringLiteral("Read Aloud speaks English and German, no other language"), other.join(QLatin1Char(' ')));
+    {
+        Settings fr;
+        fr.language = QStringLiteral("fr");
+        check(effectiveLanguage(fr) == QLatin1String("en") || effectiveLanguage(fr) == QLatin1String("de"),
+              QStringLiteral("a stored French reading language of an earlier version reads English or German"), effectiveLanguage(fr));
+    }
     {
         QStringList ids;
         for (const ai::CatalogModel *x : modelsFor(QStringLiteral("de"), cat))
@@ -408,11 +421,10 @@ static void catalogTests(const QString &sourceDir)
           QStringLiteral("the engine's interface version rises to 3 (temperature, pitch); the small voices' kinds are libqbvoice's"));
     check(!engine.contains("mtmd") && !engine.contains("llama_") && !engine.contains("synthPocket") && !engine.contains("loadPocket"),
           QStringLiteral("libqbai does not use llama.cpp or libmtmd any more"));
-    const QByteArray cmake = readAll(sourceDir + QStringLiteral("/engines/qbai/CMakeLists.txt")), stage = readAll(sourceDir + QStringLiteral("/addons/ai-engine/stage.sh")),
+    const QByteArray cmake = readAll(sourceDir + QStringLiteral("/engines/qbai/CMakeLists.txt")),
                      checker = readAll(sourceDir + QStringLiteral("/tools/check-engine-package.py"));
-    check(!cmake.contains("libllama") && !cmake.contains("libmtmd") && !stage.contains("libllama.so.1 ") && !stage.contains("libmtmd.so.1 ") && !checker.contains("\"libllama.so.1\"")
-              && !checker.contains("\"libmtmd.so.1\""),
-          QStringLiteral("libllama.so.1 and libmtmd.so.1 are not linked, staged or expected in the engine package"));
+    check(!cmake.contains("libllama") && !cmake.contains("libmtmd") && !checker.contains("\"libllama.so.1\"") && !checker.contains("\"libmtmd.so.1\""),
+          QStringLiteral("libllama.so.1 and libmtmd.so.1 are not linked or expected in the engine package"));
     check(!readAll(sourceDir + QStringLiteral("/tools/get-ai-engine.sh")).isEmpty() && !QFileInfo::exists(sourceDir + QStringLiteral("/addons/ai-engine/payload/engine/licenses/xxhash-BSD-2-Clause.txt")),
           QStringLiteral("(the pack's recipe is unchanged; the license texts of libmtmd's parts are no longer in the package)"));
 
@@ -816,6 +828,56 @@ static void engineTests(const QString &W, const QString &fakeLib)
         const Run quick = readText(session, QStringLiteral("Alpha is first. Beta is second."), base);
         check(quick.ok && !session.isWaiting(), QStringLiteral("no waiting message at the end of a reading"));
     }
+
+    std::printf("== 0.109.1 (item 408): the volume of a reading, changed while it reads\n");
+    {
+        double peak = 0, rms = 0;
+        int stopped = 0, paused = 0;
+        auto level = [&] {
+            g_outLevel(&peak, &rms);
+            g_outStats(nullptr, nullptr, &paused, &stopped, nullptr, nullptr);
+        };
+        const QString text = QStringLiteral("Alpha is first. Beta is second. Gamma is third. Delta is fourth. Epsilon is fifth. Zeta is sixth.");
+        Settings s = base;
+        s.volume = 100;
+        QSignalSpy fin(&session, &Session::finished), sent(&session, &Session::sentence);
+        g_outScale(1);   // (played at real speed: the sound written ahead is still queued when the volume changes)
+        check(session.start(text, 0, s, nullptr) && session.volume() == 100, QStringLiteral("(a reading starts at its settings' volume, 100 %)"));
+        check(waitFor([&] { level(); return rms > 0.001; }, 15000), QStringLiteral("(its first sentences are written)"));
+        const double rms100 = rms;
+        session.setVolume(200);
+        level();
+        const double rms200 = rms, peak200 = peak;
+        check(stopped == 1 && rms200 > rms100 * 1.5 && peak200 <= 0.8915,
+              QStringLiteral("a change to 200 % while it reads: what is queued is written anew, louder at once, the peaks held at -1 dBFS by the limiter"),
+              QStringLiteral("stopped %1, loudness %2 -> %3, peak %4").arg(stopped).arg(rms100, 0, 'f', 4).arg(rms200, 0, 'f', 4).arg(peak200, 0, 'f', 3));
+        session.pause();
+        session.setVolume(50);
+        level();
+        check(session.state() == Session::Paused && paused == 1 && rms > 0 && rms < rms100 * 0.7,
+              QStringLiteral("a change while paused: the rest is queued again, quieter, and the reading stays paused"),
+              QStringLiteral("state %1, paused %2, loudness %3").arg(int(session.state())).arg(paused).arg(rms, 0, 'f', 4));
+        session.setVolume(0);
+        level();
+        check(rms < rms100 * 0.05, QStringLiteral("at 0 % what is queued is silent (but for the 10 ms going over)"), QString::number(rms, 'f', 5));
+        session.setVolume(100);
+        session.resume();
+        g_outScale(5);   // (slow enough that every sentence is seen playing: the marks follow the refilled output's clock)
+        check(waitFor([&] { return !fin.isEmpty(); }, 30000) && fin.value(0).value(0).toBool(),
+              QStringLiteral("the reading goes on to its end after the changes"));
+        g_outScale(200);
+        QList<int> marked;
+        for (const QList<QVariant> &e : sent)
+            if (e.value(1).toInt() > 0 && !marked.contains(e.value(0).toInt()))
+                marked << e.value(0).toInt();
+        check(marked.size() == 6, QStringLiteral("... and every sentence was marked once it played, in order (%1 of 6)").arg(marked.size()),
+              QString::number(marked.size()));
+        Settings next = base;
+        next.volume = 100;
+        session.setVolume(30);   // (no reading: it changes nothing; the next reading starts with its settings' volume)
+        const Run again = readText(session, QStringLiteral("One more."), next);
+        check(again.ok && session.volume() == 100, QStringLiteral("the next reading starts at its own settings' volume"));
+    }
 }
 
 // ======================================================================================================== one real-model check
@@ -891,10 +953,11 @@ int main(int argc, char **argv)
     QLibrary fake(fakeLib);
     g_outStats = reinterpret_cast<OutStats>(fake.resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(fake.resolve("qbai_fake_out_set_scale"));
+    g_outLevel = reinterpret_cast<OutLevel>(fake.resolve("qbai_fake_out_level"));
     g_lastSynth = reinterpret_cast<LastSynth>(fake.resolve("qbai_fake_last_synth"));
     g_lastVoice = reinterpret_cast<LastVoice>(fake.resolve("qbai_fake_last_voice"));
     g_lastPitch = reinterpret_cast<LastPitch>(fake.resolve("qbai_fake_last_pitch"));
-    if (!g_outStats || !g_outScale || !g_lastSynth || !g_lastVoice || !g_lastPitch) {
+    if (!g_outStats || !g_outScale || !g_outLevel || !g_lastSynth || !g_lastVoice || !g_lastPitch) {
         std::printf("FAIL  (the fake engine's functions)\n");
         return 1;
     }

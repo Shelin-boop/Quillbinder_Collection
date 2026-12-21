@@ -280,13 +280,7 @@ class SystemStore : public KeyStore {
 public:
     QString name() const override
     {
-#if defined(Q_OS_WIN)
-        return say(QT_TRANSLATE_NOOP("qb::crypto", "Windows Credential Manager"));
-#elif defined(Q_OS_ANDROID)
         return say(QT_TRANSLATE_NOOP("qb::crypto", "Android Keystore"));
-#else
-        return say(QT_TRANSLATE_NOOP("qb::crypto", "KWallet or the Secret Service"));
-#endif
     }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
     {
@@ -496,100 +490,7 @@ private:
         return a;
     }
 
-#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)
-    struct Shared {
-        std::atomic<bool> done{false};
-        std::atomic<bool> abandoned{false}; // the writer stopped waiting: what the store does after all is undone
-        Answer answer;
-    };
-    // the thread of the key store's calls (one for the whole session, never ended while it may be inside a call)
-    static QObject *worker()
-    {
-        static QObject *ctx = [] {
-            auto *t = new QThread;
-            t->setObjectName(QStringLiteral("keystore"));
-            auto *o = new QObject;
-            o->moveToThread(t);
-            t->start();
-            if (QCoreApplication::instance())
-                QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, t, [t] { t->quit(); });
-            return o;
-        }();
-        return ctx;
-    }
-    // the window thread shows the wait (a wait cursor); the other threads show nothing
-    struct WaitCursor {
-        bool on = false;
-        WaitCursor()
-        {
-            if (QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread()
-                && qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
-                QGuiApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
-                on = true;
-            }
-        }
-        ~WaitCursor()
-        {
-            if (on)
-                QGuiApplication::restoreOverrideCursor();
-        }
-    };
-    static Answer executeAway(const Request &r, int ms)
-    {
-        WaitCursor cursor;
-        auto shared = std::make_shared<Shared>();
-        const int limit = cursor.on && currentWaitHandler() ? qMax(ms, patientMs()) : ms;
-        QMetaObject::invokeMethod(worker(), [shared, r, limit] {
-            shared->answer = execute(r, limit, [shared] { return shared->abandoned.load(); });
-            // REST-5: a passphrase that the store took after the writer stopped waiting (told: not kept) is removed again
-            if (shared->abandoned.load() && r.kind == Request::Write && !shared->answer.timedOut && shared->answer.code == QKeychain::NoError) {
-                bool newest = false;
-                {
-                    QMutexLocker lock(&writeMutex());
-                    newest = writeSeq().value(r.entry) == r.seq;
-                }
-                if (newest) {
-                    Request d;
-                    d.kind = Request::Remove;
-                    d.entry = r.entry;
-                    execute(d, 20000);
-                }
-            }
-            shared->done.store(true, std::memory_order_release);
-        }, Qt::QueuedConnection);
-        QElapsedTimer waited;
-        waited.start();
-        const bool windowThread = cursor.on;
-        bool asked = false;
-        const auto isDone = [shared] { return shared->done.load(std::memory_order_acquire); };
-        while (!isDone() && waited.elapsed() < ms + 1500) {
-            // REST-5: after a few seconds the writer is told and may stop waiting (a nested wait that has a visible end)
-            if (windowThread && !asked && waited.elapsed() > askAfterMs()) {
-                asked = true;
-                if (const WaitHandler handler = currentWaitHandler()) {
-                    if (handler(isDone) && !isDone()) {
-                        shared->abandoned.store(true);
-                        Answer a;
-                        a.stopped = true;
-                        return a;
-                    }
-                    break;
-                }
-            }
-            QEventLoop pause;
-            QTimer::singleShot(15, &pause, &QEventLoop::quit);
-            pause.exec(QEventLoop::ExcludeUserInputEvents);
-        }
-        if (!isDone()) {
-            Answer a; // the thread is still inside a call that does not return: it is left to end by itself
-            a.timedOut = true;
-            return a;
-        }
-        return shared->answer;
-    }
-#else
     static Answer executeAway(const Request &r, int ms) { return execute(r, ms); }
-#endif
 
     // REST-5: run() in a thread of its own; the answer reaches `context` through its event loop. Stopping answers at once.
     static std::shared_ptr<Pending> runAsync(const Request &r, QObject *context, Done done)

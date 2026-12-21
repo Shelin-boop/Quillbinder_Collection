@@ -1778,6 +1778,43 @@ static void testCoOpRelay()
           QStringLiteral("264: Anna keeps hers (the same on every screen, message after message)"), annaAgain.color);
 }
 
+// 368 (0.108.0's guard in ClientSession::applyEvent): the link closes while a session asks the host for the first of two missing
+// files of one event (the close comes back at once, as a broken connection does). The session is detached in the middle of the
+// event: it asks for no second file through the missing link, waits, and takes the whole event once it is connected again.
+static void testDetachedWhileAsking()
+{
+    std::printf("== a session detached while it asks for an event's files (368)\n");
+    World w("dw");
+    check(w.startHost(), QStringLiteral("the host starts"));
+    auto a = w.client("devA");
+    auto b = w.client("devB");
+    check(w.join(*a) && w.join(*b), QStringLiteral("two clients join"));
+    b->toHost->setSynchronous(true);
+    int asked = 0;
+    MemLink *bEnd = b->toHost;
+    QObject::connect(b->atHost, &net::Link::frameReceived, b->atHost, [&asked, bEnd](const Frame &f) {
+        bool ok = false;
+        const QJsonObject o = f.object(&ok);
+        if (ok && o.value("t").toString() == QLatin1String(T::BLOB_GET) && ++asked == 1)
+            bEnd->close();
+    });
+    check(lockOn(w, *a, "doc:docA") && lockOn(w, *a, "doc:docB"), QStringLiteral("A locks two documents"));
+    const QByteArray t1 = "The first of two texts in one change.\n", t2 = "The second of two texts in one change.\n";
+    QHash<QString, QByteArray> blobs;
+    const QString op = a->s->submit({textUnit("docA", t1, &blobs), textUnit("docB", t2, &blobs)}, blobs);
+    check(!op.isEmpty() && waitCommitted(*a, 1), QStringLiteral("A's change of two documents is committed (one event, two files)"));
+    check(waitFor([&] { return b->s->state() == ClientSession::State::Offline; }, 5000), QStringLiteral("B's link closes while B asks for the first file"));
+    settle(300);
+    check(asked == 1, QStringLiteral("B asks for no second file through the missing link"), QString::number(asked));
+    check(b->s->seq() == 0 && readFileBytes(b->folder + "/content/docB/text.md") != t2, QStringLiteral("the event waits: B's copy is unchanged"));
+    w.link(*b);
+    check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 1; }, 8000),
+          QStringLiteral("connected again, B takes the event"));
+    check(readFileBytes(b->folder + "/content/docA/text.md") == t1 && readFileBytes(b->folder + "/content/docB/text.md") == t2
+              && treeHash(b->folder) == treeHash(w.hostFolder),
+          QStringLiteral("both files arrive, and B's folder equals the host's"));
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QB_NO_UPDATE_CHECK", "1");
@@ -1801,6 +1838,7 @@ int main(int argc, char **argv)
     testSecurity(tmp.path());
     testTls(tmp.path());
     testCoOpRelay();
+    testDetachedWhileAsking();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;
 }

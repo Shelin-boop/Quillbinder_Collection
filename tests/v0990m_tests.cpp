@@ -86,7 +86,7 @@ static QObject *speechTool()
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("speech-transcription"))
-            return dynamic_cast<QObject *>(t);
+            return compile::PluginManager::instance().toolObject(t);   // (Android: no dynamic_cast across the plug-in's library)
     return nullptr;
 }
 static bool callBool(QObject *o, const char *slot)
@@ -187,7 +187,6 @@ int main(int argc, char **argv)
     as.backupOnClose = false;
     as.save();
     theme::apply();
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on the tablet Speech Transcription is a part that comes as a package (the app installs it from its
     // assets at a version's first start, with its engine in the part's folder): the suites' app installs this build's package of it
     // (packaging/android/android-addons.sh), as the app would; the engine is then the part's own
@@ -199,14 +198,13 @@ int main(int argc, char **argv)
         check(addons::install(buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg"), &log, &err, &restart),
               QStringLiteral("Android: the part Speech Transcription installs from its package"), err);
     }
-#endif
     compile::PluginManager::instance().load();
     QObject *tool = speechTool();
     check(tool != nullptr, QStringLiteral("the writing tool \"Speech Transcription\" is loaded"),
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     if (!tool)
         return failures ? failures : 1;
-    auto *ti = dynamic_cast<tools::ToolInterface *>(tool);
+    auto *ti = qobject_cast<tools::ToolInterface *>(tool);
     auto *tm = qobject_cast<tools::ToolModels *>(tool);
     check(ti && ti->version() == QLatin1String("1.11") && tm && toolhost::host().apiVersion() >= 140,
           QStringLiteral("version 1.11; it answers the program's model registry (ToolModels); the program offers interface 1.4"),
@@ -275,9 +273,11 @@ int main(int argc, char **argv)
         const bool newImage = !speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), other));
         here.appVersion = QStringLiteral("0.99.0");
         const bool current = speechOffered(offersFor(feedFor(QStringLiteral("0.99.0")), systemName(), here));
-        check(oldKeeps && oldWithProgram && newImage && current,
-              QStringLiteral("update file: 1.10 (minApp 0.99.0) is offered to 0.99.0, and to 0.95.0 only together with the program "
-                             "update to 0.99.0; a 0.95.0 user without it, or whose program needs a new AppImage, keeps 1.9"),
+        // (Android 0.109.0) a tablet takes no program update from the update file (the app comes as a new APK), so an add-on that needs
+        // a newer program waits for that APK instead of coming "together with the program update"
+        check(oldKeeps && !oldWithProgram && newImage && current,
+              QStringLiteral("update file: 1.10 (minApp 0.99.0) is offered to 0.99.0; a tablet with 0.95.0 keeps 1.9 until the new APK, "
+                             "as does one of another runtime"),
               QStringLiteral("%1 %2 %3 %4").arg(oldKeeps).arg(oldWithProgram).arg(newImage).arg(current));
     }
 

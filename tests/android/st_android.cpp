@@ -17,6 +17,31 @@ namespace cs_android {
 
 namespace {
 const char kArgsFile[] = "/sdcard/Download/qbst/next-args.txt";
+const char kUsedFile[] = "/sdcard/Download/qbst/next-args.used";   // (the arguments once a start has taken them)
+
+// (Android 0.109.0) a start without new arguments: Android started the app again after its process had ended (a case whose
+// process Android ended while a program it started was in front: S-F04, S-F05 and S-F07 ran a second time in the full run of
+// 2026-12-20 on 7d91b94, and their projects "already existed"). The case is not run again: a line in its log says so
+void startedAgain()
+{
+    std::ifstream used(kUsedFile);
+    std::string line, log;
+    bool env = false;
+    while (std::getline(used, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+            line.pop_back();
+        if (env && line.rfind("QB_CS_LOG=", 0) == 0)
+            log = line.substr(10);
+        env = line == "--env";
+    }
+    if (!log.empty())
+        if (FILE *f = std::fopen(log.c_str(), "a")) {
+            std::fprintf(f, "\n!! Android started the app again (process %d) after the case's process had ended: the case is not run a second time\n",
+                         int(::getpid()));
+            std::fclose(f);
+        }
+    ::_exit(0);
+}
 }
 
 namespace {
@@ -52,6 +77,8 @@ void arguments(int &argc, char **&argv)
         }
         argc = 1;   // (not "--qb-child <n>")
     }
+    if (g_slot == 0 && !QFileInfo::exists(QString::fromLatin1(kArgsFile)) && QFileInfo::exists(QString::fromLatin1(kUsedFile)))
+        startedAgain();
     std::ifstream file(g_slot > 0 ? "" : kArgsFile);
     if (file) {
         std::string line;
@@ -61,6 +88,10 @@ void arguments(int &argc, char **&argv)
             if (!line.empty())
                 lines.push_back(line);
         }
+        file.close();
+        // (the arguments serve one start: the script writes them before each start)
+        std::remove(kUsedFile);
+        std::rename(kArgsFile, kUsedFile);
     }
     pointers.push_back(argc > 0 ? argv[0] : const_cast<char *>("qb_system_test"));
     for (std::size_t i = 0; i < lines.size(); ++i) {

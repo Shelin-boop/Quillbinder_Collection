@@ -15,7 +15,7 @@
 # After a run: put the catalog.json of the release into the program's catalog with
 #   python3 tools/models/make-catalog.py styles-json resources/ai/models.json --catalog catalog.json
 # and read the weakest clips in the run's summary (and clips-<lang>.tsv, tries-<lang>.tsv) to tune the thresholds of style-clips.py.
-# Runs by pushing to a branch models-6/** and by hand (once it is on main).
+# Runs by hand.
 name: AI models (models-6)
 
 on:

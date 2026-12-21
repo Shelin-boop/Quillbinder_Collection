@@ -50,10 +50,8 @@
 #include <QtEndian>
 #include <cmath>
 #include <cstdio>
-#ifndef Q_OS_WIN
 #include <fcntl.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -92,7 +90,7 @@ static QObject *toolObject(const QString &id)
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == id)
-            return dynamic_cast<QObject *>(t);
+            return compile::PluginManager::instance().toolObject(t);   // (Android: no dynamic_cast across the plug-in's library)
     return nullptr;
 }
 static bool callBool(QObject *o, const char *slot)
@@ -278,7 +276,6 @@ int main(int argc, char **argv)
     as.backupOnClose = false;
     as.save();
     theme::apply();
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on the tablet Speech Transcription is a part that comes as a package (the app installs it from its
     // assets at a version's first start, with its engine in the part's folder): the suites' app installs this build's package of it
     // (packaging/android/android-addons.sh), as the app would; the engine is then the part's own
@@ -290,7 +287,6 @@ int main(int argc, char **argv)
         check(addons::install(buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg"), &log, &err, &restart),
               QStringLiteral("Android: the part Speech Transcription installs from its package"), err);
     }
-#endif
     compile::PluginManager::instance().load();
     QObject *tool = toolObject(QStringLiteral("speech-transcription"));
     QObject *addon = toolObject(QStringLiteral("transcription-model"));
@@ -300,7 +296,7 @@ int main(int argc, char **argv)
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     if (!tool || !addon)
         return failures ? failures : 1;
-    auto *ti = dynamic_cast<tools::ToolInterface *>(tool);
+    auto *ti = qobject_cast<tools::ToolInterface *>(tool);
     check(ti && ti->version() == QLatin1String("1.11") && toolhost::host().apiVersion() >= 140,
           QStringLiteral("Speech Transcription has a new version number (1.11) and asks for the interface 1.4"), ti ? ti->version() : QString());
     {
@@ -328,11 +324,12 @@ int main(int argc, char **argv)
         QFile e(QStringLiteral(QB_TEST_SOURCE_DIR "/official-addons/transcription-model.json"));
         const QByteArray em = e.open(QIODevice::ReadOnly) ? e.readAll() : QByteArray();
         const QJsonObject entry = QJsonDocument::fromJson(em).object();
-        const QJsonObject android = entry.value(QStringLiteral("android")).toObject();
-        const QString androidSteps = QJsonDocument(android.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
-        check(em.contains("\"windows\"") && android.value(QStringLiteral("commit")).toString().size() == 40
+        // (Android 0.109.0, item 369 stage 3b: the Android line's entry describes the Android build alone, at its top)
+        const QString androidSteps = QJsonDocument(entry.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
+        check(!entry.contains(QStringLiteral("windows")) && !entry.contains(QStringLiteral("android"))
+                  && entry.value(QStringLiteral("commit")).toString().size() == 40
                   && androidSteps.contains(QLatin1String("qb-transcription-model")) && androidSteps.contains(QLatin1String("android-arm64")),
-              QStringLiteral("the add-on is registered like the other official add-ons, for Android too (its own reviewed commit and build)"));
+              QStringLiteral("the add-on is registered like the other official add-ons, for Android (its own reviewed commit and build)"));
         QString missing;
         // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))
@@ -520,7 +517,6 @@ int main(int argc, char **argv)
         // another device than the run before: the model is loaded again, so that the load's steps are timed
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("cpu"));
         qputenv("QB_SPEECH_HEADER_MS", "1500");   // the model file takes 1.5 s to answer (a slow network drive)
-#ifndef Q_OS_WIN
         // the program's and the add-on's timing lines of this run (QB_TIMING) into a file
         const QString timingFile = home.path() + QStringLiteral("/timing.txt");
         std::fflush(stderr);
@@ -530,7 +526,6 @@ int main(int argc, char **argv)
             ::dup2(timingFd, 2);
             ::close(timingFd);
         }
-#endif
         QElapsedTimer t;
         t.start();
         bool started = false;
@@ -548,7 +543,6 @@ int main(int argc, char **argv)
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("auto"));
         check(started && ended && QFileInfo::exists(text4) && !readAll(text4).trimmed().isEmpty(),
               QStringLiteral("... the run reads the header in the work thread and completes with its text"), readAll(text4).left(200));
-#ifndef Q_OS_WIN
         std::fflush(stderr);
         if (savedErr >= 0) {
             ::dup2(savedErr, 2);
@@ -601,7 +595,6 @@ int main(int argc, char **argv)
               QStringLiteral("... and the run's watch names a held-up window thread with what the work thread was doing then"), late);
         check(!lineWith(QStringLiteral("timing: speech run ")).isEmpty() && !lineWith(QStringLiteral("timing: speech model ready ")).isEmpty(),
               QStringLiteral("... and the run's end and the moment the model was ready"), lineWith(QStringLiteral("timing: speech run ")));
-#endif
         writeWav(audio, 2);
     }
 
@@ -612,7 +605,7 @@ int main(int argc, char **argv)
         QTemporaryDir content;
         qputenv("QB_TOOL_DATA", content.path().toUtf8());
         QDir().mkpath(content.path() + QStringLiteral("/transcription-model"));   // as the folder of the installed, enabled add-on
-        dynamic_cast<tools::ToolInterface *>(addon)->run(QStringLiteral("transcription-model.show"));
+        qobject_cast<tools::ToolInterface *>(addon)->run(QStringLiteral("transcription-model.show"));
         settle(300);
         QWidget *win = modelWindow();
         check(win != nullptr, QStringLiteral("the add-on's window opens"));

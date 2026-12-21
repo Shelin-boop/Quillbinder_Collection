@@ -13,10 +13,8 @@
 
 #include "cs_plat.h"
 
-#ifndef Q_OS_WIN
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -24,6 +22,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QCryptographicHash>
 #include <QTextDocument>
 #include <QTimer>
@@ -39,11 +38,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
-#ifndef Q_OS_WIN
 #include <csignal>
 #include <unistd.h>
 #include <sys/resource.h>
-#endif
 
 namespace cs {
 
@@ -85,19 +82,31 @@ QProcess *startProgram(const QStringList &args)
 // 2026-12-16: its activity shown, no line of the program): where its processes stand, from outside, before the case ends it
 static void stacksWhenNotUp(bool up, QProcess *proc)
 {
-#ifdef Q_OS_ANDROID
     if (!up && proc->state() == QProcess::Running)
         outsideSteps({QStringLiteral("stacks")}, 90000);
-#else
-    Q_UNUSED(up);
-    Q_UNUSED(proc);
-#endif
+}
+
+// (Android 0.109.0) a tablet keeps no session markers (core/CrashGuardAndroid.cpp: Android ends an app that is away without a word,
+// which is no crash): a program there is up once its driver lists a window of it (driver.cpp, started in every program of the
+// case), and its next start knows of an earlier end by Android's record of it, which it notes among the ends it has looked at
+// (CrashReports/.exits-seen, "<pid>-<time>" a line: crash::newExitRecords). Before, every start of these cases waited 60 s for a
+// marker that never came (X-01, X-03, X-05, X-06, X-08, X-09, X-11, X-12 of the full run of 2026-12-19: "the program starts").
+bool programUp(QProcess *proc)
+{
+    return !plat::windowNames(plat::pidOf(proc)).isEmpty();
+}
+
+bool endLookedAt(qint64 pid)
+{
+    for (const QString &line : readText(crash::reportDir() + QStringLiteral("/.exits-seen")).split(QLatin1Char('\n')))
+        if (line.startsWith(QString::number(pid) + QLatin1Char('-')))
+            return true;
+    return false;
 }
 
 bool waitUp(QProcess *proc, int ms = 60000)
 {
-    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
-    const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, ms);
+    const bool up = waitFor([&] { return proc->state() == QProcess::NotRunning || programUp(proc); }, ms);
     stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
@@ -114,6 +123,22 @@ struct Sent {
     QList<qint64> times;       // monotonic ns of each press
 };
 
+// (Android 0.109.0) the sender's log and stop file lie in the app's own storage, which all its processes share: in the shared
+// folder the case did not see the log's last line until twelve minutes after a second program's sender had written it, and
+// that sender stood in closing the file all that time (X-01, X-10 to X-12 in the run of 2026-12-20 on 9bb5c1c: 15 s of typing
+// waited 560 s; the sender's own report: every key sent within 7 ms)
+QString senderFile(const QString &base, const char *suffix)
+{
+    static const QString dir = [] {
+        const QString d = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/test-sender");
+        QDir().mkpath(d);
+        return d;
+    }();
+    const QByteArray key = QCryptographicHash::hash(base.toUtf8(), QCryptographicHash::Sha1).toHex().left(10);
+    return dir + QLatin1Char('/') + QFileInfo(base).fileName() + QLatin1Char('-') + QString::fromLatin1(key) + QLatin1String(suffix);
+}
+QString senderLog(const QString &base) { return senderFile(base, ".log"); }
+
 Sent readSent(const QString &textFile, const QString &logFile)
 {
     Sent s;
@@ -128,32 +153,52 @@ Sent readSent(const QString &textFile, const QString &logFile)
     return s;
 }
 
-QProcess *startSender(const QString &base, const QString &profile, int seconds, quint32 seed)
+// (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's rhythm
+// and log. (Android 0.109.0) No process stands in for it any more: a small shell did, and starting it (a fork of the case's
+// process) held the case's thread up to fourteen minutes, until the time limit's stack dump freed it (X-01, X-10, X-12, S-Y04 in
+// the run on 7232d1e: the second program's sender had finished in 64 s); the case asks the sender itself
+struct SenderRun {
+    QString log, stop;
+    QElapsedTimer since;
+    QString how = QStringLiteral("waited out");   // how the sending ended, for the case's log
+};
+
+std::unique_ptr<SenderRun> startSender(const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     writeText(base + QStringLiteral(".txt"), gateText(seed, seconds * 12 + 400).toUtf8());
-#ifdef Q_OS_ANDROID
-    // (Android 0.106.0, item 343) the tablet's sender: Android's key events from the app itself (TestInput.java), with sender.py's
-    // rhythm and log; a small shell stands in for its process (it ends when the log has its last line, and its end asks the sender
-    // to stop), so that the cases wait for it and end it as on Linux
-    const QString log = base + QStringLiteral(".log"), stop = base + QStringLiteral(".stop");
-    QFile::remove(log);
-    QFile::remove(stop);
-    auto *stand = new QProcess;
-    stand->setProcessChannelMode(QProcess::MergedChannels);
-    if (plat::droid::startSender(base + QStringLiteral(".txt"), log, stop, profile, seconds, seed, 0, 0.3))
-        stand->start(QStringLiteral("/system/bin/sh"),
-                     {QStringLiteral("-c"), QStringLiteral("trap 'touch \"%1\"; exit 0' TERM; while ! grep -q '^end ' \"%2\" 2>/dev/null; do sleep 0.1; done").arg(stop, log)});
-    stand->waitForStarted(10000);
-    return stand;
-#endif
-    auto *snd = new QProcess;
-    snd->setProcessChannelMode(QProcess::MergedChannels);
-    snd->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir), QStringLiteral("--text"),
-                                           base + QStringLiteral(".txt"), QStringLiteral("--log"), base + QStringLiteral(".log"), QStringLiteral("--profile"),
-                                           profile, QStringLiteral("--seconds"), QString::number(seconds), QStringLiteral("--seed"), QString::number(seed),
-                                           QStringLiteral("--burst"), QStringLiteral("0"), QStringLiteral("--start-delay"), QStringLiteral("0.3")});
-    snd->waitForStarted(10000);
-    return snd;
+    auto run = std::make_unique<SenderRun>();
+    run->log = senderLog(base);
+    run->stop = senderFile(base, ".stop");
+    QFile::remove(run->log);
+    QFile::remove(run->stop);
+    run->since.start();
+    if (!plat::droid::startSender(base + QStringLiteral(".txt"), run->log, run->stop, profile, seconds, seed, 0, 0.3))
+        run->how = QStringLiteral("the sender did not start");
+    return run;
+}
+
+// whether the sending has ended: its log's last line, or a sender that stopped without it (or never started)
+bool senderEnded(SenderRun &s)
+{
+    if (s.how == QLatin1String("the sender did not start"))
+        return true;
+    for (const QString &line : readText(s.log).split(QLatin1Char('\n')))
+        if (line.startsWith(QLatin1String("end "))) {
+            s.how = QStringLiteral("the sender's last line");
+            return true;
+        }
+    if (s.since.elapsed() > 5000 && !plat::droid::senderRunning()) {
+        s.how = QStringLiteral("the sender stopped without its last line");
+        return true;
+    }
+    return false;
+}
+
+// the sending ends (as a stand-in process's end did: the stop file, then the sender is asked to stop)
+void endSender(SenderRun &s)
+{
+    writeText(s.stop, QByteArray());
+    plat::droid::stopSender();
 }
 
 // the texts of every document, read as the next start reads them
@@ -212,7 +257,6 @@ QString plainOf(const QString &sent)
 // the first 3 s showed other windows with the focus; the same keys on another machine arrived whole. A key sent while
 // another window has the focus never reaches the program: the case waits for the focus before typing, records it over
 // the whole typing on the sender's clock, and a key may be missing from the saved text only when it was sent then.
-#ifndef Q_OS_WIN
 // the program's main window (its largest visible window), as plat::focusMainWindow chooses it
 QString mainWindowOf(qint64 pid)
 {
@@ -282,7 +326,6 @@ private:
     std::mutex m_mutex;
     std::vector<std::pair<qint64, QString>> m_samples;
 };
-#endif
 
 // for each key: may it have been sent while another window than the program's main window had the focus (a sample
 // within 120 ms of its press names another window)?
@@ -450,7 +493,6 @@ void caseX02()
         }
         check(focusProgram(proc), QStringLiteral("round %1: (the program's window found and focused)").arg(n));
         QString mainWindow;
-#ifndef Q_OS_WIN
         // 0.100.0 (STF2): the typing starts once the main window has had the focus for 1.5 s without a break (focused again
         // at most three times)
         {
@@ -479,42 +521,17 @@ void caseX02()
         }
         FocusRecord focusRecord;
         focusRecord.start();
-#endif
         const QString base = ctx().dir + QStringLiteral("/x02-round%1").arg(n);
         // 0.100.0 (STF2): the key presses the X server delivers to the main window, logged by a client of its own
         QProcess *keyLog = nullptr;
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)   // (an X client: Linux only)
-        if (!mainWindow.isEmpty()) {
-            keyLog = new QProcess;
-            keyLog->setProcessChannelMode(QProcess::MergedChannels);
-            keyLog->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{ctx().sourceDir + QStringLiteral("/tests/crashsafe/keylog.py"),
-                                                    QStringLiteral("--window"), mainWindow, QStringLiteral("--out"), base + QStringLiteral("-keys.txt")});
-            keyLog->waitForStarted(10000);
-            settle(300);
-        }
-#endif
         plat::screenshot(ctx().dir + QStringLiteral("/x02-round%1-start.png").arg(n));
         // 10 to 50 s: with typing that never pauses for 2 s the program saves in the first gap of 0.3 s once
         // the changes are 5 s old (0.64), and every 30 s at the latest (Project::m_maxSaveWait)
         const int killAfterMs = 10000 + int(r() % 40000);
-        QProcess *snd = startSender(base, QStringLiteral("fast"), 60, ctx().seed + quint32(n));
+        const auto snd = startSender(base, QStringLiteral("fast"), 60, ctx().seed + quint32(n));
         const qint64 t0 = nowNs();
         // 0.64.1 (finding 8: a letter lost about 1 s after the typing starts): the window with the focus and the
         // program's windows every 100 ms for the first 3 s, and screenshots at 1 s and 3 s
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)   // a diagnostic with shell, xdotool and ImageMagick: not on Windows, not on a tablet
-        {
-            QProcess *rec = new QProcess;
-            rec->setProcessChannelMode(QProcess::MergedChannels);
-            rec->setStandardOutputFile(base + QStringLiteral("-focus.txt"));
-            rec->start(QStringLiteral("sh"), {QStringLiteral("-c"), QStringLiteral(
-                // 0.64.2: '%s' as printf wants it (QString::arg leaves '%%' as it is, so the record held only "%s")
-                "i=0; while [ $i -lt 30 ]; do printf '%s focus=%s windows=' \"$(date +%s.%N)\" \"$(xdotool getwindowfocus getwindowname 2>/dev/null)\"; "
-                "for w in $(xdotool search --onlyvisible --pid %1 2>/dev/null); do printf '[%s] ' \"$(xdotool getwindowname $w)\"; done; echo; "
-                "[ $i -eq 10 ] && import -window root %2-1s.png; i=$((i+1)); sleep 0.1; done; import -window root %2-3s.png")
-                .arg(plat::pidOf(proc)).arg(base)});
-            QObject::connect(rec, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), rec, &QObject::deleteLater);
-        }
-#endif
         qint64 killedAt = 0;
         qint64 chordFrom = 0, chordTo = 0;   // the case's own Ctrl+S, on the sender's clock
         if (rd.fullSave) {
@@ -530,12 +547,7 @@ void caseX02()
         killedAt = nowNs();
         plat::killHard(pid);
         proc->waitForFinished(10000);
-        snd->terminate();
-        if (!snd->waitForFinished(1000)) {
-            snd->kill();
-            snd->waitForFinished(3000);
-        }
-        delete snd;
+        endSender(*snd);
         delete proc;
         if (keyLog) {
             keyLog->terminate();
@@ -544,17 +556,14 @@ void caseX02()
             keyLog->waitForFinished(3000);
             delete keyLog;
         }
-#ifndef Q_OS_WIN
         focusRecord.stop();
         const std::vector<std::pair<qint64, QString>> focusSamples = focusRecord.samples();
-#else
-        const std::vector<std::pair<qint64, QString>> focusSamples;
-#endif
         settle(500);
-        const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(pid);
-        const bool markerLeft = QFile::exists(marker);
+        // (Android 0.109.0) Android's record of the end, which the next start looks at (no session marker on a tablet: waitUp)
+        const bool recorded = plat::endRecorded(pid, 20000);
+        const bool markerLeft = !endLookedAt(pid);
         // what the next start finds
-        const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
+        const Sent sent = readSent(base + QStringLiteral(".txt"), senderLog(base));
         // The procedure assumed at most 2 s + 1 s of loss; the program saves 2 s after a pause, while the
         // typing goes on in the first gap of 0.3 s once the changes are 5 s old (0.64: about 6 s of loss
         // for a writer, recorded as a fact), and every 30 s at the latest: the check holds that bound
@@ -568,7 +577,7 @@ void caseX02()
         QProcess *again = startProgram({path});
         const bool up = waitUp(again);
         settle(1500);
-        const bool markerGone = !QFile::exists(marker);
+        const bool markerGone = endLookedAt(pid);
         plat::terminate(plat::pidOf(again));
         waitEnd(again, 30000);
         delete again;
@@ -619,7 +628,7 @@ void caseX02()
         }
         {
             QString down;
-            for (const QString &l : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n')))
+            for (const QString &l : readText(senderLog(base)).split(QLatin1Char('\n')))
                 if (l.startsWith(QLatin1String("d ")))
                     down = l.mid(2).trimmed();
             fact(QStringLiteral("X-02 round %1: keys still down in the X server when the typing began (released by the sender)").arg(n),
@@ -646,8 +655,9 @@ void caseX02()
                  .arg(sentBeforeLimit)
                  .arg(ins.size())
                  .arg(where));
-        check(markerLeft && up && markerGone, QStringLiteral("round %1: the next start knows the session ended unexpectedly, and starts").arg(n),
-              QStringLiteral("marker left %1, up %2, marker gone %3").arg(markerLeft).arg(up).arg(markerGone));
+        check(recorded && markerLeft && up && markerGone, QStringLiteral("round %1: the next start knows the session ended unexpectedly, and starts").arg(n),
+              QStringLiteral("Android's record of the end %1, not looked at before %2, up %3, looked at by the next start %4")
+                  .arg(recorded).arg(markerLeft).arg(up).arg(markerGone));
         check(!after.isEmpty(), QStringLiteral("round %1: the project opens after the kill").arg(n), err);
         {
             // the focus record of the first 3 s: did any other window have the focus? (finding 8)
@@ -709,18 +719,15 @@ void caseX03()
         }
         focusProgram(proc);
         const QString base = ctx().dir + QStringLiteral("/x03-%1").arg(fx.first);
-        QProcess *snd = startSender(base, QStringLiteral("fast"), 20, ctx().seed + 50 + quint32(n));
-        QEventLoop loop;
-        QObject::connect(snd, &QProcess::finished, &loop, &QEventLoop::quit);
-        QTimer::singleShot(80000, &loop, &QEventLoop::quit);
-        loop.exec();
-        delete snd;
+        const auto snd = startSender(base, QStringLiteral("fast"), 20, ctx().seed + 50 + quint32(n));
+        if (!waitFor([&] { return senderEnded(*snd); }, 80000))
+            endSender(*snd);
         settle(1000);   // every key handled
         plat::terminate(plat::pidOf(proc));
         const bool ended = waitEnd(proc, 30000);
         const bool normal = ended && proc->exitStatus() == QProcess::NormalExit;
         delete proc;
-        const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
+        const Sent sent = readSent(base + QStringLiteral(".txt"), senderLog(base));
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
         const QString ins = added(before, after, &where);
@@ -781,15 +788,14 @@ void endProgram(QProcess *proc, bool term = true)
 Sent typeInto(QProcess *proc, const QString &base, const QString &profile, int seconds, quint32 seed)
 {
     focusProgram(proc);
-    QProcess *snd = startSender(base, profile, seconds, seed);
-    waitFor([snd] { return snd->state() == QProcess::NotRunning; }, (seconds + 60) * 1000);
-    if (snd->state() != QProcess::NotRunning) {
-        snd->terminate();
-        snd->waitForFinished(2000);
-    }
-    delete snd;
+    const auto snd = startSender(base, profile, seconds, seed);
+    // (Android 0.109.0) the case's log says how the sending ended and how long it took
+    const bool ended = waitFor([&] { return senderEnded(*snd); }, (seconds + 60) * 1000);
+    note(QStringLiteral("typing %1 for %2 s: %3 after %4 s").arg(profile).arg(seconds).arg(snd->how).arg(snd->since.elapsed() / 1000));
+    if (!ended)
+        endSender(*snd);
     settle(1500);
-    return readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
+    return readSent(base + QStringLiteral(".txt"), senderLog(base));
 }
 
 // typographic marks back to the keys that were typed (the corrections while typing change them)
@@ -931,10 +937,6 @@ void caseX04()
     // by someone else, as a link, or open to everyone. The runner gives each case a runtime folder of its own.
     // (Windows 0.106.0, item 304: the folder is "quillbinder" in the user's temporary folder there; another account's folder, a junction,
     // and one open to Everyone; the program's own place instead is "link" in its data folder)
-#ifdef Q_OS_WIN
-    const QString linkDir = QDir::tempPath() + QStringLiteral("/quillbinder");
-    const QString cacheLink = QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR")) + QStringLiteral("/link");
-#else
     const QString runtime = QString::fromLocal8Bit(qgetenv("XDG_RUNTIME_DIR"));
     if (runtime.isEmpty()) {
         note(QStringLiteral("(no XDG_RUNTIME_DIR: the link folder steps are left out)"));
@@ -942,7 +944,6 @@ void caseX04()
     }
     const QString linkDir = runtime + QStringLiteral("/quillbinder");
     const QString cacheLink = QDir::homePath() + QStringLiteral("/.cache/quillbinder/link");
-#endif
     const QString elsewhere = ctx().work + QStringLiteral("/elsewhere");
     QString ownerWhy;
     struct Variant {
@@ -1049,7 +1050,8 @@ void caseX06()
     QProcess *proc = startWith({path}, plat::crashEnv());
     waitUp(proc);
     settle(1500);
-    plat::crashProcess(plat::pidOf(proc));
+    const qint64 crashed = plat::pidOf(proc);
+    plat::crashProcess(crashed);
     waitFor([proc] { return proc->state() == QProcess::NotRunning; }, 30000);
     endProgram(proc, false);
     settle(500);
@@ -1072,9 +1074,25 @@ void caseX06()
     QDir().mkpath(ctx().dir + QStringLiteral("/planned-crash"));
     for (const QString &f : fresh)
         QFile::rename(crash::reportDir() + QLatin1Char('/') + f, ctx().dir + QStringLiteral("/planned-crash/") + f);
+    // (Android 0.109.0) Android's record of the crash, before the next start looks at it (it comes a moment after the end: the
+    // full run of 2026-12-20 found it only in the check afterwards, which then reported the planned crash)
+    plat::endRecorded(crashed, 20000);
     QProcess *again = startProgram({path});
     check(waitUp(again), QStringLiteral("the program starts again normally"));
     endProgram(again);
+    // (Android 0.109.0) the next start also tells the planned crash from Android's record of it, once its own report is gone (moved
+    // above): that report is the planned crash's too (the full run of 2026-12-19: G1 found crash-<time>-<pid>.txt of this crash)
+    // (Android 0.109.0) Android's record has the crash's second, so its report has the name of the first one, which is in the case's
+    // folder already: a rename onto it failed, and G1 found the report (the full run of 2026-12-20). It goes in under a name of its
+    // own.
+    const QString ofCrashed = QStringLiteral("-%1.txt").arg(crashed);
+    for (const QString &f : QDir(crash::reportDir()).entryList(QDir::Files))
+        if (!before.contains(f) && f.startsWith(QLatin1String("crash-")) && f.endsWith(ofCrashed)) {
+            QString to = ctx().dir + QStringLiteral("/planned-crash/") + f;
+            if (QFileInfo::exists(to))
+                to.replace(to.size() - 4, 4, QStringLiteral("-android-record.txt"));
+            check(QFile::rename(crash::reportDir() + QLatin1Char('/') + f, to), QStringLiteral("(the report of Android's record of the crash goes with the case's)"), f);
+        }
 }
 
 // ================================================================ X-07 the first start after an update
@@ -1103,36 +1121,10 @@ void caseX07()
         if (start == 2)
             check(!firstWindow, QStringLiteral("... and never again"), names.join(QLatin1String(" | ")));
         if (firstWindow) {
-#ifdef Q_OS_WIN
-            // (Windows 0.100.0) keys go to the foreground window there: the first-start window is brought to the front
-            for (const QString &n : names)
-                if (n.contains(QLatin1String("Welcome")) || n.contains(QLatin1String("First")) || n.contains(QLatin1String("Backup"))) {
-                    plat::focusWindowTitled(plat::pidOf(proc), n);
-                    break;
-                }
-#endif
             plat::pressKey(QStringLiteral("Return"));
             settle(2000);
-#ifdef Q_OS_WIN
-            // the window is still there: Return posted to it straight (it did not get the foreground)
-            for (const QString &n : windowNames(proc))
-                if (n.contains(QLatin1String("First Start")) || n.contains(QLatin1String("Welcome"))) {
-                    note(QStringLiteral("(Windows: the first-start window did not take the key from the foreground: Return posted to it)"));
-                    plat::returnToWindowTitled(plat::pidOf(proc), n);
-                    settle(2000);
-                    break;
-                }
-            fact(QStringLiteral("X-07 start %1: windows after Return").arg(start), windowNames(proc).join(QLatin1String(" | ")));
-#endif
         }
         // the desktop question, if it comes, is answered No (Escape)
-#ifdef Q_OS_WIN
-        for (const QString &n : windowNames(proc))
-            if (!n.contains(QLatin1String("Quillbinder")) || n.contains(QLatin1String("?"))) {
-                plat::focusWindowTitled(plat::pidOf(proc), n);
-                break;
-            }
-#endif
         plat::pressKey(QStringLiteral("Escape"));
         settle(1500);
         check(proc->state() == QProcess::Running || start == 3, QStringLiteral("start %1: the program runs").arg(start));
@@ -1189,11 +1181,13 @@ void caseX08()
     const syncsafe::LockInfo li = syncsafe::readLock(QFileInfo(path).absolutePath() + QStringLiteral("/settings/lock"));
     fact(QStringLiteral("X-08 the lock after the kill"), QStringLiteral("device %1, alive %2").arg(li.device, li.alive.toString(Qt::ISODate)));
     endProgram(a);
+    const bool recorded = plat::endRecorded(killed, 20000);
     QProcess *again = startWith({path}, lap, ctx().dir + QStringLiteral("/laptop2.log"));
     check(waitUp(again), QStringLiteral("the killed program starts again"));
     settle(2000);
-    const bool marker = !QFile::exists(crash::sessionDir() + QStringLiteral("/%1.json").arg(killed));
-    check(marker, QStringLiteral("the session marker of the killed program is found at its next start"));
+    // (Android 0.109.0) Android's record of the kill, looked at by the next start (waitUp: no session marker on a tablet)
+    check(recorded && endLookedAt(killed), QStringLiteral("the end of the killed program is found at its next start"),
+          QStringLiteral("Android's record %1").arg(recorded));
     endProgram(again);
     const QString all = keysOf(everythingIn(path));
     QStringList lost;
@@ -1384,12 +1378,7 @@ private:
                     f.setFileTime(QFileInfo(from).lastModified(), QFileDevice::FileModificationTime);
                     f.close();
                 }
-#ifdef Q_OS_WIN
-                QFile::remove(to);   // QFile::rename does not replace a file
-                QFile::rename(part, to);
-#else
                 ::rename(QFile::encodeName(part).constData(), QFile::encodeName(to).constData());
-#endif
             }
             m_base.insert(rel, hash);
         }
@@ -1413,11 +1402,8 @@ bool waitUpOn(QProcess *proc, const Computer &c)
 {
     if (c.dataHome.isEmpty())
         return waitUp(proc);
-    const QByteArray keep = plat::dataHome();
-    plat::setDataHome(c.dataHome.toUtf8());
-    const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(plat::pidOf(proc));
-    plat::setDataHome(keep);
-    const bool up = waitFor([&] { return QFile::exists(marker) || proc->state() == QProcess::NotRunning; }, 60000);
+    // (Android 0.109.0) up once its driver lists a window (waitUp), whichever data folder the computer has
+    const bool up = waitFor([&] { return proc->state() == QProcess::NotRunning || programUp(proc); }, 60000);
     stacksWhenNotUp(up, proc);
     settle(2500);
     return up && proc->state() == QProcess::Running;
@@ -1568,8 +1554,11 @@ void twoComputers(const TwoSetup &st)
     // ---- A: the laptop is offline; both write in the same scene; the laptop comes online while still open
     step(QStringLiteral("A: offline, both write in Scene 3"));
     QProcess *a = startWith({desk.open}, desk.env, log);
+    // (Android 0.109.0) on the tablet a program starts only once its window has been in front: the second starts when the first is up
+    // (X-11 of the full run of 2026-12-20: the first, behind the second from its start, never ran its main())
+    const bool aUp = waitUpOn(a, desk);
     QProcess *b = startWith({lap.open}, lap.env, log);
-    if (waitUpOn(a, desk) && waitUpOn(b, lap)) {
+    if (aUp && waitUpOn(b, lap)) {
         typed += plainOf(typeInto(a, ctx().dir + QStringLiteral("/a-desktop"), QStringLiteral("fast"), 15, ctx().seed).text) + QLatin1Char('\n');
         typed += plainOf(typeInto(b, ctx().dir + QStringLiteral("/a-laptop1"), QStringLiteral("fast"), 15, ctx().seed + 1).text) + QLatin1Char('\n');
         quitProgram(a);
@@ -1601,8 +1590,9 @@ void twoComputers(const TwoSetup &st)
         typed.clear();
         sync.start(2000);
         a = startWith({desk.open}, desk.env, log);
+        const bool aUpB = waitUpOn(a, desk);   // (Android 0.109.0: as in A)
         b = startWith({lap.open}, lap.env, log);
-        if (waitUpOn(a, desk) && waitUpOn(b, lap)) {
+        if (aUpB && waitUpOn(b, lap)) {
             // 0.64.2: whichever opened a moment later sees the other's lock (the sync program carries it within 2 s)
             // and asks; the writer, who means to work on both, opens it anyway (before, the keys typed next went
             // into the question, Cancel closed the project there, and the rest of the typing went nowhere)

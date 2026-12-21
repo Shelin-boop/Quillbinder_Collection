@@ -296,6 +296,18 @@ check("libqbwan's crates: OSV is asked for each at its version (crates.io); Rust
       and {"package": {"name": "tokio", "ecosystem": "crates.io"}, "version": "1.50.0"} in net.queries
       and "Rust crates in libqbwan (crates.io): 2 asked, 1 known vulnerabilities, 1 rated High or Critical" in out
       and "RUSTSEC-2026-0101" in keys, out[-900:])
+# (Android 0.109.0, item 369 stage 3b) the Android line's list names no Ubuntu package: the run asks OSV for none and says
+# nothing about them
+_saved = json.loads(json.dumps(WL))
+WL.pop("ubuntu")
+WL["osv_canaries"] = [c for c in WL["osv_canaries"] if (c.get("package") or {}).get("ecosystem") != "Ubuntu:24.04:LTS"]
+rc, out, net = run(True)
+WL.clear()
+WL.update(_saved)
+check("a list without Ubuntu packages: the run ends well, asks OSV for no Ubuntu package and reports none",
+      rc == 0 and "Ubuntu packages" not in out and "CVE-2026-3001" not in out
+      and not any(str((q.get("package") or {}).get("ecosystem", "")).startswith("Ubuntu") for q in net.queries)
+      and "FFmpeg 9.0.2:" in out, out[-900:])
 rc, out, net = run(True, maven_missing=True)
 check("Maven Central's metadata that cannot be read fails the run", rc == 1 and "Maven Central's metadata" in out, out[-300:])
 rc, out, net = run(True)
@@ -339,7 +351,8 @@ check("a version whose tag is not there fails the run", rc == 1 and "n9.0.2" in 
 # ---------------------------------------------------------------------------------------------------- the real list
 with open(os.path.join(ROOT, "tools", "security-watch.json"), encoding="utf-8") as fh:
     real = json.load(fh)
-with open(os.path.join(ROOT, "resources", "licenses", "index.json"), encoding="utf-8") as fh:
+# (Android 0.109.0) the license list of what the APK ships; the AppImage's list is the Linux line's
+with open(os.path.join(ROOT, "resources", "licenses-android", "index.json"), encoding="utf-8") as fh:
     lic = {c["name"]: c for c in json.load(fh)["components"]}
 
 
@@ -369,9 +382,74 @@ for c in [real["qt"]] + real["components"]:
     elif pinned(pin) != c["version"]:
         bad.append(f"{c['name']}: list {c['version']}, build {pinned(pin)}")
 check("every part of the watch list has the version the build uses", not bad, bad)
-ub = {c["package"]: c["version"] for c in lic.values() if c.get("package")}
-check("the watch list holds the AppImage's Ubuntu packages at their versions", ub == real["ubuntu"]["packages"],
-      set(ub.items()) ^ set(real["ubuntu"]["packages"].items()))
+check("the list names no Ubuntu package and no zlib inside Qt: the APK carries none (Android's own libz is used)",
+      "ubuntu" not in real and not any(c.get("package") for c in lic.values())
+      and not any(c["name"] == "zlib" or c.get("pin", {}).get("licenses") == "Data Compression Library (zlib) (in Qt)"
+                  for c in real["components"])
+      and not any((q.get("package") or {}).get("ecosystem", "").startswith("Ubuntu") for q in real.get("osv_canaries", [])),
+      [c["name"] for c in real["components"]])
+check("the Linux line's license list is not in this source (the APK takes resources/licenses-android)",
+      not os.path.exists(os.path.join(ROOT, "resources", "licenses")))
+
+# (Android 0.109.0, item 370) packaging/android/collect-licenses-android.py keeps the APK's list with the list itself as its
+# base (it read the Windows list, which left with stage 2 of item 369, and stopped): run on a copy, with stand-in texts for
+# the parts it makes, it keeps every other entry and text as they stand and gives the same entries in the same order
+import shutil
+import subprocess
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    lst = os.path.join(tmp, "list")
+    shutil.copytree(os.path.join(ROOT, "resources", "licenses-android"), lst)
+    extra = os.path.join(tmp, "extra")
+    by_text = {c["text"]: c for c in json.load(open(os.path.join(lst, "index.json"), encoding="utf-8"))["components"]}
+
+    def put(rel, body):
+        os.makedirs(os.path.dirname(os.path.join(extra, rel)), exist_ok=True)
+        with open(os.path.join(extra, rel), "w", encoding="utf-8") as fh:
+            fh.write(body)
+    for pid, lic_file in (("forkfd", "LICENSE"), ("libtiff", "COPYRIGHT")):
+        name = by_text[f"qt-{pid}.txt"]["name"].replace(" (in Qt)", "")
+        put(f"{pid}/qt_attribution.json", json.dumps({"Name": name, "Version": "1", "Copyright": "(c) them", "License": "MIT"}))
+        put(f"{pid}/{lic_file}", "license text")
+    for pid in ("dr_libs", "resonance-audio", "pffft", "eigen", "signalsmith-stretch"):
+        name = by_text[f"qt-{pid}.txt"]["name"].replace(" (in Qt Multimedia)", "")
+        put(f"{pid}/qt_attribution.json", json.dumps({"Name": name, "License": "MIT", "LicenseFile": "LICENSE",
+                                                       "Copyright": "(c) them"}))
+        put(f"{pid}/LICENSE", "license text")
+    for rel in ("ffmpeg/LICENSE.md", "ffmpeg/COPYING.LGPLv2.1", "openssl/LICENSE.txt", "libcxx/LICENSE.TXT"):
+        put(rel, "license text")
+    p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "packaging", "android", "collect-licenses-android.py"),
+                        extra, lst], capture_output=True, text=True)
+    before = json.load(open(os.path.join(ROOT, "resources", "licenses-android", "index.json"), encoding="utf-8"))
+    after = json.load(open(os.path.join(lst, "index.json"), encoding="utf-8")) if p.returncode == 0 else {"components": []}
+    made = ("qt-forkfd.txt", "qt-libtiff.txt", "qt-dr_libs.txt", "qt-resonance-audio.txt", "qt-pffft.txt", "qt-eigen.txt",
+            "qt-signalsmith-stretch.txt", "ffmpeg.txt", "openssl.txt", "libcxx.txt", "androidx.txt", "kotlin.txt",
+            "guava-jspecify.txt")
+    kept = [c for c in before["components"] if c["text"] not in made]
+
+    def same_text(name):
+        with open(os.path.join(ROOT, "resources", "licenses-android", "texts", name), encoding="utf-8") as a, \
+                open(os.path.join(lst, "texts", name), encoding="utf-8") as b:
+            return a.read() == b.read()
+    check("the license script runs without the Windows list and keeps the APK's list as its base",
+          p.returncode == 0 and not os.path.exists(os.path.join(ROOT, "resources", "licenses-windows")),
+          (p.stdout + p.stderr)[-400:])
+    check("it gives the same entries in the same order, keeps every entry it does not make as it stands, text and all",
+          [c["name"] for c in after["components"]] == [c["name"] for c in before["components"]]
+          and [c for c in after["components"] if c["text"] not in made] == kept
+          and after.get("commonLicenses") == before["commonLicenses"]
+          and all(same_text(c["text"]) for c in kept + before["commonLicenses"]),
+          [c["name"] for c in after["components"]][:5])
+    # an entry that names another system's place is refused
+    shutil.rmtree(lst)
+    shutil.copytree(os.path.join(ROOT, "resources", "licenses-android"), lst)
+    idx = json.load(open(os.path.join(lst, "index.json"), encoding="utf-8"))
+    idx["components"][2]["where"] = "Qt6Core.dll"
+    json.dump(idx, open(os.path.join(lst, "index.json"), "w", encoding="utf-8"))
+    p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "packaging", "android", "collect-licenses-android.py"),
+                        extra, lst], capture_output=True, text=True)
+    check("an entry that names a place of another system (a .dll) stops the script", p.returncode != 0
+          and "another system" in p.stderr, p.stderr[-300:])
 check("the release asked for is newer than the Qt we ship",
       all(sw.vcmp(sw.vtuple(v), sw.vtuple(real["qt"]["version"])) > 0 for v in real["qt"].get("tell_when_released", [])))
 
@@ -403,22 +481,34 @@ check("every crate of that list is in its Cargo.lock at that version, the librar
 check("a canary for crates.io (a crate version with a known advisory)",
       {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"} in real.get("osv_canaries", []))
 names = [c["name"] for c in real["components"]]
-check("the parts inside Qt's Linux build are in the list with the versions of Qt 6.12.1's own files",
+check("the parts inside Qt's own build are in the list with the versions of Qt 6.12.1's own files",
       {c["name"]: c["version"] for c in real["components"]}.items() >= {
-          "zlib": "1.4", "HarfBuzz (in Qt)": "15.1.0", "PCRE2 (in Qt)": "10.49", "libpng (in Qt)": "1.6.59",
+          "HarfBuzz (in Qt)": "15.1.0", "PCRE2 (in Qt)": "10.49", "libpng (in Qt)": "1.6.59",
           "libjpeg-turbo (in Qt)": "3.2.1", "FreeType (in Qt)": "2.15.0", "MD4C (in Qt)": "0.6.0", "FFmpeg": "9.1"}.items()
       and real["qt"]["version"] == "6.12.1", [(c["name"], c["version"]) for c in real["components"]])
 byname = {c["name"]: c for c in real["components"]}
-check("PDFium, the ggml inside whisper.cpp and the AppImage runtime are watched, each with its note on what the databases know",
-      all(n in byname and byname[n].get("note") for n in ("PDFium (in Qt PDF)", "ggml (in whisper.cpp)",
-                                                           "AppImage runtime (type2-runtime)"))
-      and byname["PDFium (in Qt PDF)"]["version"] == "140.0.7339.264" and byname["ggml (in whisper.cpp)"]["version"] == "0.26.0"
-      and byname["AppImage runtime (type2-runtime)"]["version"] == "20251108"
+# (Android 0.109.0: the AppImage runtime and oneDNN are the Linux line's; they left this list with the Linux parts)
+check("PDFium is watched, with its note on what the databases know; no AppImage runtime",
+      "PDFium (in Qt PDF)" in byname and byname["PDFium (in Qt PDF)"].get("note")
+      and byname["PDFium (in Qt PDF)"]["version"] == "140.0.7339.264"
+      and "AppImage runtime (type2-runtime)" not in byname and "oneDNN" not in byname
       and "1afaa1a380fcd06cec420f3e5b6ec1d2ccb920dc" in byname["PDFium (in Qt PDF)"]["note"], list(byname))
-check("the ggml copy named in the list is the one of whisper.cpp's tag",
-      byname["ggml (in whisper.cpp)"]["pin"] == {"comes_with": "whisper.cpp " + byname["whisper.cpp"]["version"]})
-check("a part that no database names is not asked from OSV", all(byname[n].get("osv") is False
-                                                                   for n in ("PDFium (in Qt PDF)", "ggml (in whisper.cpp)")))
+check("a part that no database names is not asked from OSV", byname["PDFium (in Qt PDF)"].get("osv") is False)
+# (Android 0.109.0, item 370) the list names what the APK carries: Speech Transcription uses the AI engine's whisper.cpp 1.9.6
+# (whisper.cpp 1.9.5 of tools/get-whisper.sh is only the models workflow's command line on the build machine, and its ggml
+# copy with it), and libqbvoice took the place of Kokoro and espeak-ng (Android 0.106.0, item 199); no part's use or note
+# names another system's build, and Qt's modules are the APK's (no Wayland)
+check("the list watches only what the APK carries: no whisper.cpp 1.9.5 or its ggml copy, no espeak-ng; the AI engine's parts are",
+      not {"whisper.cpp", "ggml (in whisper.cpp)", "espeak-ng"} & set(byname)
+      and all(n in byname for n in ("ggml (AI engine)", "whisper.cpp (AI engine)", "qwentts.cpp", "Sonic", "ONNX Runtime",
+                                    "FFmpeg", "Qt PDF", "Hunspell", "OpenSSL")), list(byname))
+others = [c["name"] for c in [real["qt"]] + real["components"]
+          if re.search(r"Linux|Windows|AppImage|Ubuntu|\.exe|\.dll", c.get("uses", "") + " " + c.get("note", ""))]
+others += [h["key"] for h in real.get("handled", []) if re.search(r"Linux|Windows|win-crypto", h["reason"])]
+others += ["crates"] if re.search(r"Linux|Windows", real["crates"]["comment"]) else []
+check("no part's use or note, no handled finding names the build of another system", not others, others)
+check("Qt's modules are the APK's: no Wayland", "qtwayland" not in real["qt"]["modules"]
+      and {"qtbase", "qtpdf", "qtmultimedia"} <= set(real["qt"]["modules"]), real["qt"]["modules"])
 
 # ---------------------------------------------------------------------------------------------------- the quiet repository
 rc, out, net = run(True, last_commit_days=3)
@@ -434,10 +524,13 @@ check("a last commit that cannot be read is a warning, not a failure", rc == 0 a
 # ---------------------------------------------------------------------------------------------------- the workflow
 with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
     wf = fh.read()
-check("the workflow runs once a day and by hand", re.search(r"^\s*- cron: '\d+ \d+ \* \* \*'", wf, re.M) is not None
-      and "workflow_dispatch:" in wf)
-check("the workflow may read the code and write issues, nothing else",
-      re.search(r"^permissions:\n  contents: read\n  issues: write\n(?!  )", wf, re.M) is not None)
+# (Android 0.109.0: in the Android line nothing starts by itself (the user, 2026-12-17), and GitHub starts a schedule only from
+# the default branch, which is the Linux line's: the Android line's workflow starts by hand only)
+on_part = wf.split("\non:", 1)[1].split("\npermissions:", 1)[0] if "\non:" in wf else ""
+check("the workflow starts by hand only (the Android line: nothing runs by itself)",
+      "workflow_dispatch:" in on_part and not re.search(r"^\s*(schedule|push|pull_request):", on_part, re.M), on_part)
+check("the workflow may read the code and its own runs and write issues, nothing else",
+      re.search(r"^permissions:\n  contents: read\n  issues: write\n  actions: read\n(?!  )", wf, re.M) is not None)
 check("the workflow checks out only the watch's two files",
       re.search(r"sparse-checkout: \|\n\s+tools/security-watch\.py\n\s+tools/security-watch\.json\n", wf) is not None
       and "sparse-checkout-cone-mode: false" in wf and "persist-credentials: false" in wf)
@@ -503,6 +596,124 @@ if shutil.which("gpg") and shutil.which("gpgv"):
     shutil.rmtree(work, ignore_errors=True)
 else:
     print("(no gpg: the signature checks are left out)")
+
+# ---------------------------------------------------------------------------------------------------- 0.108.0 (item 359)
+# a fresh copy of the module: the runs above replaced its network
+spec2 = importlib.util.spec_from_file_location("secwatch2", os.path.join(ROOT, "tools", "security-watch.py"))
+sw2 = importlib.util.module_from_spec(spec2)
+spec2.loader.exec_module(sw2)
+check("Retry-After in seconds, as an HTTP date, missing, and too long",
+      sw2.retry_after("120") == 120 and sw2.retry_after(None) == 60 and sw2.retry_after("99999") == sw2.WAIT_CAP
+      and 20 <= sw2.retry_after(time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(time.time() + 30))) <= 31)
+import urllib.error
+import urllib.request
+waits, answers = [], []
+
+
+class _Resp:
+    status = 200
+
+    def read(self):
+        return b"ok"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _urlopen(req, timeout=40):
+    if answers:
+        code, ra = answers.pop(0)
+        raise urllib.error.HTTPError(req.full_url, code, "x", {"Retry-After": ra} if ra else {}, io.BytesIO(b""))
+    return _Resp()
+
+
+saved_open = urllib.request.urlopen
+urllib.request.urlopen, sw2.SLEEP = _urlopen, waits.append
+answers[:] = [(429, "7"), (429, "8")]
+st, body = sw2.http("https://repo1.example/maven-metadata.xml")
+check("HTTP 429: the watch waits as long as the server asks and then reads the answer",
+      st == 200 and body == b"ok" and waits == [7, 8], waits)
+waits.clear()
+answers[:] = [(429, "5")] * 4 + [(503, None)] * 3
+try:
+    sw2.http("https://repo1.example/maven-metadata.xml")
+    failed = False
+except sw2.SourceError:
+    failed = True
+check("HTTP 429 is waited out at most three times; other errors keep their three tries", failed and waits[:3] == [5, 5, 5]
+      and len(waits) == 5, waits)
+urllib.request.urlopen = saved_open
+
+check("a part's line: only newer releases of that line (OpenSSL 3.5 beside its 4.x line)",
+      sw.newer_versions({"version": "3.5.9", "tag": "openssl-{v}", "line": "3.5"},
+                        {"openssl-3.5.10": "", "openssl-4.0.1": "", "openssl-3.6.0": ""}) == ["3.5.10"])
+
+WL["components"].append({"name": "PDFium (in Qt PDF)", "version": "140.0.7339.264", "repo": "https://github.com/chromium/chromium",
+                         "tag": "{v}", "osv": False, "newer": False, "uses": "PDF files"})
+rc, out, net = run(True, git_fail=("https://github.com/ggml-org/whisper.cpp", "https://github.com/chromium/chromium"))
+check("a part whose source cannot be read is not checked; the other parts still are, and the run fails at its end",
+      rc == 1 and "NOT CHECKED: whisper.cpp 1.9.5: git down" in out and "FFmpeg 9.0.2:" in out
+      and "Ubuntu packages in the AppImage" in out and "CVE-2026-2001" in out
+      and "NOT CHECKED: 1 part(s) or source(s)" in out, out[-900:])
+check("a part whose newer releases are not followed: its repository's tags are not read",
+      "PDFium (in Qt PDF) 140.0.7339.264: newer releases none" in out and "chromium" not in out.split("NOT CHECKED: 1")[1], out[-600:])
+rc, out, net = run(False, git_fail=("https://github.com/ggml-org/whisper.cpp",))
+check("a real run with a part not checked still writes the issues of the others, then fails",
+      rc == 1 and [d for u, d in net.posts if u.endswith("/issues")], [u for u, d in net.posts])
+WL["handled"] = [{"key": "CVE-2026-2001", "part": "FFmpeg 9.0.2", "reason": "patched in our own build"}]
+rc, out, net = run(True)
+lines = re.findall(r"^  ((?:Security|Release) watch: .*)", out, re.M)
+check("a finding the list names as handled: shown apart with its reason, no issue",
+      rc == 0 and "Handled (rated High or Critical" in out and "CVE-2026-2001 (FFmpeg 9.0.2): patched in our own build" in out
+      and not any("CVE-2026-2001" in l for l in lines), lines)
+del WL["handled"]
+WL["components"].pop()
+
+w = sw2.Watch({"qt": WL["qt"], "components": []})
+pc = {"name": "PCRE2 (in Qt)", "version": "10.49", "repo": "https://github.com/PCRE2Project/pcre2", "tag": "pcre2-{v}",
+      "security_notes": "https://notes.example/SECURITY.md", "uses": "regular expressions"}
+part = w.part(pc)
+w.add("GHSA-46fg-xrp3-pq67", part, pc["repo"], "the security advisories", [("x", "HIGH", "GitHub advisory", "maker")], "yes")
+w.add("CVE-2026-9999", part, pc["repo"], "OSV.dev", [], "yes", links=["https://github.com/PCRE2Project/pcre2/security/advisories/GHSA-x6q9-rrjj-fq64"])
+w.add("GHSA-none-none-none", part, pc["repo"], "the security advisories", [], "yes")
+NOTES = ("* GHSA-v3wh-xwxv-7vgr (December 2026). Affects 10.45-10.49, and is fixed in\n  10.50.\n"
+         "* GHSA-x6q9-rrjj-fq64 (December 2026). Affects 10.35-10.49, and is fixed in\n  10.50.\n"
+         "* GHSA-46fg-xrp3-pq67 (December 2026). Affects 10.49 and earlier, and is fixed\n  in 10.50.\n"
+         "* GHSA-rfj8-xwmg-p66r (October 2026). Affects 10.44-10.46, and is fixed in 10.47\n")
+sw2.http = lambda url, *a, **k: (200, NOTES.encode())
+w.fixed_from_notes(pc)
+check("'Fixed in' from the part's security notes, by its key or by the advisory a link names; nothing where they do not name it",
+      w.findings["GHSA-46fg-xrp3-pq67"]["fixed"] == ["10.50"] and w.findings["CVE-2026-9999"]["fixed"] == ["10.50"]
+      and not w.findings["GHSA-none-none-none"]["fixed"]
+      and "the part's security notes" in w.findings["GHSA-46fg-xrp3-pq67"]["how"], w.findings)
+
+hd = {h["key"]: h for h in real.get("handled", [])}
+check("the real list: RNP's two CVEs and PCRE2's two JIT advisories are handled, each with its reason",
+      all(k in hd and hd[k].get("reason") for k in ("CVE-2026-144690", "CVE-2026-144689", "GHSA-46fg-xrp3-pq67",
+                                                        "GHSA-xp6h-2mfg-88g9")), list(hd))
+check("the real list: OpenSSL follows its 3.5 line, PDFium follows no Chromium tags, PCRE2 names its security notes",
+      byname["OpenSSL"].get("line") == "3.5" and byname["PDFium (in Qt PDF)"].get("newer") is False
+      and byname["PCRE2 (in Qt)"].get("security_notes", "").endswith("SECURITY.md"))
+check("the real list: RNP's note names the Android build's patch, ONNX Runtime's use names the handwriting engine",
+      "the Android build carries the fix of CVE-2026-144690" in byname["RNP"]["note"]
+      and "handwriting engine" in byname["ONNX Runtime"]["uses"])
+with open(os.path.join(ROOT, ".github", "workflows", "security-watch.yml"), encoding="utf-8") as fh:
+    wf = fh.read()
+check("a second start on the same day does nothing once the day's run succeeded (the Android line starts it by hand only)",
+      "- cron: '" not in wf and "already succeeded today" in wf and "steps.today.outputs.done" in wf, wf[:600])
+
+# 0.108.0 (item 358): the JIT of regular expressions is off in the program (PCRE2 10.49's JIT flaws, issue #59)
+with open(os.path.join(ROOT, "src", "main.cpp"), encoding="utf-8") as fh:
+    main_cpp = fh.read()
+body = main_cpp.split("int main(int argc, char **argv)\n{", 1)[1]
+first = [l.strip() for l in body.splitlines() if l.strip() and not l.strip().startswith("//")][0]
+check("main() switches the JIT of regular expressions off as its very first statement",
+      first == 'qputenv("QT_ENABLE_REGEXP_JIT", "0");', first)
+check("the program's self-test fails when the JIT is on",
+      'qgetenv("QT_ENABLE_REGEXP_JIT") != "0"' in main_cpp and "the JIT of regular expressions is on" in main_cpp)
 
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

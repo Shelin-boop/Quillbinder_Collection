@@ -39,10 +39,8 @@
 #include <QTextCursor>
 #include <QtEndian>
 
-#ifndef Q_OS_WIN
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace cs {
 
@@ -741,24 +739,22 @@ void caseSI12()
     QFile::copy(ctx().sourceDir + QStringLiteral("/tests/import/tower.png"), t + QStringLiteral("/picture.png"));
     writeText(t + QStringLiteral("/script.sh"), "#!/bin/sh\necho no\n");
     writeText(t + QStringLiteral("/start.desktop"), "[Desktop Entry]\nExec=false\n");
-    QFile::copy(QStringLiteral("/bin/true"), t + QStringLiteral("/program"));
-    writeText(t + QStringLiteral("/runme"), "#!/bin/sh\necho no\n");
-    writeText(t + QStringLiteral("/winprog"), "MZ\x90\x00 not really\n");
     writeText(t + QStringLiteral("/setup.exe"), "MZ not really\n");
-#ifdef Q_OS_WIN
-    QFile::copy(QDir::fromNativeSeparators(qEnvironmentVariable("WINDIR")) + QStringLiteral("/System32/whoami.exe"), t + QStringLiteral("/program.exe"));
-    writeText(t + QStringLiteral("/run.bat"), "@echo no\r\n");
-    writeText(t + QStringLiteral("/start.cmd"), "@echo no\r\n");
-    writeText(t + QStringLiteral("/script.ps1"), "Write-Output no\r\n");
-    writeText(t + QStringLiteral("/shortcut.lnk"), QByteArray("L\0\0\0", 4));
-    writeText(t + QStringLiteral("/page.url"), "[InternetShortcut]\r\nURL=file:///C:/Windows/System32/cmd.exe\r\n");
-    writeText(t + QStringLiteral("/install.msi"), "not really\n");
-    writeText(t + QStringLiteral("/letter.pdf.exe"), "MZ not really\n");
-#endif
-#ifndef Q_OS_WIN
+    // (Android 0.109.0) programs known by their first bytes alone (no ending): a file carries the right to run only in the app's
+    // own folder; on the tablet's shared storage, where the case's folder is, none does, and the program asks about such a link
+    // as about any file (ui/LinkOpen.cpp). Both are checked: the full run of 2026-12-19 expected a refusal on shared storage.
+    const QString own = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/s-i12-programs");
+    QDir(own).removeRecursively();
+    QDir().mkpath(own);
+    for (const QString &dir : {t, own}) {
+        writeText(dir + QStringLiteral("/program"), QByteArray("\x7f" "ELF\x02\x01\x01 not really\n"));
+        writeText(dir + QStringLiteral("/runme"), "#!/bin/sh\necho no\n");
+        writeText(dir + QStringLiteral("/winprog"), "MZ\x90\x00 not really\n");
+    }
+    for (const QString &x : {QStringLiteral("program"), QStringLiteral("runme"), QStringLiteral("winprog")})
+        ::chmod(QFile::encodeName(own + QLatin1Char('/') + x).constData(), 0755);
     for (const QString &x : {QStringLiteral("script.sh"), QStringLiteral("program"), QStringLiteral("runme"), QStringLiteral("winprog")})
         ::chmod(QFile::encodeName(t + QLatin1Char('/') + x).constData(), 0755);
-#endif
     enum Kind { AtOnce, Ask, Refuse };
     struct Target {
         QString href;
@@ -777,25 +773,12 @@ void caseSI12()
         {QUrl::fromLocalFile(t + QLatin1Char('/') + QString(260, QLatin1Char('n')) + QStringLiteral(".txt")).toString(), Ask},
         {QUrl::fromLocalFile(t + QStringLiteral("/script.sh")).toString(), Refuse},
         {QUrl::fromLocalFile(t + QStringLiteral("/start.desktop")).toString(), Refuse},
-#ifndef Q_OS_WIN
-        {QUrl::fromLocalFile(t + QStringLiteral("/program")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/runme")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/winprog")).toString(), Refuse},
-#else
-        // (Windows 0.106.0, item 304) Windows' own programs and what starts them: a real program under its own name, batch files, a
-        // PowerShell script, a shortcut, an Internet shortcut, an installer; a file without an ending is no program on Windows (it
-        // runs nothing when it is opened: Windows asks which program shall open it), so it is asked about as any other file
-        {QUrl::fromLocalFile(t + QStringLiteral("/program.exe")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/run.bat")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/start.cmd")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/script.ps1")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/shortcut.lnk")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/page.url")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/install.msi")).toString(), Refuse},
-        {QUrl::fromLocalFile(t + QStringLiteral("/letter.pdf.exe")).toString(), Refuse},
+        {QUrl::fromLocalFile(own + QStringLiteral("/program")).toString(), Refuse},
+        {QUrl::fromLocalFile(own + QStringLiteral("/runme")).toString(), Refuse},
+        {QUrl::fromLocalFile(own + QStringLiteral("/winprog")).toString(), Refuse},
+        {QUrl::fromLocalFile(t + QStringLiteral("/program")).toString(), Ask},
         {QUrl::fromLocalFile(t + QStringLiteral("/runme")).toString(), Ask},
         {QUrl::fromLocalFile(t + QStringLiteral("/winprog")).toString(), Ask},
-#endif
         {QUrl::fromLocalFile(t + QStringLiteral("/setup.exe")).toString(), Refuse},
     };
     QStringList wrong, questions;
@@ -988,14 +971,8 @@ void caseSA07()
         bool code;
     };
     const QList<Pkg> pkgs = {{QStringLiteral("themes only"), {QStringLiteral("themes/cs-plain.json")}, false},
-#ifdef Q_OS_WIN
-                             // (Windows 0.100.0) this system's libraries: a .so is Linux's, and its package is refused there
-                             {QStringLiteral("a library"), {QStringLiteral("lib/cs.dll")}, true},
-                             {QStringLiteral("a versioned library"), {QStringLiteral("lib/cs-60.dll")}, true},
-#else
                              {QStringLiteral("a library"), {QStringLiteral("lib/libcs.so")}, true},
                              {QStringLiteral("a versioned library"), {QStringLiteral("lib/libcs.so.60")}, true},
-#endif
                              {QStringLiteral("plugins"), {QStringLiteral("plugins/cs-plugin.txt")}, true},
                              {QStringLiteral("templates"), {QStringLiteral("templates/cs-template.txt")}, true}};
     QMap<QString, QString> made;

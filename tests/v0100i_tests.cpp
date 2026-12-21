@@ -208,7 +208,7 @@ static void catalogTests()
     QString err;
     const ai::Catalog cat = ai::Catalog::fromJson(readAll(g_source + QStringLiteral("/resources/ai/models.json")), &err);
     check(!cat.models.isEmpty(), QStringLiteral("(the catalog is read)"), err);
-    const QStringList languages = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("fr"), QStringLiteral("es"), QStringLiteral("it"), QStringLiteral("pt"), QStringLiteral("nl")};
+    const QStringList languages = {QStringLiteral("en"), QStringLiteral("de")}; // (0.108.0: English and German only)
     for (const QString &l : languages) {
         const ai::CatalogModel *m = cat.model(QStringLiteral("pocket-") + l);
         check(m && m->engine == QLatin1String("pocket-tts") && m->engineKind() == QBAI_TTS_POCKET && m->is(QStringLiteral("tts")) && m->languages == QStringList{l} && m->license == QLatin1String("CC-BY-4.0")
@@ -246,7 +246,12 @@ static void catalogTests()
         gone = gone && !m.id.startsWith(QLatin1String("kokoro")) && m.engine != QLatin1String("kokoro");
     check(gone && isRetiredModel(QStringLiteral("kokoro-en")) && isRetiredModel(QStringLiteral("pocket-tts-en")) && !isRetiredModel(QStringLiteral("pocket-en")) && !isRetiredModel(QLatin1String(kMiddle)),
           QStringLiteral("Kokoro is gone, and what it left on the disk counts as a model that is gone"));
-    check(languageHasModel(QStringLiteral("nl")) && languageHasVoice(QStringLiteral("nl"), cat) && !languageHasVoice(QStringLiteral("pl"), cat), QStringLiteral("Read Aloud speaks Dutch now, and Polish not"));
+    QStringList other;
+    for (const char *l : {"fr", "es", "it", "pt", "nl", "ru"})
+        if (cat.model(QStringLiteral("pocket-") + QLatin1String(l)) || languageHasVoice(QLatin1String(l), cat))
+            other << QLatin1String(l);
+    check(other.isEmpty() && languageHasVoice(QStringLiteral("en"), cat) && languageHasVoice(QStringLiteral("de"), cat),
+          QStringLiteral("Read Aloud speaks English and German, no other language (0.108.0)"), other.join(QLatin1Char(' ')));
 }
 
 // ======================================================================================================== the choice
@@ -289,7 +294,9 @@ static void choiceTests()
         rememberSpeed(QStringLiteral("pocket-de"), QStringLiteral("cpu"), 1.3);
         is(choice(d, none, false), "pocket-de memory small", QStringLiteral("... German: Pocket TTS all the same (Phonon speaks English only)"));
         d.language = QStringLiteral("ru");
-        is(choice(d, none, false), "qwen3-tts-0.6b-q8 default", QStringLiteral("Russian without a graphics card: the smaller Qwen3-TTS (no small voice speaks it)"));
+        const QString ru = choice(d, none, false);
+        check(ru.startsWith(QLatin1String("pocket-")) || ru.startsWith(QLatin1String("phonon-en")),
+              QStringLiteral("Russian, chosen in an earlier version: read as English or German with a small voice (0.108.0)"), ru);
         forgetSpeeds();
     }
     // what reads with everything installed
@@ -491,12 +498,7 @@ static void realTests()
     check(ai::VoiceEngine::instance().ensureLoaded(&err), QStringLiteral("the real engine loads (%1)").arg(ai::VoiceEngine::instance().version()), err);
     const ai::Catalog cat = ai::Catalog::fromJson(readAll(g_source + QStringLiteral("/resources/ai/models.json")), &err);
     const QHash<QString, QString> texts = {{QStringLiteral("en"), QStringLiteral("The quick brown fox jumped over the lazy dog.")},
-                                           {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")},
-                                           {QStringLiteral("fr"), QStringLiteral("Le rapide renard brun saute par-dessus le chien paresseux.")},
-                                           {QStringLiteral("es"), QStringLiteral("El rápido zorro marrón salta sobre el perro perezoso.")},
-                                           {QStringLiteral("it"), QStringLiteral("La rapida volpe marrone salta sopra il cane pigro.")},
-                                           {QStringLiteral("pt"), QStringLiteral("A rápida raposa marrom pula sobre o cão preguiçoso.")},
-                                           {QStringLiteral("nl"), QStringLiteral("De snelle bruine vos springt over de luie hond.")}};
+                                           {QStringLiteral("de"), QStringLiteral("Der schnelle braune Fuchs springt über den faulen Hund.")}};
     modelmem::ModelMemory mm;
     for (const ai::CatalogModel &m : cat.models) {
         if (!isSmallVoice(&m))

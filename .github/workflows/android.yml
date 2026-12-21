@@ -17,6 +17,14 @@ name: Android build
 on:
   # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
+    # (Android 0.109.0, item 404) "release": the arm64 APK in its release form (the public app id, the version name and label of
+    # CMakeLists.txt, unsigned; android-ci.sh with QB_ANDROID_RELEASE=1), which release-android.yml signs and publishes without a
+    # second build; the emulated tablet's start check as always (its own x86_64 build of the trial app)
+    inputs:
+      release:
+        description: "the APK in its release form, for release-android.yml"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -205,7 +213,15 @@ jobs:
         id: build
         env:
           QB_ANDROID_BUILD: ${{ github.run_number }}
-        run: bash packaging/android/android-ci.sh results arm64-v8a
+          QB_ANDROID_RELEASE: ${{ inputs.release && '1' || '0' }}
+        run: |
+          if [ "$QB_ANDROID_RELEASE" = 1 ]; then
+            # (as release-android.yml's job "version" names them)
+            V=$(sed -n 's/^set(APP_VERSION_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)
+            L=$(sed -n 's/^set(APP_VERSION_LABEL_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)
+            export QB_ANDROID_VERSION_NAME="$V${L:+ $L}" QB_ANDROID_LABEL="$L"
+          fi
+          bash packaging/android/android-ci.sh results arm64-v8a
 
       # (audit ANDROIDFLOW-7) the packs the build made, published here with the token (the build step had none)
       - name: Publish the new packs
@@ -237,7 +253,7 @@ jobs:
           fi
           echo "emu=$emu" >> "$GITHUB_OUTPUT"
           echo "result=$result" >> "$GITHUB_OUTPUT"
-          gh release edit android-ci --notes "sha=$GITHUB_SHA status=running stage=$([ $emu = yes ] && echo emulator || echo upload) result=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          gh release edit android-ci --notes "sha=$GITHUB_SHA status=running stage=$([ $emu = yes ] && echo emulator || echo upload) result=$result release=${{ inputs.release && 'yes' || 'no' }} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           find results -type f -empty -delete
           failed=0
           for f in results/summary.txt $(find results -maxdepth 1 -type f | grep -v '/summary.txt$' | sort); do
@@ -291,7 +307,7 @@ jobs:
             gh release upload android-ci "$f" --clobber || { echo "upload failed: $f"; failed=1; }
           done
           gh release edit android-ci --title "Android build machine: raw output, not for downloading ($result)" \
-            --notes "sha=$GITHUB_SHA status=done result=$result emulator=$emures run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            --notes "sha=$GITHUB_SHA status=done result=$result release=${{ inputs.release && 'yes' || 'no' }} emulator=$emures run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           gh release edit android-ci --draft=false || true
           # (S0) the commit status "android/build": the APK built and the start check on the emulated tablet(s) ran through
           state=success; text="built; start check: $emures"

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # The system test on an emulated tablet (2026-11-14), run by .github/workflows/android-system-test.yml.
 #
-# The Linux system test (tests/crashsafe: crash safety and usability; tools/run-crashsafe.sh starts each case as a
-# process of its own) for Android: the same test program is an app here (tests/android), and this script is what
-# starts it once per case on an emulated tablet:
+# The system test (tests/crashsafe: crash safety and usability; each case a process of its own) for Android: the test
+# program is an app (tests/android), and this script starts it once per case on an emulated tablet:
 #   - the app's data is cleared before each case (a fresh home, as the Linux runner gives each case), the access to
 #     the shared folders given anew;
 #   - the arguments of the start are written into a file the app reads (tests/android/st_android.cpp);
@@ -103,7 +102,7 @@ say "qbvoice: rc=$?, $(grep -E '^(library|version):' "$OUT/st-qbvoice.log" | sed
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)args: ${HUNARGS:+hunspell }${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
 . packaging/android/android-trial-key.sh
 B="build-android-st-$ABI"
@@ -177,8 +176,15 @@ mkdir -p "$OUT/tool-plugins"
 sp=$(find "$B" -name 'libqb-scratch-pad*.so' 2>/dev/null | head -1)
 [ -n "$sp" ] && cp "$sp" "$OUT/tool-plugins/libqb-scratch-pad.so"
 say "tool plug-ins for the cases: $(ls "$OUT/tool-plugins" | tr '\n' ' ')"
+# (Android 0.109.0, A-R02) whisper.cpp's sample recording of the engine's version, where the speech cases look for it
+# (<build>/tool-plugins/speech/samples/jfk.wav), as android-tests.sh puts it there for the suites
+WCOMMIT=$(sed -n 's/^WHISPER_COMMIT=//p' tools/get-ai-engine.sh | head -1)
+mkdir -p "$OUT/tool-plugins/speech/samples"
+curl -fsSL --retry 3 -o "$OUT/tool-plugins/speech/samples/jfk.wav" \
+  "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$WCOMMIT/samples/jfk.wav" || rm -f "$OUT/tool-plugins/speech/samples/jfk.wav"
+say "the speech sample for A-R02: $(ls "$OUT/tool-plugins/speech/samples" | tr '\n' ' ') ($WCOMMIT)"
 # (Android 0.106.0, item 343, S-A08) the Translation Helper's own plug-in with its test switches and the stand-in of its engine
-# (tests/crashsafe/tp-standin), built for the tablet as tools/run-crashsafe.sh builds them for Linux: <build>/tp-st on the tablet
+# (tests/crashsafe/tp-standin), built for the tablet: <build>/tp-st on the tablet
 if cmake -S tests/crashsafe/tp-standin -B "$B-tp-st" -G Ninja -DCMAKE_BUILD_TYPE=Release \
      -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" -DQT_HOST_PATH="$QT_HOST" \
      -DANDROID_SDK_ROOT="$SDK" -DANDROID_NDK_ROOT="$NDK" > "$OUT/st-tp-st.log" 2>&1 \
@@ -236,8 +242,14 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
   # (Android 0.106.0, item 162) 6 GB and 12 GB of storage: A-R03's Qwen3 1.7B asks for about 2.8 GB, and the real models are on the
   # tablet twice (pushed, then in the app's folder); the runner has 16 GB
   echo "hw.initialOrientation=landscape"; echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=12G"
-  echo "hw.gpu.enabled=yes"; echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"
+  echo "hw.gpu.enabled=yes"; echo "showDeviceFrame=no"
 } >> "$CFG"
+# (Android 0.109.0) the emulator's drawing: SwiftShader (swiftshader_indirect). ANGLE on SwiftShader's Vulkan (swangle_indirect),
+# tried in the full run of 2026-12-20 because the other had stalled a program's drawing in eglSwapBuffers, stalled in the same
+# cases all the same (a window that is not shown waits for a free buffer) and made every frame about ten times as slow (the typing
+# gate's median from 3 ms to 28 ms in S-W11 and S-V05: five cases failed it); it stays the fallback when the tablet does not start
+# with SwiftShader (QB_EMU_GPU names one)
+GPU=${QB_EMU_GPU:-swiftshader_indirect}
 ADBBIN="$SDK/platform-tools/adb"
 "$ADBBIN" start-server > /dev/null 2>&1
 # (Android 0.106.0, item 341) this tablet by its serial: a second one joins for the cases of two computers in one network
@@ -245,16 +257,23 @@ printf '#!/bin/sh\nexec "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a;
 printf '#!/bin/sh\nexec "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
 ADB=/tmp/qb-adb-a
 ADBB=/tmp/qb-adb-b
-"$SDK/emulator/emulator" -avd qbtablet -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -no-metrics > "$OUT/st-emulator.log" 2>&1 &
-EMU=$!
 booted=0
-for _ in $(seq 1 150); do
-  if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
-  kill -0 $EMU 2>/dev/null || break
-  sleep 4
+FALLBACK_GPU=swangle_indirect; [ "$GPU" = swangle_indirect ] && FALLBACK_GPU=swiftshader_indirect
+for gpu in "$GPU" "$FALLBACK_GPU"; do
+  "$SDK/emulator/emulator" -avd qbtablet -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$gpu" \
+    -no-metrics > "$OUT/st-emulator.log" 2>&1 &
+  EMU=$!
+  for _ in $(seq 1 150); do
+    if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
+    kill -0 $EMU 2>/dev/null || break
+    sleep 4
+  done
+  [ $booted -eq 1 ] && { GPU=$gpu; break; }
+  [ "$gpu" = "$FALLBACK_GPU" ] && break
+  say "emulator: no start with -gpu $gpu ($(mins)), once more with $FALLBACK_GPU"
+  kill $EMU 2>/dev/null; sleep 5; kill -9 $EMU 2>/dev/null; "$ADB" kill-server > /dev/null 2>&1; "$ADBBIN" start-server > /dev/null 2>&1
 done
-say "emulator: booted=$booted ($(mins))"
+say "emulator: booted=$booted, drawing $GPU ($(mins))"
 if [ $booted -ne 1 ]; then
   tail -30 "$OUT/st-emulator.log" >> "$SUM"
   kill $EMU 2>/dev/null
@@ -266,7 +285,27 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 # the screen stays on, and no screen lock (a long run)
 "$ADB" shell svc power stayon true > /dev/null 2>&1
 "$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
+# (Android 0.109.0) Android's freezer of cached apps stops every thread of a process with no window in front, ten seconds after it
+# went behind: the case's own process, while a program it started was in front (the case's thread and its watch stood still for
+# thirteen minutes, until the time limit's stack dump woke the process: X-01, X-09, the run on 5f3d271), and a program behind
+# another, which then took connections in the kernel and answered none (Live Sync between two programs on one tablet). A writer's
+# tablet keeps it: there the app in front is the writer's.
+no_freezer() {   # $1: the adb of the tablet
+  "$1" shell settings put global cached_apps_freezer disabled > /dev/null 2>&1
+  "$1" shell device_config put activity_manager_native_boot use_freezer false > /dev/null 2>&1
+  "$1" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//'
+}
 "$ADB" root > /dev/null 2>&1; sleep 4; "$ADB" wait-for-device > /dev/null 2>&1; sleep 2
+FREEZER=$(no_freezer "$ADB")
+case "$FREEZER" in
+  *true*)   # (taken over only at the framework's start)
+    "$ADB" shell stop > /dev/null 2>&1; sleep 3; "$ADB" shell start > /dev/null 2>&1
+    for _ in $(seq 1 60); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+    sleep 15
+    "$ADB" shell input keyevent 82 > /dev/null 2>&1
+    FREEZER="after the framework's restart: $("$ADB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//')" ;;
+esac
+say "the freezer of cached apps: ${FREEZER:-not shown}"
 say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r') (API $("$ADB" shell getprop ro.build.version.sdk | tr -d '\r')), screen $("$ADB" shell wm size | tr -d '\r' | tr '\n' ' ')"
 # (Android 0.106.0, S-W17's German half) the emulator's AT keyboard with Android's German layout: its own key character map
 # (Android's generic map with the German overlay of InputDevices.apk laid over it, packaging/android/kcm-keys.py), which Android
@@ -364,6 +403,13 @@ fetch_models() {
   MODELS_DONE=1
   fetch_model resources/ai/models.json pocket-en
   fetch_model resources/ai/models.json whisper-large-v3-turbo-q8
+  push_engines
+}
+# (Android 0.109.0) the engine packages alone, for S-F14's Read Aloud (A-R02 takes them with its models)
+ENGINES_DONE=0
+push_engines() {
+  [ $ENGINES_DONE = 1 ] && return 0
+  ENGINES_DONE=1
   "$ADB" shell mkdir -p "$DEV/build/addons-dist/engines" > /dev/null 2>&1
   for f in "$APKDIR"/addons-dist/engines/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/engines/" > /dev/null 2>&1; done
   say "engine packages on the tablet: $("$ADB" shell "ls $DEV/build/addons-dist/engines" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
@@ -381,8 +427,10 @@ start_partner() {
   local cfg2="$ANDROID_AVD_HOME/qbtablet2.avd/config.ini" ok=0 ipa ipb
   [ -f "$cfg2" ] || { say "second tablet: the virtual device could not be made"; return 0; }
   sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$cfg2"
-  printf 'hw.lcd.width=1472\nhw.lcd.height=920\nhw.lcd.density=160\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nshowDeviceFrame=no\n' >> "$cfg2"
-  "$SDK/emulator/emulator" -avd qbtablet2 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+  # (Android 0.109.0) the first tablet's screen: below 1,920 x 1,080 the program takes its small interface, with the binder in
+  # a panel (Laptop's binder answered nothing, S-F01, S-F02, S-F03 and S-F08 in the full run of 2026-12-20 on d309fb1)
+  printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\nshowDeviceFrame=no\n' "$W" "$H" "$DPI" >> "$cfg2"
+  "$SDK/emulator/emulator" -avd qbtablet2 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$GPU" \
     -no-metrics > "$OUT/st-emulator2.log" 2>&1 &
   EMU2=$!
   for _ in $(seq 1 150); do
@@ -395,6 +443,16 @@ start_partner() {
   "$ADBB" shell input keyevent 82 > /dev/null 2>&1
   "$ADBB" shell svc power stayon true > /dev/null 2>&1
   "$ADBB" root > /dev/null 2>&1; sleep 4; "$ADBB" wait-for-device > /dev/null 2>&1; sleep 2
+  local fz; fz=$(no_freezer "$ADBB")   # (as on the first tablet: the agent's process is behind its programs)
+  case "$fz" in
+    *true*)
+      "$ADBB" shell stop > /dev/null 2>&1; sleep 3; "$ADBB" shell start > /dev/null 2>&1
+      for _ in $(seq 1 60); do [ "$("$ADBB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+      sleep 15
+      "$ADBB" shell input keyevent 82 > /dev/null 2>&1
+      fz="after the framework's restart: $("$ADBB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//')" ;;
+  esac
+  say "second tablet: the freezer of cached apps: ${fz:-not shown}"
   "$ADBB" install -r /tmp/qb-system-test.apk > "$OUT/st-install2.txt" 2>&1
   "$ADBB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
   "$ADBB" shell mkdir -p "$DEV/agent" > /dev/null 2>&1
@@ -535,6 +593,33 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   } > /tmp/qbst-args.txt
   "$ADB" push /tmp/qbst-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
+  # (Android 0.109.0, S-E04 in the run of 2026-12-20 on 7d91b94) a case that ends while another window is in front leaves its
+  # activity in the task without a process; Android then hands the next start to that empty top ("intent has been delivered to
+  # currently running top-most instance", result code 3) and starts no process: the check afterwards never ran. With no
+  # process of the app left, the task is cleared and the start asked again
+  if grep -q 'delivered to currently running top-most' /tmp/qbst-start.txt; then
+    sleep 2
+    if [ -z "$(alive)" ]; then
+      echo "  (the start went to an empty window of the app: its task cleared, the start asked again)" >> "$SUM"   # (not to stdout: run_app answers there)
+      # (Android 0.109.0, S-E04 on e327802) another app's window on top of the app's task (the menu monkey opened a web page:
+      # org.chromium.webview_shell in front) gets every start of the app; that app is ended first
+      local top
+      top=$("$ADB" shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 'topResumedActivity' | sed -E 's/.* u0 ([A-Za-z0-9_.]+)\/.*/\1/')
+      case "$top" in
+        ""|"$PKG"|com.android.launcher3|*launcher*) ;;
+        *) echo "  (in front: $top, which is ended)" >> "$SUM"; "$ADB" shell am force-stop "$top" > /dev/null 2>&1 ;;
+      esac
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
+      qb_start_app "$ADB" "$ACT" /tmp/qbst-start.txt
+      # (Android 0.109.0, S-E04 on d309fb1: no process after the second start either) what Android answered and had in front
+      sleep 4
+      if [ -z "$(alive)" ]; then
+        { echo "  (still no process: Android answered: $(tr -d '\r' < /tmp/qbst-start.txt | grep -v '^$' | tr '\n' ' ' | cut -c1-400))"
+          echo "  (in front: $("$ADB" shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E 'topResumedActivity|ResumedActivity:|mFocusedApp|mLastPausedActivity' | sed 's/^ *//' | head -4 | tr '\n' ' ' | cut -c1-500))"
+        } >> "$SUM"
+      fi
+    fi
+  fi
   local t=0 seen=0 acted=0 planned=0 onext=1 misses=0
   local invite=""
   # (Android 0.106.0, the Android phase) on Android 16 "am start -W" answers only when the activity is drawn: a short run (the
@@ -652,14 +737,17 @@ run_case() {
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
   # (item 162) A-R02: the real models and the engine packages
-  case "$id" in A-R02) fetch_models ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
+  case "$id" in A-R02) fetch_models ;; S-F14) push_engines ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
   # (item 341) S-F12 over the internet, this tablet the host (the run of a branch android-wan-peer/<word>: QB_ST_WAN_NONCE)
   case "$id" in S-F12) [ -n "${QB_ST_WAN_NONCE:-}" ] && EXTRA_ENV+=("QB_CS_ROLE=host" "QB_CS_NONCE=$QB_ST_WAN_NONCE" "QB_CS_LIMIT_SEC=6600") ;; esac
-  case "$id" in S-F11|S-F13)
+  # (Android 0.109.0) and the Live Sync cases of two programs: Laptop runs there (two programs on one tablet never reached each
+  # other, the run of 2026-12-20 on 7dae8d4)
+  case "$id" in S-F01|S-F02|S-F03|S-F08|S-F09|S-F11|S-F13)
     start_partner
     [ -n "$PARTNER" ] && EXTRA_ENV+=("QB_CS_PARTNER=$PARTNER" "QB_CS_SELF=$SELF") ;;
   esac
-  "$ADB" logcat -c > /dev/null 2>&1
+  # (the crash buffer too, Android 0.109.0: crash-log.txt holds the case's own crashes)
+  "$ADB" logcat -b main -b system -b crash -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
   # (F1, A-C01@java: twice the app was not ended by Android's own crash of it, but held about 15 s more, and then ended
   # for another reason, so that no crash was recorded) a planned crash's case without Android's crash messages
@@ -691,6 +779,16 @@ run_case() {
   "$ADB" shell "cd /data/user/0/$PKG/files/qbchild 2>/dev/null && for d in child-*; do [ -d \$d ] || continue; echo \"== \$d: \$(ls \$d | tr '\\n' ' ')\"; for f in args.used rc pid failed; do [ -f \$d/\$f ] && echo \"-- \$f: \$(head -c 600 \$d/\$f | tr '\\n' ' ')\"; done; for f in out.log err.log; do [ -f \$d/\$f ] && { echo \"-- \$f\"; tail -n 40 \$d/\$f; }; done; done" \
     >> "$OUT/st-logs/$name/children-log.txt" 2>/dev/null
   "$ADB" pull "$DEV/results/$name/program.log" "$OUT/st-logs/$name/program.log" > /dev/null 2>&1
+  # (Android 0.109.0) a second process's native crash: Android's record of it with the backtrace (debuggerd's lines in the crash
+  # buffer, which the lines above leave out: they name no child process; the full run of 2026-12-19 had six crashes at a
+  # program's close and kept none of their backtraces), and the logs of the case's sub-runs (variant-<name>/case.log)
+  "$ADB" logcat -d -b crash -v time 2>/dev/null | tail -300 | cut -c1-400 > "$OUT/st-logs/$name/crash-log.txt"
+  [ -s "$OUT/st-logs/$name/crash-log.txt" ] || rm -f "$OUT/st-logs/$name/crash-log.txt"
+  # (its own name: $v holds the check afterwards' state, which a variant's folder took over in the run of 2026-12-20)
+  local vdir
+  for vdir in $("$ADB" shell "ls -d $DEV/results/$name/variant-* 2>/dev/null" | tr -d '\r'); do
+    "$ADB" pull "$vdir/case.log" "$OUT/st-logs/$name/$(basename "$vdir").log" > /dev/null 2>&1
+  done
   [ -s "$OUT/st-logs/$name/children-log.txt" ] || rm -f "$OUT/st-logs/$name/children-log.txt"
   ran=$((ran + 1))
   local log="$OUT/st-logs/$name/case.log" vlog="$OUT/st-logs/$name/verify.log" pass fail vfail end vend
@@ -741,9 +839,29 @@ mkdir -p "$OUT/st-shots" "$OUT/st-logs"
 
 # ---- the files the cases read from the repository, the list of cases, the fixtures
 "$ADB" shell rm -rf "$DEV" > /dev/null 2>&1
-"$ADB" shell mkdir -p "$DEV/source/tests" "$DEV/build" "$DEV/results" > /dev/null 2>&1
-for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d" "$DEV/source/tests/" > /dev/null 2>&1; done
-"$ADB" push docs "$DEV/source/" > /dev/null 2>&1
+# (Android 0.109.0) the pushes are checked and tried again: on some machines the shared storage took them only later (S-M01,
+# A-M01 and A-R02 found no test files on tablet 2 in the full run of 2026-12-20 on d309fb1, and A-M01 on 7dae8d4)
+pushed_files() {   # how many of the test files are on the tablet
+  "$ADB" shell "find $DEV/source/tests $DEV/source/docs -type f 2>/dev/null | wc -l" 2>/dev/null | tr -dc '0-9'
+}
+want=$(find tests/import tests/media tests/fonts docs -type f 2>/dev/null | wc -l)
+for try in 1 2 3; do
+  "$ADB" shell mkdir -p "$DEV/source/tests" "$DEV/build" "$DEV/results" > /dev/null 2>&1
+  for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d" "$DEV/source/tests/" > /dev/null 2>&1; done
+  "$ADB" push docs "$DEV/source/" > /dev/null 2>&1
+  got=$(pushed_files)
+  [ "${got:-0}" -ge "$want" ] && break
+  say "the test files on the tablet: ${got:-0} of $want (try $try); again in 20 s"
+  sleep 20
+done
+say "the test files on the tablet: $(pushed_files) of $want"
+# (Android 0.109.0) the add-ons' descriptions, which cases make their packages from (S-R07: "The package description is incomplete"
+# without them, the full run of 2026-12-20)
+for m in addons/*/manifest.json; do
+  [ -f "$m" ] || continue
+  "$ADB" shell mkdir -p "$DEV/source/$(dirname "$m")" > /dev/null 2>&1
+  "$ADB" push "$m" "$DEV/source/$m" > /dev/null 2>&1
+done
 # (audit ANDROIDFLOW-6) the parts the cases install from <build>/addons-dist (Speech Transcription's package of this build)
 APKDIR=$(dirname "$APKIN")
 if [ -d "$APKDIR/addons-dist" ]; then
@@ -756,6 +874,7 @@ if [ -d "$APKDIR/tool-plugins" ]; then
   for f in "$APKDIR"/tool-plugins/*.so; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/tool-plugins/" > /dev/null 2>&1; done
   for f in "$APKDIR"/tool-plugins/gpg-keys/*.asc; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/gpg-keys/" > /dev/null 2>&1; done
   [ -d "$APKDIR/tool-plugins/tp-st" ] && "$ADB" push "$APKDIR/tool-plugins/tp-st" "$DEV/build/" > /dev/null 2>&1
+  [ -d "$APKDIR/tool-plugins/speech" ] && "$ADB" push "$APKDIR/tool-plugins/speech" "$DEV/build/tool-plugins/" > /dev/null 2>&1
 fi
 "$ADB" shell mkdir -p "$DEV/source/tests/crashsafe/tp-standin" > /dev/null 2>&1
 # (the Android phase, S-A08) the stand-in models' catalog of Translation Helper's case
@@ -763,6 +882,15 @@ fi
 fresh
 r=$(run_app 120 "$DEV/list.txt" --list)
 "$ADB" pull "$DEV/list.txt" "$OUT/st-list.txt" > /dev/null 2>&1
+# (Android 0.109.0) a start that ended after a second without its list (one tablet of six in run 50529780837; Android noted no
+# crash) is made once more, as the suites' runner does for a start that fails in the emulator's graphics
+if [ "$(grep -c . "$OUT/st-list.txt" 2>/dev/null || echo 0)" -lt 10 ]; then
+  say "the list of cases: $r without the list; the app is started once more"
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "$PKG|AndroidRuntime|FATAL|Fatal signal|libqb|Qt" | tail -60 | cut -c1-300 > "$OUT/st-logcat-list-first.txt"
+  fresh
+  r=$(run_app 120 "$DEV/list.txt" --list)
+  "$ADB" pull "$DEV/list.txt" "$OUT/st-list.txt" > /dev/null 2>&1
+fi
 # Android 0.93.2 (to-do item 35): lines that are no case (the emulated graphics driver writes lines such as
 # "s_glBindAttribLocation: ..." into the program's output) are counted out: a case's line is "<id> <quick> <full>
 # <needs> <title>", its minutes as numbers
@@ -777,6 +905,8 @@ say "the list of cases: $r, ${total:-0} cases ($(mins))"
 if [ "${total:-0}" -lt 10 ]; then
   "$ADB" exec-out screencap -p > "$OUT/st-shots/list-failed.png" 2>/dev/null
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "$PKG|AndroidRuntime|FATAL|Fatal signal|libqb|Qt" | tail -120 | cut -c1-300 > "$OUT/st-logcat-list.txt"
+  # (Android 0.109.0) Android's whole record of a native end (signal, cause, every frame), which the lines above cut
+  "$ADB" logcat -d -b crash -v time 2>/dev/null | tail -200 | cut -c1-300 > "$OUT/st-logcat-crash.txt"
   cat /tmp/qbst-start.txt >> "$SUM"
   say "result: the test program did not give its list of cases"
   # (Android 0.93.2, to-do item 51: a run without cases is a failure; the workflow still uploads what there is)

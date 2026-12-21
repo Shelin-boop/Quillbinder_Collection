@@ -35,13 +35,9 @@ scrolls and taps, two fingers zoom, a finger moves the line between two panes), 
 the cursor and a selection's handles: only where their place in the text can be seen, the drop only for a moment
 after a tap), `MobileFiles.cpp`, `MobileStart.cpp`, `MobileOpen.cpp` and `MobileCare.cpp` (Android 0.92.0 had
 `MobileWindows.cpp` too, a guard for a fault of Qt 6.12.0 that ended the program when a window was first drawn while
-Android's keyboard program called into it; Qt 6.12.1 has it repaired, and Android 0.93.0 has no guard). On a desktop
-the same code is checked by the test program `tests/mobile_tests.cpp`, in windows of a tablet's size and with simulated fingers; it is built only when
-asked for:
-
-    cmake -S . -B build -G Ninja -DQB_TEST_SWITCHES=ON -DQB_MOBILE_PREVIEW=ON
-    cmake --build build --target qb_mobile_tests
-    xvfb-run -a -s "-screen 0 1920x1200x24" build/tests/qb_mobile_tests /tmp/shots
+Android's keyboard program called into it; Qt 6.12.1 has it repaired, and Android 0.93.0 has no guard). The suites
+and the system test check it on emulated tablets (the desktop preview of this code, `tests/mobile_tests.cpp`, left with
+the PC build in Android 0.109.0).
 
 The launcher icons are the program icon of Quillbinder (`resources/app/quillbinder.svg`, drawn for Quillbinder,
 under the same license as the rest of Quillbinder's own files), made with

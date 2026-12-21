@@ -17,8 +17,9 @@
       signs finished packages in place (0.70.0, audit A S-03: the release workflow builds without the key
       and signs in a job of its own that runs no third-party code); a bundle's parts are signed too
 
-  make-package.py certify --name "<who holds the key>" [--issued yyyy-mm-dd] <add-on key: PEM file or 64 hex> <out.json>
-      (0.91.3) the release key (QB_SIGNING_KEY_FILE) vouches for an add-on key: a certificate for add-ons only
+  make-package.py certify --name "<who holds the key>" [--issued yyyy-mm-dd] [--expires yyyy-mm-dd] <add-on key: PEM file or 64 hex> <out.json>
+      (0.91.3) the release key (QB_SIGNING_KEY_FILE) vouches for an add-on key: a certificate for add-ons only;
+      (0.109.0, item 396) of format 2, which runs out ("expires": three years after "issued" unless given, at most five)
 
   make-package.py verify --release-key <public PEM> <package.qbpkg> ...
       (0.91.3) checks every signature as the program does: a program update (and a bundle holding one) only with the
@@ -86,6 +87,24 @@ def verify_raw(pub, data, sig):
         open(sf, "wb").write(sig)
         return subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", pem, "-rawin", "-in", msg,
                                "-sigfile", sf], capture_output=True).returncode == 0
+
+
+def certificate_text2(role, pub, name, issued, expires):
+    """0.109.0 (item 396): the text of a certificate that runs out (src/core/Signing.cpp, certificateText2)"""
+    return ("Quillbinder key certificate 2\nrole: %s\nkey: %s\nname: %s\nissued: %s\nexpires: %s\n"
+            % (role, pub.hex(), name, issued, expires)).encode("utf-8")
+
+
+def certificate_until(c):
+    """the last day a certificate holds (format 1: two years after it was issued; format 2: its "expires", at most five
+    years after "issued"), or None"""
+    import datetime
+    try:
+        issued = datetime.date.fromisoformat(c.get("issued", ""))
+        until = datetime.date.fromisoformat(c["expires"]) if c.get("format") == 2 else issued.replace(year=issued.year + 2)
+    except (ValueError, KeyError):
+        return None
+    return min(until, issued.replace(year=issued.year + 5))
 
 
 def certificate_text(role, pub, name, issued):
@@ -164,7 +183,10 @@ def cmake_var(name):
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     with open(os.path.join(root, "CMakeLists.txt"), encoding="utf-8") as f:
         m = re.search(r'^set\(%s\s+"([^"]*)"\)' % name, f.read(), re.M)
-    return m.group(1) if m else ""
+    v = m.group(1) if m else ""
+    # (the Android line since 0.109.0: APP_VERSION is "${APP_VERSION_ANDROID}" and so on: one step of a reference is followed)
+    ref = re.fullmatch(r"\$\{(\w+)\}", v)
+    return cmake_var(ref.group(1)) if ref and ref.group(1) != name else v
 
 
 def version_key(v):
@@ -289,13 +311,18 @@ def cmd_certify(a):
         pub = bytes.fromhex(a.key)
     else:
         pub = public_of(a.key)
-    name, issued = a.name.strip(), a.issued or __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%d")
+    import datetime
+    name, issued = a.name.strip(), a.issued or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     if not name or len(name) > 120 or "\n" in name or "\r" in name or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", issued):
         sys.exit("make-package.py certify: a name of one line (at most 120 characters) and a date yyyy-mm-dd")
+    day = datetime.date.fromisoformat(issued)
+    expires = a.expires or day.replace(year=day.year + 3).isoformat()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", expires) or not (day < datetime.date.fromisoformat(expires) <= day.replace(year=day.year + 5)):
+        sys.exit("make-package.py certify: --expires after --issued and at most five years after it (yyyy-mm-dd)")
     release = public_of(key)
-    sig = sign_raw(key, certificate_text("addons", pub, name, issued))
-    cert = {"format": 1, "role": "addons", "key": pub.hex(), "name": name, "issued": issued, "by": key_id(release),
-            "signature": base64.b64encode(sig).decode()}
+    sig = sign_raw(key, certificate_text2("addons", pub, name, issued, expires))
+    cert = {"format": 2, "role": "addons", "key": pub.hex(), "name": name, "issued": issued, "expires": expires,
+            "by": key_id(release), "signature": base64.b64encode(sig).decode()}
     with open(a.out, "w") as f:
         json.dump(cert, f, indent=2)
     print(f"{a.out}: add-on key {key_id(pub)} ({name}), vouched for by the release key {key_id(release)}")
@@ -320,10 +347,18 @@ def check_package(data, name, release, out):
             c = s["certificate"]
             pub = bytes.fromhex(c.get("key", "")) if re.fullmatch(r"[0-9a-f]{64}", c.get("key", "")) else b""
             csig = base64.b64decode(c.get("signature", ""))
-            if (c.get("format") == 1 and c.get("role") == "addons" and len(pub) == 32 and key_id(pub) == s.get("key")
-                    and c.get("by") == key_id(release) and len(csig) == 64
-                    and verify_raw(release, certificate_text("addons", pub, c.get("name", ""), c.get("issued", "")), csig)):
-                ok, how = verify_raw(pub, manifest, sig), "the add-on key '%s'" % c.get("name")
+            text = (certificate_text2("addons", pub, c.get("name", ""), c.get("issued", ""), c.get("expires", "")) if c.get("format") == 2
+                    else certificate_text("addons", pub, c.get("name", ""), c.get("issued", "")))
+            until = certificate_until(c)
+            dt = __import__("datetime")
+            today = (dt.date.fromisoformat(os.environ["QB_TEST_SIGNING_TODAY"]) if os.environ.get("QB_TEST_SIGNING_TODAY")
+                     else dt.datetime.now(dt.timezone.utc).date())  # (the tests' day, as the program's QB_TEST_SIGNING_TODAY)
+            if (c.get("format") in (1, 2) and c.get("role") == "addons" and len(pub) == 32 and key_id(pub) == s.get("key")
+                    and c.get("by") == key_id(release) and len(csig) == 64 and verify_raw(release, text, csig)):
+                if until is None or today > until:
+                    how = "the add-on key '%s', whose certificate has run out" % c.get("name")
+                else:
+                    ok, how = verify_raw(pub, manifest, sig), "the add-on key '%s'" % c.get("name")
     out.append(("signed: %s (%s)" % (name, how)) if ok else ("NOT TRUSTED: " + name))
     for n in z.namelist():
         if n.startswith("packages/") and n.endswith(".qbpkg"):
@@ -360,7 +395,7 @@ s.add_argument("packages", nargs="+"); s.add_argument("out"); s.set_defaults(fn=
 s = sub.add_parser("sign")
 s.add_argument("packages", nargs="+"); s.set_defaults(fn=cmd_sign)
 s = sub.add_parser("certify")
-s.add_argument("--name", required=True); s.add_argument("--issued"); s.add_argument("key"); s.add_argument("out")
+s.add_argument("--name", required=True); s.add_argument("--issued"); s.add_argument("--expires"); s.add_argument("key"); s.add_argument("out")
 s.set_defaults(fn=cmd_certify)
 s = sub.add_parser("verify")
 s.add_argument("--release-key", required=True); s.add_argument("packages", nargs="+"); s.set_defaults(fn=cmd_verify)

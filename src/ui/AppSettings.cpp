@@ -5,7 +5,6 @@
 #include "core/SettingsLayer.h"
 #include "core/SyncSafety.h"
 #include "core/Backup.h"
-#include "core/Portable.h"
 #include "core/Addons.h"
 #include "core/ItemIcons.h"
 #include "core/PageSetup.h"
@@ -36,15 +35,6 @@
 
 namespace qb {
 
-#ifdef Q_OS_WIN
-// Windows (W3): the settings in a file (%APPDATA%\Quillbinder\Quillbinder.ini), as on Linux, not in
-// the registry: System Information names its folder, it can be backed up or copied like any file.
-// Set before main() (this file is in every program that uses the settings); main.cpp sets it as well.
-[[maybe_unused]] static const bool s_settingsInFile = [] {
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    return true;
-}();
-#endif
 
 QStringList &AppSettings::toolbarList(int bar)
 {
@@ -258,6 +248,10 @@ void AppSettings::load()
     if (!s.contains(QStringLiteral("spellLanguage")))
         spellLanguage = SpellChecker::firstStartLanguage(language, QLocale::system().name(), SpellChecker::installedDictionaries());
     spellLanguage = s.value(QStringLiteral("spellLanguage"), spellLanguage).toString();
+    // 0.108.0 (the user, 2026-12-17): English and German only; the spelling language of another one, chosen in an earlier
+    // version, becomes the one a first start takes
+    if (!spellLanguage.startsWith(QLatin1String("en")) && !spellLanguage.startsWith(QLatin1String("de")))
+        spellLanguage = SpellChecker::firstStartLanguage(language, QLocale::system().name(), SpellChecker::installedDictionaries());
     smartQuotes = s.value(QStringLiteral("smartQuotes"), smartQuotes).toBool();
     smartDashes = s.value(QStringLiteral("smartDashes"), smartDashes).toBool();
     showRuler = s.value(QStringLiteral("showRuler"), showRuler).toBool();
@@ -285,7 +279,7 @@ void AppSettings::load()
     backupOnOpen = s.value(QStringLiteral("onOpen"), backupOnOpen).toBool();
     backupKeep = s.value(QStringLiteral("keep"), backupKeep).toInt();
     // W4b: the portable program (Windows) has no standard backup folder; the writer picks one (first start, Options)
-    backupDir = s.value(QStringLiteral("dir"), portable::active() ? QString() : backup::defaultDirectory()).toString();
+    backupDir = s.value(QStringLiteral("dir"), backup::defaultDirectory()).toString();
     s.endGroup();
 
     s.beginGroup(QStringLiteral("behaviour"));

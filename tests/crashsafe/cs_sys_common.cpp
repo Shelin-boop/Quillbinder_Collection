@@ -12,9 +12,7 @@
 #include <QDialog>
 #include <QFileDialog>
 #include <QInputDialog>
-#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 #include <QPdfDocument>
-#endif
 #include <utility>
 #include <QFileInfo>
 #include <QLineEdit>
@@ -77,7 +75,6 @@ void answerBoxLater(int ms, QMessageBox::StandardButton button, BoxText *text)
 
 void formatQuestionLater(int ms, const QString &path)
 {
-#ifdef Q_OS_ANDROID
     const bool scriv = path.endsWith(QLatin1String(".scriv"));
     withModal<QInputDialog>(ms, [scriv](QInputDialog *d) {
         for (const QString &item : d->comboBoxItems())
@@ -87,10 +84,6 @@ void formatQuestionLater(int ms, const QString &path)
             }
         d->accept();
     });
-#else
-    Q_UNUSED(ms)
-    Q_UNUSED(path)
-#endif
 }
 
 void fileDialogLater(int ms, const QString &path, bool *asked)
@@ -170,7 +163,6 @@ QString pdfToText(const QString &pdf, bool layout)
 {
     // (Windows 0.106.0, item 305) Windows' machines have no pdftotext either: Qt PDF there too, as on a tablet (it was empty there,
     // and the cases that read a PDF's text could not pass on Windows)
-#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
     // (from the Android copy; one harness since Android 0.100.0) a tablet has no pdftotext (poppler-utils): Qt PDF (the
     // APK has it) reads the text, page by page with a form feed between pages as pdftotext writes it; "layout"
     // (pdftotext's columns) has no counterpart there and gives the same text
@@ -182,16 +174,6 @@ QString pdfToText(const QString &pdf, bool layout)
     for (int i = 0; i < doc.pageCount(); ++i)
         pages << doc.getAllText(i).text().replace(QLatin1String("\r\n"), QLatin1String("\n")).replace(QLatin1Char('\r'), QLatin1Char('\n'));
     const QString t = pages.join(QChar(0x0C));
-#else
-    int rc = -1;
-    QStringList args;
-    if (layout)
-        args << QStringLiteral("-layout");
-    args << pdf << QStringLiteral("-");
-    const QString t = runTool(QStringLiteral("pdftotext"), args, &rc, 60000);
-    if (rc != 0)
-        return QString();
-#endif
     // 0.64.2: typographic ligatures ("ﬁ", "ﬂ") as their letters, so that words are found
     QString out = t;
     for (const auto &pr : {std::pair<ushort, const char *>{0xFB00, "ff"}, {0xFB01, "fi"}, {0xFB02, "fl"}, {0xFB03, "ffi"}, {0xFB04, "ffl"}, {0xFB05, "st"}, {0xFB06, "st"}})
@@ -217,11 +199,9 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
     // waits for it as on Linux. Before, the script ran it after the case as a case of its own, "<case>@<variant>", and the case
     // went on as if it had passed.
     QString dir = ctx().dir + QStringLiteral("/variant-") + variantName;
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // (Windows 0.106.0, item 303) a variant's name may hold ":" ("kill:text:0"), which no Windows folder name can: "-" there, as
     // faultEnv names the same folder (Android 0.106.0: the tablet's shared storage, where the case's folder is, refuses it too)
     dir = ctx().dir + QStringLiteral("/variant-") + QString(variantName).replace(QLatin1Char(':'), QLatin1Char('-'));
-#endif
     QDir(dir).removeRecursively();
     QDir().mkpath(dir);
     const QString home = dir + QStringLiteral("/home");
@@ -233,12 +213,6 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
     pe.remove(QStringLiteral("XDG_CONFIG_HOME"));
     pe.remove(QStringLiteral("XDG_DATA_HOME"));
     pe.insert(QStringLiteral("QB_CS_VARIANT"), variantName);
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) the program's data and settings are in QB_DATA_DIR there, not in HOME: a fresh home is a fresh data
-    // folder (S-P01 found the first start already done)
-    QDir().mkpath(home + QStringLiteral("/data"));
-    pe.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(home + QStringLiteral("/data")));
-#endif
     for (auto i = env.begin(); i != env.end(); ++i)
         if (i.value().isNull())
             pe.remove(i.key());
@@ -247,15 +221,13 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
     pr.setProcessEnvironment(pe);
     pr.setProcessChannelMode(QProcess::MergedChannels);
     pr.setStandardOutputFile(dir + QStringLiteral("/case.log"));
-#ifdef Q_OS_ANDROID
     pr.start(plat::programPath(QString()), {QStringLiteral("--qb-harness"), QStringLiteral("--case"), ctx().id, dir});
-#else
-    pr.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--case"), ctx().id, dir});
-#endif
     step(QStringLiteral("variant %1 in a fresh home").arg(variantName));
     if (!pr.waitForStarted(10000))
         return -1;
-    waitFor([&pr] { return pr.state() == QProcess::NotRunning; }, 600000);
+    // (Android 0.109.0) up to 30 min: C-34e's encrypted saves under faults take about 20 min on an emulated tablet (the case's own
+    // time limit is the script's; the 10 min before stopped the sub-run halfway, the full run of 2026-12-20 on 7d91b94)
+    waitFor([&pr] { return pr.state() == QProcess::NotRunning; }, 1800000);
     if (pr.state() != QProcess::NotRunning) {
         pr.kill();
         pr.waitForFinished(5000);
@@ -275,16 +247,11 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
 bool realDrag(QWidget *from, const QPoint &a, QWidget *to, const QPoint &b)
 {
     const QPoint ga = from->mapToGlobal(a), gb = to->mapToGlobal(b);
-#ifdef Q_OS_WIN
-    return plat::dragMouse(ga, gb);
-#endif
-#ifdef Q_OS_ANDROID
     // (from the Android copy) a tablet has no X server to drag through, and a drag started inside the test would wait for
     // the platform's own touches: the cases record it as not done
     Q_UNUSED(ga)
     Q_UNUSED(gb)
     return false;
-#endif
     QProcess x;
     const QPoint mid = (ga + gb) / 2;
     x.start(QStringLiteral("xdotool"), {QStringLiteral("mousemove"), QString::number(ga.x()), QString::number(ga.y()), QStringLiteral("sleep"), QStringLiteral("0.2"),

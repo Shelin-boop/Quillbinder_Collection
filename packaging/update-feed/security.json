@@ -18,5 +18,7 @@
       "0.100.0"
     ]
   },
-  "addons": {}
+  "addons": {},
+  "revokedAddonKeys_comment": "0.109.0 (item 396): the key ids (16 hex digits, as tools/make-package.py prints them) of add-on keys that are no longer trusted; the update file carries them to every program, which then trusts no package signed through such a key.",
+  "revokedAddonKeys": []
 }

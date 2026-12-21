@@ -6,9 +6,6 @@
 #include <QSet>
 #include <QThread>
 #include <thread>
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -691,13 +688,9 @@ void caseSW16()
             baseline << QStringLiteral("%1, %2: %3 (%4 ms)").arg(src.what, how, got).arg(t.elapsed());
             check(t.elapsed() < 10000, QStringLiteral("%1 with %2: no freeze").arg(src.what, how));
             if (src.what.startsWith(QLatin1String("a Word table")) && how == QLatin1String("paste"))
-#ifdef Q_OS_ANDROID
                 // (Android 0.100.0) Android's clipboard keeps only the plain text and HTML of another program's copy (the
                 // program keeps its own copies itself): the RTF table arrives as its text there
                 note(QStringLiteral("(Android: another program's RTF arrives as its text; the table check is Linux's and Windows')"));
-#else
-                check(afterShape != beforeShape, QStringLiteral("an RTF table arrives as a table in the main text"), afterShape.right(200));
-#endif
         }
     }
     writeText(ctx().dir + QStringLiteral("/paste-baseline.txt"), baseline.join(QLatin1Char('\n')).toUtf8());
@@ -734,233 +727,6 @@ QString runSender(const QStringList &args, int ms)
 }
 } // namespace
 
-#ifdef Q_OS_WIN
-// Windows 0.106.0 (item 304): S-W17 with Windows' own keyboard layouts. Each layout (German 00000407, US 00000409) is put into this
-// program's window as a writer chooses it in the language bar (ActivateKeyboardLayout); every key of the main block is pressed through
-// SendInput as a keyboard presses it (scan codes; alone, with Shift, and on the German keyboard with AltGr where AltGr gives a
-// character); a dead key is pressed with a space after it, then with a, e, o, u. What each key must give is asked of Windows' own key
-// table of the layout (ToUnicodeEx), as Linux asks the X server's. Then (item 310) the left Ctrl and Alt with 7, 8, 9, 0 on the German
-// keyboard: { [ ] } are typed, and no style is applied.
-namespace {
-
-const UINT kMainBlock[] = {0x29, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
-                           0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x2B,
-                           0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
-                           0x56, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35};
-
-// what the layout gives for the key in the state (1 Shift, 2 AltGr), as its own table says; *dead for a dead key (its spacing form)
-QString winKeyChar(HKL hkl, UINT sc, int state, bool *dead)
-{
-    const UINT vk = MapVirtualKeyExW(sc, MAPVK_VSC_TO_VK_EX, hkl);
-    BYTE ks[256] = {};
-    if (state & 1)
-        ks[VK_SHIFT] = ks[VK_LSHIFT] = 0x80;
-    if (state & 2) {
-        ks[VK_CONTROL] = ks[VK_LCONTROL] = 0x80;
-        ks[VK_MENU] = ks[VK_RMENU] = 0x80;
-    }
-    wchar_t buf[8] = {};
-    const int n = ToUnicodeEx(vk, sc, ks, buf, 8, 0x4, hkl);
-    *dead = n < 0;
-    if (n == 0)
-        return QString();
-    const QString out = QString::fromWCharArray(buf, n < 0 ? 1 : qMin(n, 8));
-    return !out.isEmpty() && out.at(0).unicode() >= 0x20 && out.at(0).unicode() != 0x7f ? out : QString();
-}
-
-// what a dead key and then the key sc give (a vowel or the space), asked in a thread of its own: the dead key's state stays in the
-// thread that asks, never in the window's
-QString winDeadThen(HKL hkl, UINT deadSc, int deadState, UINT sc)
-{
-    QString out;
-    std::thread t([&] {
-        BYTE ks[256] = {};
-        if (deadState & 1)
-            ks[VK_SHIFT] = ks[VK_LSHIFT] = 0x80;
-        if (deadState & 2) {
-            ks[VK_CONTROL] = ks[VK_LCONTROL] = 0x80;
-            ks[VK_MENU] = ks[VK_RMENU] = 0x80;
-        }
-        wchar_t buf[8] = {};
-        ToUnicodeEx(MapVirtualKeyExW(deadSc, MAPVK_VSC_TO_VK_EX, hkl), deadSc, ks, buf, 8, 0, hkl);
-        BYTE none[256] = {};
-        const int n = ToUnicodeEx(MapVirtualKeyExW(sc, MAPVK_VSC_TO_VK_EX, hkl), sc, none, buf, 8, 0, hkl);
-        if (n > 0)
-            out = QString::fromWCharArray(buf, qMin(n, 8));
-    });
-    t.join();
-    return out;
-}
-
-// one key as a keyboard sends it: the modifiers down, the key down and up, the modifiers up (AltGr is the right Alt, scan 0x38
-// extended; Windows adds the left Ctrl to it on a layout with AltGr; leftCtrlAlt: the left Ctrl and the left Alt instead)
-void winTap(UINT sc, int state, bool leftCtrlAlt = false)
-{
-    QVector<INPUT> in;
-    auto key = [&in](WORD scan, bool up, bool ext) {
-        INPUT i = {};
-        i.type = INPUT_KEYBOARD;
-        i.ki.wScan = scan;
-        i.ki.dwFlags = KEYEVENTF_SCANCODE | (up ? KEYEVENTF_KEYUP : 0) | (ext ? KEYEVENTF_EXTENDEDKEY : 0);
-        in << i;
-    };
-    if (state & 1)
-        key(0x2A, false, false);
-    if (leftCtrlAlt) {
-        key(0x1D, false, false);
-        key(0x38, false, false);
-    } else if (state & 2) {
-        key(0x38, false, true);
-    }
-    key(WORD(sc), false, false);
-    key(WORD(sc), true, false);
-    if (leftCtrlAlt) {
-        key(0x38, true, false);
-        key(0x1D, true, false);
-    } else if (state & 2) {
-        key(0x38, true, true);
-    }
-    if (state & 1)
-        key(0x2A, true, false);
-    for (const INPUT &i : in) {
-        INPUT one = i;
-        SendInput(1, &one, sizeof one);
-        QThread::msleep(8);
-    }
-}
-
-void winPump(int ms) { settle(ms); }
-
-} // namespace
-
-void caseSW17()
-{
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w->project())
-        return;
-    QStringList findings;
-    const HKL before = GetKeyboardLayout(0);
-    for (const QString &layout : {QStringLiteral("de"), QStringLiteral("us")}) {
-        TextEditor *e = sceneWith(w, QStringLiteral("Keys %1").arg(layout), {});
-        if (!e)
-            continue;
-        const wchar_t *klid = layout == QLatin1String("de") ? L"00000407" : L"00000409";
-        HKL hkl = LoadKeyboardLayoutW(klid, KLF_NOTELLSHELL);
-        ActivateKeyboardLayout(hkl, 0);
-        // the window in front and the text in the editor focused, as a writer clicks into it (keys go to the window in front)
-        w->show();
-        w->raise();
-        w->activateWindow();
-        plat::focusWindow(QString::number(quintptr(w->winId())));
-        winPump(300);
-        const QPoint mid = e->viewport()->mapToGlobal(e->viewport()->rect().center());
-        plat::mouseScript({QStringLiteral("mousemove"), QString::number(mid.x()), QString::number(mid.y()), QStringLiteral("click"), QStringLiteral("1")});
-        e->setFocus(Qt::OtherFocusReason);
-        e->selectAll();
-        e->textCursor().removeSelectedText();
-        winPump(200);
-        // (Windows 0.106.0: in the full run the German layout was not active once, after the window had come to the front: asked
-        // again, for the whole process, until it is)
-        for (int i = 0; i < 10 && (quintptr(GetKeyboardLayout(0)) & 0xFFFF) != (quintptr(hkl) & 0xFFFF); ++i) {
-            ActivateKeyboardLayout(LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL), KLF_SETFORPROCESS);
-            winPump(150);
-        }
-        const HKL active = GetKeyboardLayout(0);
-        fact(QStringLiteral("S-W17 the layout asked for / active"), QStringLiteral("%1 / %2").arg(QString::fromWCharArray(klid))
-                                                                         .arg(quintptr(active) & 0xFFFF, 4, 16, QLatin1Char('0')));
-        // the main block: alone, with Shift, with AltGr where AltGr gives a character (German); dead keys apart
-        QString expected;
-        struct Dead {
-            UINT sc;
-            int state;
-            QString spacing;
-        };
-        QList<Dead> deads;
-        QStringList table;
-        const int states = layout == QLatin1String("de") ? 3 : 2;
-        for (int st = 0; st < states; ++st)
-            for (UINT sc : kMainBlock) {
-                bool dead = false;
-                const QString ch = winKeyChar(hkl, sc, st == 2 ? 2 : st, &dead);
-                table << QStringLiteral("%1/%2: %3%4").arg(sc, 2, 16, QLatin1Char('0')).arg(st).arg(ch, dead ? QStringLiteral(" (dead)") : QString());
-                if (ch.isEmpty())
-                    continue;
-                if (dead) {
-                    deads << Dead{sc, st == 2 ? 2 : st, ch};
-                    continue;
-                }
-                winTap(sc, st == 2 ? 2 : st);
-                expected += ch;
-            }
-        winPump(500);
-        writeText(ctx().dir + QStringLiteral("/keytable-") + layout + QStringLiteral(".txt"), table.join(QLatin1Char('\n')).toUtf8());
-        // a dead key with the space, then with a, e, o, u: one line each
-        QStringList deadDiffs;
-        for (const Dead &d : deads) {
-            winTap(0x1C, 0);   // Return: a line of its own
-            expected += QLatin1Char('\n');
-            QString line;
-            for (UINT then : {UINT(0x39), UINT(0x1E), UINT(0x12), UINT(0x18), UINT(0x16)}) {
-                winTap(d.sc, d.state);
-                winTap(then, 0);
-                line += winDeadThen(hkl, d.sc, d.state, then);
-            }
-            expected += line;
-        }
-        winPump(800);
-        const QString got = e->toPlainText();
-        writeText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".got"), got.toUtf8());
-        writeText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".log.expected"), expected.toUtf8());
-        // the dead keys' lines: compared, a difference recorded as a fact (as on Linux: the combinations are the system's)
-        QStringList exLines = expected.split(QLatin1Char('\n')), gotLines = got.split(QLatin1Char('\n'));
-        if (exLines.size() == gotLines.size())
-            for (int i = 1; i < exLines.size(); ++i)
-                if (exLines.at(i) != gotLines.at(i)) {
-                    deadDiffs << firstDifference(exLines.at(i), gotLines.at(i), 10);
-                    gotLines[i] = exLines.at(i);
-                }
-        if (!deadDiffs.isEmpty()) {
-            fact(QStringLiteral("S-W17 %1 dead keys").arg(layout), deadDiffs.join(QLatin1String(" ; ")));
-            findings << QStringLiteral("%1: dead-key lines differ from Windows' table").arg(layout);
-        }
-        fact(QStringLiteral("S-W17 %1 keys").arg(layout), QStringLiteral("%1 characters, %2 dead keys").arg(expected.size()).arg(deads.size()));
-        check(!expected.isEmpty() && gotLines.join(QLatin1Char('\n')) == expected, QStringLiteral("%1: every key gives the character of the layout's key table").arg(layout),
-              firstDifference(expected, gotLines.join(QLatin1Char('\n')), 40));
-        // (item 310) the left Ctrl and Alt with 7, 8, 9, 0 on the German keyboard: the characters, no style
-        if (layout == QLatin1String("de")) {
-            e->selectAll();
-            e->textCursor().removeSelectedText();
-            e->insertPlainText(QStringLiteral("Plain paragraph "));
-            const QString styleBefore = e->textCursor().blockFormat().stringProperty(QTextFormat::UserProperty + 1);
-            const int formatBefore = e->textCursor().blockFormat().headingLevel();
-            for (UINT sc : {UINT(0x08), UINT(0x09), UINT(0x0A), UINT(0x0B)})
-                winTap(sc, 0, true);
-            winPump(600);
-            const QString typed = e->toPlainText().mid(QStringLiteral("Plain paragraph ").size());
-            fact(QStringLiteral("S-W17 de: left Ctrl+Alt+7, 8, 9, 0"), typed);
-            check(typed == QStringLiteral("{[]}"), QStringLiteral("item 310: the left Ctrl and Alt with 7, 8, 9, 0 type { [ ] } on the German keyboard"), typed);
-            check(e->textCursor().blockFormat().headingLevel() == formatBefore
-                      && e->textCursor().blockFormat().stringProperty(QTextFormat::UserProperty + 1) == styleBefore,
-                  QStringLiteral("item 310: ... and apply no style"));
-        }
-        // the shortcuts of the menus on this layout
-        QStringList untypeable;
-        for (QAction *a : w->findChildren<QAction *>()) {
-            const QKeySequence k = a->shortcut();
-            if (k.isEmpty())
-                continue;
-            if (k.toString().contains(QLatin1String("Alt+")) && layout == QLatin1String("de") && k.toString().contains(QRegularExpression(QStringLiteral("[\\[\\]{}\\\\|@~]"))))
-                untypeable << QStringLiteral("%1 (%2)").arg(k.toString(), a->text().remove(QLatin1Char('&')));
-        }
-        if (!untypeable.isEmpty())
-            findings << QStringLiteral("%1: shortcuts that need AltGr: %2").arg(layout, untypeable.join(QLatin1String(", ")));
-    }
-    ActivateKeyboardLayout(before, 0);
-    fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
-    finishProject(w);
-    dropWindow(w);
-}
-#elif defined(Q_OS_ANDROID)
 // (Android 0.106.0, item 343) the tablet's form: every key of Android's own keyboard map (KeyCharacterMap.VIRTUAL_KEYBOARD, the US
 // keys), each character typed as its key and shift through Android's input path into the editor (TestInput.java, sender.py's rhythm),
 // then compared. Android gives a German layout only to a physical keyboard, chosen in its settings, which a test cannot choose: that
@@ -1058,85 +824,6 @@ void caseSW17()
     finishProject(w);
     dropWindow(w);
 }
-#else
-void caseSW17()
-{
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w->project())
-        return;
-    QStringList findings;
-    for (const QString &layout : {QStringLiteral("de"), QStringLiteral("us")}) {
-        TextEditor *e = sceneWith(w, QStringLiteral("Keys %1").arg(layout), {});
-        if (!e)
-            continue;
-        int rc = -1;
-        runTool(QStringLiteral("setxkbmap"), {layout}, &rc, 5000);
-        // the layout's own key table of the virtual display
-        const QString table = runTool(QStringLiteral("xmodmap"), {QStringLiteral("-pke")}, &rc, 5000);
-        writeText(ctx().dir + QStringLiteral("/keytable-") + layout + QStringLiteral(".txt"), table.toUtf8());
-        w->activateWindow();
-        e->setFocus(Qt::OtherFocusReason);
-        settle(200);
-        const QString active = runTool(QStringLiteral("setxkbmap"), {QStringLiteral("-query")}, &rc, 5000);
-        fact(QStringLiteral("S-W17 the layout asked for / active"), layout + QStringLiteral(" / ") + active.simplified());
-        // 0.64.1: on a display that keeps the US layout the German half would only repeat the US one:
-        // it is reported as not run, never as passed (the key table shows no ä then)
-        if (layout == QLatin1String("de") && !table.contains(QLatin1String("adiaeresis"))) {
-            note(QStringLiteral("S-W17: the virtual display does not take the German layout (setxkbmap -query: %1): the German half is not run").arg(active.simplified()));
-            fact(QStringLiteral("S-W17 German half"), QStringLiteral("not run: the display keeps the US layout"));
-            findings << QStringLiteral("de: not run (the display keeps the US layout)");
-            continue;
-        }
-        const QString out = runSender({QStringLiteral("--log"), ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".log")}, 180000);
-        settle(500);
-        const QString expected = readText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".log.expected"));
-        const QString got = e->toPlainText();
-        writeText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".got"), got.toUtf8());
-        if (expected.isEmpty()) {
-            note(QStringLiteral("the sender gave no expected text for %1 (%2)").arg(layout, out.left(200)));
-            findings << layout + QStringLiteral(": keys.py gave no expected text");
-        } else {
-            // 0.100.0 (S-W17): the combinations of a dead key and a vowel come from the machine's compose table (the
-            // libxkbcommon data of the computer the test runs on), which keys.py cannot know: they are compared and
-            // a difference is recorded as a fact with its reason, but it does not fail the case. Every other key is
-            // compared as before: the lines are the main block, one line per dead key, "ad!" and "\txy".
-            QStringList exLines = expected.split(QLatin1Char('\n')), gotLines = got.split(QLatin1Char('\n'));
-            if (exLines.size() == gotLines.size() && exLines.size() >= 3) {
-                QStringList deadDiffs;
-                for (int i = 1; i < exLines.size() - 2; ++i)
-                    if (exLines.at(i) != gotLines.at(i)) {
-                        deadDiffs << firstDifference(exLines.at(i), gotLines.at(i), 10);
-                        gotLines[i] = exLines.at(i);
-                    }
-                if (!deadDiffs.isEmpty()) {
-                    fact(QStringLiteral("S-W17 %1 dead keys").arg(layout),
-                         QStringLiteral("%1 line(s) differ from the prediction (the compose table of this machine decides what a dead key and a vowel give, not the key table): %2")
-                             .arg(deadDiffs.size()).arg(deadDiffs.join(QLatin1String(" ; "))));
-                    findings << QStringLiteral("%1: dead-key lines differ from the prediction on this machine").arg(layout);
-                }
-            }
-            const QString gotCompared = gotLines.join(QLatin1Char('\n'));
-            check(gotCompared == expected, QStringLiteral("%1: every key gives the character of the layout's key table").arg(layout), firstDifference(expected, gotCompared, 40));
-        }
-        // the shortcuts of the menus on this layout
-        QStringList untypeable;
-        for (QAction *a : w->findChildren<QAction *>()) {
-            const QKeySequence k = a->shortcut();
-            if (k.isEmpty())
-                continue;
-            if (k.toString().contains(QLatin1String("Alt+")) && layout == QLatin1String("de") && k.toString().contains(QRegularExpression(QStringLiteral("[\\[\\]{}\\\\|@~]"))))
-                untypeable << QStringLiteral("%1 (%2)").arg(k.toString(), a->text().remove(QLatin1Char('&')));
-        }
-        if (!untypeable.isEmpty())
-            findings << QStringLiteral("%1: shortcuts that need AltGr: %2").arg(layout, untypeable.join(QLatin1String(", ")));
-    }
-    int rc = -1;
-    runTool(QStringLiteral("setxkbmap"), {QStringLiteral("de")}, &rc, 5000);
-    fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
-    finishProject(w);
-    dropWindow(w);
-}
-#endif
 
 // ================================================================ S-W19 the spelling menu at every place of a word
 void caseSW19()
@@ -1256,17 +943,8 @@ void caseSK01()
     check(pt.contains(QLatin1String("#")) && pt.contains(QLatin1String("this cannot be")), QStringLiteral("the PDF holds the separator and the thoughts"));
     const QString xml = QString::fromUtf8(zipFile(docx, QStringLiteral("word/document.xml")));
     check(xml.contains(QLatin1String("<w:i/>")) || xml.contains(QLatin1String("<w:i ")), QStringLiteral("the Word file has the italics"));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) "monospace" is Windows' own fixed-width family there (Courier New), not DejaVu Sans Mono
-    const QString mono = QFontInfo(QFont(QStringLiteral("monospace"))).family();
-    const QString both = xml + QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml")));
-    check(both.contains(mono) || both.contains(QLatin1String("Courier")) || both.contains(QLatin1String("Consolas"))
-              || both.contains(QLatin1String("monospace")),
-          QStringLiteral("the Word file keeps the monospace font of the text message"), mono);
-#else
     check(xml.contains(QLatin1String("DejaVu Sans Mono")) || QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml"))).contains(QLatin1String("Mono")),
           QStringLiteral("the Word file keeps the monospace font of the text message"));
-#endif
     check(epubText(epub).contains(QLatin1String("this cannot be")), QStringLiteral("the e-book holds the chapter"));
     for (BinderItem *it : p->allItems())
         it->includeInCompile = true;
@@ -1528,7 +1206,6 @@ void caseSK04()
             const QString pdf = compileDraft(p, QStringLiteral("pdf"), ctx().dir + QStringLiteral("/pictures-%1.pdf").arg(fx));
             const QString docx = compileDraft(p, QStringLiteral("docx"), ctx().dir + QStringLiteral("/pictures-%1.docx").arg(fx));
             const QString epub = compileDraft(p, QStringLiteral("epub"), ctx().dir + QStringLiteral("/pictures-%1.epub").arg(fx));
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
             // (Windows 0.100.0, Android 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF
             // writer names each one)
             const QByteArray pdfBytes = [&] {
@@ -1536,11 +1213,6 @@ void caseSK04()
                 return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
             }();
             const int inPdf = int(pdfBytes.count("/Subtype /Image") + pdfBytes.count("/Subtype/Image"));
-#else
-            int rc = -1;
-            const QString list = runTool(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf}, &rc, 30000);
-            const int inPdf = qMax(0, int(list.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size()) - 2);
-#endif
             ZipReader z(docx);
             int inDocx = 0;
             for (const QString &n : z.fileNames())

@@ -100,12 +100,25 @@ public:
     void applyBackground();
     static bool darkMode();
 
+    // 0.108.0 (items 364, 365): the notes linked to binder items take their titles (and the auto-map its notes) from the
+    // binder; called a moment after the binder changed, after undo and redo and when the board is opened. Not an undo
+    // step; a locked board waits until it is unlocked.
+    void followProject();
+    // the auto-map can be switched on (the board's item has something below it) or is on, and the board is not locked
+    bool canAutoMap() const;
+    // one undo step; on: the binder below the board's item is laid out as linked notes; off: they stay as the writer's
+    void setAutoMap(bool on);
+    // the look of a new note (File > Options of the mind map window)
+    static mindmap::Note modelNote();
+
 signals:
     void boardChanged();                 // after every change (views update)
     void saved();
 
 private:
     void touched();
+    bool applyFollow(); // the board follows the binder (no scene, no undo); true when it changed
+    QTimer m_followTimer;
     QString unsavedKey() const;
     bool m_unreadable = false;
     QString m_loadError;

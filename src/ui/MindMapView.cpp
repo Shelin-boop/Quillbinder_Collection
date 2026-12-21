@@ -145,6 +145,11 @@ void MindMapView::setZoom(double factor, const QPointF &anchor, bool anchored)
     const QPoint keepView = anchored ? mapFromScene(anchor) : viewport()->rect().center();
     setTransform(QTransform::fromScale(factor, factor));
     updateSceneRect();
+    // (Android 0.109.0, found by v0100e on the tablet's large window) the board reaches as far as the view must go for the anchor to
+    // stay: near the board's edge the scroll bars were at their end, and the point under the pointer moved
+    const QRectF want(keepScene - QPointF(keepView) / factor, QSizeF(viewport()->size()) / factor);
+    if (!sceneRect().contains(want))
+        setSceneRect(sceneRect().united(want));
     // the anchor stays where it was in the view
     const QPointF now = mapToScene(keepView);
     const QPointF d = (now - keepScene) * factor;
@@ -556,6 +561,19 @@ void MindMapView::mousePressEvent(QMouseEvent *e)
         m_scene->endEditing();
     }
     const bool locked = m_scene->doc()->locked();
+    // 0.108.0 (item 366): a click on an input's tick box ticks it, or unticks it (one undo step)
+    if (!locked)
+        if (const int tick = m_scene->tickBoxAt(m_pressScene)) {
+            MindMapDoc *doc = m_scene->doc();
+            const bool on = !doc->board.note(tick)->ticked;
+            doc->change(on ? tr("Tick") : tr("Untick"), [doc, tick, on] {
+                if (mindmap::Note *n = doc->board.note(tick))
+                    n->ticked = on;
+            });
+            m_mode = Mode::None;
+            e->accept();
+            return;
+        }
     int resizeId = 0;
     const int edges = locked ? 0 : resizeEdgeAt(e->pos(), &resizeId);
     if (edges) {
@@ -886,7 +904,9 @@ void MindMapView::mouseMoveEvent(QMouseEvent *e)
         // the cursor tells what a press would do
         int id = 0;
         const int edges = resizeEdgeAt(e->pos(), &id);
-        if (edges == 1 || edges == 2)
+        if (!m_scene->doc()->locked() && m_scene->tickBoxAt(mapToScene(e->pos()))) // 0.108.0 (item 366)
+            viewport()->setCursor(Qt::PointingHandCursor);
+        else if (edges == 1 || edges == 2)
             viewport()->setCursor(Qt::SizeHorCursor);
         else if (edges == 4 || edges == 8)
             viewport()->setCursor(Qt::SizeVerCursor);

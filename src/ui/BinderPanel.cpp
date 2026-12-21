@@ -800,6 +800,21 @@ BinderPanel::BinderPanel(QWidget *parent) : QWidget(parent)
     bf.setBold(true);
     m_resultsTitle->setFont(bf);
     rhl->addWidget(m_resultsTitle, 1);
+    // 0.108.0 (item 363): through the hits of a project search, document by document (F3 and Shift+F3 too)
+    m_hitPrev = new QToolButton(rh);
+    m_hitPrev->setObjectName(QStringLiteral("searchHitPrev"));
+    m_hitPrev->setIcon(icons::action(QStringLiteral("go-up")));
+    m_hitPrev->setAutoRaise(true);
+    m_hitPrev->setToolTip(tr("Previous hit (Shift+F3)"));
+    m_hitNext = new QToolButton(rh);
+    m_hitNext->setObjectName(QStringLiteral("searchHitNext"));
+    m_hitNext->setIcon(icons::action(QStringLiteral("go-down")));
+    m_hitNext->setAutoRaise(true);
+    m_hitNext->setToolTip(tr("Next hit (F3)"));
+    rhl->addWidget(m_hitPrev);
+    rhl->addWidget(m_hitNext);
+    connect(m_hitPrev, &QToolButton::clicked, this, [this] { emit searchHitRequested(true); });
+    connect(m_hitNext, &QToolButton::clicked, this, [this] { emit searchHitRequested(false); });
     rl->addWidget(rh);
     m_results = new ItemListWidget(m_resultsPage);
     m_results->setObjectName(QStringLiteral("binderResults"));
@@ -1456,6 +1471,11 @@ void BinderPanel::runSearch(const SearchQuery &q)
 
 void BinderPanel::showResults(const QList<BinderItem *> &items, const QString &title, const QColor &color)
 {
+    // 0.108.0 (item 363): a list shown again (the search runs again after an edit, a save or a reveal) keeps the result the
+    // writer is at, so that Next Hit and F3 go on from there and not from the first result again
+    QListWidgetItem *was = m_results->currentItem();
+    const QString current = was ? was->data(Qt::UserRole).toString() : QString();
+    const QSignalBlocker block(m_results);
     m_results->clear();
     for (BinderItem *it : items) {
         auto *li = new QListWidgetItem(icons::forItem(m_project, it), it->title.isEmpty() ? tr("Untitled") : it->title);
@@ -1465,6 +1485,8 @@ void BinderPanel::showResults(const QList<BinderItem *> &items, const QString &t
             path.prepend(p->title + QStringLiteral(" › "));
         li->setToolTip(path + it->title);
         m_results->addItem(li);
+        if (!current.isEmpty() && it->id == current)
+            m_results->setCurrentItem(li, QItemSelectionModel::NoUpdate);
     }
     m_resultsTitle->setText(title);
     QWidget *header = m_resultsTitle->parentWidget();
@@ -1475,6 +1497,9 @@ void BinderPanel::showResults(const QList<BinderItem *> &items, const QString &t
     header->setPalette(pal);
     m_stack->setCurrentWidget(m_resultsPage);
     m_results->setReorderable(showsArbitraryCollection());
+    const bool search = showsSearchResults() && !items.isEmpty(); // (0.108.0, item 363: not for a collection)
+    m_hitPrev->setVisible(search);
+    m_hitNext->setVisible(search);
 }
 
 void BinderPanel::onResultSelection()

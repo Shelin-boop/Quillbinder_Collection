@@ -162,6 +162,18 @@ public:
     void render(QPainter *p, const QRectF &target, const QRectF &source, bool background, bool fadedFull);
     bool printing() const { return m_printing; }
 
+    // 0.108.0 (item 366): story logic as the board shows it (worked out again after each change)
+    bool isReached(int id) const;
+    bool isLogicInput(int id) const;
+    // the tick box of an input (in the middle of its left edge) and the function's badge of an event (in the middle of its
+    // top edge), in the coordinates of a note with that frame; empty when the note shows none
+    QRectF tickBox(int id, const QRectF &frame) const;
+    QRectF badge(int id, const QRectF &frame) const;
+    int tickBoxAt(const QPointF &scenePos) const;   // the input whose tick box is there, or 0
+    // 0.108.0 (item 365): where a linked note shows its item's icon: the first corner without an icon of the note's own
+    // (top left first; for an input, whose tick box is at the left, the right corners)
+    int linkedIconPlace(const mindmap::Note &n) const;
+
 signals:
     void editingChanged(bool editing);
     void selectionOrderChanged();
@@ -171,6 +183,10 @@ protected:
 
 private:
     void onSelectionChanged();
+    void ensureLogic() const;
+    mutable QHash<int, bool> m_reached;
+    mutable QSet<int> m_inputs;
+    mutable bool m_logicValid = false;
     MindMapDoc *m_doc;
     QHash<int, NoteItem *> m_notes;
     QHash<int, ShapeItem *> m_shapes;

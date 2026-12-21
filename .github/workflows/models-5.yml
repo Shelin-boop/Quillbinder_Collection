@@ -2,7 +2,7 @@
 # (PP-OCRv6 small, converted to ONNX), the word lists for the word layer of Handwriting, the speech models of Read Aloud
 # (Pocket TTS in five languages with the preset voices that carry a license, Qwen3-TTS 0.6B and 1.7B), each file with its
 # SHA-256 and the license texts, and the catalog `catalog.json` that lists them (format 1, src/core/AiCatalog.h), after the
-# pattern of translator-data-4.yml (models-4).
+# pattern of the earlier model releases.
 #
 # What it does: the jobs "handwriting", "wordlists", "pocket-tts" (one per language) and "qwen" download the originals on
 # GitHub's runner (Hugging Face at pinned commits, files checked against tools/models/models-5-sources.json; wordfreq 3.1.1
@@ -20,7 +20,7 @@
 # After a run: put the catalog.json of the artifact "models-5" into the program's catalog with
 #   python3 tools/models/make-catalog.py models-json resources/ai/models.json --catalog catalog.json
 # (then python3 tools/gen-resources.py) and commit it.
-# Runs by pushing to a branch linux/** that changes this file or tools/models/, and by hand (once it is on main).
+# Runs by hand.
 name: AI models (models-5)
 
 on:

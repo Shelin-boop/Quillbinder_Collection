@@ -299,7 +299,9 @@ static void readingAndSpeedTest(Session &session, const Settings &cpu)
         if (!fine)
             bad << m.id;
     }
-    check(six == 8 && packs == 14 && bad.isEmpty(), QStringLiteral("every voice of Read Aloud has its place and its loudness (%1 small models, %2 packs)").arg(six).arg(packs), bad.join(QLatin1Char(' ')));
+    // (0.108.0, the Android line since 0.109.0, item 369: English and German: Pocket TTS en and de, Phonon en; the voice and style packs
+    // of both)
+    check(six == 3 && packs == 4 && bad.isEmpty(), QStringLiteral("every voice of Read Aloud has its place and its loudness (%1 small models, %2 packs)").arg(six).arg(packs), bad.join(QLatin1Char(' ')));
     ai::CatalogModel pack;
     pack.voices = QStringList{"female3", "female2", "female1", "male1", "male3", "male2"};
     pack.gains = QList<double>{1.5, -2, 0, 0, 0, 3};

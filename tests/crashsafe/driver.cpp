@@ -12,6 +12,8 @@
 //
 // One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
 // after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
+#include "ui/LiveSyncControl.h"
+
 #include <QAbstractButton>
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
@@ -49,12 +51,14 @@
 #include <QToolTip>
 #include <QTreeView>
 #include <QTreeWidget>
-#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
 #include <QJniObject>
+#include <QTcpSocket>
 #include <QtCore/qcoreapplication_platform.h>
-#endif
 
 namespace {
+
+constexpr const char *kTestInput = "io/github/shelin_boop/quillbinder/TestInput";   // (Android 0.109.0)
 
 QString cls(const QObject *o) { return QString::fromLatin1(o->metaObject()->className()); }
 
@@ -163,6 +167,30 @@ QTreeView *binderTree()
         if (v->isVisible() && cls(v) == QLatin1String("qb::BinderTree"))
             return v;
     return nullptr;
+}
+
+// (Android 0.109.0) why no binder was found: the windows, the binder trees with the first hidden one above them (Laptop's binder on
+// the second tablet answered nothing, while its editor answered: the full run of 2026-12-20 on 7d91b94)
+QString binderWhy()
+{
+    QStringList l;
+    for (QWidget *t : tops())
+        l << QStringLiteral("%1 %2x%3%4").arg(cls(t)).arg(t->width()).arg(t->height()).arg(t->isVisible() ? QString() : QStringLiteral(" hidden"));
+    QMainWindow *mw = mainWindow();
+    if (mw)
+        for (QTreeView *v : mw->findChildren<QTreeView *>()) {
+            if (cls(v) != QLatin1String("qb::BinderTree"))
+                continue;
+            QString above;
+            for (QWidget *p = v; p && p != mw; p = p->parentWidget())
+                if (p->isHidden()) {
+                    above = cls(p) + (p->objectName().isEmpty() ? QString() : QLatin1Char(' ') + p->objectName());
+                    break;
+                }
+            l << QStringLiteral("binder %1x%2%3").arg(v->width()).arg(v->height())
+                     .arg(v->isVisible() ? QStringLiteral(" shown") : QStringLiteral(" hidden by ") + (above.isEmpty() ? QStringLiteral("?") : above));
+        }
+    return l.join(QStringLiteral("; "));
 }
 
 void rowsOf(QAbstractItemModel *m, const QModelIndex &parent, int depth, QList<QPair<QModelIndex, int>> *out)
@@ -283,18 +311,7 @@ public:
         m_server->listen(name);
         connect(m_server, &QLocalServer::newConnection, this, [this] {
             while (QLocalSocket *s = m_server->nextPendingConnection()) {
-                connect(s, &QLocalSocket::readyRead, this, [this, s] {
-                    while (s->canReadLine()) {
-                        const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
-                        QJsonObject a;
-                        std::function<void()> later;
-                        a = handle(q, &later);
-                        s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
-                        s->flush();
-                        if (later)
-                            QTimer::singleShot(0, this, later);
-                    }
-                });
+                connect(s, &QLocalSocket::readyRead, this, [this, s] { serve(s); });
                 connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
             }
         });
@@ -304,6 +321,32 @@ public:
     }
 
 private:
+    void serve(QLocalSocket *s)
+    {
+        // (Android 0.109.0, S-F14 on 1cd9c7b) not while the window waits for the Live Sync service with its old project closed
+        // (MainWindow's "qbLinking"): a question about the binder in that moment ended the program; a window that asks something
+        // (a modal one) is answered all the same
+        QMainWindow *mw = mainWindow();
+        if (mw && mw->property("qbLinking").toBool() && !QApplication::activeModalWidget()) {
+            QPointer<QLocalSocket> p(s);
+            QTimer::singleShot(50, this, [this, p] {
+                if (p)
+                    serve(p);
+            });
+            return;
+        }
+        while (s->canReadLine()) {
+            const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
+            QJsonObject a;
+            std::function<void()> later;
+            a = handle(q, &later);
+            s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
+            s->flush();
+            if (later)
+                QTimer::singleShot(0, this, later);
+        }
+    }
+
     QJsonObject handle(const QJsonObject &q, std::function<void()> *later)
     {
         const QString op = q.value("op").toString();
@@ -539,7 +582,7 @@ private:
         if (op == QLatin1String("binder")) {
             QTreeView *v = binderTree();
             if (!v)
-                return {{"ok", false}};
+                return {{"ok", false}, {"why", binderWhy()}};
             v->expandAll();
             QList<QPair<QModelIndex, int>> rows;
             rowsOf(v->model(), QModelIndex(), 0, &rows);
@@ -553,11 +596,11 @@ private:
         if (op == QLatin1String("show")) {
             QTreeView *v = binderTree();
             if (!v)
-                return {{"ok", false}};
+                return {{"ok", false}, {"why", binderWhy()}};
             v->expandAll();
             const QModelIndex i = binderRow(v, q.value("title").toString());
             if (!i.isValid())
-                return {{"ok", false}};
+                return {{"ok", false}, {"why", QStringLiteral("no row of that title")}};
             v->scrollTo(i);
             const QRect r = v->visualRect(i);
             QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
@@ -583,6 +626,12 @@ private:
             QTextEdit *e = mainEditor();
             if (!e)
                 return {{"ok", false}};
+            // (Android 0.109.0) on the tablet the window comes to the front as Android's (its task first), as a desktop's window is
+            // raised: a program behind another has no focus, and its editor sends no Co-Op cursor (S-F09, the full run of 2026-12-20)
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            if (!QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront", "(Landroid/app/Activity;)Z",
+                                                        activity.object()))
+                qWarning("driver: focusEditor could not bring the window to the front");
             e->window()->raise();
             e->window()->activateWindow();
             e->setFocus(Qt::OtherFocusReason);
@@ -727,7 +776,6 @@ private:
                 }
             return {{"ok", false}};
         }
-#ifdef Q_OS_ANDROID
         if (op == QLatin1String("front")) {
             // (Android 0.106.0, item 343) this process's activity in front of the others of the app, so that the keys and the pointer of
             // Android reach it (a second process of the system test's app: tests/android/java/ChildActivity.java)
@@ -736,7 +784,91 @@ private:
                                                                        "(Landroid/app/Activity;)Z", activity.object());
             return {{"ok", bool(ok)}};
         }
-#endif
+        // (Android 0.109.0) keys and the pointer from inside this program, when its window is the one in front (the case asks
+        // "inFront" first, cs_plat_android.cpp): Android 16 refuses the test app's own injection into another process's window, and
+        // any app's injected pointer events (tests/android/java/TestInput.java). Keys go through Android's input path from here (into
+        // this process's own window), one Android refuses and the pointer's steps to this window's views on its activity's thread.
+        if (op == QLatin1String("liveSync")) {
+            // (Android 0.109.0) what this program's Live Sync sees: on, its port and addresses, the devices found, the paired hosts it
+            // reaches and their projects (the full run of 2026-12-20: S-F01's Join a Project listed nothing for 30 s, with no clue why)
+            const qb::livesync::LiveSyncControl &c = qb::livesync::liveSyncControl();
+            QJsonArray found, hosts, projects;
+            for (const qb::livesync::DiscoveredDevice &d : c.discovered())
+                found.append(QStringLiteral("%1 %2%3").arg(d.name, d.address, d.paired ? QStringLiteral(" (paired)") : QString()));
+            for (const auto &h : c.reachableHosts())
+                hosts.append(h.second + QLatin1Char(' ') + h.first.left(8));
+            for (const qb::livesync::RemoteProject &r : c.remoteProjects())
+                projects.append(QStringLiteral("%1 by %2%3").arg(r.title, r.hostName, r.hostOnline ? QString() : QStringLiteral(" (not reachable)")));
+            // (and the switches this program was given: the case's port, discovery off, the others' addresses)
+            QJsonObject sw;
+            for (const char *k : {"QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK"})
+                sw.insert(QLatin1String(k), qEnvironmentVariableIsSet(k) ? QJsonValue(qEnvironmentVariable(k)) : QJsonValue());
+            // (and whether a plain connection reaches each other's address, and this program's own port, from here: the run on
+            // 7dae8d4 had the right keys, ports and addresses and still nothing reachable)
+            QJsonObject tcp;
+            QStringList targets = qEnvironmentVariable("QB_LS_PEERS").split(QLatin1Char(';'), Qt::SkipEmptyParts);
+            targets << QStringLiteral("self=127.0.0.1:%1").arg(c.port());
+            for (const QString &t : targets) {
+                const QString addr = t.section(QLatin1Char('='), 1);
+                QTcpSocket probe;
+                probe.connectToHost(addr.section(QLatin1Char(':'), 0, 0), quint16(addr.section(QLatin1Char(':'), 1).toUInt()));
+                const bool reached = probe.waitForConnected(2000);
+                tcp.insert(t.section(QLatin1Char('='), 0, 0).left(8) + QLatin1Char('@') + addr,
+                           reached ? QStringLiteral("connects") : probe.errorString());
+                probe.abort();
+            }
+            return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
+                    {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
+                    {"switches", sw}, {"fingerprint", c.fingerprint()}, {"tcp", tcp}};
+        }
+        if (op == QLatin1String("inFront")) {
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            return {{"ok", true}, {"front", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "inFront", "(Landroid/app/Activity;)Z",
+                                                                                          activity.object()))}};
+        }
+        if (op == QLatin1String("pointer") || op == QLatin1String("keys") || op == QLatin1String("keyEvent") || op == QLatin1String("startSender")) {
+            const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+            QJniObject::callStaticMethod<void>(kTestInput, "setActivity", "(Landroid/app/Activity;)V", activity.object());
+            // (a ticket, as the pointer's: "pointerState"; "keyEvent", since "key" above is the old op that types a key sequence into
+            // the focused widget: X-17's keys from outside got no ticket, the full run of 2026-12-20)
+            if (op == QLatin1String("keyEvent")) {
+                const jint ticket = QJniObject::callStaticMethod<jint>(kTestInput, "keyStart", "(IZ)I", jint(q.value("code").toInt()),
+                                                                       jboolean(q.value("down").toBool()));
+                return {{"ok", ticket > 0}, {"ticket", int(ticket)}};
+            }
+            if (op == QLatin1String("startSender"))
+                return {{"ok", bool(QJniObject::callStaticMethod<jboolean>(
+                            kTestInput, "startSender", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJID)Z",
+                            QJniObject::fromString(q.value("text").toString()).object<jstring>(),
+                            QJniObject::fromString(q.value("log").toString()).object<jstring>(),
+                            QJniObject::fromString(q.value("stop").toString()).object<jstring>(),
+                            QJniObject::fromString(q.value("profile").toString()).object<jstring>(), jint(q.value("seconds").toInt()),
+                            jlong(q.value("seed").toDouble()), jint(q.value("burst").toInt()), jdouble(q.value("startDelay").toDouble())))}};
+            const QJsonArray items = q.value(op == QLatin1String("keys") ? "chords" : "steps").toArray();
+            QJniEnvironment env;
+            jobjectArray arr = env->NewObjectArray(jsize(items.size()), env.findClass("java/lang/String"), nullptr);
+            for (int i = 0; i < items.size(); ++i) {
+                const QJniObject one = QJniObject::fromString(items.at(i).toString());
+                env->SetObjectArrayElement(arr, jsize(i), one.object<jstring>());
+            }
+            const QJniObject list = QJniObject::fromLocalRef(arr);
+            if (op == QLatin1String("keys")) {
+                const jint ticket = QJniObject::callStaticMethod<jint>(kTestInput, "keysStart", "([Ljava/lang/String;)I", list.object<jobjectArray>());
+                return {{"ok", ticket > 0}, {"ticket", int(ticket)}};
+            }
+            const jint ticket = QJniObject::callStaticMethod<jint>(kTestInput, "pointerStart", "(Landroid/app/Activity;[Ljava/lang/String;)I",
+                                                                   activity.object(), list.object<jobjectArray>());
+            return {{"ok", ticket > 0}, {"ticket", int(ticket)}};
+        }
+        if (op == QLatin1String("pointerState"))
+            return {{"ok", true}, {"state", int(QJniObject::callStaticMethod<jint>(kTestInput, "pointerState", "(I)I",
+                                                                                jint(q.value("ticket").toInt())))}};
+        if (op == QLatin1String("senderRunning"))
+            return {{"ok", true}, {"running", bool(QJniObject::callStaticMethod<jboolean>(kTestInput, "senderRunning", "()Z"))}};
+        if (op == QLatin1String("stopSender")) {
+            QJniObject::callStaticMethod<void>(kTestInput, "stopSender", "()V");
+            return {{"ok", true}};
+        }
         if (op == QLatin1String("grab")) {
             QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);
             if (!w)

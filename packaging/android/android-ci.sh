@@ -153,7 +153,7 @@ fi
 
 # ---- the AI engine's libraries for this ABI (Android 0.100.0): ggml, whisper.cpp, qwentts.cpp, Sonic at Linux's pins
 # (packaging/android/android-ai-engine.sh); libqbai is built against them with the program, and
-# packaging/android/android-engines.sh packs the engine package (not part of the APK). From its pack, else built.
+# packaging/android/android-engines.sh packs the engine package (Android 0.109.0: put into the APK, assets/full-addons). From its pack, else built.
 AIE="$PWD/.aiengine/$ABI"
 if bash packaging/android/android-deps-pack.sh get "aiengine-$ABI" "$NDK" "$AIE" > "$OUT/aiengine-pack.log" 2>&1; then
   rc=0
@@ -194,7 +194,7 @@ fi
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
-bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/dictionaries.log" 2>&1
+bash packaging/android/android-dictionaries.sh "$ASSETS" > "$OUT/dictionaries.log" 2>&1
 rc=$?
 # (the note beside the license texts is written for the Windows program)
 [ -f "$ASSETS/dictionaries/licenses/README.txt" ] && sed -i -e '1s/.*/Spelling dictionaries of Quillbinder for Android/' -e '2s/.*/================================================/' "$ASSETS/dictionaries/licenses/README.txt"
@@ -218,23 +218,9 @@ else
   [ $rc -ne 0 ] && { echo "---- translator.log (end)"; tail -30 "$OUT/translator.log"; } >> "$OUT/errors.txt"
 fi
 
-# ---- the spelling dictionaries of the nine other languages (Android 0.95.0, to-do item 102): the add-ons of Linux and
-# Windows (addons/dictionary-*, LibreOffice's files at a pinned tag, checked against sources.txt by their stage.sh),
-# without a platform and without libraries, so the same content installs on the tablet. Not in the APK (English and
-# German are its assets): a writer installs the one language. The release names them <id>-android.qbpkg.
+# (Android 0.109.0, item 369: English and German only; the nine other languages' dictionary add-ons are gone, English and
+# German are the APK's assets)
 mkdir -p "$OUT/addons"
-dmade=0; dfailed=""
-for dir in addons/dictionary-*/; do
-  id=$(basename "$dir"); st="$OUT/stage/$id"
-  rm -rf "$st"; mkdir -p "$st/payload"; cp "$dir/manifest.json" "$st/"
-  if bash "$dir/stage.sh" "$OUT" "$st" >> "$OUT/dictionary-addons.log" 2>&1 \
-     && python3 -I tools/make-package.py addon "$st" "$OUT/addons/$id-android.qbpkg" >> "$OUT/dictionary-addons.log" 2>&1; then
-    dmade=$((dmade + 1))
-  else
-    dfailed="$dfailed $id"
-  fi
-done
-say "dictionary add-ons: $dmade made${dfailed:+, failed:$dfailed} ($(mins))"
 
 # ---- the program's parts without libraries (Android 0.100.0, item 145 on Android): the compile format, the
 # scriptwriting pack, the memoir template and the extra themes, the same packages as on Linux and Windows (no platform),
@@ -251,7 +237,6 @@ for id in format-paperback-a5 scriptwriting-pack template-memoir themes-extra; d
   python3 -I tools/make-package.py addon "$st" "$ASSETS/builtin-addons/$id.qbpkg" >> "$OUT/parts.log" 2>&1 && pmade="$pmade $id"
 done
 say "parts in the APK: $(ls "$ASSETS/builtin-addons" | tr '\n' ' ') (data parts:$pmade)"
-[ -n "$dfailed" ] && { echo "---- dictionary-addons.log (end)"; tail -20 "$OUT/dictionary-addons.log"; } >> "$OUT/errors.txt"
 
 # ---- 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x), built
 # with cargo-ndk (tools/build-qbwan.sh) into .qbwan/<abi>, from where the build puts it into the APK (CMakeLists.txt); the
@@ -319,8 +304,10 @@ fi
 say "program library: $(basename "$lib") $(stat -c %s "$lib") bytes"
 
 # ---- the engine packages (Android 0.100.0): libqbai built against the packs (Android 0.106.0: libqbvoice from above in place of
-# libqbkokoro), and packed by packaging/android/android-engines.sh into results/addons (they are no part of the APK; the release
-# publishes them, the program installs them from the settings pages as on Linux and Windows)
+# libqbkokoro), and packed by packaging/android/android-engines.sh into results/addons. Android 0.109.0 (items 354 and 355): the APK
+# is the full version, so they go inside it, into assets/full-addons under the names the program looks for (ai::engineAsset),
+# installed at the first start of a version (mobile::installFullAddons) and again from there by "Install the Engine"; the APK's
+# signature covers them, and the release has no engine files of its own
 # ---- Speech Transcription (Android 0.100.0): a part of the program, as on Linux and Windows; its tool and its engine
 # (Qt Multimedia's microphone; the recognition runs in the AI engine) as a package of their own in assets/builtin-addons.
 # The APK carries Qt Multimedia (CMakeLists.txt). The library needs the APK's runtime, so it is built here, unsigned in
@@ -348,6 +335,11 @@ if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
   prc=$?
   say "engines: build rc=$erc ($targets), packages rc=$prc: $(grep '^engine packages:' "$OUT/engines.log" | cut -d: -f2) ($(mins))"
   grep -E 'FAIL|left out' "$OUT/engines.log" | head -10 >> "$SUM"
+  mkdir -p "$B/android-package/assets/full-addons"
+  for e in ai-engine handwriting-engine voice-engine; do
+    [ -f "$OUT/addons/$e-android-$short.qbpkg" ] && cp "$OUT/addons/$e-android-$short.qbpkg" "$B/android-package/assets/full-addons/"
+  done
+  say "engines in the APK: $(ls "$B/android-package/assets/full-addons" 2>/dev/null | tr '\n' ' ')"
 fi
 
 # ---- the APK (Qt's androiddeployqt and Gradle; Gradle and the Android build plugins are downloaded here)
@@ -437,6 +429,11 @@ other=$(echo "$perms" | tr ' ' '\n' | grep -v "^$pkg\." | grep -v '^$' | sort -u
 wantp="android.permission.CAMERA android.permission.CHANGE_WIFI_MULTICAST_STATE android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_DATA_SYNC android.permission.FOREGROUND_SERVICE_MICROPHONE android.permission.INTERNET android.permission.MANAGE_EXTERNAL_STORAGE android.permission.POST_NOTIFICATIONS android.permission.READ_EXTERNAL_STORAGE android.permission.RECORD_AUDIO android.permission.WRITE_EXTERNAL_STORAGE "
 [ "$other" = "$wantp" ] && ok "the app asks only for the shared folders (all files; Android 9 and 10: storage), the internet and Live Sync's discovery, (Android 0.100.0) the microphone with its foreground service and notification, and (1.0) the camera for an invitation's QR code" \
   || bad "permissions asked for: $other"
+# 0.109.0 (item 395): Android copies none of the app's files to the cloud backup, so the Quillbinder wallet (a PIN of 8 characters)
+# never leaves the tablet in a backup where it could be tried with every PIN
+"$BT/aapt2" dump xmltree --file AndroidManifest.xml "$OUT/$name" > "$OUT/apk-manifest.txt" 2>&1
+grep -q 'android:allowBackup([^)]*)=false' "$OUT/apk-manifest.txt" \
+  && ok "the app's files (the wallet among them) are kept out of Android's cloud backup" || bad "android:allowBackup is not false"
 grep -q "maxSdkVersion='29'" "$OUT/apk-badging.txt" && ok "the storage permission is asked for on Android 9 and 10 only" \
   || bad "the storage permission has no upper Android version"
 grep -q "lib/$ABI/libquillbinder_$ABI.so" "$OUT/apk-files.txt" && ok "the program's library is in the APK" || bad "the program's library is missing"
@@ -447,10 +444,10 @@ grep -q "lib/$ABI/libplugins_platforms_qtforandroid_$ABI.so" "$OUT/apk-files.txt
   || bad "Qt's Android platform plugin is missing"
 # what the Linux program gets as add-ons: the plug-ins as libraries, the dictionaries as assets
 missing=""
-for l in libmarkdown-exporter libqb-name-generator libqb-scratch-pad libqb-sticky-notes libqb-text-statistics libqb-transcription-model libqb-import-word97 libqb-import-web; do
+for l in libmarkdown-exporter libqb-name-generator libqb-scratch-pad libqb-sticky-notes libqb-story-arc libqb-text-statistics libqb-transcription-model libqb-import-word97 libqb-import-web; do
   grep -q "lib/$ABI/$l.so" "$OUT/apk-files.txt" || missing="$missing $l"
 done
-[ -z "$missing" ] && ok "the writing tools, the two importers (Word 97-2003, web pages) and the Markdown exporter are in the APK" \
+[ -z "$missing" ] && ok "the writing tools (the Story Arc Analyzer among them), the two importers (Word 97-2003, web pages) and the Markdown exporter are in the APK" \
   || bad "plug-ins missing in the APK:$missing"
 # 1.0 (item 164): the WAN library and its crates' licenses
 grep -q "lib/$ABI/libqbwan.so" "$OUT/apk-files.txt" && grep -q "assets/licenses/THIRD-PARTY-qbwan.txt" "$OUT/apk-files.txt" \
@@ -479,33 +476,16 @@ for id in translation-proofreading speech-transcription media-playback format-pa
   grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \
     && ok "the part $id is in the APK (assets/builtin-addons)" || bad "the part $id is missing in the APK"
 done
-# (Android 0.95.0) the nine dictionary add-ons: no platform, no runtime, no libraries, a .dic and an .aff each, and a
-# program version they need that this APK has
-dcheck=$(python3 -I - "$OUT/addons" "$ver" <<'PY'
-import glob, json, os, sys, zipfile
-def key(v): return [int(x) for x in str(v).split(".") if x.isdigit()]
-bad = []
-pkgs = sorted(glob.glob(os.path.join(sys.argv[1], "dictionary-*-android.qbpkg")))
-for p in pkgs:
-    try:
-        with zipfile.ZipFile(p) as z:
-            m = json.loads(z.read("manifest.json"))
-            names = z.namelist()
-    except Exception as e:
-        bad.append("%s: %s" % (os.path.basename(p), e)); continue
-    paths = [f.get("path", "") for f in m.get("files") or []]
-    if m.get("platform") or m.get("runtime") or any(x.endswith(".so") for x in paths):
-        bad.append("%s: platform/runtime/libraries" % m.get("id"))
-    if not any(x.endswith(".dic") for x in paths) or not any(x.endswith(".aff") for x in paths):
-        bad.append("%s: no .dic/.aff" % m.get("id"))
-    if key(m.get("minApp") or "0") > key(sys.argv[2]):
-        bad.append("%s: needs %s" % (m.get("id"), m.get("minApp")))
-print("%d %s" % (len(pkgs), "; ".join(bad)))
-PY
-)
-dn=${dcheck%% *}; dbad=${dcheck#* }; [ "$dbad" = "$dcheck" ] && dbad=""
-[ "$dn" = 9 ] && [ -z "$dbad" ] && ok "the nine spelling dictionaries as add-ons (no platform, no libraries, for this version)" \
-  || bad "dictionary add-ons: $dn packages${dbad:+; $dbad}"
+# (Android 0.109.0, items 354 and 355) the full version: the three engine packages are inside the APK, under the program's names
+if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
+  for e in ai-engine handwriting-engine voice-engine; do
+    grep -q "assets/full-addons/$e-android-$short.qbpkg" "$OUT/apk-files.txt" \
+      && ok "the engine $e is in the APK (assets/full-addons)" || bad "the engine $e is missing in the APK"
+  done
+fi
+# (Android 0.109.0, item 369) English and German only: no dictionary add-on is made
+ls "$OUT/addons"/dictionary-*.qbpkg > /dev/null 2>&1 && bad "a dictionary add-on was made (the app has English and German only)" \
+  || ok "no dictionary add-ons (English and German are inside the APK)"
 if [ "$RELEASE" = 1 ]; then
   # unsigned here: the job "sign-apk" of the release workflow aligns and signs it with the project's Android key and
   # checks the result (signer, schemes, 16 KB borders)

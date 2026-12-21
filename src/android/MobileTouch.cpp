@@ -211,6 +211,18 @@ protected:
             return fromFinger(me) && mouse(static_cast<QWidget *>(o), me);
         }
         case QEvent::Show:
+            // (Android 0.109.0, A-I01) Qt leaves selecting with the mouse off in the text edits of an Android program (so
+            // that a finger scrolls rather than selects); here this filter takes the fingers, and a mouse drag selects, as on
+            // a computer (before, a drag with a mouse in the text selected nothing)
+            if (auto *te = qobject_cast<QTextEdit *>(o)) {
+                const Qt::TextInteractionFlags fl = te->textInteractionFlags();
+                if ((fl & (Qt::TextEditable | Qt::TextSelectableByKeyboard)) && !(fl & Qt::TextSelectableByMouse))
+                    te->setTextInteractionFlags(fl | Qt::TextSelectableByMouse);
+            } else if (auto *pe = qobject_cast<QPlainTextEdit *>(o)) {
+                const Qt::TextInteractionFlags fl = pe->textInteractionFlags();
+                if ((fl & (Qt::TextEditable | Qt::TextSelectableByKeyboard)) && !(fl & Qt::TextSelectableByMouse))
+                    pe->setTextInteractionFlags(fl | Qt::TextSelectableByMouse);
+            }
             // lists and trees scroll by pixels (Qt's standard is a line at a time, which jumps under a finger)
             if (auto *view = qobject_cast<QAbstractItemView *>(o); view && !qobject_cast<QHeaderView *>(view)) {
                 if (view->verticalScrollMode() != QAbstractItemView::ScrollPerPixel)

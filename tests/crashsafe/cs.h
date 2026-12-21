@@ -2,7 +2,7 @@
 // The system test (crash safety and usability), stage 1: shared parts.
 // Specification: the project document claude/quillbinder-test-procedure-crashsafe.md (revision of
 // 2026-11-08 for 0.63.0). Each case runs in a child process of its own (qb_crashsafe_tests --case
-// <id> <dir>); tools/run-crashsafe.sh starts them, then a fresh process checks what the case left
+// <id> <dir>); packaging/android/android-system-test.sh starts them, then a fresh process checks what the case left
 // (--verify <dir>: G1, G2, G3, G4).
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -255,16 +255,13 @@ void caseSZ05();
 void caseSZ06();
 void caseSZ07();
 void caseSZ08();
-void caseWE01();   // Windows 0.100.0 (cs_win0100.cpp)
 // Android's own cases (cs_android.cpp, 2026-11-16; one harness since Android 0.100.0)
 void caseAF01();
 void caseAA01();
 void caseAK01();
 void caseAH01();
-#ifdef Q_OS_ANDROID
 // (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
 bool outsideSteps(const QStringList &steps, int waitMs);
-#endif
 // F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
 void caseAU01();
 void caseAE01();
@@ -279,12 +276,6 @@ void caseAI01();   // (Android 0.106.0, item 34)
 void caseAR03();   // (Android 0.106.0, item 162)
 void plannedCrashStart(const QString &caseDir);                         // the check afterwards of a planned crash (A-C01)
 void plannedCrashChecks(const QString &caseDir, QStringList *crashes);   // ... takes its one report out of `crashes`
-void caseWG01();
-void caseWD01();   // Windows 0.106.0 (cs_livesync.cpp): Fusion, Dark Mode, Noto Serif
-void caseWU01();   // Windows 0.106.0 (cs_livesync.cpp): Help > Uninstall's end
-void caseWO01();   // Windows 0.106.0 (cs_win0106.cpp): Windows' own Open, Save, folder windows
-void caseWO02();
-void caseWO03();
 void caseSH01();
 void caseSH02();
 void caseSH03();
@@ -336,7 +327,6 @@ void caseU33();
 void caseU34();
 void caseU35();
 void caseSA09();
-void caseSA10();
 // 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0
 void caseSA08();
 // 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window

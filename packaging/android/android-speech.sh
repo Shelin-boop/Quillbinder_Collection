@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Speech Transcription for Android (Android 0.100.0): the part's package for one ABI, as addons/speech-transcription/stage.sh
+# Speech Transcription for Android (Android 0.100.0): the part's package for one ABI, as the Linux add-on's step
 # makes it for Linux: the tool (plugins/libqb-speech.so), its engine (speech/libqb-speech-impl.so: the microphone through
 # Qt Multimedia, which the APK carries; the recognition runs in the AI engine package) and the test recording of the
 # model check. Built by the program's build (targets qb-speech, qb-speech-impl, Qt for Android).
@@ -15,7 +15,7 @@ E=${4:-}
 case "$ABI" in arm64-v8a) short=arm64 ;; x86_64) short=x86_64 ;; *) echo "android-speech.sh: unknown ABI $ABI" >&2; exit 2 ;; esac
 NDK=${ANDROID_NDK_ROOT:?}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-RUNTIME=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
+RUNTIME=$(sed -n 's/^ *set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
 [ -n "$RUNTIME" ] || { echo "android-speech.sh: no Android runtime in CMakeLists.txt" >&2; exit 2; }   # (audit ANDROIDPKG-7)
 TOOL=$(find "$B" -name libqb-speech.so -not -path '*/android-build/*' | head -1)
 IMPL=$(find "$B" -name libqb-speech-impl.so -not -path '*/android-build/*' | head -1)

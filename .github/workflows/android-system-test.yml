@@ -21,20 +21,35 @@ name: Android system test
 on:
   # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
   workflow_dispatch:
+    # (Android 0.109.0) what the run does is chosen when it is started, not by the committed run file: the release needs the suites
+    # and the system test on the same source tree, which two different run files would not be (a work branch's push did the
+    # same with "kind: suites" before 2026-12-17)
+    inputs:
+      kind:
+        description: "suites (every suite on six tablets) or system (the full system test, every case)"
+        type: choice
+        options: [suites, system]
+        default: suites
+      cases:
+        description: "only these cases (or suites), separated by spaces, on one tablet; empty: all of them on six"
+        type: string
+        default: ""
 
 permissions:
   contents: write
   statuses: write   # (S0) the commit status "android/suites"
 
 # Android 0.106.0 (item 350): the pre-release of this run: a work branch's suites write "android-suites", a system test (an
-# android-st/ branch, or a start by hand) "android-st"
+# android-st/ branch, or a start by hand) "android-st". Android 0.109.0 (the user, 2026-12-19): a start by hand whose run file says
+# "kind: suites" writes "android-suites", where release-android.yml's gate reads the suites (the workflows start by hand only
+# since 2026-12-17, so no suites run reached it); the build job's plan step decides it and hands it to the other jobs.
 env:
   REL: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
 
 # (Android 0.100.0, audit ANDROIDFLOW-10) one run at a time per pre-release (Android 0.106.0, item 350: the suites and the system
 # test each in a queue of their own)
 concurrency:
-  group: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
+  group: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || (((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) || inputs.kind == 'suites') && 'android-suites' || 'android-st') }}
   cancel-in-progress: true
 
 jobs:
@@ -45,6 +60,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       built: ${{ steps.result.outputs.built }}
+      rel: ${{ steps.plan.outputs.rel }}
     env:
       SCCACHE_GHA_ENABLED: 'true'
       QB_NDK: 30.0.16248370
@@ -73,8 +89,23 @@ jobs:
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
 
+      # (Android 0.109.0) a start by hand: the kind chosen at the start, written into the run file of this run only
+      - name: A start by hand runs what it was started for
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        env:
+          KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
+          C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
+          S=6; [ -n "$(echo $C)" ] && S=1
+          case "$KIND" in
+            system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+          esac
+
       # (Android 0.106.0, item 341) a branch android-wan-peer/<word> runs S-F12 over the internet with this tablet as the host (the
-      # guest: the Linux program on a computer elsewhere, QB_CS_ROLE=guest QB_CS_NONCE=<word> tools/run-crashsafe.sh S-F12), its results
+      # guest: the Linux line's program on a computer elsewhere, its case S-F12 with QB_CS_ROLE=guest QB_CS_NONCE=<word>), its results
       # on the pre-release android-wan
       - name: A wan-peer branch runs S-F12
         if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
@@ -87,6 +118,10 @@ jobs:
         id: plan
         run: |
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
+          # (Android 0.109.0) a start by hand of the suites writes android-suites, as a work branch's push did
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$kind" = suites ]; then REL=android-suites; fi
+          echo "REL_RUN=$REL" >> "$GITHUB_ENV"   # (a name of its own: the later steps of this job read it, not the workflow's REL)
+          echo "rel=$REL" >> "$GITHUB_OUTPUT"
           gh release delete "$REL" --cleanup-tag -y || true
           gh release create "$REL" --prerelease --target "$GITHUB_SHA" --title "Android ${kind:-system test}: raw output, not for downloading (running)" \
             --notes "sha=$GITHUB_SHA status=running stage=build kind=${kind:-system} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
@@ -225,16 +260,16 @@ jobs:
           for f in results/st-build.log results/st-configure.log results/st-apk.log; do [ -f "$f" ] && tail -c 3000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
           find results -type f -empty -delete
           for f in $(find results -maxdepth 1 -type f ! -name '*.apk' | sort); do
-            gh release upload "$REL" "$f" --clobber || echo "upload failed: $f"
+            gh release upload "$REL_RUN" "$f" --clobber || echo "upload failed: $f"
           done
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
           if [ $built = yes ]; then
-            gh release edit "$REL" --notes "sha=$GITHUB_SHA status=running stage=cases kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            gh release edit "$REL_RUN" --notes "sha=$GITHUB_SHA status=running stage=cases kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           else
-            gh release edit "$REL" --title "Android ${kind:-system test}: raw output, not for downloading ($result)" \
+            gh release edit "$REL_RUN" --title "Android ${kind:-system test}: raw output, not for downloading ($result)" \
               --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           fi
-          gh release edit "$REL" --draft=false || true
+          gh release edit "$REL_RUN" --draft=false || true
 
       - name: Hand the test program to the tablets
         if: steps.result.outputs.built == 'yes'
@@ -251,6 +286,7 @@ jobs:
             results/tool-plugins/*.so
             results/tool-plugins/gpg-keys/*.asc
             results/tool-plugins/tp-st/**/*.so
+            results/tool-plugins/speech/samples/*.wav
           retention-days: 3
 
   cases:
@@ -258,6 +294,8 @@ jobs:
     if: needs.build.outputs.built == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    env:
+      REL: ${{ needs.build.outputs.rel }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
@@ -272,6 +310,21 @@ jobs:
         if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
+
+      # (Android 0.109.0) a start by hand: the kind chosen at the start (as in the build job)
+      - name: A start by hand runs what it was started for
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        env:
+          KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
+          C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
+          S=6; [ -n "$(echo $C)" ] && S=1
+          case "$KIND" in
+            system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+          esac
 
       # (item 341) a wan-peer branch runs S-F12 (as in the build job)
       - name: A wan-peer branch runs S-F12
@@ -340,97 +393,15 @@ jobs:
             gh release upload "$REL" "results/$n-$(basename "$f")" --clobber || echo "upload failed: $f"
           done
 
-  # (1.0, card L) Live Sync between the Linux program and the Android app: the suite lsx built for Linux here (its conductor)
-  # and its far device in the suites' app on an emulated tablet (packaging/android/android-lsx.sh); work branches only,
-  # where the app is the suites' app. Reads only; the result reaches the status "android/suites" through the job finish.
-  lsx:
-    needs: build
-    if: needs.build.outputs.built == 'yes' && github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/') && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-      - name: Build tools and Qt for Linux
-        run: |
-          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq --no-install-recommends ccache zstd > /dev/null
-          sudo -E env "PATH=$PATH" bash tools/cloud-setup.sh > /tmp/setup.log 2>&1 || { tail -40 /tmp/setup.log; exit 1; }
-          tail -2 /tmp/setup.log
-          # (the setup ran as root: the build folder it made and the caches under the home folder go back to the runner's user)
-          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$HOME/.cache" 2>/dev/null || true
-          echo "crypto=$(tools/deps-pack.sh hash crypto)" >> "$GITHUB_ENV"
-
-      - name: The encryption libraries from the cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: build/crypto
-          key: deps-linux-crypto-${{ env.crypto }}
-
-      - name: The compiled files of the last test build (ccache)
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: /tmp/ccache
-          key: ccache-linux-tests-${{ github.sha }}
-          restore-keys: ccache-linux-tests-
-
-      # 1.0 (card N3): libqbwan for Linux, the conductor's side of the case over the internet (the relay comes with the app)
-      - name: The WAN library's crates and compiled files from the cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/bin
-            engines/qbwan/target
-          key: qbwan-lsx-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
-
-      - name: The WAN library for Linux (libqbwan)
-        run: tools/build-qbwan.sh linux build/qbwan
-
-      - name: Build the suite lsx for Linux
-        env:
-          QB_DEPS_PACK: '0'
-          CCACHE_DIR: /tmp/ccache
-          CCACHE_MAXSIZE: 500M
-        run: |
-          tools/get-crypto.sh > /tmp/crypto.log 2>&1 || { tail -40 /tmp/crypto.log; exit 1; }
-          export CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_COMPILERCHECK=content
-          cmake -S . -B build -G Ninja -DQB_TEST_SWITCHES=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=OFF -DQB_BUILD_IMPORTER_PLUGINS=OFF -DQB_BUILD_MEDIA_PLUGIN=OFF \
-            -DQB_BUILD_EXAMPLE_PLUGIN=OFF > /tmp/configure.log 2>&1 || { tail -40 /tmp/configure.log; exit 1; }
-          cmake --build build --target qb_lsx_tests -j"$(nproc)" > /tmp/build.log 2>&1 || { grep -m 40 'error' /tmp/build.log; tail -20 /tmp/build.log; exit 1; }
-          ccache -s | grep -E -i 'hits|misses' | head -3 || true
-
-      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
-      - id: dl2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        continue-on-error: true
-        with:
-          name: qb-system-test-apk
-          path: apk
-      - if: steps.dl2.outcome != 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        with:
-          name: qb-system-test-apk
-          path: apk
-
-      - name: Live Sync between Linux and an emulated tablet
-        run: |
-          export ANDROID_SDK_ROOT=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
-          bash packaging/android/android-lsx.sh results apk/qb-system-test.apk build
-
   finish:
-    needs: [build, cases, lsx]
+    needs: [build, cases]
     # (S0) always, so that a build that fails also sets the commit status
     if: always()
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
+      # (Android 0.109.0) the pre-release the build job chose; the workflow's own when the build job ended before it chose one
+      REL: ${{ needs.build.outputs.rel || (startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || (((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) || inputs.kind == 'suites') && 'android-suites' || 'android-st')) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -443,6 +414,21 @@ jobs:
         run: |
           printf 'kind: suites\nshards: 6\ncases:\nprofile: full\nminutes: 300\nfactor: 3\n' > packaging/android/system-test-run.txt
 
+      # (Android 0.109.0) a start by hand: the kind chosen at the start (as in the build job)
+      - name: A start by hand runs what it was started for
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
+        env:
+          KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
+          C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
+          S=6; [ -n "$(echo $C)" ] && S=1
+          case "$KIND" in
+            system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+            *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
+          esac
+
       # (item 341) a wan-peer branch runs S-F12 (as in the build job)
       - name: A wan-peer branch runs S-F12
         if: startsWith(github.ref, 'refs/heads/android-wan-peer/')
@@ -454,7 +440,6 @@ jobs:
           BUILT: ${{ needs.build.outputs.built }}
           BUILD: ${{ needs.build.result }}
           CASES: ${{ needs.cases.result }}
-          LSX: ${{ needs.lsx.result }}
         run: |
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
           ctx=android/system-test; [ "$kind" = suites ] && ctx=android/suites
@@ -499,7 +484,5 @@ jobs:
           gh release edit "$REL" --title "Android ${kind:-system}: raw output, not for downloading (done, $n failed)" \
             --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended cases=$CASES failed=$n tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           gh release edit "$REL" --draft=false || true
-          # (1.0, card L) Live Sync between Linux and the tablet (job lsx; skipped in a system test run)
-          if [ "$LSX" = failure ] || [ "$LSX" = cancelled ]; then n=$((n + 1)); names="$names lsx"; fi
           names=$(echo $names)
           if [ "$n" -eq 0 ]; then status success "$seen tablets, 0 failed"; else status failure "$n failed${names:+: $names}"; fi

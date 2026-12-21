@@ -16,7 +16,7 @@
 
 | What you want | Where |
 |---------------|-------|
-| **Dark mode** or another color theme | **View > Themes**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light, or Default (follows your desktop). The change takes effect at once. |
+| **Dark mode** or another color theme | **View > Themes**: Dark Mode, Midnight, Sepia, Slate, Ocean, High Contrast, Light, or Default (follows the system). The change takes effect at once. |
 | Colors and fonts of each part of the window | **File > Options > Appearance** (or **View > Themes > Colors and Fonts…**), or a right-click on the part (**Appearance**). Every project keeps its own look; the list at the top chooses this project or new projects. |
 | Your own theme | **View > Themes > Save Current Look as Theme…**; **Manage Themes…** exports and imports *.qbtheme* files. |
 | Interface font, toolbar icon size, the full path in the title bar | **File > Options > Appearance > General Interface** |
@@ -84,7 +84,7 @@
 
 ### Updates and add-ons
 
-{{APP}} looks for a new version once a day when it starts and sends nothing about you (**Help > Add-ons and Updates > Check for Updates at Startup** switches that off; **Check for Updates Now** looks at once). Updates come as small package files (*.qbpkg*), on the Releases page of the project page (https://github.com/Shelin-boop/Quillbinder_Collection/releases) next to the AppImage. **Help > Add-ons and Updates > Add-on Manager…** lists the parts of the program, such as Sticky Notes, the Name Generator, the Scratch Pad, Text Statistics, and the import of web pages and old Word files, switches them on and off, and goes back to an earlier program version if an update does not suit you. The **full version** of the AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) also has the extra audio and video formats and the engines of the AI functions; the AI models and more spelling dictionaries are downloads of their own, which come only when you ask for them. An add-on from someone else is a *.qbpkg* file: **Help > Add-ons and Updates > Install Update or Add-on…** (or double-click the file).
+{{APP}} looks for a new version once a day when it starts and sends nothing about you (**Help > Add-ons and Updates > Check for Updates at Startup** switches that off; **Check for Updates Now** looks at once). A new version of the app comes as a new APK, which installs over the one you have and keeps your settings and add-ons. **Help > Add-ons and Updates > Add-on Manager…** lists the parts of the program, such as Sticky Notes, the Name Generator, the Scratch Pad, Text Statistics, and the import of web pages and old Word files, and switches them on and off. The app also has the extra audio and video formats and the engines of the AI functions; the AI models are downloads of their own, which come only when you ask for them. An add-on is a *.qbpkg* file: **Help > Add-ons and Updates > Install Update or Add-on…**.
 
 ---
 

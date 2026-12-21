@@ -1,7 +1,7 @@
 # Inputs found by fuzzing
 
-Damaged files that once made a reader or writer fail, kept as seed inputs for `qb_fuzz_tests` and as a starting
-corpus for the libFuzzer harnesses (`../README.md`). They are the program's own test documents, damaged by a fuzzer;
+Damaged files that once made a reader or writer fail, kept as seed inputs for the suites `qb_fuzz_tests` and
+`qb_v0811_tests`. They are the program's own test documents, damaged by a fuzzer;
 they hold no text or pictures of anyone else.
 
 - `rtf-figure-in-table-row.rtf` (2,710 bytes): found by the external audit of 0.81.0 (2026-11-11, finding F-04) after

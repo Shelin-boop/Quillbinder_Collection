@@ -31,9 +31,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-#ifdef Q_OS_ANDROID
 #include "android/Mobile.h"
-#endif
 
 namespace qb {
 namespace handwriting {
@@ -357,13 +355,11 @@ void HandwritingController::applyMode()
     }
     relayoutNow();
     updateButton();
-#ifdef Q_OS_ANDROID
     // the on-screen keyboard stays down while a mode is on (the switch of Android 0.93.2); off: Android's way again
     if (on)
         qApp->setAutoSipEnabled(false);
     else
         mobile::followKeyboard();
-#endif
 }
 
 void HandwritingController::showPageIfHidden()

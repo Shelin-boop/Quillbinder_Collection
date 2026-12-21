@@ -979,7 +979,17 @@ void TextEditor::replayHeldKeys(bool granted)
 void TextEditor::keyPressEvent(QKeyEvent *e)
 {
     // 0.99.0 (Live Sync): the first key that changes a shared document asks for its lock; the key waits for the answer
-    if (!m_replaying && lockGateFor(m_project) && keyChangesText(e) && needsLock()) {
+    // (Android 0.109.0) a key that comes while keys wait goes behind them, also when the lock came a moment before its answer
+    // reached the editor: it went in at once and ahead of them ("aLptop" for " Laptop", S-F10 and S-F11 on the tablets)
+    const bool waitsForLock = !m_replaying && lockGateFor(m_project) && keyChangesText(e) && needsLock();
+    if (!waitsForLock && !m_replaying && !m_heldKeys.isEmpty() && keyChangesText(e)) {
+        m_heldKeys.append(new QKeyEvent(e->type(), e->key(), e->modifiers(), e->nativeScanCode(), e->nativeVirtualKey(),
+                                        e->nativeModifiers(), e->text(), e->isAutoRepeat(), e->count()));
+        replayHeldKeys(true);   // (the lock is there: the waiting keys first, then this one)
+        e->accept();
+        return;
+    }
+    if (waitsForLock) {
         m_heldKeys.append(new QKeyEvent(e->type(), e->key(), e->modifiers(), e->nativeScanCode(), e->nativeVirtualKey(),
                                         e->nativeModifiers(), e->text(), e->isAutoRepeat(), e->count()));
         if (!m_heldTimer) {
@@ -1399,13 +1409,11 @@ void TextEditor::contextMenuEvent(QContextMenuEvent *e)
 
 // ------------------------------------------------------------------ clipboard
 
-#ifdef Q_OS_ANDROID
 // Android (0.91.3): the program's own last copy, pasted while the clipboard still holds its text (ui/OwnClipboard.h)
 namespace {
 void keepOwnCopy(const QMimeData *md) { ownclip::keep(md); }
 const QMimeData *withOwnCopy(const QMimeData *source, bool atPaste = false) { return ownclip::with(source, atPaste); }
 } // namespace
-#endif
 
 // The clipboard format with RTF: "text/rtf" or "application/rtf" (Linux, this program); on Windows,
 // Word, WordPad and others offer it as the clipboard format "Rich Text Format", which Qt passes on
@@ -1421,9 +1429,7 @@ static QString rtfFormatOf(const QMimeData *source)
 
 bool TextEditor::canInsertFromMimeData(const QMimeData *source) const
 {
-#ifdef Q_OS_ANDROID
     source = withOwnCopy(source);
-#endif
     return source->hasImage() || source->hasUrls() || source->hasFormat(QString::fromLatin1(kItemsMime))
            || !rtfFormatOf(source).isEmpty() || QTextEdit::canInsertFromMimeData(source);
 }
@@ -1462,13 +1468,11 @@ QMimeData *TextEditor::createMimeDataFromSelection() const
     md->setData(QStringLiteral("application/x-quillbinder-text"), QByteArray("1"));
     // plain text without annotation bubbles is more useful elsewhere
     md->setText(textCursor().selection().toPlainText());
-#ifdef Q_OS_ANDROID
     // Android 0.93.2 (to-do item 35, S-T03): after a cut the program's copy was replaced by one of nothing (the
     // paste's log: "own copy: ... text 0 characters"), asked for with no selection left; the clipboard's text then
     // differed from it, and Android's text and HTML were pasted without the figure. Only a selection is kept.
     if (textCursor().hasSelection())
         keepOwnCopy(md);
-#endif
     return md;
 }
 
@@ -1552,9 +1556,7 @@ void TextEditor::insertFromMimeData(const QMimeData *source)
 {
     if (!m_replaying && lockGateFor(m_project) && needsLock())
         return; // 0.99.0 (Live Sync): the lock was asked for; the paste is done again by the writer
-#ifdef Q_OS_ANDROID
     source = withOwnCopy(source, true);
-#endif
     QTextCursor c = textCursor();
     const Formatting f = m_project ? m_project->formatting : Formatting();
     const bool keepAll = m_pasteKeepAll;
@@ -1880,6 +1882,9 @@ void TextEditor::setUnderline(bool on)
 {
     QTextCharFormat f;
     f.setFontUnderline(on);
+    // not underlined inside an underlining style is kept as set by hand, as not bold is (Android 0.109.0, S-E04: a script's
+    // Act Heading made not underlined was underlined again after the project was saved and opened)
+    f.setProperty(props::NotUnderline, !on);
     mergeFormat(f);
 }
 
@@ -3026,6 +3031,8 @@ void TextEditor::setSearchHighlights(const QString &term, bool caseSensitive)
 
 void TextEditor::setSearchPattern(const QRegularExpression &re)
 {
+    if (re.pattern() != m_searchRe.pattern())
+        m_hit = QTextCursor();   // (0.108.0, item 363: a new search has no current hit yet)
     m_searchRe = re;
     m_searchOn = re.isValid() && !re.pattern().isEmpty();
     updateSearchSelections();
@@ -3055,6 +3062,17 @@ void TextEditor::updateSearchSelections()
             }
         }
         m_searchCount = int(sels.size());
+        // 0.108.0 (item 363): the hit the writer was taken to, in the full color and with the text dark on it, on top of the
+        // others: it shows also while the keyboard stays in the list of results
+        if (m_hit.hasSelection() && m_hit.document() == document()) {
+            QTextEdit::ExtraSelection s;
+            s.cursor = m_hit;
+            QColor strong = theme::color(theme::Role::SearchHit);
+            strong.setAlpha(255);
+            s.format.setBackground(strong);
+            s.format.setForeground(QColor(20, 20, 20));
+            sels << s;
+        }
     }
     if (m_readLength > 0 && m_readStart >= 0) {   // 0.99.0: the sentence that is read aloud
         QTextEdit::ExtraSelection s;
@@ -3154,7 +3172,19 @@ bool TextEditor::findNext(const QRegularExpression &re, bool backward, bool wrap
         return false;
     setTextCursor(c);
     ensureCursorVisible();
+    m_hit = c; // 0.108.0 (item 363): marked as the current hit
+    updateSearchSelections();
     return true;
+}
+
+bool TextEditor::hasCurrentHit() const
+{
+    return m_hit.hasSelection() && m_hit.document() == document();
+}
+
+QString TextEditor::currentHitText() const
+{
+    return hasCurrentHit() ? m_hit.selectedText() : QString();
 }
 
 int TextEditor::replaceAll(const QString &term, const QString &with, bool caseSensitive, bool wholeWord)

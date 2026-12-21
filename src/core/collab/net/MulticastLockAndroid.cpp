@@ -2,7 +2,6 @@
 // the permission CHANGE_WIFI_MULTICAST_STATE (packaging/android). Not run on a device in 0.99.0's Linux part.
 #include "core/collab/net/MulticastLock.h"
 
-#ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QCoreApplication>
@@ -52,4 +51,3 @@ void platformChanged(bool held)
 
 } // namespace multicastlock
 } // namespace qb
-#endif

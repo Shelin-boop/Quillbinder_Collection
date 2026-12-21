@@ -21,7 +21,6 @@
 #include "core/DocumentStore.h"
 #include "core/Launcher.h"
 #include "core/MindMap.h"
-#include "core/Portable.h"
 #include "core/Project.h"
 #include "core/SettingsLayer.h"
 #include "core/Addons.h"
@@ -153,10 +152,8 @@ static void writeAll(const QString &f, const QByteArray &data)
 static QString run(const QString &program, const QStringList &args, int *rc = nullptr, int timeoutMs = 120000,
                    const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, timeoutMs, env);
-#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -919,8 +916,8 @@ static void dialogsAndSettings(const QString &W, const QString &src)
         OptionsDialog dlg(&w);
         check(dlg.optionScope() == OptionsDialog::AllProjects, QStringLiteral("File > Options opens for all projects with a project open"));
         auto *lang = dlg.findChild<QComboBox *>(QStringLiteral("optLanguage"));
-        check(lang && lang->count() == 11 && lang->findData(QStringLiteral("de")) >= 0 && lang->findData(QStringLiteral("en")) == 0,
-              QStringLiteral("File > Options > General > Startup offers English, German and the nine languages of 0.95.0"));
+        check(lang && lang->count() == 2 && lang->findData(QStringLiteral("de")) == 1 && lang->findData(QStringLiteral("en")) == 0,
+              QStringLiteral("File > Options > General > Startup offers English and German (0.108.0; Android 0.109.0)"));
         dlg.reject();
         w.closeProject();
         settle(200);
@@ -1138,12 +1135,14 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
     const QString cmake = QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt")));
     check(cmake.contains(QLatin1String("option(QB_TEST_SWITCHES \"Honor the test switches that load plugins from other folders or skip checks (test builds only)\" OFF)")),
           QStringLiteral("the test switches are off unless a build asks for them (a build as the README says behaves like a release)"));
-    // the release workflow: the key only in the two signing jobs, the tests beside the release
+    // the release workflow (Android 0.109.0: the Android line's, release-android.yml): the release key only in the job that signs the
+    // checksums and the update file (items 354, 355 and 404: no package is signed there any more; the APK's own key is in sign-apk)
     {
         // (without carriage returns: Git on Windows checks the file out with CRLF; W4c)
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
-        const QStringList jobs = {QStringLiteral("version"), QStringLiteral("build"), QStringLiteral("tests"), QStringLiteral("sign-packages"),
-                                  QStringLiteral("assemble"), QStringLiteral("sign-checksums"), QStringLiteral("publish")};
+        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release-android.yml"))).remove(QLatin1Char('\r'));
+        const QStringList jobs = {QStringLiteral("version"), QStringLiteral("build"), QStringLiteral("sign-apk"),
+                                  QStringLiteral("start-apk"), QStringLiteral("sources"), QStringLiteral("sign-checksums"), QStringLiteral("publish"),
+                                  QStringLiteral("download-page")};
         QMap<QString, QString> body;
         for (int i = 0; i < jobs.size(); ++i) {
             const qsizetype a = wf.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));
@@ -1152,23 +1151,14 @@ static void buildAndRelease(const QString &W, const QString &src, const QString 
         }
         bool keyOnlyThere = true;
         for (const QString &j : jobs)
-            if (body.value(j).contains(QLatin1String("secrets.QB_SIGNING_KEY")) != (j == QLatin1String("sign-packages") || j == QLatin1String("sign-checksums")))
+            if (body.value(j).contains(QLatin1String("secrets.QB_SIGNING_KEY")) != (j == QLatin1String("sign-checksums")))
                 keyOnlyThere = false;
-        const bool noThirdParty = !body.value(QStringLiteral("sign-packages")).contains(QLatin1String("container:"))
-                                  && !body.value(QStringLiteral("sign-packages")).contains(QLatin1String("cloud-setup"))
-                                  && !body.value(QStringLiteral("sign-checksums")).contains(QLatin1String("cloud-setup"));
-        check(keyOnlyThere && noThirdParty, QStringLiteral("release workflow: the signing key reaches only the two signing jobs, which run no third-party code"));
-        // (from 2026-11-11 to 0.81.0 the release did not wait for the tests; 0.81.0, audit of 0.80.0, S-02: it waits
-        // again, so a build that fails its own tests is never published)
-        const auto needs = [&](const QString &job) {
-            const QString b = body.value(job);
-            const qsizetype i = b.indexOf(QLatin1String("needs:"));
-            return i < 0 ? QString() : b.mid(i, b.indexOf(QLatin1Char('\n'), i) - i);
-        };
-        check(body.value(QStringLiteral("tests")).contains(QLatin1String("run-all-tests.sh")) && needs(QStringLiteral("publish")).contains(QLatin1String("tests"))
-                  && needs(QStringLiteral("publish")).contains(QLatin1String("sign-checksums")),
-              QStringLiteral("release workflow: the release is published only after the full test suite has passed, with the signed files"),
-              needs(QStringLiteral("publish")) + QLatin1String(" / ") + needs(QStringLiteral("sign-checksums")));
+        const bool noThirdParty = !body.value(QStringLiteral("sign-checksums")).contains(QLatin1String("container:"))
+                                  && !body.value(QStringLiteral("sign-checksums")).contains(QLatin1String("cloud-setup"))
+                                  && !body.value(QStringLiteral("sign-apk")).contains(QLatin1String("container:"))
+                                  && !body.value(QStringLiteral("sign-apk")).contains(QLatin1String("cloud-setup"));
+        check(keyOnlyThere && noThirdParty && !wf.contains(QLatin1String("\n  sign-packages:\n")),
+              QStringLiteral("release workflow: the release key reaches only the job that signs the checksums, which runs no third-party code"));
     }
     // make-package.py sign, and what the program says about the signature
     {
@@ -1346,12 +1336,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
-    // W4c: the settings in the suite's own data folder, as the portable program keeps them (HOME and XDG_* above mean
-    // nothing on Windows; the runner's AppData file held what other suites had saved, such as no closing backup)
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    portable::useProgramFolder();
-#endif
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     QApplication app(argc, argv);

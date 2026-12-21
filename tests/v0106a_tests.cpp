@@ -567,22 +567,6 @@ static void fullScreen(MainWindow &w)
         MainWindow second;
         check(second.windowState().testFlag(Qt::WindowFullScreen), QStringLiteral("closed in full screen: the next start is in full screen"));
     }
-#ifdef Q_OS_WIN
-    {
-        // (Windows 0.106.0, U-35: the full screen asked for was lost before the window showed there. Windows only: on Linux's test X
-        // server, without a window manager, the maximized state given before the window showed won over the repair (round 3; why is
-        // not known, a guess: the server's answer to the earlier state comes later); Linux needs no repair, its U-35 passes)
-        MainWindow fourth;
-        fourth.setWindowState(Qt::WindowMaximized);
-        fourth.show();
-        check(waitFor([&] { return fourth.isFullScreen(); }, 2000),
-              QStringLiteral("full screen lost before the window first shows: it comes up in full screen all the same"),
-              QStringLiteral("state %1").arg(int(fourth.windowState())));
-        fourth.hide();
-    }
-    w.activateWindow();
-    settle(200);
-#endif
     AppSettings::instance().reopenFullScreen = false;
     AppSettings::instance().save();
     {
@@ -638,14 +622,15 @@ static void welcomePage(const QString &tmp)
     {
         const QString res = QStringLiteral(QB_TEST_SOURCE_DIR "/../resources/");
         const QStringList all = welcomeAliases(res + QStringLiteral("resources.qrc"));
-        const QStringList windows = welcomeAliases(res + QStringLiteral("resources-windows.qrc"));
+        // (Android 0.109.0: the Windows resource list left with the Windows parts; the app's own resources hold the welcome project, which
+        // the APK of 2026-12-19 run 50493954094 lacked when the build file had lost its resource list)
         if (!all.isEmpty()) {
             QStringList missing;
             for (const QString &a : all)
-                if (!windows.contains(a))
+                if (!QFile::exists(QStringLiteral(":/") + a))
                     missing << a;
             check(all.contains(QStringLiteral("welcome/docs/01a-toolbars.md")) && missing.isEmpty(),
-                  QStringLiteral("Windows' resource list has every file of the welcome project (%1)").arg(all.size()), missing.join(QLatin1Char(' ')));
+                  QStringLiteral("the app's resources have every file of the welcome project (%1)").arg(all.size()), missing.join(QLatin1Char(' ')));
         }
     }
     for (const QString &code : language::available()) {
@@ -761,11 +746,7 @@ static int makeWelcomePicture(const QString &file, const QString &tmp)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
-    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
-#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

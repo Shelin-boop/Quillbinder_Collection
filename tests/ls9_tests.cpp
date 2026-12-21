@@ -624,17 +624,8 @@ static void testClose(const QString &tmp)
     asked = 0;
     check(w->close() && asked == 1, QStringLiteral("a Yes closes it"), QString::number(asked));
     delete w;
-    livesync::setPrefKeepHosting(true); // (the window tells the service the writer's choice when it attaches)
-    H->svc->setKeepHosting(true);
-    asked = 0;
-    auto *w2 = new MainWindow;
-    w2->show();
-    waitFor([&] { return w2->findChild<livesync::LiveSyncUi *>() != nullptr; }, 2000);
-    w2->openProject(Project::resolveProjectFile(m.folder));
-    const bool closed2 = w2->close();
-    check(closed2 && asked == 0, QStringLiteral("with \"Keep hosting\" on nothing is asked"), QStringLiteral("closed=%1 asked=%2").arg(closed2).arg(asked));
-    delete w2;
-    livesync::setPrefKeepHosting(false);
+    // (Android 0.106.0: no program of the app outlives its window, so the option is not offered and always off: ui/LiveSyncControl.cpp)
+    check(!livesync::prefKeepHosting(), QStringLiteral("a tablet has no \"Keep hosting\": its question comes each time"));
     livesync::dialogHooks().confirm = nullptr;
     livesync::setLiveSyncControl(nullptr);
     ui::setInProcessLiveSyncService(nullptr);

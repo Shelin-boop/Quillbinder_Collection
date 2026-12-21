@@ -57,6 +57,7 @@ struct Feed {
     int format = 0;
     QDateTime date;       // UTC
     QJsonObject systems;
+    QStringList revoked;  // 0.109.0 (item 396): add-on keys (key ids) that are no longer trusted (signing::setRevokedKeys)
 };
 
 // The address built into the program (it must never change: every version with this function asks there).
@@ -80,10 +81,6 @@ Installed installedHere();
 // versions of installed add-ons that fit the program.
 QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed &here);
 
-// Windows 0.92.0: where a downloaded setup program waits, <data>/update-setup (inside the program folder: the
-// portable program keeps nothing elsewhere; the setup leaves "data" alone), and its removal at the next start.
-QString setupDownloadDir();
-void clearSetupDownload();
 
 // ---- what was decided per version, and when the program looked last (<data>/updates-state.json)
 struct State {

@@ -1,7 +1,7 @@
 #pragma once
 // Help > Third-Party Licenses (0.40): the program's own license and the parts of
 // other projects the AppImage carries, each with its full license text
-// (resources/licenses, made by tools/collect-licenses.py).
+// (resources/licenses-android, made by packaging/android/collect-licenses-android.py).
 class QWidget;
 class QString;
 

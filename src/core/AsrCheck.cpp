@@ -17,9 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#ifdef Q_OS_UNIX
 #include <sys/resource.h>
-#endif
 
 namespace qb {
 namespace ai {
@@ -123,6 +121,14 @@ QString asrCheckServiceWork(const QString &dir, int *code)
     } else {
         const QJsonObject o = QJsonDocument::fromJson(req.readAll()).object();
         req.close();
+#ifdef QB_TEST_SWITCHES
+        // (test builds, Android 0.109.0) the test switches of the suite that asked (TranscriptionModel.cpp: the service's process has
+        // the app's own environment)
+        const QJsonObject testEnv = o.value(QStringLiteral("testEnv")).toObject();
+        for (auto it = testEnv.begin(); it != testEnv.end(); ++it)
+            if (it.key().startsWith(QLatin1String("QB_")))
+                qputenv(it.key().toLatin1().constData(), it.value().toString().toUtf8());
+#endif
         QFile::remove(req.fileName());   // (one check per request: a service started again finds none)
         const AsrCheckResult r = checkAsrModel(o.value(QStringLiteral("model")).toString(), o.value(QStringLiteral("wav")).toString());
         line = r.ok ? QStringLiteral("OK ") + r.text.left(400) : QStringLiteral("ERROR ") + r.error.simplified().left(400);
@@ -140,7 +146,6 @@ QString asrCheckServiceWork(const QString &dir, int *code)
 
 int runAsrCheckService()
 {
-#ifdef Q_OS_UNIX
     // low priority, and the first to be stopped when memory runs out, as the check's process on Linux
     ::setpriority(PRIO_PROCESS, 0, 19);
     {
@@ -148,7 +153,6 @@ int runAsrCheckService()
         if (adj.open(QIODevice::WriteOnly))
             adj.write("1000");
     }
-#endif
     int code = 1;
     asrCheckServiceWork(asrCheckFolder(), &code);
     std::fflush(nullptr);

@@ -220,12 +220,6 @@ static void testPathClasses()
     check(symlinkOnTheWay(t.path(), QStringLiteral("link/f.txt")) && !symlinkOnTheWay(t.path(), QStringLiteral("real/f.txt"))
               && !symlinkOnTheWay(t.path(), QStringLiteral("real/new/f.txt")),
           QStringLiteral("a symbolic link on the way is found; none on a plain way or a way that does not exist yet"));
-#ifdef Q_OS_WIN
-    // (Windows 0.100.0) a junction leads elsewhere too
-    check(qbtest::makeJunction(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/junction"))
-              && symlinkOnTheWay(t.path(), QStringLiteral("junction/f.txt")),
-          QStringLiteral("a junction on the way is found as well"));
-#endif
 }
 
 // ---------------------------------------------------------------- 2. Live Sync off
@@ -946,9 +940,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/AiModelInfo.cpp", "outside", "removes files of removed AI models in the data folder"},
     {"src/core/AsrCheck.cpp", "outside", "the model check's request, process id and result in the app's own folder asr-check (Android, item 161)"},
     {"src/core/Backup.cpp", "outside", "backups go to the backup folder; a client makes none (the host does)"},
-    {"src/core/CrashGuard.cpp", "outside", "crash reports in the program's data folder"},
     {"src/core/CrashGuardCommon.cpp", "outside", "crash reports"},
-    {"src/core/CrashGuardWin.cpp", "outside", "crash reports"},
     {"src/core/DocumentStore.cpp", "gated", "texts through savebatch::put, removes through safesave::removeFile; convertFile is the Tools menu's copy outside a project"},
     {"src/core/IconCatalog.cpp", "outside", "the program's data folder"},
     {"src/core/Launcher.cpp", "outside", "launcher files of the desktop"},
@@ -956,7 +948,6 @@ static const AuditEntry kAudit[] = {
     {"src/core/Objects.cpp", "gated", "objects are saved through savebatch::put; the removal of an object's file and of replaced pictures through safesave::removeFile; a damaged schema is kept aside with safesave::copyFile"},
     {"src/core/OutlineProject.cpp", "outside", "makes a new project (the welcome project, templates): never a follower's"},
     {"src/core/PathSafety.cpp", "gated", "removeTreeInside asks the gate"},
-    {"src/core/Portable.cpp", "outside", "the program's own data folder"},
     {"src/core/Project.cpp", "skipped", "the spare copy, the recovery of a cut-off save and the leftovers: a follower skips them; the window state is device-local (settings/ui-*.json); restore of the spare copy runs before a project opens"},
     {"src/core/ProjectTemplates.cpp", "outside", "templates and new projects"},
     {"src/core/ReadAloud.cpp", "outside", "voices in the program's data folder"},
@@ -966,7 +957,6 @@ static const AuditEntry kAudit[] = {
     {"src/core/SettingsLayer.cpp", "outside", "settings/options.ini is a device-local class (the project's own program settings are not shared)"},
     {"src/core/Snapshots.cpp", "gated", "index.json and the snapshot texts are written through safesave::writeFile and removed through safesave::removeFile (the gate refuses a follower's folder); a follower's changes are host jobs (RemoteJobs, collab/HostBackup.h)"},
     {"src/core/SyncSafety.cpp", "outside", "the copies kept in settings/conflicts (device-local) and the stamps"},
-    {"src/core/Uninstall.cpp", "outside", "Help > Uninstall (0.104.0): removes the program's own folders (settings, data, caches) and the AppImage; every project, the backups and the emergency copies stay"},
     {"src/core/UpdateCheck.cpp", "outside", "the update file in the data folder"},
     {"src/core/WebArchive.cpp", "outside", "saves a web page into a temporary place; it joins a project through the import (gated)"},
     {"src/core/WorkMarks.cpp", "skipped", "the work marks of the sync-program lock (device-local settings/lock*): replaced by Live Sync's locks while shared"},
@@ -983,7 +973,6 @@ static const AuditEntry kAudit[] = {
     {"src/text/RtfIO.cpp", "outside", "an image encoded in memory"},
     {"src/text/Script.cpp", "outside", "removes leftover files of the program's own fonts/scripts"},
     {"src/ui/AiDownloads.cpp", "outside", "model downloads in the data folder"},
-    {"src/ui/AppMenuEntry.cpp", "outside", "the desktop menu entry"},
     {"src/ui/CompileDialog.cpp", "outside", "a compile output the writer chooses"},
     {"src/ui/CrashDialogs.cpp", "outside", "crash reports"},
     {"src/ui/DragDrop.cpp", "gated", "its own writeFile goes through safesave::write and commit; a dropped picture goes to a temporary folder"},
@@ -1004,9 +993,9 @@ static const AuditEntry kAudit[] = {
     {"src/ui/ToolDialogs.cpp", "outside", "tool dialogs write files the writer chooses"},
     {"src/ui/ToolHost.cpp", "outside", "private temporary folders of tools"},
     {"src/ui/UpdateChecker.cpp", "outside", "the update in the data folder"},
-    {"src/ui/WinShell.cpp", "outside", "Windows shell entries"},
     {"src/ui/handwriting/HandLearning.cpp", "outside", "0.105.0: the writer's words and mix-ups (handwriting-hand.json) in the data folder"},
     {"src/ui/handwriting/LearningStore.cpp", "outside", "the handwriting store in the data folder"},
+    {"src/ui/ProjectCryptoUi.cpp", "skipped", "0.109.0 (item 397): the project file renamed to project.qbx after encrypting; (en|de)crypting a project is not available while it is shared"},
     {"src/ui/handwriting/OnnxRecognizer.cpp", "outside", "0.105.0: the writer's own last layer (handwriting-layer.bin) in the data folder"},
 };
 

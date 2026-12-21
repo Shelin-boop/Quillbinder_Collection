@@ -7,6 +7,11 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QLibrary>
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QtCore/qcoreapplication_platform.h>
+#include <QJniObject>
+#endif
 #include <QMetaObject>
 #include <QMutexLocker>
 #include <cstring>
@@ -32,29 +37,11 @@ QString libraryPath()
 {
     if (QB_TEST_ENV_SET("QB_WAN_LIB")) {
         const QString f = QB_TEST_ENV("QB_WAN_LIB");
-#if defined(Q_OS_ANDROID)
         if (!f.contains(QLatin1Char('/')))
             return f;   // (the suites' app: a library of the APK, by its name)
-#endif
         return QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : QString();
     }
-#if defined(Q_OS_WIN)
-    const QString f = QCoreApplication::applicationDirPath() + QLatin1Char('/') + QLatin1String(QBWAN_LIBRARY_WINDOWS);
-    if (QFileInfo::exists(f))
-        return f;
-    // Windows 0.104.0 (item 174): an installed update runs from data\core\<version>; an update made before 0.104.0 has no
-    // qbwan.dll there, so the one beside the built-in program in the program folder is taken
-    const QString g = launcher::appDir() + QLatin1Char('/') + QLatin1String(QBWAN_LIBRARY_WINDOWS);
-    return QFileInfo::exists(g) ? QFileInfo(g).absoluteFilePath() : QString();
-#elif defined(Q_OS_ANDROID)
     return QStringLiteral("qbwan");   // libqbwan.so among the APK's libraries; QLibrary finds it by its name
-#else
-    const ai::PackageState p = ai::package(partId());
-    if (!p.usable())
-        return QString();
-    const QString f = p.dir + QStringLiteral("/engine/lib/") + QLatin1String(QBWAN_LIBRARY_LINUX);
-    return QFileInfo::exists(f) ? f : QString();
-#endif
 }
 
 Engine &Engine::instance()
@@ -91,6 +78,17 @@ bool Engine::ensureLoaded(QString *error)
     }
     m_lib = lib;
     m_api = api;
+#ifdef Q_OS_ANDROID
+    // (Android 0.109.0) iroh's DNS resolver and its list of network interfaces ask Android through the app's Java VM and a Context:
+    // given once, before the first endpoint (the application's Context, which lives as long as the app; kept referenced here)
+    using AndroidInit = int (*)(void *, void *);
+    if (auto init = reinterpret_cast<AndroidInit>(lib->resolve("qbwan_android_init"))) {
+        // (Qt 6.12: context() gives a typed object; QJniObject calls its methods, as in JoinLinks.cpp)
+        static const QJniObject appContext = QJniObject(QNativeInterface::QAndroidApplication::context()).callObjectMethod(
+            "getApplicationContext", "()Landroid/content/Context;");
+        m_androidContext = appContext.isValid() && init(QJniEnvironment::javaVM(), appContext.object()) == 0;
+    }
+#endif
     return true;
 }
 

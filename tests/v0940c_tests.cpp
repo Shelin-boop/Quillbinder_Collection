@@ -448,10 +448,6 @@ static QStringList runChild(const QString &home, const QString &layout, const QS
     env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/config"));
     env.insert(QStringLiteral("XDG_DATA_HOME"), home + QStringLiteral("/data"));
     env.insert(QStringLiteral("QB_KEYBOARD_LAYOUT"), layout);
-#ifdef Q_OS_WIN
-    // Windows: the data folder (QB_DATA_DIR; the runner sets one for the whole suite) is the child's own too
-    env.insert(QStringLiteral("QB_DATA_DIR"), home + QStringLiteral("/data"));
-#endif
     env.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
     env.insert(QStringLiteral("QB_NO_DIALOGS"), QStringLiteral("1"));
     p.setProcessEnvironment(env);
@@ -569,65 +565,9 @@ static void layoutSets(MainWindow &w)
     (void)w;
 
     // ---- whole starts in a program of their own, each with its own settings
-#ifdef Q_OS_ANDROID
     // (Android: an app cannot start its own program as a second process; the first starts are checked on Linux and Windows)
     std::printf("SKIP  first starts with a keyboard layout: each is a start of the program in a process of its own (checked on Linux "
                 "and Windows)\n");
-#else
-    QTemporaryDir root;
-    auto fresh = [&](const QString &name) {
-        const QString h = root.path() + QLatin1Char('/') + name;
-        QDir().mkpath(h);
-        return h;
-    };
-    const QStringList de = runChild(fresh(QStringLiteral("de")), QStringLiteral("de"), {QStringLiteral("shot"), outDir + QLatin1String("/menu-format-german-layout.png")});
-    check(val(de, QStringLiteral("set")) == QLatin1String("de") && val(de, QStringLiteral("alignLeft")) == QLatin1String("Alt+Shift+L")
-              && val(de, QStringLiteral("alignCenter")) == QLatin1String("Alt+Shift+E") && val(de, QStringLiteral("alignRight")) == QLatin1String("Alt+Shift+R")
-              && val(de, QStringLiteral("back")) == QLatin1String("Alt+Shift+B") && val(de, QStringLiteral("forward")) == QLatin1String("Alt+Shift+F")
-              && val(de, QStringLiteral("scriptElements")) == QLatin1String("Ctrl+Shift+O") && val(de, QStringLiteral("subscript")) == QLatin1String("Ctrl+Shift+D")
-              && val(de, QStringLiteral("bold")) == QLatin1String("Ctrl+B") && val(de, QStringLiteral("options")) == QLatin1String("Ctrl+,"),
-          QStringLiteral("first start with a German layout: the German set"), de.join(QStringLiteral(" ")));
-    bool noAltGrLabels = true;
-    for (const char *k : {"alignLeft", "alignCenter", "alignRight", "back", "forward", "scriptElements", "subscript"})
-        noAltGrLabels = noAltGrLabels && !val(de, QStringLiteral("label.") + QLatin1String(k)).contains(QRegularExpression(QStringLiteral("[{}|\\[\\]\\\\=]")));
-    check(noAltGrLabels, QStringLiteral("... the menus show no key of the AltGr layer"));
-    const QStringList us = runChild(fresh(QStringLiteral("us")), QStringLiteral("us"));
-    check(val(us, QStringLiteral("set")) == QLatin1String("us") && val(us, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+{")
-              && val(us, QStringLiteral("back")) == QLatin1String("Ctrl+[") && val(us, QStringLiteral("subscript")) == QLatin1String("Ctrl+="),
-          QStringLiteral("first start with a US layout: the usual set"), us.join(QStringLiteral(" ")));
-    for (const char *other : {"none", "ru", "id"}) {
-        const QStringList o = runChild(fresh(QLatin1String("o-") + QLatin1String(other)), QLatin1String(other));
-        check(val(o, QStringLiteral("set")) == QLatin1String("us") && val(o, QStringLiteral("alignRight")) == QLatin1String("Ctrl+}"),
-              QStringLiteral("first start with layout \"%1\": the usual set").arg(QLatin1String(other)), o.join(QStringLiteral(" ")));
-    }
-    // kept: the second start asks no more (the layout changed, the set did not)
-    const QString keptHome = fresh(QStringLiteral("kept"));
-    runChild(keptHome, QStringLiteral("de"));
-    const QStringList again = runChild(keptHome, QStringLiteral("us"));
-    check(val(again, QStringLiteral("set")) == QLatin1String("de") && val(again, QStringLiteral("alignLeft")) == QLatin1String("Alt+Shift+L"),
-          QStringLiteral("the second start keeps the set of the first"), again.join(QStringLiteral(" ")));
-    const QString keptUs = fresh(QStringLiteral("kept-us"));
-    runChild(keptUs, QStringLiteral("us"));
-    const QStringList againDe = runChild(keptUs, QStringLiteral("de"));
-    check(val(againDe, QStringLiteral("set")) == QLatin1String("us") && val(againDe, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+{"),
-          QStringLiteral("... also from US to a German keyboard later"), againDe.join(QStringLiteral(" ")));
-    // a program that was used before (the welcome project was shown) keeps the usual set
-    const QStringList old = runChild(fresh(QStringLiteral("old")), QStringLiteral("de"), {QStringLiteral("welcome")});
-    check(val(old, QStringLiteral("set")) == QLatin1String("us") && val(old, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+{"),
-          QStringLiteral("a program that was used before keeps its shortcuts (no first start)"), old.join(QStringLiteral(" ")));
-    // shortcut settings exist: no first start; the writer's key stays
-    const QStringList custom = runChild(fresh(QStringLiteral("custom")), QStringLiteral("de"), {QStringLiteral("custom"), QStringLiteral("alignLeft=Ctrl+Shift+Q")});
-    check(val(custom, QStringLiteral("set")) == QLatin1String("us") && val(custom, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+Shift+Q")
-              && val(custom, QStringLiteral("alignRight")) == QLatin1String("Ctrl+}"),
-          QStringLiteral("with shortcut settings there is no first start; the stored shortcut stays"), custom.join(QStringLiteral(" ")));
-    // a change of the writer in a German-set profile stays, the rest of the set stays too
-    const QString germanKept = fresh(QStringLiteral("german-kept"));
-    runChild(germanKept, QStringLiteral("de"));
-    const QStringList chg = runChild(germanKept, QStringLiteral("de"), {QStringLiteral("custom"), QStringLiteral("alignLeft=Ctrl+Shift+Q")});
-    check(val(chg, QStringLiteral("set")) == QLatin1String("de") && val(chg, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+Shift+Q")
-              && val(chg, QStringLiteral("alignRight")) == QLatin1String("Alt+Shift+R"),
-          QStringLiteral("in a profile with the German set a stored shortcut is never replaced"), chg.join(QStringLiteral(" ")));
-#endif
     // the mind map's keys follow the same set
     check(kl::standardFor(QStringLiteral("mm_front"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_BraceRight), QStringLiteral("de"))
               == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_PageUp),
@@ -646,11 +586,6 @@ int main(int argc, char **argv)
         qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
         qputenv("QB_KEYBOARD_LAYOUT", "us");
     }
-#ifdef Q_OS_WIN
-    // Windows: Qt keeps the settings file in the user's roaming application data, whatever XDG_CONFIG_HOME says; here it
-    // follows XDG_CONFIG_HOME as on Linux, so that every child run has settings of its own
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, qEnvironmentVariable("XDG_CONFIG_HOME"));
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0940cTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0940cTest"));

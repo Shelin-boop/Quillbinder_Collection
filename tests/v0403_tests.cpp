@@ -26,6 +26,7 @@
 #include "compile/PluginManager.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
+#include "text/MarkdownIO.h"
 #include "text/Styles.h"
 #include "text/TextProps.h"
 #include "text/TextUtil.h"
@@ -338,6 +339,52 @@ static void titleChecks(MainWindow &w, Project *p, BinderItem *untitled, BinderI
     BinderItem *re = again2 ? again2->item(empty->id) : nullptr;
     check(xml.contains(QLatin1String("autoTitle=\"1\"")) && re && re->title == QLatin1String("Keeper of the light") && re->autoTitle,
           QStringLiteral("the title and that it follows the text are kept in the project file"), err);
+}
+
+// (Android 0.109.0, S-E04 on the tablet: a script's Act Heading made not underlined was underlined again after the project was
+// saved and opened) not underlined by hand inside an underlining style is kept, as not bold and not italic are
+static void notUnderlinedChecks()
+{
+    std::printf("== not underlined by hand inside an underlining style\n");
+    Formatting f;
+    StyleSheet sheet = styles::sheet(f);
+    Style act;
+    act.name = QStringLiteral("Underlined Heading");
+    act.underline = true;
+    sheet.styles.append(act);
+    f = styles::withSheet(f, sheet);
+    const Style *st = styles::find(f, act.name);
+    QTextCharFormat byHand;
+    byHand.setFontUnderline(false);
+    byHand.setProperty(props::NotUnderline, true);
+    QTextCharFormat composed = byHand;
+    if (st)
+        styles::applyChars(composed, *st);
+    QTextCharFormat plain;
+    if (st)
+        styles::applyChars(plain, *st);
+    check(st && !composed.fontUnderline() && plain.fontUnderline(),
+          QStringLiteral("the style does not underline text made not underlined by hand, and underlines the rest"));
+    QTextDocument doc;
+    QTextCursor c(&doc);
+    QTextBlockFormat bf;
+    bf.setProperty(props::Style, act.name);
+    c.setBlockFormat(bf);
+    QTextCharFormat under;
+    if (st)
+        styles::applyChars(under, *st);
+    c.insertText(QStringLiteral("ACT ONE "), under);
+    c.insertText(QStringLiteral("the end"), byHand);
+    const QString written = md::write(&doc, f);
+    QTextDocument back;
+    md::read(written, &back, f);
+    QTextCursor at(&back);
+    at.setPosition(back.toPlainText().indexOf(QLatin1String("the end")) + 2);
+    const bool endPlain = !at.charFormat().fontUnderline();
+    at.setPosition(2);
+    const bool startUnder = at.charFormat().fontUnderline();
+    check(endPlain && startUnder, QStringLiteral("... and that is kept in the Markdown form: written and read back, the rest stays underlined"),
+          written.left(200));
 }
 
 // ======================================================================= 4: the format bar
@@ -1056,6 +1103,7 @@ int main(int argc, char **argv)
 
     titleChecks(w, p, untitled, empty, named);
     formatBarChecks(w, p, styled);
+    notUnderlinedChecks();
     spellingChecks(w, p);
     panelChecks(w, p, source, other, styled);
     alignChecks(w, p, styled, work.path());

@@ -318,7 +318,7 @@ int main(int argc, char **argv)
         check(s.voice == QLatin1String("male1") && s.point() == StylePoint({4, 2}) && std::fabs(s.speedValue() - 0.9) < 1e-9 && s.seed == 42 && s.presetId == id
                   && s.sentencePauseMs == 400 && s.paragraphPauseMs == 1200,
               QStringLiteral("choosing a preset puts its values into the settings that Read Aloud reads with"));
-        check(presets::counterpart(QStringLiteral("builtin:en:male2:action"), QStringLiteral("fr")) == QLatin1String("builtin:fr:male2:action")
+        check(presets::counterpart(QStringLiteral("builtin:en:male2:action"), QStringLiteral("de")) == QLatin1String("builtin:de:male2:action")
                   && presets::counterpart(id, QStringLiteral("de")) == QLatin1String("builtin:de:male1:neutral"),
               QStringLiteral("another language: the same voice and style (an own preset: the same voice, neutral)"));
         presets::remove(id);
@@ -672,7 +672,7 @@ int main(int argc, char **argv)
             texts.insert(hint->toPlainText());
             each = each && hint->toPlainText().size() > 150;
         }
-        check(hl->count() == 7 && texts.size() == 7 && each, QStringLiteral("a help text for each of the seven languages, each its own"), QString::number(texts.size()));
+        check(hl->count() == 2 && texts.size() == 2 && each, QStringLiteral("a help text for English and for German, each its own (0.108.0; Android 0.109.0)"), QString::number(texts.size()));
         hl->setCurrentIndex(hl->findData(QStringLiteral("de")));
         check(hint->toPlainText().contains(QLatin1String("sch")) && PronunciationDialog::hintFor(QStringLiteral("xx")).size() > 50, QStringLiteral("the German hint speaks of German spellings; another language gets the general hint"));
         shot(&dlg, QStringLiteral("pronunciation-dialog"));

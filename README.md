@@ -5,28 +5,29 @@
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
 
-- **Runs on** Linux, Windows 11, and Android tablets.
+- **Runs on** Android tablets. This is the Android version; Quillbinder for computers is made apart and shares projects
+  with it.
 - **Works completely offline.** No account, no tracking. A few functions use the internet, and [each one is your choice](#internet).
 - **AI is optional.** Quillbinder was made with AI and can [use AI if you want](#ai), but it does not write your story. That you have to do yourself. Quillbinder just supports you in the best possible way.
 
 ## Download
 
-**[The download page](https://shelin-boop.github.io/Quillbinder_Collection/)** has one button for each system and says how to start the program.
+**[The download page](https://shelin-boop.github.io/Quillbinder_Collection/)** says how to install the app.
 
 | System | What you need | Download |
 |---|---|---|
-| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-full-rc8-x86_64.AppImage), [the program alone](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-rc8-x86_64.AppImage) |
-| **Windows** (experimental) | Windows 11, 64-bit | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-windows-experimental/Quillbinder-0.106.0-full-experimental-windows-x64-setup.exe) |
-| **Android** (experimental) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-android-rc2/Quillbinder-0.106.0-rc2-android-arm64.apk) |
+| **Android** | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.0-android-rc2/Quillbinder-0.109.0-rc2-android-arm64.apk) |
 
-**The full version** adds the extra audio and video formats and the engines of the AI functions. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
+**The app is one file**, the APK: a new version comes as a new APK, which installs over the old one and keeps your settings. The engines of the AI functions, their models and voices are downloaded in the app when you choose them. More: [all files of this version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.109.0-android-rc2), [what is new](docs/CHANGES.md).
 
-**Quillbinder is rc8 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
+**Sharing a project with a computer:** a tablet and a computer work on the same project when their versions have the same first two numbers (0.109 here).
+
+**Quillbinder for Android is rc2 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the app.
 
 ## What it can do
 
 **Plan**
-- **Binder, corkboard, and outliner**: your book in as many pieces as you like, moved around with the mouse
+- **Binder, corkboard, and outliner**: your book in as many pieces as you like, moved around with the mouse or a finger
 - **Mind maps** for every document, and **object sheets** for characters, places, and things
 - **Labels, keywords, and collections** to keep track of it all
 
@@ -47,9 +48,9 @@
 - **Plain files**: your texts can be read without Quillbinder, unless you encrypt them
 
 **Make it yours**
-- **Eleven languages**, for the program and its spelling check
+- **English and German**, for the app and its spelling check
 - **Themes, profiles, toolbars, and shortcuts**, and a zoom for every part of the window
-- **Live Sync**: the same project on your PC, your laptop, and your tablet
+- **Live Sync**: the same project on your tablet and your computer
 
 ## Internet
 
@@ -58,7 +59,7 @@ You can plan, write, and finish a book without any connection. These functions u
 | Function | What it does | From the start |
 |---|---|---|
 | Check for updates | Fetches one small file, at most once a day, and sends nothing about you | On; the first start asks you |
-| Downloads | Updates, more spelling dictionaries, AI models | Only when you click |
+| Downloads | Updates, AI models and voices | Only when you click |
 | Import of a web page | Fetches that page | Only when you click |
 | Live Sync | Connects your own devices, at home or over the internet; your text is encrypted on its way | Off |
 
@@ -73,7 +74,7 @@ Four functions work with AI models:
 - **Handwriting** turns your pen strokes into text.
 - **Translation Helper** suggests translations and looks for mistakes.
 
-All of it runs on your own computer, and your text is sent nowhere. No model comes with the program: if you do not download one, no AI runs.
+All of it runs on your own tablet, and your text is sent nowhere. No model comes with the app: if you do not download one, no AI runs.
 
 ## Feedback
 
@@ -85,7 +86,7 @@ Reports from real use help the most. You need a GitHub account; write in English
 
 ## More to read
 
-- [User manual](docs/manual.md) and [Quick Start Guide](docs/quick-start.md), also in the program's Help menu
+- [User manual](docs/manual.md) and [Quick Start Guide](docs/quick-start.md), also in the app's Help menu
 - [Why things are the way they are](docs/design-decisions.md)
 - [Your own sync server](packaging/server/README.md)
 - For programmers: [building Quillbinder](docs/building.md), [contributing](CONTRIBUTING.md)

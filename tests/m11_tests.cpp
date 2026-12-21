@@ -68,15 +68,6 @@
 #include <cstdio>
 #include <functional>
 
-#ifdef Q_OS_WIN
-#ifndef PSAPI_VERSION
-#define PSAPI_VERSION 2
-#endif
-#include <windows.h>
-#include <psapi.h>
-#undef near   // (Windows' headers define near and far as macros; a helper below is called near)
-#undef far
-#endif
 using namespace qb;
 
 static int failures = 0;
@@ -197,36 +188,13 @@ static QWidget *videoWidget(MediaView *v)
     return v ? v->findChild<QWidget *>(QStringLiteral("qbVideoView")) : nullptr;
 }
 
-#ifdef Q_OS_WIN
-// (Windows 0.106.0, item 301) the libraries this process has loaded, by their paths ("/" and lower case), as /proc/self/maps on Linux
-static bool mapsContain(const QString &text)
-{
-    HMODULE mods[2048];
-    DWORD need = 0;
-    if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &need))
-        return false;
-    const QString want = text.toLower();
-    for (DWORD i = 0; i < need / sizeof(HMODULE) && i < 2048; ++i) {
-        wchar_t path[MAX_PATH * 2];
-        const DWORD n = GetModuleFileNameW(mods[i], path, MAX_PATH * 2);
-        if (n && QDir::fromNativeSeparators(QString::fromWCharArray(path, int(n))).toLower().contains(want))
-            return true;
-    }
-    return false;
-}
-#else
 static bool mapsContain(const QString &text)
 {
     QFile f(QStringLiteral("/proc/self/maps"));
     return f.open(QIODevice::ReadOnly) && QString::fromLocal8Bit(f.readAll()).contains(text);
 }
-#endif
 // (Windows 0.106.0) the add-ons' Qt Multimedia library by its name on each system
-#ifdef Q_OS_WIN
-static const QString kQtMultimedia = QStringLiteral("qt6multimedia.dll");
-#else
 static const QString kQtMultimedia = QStringLiteral("libQt6Multimedia");
-#endif
 
 struct Fixture {
     std::unique_ptr<QTemporaryDir> projects;
@@ -346,14 +314,10 @@ static int runGStreamer()
                 if (!b.available)
                     gstNote = b.note;
             }
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 301) Windows never had GStreamer: a saved Linux choice is not offered there, only given way to
-    check(e && !gstListed, QStringLiteral("GStreamer is not offered on Windows (a choice saved on Linux)"));
-#else
-    Q_UNUSED(gstListed)
-    check(!gstNote.isEmpty() && gstNote.contains(QLatin1String("0.80.0")),
-          QStringLiteral("GStreamer is listed as no longer available, with the reason"), gstNote);
-#endif
+    // (Android 0.109.0) Qt's build for Android has no GStreamer: the tablet lists FFmpeg alone, and a choice of GStreamer (from a computer's
+    // settings or profile) is not offered there
+    Q_UNUSED(gstNote)
+    check(!gstListed, QStringLiteral("GStreamer is not listed on the tablet (Qt's build for Android has none)"));
     check(e && e->isStarted() && e->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("the saved choice gives way to the built-in FFmpeg"), e ? e->description() : QString());
     v->play();
@@ -468,13 +432,7 @@ int main(int argc, char **argv)
         return runNoSound();
 
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 301, as m10) the packages of the Windows build (packaging/windows/win-addons.sh)
-    const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR");
-    const QString pkg = addonsDir + QStringLiteral("/media-playback-windows.qbpkg");
-#else
     const QString pkg = buildDir + QStringLiteral("/addons-dist/media-playback.qbpkg");
-#endif
 
     // ================================================================ child run without the add-on
     {
@@ -483,7 +441,6 @@ int main(int argc, char **argv)
         failures += runChild(QStringLiteral("--without-addon"), env);
     }
 
-#ifndef Q_OS_WIN // (PipeWire is Linux's; Windows plays through Windows' own audio)
     // ================================================================ PipeWire without its configuration (0.80.0)
     // Qt 6.12 used PipeWire's client library although it could not read its configuration, and crashed at the first
     // sound (this machine: libpipewire without its "common" package). The engines then tell Qt to use PulseAudio.
@@ -506,21 +463,13 @@ int main(int argc, char **argv)
         QDir(conf.path()).removeRecursively();
         audiobackend::avoidUnconfiguredPipeWire();
         const QByteArray chosen = qgetenv("QT_AUDIO_BACKEND");
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) Android's own sound: nothing is ever chosen for Qt there (before, the Linux rule set PulseAudio)
         check(without.isEmpty() && withConf && chosen == "pipewire",
               QStringLiteral("Android: no sound system is chosen for Qt (Android's own sound; the PipeWire rule is Linux's)"),
               QString::fromLatin1(without + " / " + (withConf ? "kept" : "set") + " / " + chosen));
-#else
-        check(without == "pulseaudio" && withConf && chosen == "pipewire",
-              QStringLiteral("PipeWire without its client configuration: Qt is told to use PulseAudio; with it, or with a "
-                             "choice in the environment, nothing is changed"),
-              QString::fromLatin1(without + " / " + (withConf ? "kept" : "set") + " / " + chosen));
-#endif
         hadBackend ? qputenv("QT_AUDIO_BACKEND", keepBackend) : qunsetenv("QT_AUDIO_BACKEND");
         hadDir ? qputenv("PIPEWIRE_CONFIG_DIR", keepDir) : qunsetenv("PIPEWIRE_CONFIG_DIR");
     }
-#endif
 
     // ================================================================ the add-on
     {
@@ -536,16 +485,6 @@ int main(int argc, char **argv)
         QStringList files;
         for (const addons::FileEntry &fe : info.manifest.files)
             files << fe.path;
-#ifdef Q_OS_WIN
-        // (Windows: Windows' own codecs through Qt's Windows backend; FFmpeg comes with "Extra Video and Audio Formats")
-        check(files.contains(QStringLiteral("plugins/qb-media.dll")) && files.contains(QStringLiteral("media/qb-media-impl.dll"))
-                  && files.contains(QStringLiteral("media/Qt6Multimedia.dll"))
-                  && files.contains(QStringLiteral("media/qtplugins/multimedia/windowsmediaplugin.dll"))
-                  && files.contains(QStringLiteral("media/licenses/README.txt")) && info.manifest.platform == QLatin1String("windows-x64"),
-              QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with its Windows backend and the licences, "
-                             "and names its system (Windows' add-ons name no runtime: design W2)"),
-              files.join(QLatin1String(", ")));
-#elif defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the Android part (packaging/android/android-media.sh): the plug-in and its player; Qt Multimedia,
         // its FFmpeg backend and FFmpeg are the APK's own
         check(files.contains(QStringLiteral("plugins/libqb-media.so")) && files.contains(QStringLiteral("media/libqb-media-impl.so"))
@@ -554,28 +493,9 @@ int main(int argc, char **argv)
               QStringLiteral("Android: the part brings its plug-in, the player and the licences (Qt Multimedia and FFmpeg are the APK's), and names "
                              "the tablet and the runtime it was built for"),
               files.join(QLatin1String(", ")) + QLatin1String(" / ") + info.manifest.platform + QLatin1String(" / ") + info.manifest.runtime);
-#else
-        check(files.contains(QStringLiteral("plugins/libqb-media.so")) && files.contains(QStringLiteral("media/libqb-media-impl.so"))
-                  && files.contains(QStringLiteral("media/lib/libavcodec.so.63")) && files.contains(QStringLiteral("media/lib/libQt6Multimedia.so.6"))
-                  && files.contains(QStringLiteral("media/lib/libQt6Quick.so.6"))
-                  && files.contains(QStringLiteral("media/qtplugins/multimedia/libffmpegmediaplugin.so"))
-                  && !files.contains(QStringLiteral("media/lib/fallback/libva.so.2")) && files.contains(QStringLiteral("media/licenses/README.txt"))
-                  && info.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
-              QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with Qt Quick, FFmpeg 9.0 and the licences, "
-                             "and names the runtime it was built for"));
-#endif
         // 0.50: Media Playback decodes free formats only; this suite plays H.264, AAC and MPEG-4 too, so it
         // installs the separate add-on with the full FFmpeg as well (qb_v050_tests checks the free set alone)
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) no add-on with extra formats on Android: the tablet's own decoders play H.264, AAC and the like
-#else
-#ifdef Q_OS_WIN
-        const QString extra = addonsDir + QStringLiteral("/media-extra-formats-windows.qbpkg");
-#else
-        const QString extra = buildDir + QStringLiteral("/addons-dist/media-extra-formats.qbpkg");
-#endif
-        check(addons::install(extra, &log, &err, &restart), QStringLiteral("the add-on \"Extra Video and Audio Formats\" installs"), err);
-#endif
     }
     compile::PluginManager::instance().load();
     media::EngineInterface *engine = playback::engine();
@@ -585,27 +505,13 @@ int main(int argc, char **argv)
         return failures + 1;
     {
         const QList<media::Backend> b = engine->backends();
-#ifdef Q_OS_WIN
-        check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("windows"),
-              QStringLiteral("two ways of decoding listed: the extra formats' FFmpeg (available, first) and Windows' own codecs"));
-#elif defined(Q_OS_ANDROID)
         check(b.size() == 1 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[0].note.contains(QLatin1String("tablet's own decoders"))
                   && !b[0].note.contains(QLatin1String("Extra Video")),
               QStringLiteral("Android: one way of decoding: FFmpeg and the tablet's own decoders (no extra formats' add-on, no GStreamer)"),
               b.isEmpty() ? QString() : b[0].name + QLatin1String(": ") + b[0].note);
-#else
-        check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("gstreamer")
-                  && !b[1].available,
-              QStringLiteral("two ways of decoding listed: the built-in FFmpeg (available) and GStreamer (no longer available, 0.80.0)"));
-#endif
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the APK links Qt Multimedia (an add-on cannot bring Qt's libraries there), so Android loads it with the
         // app: the engine itself is not started before the first audio or video file
         check(!engine->isStarted(), QStringLiteral("Android: the media engine is not started before the first audio or video file"));
-#else
-        check(!engine->isStarted() && !mapsContain(kQtMultimedia),
-              QStringLiteral("Qt Multimedia is not loaded before the first audio or video file"));
-#endif
     }
 
     Fixture f;
@@ -686,35 +592,15 @@ int main(int argc, char **argv)
     // same: that part always counts, the loading only where there is sound)
     check(engine->isStarted() && engine->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("selecting an MP3 starts the engine (FFmpeg)"), engine->description());
-#ifdef Q_OS_WIN
-    g_noSoundHere = engine->description().contains(QLatin1String("no sound output"));
-#endif
     check(loaded, QStringLiteral("... and loads the file into the editor's player"), engine->description() + QLatin1String(" / ") + v->playerError());
-#ifdef Q_OS_WIN
-    g_noSoundHere = false;
-#endif
-#ifdef Q_OS_WIN
-    check(engine->description().contains(QLatin1String("FFmpeg")) && mapsContain(QStringLiteral("/media-extra/lib/avcodec-"))
-              && mapsContain(QStringLiteral("/media/qt6multimedia.dll")) && engine->description().contains(QLatin1String("extra formats")),
-#elif defined(Q_OS_ANDROID)
     // (Android 0.106.0, item 340) the APK's own Qt Multimedia and FFmpeg (and the tablet's decoders), no add-on's
     check(engine->description().contains(QLatin1String("FFmpeg")) && mapsContain(QStringLiteral("libavcodec.so"))
               && !mapsContain(QStringLiteral("/media-extra/")),
-#else
-    check(engine->description().contains(QLatin1String("FFmpeg 9.1")) && mapsContain(QStringLiteral("/media-extra/lib/libavcodec.so.63"))
-              && !mapsContain(QStringLiteral("/media/lib/libavcodec.so.63")) && mapsContain(QStringLiteral("/media/lib/libQt6Multimedia.so.6"))
-              && engine->description().contains(QLatin1String("extra formats")),
-#endif
           QStringLiteral("the add-on's own Qt Multimedia and the full FFmpeg 9.1 of \"Extra Video and Audio Formats\" are the ones loaded"),
           engine->description());
     const bool sound = !engine->description().contains(QLatin1String("no sound output"));
     if (!sound)
         std::printf("      (no sound server: start one, e.g. pulseaudio -D --exit-idle-time=-1)\n");
-#ifdef Q_OS_WIN
-    g_noSoundHere = !sound;   // (the engine's own word: Qt Multimedia comes with the add-on, the suite has none of its own)
-    if (g_noSoundHere)
-        std::printf("      (this Windows machine has no sound output: what needs one to play is skipped where it fails)\n");
-#endif
     auto *title = v->findChild<QLabel *>(QStringLiteral("mediaTitle"));
     auto *info = v->findChild<QLabel *>(QStringLiteral("mediaInfo"));
     waitFor([&] { return title && title->text() == QLatin1String("Harbour Interview"); }, 3000);
@@ -1091,7 +977,8 @@ int main(int argc, char **argv)
         auto *remember = dlg.findChild<QCheckBox *>(QStringLiteral("mediaRemember"));
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
         auto *group = dlg.findChild<QGroupBox *>(QStringLiteral("playbackGroup"));
-        check(rewind && skip && remember && backend && backend->count() == 2 && backend->currentData().toString() == QLatin1String("ffmpeg"),
+        // (Android 0.109.0) the tablet has one way of decoding (FFmpeg with the tablet's decoders; above), so the list holds that one
+        check(rewind && skip && remember && backend && backend->count() == 1 && backend->currentData().toString() == QLatin1String("ffmpeg"),
               QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused, decoding"));
         if (group) {
             dlg.show();
@@ -1116,13 +1003,7 @@ int main(int argc, char **argv)
                       && byKey(&w, QStringLiteral("mediaBack"))->text().contains(QLatin1String("10"))
                       && ctl("mediaForwardButton")->toolTip().contains(QLatin1String("10 seconds")),
                   QStringLiteral("new values are used: skip 10 s (menu text and tooltip follow), rewind 3.5 s"));
-#ifdef Q_OS_WIN
-            g_noSoundHere = !sound;
-#endif
             check(qAbs(v->position() - 10000) < 300, QStringLiteral("... and Ctrl+Alt+. puts the player at 0:10 (the new skip)"), QString::number(v->position()));
-#ifdef Q_OS_WIN
-            g_noSoundHere = false;
-#endif
             as.mediaSkipSeconds = 5;
             as.mediaRewindSeconds = 2;
             as.save();
@@ -1157,8 +1038,9 @@ int main(int argc, char **argv)
     {
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment(); // the same home: the add-on is installed
         failures += runChild(QStringLiteral("--gstreamer"), env);
-        env.insert(QStringLiteral("PULSE_SERVER"), QStringLiteral("unix:/nonexistent/native"));
-        failures += runChild(QStringLiteral("--no-sound"), env);
+        // (Android 0.109.0) "no sound server" is a computer's case (PulseAudio named by PULSE_SERVER): a tablet always has Android's
+        // own sound output, which no setting of the app can take away
+        std::printf("SKIP  the run without a sound server: Android's own sound output is always there (checked on Linux)\n");
     }
     std::printf("\n%d failure(s)\n", failures);
     return failures;

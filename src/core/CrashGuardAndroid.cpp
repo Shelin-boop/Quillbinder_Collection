@@ -8,7 +8,6 @@
 //  - Android 11 and later keep the reason of an app's last ends (ApplicationExitInfo): at the next start a crash or an
 //    "app not responding" that no report of ours names (a crash in Java, an end Android forced) becomes a report too.
 // No watchdog, no session markers (Android ends an app that is away without a word: that is no crash).
-#if defined(Q_OS_ANDROID)
 #include "AppInfo.h"
 #include "core/Paths.h"
 
@@ -20,6 +19,7 @@
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QMutex>
+#include <QSocketNotifier>
 #include <QtCore/qnativeinterface.h>
 
 #include <dlfcn.h>
@@ -28,6 +28,7 @@
 #include <unistd.h>
 #include <unwind.h>
 
+#include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <utility>
@@ -388,7 +389,65 @@ QList<PreviousEnd> beginSession() { return {}; }
 void setSessionProject(const QString &) {}
 void endSession() {}
 
-void onTermination(std::function<void()> save) { g_onTerm = std::move(save); }
+// (Android 0.109.0) SIGTERM, SIGINT and SIGHUP as on Linux: the save runs in the main thread (from its event loop, through a pipe
+// that the signal's handler writes one byte to), then the process ends with 0, or 1 when the save failed. Android itself ends an app
+// with SIGKILL after it was put away (and saved then: android/MobileStart.cpp); a SIGTERM comes from a command, and the program
+// ended without saving (X-03 on the tablet: the last key lost, and no normal end; the full run of 2026-12-20)
+namespace {
+int g_termPipe[2] = {-1, -1};
+QSocketNotifier *g_termNotifier = nullptr;
+
+void onTermSignal(int sig)
+{
+    const char c = char(sig);
+    if (g_termPipe[1] >= 0) {
+        const ssize_t r = ::write(g_termPipe[1], &c, 1);
+        (void)r;
+    }
+    // the end comes all the same, if the main thread does not get to the save within 30 s (a thread that stands, a process
+    // that Android holds still): SIGALRM's own action ends the process
+    ::alarm(30);
+}
+} // namespace
+} // namespace crash
+} // namespace qb
+
+// a test app's second process: its exit code to the test first (tests/android/childrun.cpp; src/main.cpp does the same at its end)
+extern "C" __attribute__((weak)) void qb_android_ending(int rc);
+
+namespace qb {
+namespace crash {
+
+void onTermination(std::function<void()> save)
+{
+    g_onTerm = std::move(save);
+    if (g_termNotifier || !QCoreApplication::instance())
+        return;
+    if (::pipe2(g_termPipe, O_CLOEXEC | O_NONBLOCK) != 0) {
+        g_termPipe[0] = g_termPipe[1] = -1;
+        return;
+    }
+    g_termNotifier = new QSocketNotifier(qintptr(g_termPipe[0]), QSocketNotifier::Read, QCoreApplication::instance());
+    QObject::connect(g_termNotifier, &QSocketNotifier::activated, g_termNotifier, [] {
+        char c = 0;
+        while (::read(g_termPipe[0], &c, 1) > 0) {
+        }
+        g_termNotifier->setEnabled(false);
+        if (g_onTerm)
+            g_onTerm();
+        const int rc = terminationSaveFailed() ? 1 : 0;
+        if (qb_android_ending)
+            qb_android_ending(rc);
+        std::fflush(nullptr);
+        ::_exit(rc);
+    });
+    struct sigaction sa {};
+    sa.sa_handler = onTermSignal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    for (const int sig : {SIGTERM, SIGINT, SIGHUP})
+        ::sigaction(sig, &sa, nullptr);
+}
 
 void setFreezeSeconds(int) {}
 void startWatchdog(int) {}
@@ -397,4 +456,3 @@ QString readable(const QString &text) { return text; }
 
 } // namespace crash
 } // namespace qb
-#endif // Q_OS_ANDROID

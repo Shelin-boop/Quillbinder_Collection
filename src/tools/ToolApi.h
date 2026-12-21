@@ -48,6 +48,9 @@
 // projectClosing(); and
 // Command::place takes two more places, "insert" (the Insert menu) and "view" (the View menu). A tool calls the new functions
 // only when host->apiVersion() >= 150.
+// Version 1.6 (0.108.0, item 360: the Story Arc Analyzer) adds Scope::DraftAll (every text document of the Draft, marked for
+// compile or not) and two functions at the end of ToolHost: binder() (this window's binder, without asking other instances)
+// and document() (one text document by its id). A tool uses them only when host->apiVersion() >= 160.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -90,7 +93,8 @@ enum class Scope {
     Document,         // the text documents shown in the active editor (combined text: all of them)
     BinderSelection,  // the documents selected in the binder and the documents inside them
     Draft,            // text documents in the Draft folder marked "Include in Compile"
-    Project           // every text document outside the Trash
+    Project,          // every text document outside the Trash
+    DraftAll          // 1.6: every text document in the Draft folder, marked "Include in Compile" or not
 };
 
 struct TextDocument {
@@ -276,6 +280,14 @@ public:
     // A button for the command (one of the tool's) in the header of every editor, between back and forward; it shows the
     // command's icon and tool tip and is enabled with it.
     virtual void addEditorButton(const QString &commandKey) = 0;
+
+    // ---- 1.6 (0.108.0): only when apiVersion() >= 160
+    // The binder of this window's project without the Trash, in the form of ProjectInfo::binder; no other instance is asked
+    // (openProjects() asks every running instance). No project: empty.
+    virtual QJsonArray binder() const = 0;
+    // One text document of this window's project by its binder id, filled as documents() fills it; its id is empty when there
+    // is no such document, it has no text or it is in the Trash.
+    virtual TextDocument document(const QString &id) const = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).

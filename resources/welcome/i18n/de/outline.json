@@ -310,10 +310,10 @@
      "synopsis": "Schreiben Sie mit einem Stift oder dem Finger; Ihre Schrift wird zu Text."
     },
     {
-     "title": "Übersetzungshilfe",
+     "title": "Übersetzungshelfer",
      "icon": "qb-location-globe",
      "textFile": "docs/17-translation-helper.md",
-     "synopsis": "Vorschläge für Übersetzungen, Rechtschreibung und Grammatik in elf Sprachen."
+     "synopsis": "Vorschläge für Übersetzungen, Rechtschreibung und Grammatik in Englisch und Deutsch."
     }
    ]
   },

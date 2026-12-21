@@ -158,7 +158,6 @@ static bool chooseSaveAs(QWidget *parent, const QString &title, const QString &s
         start = QDir::homePath();
     QString selected = currentIsScriv ? scrivFilter : ownFilter;
     bool scriv = currentIsScriv;
-#ifdef Q_OS_ANDROID
     // the file picker of Android may offer no file types: the format is asked first
     {
         const QStringList kinds{ownFilter, scrivFilter};
@@ -169,7 +168,6 @@ static bool chooseSaveAs(QWidget *parent, const QString &title, const QString &s
         selected = kind;
         scriv = kind == scrivFilter;
     }
-#endif
     const QString suggested = text::safeFileName(suggestedName) + (scriv ? QLatin1String(".scriv") : QLatin1String(QB_PROJECT_FILE_SUFFIX));
     const QString filters = (scriv ? scrivFilter + QLatin1String(";;") + ownFilter : ownFilter + QLatin1String(";;") + scrivFilter);
     const QString f = QFileDialog::getSaveFileName(parent, title, QDir(start).filePath(suggested), filters, &selected);

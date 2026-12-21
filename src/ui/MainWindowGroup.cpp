@@ -78,6 +78,87 @@ bool MainWindow::binderRedo()
     return true;
 }
 
+// ------------------------------------------------------------------ 0.109.0 (item 376): new items and moves
+
+QList<MainWindow::Place> MainWindow::placesOf(const QList<BinderItem *> &items) const
+{
+    QList<Place> out;
+    for (const BinderItem *it : items)
+        if (it && it->parent)
+            out.append({it->id, it->parent->id, it->row()});
+    return out;
+}
+
+void MainWindow::putAt(const QList<Place> &placesIn)
+{
+    if (!m_project)
+        return;
+    // each parent's rows from the top, so that an item put in place does not push the next one off its row
+    QList<Place> places = placesIn;
+    std::sort(places.begin(), places.end(), [](const Place &a, const Place &b) {
+        return a.parentId == b.parentId ? a.row < b.row : a.parentId < b.parentId;
+    });
+    for (const Place &pl : std::as_const(places)) {
+        BinderItem *it = m_project->item(pl.id);
+        BinderItem *par = m_project->item(pl.parentId);
+        if (!it || !par || it == par)
+            continue;
+        int dest = qMin(pl.row, int(par->children.size()));
+        if (it->parent == par && it->row() < dest)
+            ++dest; // (moveItems counts the row before the item leaves its place)
+        m_project->model()->moveItems({it}, par, dest);
+    }
+}
+
+void MainWindow::pushMadeStep(const QString &name, const QList<BinderItem *> &made, std::function<void()> undoExtra,
+                              std::function<void()> redoExtra)
+{
+    if (made.isEmpty())
+        return;
+    const QList<Place> places = placesOf(made);
+    pushBinderStep(name,
+                   [this, places, undoExtra] {
+                       if (!m_project)
+                           return;
+                       QList<BinderItem *> items;
+                       for (const Place &pl : places)
+                           if (BinderItem *it = m_project->item(pl.id); it && !m_project->isInTrash(it))
+                               items << it;
+                       m_binder->select({}, false);
+                       m_project->model()->moveToTrash(items);
+                       if (undoExtra)
+                           undoExtra();
+                   },
+                   [this, places, redoExtra] {
+                       if (!m_project)
+                           return;
+                       putAt(places);
+                       if (redoExtra)
+                           redoExtra();
+                       QList<BinderItem *> items;
+                       for (const Place &pl : places)
+                           if (BinderItem *it = m_project->item(pl.id))
+                               items << it;
+                       m_binder->select(items, false);
+                   });
+}
+
+void MainWindow::pushMoveStep(const QString &name, const QList<Place> &before, const QList<BinderItem *> &moved)
+{
+    const QList<Place> after = placesOf(moved);
+    if (after.isEmpty() || after == before)
+        return;
+    auto selectIds = [this](const QList<Place> &places) {
+        QList<BinderItem *> items;
+        for (const Place &pl : places)
+            if (BinderItem *it = m_project ? m_project->item(pl.id) : nullptr)
+                items << it;
+        m_binder->select(items, false);
+    };
+    pushBinderStep(name, [this, before, selectIds] { putAt(before); selectIds(before); },
+                   [this, after, selectIds] { putAt(after); selectIds(after); });
+}
+
 // ------------------------------------------------------------------ Documents > Group
 
 namespace {

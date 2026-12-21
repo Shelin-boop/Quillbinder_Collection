@@ -11,7 +11,6 @@
 #include "core/CrashGuard.h"
 #include "core/Launcher.h"
 #include "core/Platform.h"
-#include "core/Portable.h"
 #include "text/FontFaces.h"
 #include "ui/AppSettings.h"
 #include "ui/FontInstall.h"
@@ -29,9 +28,7 @@
 #include "ui/LiveSyncControl.h"
 #include "core/AiEngine.h"
 #include "core/ModelMemory.h"
-#ifdef Q_OS_ANDROID
 #include "android/Mobile.h"
-#endif
 
 #include <QAction>
 #include "text/PageLayout.h"
@@ -58,11 +55,9 @@
 #include <QTimer>
 
 #include <cstdio>
-#ifdef Q_OS_ANDROID
 #include <unistd.h>
 // (Android 0.106.0) defined only in the test apps (tests/android/childrun.cpp)
 extern "C" __attribute__((weak)) void qb_android_ending(int rc);
-#endif
 
 static bool isKde()
 {
@@ -70,22 +65,18 @@ static bool isKde()
     return d.contains("KDE") || !qgetenv("KDE_FULL_SESSION").isEmpty();
 }
 
-#if defined(Q_OS_WIN)
-#include <qt_windows.h>
-#endif
 
 int main(int argc, char **argv)
 {
+    // 0.108.0 (item 358, security issue #59): PCRE2 10.49 inside Qt 6.12.1 has two out-of-bounds writes in its JIT compiler
+    // (GHSA-46fg-xrp3-pq67, GHSA-xp6h-2mfg-88g9; fixed in PCRE2 10.50). Qt reads this variable once, at the first regular
+    // expression it optimizes, so it is set before anything else; regular expressions then run in PCRE2's interpreter.
+    // Back to Qt's default with the Qt release that brings PCRE2 10.50 or later.
+    qputenv("QT_ENABLE_REGEXP_JIT", "0");
     // Windows 0.106.0 (items 302, 303): a test build loads the system test's driver and fault hooks that QB_TEST_PRELOAD names,
     // before anything else (and before the search for libraries is narrowed below: they find Qt where the test program does);
     // nothing in a release build or on Linux and Android
     qb::testpreload::load();
-#if defined(Q_OS_WIN)
-    // Windows 0.100.0 (audit WINwinpack-9): a library that is loaded by name (ggml's compute modules load vulkan-1.dll) is
-    // looked for in the program's folder and System32 only, never in the current folder (a project folder) or the PATH;
-    // the program's own loads name their folder (LoadLibraryExW with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR)
-    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-#endif
     // (Windows 0.100.0: the instance link's check, a second start that did not end) how far the end of a run comes
     if (qEnvironmentVariableIsSet("QB_DEBUG_LINK"))
         std::atexit([] { std::fprintf(stderr, "exit: the static objects of the program are gone\n"); });
@@ -96,7 +87,6 @@ int main(int argc, char **argv)
                 std::fprintf(stderr, "exit: the application object is gone\n");
         }
     } exitTrace;
-#ifdef Q_OS_ANDROID
     // Android (1.0): the same check in the program's service of a process of its own (ModelCheckService, core/AsrCheck.h): Qt
     // starts main() there with this argument; the process ends when the result is written
     for (int i = 1; i < argc; ++i)
@@ -107,7 +97,6 @@ int main(int argc, char **argv)
             QCoreApplication service(argc, argv);
             return qb::ai::runAsrCheckService();
         }
-#endif
     // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
     // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
     // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.
@@ -123,10 +112,6 @@ int main(int argc, char **argv)
     qb::launcher::maybeRunInstalledCore(argc, argv);
 
     // Names first: QSettings (~/.config/<name>/<name>.conf) works before QApplication.
-#ifdef Q_OS_WIN
-    QSettings::setDefaultFormat(QSettings::IniFormat); // a file, not the registry (W3)
-    qb::portable::useProgramFolder(); // W4b: that file in the program folder (data\settings), portable
-#endif
     QCoreApplication::setOrganizationName(QStringLiteral(QB_APP_NAME));
     QCoreApplication::setApplicationName(QStringLiteral(QB_APP_NAME));
     QCoreApplication::setApplicationVersion(QStringLiteral(QB_APP_VERSION));
@@ -196,16 +181,6 @@ int main(int argc, char **argv)
             if (qEnvironmentVariableIsSet("QB_DEBUG_ENV")) // developer check: nothing of the loader leaks to child processes
                 std::printf("LD_LIBRARY_PATH=[%s] QB_CORE_ACTIVE=[%s]\n", qgetenv("LD_LIBRARY_PATH").constData(),
                             qgetenv("QB_CORE_ACTIVE").constData());
-#ifdef Q_OS_WIN
-            // the update loader's check on the Windows runner (packaging/windows/win-ci.sh)
-            if (qEnvironmentVariableIsSet("QB_DEBUG_ENV"))
-                std::printf("overlay=[%d] base=[%s] program=[%s] QB_CORE_APPDIR=[%s] path-starts-with-program=[%d]\n",
-                            int(qb::launcher::isOverlay()), qPrintable(qb::launcher::builtInVersion()),
-                            qPrintable(QDir::toNativeSeparators(QCoreApplication::applicationFilePath())),
-                            qgetenv("QB_CORE_APPDIR").constData(),
-                            int(qEnvironmentVariable("PATH").startsWith(QDir::toNativeSeparators(qb::launcher::appDir()),
-                                                                        Qt::CaseInsensitive)));
-#endif
             for (const qb::addons::CoreVersion &cv : qb::addons::coreVersions())
                 std::printf("%s%s%s%s\n", qPrintable(cv.version), cv.builtIn ? " (built in)" : "",
                             cv.running ? " (running)" : "", cv.active ? " (active)" : "");
@@ -221,38 +196,13 @@ int main(int argc, char **argv)
             qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
     }
 
-#ifdef Q_OS_WIN
-    // W4a (2026-11-11): Qt's offscreen platform on Windows reads fonts with FreeType from one folder only
-    // (QT_QPA_FONTDIR, else "fonts" beside Qt's libraries), so it found none, and the self-test before an update
-    // (launcher::selfTest starts the new version offscreen) refused every update. Point it at Windows' fonts.
-    {
-        bool offscreen = qEnvironmentVariable("QT_QPA_PLATFORM").startsWith(QLatin1String("offscreen"));
-        for (int i = 1; i + 1 < argc; ++i)
-            if (qstrcmp(argv[i], "-platform") == 0 && qstrncmp(argv[i + 1], "offscreen", 9) == 0)
-                offscreen = true;
-        const QString windir = qEnvironmentVariable("WINDIR");
-        if (offscreen && qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR") && !windir.isEmpty())
-            qputenv("QT_QPA_FONTDIR", QDir::toNativeSeparators(windir + QStringLiteral("/Fonts")).toLocal8Bit());
-        // 0.90.4 (Windows requirement W-03): AltGr types its character and no longer runs the command on Ctrl+Alt
-        // plus that key (platform::qpaWithAltGr). A platform named on the command line is left alone.
-        bool named = false;
-        for (int i = 1; i < argc; ++i)
-            if (qstrcmp(argv[i], "-platform") == 0)
-                named = true;
-        const QByteArray withAltGr = named ? QByteArray() : qb::platform::qpaWithAltGr(qgetenv("QT_QPA_PLATFORM"));
-        if (!withAltGr.isEmpty())
-            qputenv("QT_QPA_PLATFORM", withAltGr);
-    }
-#endif
 
-#ifdef Q_OS_ANDROID
     // Android (A0, 2026-11-14, the trial build): Qt's own file dialogs. Android's file picker gives addresses
     // ("content://...") that are no folders or files for the program; projects are folders.
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     // The menu bar as a part of the window. Qt hands a "native" menu bar to Android's options menu, which
     // today's Android shows nowhere: the first start on an emulated tablet (run 5) had no menus at all.
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
-#endif
     QApplication app(argc, argv);
     // 0.100.0 (STF4c): the AI's own threads end before the program does (the model registry's unloads, the engine's load); the
     // windows' close does it before the tools shut down, this catches every other way out
@@ -275,30 +225,6 @@ int main(int argc, char **argv)
                 std::fprintf(stderr, "exit: the AI's threads have ended\n");
         }
     } aiThreadsEnd;
-#ifdef Q_OS_WIN
-    // W4b: the program keeps everything in its own folder; one it cannot write to (Program Files, a read-only stick)
-    // is refused before anything is written elsewhere
-    {
-        const QString why = qb::portable::folderProblem();
-        if (!why.isEmpty()) {
-            const QString text = QCoreApplication::translate(
-                                     "main", "Quillbinder keeps its settings, add-ons and updates in its own folder, and it "
-                                             "cannot work there because %1.\n\nMove the whole Quillbinder folder to a place of "
-                                             "your own, for example C:\\Users\\<your name>\\Quillbinder, and start it "
-                                             "from there. Program Files and other protected folders do not work, because "
-                                             "the program needs no administrator rights.")
-                                     .arg(why);
-            std::fprintf(stderr, "%s\n", qPrintable(text));
-            if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
-                QMessageBox::critical(nullptr, QStringLiteral(QB_APP_NAME), text);
-            return 2;
-        }
-    }
-    qb::portable::followProgramFolder();
-    // W4b: fonts installed through the program are files in data\fonts, loaded for this program at each start
-    // (nothing in Windows' font folder or the registry)
-    qb::fontinstall::reload();
-#endif
     qb::language::install(); // 0.70.0: English or German (File > Options > General > Startup), before any window
     // fonts with several designs in one family (Sitka: Small ... Banner) get a family per
     // design, so that Bold and Italic stay within the design (0.40.1, text/FontFaces.h)
@@ -323,12 +249,7 @@ int main(int argc, char **argv)
     QStyle *style = QStyleFactory::create(QStringLiteral("Fusion"));
     if (style)
         QApplication::setStyle(style);
-#ifdef Q_OS_WIN
-    qb::winkeys::install(&app); // Windows 0.106.0 (item 310): a character the layout types with Ctrl+Alt wins over a shortcut
-#endif
-#ifdef Q_OS_ANDROID
     qb::mobile::installCare(); // Back, Close rows, windows that fit, menus that scroll, Ctrl with the mouse (android/MobileCare.cpp)
-#endif
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("%1 - a writing studio for long texts").arg(QStringLiteral(QB_APP_NAME)));
@@ -349,7 +270,6 @@ int main(int argc, char **argv)
     qb::AppSettings::instance().load();
     qb::theme::apply();
     qb::zoom::install(); // Ctrl + mouse wheel zooms the area under the mouse (0.21)
-#ifdef Q_OS_ANDROID
     qb::mobile::installTouch(); // a finger scrolls and taps, two fingers zoom (android/MobileTouch.cpp)
     qb::mobile::tabletBeforeWindow(); // the tablet's shared folders, dictionaries out of the APK (android/MobileStart.cpp)
     // 1.0 (card N4): an invitation's link (quillbinder://join?...) that Android hands to the app (the activity alias JoinLink,
@@ -357,7 +277,6 @@ int main(int argc, char **argv)
     QDesktopServices::setUrlHandler(QStringLiteral("quillbinder"), &qb::joinlink::Notifier::instance(), "openUrl");
 #ifdef QB_HAVE_QR_SCANNER
     qb::mobile::installQrScanner(); // (the Join window's Scan QR Code...)
-#endif
 #endif
     // crash reports with a snapshot of the program and the system (0.19); not for the
     // self-test of a program update, which runs invisibly and only once
@@ -367,27 +286,10 @@ int main(int argc, char **argv)
         qb::crash::prune(qBound(1, qb::AppSettings::instance().keepReports, 200)); // File > Options > Extras (0.21)
         qb::sysinfo::installActivityRecorder();
     }
-#ifdef Q_OS_WIN
-    // The full version for Windows (W3): the add-ons in full-addons\ beside the program are installed
-    // once per version before the plugins load (on Linux the full AppImage's start script does this)
-    if (!selftest) {
-        QStringList log;
-        QString error;
-        // Windows 0.100.0 (audit WINwincode-5): full-addons\ holds the add-ons of the version the program folder was installed
-        // with; an installed program update (which brings its own add-ons) does not install those older ones again
-        const QString full = qb::launcher::isOverlay() ? QString() : qb::launcher::appDir() + QStringLiteral("/full-addons");
-        if (!full.isEmpty() && !qb::addons::installBundled(full, &log, &error))
-            qWarning("full version: not every add-on could be installed: %s", qPrintable(error));
-        for (const QString &l : log)
-            qb::crash::note(QStringLiteral("full version: ") + l);
-    }
-#endif
-#ifdef Q_OS_ANDROID
     // Android 0.92.0: the APK is the full version; the add-ons it carries (the translator) are installed once per
     // version before the plug-ins load (android/MobileStart.cpp)
     if (!selftest)
         qb::mobile::installFullAddons(QStringLiteral("assets:/full-addons"));
-#endif
     // 0.100.0 (item 145): the program's own parts (the former official add-ons) are installed once per version, before the
     // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
     // carries them beside its program file, and for a start without that script.
@@ -405,7 +307,7 @@ int main(int argc, char **argv)
             qint64 bytes = 0;
             bool ok = false;
             // audit BUILTIN-9: a window while the packages are unpacked (the AppImage's pre-run shows one as well)
-            if (qb::addons::installBuiltinDue(dir, &count, &bytes) && !qEnvironmentVariableIsSet("QB_NO_DIALOGS")
+            if (qb::addons::installBuiltinDue(dir, &count, &bytes) && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
                 && (QGuiApplication::platformName() != QLatin1String("offscreen"))) {
                 qb::FullInstallWindow win(count, bytes);
                 win.show();
@@ -437,6 +339,7 @@ int main(int argc, char **argv)
                                                                            "Add-ons and Updates > Add-on Manager > Repair Parts tries again.")
                                            .arg(problems.join(QLatin1Char('\n'))));
         qb::addons::pruneOldPartCopies();
+        qb::addons::pruneLanguageAddons();
     }
     qb::compile::PluginManager::instance().load();
 
@@ -452,11 +355,7 @@ int main(int argc, char **argv)
         // that waits for its worker thread then (Translation Helper, up to 60 s) kept the process alive (the instance link's
         // check: the second scratch pad did not end). Linux takes it with its next version (to-do list)
         auto endTools = [&host] {
-#ifdef Q_OS_WIN
-            host.shutdownTools();
-#else
             Q_UNUSED(host);
-#endif
         };
         host.setStandaloneCommand(toolKey);
         // one standalone window per command: an open one comes to the front
@@ -492,9 +391,6 @@ int main(int argc, char **argv)
         qb::crash::onTermination([] {
             qb::toolhost::host().shutdownTools();
             QLocalServer::removeServer(qb::toolhost::host().linkPath());
-#ifdef Q_OS_WIN
-            QFile::remove(qb::toolhost::host().linkPath()); // (Windows 0.106.0, item 316) the link's marker file
-#endif
         });
         host.runCommand(toolKey);
         if (host.openToolWindows() == 0) {
@@ -514,9 +410,6 @@ int main(int argc, char **argv)
     if (!selftest && !joinLinkArg.isEmpty() && qb::joinlink::handToRunning(joinLinkArg)) {
         std::fprintf(stderr, "The invitation link was handed to a running window of %s.\n", QB_APP_NAME);
         qb::launcher::confirmStart();
-#ifdef Q_OS_WIN
-        qb::toolhost::host().shutdownTools();
-#endif
         return 0;
     }
     if (!selftest && !parser.positionalArguments().isEmpty() && joinLinkArg.isEmpty()) {
@@ -529,9 +422,6 @@ int main(int argc, char **argv)
                     std::fprintf(stderr, "%s is open in a running window of %s; that window was brought to the front.\n",
                                  qPrintable(arg), QB_APP_NAME);
                     qb::launcher::confirmStart();
-#ifdef Q_OS_WIN
-                    qb::toolhost::host().shutdownTools();   // (Windows 0.100.0: as for a tool's start that ends early, above)
-#endif
                     return 0;
                 }
             }
@@ -571,6 +461,11 @@ int main(int argc, char **argv)
                 return 3;
             }
         }
+        // 0.108.0 (item 358): the regular expressions run without PCRE2's JIT
+        if (qgetenv("QT_ENABLE_REGEXP_JIT") != "0") {
+            std::printf("selftest failed: the JIT of regular expressions is on\n");
+            return 3;
+        }
         std::printf("selftest ok %s\n", QB_APP_VERSION);
         std::fflush(stdout);
         // the tools end as at a normal quit (their own threads), then the AI threads (aiThreadsEnd)
@@ -596,19 +491,11 @@ int main(int argc, char **argv)
     // 0.94.0: the first start shows its page and makes the welcome project without an empty main window behind or before
     // them (the window comes when the project is open)
     bool windowLater = false;
-#ifndef Q_OS_ANDROID
-    windowLater = (parser.positionalArguments().isEmpty() || !joinLinkArg.isEmpty()) && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
-                  && (qb::FirstStartDialog::due()
-                      || (!qb::AppSettings::instance().welcomeShown && !QB_TEST_ENV_SET("QB_NO_WELCOME")
-                          && qb::AppSettings::instance().recentProjects.isEmpty()));
-#endif
     if (!windowLater)
         w.show();
-#ifdef Q_OS_ANDROID
     qb::mobile::installTouch();  // (again: before the filters the window made)
     qb::mobile::fitToolbars(&w); // toolbar rows that follow the screen's width (android/MobileBars.cpp)
     qb::mobile::startTablet(&w); // the question about the shared folders, saving when Android puts the app away
-#endif
     // other instances (and standalone tools) reach this window through a local socket
     qb::toolhost::host().startLink();
 
@@ -650,15 +537,10 @@ int main(int argc, char **argv)
             qb::FirstStartDialog first(&w);
             first.exec();
             first.take();
-            // 0.94.0: the application menu and the check for updates were asked on the same page
+            // 0.94.0: the check for updates is asked on the same page (Android 0.109.0: a tablet has no application menu of a
+            // desktop, so the page asks nothing about one)
             if (first.hasUpdateQuestion() && w.updateChecker())
                 w.updateChecker()->firstStartAnswered(first.checkForUpdates());
-            if (first.hasMenuQuestion())
-                w.applyFirstStartMenuChoice(first.addToMenu(), first.moveAppImage());
-            else
-                w.offerDesktopIntegration();
-        } else {
-            w.offerDesktopIntegration();
         }
         if (!toInstall.isEmpty()) {
             if (!w.isVisible())
@@ -702,37 +584,9 @@ int main(int argc, char **argv)
     // a freeze report when the window does not respond for 30 s (an endless loop ...);
     // the time is set in File > Options > Extras > Crash Reports (0.21)
     qb::crash::startWatchdog(qBound(10, qb::AppSettings::instance().freezeSeconds, 600));
-#ifdef Q_OS_WIN
-    // Checks of the crash guard on the Windows runner (packaging/windows/win-ci.sh; Linux sends signals instead).
-    // Nothing happens without the variable: QB_TEST_CRASH=access|abort|freeze|quit.
-    const QByteArray crashTest = QB_TEST_ENV_BYTES("QB_TEST_CRASH");
-    if (!crashTest.isEmpty())
-        QTimer::singleShot(4000, &app, [crashTest] {
-            qb::crash::note(QStringLiteral("check of the crash guard: %1").arg(QString::fromLatin1(crashTest)));
-            if (crashTest == "access") {
-                volatile int *nowhere = nullptr;
-                *nowhere = 42;
-            } else if (crashTest == "abort") {
-                std::abort();
-            } else if (crashTest == "media") { // the media add-on starts: Qt Multimedia and its backend load
-                QString error;
-                const bool ok = qb::playback::start(&error);
-                std::fprintf(stderr, "media: %s %s\n", ok ? "started" : "failed", qPrintable(ok ? qb::playback::status() : error));
-                std::fflush(stderr);
-                QCoreApplication::quit();
-            } else if (crashTest == "freeze") {
-                qb::crash::setFreezeSeconds(10);
-                QThread::msleep(14000);
-                QTimer::singleShot(3000, qApp, &QCoreApplication::quit);
-            } else {
-                QCoreApplication::quit();
-            }
-        });
-#endif
     const int rc = app.exec();
     qb::settingslayer::sync(); // the last changes to the program's or the project's own file (0.62)
     qb::crash::endSession(); // a normal end
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0) the app ends here, without the libraries' own ends: on Android 16 they ran while Android's drawing thread
     // still waited, which aborted the app after File > Quit, and the next start reported a crash (the system test's probe of
     // 2026-12-15). Everything is saved by now (the window's close, the settings above).
@@ -740,6 +594,5 @@ int main(int argc, char **argv)
         qb_android_ending(rc); // (a test app's second process: its exit code to the test first, tests/android/childrun.cpp)
     std::fflush(nullptr);
     ::_exit(rc);
-#endif
     return rc;
 }

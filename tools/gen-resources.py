@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerates resources/resources.qrc and resources-windows.qrc from the files in resources/ and docs/ (also docs/i18n/) and
+"""Regenerates resources/resources.qrc from the files in resources/ and docs/ (also docs/i18n/) and
 translations/translations.qrc from the .qm files in translations/.
 
 Run after adding or removing icons, license texts or files of the welcome project:  python3 tools/gen-resources.py
@@ -30,10 +30,11 @@ for dirpath, _, files in sorted(os.walk(i18n)):
         if f.endswith(".md"):
             rel = os.path.relpath(os.path.join(dirpath, f), os.path.join(ROOT, "docs"))
             entries.append(("docs/" + rel, "../docs/" + rel))
-# the license texts of the third-party parts (tools/collect-licenses.py),
 # the welcome project (an outline with its Markdown files, src/core/OutlineProject.*) and
-# (0.104.0, item 236) the legal texts the program shows (resources/legal; its README.md is for the repository only)
-for sub in ("licenses", "welcome", "legal"):
+# (0.104.0, item 236) the legal texts the program shows (resources/legal; its README.md is for the repository only).
+# (Android 0.109.0, item 369 stage 3b) no license list here: the APK's own (resources/licenses-android) goes in at build
+# time under :/licenses/ (packaging/android/android-resources.py); the AppImage's list is the Linux line's
+for sub in ("welcome", "legal"):
     base = os.path.join(RES, sub)
     for dirpath, _, files in sorted(os.walk(base)):
         for f in sorted(files):
@@ -64,13 +65,4 @@ with open(os.path.join(tdir, "translations.qrc"), "w") as out:
         if f.endswith(".qm") and (f.startswith("quillbinder_") or f.startswith("qt_")):
             out.write(f"    <file>{f}</file>\n")
     out.write("</qresource>\n</RCC>\n")
-# Windows (port, W3): the same files, but the license list of what the Windows program ships
-# (resources/licenses-windows, packaging/windows/collect-licenses-windows.py) under the same names :/licenses/...
-win = [e for e in entries if not e[0].startswith("licenses/")]
-base = os.path.join(RES, "licenses-windows")
-for dirpath, _, files in sorted(os.walk(base)):
-    for f in sorted(files):
-        rel = os.path.relpath(os.path.join(dirpath, f), RES)
-        win.append(("licenses/" + os.path.relpath(os.path.join(dirpath, f), base), rel))
-write_qrc("resources-windows.qrc", win)
-print(f"{len(entries)} files ({len(win)} for Windows)")
+print(f"{len(entries)} files")

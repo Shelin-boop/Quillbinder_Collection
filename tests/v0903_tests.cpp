@@ -46,14 +46,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
-#ifdef Q_OS_LINUX
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -157,107 +152,23 @@ static QStringList allFilesBelow(const QString &dir)
 // "written <name>" (closed after writing), "movedFrom <name>", "movedTo <name>", "deleted <name>", in order.
 struct Watch {
     int fd = -1;
-#ifdef Q_OS_WIN
-    // 0.90.4 (Windows requirement W-11): what Windows tells a program that watches the folder (ReadDirectoryChangesW,
-    // as the sync programs there use it). Windows has no "closed after writing": every change of a file's size or
-    // time is "written", told several times for one copy (the same line in a row is kept once), and a file moved in
-    // from another folder is "create" (Windows knows "moved" only for a rename inside the folder).
-    HANDLE dirHandle = INVALID_HANDLE_VALUE;
-    HANDLE signal = nullptr;
-    OVERLAPPED ov;
-    bool armed = false;
-    alignas(DWORD) char changes[65536];
-    void arm()
-    {
-        ResetEvent(signal);
-        ZeroMemory(&ov, sizeof ov);
-        ov.hEvent = signal;
-        armed = ReadDirectoryChangesW(dirHandle, changes, sizeof changes, FALSE,
-                                      FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE, nullptr, &ov, nullptr)
-                != 0;
-    }
-#endif
     explicit Watch(const QString &dir)
     {
-#ifdef Q_OS_WIN
-        dirHandle = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(dir).utf16()), FILE_LIST_DIRECTORY,
-                                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-                                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, nullptr);
-        signal = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        if (dirHandle != INVALID_HANDLE_VALUE && signal) {
-            arm();
-            if (armed)
-                fd = 1;
-        }
-#endif
-#ifdef Q_OS_LINUX
         fd = inotify_init1(IN_NONBLOCK);
         if (fd >= 0 && inotify_add_watch(fd, QFile::encodeName(dir).constData(), IN_CREATE | IN_CLOSE_WRITE | IN_MOVED_FROM | IN_MOVED_TO | IN_DELETE) < 0) {
             ::close(fd);
             fd = -1;
         }
-#else
-        Q_UNUSED(dir);
-#endif
     }
     ~Watch()
     {
-#ifdef Q_OS_WIN
-        if (dirHandle != INVALID_HANDLE_VALUE) {
-            CancelIo(dirHandle);
-            CloseHandle(dirHandle);
-        }
-        if (signal)
-            CloseHandle(signal);
-#endif
-#ifdef Q_OS_LINUX
         if (fd >= 0)
             ::close(fd);
-#endif
     }
     bool works() const { return fd >= 0; }
     QStringList take()
     {
         QStringList out;
-#ifdef Q_OS_WIN
-        // the changes arrive a moment after the call that made them: wait for each batch, until none comes for 300 ms
-        while (armed && WaitForSingleObject(signal, 300) == WAIT_OBJECT_0) {
-            DWORD n = 0;
-            if (!GetOverlappedResult(dirHandle, &ov, &n, FALSE))
-                break;
-            for (DWORD i = 0; n > 0;) {
-                const auto *e = reinterpret_cast<const FILE_NOTIFY_INFORMATION *>(changes + i);
-                const QString name = QString::fromWCharArray(e->FileName, int(e->FileNameLength / sizeof(WCHAR)));
-                QString line;
-                switch (e->Action) {
-                case FILE_ACTION_ADDED:
-                    line = QStringLiteral("create ") + name;
-                    break;
-                case FILE_ACTION_REMOVED:
-                    line = QStringLiteral("deleted ") + name;
-                    break;
-                case FILE_ACTION_MODIFIED:
-                    line = QStringLiteral("written ") + name;
-                    break;
-                case FILE_ACTION_RENAMED_OLD_NAME:
-                    line = QStringLiteral("movedFrom ") + name;
-                    break;
-                case FILE_ACTION_RENAMED_NEW_NAME:
-                    line = QStringLiteral("movedTo ") + name;
-                    break;
-                default:
-                    break;
-                }
-                if (!line.isEmpty() && (out.isEmpty() || out.last() != line))
-                    out << line;
-                if (!e->NextEntryOffset)
-                    break;
-                i += e->NextEntryOffset;
-            }
-            arm();
-        }
-#endif
-#ifdef Q_OS_LINUX
         alignas(inotify_event) char buf[32768];
         for (;;) {
             const ssize_t n = ::read(fd, buf, sizeof buf);
@@ -279,7 +190,6 @@ struct Watch {
                 i += ssize_t(sizeof(inotify_event)) + e->len;
             }
         }
-#endif
         return out;
     }
 };
@@ -289,30 +199,15 @@ struct Watch {
 // its time after it; what counts is the same: one name, the final one, no temporary file and no rename.
 static bool arrivedOnce(const QStringList &seen, const QString &name, const QStringList &then = QStringList())
 {
-#ifdef Q_OS_WIN
-    if (seen.isEmpty() || seen.first() != QStringLiteral("create ") + name)
-        return false;
-    int i = 1;
-    while (i < seen.size() && seen.at(i) == QStringLiteral("written ") + name)
-        ++i;
-    return seen.mid(i) == then;
-#else
     return seen == QStringList{QStringLiteral("movedTo ") + name} + then;
-#endif
 }
 
 static bool onTwoDrives(const QString &a, const QString &b)
 {
-#ifdef Q_OS_LINUX
     struct stat sa, sb;
     if (::stat(QFile::encodeName(a).constData(), &sa) != 0 || ::stat(QFile::encodeName(b).constData(), &sb) != 0)
         return false;
     return sa.st_dev != sb.st_dev;
-#else
-    Q_UNUSED(a);
-    Q_UNUSED(b);
-    return false;
-#endif
 }
 
 // a small whole ZIP file that is not a backup of the test's project
@@ -446,14 +341,10 @@ static void placeChecks(const QString &H)
     textDoc(p.get(), p->draft(), QStringLiteral("Scene"), QStringLiteral("The text of the scene."));
     writeAll(p->folderPath() + QStringLiteral("/Files/picture.bin"), QByteArray(300000, 'p'));
     p->save(&err);
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the program's data folder (and its backups' work folder) is on the tablet's shared storage and the
     // suite's temporary folder on its internal one: the backup folder of the one-drive checks is beside the work folder, on its drive
     const QString dir = QFileInfo(backup::workDirectory()).absolutePath() + QStringLiteral("/v0903-bk-watched");
     QDir(dir).removeRecursively();
-#else
-    const QString dir = H + QStringLiteral("/bk-watched");
-#endif
     const QString pf = dir; // 0.91.0: the backups are straight in the backup folder
     const QString work = backup::workFolderFor(pf);
     QString out, why;
@@ -893,6 +784,9 @@ int main(int argc, char **argv)
     qputenv("HOME", H.toUtf8());
     qputenv("XDG_CONFIG_HOME", (H + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (H + QLatin1String("/data")).toUtf8());
+    // (Android 0.109.0) the data folder the child runs take from XDG_DATA_HOME (tests/android/childrun.cpp adoptHome), so that the
+    // backups' work folder is one for this run and its children (Android's own data folder ignores XDG_DATA_HOME)
+    qputenv("QB_DATA_DIR", (H + QLatin1String("/data/Quillbinder")).toUtf8());
     qputenv("XDG_RUNTIME_DIR", (H + QLatin1String("/run")).toUtf8());
     QDir().mkpath(H + QLatin1String("/run"));
     QFile::setPermissions(H + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

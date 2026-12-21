@@ -59,6 +59,7 @@
 #include <QStyleFactory>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
@@ -183,7 +184,7 @@ static QObject *speechTool()
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("speech-transcription"))
-            return dynamic_cast<QObject *>(t);
+            return compile::PluginManager::instance().toolObject(t);   // (Android: no dynamic_cast across the plug-in's library)
     return nullptr;
 }
 
@@ -369,12 +370,7 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the add-on package
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0, item 301, as m10) the package of the Windows build (packaging/windows/win-addons.sh)
-    const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/speech-transcription-windows.qbpkg");
-#else
     const QString pkg = buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
-#endif
     {
     if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
         qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
@@ -389,15 +385,8 @@ int main(int argc, char **argv)
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
-#ifdef Q_OS_WIN
-        for (const char *f : {"qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
-#elif defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) the Android part (packaging/android/android-speech.sh): Qt Multimedia is the app's own
         for (const char *f : {"libqb-speech-impl.so", "samples/jfk.wav", "licenses/README.txt"})
-#else
-        for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
-                              "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
-#endif
             if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
                 missing << QLatin1String(f);
         check(!dir.isEmpty() && missing.isEmpty(),
@@ -427,14 +416,9 @@ int main(int argc, char **argv)
     theme::apply();
     compile::PluginManager::instance().load();
     QObject *tool = speechTool();
-#ifdef Q_OS_WIN
-    // (Windows 0.106.0) the default folder is the user's real Documents there (HOME does not move it): the suite's own folder is
-    // set as the tool's folder, so that nothing of the machine's Documents is read or written
-    setSpeechSetting(QStringLiteral("folder"), home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"));
-#endif
     check(tool != nullptr, QStringLiteral("the writing tool \"Speech Transcription\" is loaded"),
           compile::PluginManager::instance().messages().join(QLatin1String("; ")));
-    check(toolhost::host().apiVersion() >= 120 && tool && toolhost::Host::extension(dynamic_cast<tools::ToolInterface *>(tool)),
+    check(toolhost::host().apiVersion() >= 120 && tool && toolhost::Host::extension(qobject_cast<tools::ToolInterface *>(tool)),
           QStringLiteral("the program offers tool interface 1.2 or later (and the 1.1 part); the speech tool has the 1.1 part (ToolExtension)"));
     tools::ToolInterface *old = compile::PluginManager::instance().tool(QStringLiteral("old-tool"));
     check(old && !toolhost::Host::extension(old), QStringLiteral("a tool built for interface 1.0 loads (and has no 1.1 part)"));
@@ -540,8 +524,8 @@ int main(int argc, char **argv)
                 e->setTextCursor(c);
                 toolhost::host().runCommand(QStringLiteral("old-tool.write"));
                 settle(100);
-                check(e->toPlainText().contains(QLatin1String("[old tool, host 150]"))
-                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 150,
+                check(e->toPlainText().contains(QLatin1String("[old tool, host 160]"))
+                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 160,
                       QStringLiteral("the 1.0 tool's command runs: it writes at the cursor and keeps a setting"),
                       e->toPlainText());
             }
@@ -767,8 +751,11 @@ int main(int argc, char **argv)
         recFile = future;
         const QString text = readFile(recFile);
         check(wrote && QFileInfo(recFile).fileName().startsWith(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")))
-                  && QFileInfo(recFile).absolutePath() == home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"),
-              QStringLiteral("it writes into a new file named by date and time in ~/Documents/Quillbinder Transcriptions"), recFile);
+                  // (Android 0.109.0: the tool's standard folder is in the documents folder Qt names, which does not follow HOME on a
+                  // tablet; the app moves it into Documents/Quillbinder/Transcriptions once it may: android/MobileFiles.cpp)
+                  && QFileInfo(recFile).absolutePath()
+                         == QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/Quillbinder Transcriptions"),
+              QStringLiteral("it writes into a new file named by date and time in the documents folder's Quillbinder Transcriptions"), recFile);
         check(text.contains(QRegularExpression(QStringLiteral("^Piece 1 \\(1\\.\\d s\\) Piece 2 \\(1\\.\\d s\\)\\n\\nPiece 3 \\(1\\.\\d s\\)$"))),
               QStringLiteral("three pieces in the file: the first two joined, the third after a long pause in a new paragraph"),
               text);
@@ -1036,7 +1023,7 @@ int main(int argc, char **argv)
         const QString shown = callString(panel, "currentFile");
         bool removed = false;
         QMetaObject::invokeMethod(panel, "remove", Qt::DirectConnection, Q_RETURN_ARG(bool, removed), Q_ARG(bool, false));
-        check(removed && !shown.isEmpty() && !QFileInfo::exists(shown), QStringLiteral("a transcription can be moved to the trash"),
+        check(removed && !shown.isEmpty() && !QFileInfo::exists(shown), QStringLiteral("a transcription can be deleted (a tablet has no trash)"),
               QStringLiteral("file '%1', busy %2").arg(shown).arg(tool ? callBool(tool, "isBusy") : false));
     }
     delete wp;

@@ -198,10 +198,8 @@ static void setText(Project *p, BinderItem *it, const QString &text)
 static QString run(const QString &program, const QStringList &args, const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment(),
                    int *rc = nullptr)
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: make-package.py and openssl on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, 120000, env);
-#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -263,7 +261,6 @@ int main(int argc, char **argv)
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     const QString src = QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/..");
-    const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
 
     check(Project::compareVersionText(QLatin1String(QB_APP_VERSION), QStringLiteral("0.65.0")) >= 0,
           QStringLiteral("version 0.65.0 or newer"), QStringLiteral(QB_APP_VERSION_SHOWN));
@@ -291,13 +288,8 @@ int main(int argc, char **argv)
         // a file that gives other bytes than its size (as a file of a sync folder that is not all there); Linux's
         // /proc gives such files (W4c: on Windows the part is left out, there is no such file to make)
         writeAll(W + QStringLiteral("/c.txt"), "kept");
-#ifdef Q_OS_LINUX
         QFile::link(QStringLiteral("/proc/self/status"), W + QStringLiteral("/short.txt"));
         const bool shortRead = !safesave::copyFile(W + QStringLiteral("/short.txt"), W + QStringLiteral("/c.txt"));
-#else
-        const bool shortRead = true;
-        note(QStringLiteral("safe copy: the short read is checked on Linux only (a file of /proc)"));
-#endif
         check(over && readAll(W + QStringLiteral("/b.txt")) == "new content" && missing && blocked && shortRead
                   && readAll(W + QStringLiteral("/c.txt")) == "kept",
               QStringLiteral("safe copy: replaces the target whole; a missing source, a folder that cannot be written and a "
@@ -460,7 +452,6 @@ int main(int argc, char **argv)
                   .arg(e, QString::fromUtf8(readAll(QDir(folder).filePath(QStringLiteral("content/%1/text.md").arg(id)))).left(300)));
         // a read cut short: shown empty, never written over (F23; a file of Linux's /proc, so Linux only)
         again.reset();
-#ifdef Q_OS_LINUX
         const QString tf = QDir(folder).filePath(QStringLiteral("content/%1/text.md").arg(id));
         QFile::remove(tf);
         QFile::link(QStringLiteral("/proc/self/status"), tf); // its size says 0, its read gives bytes
@@ -474,9 +465,6 @@ int main(int argc, char **argv)
         }
         check(unreadable && QFileInfo(tf).isSymLink(),
               QStringLiteral("a text that reads other bytes than its size counts as unreadable and is not saved over (audit F23)"));
-#else
-        note(QStringLiteral("a text that reads other bytes than its size: checked on Linux only (a file of /proc)"));
-#endif
     }
 
     // ================================================================ Roll Back (F02)
@@ -658,7 +646,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ command exporters (F11, F24)
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) an app starts no other program on Android: a format through another program is not offered there, and
     // an export with it fails with the reason, the earlier export kept
     {
@@ -678,18 +665,10 @@ int main(int argc, char **argv)
               e);
     }
     if (false)
-#endif
     {
-#ifdef Q_OS_WIN
-        // W4c: a batch file (about 2 s: ping waits a second between its tries)
-        const QString script = W + QStringLiteral("/fake-converter.cmd");
-        writeAll(script, "@echo off\r\nrem %1: the input, %2: the output, %3: exit status\r\nping -n 3 127.0.0.1 > nul\r\n"
-                         "echo partial> \"%~2\"\r\nexit /b %3\r\n");
-#else
         const QString script = W + QStringLiteral("/fake-converter.sh");
         writeAll(script, "#!/bin/sh\n# $1: the input, $2: the output, $3: exit status\nsleep 1.5\necho partial > \"$2\"\nexit \"$3\"\n");
         QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#endif
         auto exporter = [&](int status) {
             QJsonObject def;
             def.insert(QStringLiteral("id"), QStringLiteral("fake"));
@@ -801,16 +780,16 @@ int main(int argc, char **argv)
         check(addons::trustProblem(u, addons::Unsigned::AllowAddons).isEmpty() && !addons::trustProblem(u, addons::Unsigned::Refuse).isEmpty()
                   && addons::trustProblem(u, addons::Unsigned::AllowAll).isEmpty(),
               QStringLiteral("an unsigned add-on: after the window's warning yes, on the command line only with --allow-unsigned"));
-        check(sc.isValid() && sc.trusted() && addons::trustProblem(sc, addons::Unsigned::Refuse).isEmpty() && uc.isValid()
-                  && addons::trustProblem(uc, addons::Unsigned::AllowAddons).contains(QLatin1String("program update")),
-              QStringLiteral("a program update is installed only with the project's signature"),
-              addons::trustProblem(uc, addons::Unsigned::AllowAddons));
+        // (Android 0.109.0) a tablet takes no program update from a package, signed or not: the app comes as a new APK (Addons.cpp)
+        check(!sc.isValid() && sc.error.contains(QLatin1String("new APK")) && !uc.isValid() && uc.error.contains(QLatin1String("new APK")),
+              QStringLiteral("a program update is never taken from a package on a tablet, signed or not (the app comes as a new APK)"),
+              sc.error + QLatin1String(" / ") + uc.error);
         QString e;
         QStringList log;
         bool restart = false;
         const bool refused = !addons::install(plainCore, &log, &e, &restart, addons::Unsigned::AllowAddons);
         qunsetenv("QB_REQUIRE_SIGNED");
-        check(refused && e.contains(QLatin1String("not signed")), QStringLiteral("installing an unsigned program update is refused"), e);
+        check(refused && e.contains(QLatin1String("new APK")), QStringLiteral("installing an unsigned program update is refused"), e);
         // bundles: as trusted as their parts; installed all or nothing (F18)
         const QString signedBundle = W + QStringLiteral("/signed-bundle.qbpkg"), mixed = W + QStringLiteral("/mixed-bundle.qbpkg"),
                       twoAddons = W + QStringLiteral("/two-addons.qbpkg");
@@ -819,7 +798,15 @@ int main(int argc, char **argv)
         run(py, {makePkg, QStringLiteral("bundle"), QStringLiteral("--id"), QStringLiteral("check-bundle"), QStringLiteral("--name"),
                  QStringLiteral("Check Bundle"), QStringLiteral("--version"), QStringLiteral("1.0"), plainAddon, plainCore, mixed});
         const addons::PackageInfo sb = addons::inspect(signedBundle), mb = addons::inspect(mixed);
-        check(sb.isValid() && sb.trusted() && mb.isValid() && !mb.trusted(), QStringLiteral("a bundle is signed when every part is"));
+        // (Android 0.109.0) with a program update inside, a bundle is not taken on a tablet at all (above); signed or not
+        const auto coreRefused = [](const addons::PackageInfo &b) {
+            bool r = !b.isValid() && b.error.contains(QLatin1String("new APK"));
+            for (const addons::PackageInfo &n : b.nested)
+                r = r || (n.manifest.kind == QLatin1String("core") && n.error.contains(QLatin1String("new APK")));
+            return r;
+        };
+        check(coreRefused(sb) && coreRefused(mb), QStringLiteral("a bundle with a program update is not taken on a tablet, signed or not"),
+              sb.error + QLatin1String(" / ") + mb.error);
         // a bundle of two add-ons whose second one cannot be written
         const QString addon2 = W + QStringLiteral("/addon2");
         writeAll(addon2 + QStringLiteral("/manifest.json"),
@@ -879,24 +866,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the window: scratch pad, Scrivener, notices
-    {
-        QStringList problems;
-        for (const QString &id : {QStringLiteral("tool-scratch-pad")}) {
-            // W4c: on the Windows runner the add-ons of the run (QB_TEST_ADDONS_DIR, <id>-windows.qbpkg)
-            const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR", buildDir + QStringLiteral("/addons-dist"));
-#ifdef Q_OS_WIN
-            const QString pkg = addonsDir + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#else
-            const QString pkg = addonsDir + QLatin1Char('/') + id + QStringLiteral(".qbpkg");
-#endif
-            QStringList log;
-            QString e;
-            bool restart = false;
-            if (!addons::install(pkg, &log, &e, &restart))
-                problems << id + QLatin1String(": ") + e;
-        }
-        check(problems.isEmpty(), QStringLiteral("(the scratch pad's add-on installs)"), problems.join(QLatin1String("; ")));
-    }
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -912,6 +881,10 @@ int main(int argc, char **argv)
     w.show();
     w.activateWindow();
     (void)QTest::qWaitForWindowActive(&w, 2000);
+    // (Android 0.109.0) the scratch pad is a part of the app: its library is inside the APK and the plug-in loader has it (no package
+    // to install, as on a computer)
+    check(w.findChild<QAction *>(QStringLiteral("tool:scratch-pad.show")) != nullptr, QStringLiteral("(the scratch pad is there, a part of the app)"),
+          compile::PluginManager::instance().messages().join(QLatin1String("; ")));
 
     // ---------------------------------------------------------------- scratch pad (F01)
     if (QAction *spAction = w.findChild<QAction *>(QStringLiteral("tool:scratch-pad.show"))) {
@@ -1032,7 +1005,6 @@ int main(int argc, char **argv)
         w.activateWindow();
         binder->tree()->setFocus();
         settle(200);
-#ifdef Q_OS_LINUX
         // a file that cannot be copied whole: one of Linux's /proc (W4c: Linux only)
         QFile::link(QStringLiteral("/proc/self/status"), p->contentDir(alpha->id) + QStringLiteral("/attachment.bin"));
         if (QAction *dup = w.findChild<QAction *>(QStringLiteral("duplicate")))
@@ -1042,9 +1014,6 @@ int main(int argc, char **argv)
               QStringLiteral("Duplicate takes a copy that is not complete out again and says so (audit F06)"),
               w.statusNote());
         QFile::remove(p->contentDir(alpha->id) + QStringLiteral("/attachment.bin"));
-#else
-        note(QStringLiteral("Duplicate with a file that cannot be copied whole: checked on Linux only (a file of /proc)"));
-#endif
         if (QAction *dup = w.findChild<QAction *>(QStringLiteral("duplicate")))
             dup->trigger();
         settle(300);
@@ -1197,7 +1166,8 @@ int main(int argc, char **argv)
     {
         const QString manual = QString::fromUtf8(readAll(src + QStringLiteral("/docs/manual.md")));
         // (0.99.0: since the built-in encryption the manual says what it protects and what not, in place of "not encrypted by")
-        check(manual.contains(QLatin1String("What encryption protects, and what it does not")) && manual.contains(QLatin1String("SHA256SUMS.txt.sig")),
+        // (Android 0.109.0: the Android release's files, SHA256SUMS-android.txt and its signature, as release-android.yml names them)
+        check(manual.contains(QLatin1String("What encryption protects, and what it does not")) && manual.contains(QLatin1String("SHA256SUMS-android.txt.sig")),
               QStringLiteral("the manual says what encryption protects and how a download's signature is checked (audit F21, F12)"));
     }
 

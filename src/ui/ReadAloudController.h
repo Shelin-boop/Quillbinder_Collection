@@ -10,7 +10,9 @@
 #include <QPointer>
 
 class QAction;
+class QLabel;
 class QMenu;
+class QSlider;
 class QToolBar;
 class QToolButton;
 
@@ -35,6 +37,9 @@ public:
     QAction *stopAction() const { return m_stop; }
     QToolButton *voiceButton() const { return m_voice; }
     QMenu *voiceMenu() const { return m_menu; }
+    // 0.109.1 (item 408): the volume button and the slider it drops down (0 .. 200 %, 100 at first, kept between starts)
+    QToolButton *volumeButton() const { return m_volumeButton; }
+    QSlider *volumeSlider() const { return m_volumeSlider; }
     Session &session() const { return *m_session; }
     bool barShown() const;
     void setBarShown(bool on);
@@ -74,6 +79,11 @@ private:
     QAction *m_play = nullptr, *m_stop = nullptr, *m_show = nullptr;
     QToolButton *m_voice = nullptr;
     QMenu *m_menu = nullptr;
+    QToolButton *m_volumeButton = nullptr;
+    QSlider *m_volumeSlider = nullptr;
+    QLabel *m_volumeValue = nullptr;
+    void showVolume(int percent);           // the button's icon, text and tool tip, the label beside the slider
+    void keepVolume();                      // the slider's value into the settings (when it is let go and when the list folds up)
     QPointer<TextEditor> m_target;
     bool m_started = false;                 // this controller started the running reading
     Settings m_readingWith;                 // 0.106.2 (item 271): the settings the running reading started with

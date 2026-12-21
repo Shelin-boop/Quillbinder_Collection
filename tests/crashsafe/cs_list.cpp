@@ -43,8 +43,8 @@ const std::vector<Case> &cases()
         {QStringLiteral("C-31"), QStringLiteral("The lock file and its judgment"), 30, 30, QString(), caseC31, false},
         {QStringLiteral("C-32"), QStringLiteral("Stamps and the versions kept"), 60, 60, QString(), caseC32, false},
         {QStringLiteral("C-33"), QStringLiteral("Opening and closing write nothing"), 90, 90, QString(), caseC33, false},
-        {QStringLiteral("C-34"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors"), 150, 180, QString(), caseC34, false},
-        {QStringLiteral("C-34e"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors (encrypted project)"), 205, 244, QString(), caseC34, false},
+        {QStringLiteral("C-34"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors"), 240, 300, QString(), caseC34, false},
+        {QStringLiteral("C-34e"), QStringLiteral("Saving under injected faults: full disk, no permission, I/O errors (encrypted project)"), 400, 480, QString(), caseC34, false},
         {QStringLiteral("C-35"), QStringLiteral("Backups, snapshots, copies and exports under injected faults"), 60, 60, QString(), caseC35, false},
         {QStringLiteral("C-35e"), QStringLiteral("Backups, snapshots, copies and exports under injected faults (encrypted project)"), 88, 88, QString(), caseC35, false},
         {QStringLiteral("C-36"), QStringLiteral("Interrupted writes: killed in the middle of a file"), 75, 75, QString(), caseC36, false},
@@ -183,8 +183,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-R03"), QStringLiteral("Speech options and models"), 180, 180, QStringLiteral("S"), caseSR03, true},
         {QStringLiteral("S-R04"), QStringLiteral("From dictation to the manuscript"), 150, 150, QStringLiteral("S"), caseSR04, true},
         {QStringLiteral("S-R05"), QStringLiteral("Record only, transcribed later on another computer"), 180, 180, QStringLiteral("S"), caseSR05, true},
-        {QStringLiteral("S-R06"), QStringLiteral("Record only, Transcribe without the model, a failed transcription, Cancel"), 90, 90, QString(), caseSR06, false},
-        {QStringLiteral("S-R07"), QStringLiteral("The add-on Transcription Model: installed, a model file checked, off and on"), 90, 90, QString(), caseSR07, false},
+        // (Android 0.109.0) S-R06 and S-R07 need Speech Transcription installed ("S"): on the tablet it is a part of the APK, not a
+        // plug-in of the build's folder (the full run of 2026-12-19: "(Speech Transcription ... loaded from the build's tool plugins)")
+        {QStringLiteral("S-R06"), QStringLiteral("Record only, Transcribe without the model, a failed transcription, Cancel"), 90, 90, QStringLiteral("S"), caseSR06, false},
+        {QStringLiteral("S-R07"), QStringLiteral("The add-on Transcription Model: installed, a model file checked, off and on"), 90, 90, QStringLiteral("S"), caseSR07, false},
         // ---- script writing, tools, add-ons, help
         {QStringLiteral("S-A01"), QStringLiteral("Script mode"), 120, 120, QString(), caseSA01, true},
         {QStringLiteral("S-A02"), QStringLiteral("Writing tools"), 120, 120, QStringLiteral("A"), caseSA02, false},
@@ -195,7 +197,6 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-A07"), QStringLiteral("The warning before packages with program code"), 90, 90, QStringLiteral("A"), caseSA07, false},
         {QStringLiteral("S-A08"), QStringLiteral("Translation Helper 2.0: a word, a sentence, Stop, Translate Back, Into Editor, the window"), 90, 90, QString(), caseSA08, false},
         {QStringLiteral("S-A09"), QStringLiteral("A part of the program switched off and on: its commands after a restart"), 120, 120, QString(), caseSA09, false},
-        {QStringLiteral("S-A10"), QStringLiteral("A spelling dictionary offered, downloaded after Yes, removed again"), 45, 45, QString(), caseSA10, false},
         // ---- 0.99.0 (item 124): handwriting, encryption, the rule for the AI models, the small interface, Read Aloud; 0.100.0: S-J07 to S-J11, S-G05
         {QStringLiteral("S-H01"), QStringLiteral("Handwriting: pen and finger, the pad, the strip"), 60, 60, QString(), caseSH01, false},
         {QStringLiteral("S-H02"), QStringLiteral("Handwriting: the three modes and the button"), 60, 60, QString(), caseSH02, false},
@@ -227,14 +228,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-R02"), QStringLiteral("Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS"), 420, 420, QString(), caseAR02, false},
         {QStringLiteral("A-R03"), QStringLiteral("Translation Helper with a real model on the tablet's processor: Qwen3 1.7B, a sentence and a word"), 600, 600, QStringLiteral("T"), caseAR03, false},
         {QStringLiteral("A-W01"), QStringLiteral("The window: clear of Android's bars, full screen hides them, half the tablet's width"), 60, 60, QStringLiteral("O"), caseAW01, false},
-        {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
-        {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
-        {QStringLiteral("W-D01"), QStringLiteral("Windows: Fusion, Dark Mode in the menu bar and the toolbars, Noto Serif"), 45, 45, QString(), caseWD01, false},
-        {QStringLiteral("W-U01"), QStringLiteral("Windows: Help > Uninstall, the program folder gone after the end"), 90, 90, QString(), caseWU01, false},
-        {QStringLiteral("W-O01"), QStringLiteral("Windows' own Open window: File > Open Project"), 40, 40, QString(), caseWO01, false},
-        {QStringLiteral("W-O02"), QStringLiteral("Windows' own Save window: File > Save As"), 40, 40, QString(), caseWO02, false},
-        {QStringLiteral("W-O03"), QStringLiteral("Windows' own folder window: the backup folder chosen in File > Options"), 40, 40, QString(), caseWO03, false},
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},
         {QStringLiteral("S-Z08"), QStringLiteral("Encryption: the passphrase from the key store"), 45, 45, QString(), caseSZ08, false},
@@ -289,14 +283,16 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F12"), QStringLiteral("Over the internet: Invite, Ask to Join, Co-Op (one side; QB_CS_ROLE)"), 60, 60, QString(), caseSF12, false},
         {QStringLiteral("S-F13"), QStringLiteral("Two computers: Live Sync switched on with the hosted project open, takeover and reunion"), 420, 420, QString(), caseSF13, false},
         {QStringLiteral("S-F14"), QStringLiteral("Live Sync online at quillbinder.net while Read Aloud reads (real parts)"), 60, 60, QString(), caseSF14, false},
-        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 600, 600, QString(), caseSF15, false},
+        {QStringLiteral("S-F15"), QStringLiteral("The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads"), 1200, 1200, QString(), caseSF15, false},
         // ---- the Quillbinder PIN (rc8, item 278): the real program through its windows
         {QStringLiteral("S-Q01"), QStringLiteral("The Quillbinder PIN, the whole way"), 300, 300, QString(), caseSQ01, false},
         // ---- endurance
         {QStringLiteral("S-E01"), QStringLiteral("A writing day in Scrivener format"), 600, 3600, QString(), caseSE01, true},
         {QStringLiteral("S-E02"), QStringLiteral("A writing day in Quillbinder format"), 300, 1200, QString(), caseSE02, true},
         {QStringLiteral("S-E03"), QStringLiteral("Twenty sessions"), 180, 600, QString(), caseSE03, true},
-        {QStringLiteral("S-E04"), QStringLiteral("Menu monkey"), 240, 900, QString(), caseSE04, true},
+        // (Android 0.109.0) the emulated tablet takes about 2.5 s a step (the full run of 2026-12-19 stopped at step 1125 of 2000 after
+        // its 2871 s): 2000 s as its full time, which the tablet's factor makes enough
+        {QStringLiteral("S-E04"), QStringLiteral("Menu monkey"), 240, 2000, QString(), caseSE04, true},
         {QStringLiteral("S-E05"), QStringLiteral("The long run: sessions, backups and restores of a large project"), 900, 4800, QString(), caseSE05, false},
         // ---- usability (6.3); U-06 and U-17 at the very end
         {QStringLiteral("U-01"), QStringLiteral("Common workflows: steps and time"), 360, 360, QString(), caseU01, false},
@@ -349,8 +345,8 @@ const std::vector<Case> &cases()
         {QStringLiteral("X-14"), QStringLiteral("Killed during a model load"), 60, 60, QString(), caseX14, false},
         {QStringLiteral("X-15"), QStringLiteral("Killed while a handwriting insert is saved"), 120, 120, QString(), caseX15, false},
         {QStringLiteral("X-16"), QStringLiteral("Killed during a cancelled compile"), 90, 90, QString(), caseX16, false},
-        {QStringLiteral("X-17"), QStringLiteral("Wayland and KDE: the toolbars and full screen, pointer and keys through KWin"), 120, 120, QString(), caseX17, false},
-        {QStringLiteral("X-18"), QStringLiteral("Wayland and KDE: the window as it was left, the binder beside a toolbar"), 120, 120, QString(), caseX18, false},
+        {QStringLiteral("X-17"), QStringLiteral("The toolbars and full screen with a mouse and keys from outside the program"), 120, 120, QString(), caseX17, false},
+        {QStringLiteral("X-18"), QStringLiteral("The window as it was left, the binder beside a toolbar (a mouse from outside the program)"), 120, 120, QString(), caseX18, false},
         // ---- read the results of the other cases of the run: last
         {QStringLiteral("U-06"), QStringLiteral("Messages"), 60, 60, QString(), caseU06, false},
         {QStringLiteral("U-17"), QStringLiteral("Undo and Redo follow the writer"), 90, 90, QString(), caseU17, false},

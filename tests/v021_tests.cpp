@@ -12,7 +12,6 @@
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
 #include "compile/PluginManager.h"
-#include "core/Portable.h"
 #include "core/BinderModel.h"
 #include "core/IconCatalog.h"
 #include "core/DocumentStore.h"
@@ -328,14 +327,10 @@ static void optionsChecks()
                                 QStringLiteral("Encryption"), QStringLiteral("Live Sync"), QStringLiteral("Read Aloud"), QStringLiteral("Extras")}),
           QStringLiteral("the icon row has Scrivener's eight sections, Encryption and Live Sync (0.99.0), Read Aloud (0.100.0) and Extras"), names.join(QLatin1String(", ")));
     const QStringList general = od.pageNames(OptionsDialog::SGeneral);
-    // (Windows 0.106.0, item 301: the portable program of Windows has "This Computer" after Saving, W4b)
-    QStringList firstParts = {QStringLiteral("Startup"), QStringLiteral("Saving")};
-    if (portable::active())
-        firstParts << QStringLiteral("This Computer");
-    firstParts << QStringLiteral("Author Information");
+    const QStringList firstParts = {QStringLiteral("Startup"), QStringLiteral("Saving"), QStringLiteral("Author Information")};
     check(general.mid(0, firstParts.size()) == firstParts
               && general.contains(QStringLiteral("Separators")) && general.contains(QStringLiteral("Warnings")),
-          QStringLiteral("General: Startup, Saving, (This Computer,) Author Information, ..., Separators, Warnings"), general.join(QLatin1String(", ")));
+          QStringLiteral("General: Startup, Saving, Author Information, ..., Separators, Warnings"), general.join(QLatin1String(", ")));
     check(od.pageNames(OptionsDialog::SEditing) == QStringList({QStringLiteral("Options"), QStringLiteral("Formatting"), QStringLiteral("Revisions")}),
           QStringLiteral("Editing: the tabs Options, Formatting, Revisions"), od.pageNames(OptionsDialog::SEditing).join(QLatin1String(", ")));
     const QStringList beh = od.pageNames(OptionsDialog::SBehaviors);

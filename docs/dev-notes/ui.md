@@ -425,6 +425,7 @@ interface's shortcut. Mind map: each "With Arrow" entry has its own text, so eac
   `collect(menuBar)` walks the menus as they are (lists filled when a menu opens are not in it), `matching()` takes the
   words of the text in any order against the label and the menu path. A disabled command (or one in a disabled menu) is
   listed grayed and `runRow` refuses it.
+- (Android 0.109.0: `AppMenuEntry.*`, `core/Uninstall.*` and `UninstallDialog.*` left the Android line; this note is history.)
 - **The application menu** (`AppMenuEntry.*`, namespace `appmenu`): `add(moveAppImage, tools)`, `remove()`,
   `moveToApplications()`. A move sets `$APPIMAGE` (and `QB_TEST_APPIMAGE` when it named the old file) to the new path
   with `qputenv`: everything that reads the variable later (`UpdateChecker::ownAppImage`, `Launcher::startProgram`,

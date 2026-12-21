@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The test machine's programs for the suites on the emulated tablet (Android 0.106.0, item 340).
 
-The tablet has no Python, so a suite that runs one of the repository's Python tools on Linux (make-package.py, release-notes.py,
+The tablet has no Python, so a suite that runs one of the repository's Python tools on Linux (make-package.py,
 download-page.py ...) asks this bridge instead (tests/qbtest_host.h): it writes <dev>/host/req-<id>.json with the program, its
 arguments, the directory it runs in and the environment variables it set. The bridge copies every argument that names a path of
 the tablet to this machine (the source folder of the suite is this checkout), runs the program here, copies back what it made or
@@ -13,6 +13,7 @@ Written for the system test only.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,10 @@ def handle(req_name, work):
         elif k == "f":
             os.makedirs(os.path.dirname(h), exist_ok=True)
             adb("pull", p, h)
+            # (Android 0.109.0) a program the suite made (v0913's stand-in for readelf) runs here as there: its mode comes along
+            mode = sh("stat -c %%a '%s' 2>/dev/null" % p).strip()
+            if re.fullmatch(r"[0-7]{3,4}", mode) and os.path.isfile(h):
+                os.chmod(h, int(mode, 8))
         else:
             os.makedirs(os.path.dirname(h), exist_ok=True)
         mapped[p] = (h, k)

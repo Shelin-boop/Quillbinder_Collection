@@ -1,4 +1,6 @@
 #include "core/UpdateCheck.h"
+#include <QRegularExpression>
+#include <QJsonArray>
 #include "core/Addons.h"
 #include "core/Launcher.h"
 #include "core/Paths.h"
@@ -28,13 +30,7 @@ QString feedAddress()
 
 QString systemName()
 {
-#if defined(Q_OS_ANDROID)
     return QStringLiteral("android-arm64");
-#elif defined(Q_OS_WIN)
-    return QStringLiteral("windows-x64");
-#else
-    return QStringLiteral("linux-x86_64");
-#endif
 }
 
 QDateTime now()
@@ -70,6 +66,12 @@ bool readFeed(const QByteArray &json, const QByteArray &signature, Feed *feed, Q
     f.format = 1;
     f.date = QDateTime::fromString(o.value(QStringLiteral("date")).toString(), Qt::ISODate).toUTC();
     f.systems = o.value(QStringLiteral("systems")).toObject();
+    {
+        static const QRegularExpression idRe(QStringLiteral("^[0-9a-f]{16}$"));
+        for (const QJsonValue &v : o.value(QStringLiteral("revoked")).toArray())
+            if (idRe.match(v.toString()).hasMatch() && f.revoked.size() < 100)
+                f.revoked << v.toString();
+    }
     if (!f.date.isValid())
         return fail(QStringLiteral("the update file carries no date"));
     if (feed)
@@ -82,13 +84,8 @@ Installed installedHere()
     Installed here;
     here.appVersion = QStringLiteral(QB_APP_VERSION);
     here.runtime = QStringLiteral(QB_RUNTIME_ID);
-#ifdef Q_OS_WIN
-    // the full version's folder carries its add-ons in full-addons\ beside the program (main.cpp)
-    here.fullAppImage = QDir(launcher::appDir() + QLatin1String("/full-addons")).exists();
-#else
     const QString appDir = qEnvironmentVariable("APPDIR");
     here.fullAppImage = !appDir.isEmpty() && QDir(appDir + QLatin1String("/usr/share/quillbinder/full-addons")).exists();
-#endif
     for (const addons::Installed &a : addons::installedAddons())
         here.addons.insert(a.manifest.id, a.manifest.version);
     return here;
@@ -196,15 +193,6 @@ QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed 
             out << o;
     }
     return out;
-}
-
-QString setupDownloadDir() { return dataDir() + QLatin1String("/update-setup"); }
-
-void clearSetupDownload()
-{
-    QDir dir(setupDownloadDir());
-    if (dir.exists())
-        dir.removeRecursively();
 }
 
 // ---------------------------------------------------------------- state

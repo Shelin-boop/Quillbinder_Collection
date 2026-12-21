@@ -62,9 +62,7 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QSettings>
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 #include <QtCore/private/qlocale_p.h>   // (QSystemLocale: a private class of Qt Core, as m6 uses it)
-#endif
 #include <QSplitter>
 #include <QSvgRenderer>
 #include <QStandardItemModel>
@@ -329,6 +327,24 @@ static void heldKeys(const QString &tmp)
     settle(100);
     check(waiting && ed.toPlainText().endsWith(QLatin1String("Guest")) && !TextEditor::holdsKeys(p.get(), id),
           QStringLiteral("the keys typed while the lock is asked for are typed when it comes after 3 s, the first one too"), ed.toPlainText().right(30));
+    // (Android 0.109.0, S-F10 and S-F11 on the tablets: "aLptop") the lock is there before its answer reached the editor: a key
+    // typed in that moment goes behind the keys that wait, not ahead of them
+    std::printf("== a key typed when the lock is there but its answer has not come yet goes behind the waiting keys\n");
+    held = false;
+    c = ed.textCursor();
+    c.movePosition(QTextCursor::End);
+    ed.setTextCursor(c);
+    QTest::keyClicks(&ed, QStringLiteral(" L"));
+    const bool second = TextEditor::holdsKeys(p.get(), id) && !ed.toPlainText().endsWith(QLatin1String(" L"));
+    held = true;
+    QTest::keyClicks(&ed, QStringLiteral("a"));
+    const QString before = ed.toPlainText().right(12);
+    TextEditor::lockResult(p.get(), id, true);
+    settle(100);
+    check(second && before.endsWith(QLatin1String("Guest La")) && ed.toPlainText().endsWith(QLatin1String("Guest La"))
+              && !TextEditor::holdsKeys(p.get(), id),
+          QStringLiteral("the key typed in that moment comes after the waiting keys (\"Guest La\", not \"Guesta L\")"),
+          before + QStringLiteral(" / ") + ed.toPlainText().right(12));
     TextEditor::setLockGate(p.get(), TextEditor::LockGate());
 }
 
@@ -645,7 +661,6 @@ static int localeChild()
     return 0;
 }
 
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
 // (Windows 0.106.0, item 301) Windows' system locale is not the environment's LC_ALL: the child stands in a system locale of the
 // named country (Qt asks it, and takes what it does not answer from its fallback locale), as m6 does. (Android 0.106.0, item 340)
 // the same on the tablet, whose system locale is Android's (en_US on the test tablets), not the environment's
@@ -659,19 +674,11 @@ public:
 private:
     QLocale m_l;
 };
-#endif
 
 static QMap<QString, QString> runLocale(const QString &lcAll, const QString &language, const QString &home)
 {
-#ifdef Q_OS_WIN
-    // (the program keeps its settings in a file on Windows too: AppSettings.cpp makes the file the default before main(), and the
-    // child reads that file; the second round wrote into the registry, which the child never reads)
-    QSettings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("QuillbinderV0106bLocale"), QStringLiteral("QuillbinderV0106bLocale"))
-        .setValue(QStringLiteral("app/language"), language);
-#else
     QSettings(home + QStringLiteral("/.config/QuillbinderV0106bLocale/QuillbinderV0106bLocale.conf"), QSettings::IniFormat)
         .setValue(QStringLiteral("app/language"), language);
-#endif
     QProcess pr;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("QB_V0106B_LOCALE"), QStringLiteral("1"));
@@ -736,6 +743,9 @@ static void thirdRow(MainWindow &w)
     dock->reset();
     settle(300);
     const barplaces::Places stored = dock->places();
+    // (Android 0.109.0: the tablet's touch-sized buttons need 3 rows at 1920 px where a computer's need 2) the rows the wide window
+    // showed first are the ones it shows again
+    qsizetype wideRows = -1;
     for (int width : {1920, 1280, 1024}) {
         w.showNormal();
         w.resize(width, 820);
@@ -743,6 +753,8 @@ static void thirdRow(MainWindow &w)
         QStringList folded;
         const int n = foldedBars(w, &folded);
         const barplaces::Places shown = dock->shownPlaces();
+        if (width == 1920)
+            wideRows = shown.top.size();
         check(n == 0, QStringLiteral("%1 px: no toolbar folds buttons behind \"»\" (%2 rows show at the top)").arg(width).arg(shown.top.size()),
               folded.join(QLatin1Char(' ')));
         check(dock->places() == stored && dock->placesOfWindow().top.size() == stored.top.size(),
@@ -752,9 +764,9 @@ static void thirdRow(MainWindow &w)
     w.resize(1920, 820);
     settle(700);
     // (Android 0.106.0: on the tablet the rows came back after the 700 ms only some of the time) waited for, up to 5 s
-    waitFor([&] { return dock->shownPlaces().top.size() == stored.top.size(); }, 5000);
-    check(dock->shownPlaces().top.size() == stored.top.size(), QStringLiteral("wide again: the rows as before"),
-          QStringLiteral("%1 rows of %2, the window %3 x %4").arg(dock->shownPlaces().top.size()).arg(stored.top.size())
+    waitFor([&] { return dock->shownPlaces().top.size() == wideRows; }, 5000);
+    check(wideRows >= stored.top.size() && dock->shownPlaces().top.size() == wideRows, QStringLiteral("wide again: the rows as before"),
+          QStringLiteral("%1 rows, %2 before (%3 kept), the window %4 x %5").arg(dock->shownPlaces().top.size()).arg(wideRows).arg(stored.top.size())
               .arg(w.width()).arg(w.height()));
     w.resize(1300, 820);
     settle(400);
@@ -912,18 +924,12 @@ static void keyStoreStopped(MainWindow &w)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
-    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
-#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     if (qEnvironmentVariableIsSet("QB_V0106B_LOCALE")) {
         QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0106bLocale"));
         QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0106bLocale"));
         QApplication app(argc, argv);
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
         static CountrySystemLocale country(QLocale(qEnvironmentVariable("LC_ALL").section(QLatin1Char('.'), 0, 0)));
-#endif
         return localeChild();
     }
     QTemporaryDir tmp;

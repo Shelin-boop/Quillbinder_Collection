@@ -2,6 +2,466 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)
+
+- A start by hand takes the input `cases` (one tablet). Runs of the same kind cancel each other (concurrency group android-st or
+  android-suites): name all cases of a round in one run. Each start of a system run makes the pre-release android-st anew, so an
+  earlier run's files are gone from it; its summary stays in the job's log.
+- S-F14, C-34 and S-Y04 clean. **S-E04**: underline made off by hand inside an underlining style (a script's Act Heading) came
+  back on reading the Markdown form; props::NotUnderline as NotBold (writer: text-decoration:none). v0403 checks it (54 checks).
+- **A-I01**: Qt's own drag (QTest on the viewport) selected nothing either, with the press and both moves arriving in place
+  (trail "2@33,14 b1 c0/0 | 5@67,14 b1 c4/4 | 5@100,14 b1 c4/4"): Qt turns off TextSelectableByMouse in text edits on Android
+  (qtbase, 2014: "Android: Do not enable text selection in QTextEdits by default"). The touch filter turns it on when a text edit
+  that can be typed in or selected by keyboard is shown (MobileTouch.cpp). The earlier guess (the input method's composed text)
+  was wrong and is gone.
+
+## Android 0.109.0: the run of 2026-12-21 on 1cd9c7b (system 50732420631: 5 not clean, tablets 0, 2 and 4 clean; suites 50732429312: 140 of 140)
+
+- S-F02, S-F13 and the other moved Live Sync cases are clean; S-E04's check afterwards runs now (the browser in front ended).
+- **S-F14**: Desk ended (SIGSEGV) right after the share: openProject > liveSyncBegin > ServiceClient::attach waits in an event
+  loop with the old project closed, and the driver's socket was served inside it (frames 0 to 3 in the driver's code, named
+  from the APK library's exported symbols: `llvm-symbolizer` and `nm -D` on the artifact's APK). MainWindow sets "qbLinking"
+  for that moment and the driver waits while it is set (unless a modal window asks). The engine install step is gone: the
+  reading began without it once the device's QB_DATA_DIR was right.
+- **S-Y04**: a second program ended in `getenv` on Android's RenderThread (EGL's loader) while the program's thread set its
+  environment (`setenv` is not safe beside another thread's `getenv`); seen once. Not changed yet.
+- **S-E04**: the check afterwards found one item's format runs differ ("--u-" against "----", an underline on a script heading)
+  between the case's model and the file reopened; the monkey's last commands are random. Not changed yet.
+- **C-34**: stopped at 675 s (the fault sub-run took 548 to 579 s before): its estimate is 300 s now.
+- **A-I01**: the press set the cursor (at 4), the moves did not extend it; the case now counts what reached the editor's
+  viewport (presses, moves with and without the left button, Qt's event source).
+
+## Android 0.109.0: the run of 2026-12-21 on e327802 (system 50716580535: 4 not clean, tablets 0 and 2 to 5 clean; suites 50716587935: 140 of 140)
+
+- The moved Live Sync cases pass on the full-screen second tablet (S-F01, S-F03, S-F08, S-F13); X-08, S-A09, S-M01, A-M01 and
+  A-R02 are clean.
+- **S-E04**: the menu monkey opened a web page; Android's browser (org.chromium.webview_shell) sat on top of the app's task and
+  got every start of the app ("delivered to currently running top-most instance", the browser named as the activity). The
+  script ends such an app before it starts again.
+- **S-F14**: on the tablet the AI engine and the voice engine are packages in the app's own folder (addonsRoot is
+  AppLocalDataLocation, shared by all of the app's programs); the case installs both from <build>/addons-dist/engines, as A-R02
+  does. Before, Play opened File > Options.
+- **S-F02**: Desk's Decline was not found at the moment of the click (the bar is built anew while Desk types); the click is
+  tried for up to 3 s.
+- **A-I01**: the drag is split at the release; the detail says whether the selection was there with the button down.
+
+## Android 0.109.0: the run of 2026-12-21 on d309fb1 (system 50695057092: 13 not clean; tablets 3, 4 and 5 clean)
+
+- The suites did not build: the new held-key check in v0106b had a line break inside a string. Fixed; the suites run again.
+- C-34e, S-F04, S-F05, S-F07, S-F10, S-F11 and A-R03 are clean. The second start of a case is seen and stopped (X-08's log
+  ends with "!! Android started the app again").
+- **Laptop's binder on the second tablet** was hidden by the program's small interface: that tablet had 1,472 x 920 pixels, and
+  below 1,920 x 1,080 the program puts the binder into a panel ("qb::MainWindow 1472x840; binder hidden by qb::BinderPanel").
+  The second tablet has the first one's screen now. S-F01, S-F02, S-F03, S-F08 and S-F13 all failed on it.
+- **X-08**: the second program found the first through the link between running programs (Qt's runtime folder on Android is the
+  app's cache, whatever XDG_RUNTIME_DIR says), handed the project to it and ended; the case's kill of that ended program then
+  went to process -1, which ends every process of the app, the case too. The program honors XDG_RUNTIME_DIR on Android now
+  (ToolHost); killHard, terminate and crashProcess refuse a pid below 2.
+- **S-A09**: a part switched off was loaded from the APK's library folder all the same (a program fix in PluginManager).
+- **S-F14**: a device's data folder on the tablet is named in its environment (QB_DATA_DIR), as on Windows; the case's own
+  would go to every device, and the voice put into the device's folder was "not there".
+- S-M01, A-M01 and A-R02 found no test files (a push that did not arrive): the pushes are counted and tried again.
+- S-E04's check afterwards still found no process after the task was cleared; the summary now says what Android answered.
+
+## Android 0.109.0: the run of 2026-12-20 on 7d91b94 (system 50674125042: 17 not clean; suites 50674131281: 140 of 140)
+
+- With the freezer off the typing hangs are gone (X-01, X-09, X-11, X-12, S-Y04 clean), and so are tablet 3's busy slots; C-34
+  is clean. The freezer's line says "not shown" (the setting's name in `dumpsys activity settings` differs), but the hangs went.
+- **A case ran twice**: S-F04, S-F05 and S-F07 found their own projects "already there". Android had started the app again
+  after the case's process ended while a program it started was in front, and the app read the same `next-args.txt` again
+  (the second run's log replaced the first). A start now takes the arguments (`next-args.used`); a start without new ones
+  writes a line into the case's log and ends (tests/android/st_android.cpp).
+- **The agent on the second tablet** kept its devices' folders from case to case: the second case of a tablet found "Laptop
+  Notes" and the first case's pairing there. A device's folder is new for each case now, and a device of the same name left
+  over from a case stopped at its time limit is closed first.
+- **Laptop's binder on the second tablet** answered nothing while its editor answered: S-F01's "Laptop chapter two" and with it
+  S-F02, S-F03 and S-F08's later steps failed. The cause is not known yet; `show` and `binder` now say why (the windows, the
+  binder's size and the hidden widget above it), and `showOn` writes it into the case's log.
+- S-E04 (the menu monkey) went through all 2000 entries in 226 s; its check afterwards never ran: Android handed the start to
+  the app's empty window (result code 3, no process). The script clears the task and starts again then.
+- C-34e's fault sub-run got through 46 of 90 steps in its 10 min (encrypted saves); the sub-run waits up to 30 min now, the
+  case's estimate is 480 s.
+- S-F10 and S-F11 found two letters swapped at the pen handover ("aLptop", "Te htablet"): a key typed when the lock had come
+  but its answer had not reached the editor went in ahead of the waiting keys. A program fix (TextEditor), checked in v0106b.
+
+## Android 0.109.0: the run of 2026-12-20 on 5f3d271 (system 50653320183, suites 50653326788: 140 of 140)
+
+- **Android's freezer of cached apps**: X-01 and X-09 still waited 780 s, and the new watch over the case's thread wrote its
+  first line only after 779 s, though it looks every 15 s: the whole process had stood still, the watch thread too, until the
+  time limit's stack dump. Android freezes a process with no window in front ten seconds after it went behind: the case's own
+  process while a program it started is in front, and a program behind another (which then takes connections in the kernel and
+  answers none: Live Sync between two programs on one tablet, the driver's probe "connects"). The script turns the freezer
+  off on both tablets (`no_freezer`: `cached_apps_freezer` and `use_freezer`, the framework restarted when it has to) and writes
+  its state into the summary.
+- A frozen program never ran the save that SIGTERM asks for (the handler only wakes the event loop): tablet 3's cases after C-28
+  found "all four slots stayed busy". The handler now also sets an alarm of 30 s, whose own action ends the process.
+- The moved Live Sync cases get much further on two tablets: S-F01 pairs, shares and joins (24 checks passed; Laptop's view of
+  chapter two failed), S-F03 runs both rounds, S-F09's agent gave no answer (frozen, like the rest).
+
+## Android 0.109.0: the run of 2026-12-20 on 7232d1e (system 50632164371, suites 50632171756)
+
+- **The case's thread stood still, not the sender**: with the sender's log in the app's own storage the second program's sender
+  still finished in 64 s (none of its keys over 7 ms) while the case noted "the sender's last line after 782 s"; S-Y04 waited
+  out an 80 s wait after 902 s. The case's thread came back exactly when the time limit's stack dump attached to the process:
+  it stood in a system call that nothing else ended. The one new process of typing was the stand-in shell (a fork of the case's
+  process): it is gone; the case asks the sender itself (`SenderRun`, `senderEnded`, `endSender` in cs_process.cpp). A watch
+  thread writes into the case's log where the case's thread waits (`/proc/self/task/<thread>/syscall` and `wchan`) when it has
+  not come back to `settle()` for 60 s.
+- **C-34 and C-34e were the check's own doing**: the faulted save left the .scrivx as it was (the new title not in it, the binder
+  still marked as changed), and reading the disk for the check changed it: the "fresh data folder" (`plat::setDataHome`) set only
+  XDG_DATA_HOME, which the tablet's program never reads (it takes QB_DATA_DIR, core/Paths.h), so the reading synced the open
+  project's working copy into the .scriv. `dataHome`/`setDataHome` switch QB_DATA_DIR on the tablet as on Windows.
+- A plain connection between the two programs on one tablet works both ways (the driver's probe: "connects"); what stops them is
+  in Live Sync on one tablet. The cases of two programs run on two tablets now (the section below).
+- S-T03 passed.
+
+## Android 0.109.0: Live Sync's cases of two programs on two tablets (2026-12-20)
+
+- Two programs on one tablet never reached each other (the run on 7dae8d4: the right keys, ports and addresses, nothing
+  reachable). Since a writer has one Quillbinder on a tablet, and Live Sync between the run's two tablets worked (S-F11), the
+  cases of two programs (S-F01, S-F02, S-F03, S-F08, S-F09) run Laptop on the second tablet when the run has one:
+  `Fleet::add(name, Fleet::OnPartner)`. Both run Live Sync as installed then (their own port, their discovery); Laptop pairs by
+  this tablet's address in the shared Wi-Fi (`Fleet::addressOf`).
+- The second tablet's agent holds several devices now; a question names its device ("dev"). A folder there is written with
+  "partner:" before its path (`replicaOf`), and the helpers that read folders (`fileBytes`, `rawDoc`, `textOnDisk`,
+  `allFilesText`, `snapshotTitlesOf`) ask the agent for it; `start`, `identities`, `pairAll`, `uuidHostedBy` and
+  `keepsPaired` go through the agent for a device there.
+- Still on one tablet: S-F04, S-F05 and S-F10 (three or four programs, more than the two tablets), S-F07 (the encryption keys
+  would have to go to the second tablet too) and X-08 (two programs on one project folder).
+
+## Android 0.109.0: the run of 2026-12-20 on 7dae8d4 (system 50605354393, suites 50605362952: 140 of 140)
+
+- **The second program's typing was never slow**: its sender's own report (logcat, "test key sender") says 492 keys, none over
+  7 ms, done 64 s after the start; the case still waited 780 s for the log's last line (X-01; X-10 to X-12: 560 s for 15 s). The
+  log lay in the shared folder (Download/qbst, through Android's FUSE), and the sender's closing of it and the case's view of it
+  waited all that time. The sender's log and stop file now lie in the app's own storage (`senderFile`, cs_process.cpp), which all
+  its processes share; the last line is flushed before the file is closed.
+- C-34 and C-34e: the faulted save of the .scrivx said "Cannot write ...Novel.scrivx", yet the .scrivx had changed (+9 bytes)
+  and the binder was no longer marked as changed. The detail now shows the file right after the faulted save, after the case
+  read the disk, and after the next save, whether the new title is in it, and which files the faults hit.
+- Live Sync between programs on one tablet: each program's key print matches the one the case read, the switches and ports are
+  right, and still nothing is reachable. The driver's `liveSync` now also tries a plain connection to each other's address and
+  to its own port.
+- S-T03: no menu, no popup, no modal window after the right-click on a picture (at 9,1990 of a viewport 500x3834); the note now
+  lists the menus shown and the place on the screen.
+- X-02: "ß" (Alt+S on the virtual keyboard) came out as "s" and "ä" (a dead key first) vanished; the sender leaves out a
+  character that needs more than Shift, as one without a key. A-M01: the test's media files are on the tablet now.
+
+## Android 0.109.0: the run of 2026-12-20 on 9bb5c1c (system 50589288188, suites 50589294716: 140 of 140)
+
+- Fixed by the round before: U-30, S-R07, X-03, X-06, S-Y04, S-I03, S-R01, S-D01, S-D01e, S-W11 and S-V05 (the typing gate
+  passes again with SwiftShader).
+- **Typing into a second program took ten to forty times its time**: 15 s of fast typing took 560 to 655 s (X-10 to X-12), X-01's
+  second minute 780 s, while 20 s of slow typing took 21 s and the app's own process kept its pace. Android's injection waited
+  for each key to be finished. In a second process the sender's keys now go to the views of that program's own window on its
+  activity's thread, without waiting (in order), and the sender's last line comes once that thread has handled them; one key of
+  a ticket waits for it. The sender writes how many sends took over 200 ms and how long the window's thread needed (logcat,
+  "test key sender").
+- **X-17's keys got no ticket**: the driver's older op "key" (a key sequence into the focused widget) stood before the new one of
+  the same name. The single key event is "keyEvent" now.
+- C-34 and C-34e: after the faulted save of the .scrivx the binder was no longer marked as changed, and the next (full) save
+  left the .scrivx as it was. The detail now shows the .scrivx and the mark before the faulted save, after it with its
+  message, and after the next save.
+- Live Sync between programs on one tablet: the switches arrive (the port is the case's), yet Laptop reaches nothing at
+  127.0.0.1 and the other's port. The detail now shows each program's key print beside the one the case read for its id.
+- S-F09's words arrived in 33 to 95 ms; Laptop showed no cursor of Desk, whose window was behind Laptop's. The driver's
+  `focusEditor` brings the program's window to the front first, as a desktop raises it.
+- S-T03: no menu on a right-click on a picture; the case notes what there was instead.
+
+## Android 0.109.0: the run of 2026-12-20 on f214e1f (system 50575422888, suites 50575430664: 140 of 140)
+
+- **swangle_indirect made every frame about ten times as slow** and did not end the stalls: the typing gate's median went from
+  3 ms to 28 ms (S-W11, S-V05, S-I03, S-D01, S-D01e and S-R01 failed G7), and S-F07 and S-F09 still stalled, now in
+  `dequeueBuffer` (a window that is not shown waits for a free buffer). The tablets draw with `swiftshader_indirect` again;
+  `swangle_indirect` is the fallback.
+- **Qt's coordinates start below the status bar**: a point aimed by Qt's numbers (xdotool's words, `dragMouse`) landed the
+  bar's height too high (U-30's press 24 px above the message line). `mouseScript` and `dragMouse` add where Qt's coordinates
+  start on the screen (`qtOriginOnScreen`: Qt's view of the largest window less its place in Qt's numbers). A-I01's points,
+  taken from Android's numbers of the view, are unchanged.
+- **The app ignored SIGTERM** (the Android crash guard kept the save but never ran it): X-03's program died without saving its
+  last key and without a normal end. It saves and ends as on Linux now (`CrashGuardAndroid.cpp`, a pipe from the handler to
+  the event loop).
+- X-06: Android's record of the planned crash has the crash's second, so its report has the name of the first, which is in the
+  case's folder already; the rename onto it failed and G1 found the report. It goes in as `...-android-record.txt`.
+- S-R07: the add-ons' `manifest.json` files are on the tablet now (the case makes its package from them: "The package
+  description is incomplete").
+- Diagnostics: typing notes how the sender ended and after how long (X-01 and X-09 ran out of their time with the keys typed
+  and the program idle; the wait ends on the sender's last line too); a key ticket waits 30 s, and every ticket that does not
+  go through is noted (X-17's Escape and Ctrl+Shift+F11); the driver's `liveSync` shows the Live Sync switches a program was
+  given (S-F01: nothing found, nothing reachable); C-34 shows whether the save after the fault wrote the .scrivx again.
+- **Open**: the Live Sync cases between programs on one tablet (S-F01, S-F03, S-F04, S-F05, S-F07, S-F09, S-F10, S-F13), X-10 to
+  X-12 and S-Y04, C-34 and C-34e, X-17's keys, S-F11 (clean before; stopped at its last step).
+
+## Android 0.109.0: the runs of 2026-12-20 on f0226ce (system 50561668405, suites 50561676558)
+
+- **The emulator's drawing stalled**: a program's Qt thread waited for good in `eglSwapBuffers` (the emulator's
+  `rcCreateSyncKHR`, its log full of "Failed to find ColorBuffer"; X-01, S-F07, earlier S-F03). The system test's tablets draw
+  with `-gpu swangle_indirect` now (ANGLE on SwiftShader's Vulkan); `swiftshader_indirect`, which Google calls deprecated and
+  unmaintained, is the fallback when a tablet does not start with it (`QB_EMU_GPU` names another).
+- **Keys waited on the event loop's own thread**: `TestInput.key`/`keys` blocked their caller until the key was sent, and a key
+  Android hands to Qt was taken only once that wait ended (X-17's Escape and Ctrl+Shift+F11 through a second process's driver).
+  Keys are tickets now, as the pointer's steps (`keyStart`, `keysStart`, `pointerState`); the caller waits with its event loop
+  running (`waitTicket`).
+- `programInFront` waits up to 3 s for a window that has the focus, then takes the program the case brought to the front last
+  (S-Y04's words went elsewhere).
+- X-06: Android's record of the planned crash is waited for before the next start (it came only in the check afterwards, which
+  reported the crash, and S-Y04's G1 on the same tablet found that report).
+- m10: the clipboard is waited for (Android answers through its own thread, and only to the window that has the focus).
+- Diagnostics: the driver's `liveSync` (what a program's Live Sync sees), shown when S-F01's Join a Project lists nothing; U-30
+  notes which widget gets its press; S-R07 shows the program's message when the add-on is not installed.
+- **Open**: C-34 and C-34e, Scrivener's .scrivx under each fault: the next save without the fault reports success, yet the disk
+  lacks the renamed document (`missing Draft[0]/Part 1[1]/Chapter 3[2]/Scene 9 [C34-50]`); S-T03's right-click on a picture; the
+  Live Sync cases between programs on one tablet; X-10 to X-12 while both programs write.
+
+## Android 0.109.0: the full system test of 2026-12-20 (run 50547899496): the crash at a second process's end, keys into it
+
+- **The crash at a program's close was the test app's**: `tests/android/childrun.h` had `[[noreturn]]` over `ownSlot()` (meant
+  for `end()`), so clang left `qb_android_ending` empty (size 0: its symbol stood on the next function, std::string's reading
+  of a stream) and every second process that ended normally jumped there with its exit code as a pointer, SIGSEGV at address 0
+  (debuggerd's backtrace in `crash-log.txt`: `qb_android_ending+23` called from `qb_program_main`). The program's own APK never
+  calls it (the symbol is weak there). Android's record of each such crash then turned up as a crash report at the next start.
+- **Keys and the sender into a second process's window**: Android 16 refused the test app's own injection into another
+  process's window too (X-07's Return, X-17's Ctrl+Shift+F11 and Escape, silently in `key()`). Keys, the key sender and the
+  pointer now go from the process whose window has the focus (`programInFront`: the driver's `inFront`; `keys`, `key`,
+  `startSender`, `senderRunning`, `stopSender`, `pointer`, `pointerState`), and a key Android refuses there goes to that
+  window's views (`TestInput.setActivity`, `send`).
+- **Two programs started at once**: only the one in front runs its `main()` (the other's Qt thread waited with no work: X-10,
+  X-11 "both programs start"); the second starts once the first is up.
+- **The model check's service** in the system test app read the script's arguments and ran the case again (S-R07: "its service
+  did not start", NUL bytes over `case.log`): `--check-asr-model-service` goes to the program's own main(), as in the suites.
+- X-06's planned crash is reported twice on a tablet (the program's own report, then Android's record at the next start): both
+  go into the case's folder. The script's loop over the sub-runs' logs used `$v`, which held the check afterwards' state (C-34,
+  A-A01, A-R03 and X-16 "ended early").
+
+## Android 0.109.0: the full system test of 2026-12-19 (run 50529780837, 35 failed, one tablet without its list): causes
+
+- **No session markers on a tablet** (`core/CrashGuardAndroid.cpp`): `waitUp`/`waitUpOn` of the X cases waited 60 s for
+  `sessions/<pid>.json` at every start (X-01, X-03, X-05, X-06, X-08, X-09, X-11, X-12 "the program starts"; X-02 and X-03 ran out
+  of time). A program is up once its driver lists a window of it; the next start's knowledge of a kill is Android's record of
+  the end (`plat::endRecorded`, `getHistoricalProcessExitReasons`), which that start notes in `CrashReports/.exits-seen`.
+- **Android 16 refuses the app's injected pointer events** (`Instrumentation.sendPointerSync`: SecurityException naming
+  INJECT_EVENTS, 100 of them, in the app's own window too; S-I13, U-30, A-I01, X-17, X-18). The pointer's steps now go to the
+  views of the window in front, in the process that shows it (`TestInput.pointerStart`: `dispatchTouchEvent` for down, move and
+  up, `dispatchGenericMotionEvent` for hover and wheel, in the window's coordinates, on its activity's thread); a second
+  process's driver starts them (`pointer`, `pointerState`), and the case waits while its own event loop runs. Keys still go
+  through Android's dispatcher; one it refuses while the launcher holds the focus for a moment is sent again for up to 2 s
+  (X-07's Return, A-I01's Escape, S-W17's sender).
+- **Program crashes at a program's close**: SIGSEGV (address 0) on Qt's main thread of a second process in S-F06, S-F07, S-F11,
+  S-F14, X-17 and X-18 (Android's record: reason 5); the backtraces were not kept. `android-system-test.sh` now keeps the crash
+  buffer of each case (`crash-log.txt`, debuggerd's lines) and the sub-runs' logs (`variant-<name>.log`). (The cause: the section
+  above.)
+- **Cases that were wrong on the tablet**: S-R06 and S-R07 need Speech Transcription installed ("S": a part of the APK, not a
+  plug-in of the build's folder); A-W01 measured the editor while the project showed a folder's corkboard; S-I12 expected a
+  refusal for programs known by their first bytes on shared storage, where no file carries the right to run (the program asks
+  there, `ui/LinkOpen.cpp`; checked now in the app's own folder too); S-F06 read `/proc/net`, which Android 10 and later close to
+  apps (a port is asked by connecting to it); X-05's unknown option ends the program by `exit()`, which never wrote its slot's
+  exit code (`childrun.cpp` writes 1 then); A-R02 found no `jfk.wav` (the script puts it into `<build>/tool-plugins/speech/samples`);
+  S-E04 takes about 2.5 s a step on the emulator (its full time 2000 s).
+- **Open**: Live Sync between two programs on one tablet (S-F01 listing, S-F05 the registry's folder, S-F08 and S-F02 Take Over,
+  S-F09 Co-Op, S-F03 and S-F13 time), S-A09's first start, C-34e's Scrivener file under faults, S-Y04, and the tablet that gave no
+  list (shard 3, 51 cases not run): the next run's logs.
+
+## Android 0.109.0: the full-version APK and the release of the tested APK (items 354, 355 and 404, 2026-12-19)
+
+- 0.109 is the last version with new functions before 1.0, so these items are in it. `android-ci.sh` copies the three engine
+  packages (`$OUT/addons/<id>-android-<abi>.qbpkg`) into `android-package/assets/full-addons/` before the APK is packed, and
+  its APK check fails when one is missing (only when the engines were built, `QB_AI_ENGINE_DIR`). The app installs them at the
+  first start of a version (`qb::mobile::installFullAddons`, `Unsigned::AllowAll`: the APK's signature covers them).
+- **Install the Engine** (`AiDownloads::installEngine`) takes `assets:/full-addons/<engineAsset>` when it is there: copied into
+  its private folder, installed as an unsigned add-on (`Unsigned::AllowAddons`; engines are no built-in parts), no request. Test
+  builds: `QB_AI_ENGINE_BUNDLED` names a folder in its place; `QB_AI_ENGINE_SOURCE` comes first (v0100o, v0990h keep downloading).
+- `android.yml` has the input `release`: the arm64 build with `QB_ANDROID_RELEASE=1`, the version name and label as the
+  release's job "version" names them, the build number `github.run_number` (219 on 2026-12-19; the version code allows 0 to
+  999); its notes on `android-ci` say `release=yes`. The emulator's x86_64 build stays the trial app.
+- `release-android.yml`'s job "build" builds nothing: it takes that APK from `android-ci` when the notes say `status=done
+  result=ok release=yes`, the emulator "started, ran through all steps" (and API 28 did not fail), the commit's tree is HEAD's,
+  and the file's SHA-256 is the one the build wrote in `summary.txt`. The job "sign-packages" is gone, and so are the engine
+  rows of the release text; the update file's check refuses an engine in Android's block, and `tools/update-feed.py` no longer
+  carries the old block's engines over (the rc2 block named them).
+- Order for a release: suites and system test on the tree, then `android.yml` with `release` on the same tree, then
+  `release-android.yml`.
+
+## Android 0.109.0: the suites' 25 failures (2026-12-19, run 50510535216): causes and fixes
+
+- **Program**: video pictures were black for H.264 and VP9: Qt's FFmpeg backend gave MediaCodec an output surface, so the
+  frames were GL textures that `QtPlayer.cpp`'s QPainter view cannot draw (MPEG-4, decoded by FFmpeg itself, showed);
+  `MediaEngine.cpp` sets `QT_FFMPEG_DECODING_HW_DEVICE_TYPES=none` on Android (MediaCodec then decodes into memory), and an
+  unknown saved backend falls back to the first available. libqbwan panicked in a worker ("android context was not
+  initialized", n0-dns-resolver and netdev use ndk-context): `qbwan_android_init(vm, appContext)`, called by `WanEngine`
+  after loading (not in the API table). The release's page job lacked item 403's `select(.prerelease | not)`.
+- **The suites' parent and children**: a second process takes `QB_DATA_DIR` from `XDG_DATA_HOME`
+  (`tests/android/childrun.cpp` adoptHome), the suite itself does not (Android's data folder ignores XDG): v0903, audit1 and
+  v019 set `QB_DATA_DIR` themselves. Python and git run on the test machine (`qbtest::ToolProcess`; git through
+  `python3 -c`, the bridge copies the repository): v0902, v0904, v0913. A top-level widget fills the tablet's screen:
+  v0100e and v0930 use a host widget or look inside the main window; v0106b compares with the rows the wide window showed.
+- **Android's own design, checked as such**: the crash report (header, recent actions, library + offset; no snapshot, no
+  session markers, no SIGTERM save), one decoding way, the View choice (`smallui::kKeyChoice`) in profiles, no Keep hosting,
+  no program updates from packages ("new APK"), the engine's library names (`libqbai.so`, `libonnxruntime.so`). Desktop
+  cases are SKIP lines: m10's second process and command line, m11's run without a sound server.
+- **The emulated tablet's microphone**: `android-tests.sh` starts PulseAudio with a null sink (its monitor is the default
+  source), starts the emulator without `-no-audio`, and grants `RECORD_AUDIO` and `POST_NOTIFICATIONS` after `pm clear`.
+  v061's recordings from a WAV file failed for the permission alone (`startRecordOnly` asks for the microphone first).
+- **The system test's app ended at its start** (run 50521679009, every shard: "did not give its list of cases"): a process
+  forked by `std::system("rm -rf ...")` in `qbchild::startServer` crashed, then the app was gone. The folder is now removed
+  with `QDir::removeRecursively`; `android-system-test.sh` keeps `logcat -b crash` (`st-logcat-crash.txt`) when the list fails.
+- **WanEngine.cpp did not compile** (run 50526061294): Qt 6.12's `QAndroidApplication::context()` is a typed `JObject<ContextTag>`;
+  wrapped in `QJniObject(...)` before `callObjectMethod`, as JoinLinks.cpp does.
+- **The model check's service in the suites' app** (v0100g, 19 failures, a log that began with NUL bytes): `ModelCheckService`
+  starts the app's main in `:modelcheck`; the suites' launcher ran next-args.txt's suite there a second time. The launcher hands
+  `--check-asr-model-service` to the program's main now, and the request carries `QB_AI_ENGINE_LIB` and `QB_DATA_DIR` of a test
+  build (`TranscriptionModel.cpp`, set again in `AsrCheck.cpp` under `QB_TEST_SWITCHES`), since the service's process starts with
+  the app's own environment.
+- **v0990m**: whisper.cpp's `samples/jfk.wav` at the engine's commit is put into `<build>/tool-plugins/speech/samples`; an add-on
+  that needs a newer program is not offered with a program update on a tablet (the app comes as a new APK).
+- **Run 50529774147 (df1a0f8): 7 suites left.** `QFile::moveToTrash` always fails on Android: Speech Transcription's Delete and
+  its "delete the recording" option use `QFile::remove` now (one question that says so). `MindMapView::setZoom` widens the scene
+  rect to where the view must go for its anchor (the scroll bars were at their end near the board's edge). The release signs
+  no package any more: v0700 and v0913 check that the release key is in `sign-checksums` only and that no add-on key reaches the
+  release. v0913 makes the other author's repository in one bridge call (git's words in the detail when it fails). v0650: the
+  scratch pad is a library in the APK, not a package. v0401: on the tablet DejaVu Sans holds its Condensed design (no
+  fontconfig), which the separation splits off; Liberation Serif is the one-design family. v019: no watchdog on a tablet.
+- **No shell at the test apps' start**: three suites of run 50529774147 wrote nothing in 600 s (the Qt thread asleep in main) and
+  one system test tablet ended after a second without its list: processes forked by `std::system()` at the start hang or crash now
+  and then. The launcher copies the build folder with Qt (`fillBuildFolder`), `startServer` clears its folder with QDir; the system
+  test asks for its list once more when the first start gives none. The emulator runs with `-no-audio` again (the PulseAudio
+  of the runner did not start, and the suites' recordings come from sound files: they needed only `RECORD_AUDIO`).
+
+## Android 0.109.0 rc2: the check run (2026-12-19, run 50510535216 on 7d23f9c): 25 of 140 fail, none that passed before
+
+- Pass now: v0100s, v0100k, v0100l, storyarc, w4c, v0106a, v017, v0930e, v0403 (ran this time), v0650's manual check, m10's
+  Project menu; m13, v0100o, v0950d, v018 (items 245, 357, 291) still pass.
+- v0100g, v0990m, v0990b and v061 found their tool now and went further, to `dynamic_cast<tools::ToolInterface *>(tool)`, which finds
+  nothing on Android either (v0100g then called `run()` on it and aborted, rc=134): now `qobject_cast`, as the program
+  (Q_DECLARE_INTERFACE compares the interface's name); not yet run on a tablet.
+- Left (the tablet's environment, item 340): the recordings of v0100p and v061 (0 bytes from the emulated microphone), m10's second
+  processes and command line, v019, v0913, v0990h, v0650's program updates, v0903, audit1, v0990n, m14, ls9, m11, v0930, v0902,
+  v0904, v0990l, wan1, v0401, v0100e (`cmake` on the tablet), v0106b; v0100h (`tools/release-notes.py`, a question for the user).
+
+## Android 0.109.0 rc2: the first suites run of the branch (2026-12-19, run 50499602056 on d766647)
+
+- **Done on 5 of 6 tablets:** m13, v0100o, v018 pass (items 245, 291; v0950d of 357 passed in the cancelled run 50493956414);
+  24 suites failed. Sorted:
+  - **wrong on the tablet, fixed:** v0100s, v0100k, v0100l (counts of eleven languages; the Linux line's lines of 0.108.0),
+    storyarc, v0100g, v0100p, v061, v0990b, v0990m, w4c (`dynamic_cast<QObject *>(t)` on a tool finds nothing across a plug-in's
+    library on Android, where type information is compared by address; the program uses `PluginManager::toolObject`, the suites
+    now too), v0106a (the Windows resource list; now the app's own `:/welcome/...`), v017 (the developer guide's self-test, a
+    computer's), and after tablet 1: v0930e (the Quick Start's AppImage name) and v0650's manual check
+    (`SHA256SUMS-android.txt.sig`, the Android release's name).
+  - **caused by this branch, fixed:** m10's "Text Statistics follows Project Statistics": the Story Arc Analyzer, new in the APK,
+    loads before it (one folder, name order); `MainWindowBars.cpp` puts `tool:text-statistics.show` first among the Project
+    menu's tools.
+  - **the Linux line's tool, a question for the user:** v0100h's release text check (and v0904's download and release texts) run
+    `tools/release-notes.py`, the Linux and Windows release text, which the Android release does not use.
+  - **tablet 1 (v0950d of item 357 passes):** v0403, v0990b and v0100g ran into the 600 s limit with empty logs and the app idle in
+    its Java loop (no suite started; they ran in run 50493956414, v0403 in 28 s): the runner's start, to be seen in the next run.
+  - **the tablet's environment, item 340 (not caused here as far as checked):** v0650's and v0913's program updates (refused on
+    a tablet since 0.106.0), v0902 (the download page through the bridge), v0990l (the small interface in a profile), ls9, v0930, v0100e (`cmake` on the tablet), v0904's page
+    (the bridge ran download-page.py with rc 0, the page did not come back; the tool writes it on a PC), m10's second
+    processes and `--scratch-pad`/`--tool`, v019 (the crash report's child process), v0913 and v0990h (a program update or an
+    unsigned engine on the tablet), v0903 and audit1 (a full disk through the fault shim), v0990n (a model loaded twice), m14,
+    wan1 (libqbwan mapped while WAN is off), v0401 (a font family), v0106b (rows when wide again), v0100l's speech part.
+
+## Android 0.109.0 rc2: the build file, and a configure without the tablet (2026-12-19)
+
+- The fast build of 2c70109 (run 50491253980) ended "configure failed": two comments of `CMakeLists.txt` had lost their first
+  words in stage 3 (lines 241 and 339). The job itself is green when configure fails; the result is in the notes of `android-ci`
+  (`result=`, `errors.txt`), so read those, not the job's colour.
+- **Every build file parses** when run as a script (`cd /tmp && cmake -P <file>`: CMake reads the whole file before it runs a
+  command, so a parse error comes first). A configure on a PC with Ubuntu's Qt 6.4 and `-DANDROID=ON` gets through the whole
+  script (and the suites' with `-DQB_ANDROID_SUITES=ON`, 140 suites) once the Qt version check is switched off, Qt's
+  `qt6_android_apply_arch_suffix` is stubbed and `qb_test_package` returns at once; what stops it then (Qt 6.4's private headers,
+  `qbcore` with and without WHOLE_ARCHIVE in `qbsuitebase`) stops `android/main` 414871c7 the same way, which built on GitHub.
+- **The resources** (`set(QB_RESOURCES_QRC ${CMAKE_BINARY_DIR}/resources-android.qrc)`) were lost in stage 3 as well: the program
+  and the suites' app had no resources at all (run 50493954094: the APK started and "ran through all steps", but its buttons had
+  no icons; the suites run 50493956414 failed in v050's license list, v0930e's manual, v0650, v0104a's legal texts and more, and
+  was cancelled). The line is back, with a FATAL_ERROR when the list is missing. The start test does not look at icons: a green
+  start test is no proof that the resources are inside.
+- **The suites' result and the release** (the user, 2026-12-19): a suites run started by hand wrote `android-st` (the workflow's
+  `REL` was `android-suites` only for a push), while `release-android.yml`'s gate reads `android-suites`. The build job's plan
+  step now sets `REL=android-suites` for a start by hand with "kind: suites", hands it on as the output `rel` (job env of
+  `cases` and `finish`) and to its own later steps as `REL_RUN` (a name of its own: whether `GITHUB_ENV` overrides a
+  workflow-level `env` of the same name was not certain). Since d568bfc's successor, the kind is an input of the start by hand
+  (`kind: suites | system`), written into the run file in all three jobs (as a work branch's push did): the committed run file no
+  longer decides, so the suites and the system test run on one source tree, and each kind has its own queue. v050 checks it.
+
+## Android 0.109.0 rc2: the leftover Linux code out (2026-12-19, the user's word)
+
+- **Gone:** `src/ui/AppMenuEntry.*` (the desktop's menu entry, Help's hidden "integrate", the first start's question about it:
+  `FirstStartDialog` keeps the backups and the check for updates, `main.cpp` carries out only the latter), `src/core/Uninstall.*`
+  and `src/ui/UninstallDialog.*` (Help > Uninstall, unreachable on the tablet; item 381's own-files part with it, so its handover
+  entry left too), and in `UpdateChecker` `ownAppImage`, `replaceOwnFile`, `setupArguments`, `startSetup` with the AppImage and
+  setup branches of the window, the download and the result box: `installNext` opens the APK's download, installs add-ons and
+  passes over any other kind. `core/UpdateCheck.*` still reads every system's block of the shared update file (the suites feed
+  it Linux and Windows blocks). Left: `livesync::prepareForSetup`, `MainWindow::closeThenExit` and `updates::setupDownloadDir`
+  are no longer called from the update window.
+- **Suites:** v0940b (no "integrate", Help without "Application Menu", the first start's page without the question), v0104a (no
+  Uninstall: source check), v0106w (319 skipped, its dead Linux part gone), v0108b (381 gone), v0990g and m10 (no "integrate"),
+  ls3 (three table rows), w3 (the update window has no AppImage or setup paths), the system test's monkey list. The Linux halves
+  that stage 3 left after an early `return` in these places are gone with them.
+- **Checked:** a syntax-only compile against Ubuntu's Qt 6.4 of every changed file gives the same messages as before the change
+  (all from the older Qt); the real check is the next build. The German texts of the removed strings stay in
+  `translations/quillbinder_de.ts` until lupdate marks them (before the release, with the text scripts).
+
+## Android 0.109.0 rc2: item 370, the APK's own security watch and license script (2026-12-19)
+
+- **`tools/security-watch.json`** names only what the APK carries, each part by its use there: whisper.cpp 1.9.5 and
+  "ggml (in whisper.cpp)" are out (Speech Transcription runs on the AI engine package's whisper.cpp 1.9.6; 1.9.5 of
+  `tools/get-whisper.sh` is only `models-6.yml`'s command line on the build machine), espeak-ng is out (libqbvoice took the
+  place of Kokoro in 0.106.0, item 199), `qtwayland` left Qt's modules (the filter of Qt's list of known flaws); the other
+  modules stay, since a module too many only reports more. ONNX Runtime keeps its Maven coordinate
+  `com.microsoft.onnxruntime:onnxruntime` (the same versions as the Android AAR). secwatch checks that no part's use or note
+  and no handled finding names another system's build.
+- **`packaging/android/collect-licenses-android.py <extra> [<list folder>]`**: the committed list is its base; every entry
+  whose text it does not make (`MADE_HERE`) is kept with its text, the rest (forkfd, libtiff, Qt Multimedia's parts, FFmpeg,
+  OpenSSL, libc++, AndroidX, Kotlin, Guava) is made anew from `<extra>` and checked against Qt's SBOM as before; an entry
+  that names a `.dll`, `.exe`, the AppImage or Windows stops it. A kept part that changes (another Qt version, a dictionary)
+  is changed in `index.json` and its text by hand. secwatch runs it on a copy with stand-in texts.
+- **README and THIRD-PARTY.md** (item 356): Android alone. The README's download table has the tablet's line with this
+  version's APK (`v<version>-android-<label>/Quillbinder-<version>-<label>-android-arm64.apk`, which v050 checks; the link
+  works once the release is out), "all files of this version" links the Android release's tag (it is never "Latest"), and
+  item 385's sentence on sharing a project is there (v0604 checks it and the tablet's line). THIRD-PARTY.md's table was made
+  from `resources/licenses-android` and the Android scripts (no `packaging/linux/licenses` paths any more; the texts are
+  `resources/licenses-android/texts/*`); it adds Translation Helper's CTranslate2, Ruy and SentencePiece, which the old
+  table did not name. No store texts exist for Android.
+- **`release-android.yml`** (the user's decision of 2026-12-19: Linux is the master line, Android follows, started by hand):
+  "version" no longer looks for a published Linux release of the same first two numbers (the output `linux-tag` is gone);
+  the release text says when a tablet and a computer share a project instead of linking that release; the download page's
+  job still builds the shared page around the newest Linux release (item 371) and stops with a message when there is none.
+  The update file's check that Linux's block is there stays (it keeps an Android release from dropping Linux's updates).
+  v050 checks it. Not changed: `tools/release-notes.py` (the Linux and Windows release text, unused by the Android
+  release; the suites v060, v0100h and v0904 read it).
+
+## Android 0.109.0 rc2: stage 3b of item 369, the rest of Linux out (2026-12-19)
+
+- **Official add-on entries** (`official-addons/*.json`, `tools/addon-entry.py`): the Android build is the entry's top level
+  (`commit`, `reviewed`, `folder`, `build` with `toolchainLibraries`); an entry with a `windows` or `android` block (the
+  former form) and a build with Ubuntu `packages`, `systemLibraries` or `redistributables` are refused; `--android` is still
+  taken (the workflow passes it) and changes nothing, `--windows` is refused. The tag stays `addon-<id>-<version>-android`,
+  which keeps the Android releases apart from the Linux and Windows ones of the same add-on in this repository. The
+  pinned commits (99439897 for Translation Helper 1.6, a97a76a7 for Transcription Model 1.0) are the ones of the former
+  "android" blocks. `tools/download-page.py` lists this line's official add-ons "for Android" (item 371 joins the lines).
+- **`addons/transcription-model/make-addon.sh`**: Android only; it passes `--runtime` to `tools/make-package.py` (which
+  refuses an Android package with a library without it, audit ANDROIDPKG-7) and no longer stops under `pipefail` when
+  only one of its two library places has the file (`ls a b | head`).
+- **System test X-17, X-18**: they ran on the tablet already (Android 0.106.0, item 343, `TestInput.java`); the Linux half
+  of `wl_fake_input.cpp` (KWin's fake input) and the KWin/Windows branches of the two cases are gone.
+- **One license list**: `resources/licenses` (the AppImage's) is gone and `tools/gen-resources.py` lists no license folder
+  in `resources/resources.qrc`; the APK takes `resources/licenses-android` under `:/licenses/` through
+  `packaging/android/android-resources.py`, as before. `tools/security-watch.json` has no "ubuntu" block, no Ubuntu
+  canary and no "zlib" (in Qt's Linux build; the APK uses Android's libz, `collect-licenses-android.py`); its "licenses"
+  pins are checked against `resources/licenses-android/index.json`; `tools/security-watch.py` takes a list without an
+  "ubuntu" block (it stopped with a KeyError). The watch's other parts and texts are item 370's (each line's own watch):
+  several still named Linux's builds (FFmpeg, whisper.cpp, the AI engine pack, espeak-ng, PDFium), with pins to
+  `tools/get-*.sh`; `packaging/android/collect-licenses-android.py` read `resources/licenses-windows`, which left
+  with stage 2 (both settled by item 370, the section above).
+- **Desktop programs**: `fontinstall::openFontManager()`/`fontManagerCommand()` and the action `fontManager` are gone;
+  `ScreenGrab` reads the screen with Qt only (no Spectacle, no `QB_NO_SPECTACLE`), its message says "This tablet does
+  not let the scratch pad read the screen ..." (German in `translations/quillbinder_de.ts`, `.qm` made with lrelease,
+  byte for byte as before for the unchanged entries). m13 checks both. Still compiled but never shown on a tablet then: the
+  application menu entry (`AppMenuEntry`, Help's hidden "integrate"), Help > Uninstall's code, the AppImage and setup
+  paths of `UpdateChecker` (all gone since, the section above); the LibreOffice choice of File > Options > Sharing > Conversion stays (it falls back to the
+  add-on's reader; hiding it touches the settings search, `v0950c`).
+
 ## Android 0.106.0 rc2: second processes, file faults, input and Android 16 on the test tablets (2026-12-15)
 
 - **Second processes of the test apps** (`tests/android/childrun.h`, `childlauncher.cpp`, `java/ChildActivity*.java`,
@@ -584,7 +1044,7 @@ try the first release. #69 is merged (main b7a46e8). All of this is Android's ow
   `vnd.android.document/directory`), a file goes on to Qt (inside the handler `QDesktopServices::openUrl` reaches
   the platform: Qt's file provider covers the whole shared storage). Not seen working yet.
 - **License list** `resources/licenses-android` (`packaging/android/collect-licenses-android.py <extra>`: made from
-  the Windows list and checked against Qt's own list of the parts of its Android build, the SBOM
+  the Windows list (since Android 0.109.0, item 370: from the list itself) and checked against Qt's own list of the parts of its Android build, the SBOM
   `<Qt>/sbom/qtbase-6.12.0.spdx`, kept by the workflow as `qt-sbom.txt`; `gradle-dependencies.txt` names the Java
   libraries). `packaging/android/android-resources.py` writes `<build>/resources-android.qrc` at configure time
   (`QB_RESOURCES_QRC`). `MainWindow::aboutText()` has an Android text inside `Q_OS_ANDROID`. For a release:

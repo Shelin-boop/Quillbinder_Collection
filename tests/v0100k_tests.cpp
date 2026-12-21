@@ -69,8 +69,8 @@ int main(int argc, char **argv)
         if (id.startsWith(QLatin1String("wiktionary-")))
             ++dictionaries;
     }
-    check(noOld && ids.size() == 2 + dictionaries && dictionaries == 10,
-          QStringLiteral("OPUS-MT and CoEdIT are out of the catalog; the ten dictionaries stay"));
+    check(noOld && ids.size() == 2 + dictionaries && dictionaries == 1 && ids.contains(QStringLiteral("wiktionary-de")),
+          QStringLiteral("OPUS-MT and CoEdIT are out of the catalog; the German dictionary stays (0.108.0: English and German)"));
     bool qwenOk = true;
     for (const QJsonValue &v : models) {
         const QJsonObject o = v.toObject();
@@ -113,9 +113,9 @@ int main(int argc, char **argv)
     check(read(QStringLiteral("docs/CHANGES.md")).contains(QStringLiteral("**Translation Helper 2.0 (item 148;")),
           QStringLiteral("the changes name Translation Helper 2.0"));
     check(read(QStringLiteral("docs/dev-notes/test-suites.md")).contains(QStringLiteral("## v0100k")), QStringLiteral("the test note names v0100k"));
-    check(read(QStringLiteral("tools/run-all-tests.sh")).contains(QStringLiteral("runx v0100k ")), QStringLiteral("run-all-tests.sh runs v0100k"));
-    check(read(QStringLiteral("tests/check-counts.txt")).contains(QRegularExpression(QStringLiteral("^v0100k \\d+\r?$"), QRegularExpression::MultilineOption)),
-          QStringLiteral("check-counts.txt has v0100k"));
+    // (Android 0.109.0) the tablet's runner runs it
+    check(read(QStringLiteral("packaging/android/android-tests.sh")).contains(QRegularExpression(QStringLiteral("^SUITES=\"[^\"]*\\bv0100k\\b"), QRegularExpression::MultilineOption)),
+          QStringLiteral("packaging/android/android-tests.sh runs v0100k"));
 
     // nothing of a person in the sources of the add-on
     int bad = 0;

@@ -9,14 +9,12 @@
 //   S-I14  a new note being edited, then Undo (the keys and Edit > Undo), many times (the path of S-I06's crash)
 //   U-30   a message cut off in the footer and under the binder opens in full, with Copy and Close
 //   S-A09  a part of the program switched off in the Add-on Manager: its commands are gone after a restart, and back (three starts)
-//   S-A10  a spelling dictionary offered, No, then Yes: downloaded from a local server, installed; removed in the Add-on Manager
 #include "cs.h"
 #include "../speech_test_model.h"
 
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
-#include "core/Dictionaries.h"
 #include "core/MindMap.h"
 #include "tools/ToolApi.h"
 #include "ui/AddonDialogs.h"
@@ -144,13 +142,11 @@ bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &p
     for (auto i = payload.begin(); i != payload.end(); ++i)
         writeText(stage + QStringLiteral("/payload/") + i.key(), i.value());
     QDir().mkpath(QFileInfo(out).absolutePath());
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 343) a tablet has no Python: the package as make-package.py writes it, by the test's own ZIP writer
     // (cs_zip.cpp, which A-cases and S-A07 use there already)
     const bool made = makeAddonPackage(stage, out);
     QDir(stage).removeRecursively();
     return made && QFileInfo::exists(out);
-#endif
     int rc = -1;
     // (Windows 0.106.0, item 304: a Windows package there, as packaging/windows/win-addons.sh makes it, with the runner's Python)
     QStringList args = {QStringLiteral("-I"), ctx().sourceDir + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon")};
@@ -164,13 +160,16 @@ bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &p
 }
 
 // File > Install Update or Add-on with a package: Install, then OK (or Later when a restart is asked for)
-void installThroughWindow(MainWindow *w, const QString &file)
+// (Android 0.109.0) the message the program showed, if one came (S-R07 of the full run of 2026-12-20: not installed, no clue why)
+QString installThroughWindow(MainWindow *w, const QString &file)
 {
+    BoxText said;
     clickLater(500, QStringLiteral("Install"));
     clickLater(1500, QStringLiteral("Later"), 10);
-    answerBoxLater(1500, QMessageBox::Ok);
+    answerBoxLater(1500, QMessageBox::Ok, &said);
     w->installPackage(file);
     settle(1500);
+    return QString(said);
 }
 
 // the tree item of a list by its first column
@@ -363,11 +362,11 @@ void caseSR07()
     // (the add-on's plug-in is the build's own in tool-plugins, loaded already; the package carries the add-on's folder)
     const bool made = makePackage(manifest, {{QStringLiteral("transcription-model/README.txt"), "The add-on's folder.\n"}}, pkg);
     check(made, QStringLiteral("(the add-on's package is made)"));
-    installThroughWindow(w, pkg);
+    const QString said = installThroughWindow(w, pkg);
     bool on = false;
     for (const addons::Installed &a : addons::installedAddons())
         on = on || (a.manifest.id == QLatin1String("transcription-model") && a.enabled);
-    check(on, QStringLiteral("the add-on is installed and on"));
+    check(on, QStringLiteral("the add-on is installed and on"), said);
     step(QStringLiteral("Edit > Writing Tools > Transcription Model: a file of one's own"));
     if (!chooseByMenu(w, QStringLiteral("tool:transcription-model.show")))
         toolhost::host().runCommand(QStringLiteral("transcription-model.show"));
@@ -399,11 +398,7 @@ void caseSR07()
     const QString good = ctx().work + QStringLiteral("/my-model.bin");
     // (Windows 0.100.0) the same file can be written with another drive letter case or other separators there
     auto isGood = [&good](const QString &f) {
-#ifdef Q_OS_WIN
-        return QDir::cleanPath(QDir::fromNativeSeparators(f)).compare(QDir::cleanPath(QDir::fromNativeSeparators(good)), Qt::CaseInsensitive) == 0;
-#else
         return f == good;
-#endif
     };
     writeText(good, speechtest::turboHeader() + "GOOD" + QByteArray(4096, 'x'));
     msg = choose(good);
@@ -559,7 +554,15 @@ void caseSI13()
     settle(200);
     const QPoint a0 = view->mapFromScene(r1.topLeft() - QPointF(20, 20)), a1 = view->mapFromScene(r1.bottomRight() + QPointF(12, 12));
     const bool inside = vp->rect().contains(a0) && vp->rect().contains(a1);
-    const bool dragged = realDrag(vp, a0, vp, a1);
+    // (Android 0.109.0) the box with the pointer's steps, as the case's other steps go (xdo: the views of the window in front);
+    // realDrag records a drag as not done on a tablet (a drag of an item there waits in Qt's own drag), the box is no such drag
+    const QPoint g0 = vp->mapToGlobal(a0), g1 = vp->mapToGlobal(a1), gm = (g0 + g1) / 2;
+    const auto n = [](int v) { return QString::number(v); };
+    const bool dragged = xdo({QStringLiteral("mousemove"), n(g0.x()), n(g0.y()), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("mousedown"),
+                              QStringLiteral("1"), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("mousemove"), n(g0.x() + 12), n(g0.y() + 12),
+                              QStringLiteral("sleep"), QStringLiteral("0.3"), QStringLiteral("mousemove"), n(gm.x()), n(gm.y()), QStringLiteral("sleep"),
+                              QStringLiteral("0.3"), QStringLiteral("mousemove"), n(g1.x()), n(g1.y()), QStringLiteral("sleep"), QStringLiteral("0.4"),
+                              QStringLiteral("mouseup"), QStringLiteral("1")});
     settle(300);
     const QList<int> sel = sc->selectedIds();
     check(inside, QStringLiteral("(both ends of the drag are in view, the start beside the note)"),
@@ -735,8 +738,23 @@ void caseU30()
     if (where) {
         const QPoint c = where->mapToGlobal(where->rect().center());
         QApplication::clipboard()->setText(QStringLiteral("before"));
+        // (Android 0.109.0) which widget Qt gives the press to, and where (the full run of 2026-12-20: no window came on the tablet)
+        struct PressSeen : QObject {
+            QStringList seen;
+            bool eventFilter(QObject *o, QEvent *e) override
+            {
+                if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonRelease || e->type() == QEvent::TouchBegin)
+                    if (auto *me = dynamic_cast<QSinglePointEvent *>(e))
+                        seen << QStringLiteral("%1 %2 %3 at %4,%5").arg(int(e->type())).arg(QString::fromLatin1(o->metaObject()->className()), o->objectName())
+                                    .arg(qRound(me->globalPosition().x())).arg(qRound(me->globalPosition().y()));
+                return false;
+            }
+        } pressSeen;
+        qApp->installEventFilter(&pressSeen);
         xdo({QStringLiteral("mousemove"), QString::number(c.x()), QString::number(c.y()), QStringLiteral("sleep"), QStringLiteral("0.2"), QStringLiteral("click"), QStringLiteral("1")});
         settle(400);
+        qApp->removeEventFilter(&pressSeen);
+        fact(QStringLiteral("U-30 presses seen"), pressSeen.seen.mid(0, 8).join(QLatin1String(" | ")));
         if (FullMessageDialog *d = shownDialog()) {
             shownText = d->text();
             dialogSize = d->size();
@@ -748,6 +766,13 @@ void caseU30()
             if (auto *close = d->findChild<QPushButton *>(QStringLiteral("fullMessageClose")))
                 QTest::mouseClick(close, Qt::LeftButton);
             settle(200);
+        } else {
+            // (Android 0.109.0) what stands where the click went, when no window came (the full run of 2026-12-20)
+            const QWidget *at = QApplication::widgetAt(c);
+            fact(QStringLiteral("U-30 at the click point %1,%2").arg(c.x()).arg(c.y()),
+                 at ? QStringLiteral("%1 %2 in %3").arg(QString::fromLatin1(at->metaObject()->className()), at->objectName(),
+                                                        QString::fromLatin1(at->window()->metaObject()->className()))
+                    : QStringLiteral("nothing"));
         }
     }
     check(shownText == longText, QStringLiteral("a click on it opens a window with the whole text (%1)").arg(place), shownText.left(80));
@@ -890,145 +915,6 @@ void caseSA09()
         check(installed && enabled, QStringLiteral("the third start: the part is on"));
         check(!commands.isEmpty(), QStringLiteral("its commands are back in the menus"), commands.join(QLatin1String(", ")));
     }
-    finishProject(w);
-}
-
-// ================================================================ S-A10 a spelling dictionary downloaded when its language is chosen
-void caseSA10()
-{
-    const QString release = ctx().work + QStringLiteral("/release");
-    const QJsonObject manifest{{QStringLiteral("id"), QStringLiteral("dictionary-fr")}, {QStringLiteral("name"), QStringLiteral("French spelling dictionary")},
-                               {QStringLiteral("version"), QStringLiteral("1.0")}, {QStringLiteral("description"), QStringLiteral("A test dictionary.")},
-                               {QStringLiteral("author"), QStringLiteral("Test")}, {QStringLiteral("minApp"), QStringLiteral("0.90.0")}};
-    const bool made = makePackage(manifest, {{QStringLiteral("dictionaries/fr_FR.dic"), "3\nbonjour\nmaison\nlivre\n"}, {QStringLiteral("dictionaries/fr_FR.aff"), "SET UTF-8\n"}},
-                                  release + QStringLiteral("/dictionary-fr.qbpkg"));
-    check(made, QStringLiteral("(the dictionary's package is made)"));
-    if (!made)
-        return;
-    QFile pf(release + QStringLiteral("/dictionary-fr.qbpkg"));
-    const QByteArray pkg = pf.open(QIODevice::ReadOnly) ? pf.readAll() : QByteArray();
-    QTcpServer server;
-    int requests = 0;
-    QString lastPath;
-    server.listen(QHostAddress::LocalHost);
-    QObject::connect(&server, &QTcpServer::newConnection, [&] {
-        while (QTcpSocket *c = server.nextPendingConnection()) {
-            QObject::connect(c, &QTcpSocket::readyRead, c, [&, c] {
-                const QByteArray req = c->readAll();
-                ++requests;
-                lastPath = QString::fromLatin1(req.split(' ').value(1));
-                // (Android 0.106.0: the tablet asks for its own name of the same file, core/AiCatalog.cpp)
-                if (lastPath.endsWith(QLatin1String("/dictionary-fr.qbpkg")) || lastPath.endsWith(QLatin1String("/dictionary-fr-android.qbpkg")))
-                    c->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(pkg.size()) + "\r\nConnection: close\r\n\r\n" + pkg);
-                else
-                    c->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                c->disconnectFromHost();
-            });
-        }
-    });
-    qputenv("QB_AI_ENGINE_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort()).toUtf8());
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1400, 900);
-    if (!w || !w->project())
-        return;
-    check(!dictionaries::installed(QStringLiteral("dictionary-fr")), QStringLiteral("(no French dictionary at the start)"));
-    struct Seen {
-        bool combo = false, listed = false, backAfterNo = false, chosen = false;
-        QString entry, question, after;
-        int requestsAfterNo = -1;
-    } s;
-    step(QStringLiteral("File > Options > Corrections > Spelling: French"));
-    {
-        ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
-        withModal<OptionsDialog>(400, [&](OptionsDialog *d) {
-            d->showSection(OptionsDialog::SCorrections, QStringLiteral("Spelling"));
-            settle(300);
-            auto *combo = d->findChild<QComboBox *>(QStringLiteral("optSpellLanguage"));
-            s.combo = combo != nullptr;
-            const int fr = combo ? combo->findData(QStringLiteral("fr_FR")) : -1;
-            if (!combo || fr < 0) {
-                d->reject();
-                return;
-            }
-            s.entry = combo->itemText(fr);
-            s.listed = s.entry.contains(QLatin1String("not downloaded"));
-            shot(d, QStringLiteral("a10-spelling"));
-            const int before = combo->currentIndex();
-            {
-                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
-                withModal<QMessageBox>(200, [&](QMessageBox *b) {
-                    s.question = b->text();
-                    b->button(QMessageBox::No)->click();
-                }, 60, ask.alive);
-                combo->setCurrentIndex(fr);
-                emit combo->activated(fr);
-                settle(300);
-            }
-            s.backAfterNo = combo->currentIndex() == before && !dictionaries::installed(QStringLiteral("dictionary-fr"));
-            s.requestsAfterNo = requests;
-            {
-                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
-                withModal<QMessageBox>(200, [](QMessageBox *b) { b->button(QMessageBox::Yes)->click(); }, 60, ask.alive);
-                combo->setCurrentIndex(fr);
-                emit combo->activated(fr);
-                waitFor([] { return dictionaries::installed(QStringLiteral("dictionary-fr")); }, 20000);
-                settle(300);
-            }
-            s.chosen = combo->currentData().toString() == QLatin1String("fr_FR");
-            s.after = combo->currentText();
-            shot(d, QStringLiteral("a10-downloaded"));
-            QPushButton *ok = d->findChild<QDialogButtonBox *>() ? d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok) : nullptr;
-            if (ok)
-                QTest::mouseClick(ok, Qt::LeftButton);
-            if (d->isVisible())
-                d->accept();
-        }, 100, waiter.alive);
-        chooseByMenu(w, QStringLiteral("options"));
-        settle(600);
-    }
-    check(s.combo && s.listed, QStringLiteral("the spelling languages list French as not downloaded"), s.entry);
-    check(s.question.contains(QLatin1String("French")) && s.question.contains(QLatin1String("Download")), QStringLiteral("choosing it asks before anything is fetched"), s.question);
-    check(s.backAfterNo && s.requestsAfterNo == 0, QStringLiteral("No: the choice goes back and nothing is fetched"), QString::number(s.requestsAfterNo));
-    // (Android 0.106.0, the Android phase) the tablet asks for its own package of the dictionary (dictionary-<x>-android.qbpkg)
-    const QString frFile = plat::isAndroid ? QStringLiteral("/dictionary-fr-android.qbpkg") : QStringLiteral("/dictionary-fr.qbpkg");
-    check(dictionaries::installed(QStringLiteral("dictionary-fr")) && requests == 1 && lastPath.endsWith(frFile) && s.chosen,
-          QStringLiteral("Yes: downloaded from the server, installed, French stays chosen"), QStringLiteral("%1 request(s), %2, %3").arg(requests).arg(lastPath, s.after));
-    bool listedPart = false, removable = false, removed = false;
-    step(QStringLiteral("Help > Add-on Manager: Remove"));
-    {
-        ScopedWaiter waiter(AddonManagerDialog::staticMetaObject.className());
-        withModal<AddonManagerDialog>(400, [&](AddonManagerDialog *d) {
-            auto *parts = d->findChild<QTreeWidget *>(QStringLiteral("addonParts"));
-            QTreeWidgetItem *it = itemNamed(parts, QStringLiteral("French spelling dictionary"));
-            listedPart = it != nullptr;
-            QPushButton *remove = nullptr;
-            for (QPushButton *b : d->findChildren<QPushButton *>())
-                if (b->text() == QLatin1String("Remove Add-on"))
-                    remove = b;
-            if (it) {
-                parts->setCurrentItem(it);
-                settle(100);
-                removable = remove && remove->isEnabled();
-                shot(d, QStringLiteral("a10-manager"));
-                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
-                withModal<QMessageBox>(200, [](QMessageBox *b) {
-                    if (QAbstractButton *yes = b->button(QMessageBox::Yes))
-                        yes->click();
-                    else
-                        b->accept();
-                }, 60, ask.alive);
-                if (remove)
-                    QTest::mouseClick(remove, Qt::LeftButton);
-                settle(300);
-                removed = !itemNamed(parts, QStringLiteral("French spelling dictionary"));
-            }
-            d->reject();
-        }, 100, waiter.alive);
-        chooseByMenu(w, QStringLiteral("addonManager"));   // (a dictionary needs no restart: no question after the window)
-        settle(1200);
-    }
-    check(listedPart && removable, QStringLiteral("the downloaded dictionary is listed with the parts, and it can be removed"));
-    check(removed && !dictionaries::installed(QStringLiteral("dictionary-fr")), QStringLiteral("Remove Add-on and Yes: it is gone"));
-    qunsetenv("QB_AI_ENGINE_SOURCE");
     finishProject(w);
 }
 

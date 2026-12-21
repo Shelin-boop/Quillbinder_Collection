@@ -223,7 +223,6 @@ int main(int argc, char **argv)
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qputenv("QB_NO_DIALOGS", "1");
-    qputenv("QB_NO_SPECTACLE", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     QApplication app(argc, argv);
@@ -276,7 +275,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ add-ons with the tools
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) on Android the writing tools are libraries inside the APK and their data, the Name Generator's lists,
     // the APK's assets (assets/tool-data, ui/ToolHost.cpp): no packages there. Checked: the lists are found there; the tools load below.
     {
@@ -284,43 +282,6 @@ int main(int argc, char **argv)
         check(dirs.contains(QStringLiteral("assets:/tool-data/names")),
               QStringLiteral("Android: the Name Generator's lists come with the app (assets/tool-data/names)"), dirs.join(QLatin1String(", ")));
     }
-#else
-    const QStringList pkgs = {QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics")};
-    {
-        QStringList problems;
-        for (const QString &id : pkgs) {
-#ifdef Q_OS_WIN
-            // Windows: the packages of the Windows build (packaging/windows/win-addons.sh; the runner names their folder)
-            const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QLatin1Char('/') + id + QStringLiteral("-windows.qbpkg");
-#else
-            const QString pkg = buildDir + QStringLiteral("/addons-dist/") + id + QStringLiteral(".qbpkg");
-#endif
-            QStringList log;
-            QString err;
-            bool restart = false;
-            const addons::PackageInfo info = addons::inspect(pkg);
-            if (!info.isValid() || !addons::install(pkg, &log, &err, &restart))
-                problems << id + QLatin1String(": ") + info.error + err;
-        }
-        check(problems.isEmpty(), QStringLiteral("the three add-on packages install"), problems.join(QLatin1String("; ")));
-#ifdef Q_OS_WIN
-        const addons::PackageInfo older = addons::inspect(qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/tool-scratch-pad-windows.qbpkg"));
-#else
-        const addons::PackageInfo older = addons::inspect(buildDir + QStringLiteral("/addons-dist/tool-scratch-pad.qbpkg"));
-#endif
-#ifdef Q_OS_WIN
-        // Windows: an add-on with program code names the system it was built for (no runtime id, as the Linux ones)
-        check(older.manifest.platform == QLatin1String("windows-x64") && older.manifest.runtime.isEmpty(),
-              QStringLiteral("Windows: the tool add-ons name the system they were built for (windows-x64)"),
-              older.manifest.platform + QLatin1String(" / ") + older.manifest.runtime);
-#else
-        // 0.80.0: an add-on with program code needs the first version of the runtime it was built for
-        check(older.manifest.minApp == QLatin1String(QB_RUNTIME_SINCE) && older.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
-              QStringLiteral("the tool add-ons need program version %1 and name the runtime %2").arg(QStringLiteral(QB_RUNTIME_SINCE), QStringLiteral(QB_RUNTIME_ID)),
-              older.manifest.minApp + QLatin1String(" / ") + older.manifest.runtime);
-#endif
-    }
-#endif
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -334,14 +295,9 @@ int main(int argc, char **argv)
         for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
             ids << t->id();
         ids.sort();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 340) the APK carries every writing tool (also Sticky Notes and Transcription Model)
         check(ids.contains(QStringLiteral("name-generator")) && ids.contains(QStringLiteral("scratch-pad")) && ids.contains(QStringLiteral("text-statistics")),
               QStringLiteral("Android: the plugin manager loads the three writing tools from the app"),
-#else
-        check(ids == QStringList({QStringLiteral("name-generator"), QStringLiteral("scratch-pad"), QStringLiteral("text-statistics")}),
-              QStringLiteral("the plugin manager loads three writing tools from the add-ons"),
-#endif
               ids.join(QLatin1Char(',')) + QLatin1String(" / ") + compile::PluginManager::instance().messages().join(QLatin1String("; ")));
         bool exporterStill = compile::PluginManager::instance().exporter(QStringLiteral("docx")) != nullptr;
         check(exporterStill, QStringLiteral("exporters still load next to the tools"));
@@ -617,8 +573,11 @@ int main(int argc, char **argv)
         check(inserted && !ed()->toPlainText().contains(chosen), QStringLiteral("Insert in Text puts the name at the cursor; one Undo takes it away"), chosen);
         results->clearSelection();
         ng->findChild<QPushButton *>(QStringLiteral("ngCopy"))->click();
-        check(QApplication::clipboard()->text().split(QLatin1Char('\n')).size() == results->count(),
-              QStringLiteral("Copy puts all names on the clipboard, one per line"));
+        // (Android 0.109.0) Android's clipboard answers through its own thread, and only to the app whose window has the focus: the
+        // names are waited for (the suites run of 2026-12-20 read the clipboard at once and found nothing, once in 140 suites)
+        const bool copied = waitFor([&] { return QApplication::clipboard()->text().split(QLatin1Char('\n')).size() == results->count(); }, 5000);
+        check(copied, QStringLiteral("Copy puts all names on the clipboard, one per line"),
+              QStringLiteral("%1 lines for %2 names").arg(QApplication::clipboard()->text().split(QLatin1Char('\n')).size()).arg(results->count()));
         // own list
         const QString elvish = home.path() + QStringLiteral("/elvish.txt");
         {
@@ -839,86 +798,10 @@ int main(int argc, char **argv)
               QStringLiteral("link \"send\" to a document that does not exist is refused with a reason"));
     }
 
-    // a second program window with another project (a separate process)
-    QString otherKey;
-    QProcess other;
-    {
-        auto p2 = templates::createProject(novel, projectsTmp.path(), QStringLiteral("Second Book"), &err);
-        const QString p2file = p2 ? p2->indexPath() : QString();
-        p2.reset();
-        other.setProgram(buildDir + QStringLiteral("/quillbinder"));
-        other.setArguments({QStringLiteral("--no-restore"), p2file});
-        other.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        other.start();
-        const bool up = waitFor([&] {
-            for (const QString &peer : host.peers()) {
-                const QJsonObject o = toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}}, 1000);
-                if (o.value(QStringLiteral("title")).toString() == QLatin1String("Second Book")) {
-                    otherKey = peer;
-                    return true;
-                }
-            }
-            return false;
-        }, 20000);
-        QStringList titles;
-        for (const tools::ProjectInfo &pi : host.openProjects())
-            titles << pi.title + (pi.thisWindow ? QStringLiteral("*") : QString());
-        check(up && titles.contains(QStringLiteral("The Lighthouse*")) && titles.contains(QStringLiteral("Second Book")),
-              QStringLiteral("a second program process: the scratch pad lists both open projects"), titles.join(QLatin1String(", ")));
-        bool sent = false;
-        bool selected = false;
-        QMetaObject::invokeMethod(sp, "selectNote", Q_RETURN_ARG(bool, selected), Q_ARG(QString, QStringLiteral("Harbour notes")));
-        if (!otherKey.isEmpty())
-            QMetaObject::invokeMethod(sp, "sendTo", Q_RETURN_ARG(bool, sent), Q_ARG(QString, otherKey), Q_ARG(QString, QStringLiteral("import")),
-                                      Q_ARG(QString, QString()));
-        const QJsonObject after = otherKey.isEmpty() ? QJsonObject()
-                                                     : toolhost::Host::query(otherKey, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}});
-        check(sent && !findNode(after.value(QStringLiteral("binder")).toArray(), QStringLiteral("Harbour notes")).isEmpty(),
-              QStringLiteral("Send to Project into the other process's project: the note is in its binder"),
-              call<QString>(sp, "status") + QLatin1String(" / ") + QString::fromUtf8(QJsonDocument(after).toJson(QJsonDocument::Compact)).left(600));
-        shot(sp, QStringLiteral("m10-scratch-pad-sent"));
-    }
-
-    // ================================================================ standalone scratch pad (--tool)
-    {
-        QProcess solo;
-        solo.setProgram(buildDir + QStringLiteral("/quillbinder"));
-        solo.setArguments({QStringLiteral("--scratch-pad")});
-        solo.start();
-        QString soloKey;
-        const bool up = waitFor([&] {
-            for (const QString &peer : host.peers()) {
-                const QJsonObject o = toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}}, 1000);
-                if (o.value(QStringLiteral("standalone")).toString() == QLatin1String("scratch-pad.show")) {
-                    soloKey = peer;
-                    return true;
-                }
-            }
-            return false;
-        }, 20000);
-        check(up && solo.state() == QProcess::Running, QStringLiteral("--scratch-pad starts the scratch pad without a main window"));
-        QProcess again;
-        again.start(buildDir + QStringLiteral("/quillbinder"), {QStringLiteral("--tool"), QStringLiteral("scratch-pad.show")});
-        const bool quick = again.waitForFinished(15000);
-        check(quick && again.exitCode() == 0 && solo.state() == QProcess::Running,
-              QStringLiteral("a second --scratch-pad brings the open one to the front and ends"));
-        QProcess wrong;
-        wrong.start(buildDir + QStringLiteral("/quillbinder"), {QStringLiteral("--tool"), QStringLiteral("no-such.command")});
-        wrong.waitForFinished(15000);
-        check(wrong.exitCode() == 2 && QString::fromLocal8Bit(wrong.readAllStandardError()).contains(QLatin1String("No writing tool")),
-              QStringLiteral("--tool with an unknown command reports it (exit code 2)"));
-        solo.terminate();
-        solo.waitForFinished(5000);
-        if (solo.state() != QProcess::NotRunning)
-            solo.kill();
-        solo.waitForFinished(3000);
-        settle(200);
-        check(!host.peers().contains(soloKey), QStringLiteral("the socket of an ended process is cleaned up"));
-    }
-    other.terminate();
-    other.waitForFinished(5000);
-    if (other.state() != QProcess::NotRunning)
-        other.kill();
+    // (Android 0.109.0) a second program process with another project, and the scratch pad started from the command line (--scratch-pad,
+    // --tool), are a computer's: the app runs as one process with one window there and is started by its icon, not a command line; the
+    // link's "send" (above) is the part a tablet has
+    std::printf("SKIP  a second program process and the command line (--scratch-pad, --tool): a computer's (the app is one process there)\n");
 
     // ================================================================ corkboard at the edge (found while building M10)
     {
@@ -1092,18 +975,9 @@ int main(int argc, char **argv)
               QStringLiteral("closing the project closes Text Statistics and disables it; the scratch pad stays available"));
     }
 
-    // ================================================================ desktop entry
-#ifndef Q_OS_WIN   // (the application menu's entry file is Linux's; Windows has its own guide, checked by qb_w4_tests)
-    {
-        withModal<QMessageBox>(800, [](QMessageBox *mb) { mb->accept(); });
-        w.findChild<QAction *>(QStringLiteral("integrate"))->trigger();
-        settle(300);
-        const QString desktop = fileText(home.path() + QStringLiteral("/data/applications/quillbinder.desktop"));
-        check(desktop.contains(QLatin1String("Actions=scratch-pad-show;")) && desktop.contains(QLatin1String("[Desktop Action scratch-pad-show]"))
-                  && desktop.contains(QLatin1String("--tool scratch-pad.show")),
-              QStringLiteral("Help > Add to Application Menu: the menu entry has the action \"Scratch Pad\" (a desktop shortcut can call it)"));
-    }
-#endif
+    // (Android 0.109.0: the desktop's menu entry with the action "Scratch Pad" is the Linux line's; a tablet has no application menu
+    // of a desktop, and Help no command for one)
+    check(!w.findChild<QAction *>(QStringLiteral("integrate")), QStringLiteral("Android: no Add to Application Menu (no desktop entry to carry the scratch pad)"));
 
     std::printf("\n%d failure(s)\n", failures);
     QTimer::singleShot(0, &app, [&] { w.close(); });

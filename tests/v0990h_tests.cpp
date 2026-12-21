@@ -98,10 +98,8 @@ static QString sha(const QByteArray &d) { return QString::fromLatin1(QCryptograp
 static QString run(const QString &program, const QStringList &args, int *rc, const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment(),
                    int timeoutMs = 600000)
 {
-#ifdef Q_OS_ANDROID
     if (qbtest::isPython(program))   // (Android 0.106.0, item 340: the tool on the test machine, tests/qbtest_host.h)
         return qbtest::hostRun(program, args, rc, timeoutMs, env, kSource);
-#endif
     QProcess p;
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
@@ -130,14 +128,10 @@ static bool makePackage(const QString &dir, const QJsonObject &manifest, const Q
         QFile::copy(f.second, dir + QStringLiteral("/payload/") + f.first);
     }
     int rc = 0;
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the tablet's packages with libraries name the tablet and the APK's runtime, as android-engines.sh makes them
     *log = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"),
                                            QStringLiteral("--platform"), platform::packagePlatform(), QStringLiteral("--runtime"),
                                            QStringLiteral(QB_RUNTIME_ID), dir, out}, &rc);
-#else
-    *log = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), dir, out}, &rc);
-#endif
     return rc == 0 && QFileInfo::exists(out);
 }
 
@@ -329,10 +323,8 @@ int main(int argc, char **argv)
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
-#ifdef Q_OS_ANDROID
     // (Android 0.106.0, item 340) the data folder of a test build there: QB_DATA_DIR (core/Paths.h), the test's own as on Linux
     qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data/" QB_APP_NAME)).toUtf8());
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     const QString work = home.path() + QStringLiteral("/work");
     QDir().mkpath(work);
@@ -595,13 +587,10 @@ int main(int argc, char **argv)
         ai::Model m(QStringLiteral("read-aloud:test"));
         QString why;
         int loaded = 0, loads = 0, lastDevice = -1, lastThreads = 0;
-#ifdef Q_OS_ANDROID
         ai::devicespeed::forget();   // (the tablet's rule starts from nothing measured)
-#endif
         const bool ok = m.load(f, QStringLiteral("auto"), &why);
         stats(&loaded, &loads, &lastDevice, &lastThreads);
         const QList<modelmem::LoadedModel> list = mm.models();
-#ifdef Q_OS_ANDROID
         // (Android 0.106.0, item 252) Automatic on a tablet: the processor until the graphics chip was measured faster for this model
         check(ok && m.isLoaded() && !m.device().gpu && lastDevice == 0 && loaded == 1 && lastThreads == 3,
               QStringLiteral("Android: Automatic: a model loads on the processor until the card was measured faster (with the AI's cores)"), why);
@@ -609,13 +598,6 @@ int main(int argc, char **argv)
                   && list[0].where == QLatin1String("ram") && list[0].name == QLatin1String("Test Voice") && !mm.changeActive(),
               QStringLiteral("... registered with ModelMemory: its id, name, size (the engine's estimate) and memory; no change under way"),
               list.isEmpty() ? QString() : list[0].where);
-#else
-        check(ok && m.isLoaded() && m.device().gpu && lastDevice == 1 && loaded == 1 && lastThreads == 3,
-              QStringLiteral("Automatic: a small model loads on the card (with the AI's cores)"), why);
-        check(list.size() == 1 && list[0].id == QLatin1String("read-aloud:test") && list[0].bytes == 2 * MB
-                  && list[0].where == QLatin1String("gpu:Fake Card") && list[0].name == QLatin1String("Test Voice") && !mm.changeActive(),
-              QStringLiteral("... registered with ModelMemory: its id, name, size (the engine's estimate) and memory; no change under way"));
-#endif
         check(m.voices() == QStringList({QStringLiteral("ryan"), QStringLiteral("vivian")}) && m.sampleRate() == 24000,
               QStringLiteral("its voices and its sample rate"));
         QVector<float> pcm;
@@ -785,23 +767,11 @@ int main(int argc, char **argv)
         qputenv("QB_AI_MODEL_SOURCE", source.toUtf8());
         check(address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/models-5/fake-tts--voice.gguf"),
               QStringLiteral("a file's address: built from the release's tag and the asset's name"), address);
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0) Windows' files are in the release v<version>-windows-<label>, the engines named <id>-windows.qbpkg
-        check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION "-windows") + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
-                  && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine-windows.qbpkg")
-                  && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine-windows.qbpkg")
-                  && ai::engineAsset(QStringLiteral("dictionary-fr")) == QLatin1String("dictionary-fr.qbpkg"),
-#elif defined(Q_OS_ANDROID)
         // (Android 0.106.0, item 340) Android's files are in the release v<version>-android-<label>, the engines named per kind of processor
         check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION "-android") + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
                   && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine-android-x86_64.qbpkg")
                   && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine-android-x86_64.qbpkg")
                   && ai::engineAsset(QStringLiteral("dictionary-fr")) == QLatin1String("dictionary-fr-android.qbpkg"),
-#else
-        check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION) + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
-                  && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine.qbpkg")
-                  && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine.qbpkg"),
-#endif
               QStringLiteral("the engine's address: this version's release, ai-engine.qbpkg"), ai::engineAddress(ai::aiEngineId()));
     }
 
@@ -824,12 +794,7 @@ int main(int argc, char **argv)
         const QString extra = ai::modelFile(t, QStringLiteral("extra"));
         check(ai::modelFile(t, QStringLiteral("model")) == ai::modelDir(QStringLiteral("fake-tts")) + QStringLiteral("/voice.gguf")
                   && sha(readAll(extra)) == sha(mm1 + mm2) && QFileInfo::exists(ai::modelDir(QStringLiteral("fake-tts")) + QStringLiteral("/.checked"))
-#ifdef Q_OS_WIN
-                  // (Windows 0.100.0) the data folder is the suite's QB_DATA_DIR there
-                  && ai::modelDir(QStringLiteral("fake-tts")).startsWith(QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR")) + QLatin1Char('/')),
-#else
                   && ai::modelDir(QStringLiteral("fake-tts")).startsWith(home.path() + QStringLiteral("/data/")),
-#endif
               QStringLiteral("... kept in the data folder (ai-models/<id>), the two parts joined and checked, marked as checked"), extra);
         const Done bad = waitFinished(d, [&] { d.download(QStringLiteral("fake-bad")); });
         check(!bad.ok && bad.message.contains(QLatin1String("SHA-256")) && !ai::isInstalled(*c.model(QStringLiteral("fake-bad")))
@@ -910,14 +875,14 @@ int main(int argc, char **argv)
         const QString pkg = work + QStringLiteral("/ai-engine.qbpkg");
         const QJsonObject manifest{{"id", "ai-engine"}, {"name", "AI Engine"}, {"version", "1.0"}, {"description", "The fake engine of the checks."},
                                    {"author", "Quillbinder"}, {"minApp", "0.93.0"}};
-        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" QB_TEST_QBAI ""), fakeLib}}, pkg, &log),
+        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" QBAI_LIBRARY_ANDROID), fakeLib}}, pkg, &log),
               QStringLiteral("a package of the fake engine (tools/make-package.py)"), log);
         const QString other = work + QStringLiteral("/handwriting-engine.qbpkg");
         writeFile(work + QStringLiteral("/" QB_TEST_ORT ""), QByteArray("not really ONNX Runtime"));
         QJsonObject hm = manifest;
         hm[QStringLiteral("id")] = QStringLiteral("handwriting-engine");
         hm[QStringLiteral("name")] = QStringLiteral("Handwriting Engine");
-        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/" QB_TEST_ORT ""), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
+        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/libonnxruntime.so"), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
               QStringLiteral("a package of a fake handwriting engine"), log);
         QString why;
         check(!AiDownloads::installEngineFile(ai::aiEngineId(), other, true, &why) && why.contains(QLatin1String("not a package of the AI Engine")),
@@ -930,13 +895,15 @@ int main(int argc, char **argv)
                   && ai::package(ai::aiEngineId()).version == QLatin1String("1.0"),
               QStringLiteral("... and installed with it, as an add-on (from a file: a computer without a connection)"), why);
         const QString lib = e.libraryPath();
-        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QB_TEST_QBAI "") && e.ensureLoaded(&why)
+        // (Android 0.109.0) a package carries the engine's libraries under the names the program opens on a tablet (QbAi.h, AiEngine.cpp);
+        // the suites' own copies keep their names (tests/engine_names.h)
+        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QBAI_LIBRARY_ANDROID) && e.ensureLoaded(&why)
                   && e.loadedFrom() == lib && !e.restartNeeded(),
               QStringLiteral("the program finds the installed engine's libqbai and loads it"), lib + QLatin1Char(' ') + why);
         check(AiDownloads::installEngineFile(ai::aiEngineId(), pkg, true, &why) && e.restartNeeded(),
               QStringLiteral("installed again while it is loaded: the new one is used after a restart"), why);
         check(AiDownloads::installEngineFile(ai::handwritingEngineId(), other, true, &why)
-                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
+                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/libonnxruntime.so"),
               QStringLiteral("the handwriting engine: onnxRuntimeLibrary() names its ONNX Runtime"), ai::onnxRuntimeLibrary());
 
         auto *panel = new AiInstallPanel(ai::aiEngineId(), {QStringLiteral("tts")});
@@ -1000,6 +967,24 @@ int main(int argc, char **argv)
         check(!missing.ok && missing.message.contains(QLatin1String("failed")), QStringLiteral("no package at the address: the download fails and says so"),
               missing.message);
         qunsetenv("QB_AI_ENGINE_SOURCE");
+        // (Android 0.109.0, items 354 and 355) the APK is the full version: Install the Engine takes the package the app carries
+        // (assets/full-addons; here a folder in its place), unsigned as it is there (the APK's signature covers it), with no download
+        {
+            addons::removeAddon(ai::aiEngineId(), &err);
+            const QString inApp = work + QStringLiteral("/engine-in-app");
+            QDir().mkpath(inApp);
+            QFile::copy(pkg, inApp + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId()));
+            qputenv("QB_AI_ENGINE_BUNDLED", inApp.toUtf8());
+            qputenv("QB_REQUIRE_SIGNED", "1");
+            const int before = d.requests();
+            const Done fromApp = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
+            check(fromApp.ok && ai::package(ai::aiEngineId()).usable() && d.requests() == before
+                      && QFileInfo::exists(inApp + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId())),
+                  QStringLiteral("Install the Engine takes the engine the app carries: installed without a download, the app's copy kept"),
+                  fromApp.message);
+            qunsetenv("QB_REQUIRE_SIGNED");
+            qunsetenv("QB_AI_ENGINE_BUNDLED");
+        }
         QWidget parent;
         auto *asrPanel = qobject_cast<AiInstallPanel *>(toolhost::host().aiPanel({QStringLiteral("asr")}, &parent));
         check(asrPanel && asrPanel->parent() == &parent && asrPanel->kinds() == QStringList({QStringLiteral("asr")})
@@ -1010,84 +995,24 @@ int main(int argc, char **argv)
     // ================================================================ the package recipes
     std::printf("== the engine packages' recipes\n");
     {
-        // audit AU-04: the program fetches only its own version's engine, so a release without one must not go out
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-        check(wf.contains(QLatin1String("::error::the package $e was not built")) && !wf.contains(QLatin1String("it is left out of this release")),
-              QStringLiteral("release.yml: a missing engine package (ai-engine, handwriting-engine) stops the release instead of a warning"));
+        // audit AU-04: the program takes only its own version's engine, so an app without one must not go out (Android 0.109.0,
+        // items 354, 355 and 404: the APK carries the engines in assets/full-addons; its build stops when one is missing, and the
+        // release publishes that tested APK, with no engine files of its own)
+        const QString ci = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/android/android-ci.sh")));
+        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
+        check(ci.contains(QLatin1String("bad \"the engine $e is missing in the APK\""))
+                  && ci.contains(QLatin1String("assets/full-addons/$e-android-$short.qbpkg"))
+                  && !wf.contains(QLatin1String("-android-arm64.qbpkg")) && !wf.contains(QLatin1String("it is left out of this release")),
+              QStringLiteral("the APK carries the engines, a build without one fails, and the release has no engine files of its own"));
     }
     {
-        const QString pack =qEnvironmentVariableIsSet("QB_AI_ENGINE_DIR") ? qEnvironmentVariable("QB_AI_ENGINE_DIR") : kSource + QStringLiteral("/build/ai-engine");
-        const QString qbai = kBuild + QStringLiteral("/qbai/" QB_TEST_QBAI "");
         for (const QString id : {QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine")}) {
             const QJsonObject m = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/manifest.json"))).object();
-            check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == (id == QLatin1String("ai-engine") ? QLatin1String("0.100.0") : QLatin1String("0.99.0"))
-#ifdef Q_OS_WIN
-                      && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh"))   // (no execute bit there)
-#elif defined(Q_OS_ANDROID)
-                      // (Android 0.106.0, item 340: the source on the tablet's shared storage keeps no modes: the checkout's file, on the test machine)
-                      && qbtest::hostRun(QStringLiteral("python3"), {QStringLiteral("-c"), QStringLiteral("import os,sys; print(os.access(sys.argv[1], os.X_OK))"),
-                                                                     kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh")}).trimmed() == QLatin1String("True")
-#else
-                      && QFileInfo(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh")).isExecutable()
-#endif
-                      && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/may-be-missing")),
-                  QStringLiteral("addons/%1: its manifest (for 0.99.0 and later, the AI engine for 0.100.0), its stage script, left out of a build without its libraries").arg(id));
+            check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == (id == QLatin1String("ai-engine") ? QLatin1String("0.100.0") : QLatin1String("0.99.0")),
+                  QStringLiteral("addons/%1: its manifest (for 0.99.0 and later, the AI engine for 0.100.0)").arg(id));
         }
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0) these are Linux's package recipes (addons/<id>/stage.sh, .so files, ldd); Windows makes its engine packages
-        // with packaging/windows/win-addons.sh, and its layout checks open them
-        info(QStringLiteral("(the Linux recipes of the engine packages are Linux's checks)"));
-        (void)qbai;
-#else
-        if (!QFileInfo::exists(pack + QStringLiteral("/lib/libggml.so.1")) || !QFileInfo::exists(qbai)) {
-            info(QStringLiteral("(the AI engine's package not built: needs the pack in %1 (tools/get-ai-engine.sh) and %2)").arg(pack, qbai));
-        } else {
-            const QString stage = work + QStringLiteral("/stage-real");
-            QDir().mkpath(stage);
-            QFile::copy(kSource + QStringLiteral("/addons/ai-engine/manifest.json"), stage + QStringLiteral("/manifest.json"));
-            int rc = 0;
-            QString out = run(QStringLiteral("cp"), {QStringLiteral("-r"), kSource + QStringLiteral("/addons/ai-engine/payload"), stage + QStringLiteral("/")}, &rc);
-            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-            env.insert(QStringLiteral("QB_AI_ENGINE_DIR"), pack);
-            out += run(QStringLiteral("bash"), {kSource + QStringLiteral("/addons/ai-engine/stage.sh"), kBuild, stage}, &rc, env);
-            const QString pkg = work + QStringLiteral("/real-ai-engine.qbpkg");
-            if (rc == 0)
-                out += run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, pkg}, &rc);
-            check(rc == 0 && QFileInfo::exists(pkg), QStringLiteral("addons/ai-engine/stage.sh and make-package.py make the engine package"), out.right(1500));
-            const addons::PackageInfo infoPkg = addons::inspect(pkg);
-            QStringList libs;
-            for (const addons::FileEntry &f : infoPkg.manifest.files)
-                if (f.path.startsWith(QLatin1String("engine/lib/")))
-                    libs << f.path.mid(11);
-            check(infoPkg.manifest.id == QLatin1String("ai-engine") && infoPkg.manifest.runtime == QLatin1String(QB_RUNTIME_ID)
-                      && libs.contains(QLatin1String("" QB_TEST_QBAI "")) && libs.contains(QLatin1String("libwhisper.so.1")),
-                  QStringLiteral("... an add-on for this runtime, with libqbai and the engine's libraries (%1 files)").arg(libs.size()), libs.join(QLatin1String(", ")));
-            const QString checkOut = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/check-engine-package.py"), pkg}, &rc);
-            check(rc == 0 && checkOut.contains(QLatin1String("0 failure(s)")) && checkOut.contains(QLatin1String("needs nothing outside")),
-                  QStringLiteral("tools/check-engine-package.py: the expected libraries, the licenses, ldd needs only the package and the base system, RUNPATH $ORIGIN"),
-                  checkOut.right(2000));
-        }
-        const QString onnx = qEnvironmentVariableIsSet("QB_ONNXRUNTIME_DIR") ? qEnvironmentVariable("QB_ONNXRUNTIME_DIR") : kSource + QStringLiteral("/build/onnxruntime");
-        const QString stage = work + QStringLiteral("/stage-hw-real");
-        QDir().mkpath(stage);
-        QFile::copy(kSource + QStringLiteral("/addons/handwriting-engine/manifest.json"), stage + QStringLiteral("/manifest.json"));
-        int cprc = 0;
-        run(QStringLiteral("cp"), {QStringLiteral("-r"), kSource + QStringLiteral("/addons/handwriting-engine/payload"), stage + QStringLiteral("/")}, &cprc);
-        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("QB_ONNXRUNTIME_DIR"), QFileInfo::exists(onnx + QStringLiteral("/version.txt")) ? onnx : work + QStringLiteral("/no-onnxruntime"));
-        int rc = 0;
-        const QString out = run(QStringLiteral("bash"), {kSource + QStringLiteral("/addons/handwriting-engine/stage.sh"), kBuild, stage}, &rc, env);
-        if (!QFileInfo::exists(onnx + QStringLiteral("/version.txt"))) {
-            check(rc == 3 && out.contains(QLatin1String("ONNX Runtime is missing")),
-                  QStringLiteral("addons/handwriting-engine/stage.sh without the ONNX Runtime pack: left out (exit 3) with a clear message"), out);
-        } else {
-            const QString pkg = work + QStringLiteral("/real-handwriting-engine.qbpkg");
-            QString o2 = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, pkg}, &rc);
-            o2 += run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/check-engine-package.py"), pkg}, &rc);
-            check(rc == 0 && o2.contains(QLatin1String("0 failure(s)")) && o2.contains(QLatin1String("needs nothing outside")),
-                  QStringLiteral("addons/handwriting-engine: the package of ONNX Runtime, checked by tools/check-engine-package.py"), o2.right(1500));
-        }
-#endif
+        // (Android 0.109.0: the Linux build's stage scripts of the two engine packages are the Linux line's; the tablet's packages are
+        // packaging/android/android-engines.sh's)
     }
 
     // ================================================================ the real engine (a child process)

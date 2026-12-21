@@ -3,13 +3,14 @@
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
-#include "core/Dictionaries.h"
 #include "core/AiEngine.h"
 #include "core/VoiceEngine.h"
 #include "core/ReadAloud.h"
+#include "core/TestSwitches.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -28,8 +29,6 @@ QString okMarker(const QString &dir, const QString &name) { return dir + QString
 
 QString engineName(const QString &engineId)
 {
-    if (const dictionaries::Entry *d = dictionaries::forId(engineId)) // 0.100.0 (item 145): a spelling dictionary
-        return QCoreApplication::translate("qb::AiDownloads", "The %1 dictionary").arg(dictionaries::languageName(*d));
     if (engineId == ai::voiceEngineId())
         return QCoreApplication::translate("qb::AiDownloads", "Small Voices Engine");
     return engineId == ai::handwritingEngineId() ? QCoreApplication::translate("qb::AiDownloads", "Handwriting Engine")
@@ -214,12 +213,29 @@ void AiDownloads::installEngine(const QString &engineId)
         return;
     }
     const QString dir = m_engineDir->path();
+    // (Android 0.109.0, items 354 and 355) the APK is the full version: it carries the engine packages in assets/full-addons (installed
+    // at the first start of a version), which the APK's own signature covers; "Install the Engine" and "Install Again" take that
+    // package, with nothing to download (the release has no engine files of its own). Test builds: QB_AI_ENGINE_BUNDLED names a
+    // folder in place of the APK's; QB_AI_ENGINE_SOURCE (a release to download from) comes first.
+    const QString bundledDir = QB_TEST_ENV_SET("QB_AI_ENGINE_BUNDLED") ? QB_TEST_ENV("QB_AI_ENGINE_BUNDLED") : QStringLiteral("assets:/full-addons");
+    const QString bundled = bundledDir + QLatin1Char('/') + ai::engineAsset(engineId);
+    if (QFile::exists(bundled) && !QB_TEST_ENV_SET("QB_AI_ENGINE_SOURCE")) {
+        const QString copy = dir + QLatin1Char('/') + ai::engineAsset(engineId);
+        QString why;
+        bool ok = QFile::copy(bundled, copy);
+        if (!ok)
+            why = tr("The engine could not be taken from the app.");
+        else
+            ok = installEngineFile(engineId, copy, true, &why);
+        QFile::remove(copy);
+        // (as a download ends: after this call has returned)
+        QTimer::singleShot(0, this, [this, ok, why] { finish(ok, ok ? tr("%1 is installed.").arg(engineName(m_job)) : why); });
+        return;
+    }
     Piece p;
     p.url = url;
     p.target = dir + QLatin1Char('/') + ai::engineAsset(engineId);
     p.finalName = ai::engineAsset(engineId);
-    if (const dictionaries::Entry *d = dictionaries::forId(engineId))
-        p.limit = d->bytes * 2 + 1024 * 1024;   // audit BUILTIN-6: the size is known; a larger answer is not the dictionary
     m_pieces << p;
     m_doneBefore = 0;
     m_total = 0;   // not known before the answer

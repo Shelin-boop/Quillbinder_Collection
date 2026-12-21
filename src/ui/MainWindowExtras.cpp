@@ -17,6 +17,8 @@
 #include "ui/ColorPickButton.h"
 #include "ui/EditorPane.h"
 #include "ui/CommandFinder.h"
+#include <QTimer>
+#include "ui/OptionsDialog.h"
 #include "ui/FontInstall.h"
 #include "ui/IconDialogs.h"
 #include "ui/MainWindow.h"
@@ -68,16 +70,8 @@ void MainWindow::createExtraActions()
     connect(act(QStringLiteral("fontFolder"), tr("&Open Font Folder"), QStringLiteral("folder-open")), &QAction::triggered, this, [] {
         QDesktopServices::openUrl(QUrl::fromLocalFile(fontinstall::userFontDir()));
     });
-    connect(act(QStringLiteral("fontManager"), tr("Open Font Manager of &the Desktop"), QStringLiteral("preferences-desktop-font")),
-            &QAction::triggered, this, [this] {
-                QString which;
-                if (!fontinstall::openFontManager(&which))
-                    QMessageBox::information(this, tr("Font Manager"),
-                                             tr("No font manager was found on this computer (KDE: System Settings > Text & Fonts > "
-                                                "Font Management; or the package “font-manager”).\n\nFonts can be installed here with "
-                                                "Format > Font > Install Font Files, or by copying them into:\n%1")
-                                                 .arg(fontinstall::userFontDir()));
-            });
+    // (Android 0.109.0, item 369 stage 3b) no "Open Font Manager of the Desktop": a tablet has no font manager of a desktop, and
+    // the command only said so with the names of Linux's programs
     connect(act(QStringLiteral("reloadFonts"), tr("&Reload Font List"), QStringLiteral("view-refresh")), &QAction::triggered, this, [this] {
         const QStringList fresh = fontinstall::reload();
         QMessageBox::information(this, tr("Fonts"),
@@ -136,7 +130,8 @@ void MainWindow::createExtraActions()
         atStart->setCheckable(true);
         atStart->setChecked(m_updates->isEnabled());
         atStart->setToolTip(tr("Look once a day, at the program's start, whether a newer version of the program or of an "
-                               "installed add-on exists. Nothing about you is sent. Off: the program contacts nothing."));
+                               "installed add-on exists. Nothing about you is sent; the server sees your computer's internet "
+                               "address, as with every connection. Off: the program contacts nothing."));
         connect(atStart, &QAction::toggled, this, [this](bool on) { m_updates->setEnabled(on); });
         connect(m_updates, &UpdateChecker::enabledChanged, atStart, [atStart](bool on) {
             QSignalBlocker b(atStart);
@@ -149,6 +144,14 @@ void MainWindow::createExtraActions()
     connect(act(QStringLiteral("findCommand"), tr("Find &Command…"), QStringLiteral("edit-find")), &QAction::triggered, this, [this] {
         auto *dlg = new CommandFinder(menuBar(), this);
         dlg->setAttribute(Qt::WA_DeleteOnClose);
+        // 0.109.0 (item 379): a setting: File > Options with its search filled
+        connect(dlg, &CommandFinder::settingsSearch, this, [this](const QString &words) {
+            QTimer::singleShot(0, this, [this, words] {
+                OptionsDialog::setNextSearch(words);
+                if (QAction *o = a.value(QStringLiteral("options")); o && o->isEnabled())
+                    o->trigger();
+            });
+        });
         dlg->open();
     });
     connect(act(QStringLiteral("developerGuide"), tr("&Developer Guide: Updates and Add-ons"), QStringLiteral("help-about")),
@@ -160,7 +163,7 @@ void MainWindow::createExtraActions()
 void MainWindow::createFontMenu(QMenu *fonts)
 {
     fonts->addSeparator();
-    for (const char *k : {"installFonts", "fontFolder", "fontManager", "", "reloadFonts"}) {
+    for (const char *k : {"installFonts", "fontFolder", "", "reloadFonts"}) {
         if (!*k)
             fonts->addSeparator();
         else
@@ -177,16 +180,8 @@ void MainWindow::installFonts()
     const fontinstall::Result r = fontinstall::install(files);
     QString msg;
     if (!r.families.isEmpty())
-#ifdef Q_OS_WIN
-        // W4b (portable): the fonts stay in the program's folder and are this program's only
-        msg = tr("Installed for Quillbinder (in %1):\n%2\n\nThe fonts can be used at once. They stay in the program's folder: "
-                 "other programs do not see them (to use them elsewhere too, install them with Windows: right-click the "
-                 "font file > Install).")
-                  .arg(QDir::toNativeSeparators(fontinstall::userFontDir()), r.families.join(QStringLiteral(", ")));
-#else
         msg = tr("Installed for you (in %1):\n%2\n\nThe fonts can be used at once; other programs see them after their next start.")
                   .arg(fontinstall::userFontDir(), r.families.join(QStringLiteral(", ")));
-#endif
     else if (!r.installed.isEmpty())
         msg = tr("The files are in %1; no new font families came with them (they were installed already).").arg(fontinstall::userFontDir());
     if (!r.skipped.isEmpty())

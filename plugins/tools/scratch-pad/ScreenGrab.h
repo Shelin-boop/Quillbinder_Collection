@@ -1,16 +1,11 @@
 #pragma once
-// Screenshot of a part of the screen for the scratch pad's camera button.
-//
-// KDE: Spectacle in region mode (works under Wayland, where a program may not
-// read the screen itself). Elsewhere: the screen is read with Qt (X11) and a
-// rectangle is chosen on a full-screen picture of it.
+// Screenshot of a part of the screen for the scratch pad's camera button: the screen is read with Qt and a rectangle is
+// chosen on a full-screen picture of it. (Android 0.109.0, item 369 stage 3b: KDE's Spectacle, which the Linux program
+// uses under Wayland, is the Linux line's.)
 #include <QImage>
 #include <QObject>
 #include <QPointer>
 #include <QWidget>
-
-class QProcess;
-class QTemporaryDir;
 
 class ScreenGrab : public QObject
 {
@@ -19,18 +14,14 @@ public:
     explicit ScreenGrab(QObject *parent = nullptr);
     ~ScreenGrab() override;
     // Starts; finished() follows (a null image when cancelled or impossible; error says why).
-    void start(bool preferSpectacle = true);
+    void start();
 
-    // Full screen with Qt; null if the platform does not allow it (Wayland).
+    // Full screen with Qt; null if the platform does not allow it.
     static QImage grabScreen();
 
 signals:
     void finished(const QImage &image, const QString &error);
 
-private:
-    void startQt();
-    QProcess *m_proc = nullptr;
-    QTemporaryDir *m_tmp = nullptr;
 };
 
 // Full-screen picture on which a rectangle is drawn with the mouse.

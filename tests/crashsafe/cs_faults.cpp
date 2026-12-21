@@ -26,6 +26,7 @@
 #include "ui/MainWindow.h"
 #include "ui/TextEditor.h"
 
+#include <QCryptographicHash>
 #include <QLabel>
 #include <QAbstractButton>
 #include <QDir>
@@ -42,11 +43,7 @@
 #include <QTextDocument>
 #include <QUuid>
 
-#ifndef Q_OS_WIN
 #include <dlfcn.h>
-#else
-#include <windows.h>
-#endif
 #include <random>
 
 namespace cs {
@@ -55,18 +52,6 @@ using namespace qb;
 using namespace qb::compile;
 
 // ---------------------------------------------------------------- the fault library
-#ifdef Q_OS_WIN
-// (Windows 0.106.0, item 303) the fault hooks: qbfault.dll, which the test build loads when QB_TEST_PRELOAD names it (core/TestPreload.h)
-QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/qbfault.dll"); }
-
-static void (*faultReload())()
-{
-    HMODULE h = GetModuleHandleW(L"qbfault.dll");
-    return h ? reinterpret_cast<void (*)()>(reinterpret_cast<void *>(GetProcAddress(h, "qbfault_reload"))) : nullptr;
-}
-
-bool faultsLoaded() { return faultReload() != nullptr; }
-#elif defined(Q_OS_ANDROID)
 // Android 0.106.0 (item 342): the fault rules are part of the system test's app (faultinject_android.cpp); a sub-run whose
 // QB_TEST_PRELOAD names "qbfault" puts them into the libraries' call tables at its start (crashsafe_tests.cpp)
 extern "C" int qbfault_installed(void);
@@ -74,25 +59,16 @@ extern "C" void qbfault_reload(void);
 QString faultLibrary() { return QStringLiteral("qbfault"); }
 
 bool faultsLoaded() { return qbfault_installed() > 0; }
-#else
-QString faultLibrary() { return ctx().buildDir + QStringLiteral("/tests/libqbfault.so"); }
-
-bool faultsLoaded() { return dlsym(RTLD_DEFAULT, "qbfault_reload") != nullptr; }
-#endif
 
 QMap<QString, QString> faultEnv(const QString &given)
 {
     QString dir = given;
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // (Windows 0.106.0) the folder of a variant named with ":" is named with "-" (subCase, cs_sys_common.cpp)
     const int slash = dir.lastIndexOf(QLatin1Char('/'));
     dir = dir.left(slash + 1) + dir.mid(slash + 1).replace(QLatin1Char(':'), QLatin1Char('-'));
-#endif
-#ifdef Q_OS_ANDROID
     return {{QStringLiteral("QB_TEST_PRELOAD"), faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
-#endif
     return {{QString::fromLatin1(plat::isWindows ? "QB_TEST_PRELOAD" : "LD_PRELOAD"), plat::isWindows ? QDir::toNativeSeparators(faultLibrary()) : faultLibrary()},
             {QStringLiteral("QB_FAULT_CTL"), dir + QStringLiteral("/faults.ctl")},
             {QStringLiteral("QB_FAULT_LOG"), dir + QStringLiteral("/faults.log")}};
@@ -104,19 +80,9 @@ void setFaults(const QStringList &rules)
     if (ctl.isEmpty())
         return;
     writeText(ctl, (rules.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
-#if defined(Q_OS_ANDROID)
     if (faultsLoaded())
         qbfault_reload();
     else
-#elif !defined(Q_OS_WIN)
-    if (auto reload = reinterpret_cast<void (*)()>(dlsym(RTLD_DEFAULT, "qbfault_reload")))
-        reload();
-    else
-#else
-    if (auto reload = faultReload())
-        reload();
-    else
-#endif
         settle(120);   // another process: it looks at the file every 50 ms
 }
 
@@ -383,19 +349,46 @@ void caseC34()
                 const QJsonObject after = modelOf(p.get(), scriv);
                 firedFaults(true);
                 const QString rule = k.second.arg(t.pattern(p.get()));
+                // (Android 0.109.0) for a .scriv also the .scrivx (checksum and time) and the binder's change mark before the save under the fault,
+                // after it, and after the next save (C-34 and C-34e on the tablet: the success held the old binder; the full run of 2026-12-20)
+                const QByteArray markBytes = QStringLiteral("[C34-%1]").arg(runs).toUtf8();
+                const auto scrivxState = [&p, scriv, markBytes]() -> QString {
+                    if (!scriv)
+                        return QString();
+                    const QFileInfoList l = QDir(p->scrivenerPath).entryInfoList({QStringLiteral("*.scrivx")}, QDir::Files);
+                    if (l.isEmpty())
+                        return QStringLiteral("no .scrivx");
+                    QFile f(l.first().absoluteFilePath());
+                    const QByteArray b = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+                    return QStringLiteral("%1 bytes, sha1 %2, %3, the new title %4").arg(b.size())
+                        .arg(QString::fromLatin1(QCryptographicHash::hash(b, QCryptographicHash::Sha1).toHex().left(12)),
+                             l.first().lastModified().toString(QStringLiteral("HH:mm:ss.zzz")),
+                             b.contains(markBytes) ? QStringLiteral("in it") : QStringLiteral("not in it"));
+                };
+                const QString scrivxAtStart = scrivxState();
+                const bool markedAtStart = p->binderChangedSinceSync;
                 setFaults({rule});
                 err.clear();
                 const bool ok = p->save(&err);
                 clearFaults();
                 const QStringList fired = firedFaults(true);
+                const QString scrivxAfterFault = scrivxState();
+                const bool binderMarked = p->binderChangedSinceSync;
                 QString err3;
                 judge(what, rule, ok, err, fired, before, after, diskModel(path, &err3));
                 // without the fault the next save works and holds everything
+                const QString scrivxBefore = scrivxState();
                 QString err2;
                 const bool saved2 = p->save(&err2);
                 const auto diff2 = modelDiff(after, diskModel(path, &err2));   // 0.64.2: what differs is printed
                 check(saved2 && diff2.isEmpty(), QStringLiteral("%1: the next save without the fault holds everything").arg(what),
-                      err2 + QLatin1Char(' ') + diff2.left(600));
+                      err2 + QLatin1Char(' ') + diff2.left(600)
+                          + (scriv ? QStringLiteral(" | the .scrivx before the faulted save: %1 (binder marked: %2); after it: %3 (marked: %4; "
+                                                    "its message: %5; the faults hit: %6); after reading the disk: %7; after the next save: %8")
+                                         .arg(scrivxAtStart, markedAtStart ? QStringLiteral("yes") : QStringLiteral("no"), scrivxAfterFault,
+                                              binderMarked ? QStringLiteral("yes") : QStringLiteral("no"), err.left(160),
+                                              fired.mid(0, 4).join(QLatin1String("; ")).left(400), scrivxBefore, scrivxState())
+                                   : QString()));
                 ++runs;
             }
         }

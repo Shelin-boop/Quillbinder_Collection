@@ -40,12 +40,16 @@ public:
     const qbwan_api *api() const { return m_api; }
     bool isLoaded() const { return m_api != nullptr; }
     QString version() const;
+    // Android 0.109.0: the library was given the app's Java VM and Context (qbwan_android_init) when it was loaded, which iroh's DNS
+    // resolver and interface list need on Android
+    bool androidContextGiven() const { return m_androidContext; }
 
 private:
     Engine() = default;
     QMutex m_mutex;
     QLibrary *m_lib = nullptr;
     const qbwan_api *m_api = nullptr;
+    bool m_androidContext = false;
 };
 
 // The device's iroh key (32 bytes) from the key store, made and kept there at the first call (loads the library for that).

@@ -391,7 +391,6 @@ void MainWindow::showWithoutTakingKeys(QMessageBox *box, QAbstractButton *safe)
 {
     box->setWindowModality(Qt::NonModal);
     box->setAttribute(Qt::WA_ShowWithoutActivating);
-#ifdef Q_OS_ANDROID
     // an app's windows share its one screen there, and a window shown is brought forward and takes the keys (the tablet's
     // care for windows does so, so that no window stays hidden behind the main window): a Space meant for the text pressed
     // the notice's button. The notice lies inside the main window instead, over the lower right corner of its window parts;
@@ -415,11 +414,6 @@ void MainWindow::showWithoutTakingKeys(QMessageBox *box, QAbstractButton *safe)
     };
     giveBack();
     QTimer::singleShot(0, box, giveBack);
-#else
-    box->show();
-    if (safe)
-        safe->setFocus(Qt::OtherFocusReason);   // when the writer does go to the notice
-#endif
 }
 
 } // namespace qb
