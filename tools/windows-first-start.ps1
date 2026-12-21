@@ -59,11 +59,15 @@ foreach ($attempt in 1,2) {
         $language = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstLanguage') })
         if ($language.Count -ne 1) { throw 'Missing language control' }
         if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'First start window not active' }
-        $language[0].SetFocus()
-        Start-Sleep -Milliseconds 400
-        [System.Windows.Forms.SendKeys]::SendWait('{HOME}{DOWN}')
+        $combo = $language[0]
+        $patterns = @($combo.GetSupportedPatterns() | ForEach-Object { $_.ProgrammaticName })
+        Write-Host "Selector patterns $patterns"
+        $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+        Start-Sleep -Milliseconds 600
+        $options = @(Get-Controls | Where-Object { $_.Current.Name -eq 'Deutsch' })
+        Write-Host "German choices $($options.Count)"
+        [System.Windows.Forms.SendKeys]::SendWait('{END}{ENTER}')
         Start-Sleep -Milliseconds 500
-        Write-Host "Language focused $($language[0].Current.HasKeyboardFocus)"
         Press-OK $items
         $answered = $true
         Write-Host 'Confirmed privacy disclosure, opted out and selected backup destination'
@@ -82,7 +86,8 @@ foreach ($attempt in 1,2) {
     Confirm-OptOut
     $ini = Join-Path $dir 'data/settings/Quillbinder/Quillbinder.ini'
     $de = Select-String -LiteralPath $ini -Pattern '^language=de$' -Quiet
-    Write-Host "German preference saved $de"
+    if (!$de) { throw 'German preference not saved' }
+    Write-Host 'German preference saved'
     Write-Host "Verified launch $attempt with no recorded update check and clean shutdown"
 }
 if (!(Get-ChildItem -LiteralPath $backup -Filter '*.zip' -Recurse)) { throw 'No automatic backup' }
