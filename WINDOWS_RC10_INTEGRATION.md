@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## Production Windows update verification, 21 December 2026 08:09 UTC
+
+[Isolated signer](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50755640505/job/156622461955) signed a fixed, offline-only fixture under verification approval. No checkout or artifact export in the signing job. The fixture used verification.invalid and a synthetic digest. The one-time workflow was removed at 1f21050.
+
+[Windows verification job](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50755640505/job/156622500854) at 84c73c8 built the production configuration with tests and test switches OFF. The probe linked against qbcore and passed raw and Base64 signature acceptance, rejection of changed JSON, changed signature and missing signature, and selection of the full setup for 0.108.0 with no offer for 0.109.0. No production installer or live feed was signed. No live download, UI installation or publication occurred. The configured Pages route remains disabled.
+
 ## Networking acceptance, 21 December 2026 07:51 UTC
 
 Owner granted networking acceptance, superseding the earlier provisional status. No additional device-specific results were supplied for S-F11 through S-F14. Retain their original test records. Signing, publishing and merging are separate decisions.

@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 08:09 UTC Windows checkpoint
+
+- Signed offline feed verification completed on 50755640505 at 84c73c8. All three groups passed. No additional key use needed for this check. See WINDOWS_RC10_INTEGRATION.md.
+- Public update URL depends on GitHub Pages, still disabled. No approval to sign production artifacts, publish or merge. Preserve separate live installer, hosting and signature checks.
+- Supplemental run 50754190647 job 156617995359 is exercising Co-Op and takeover. Review its S-F11 and S-F13 summaries when complete. Owner networking acceptance stands.
+
 ## 2026-12-21 07:58 UTC Windows checkpoint
 
 - Owner approved signed-update verification only. Fixed offline fixture signing job 156622461955 passed. No installer signing or public update. Removed temporary workflow after signing to restore development isolation. Local tooling 33/33. Distribution suite flagged the temporary workflow as expected and passed 7/7 after removal.
