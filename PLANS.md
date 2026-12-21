@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 03:51 UTC Windows checkpoint
+
+- Encrypted in-app restore after upgrade passed 50723462700 and 50723723583. Independent wrong passphrase, unrelated key and truncated copy checks passed on all five encrypted inputs. See WINDOWS_RC10_INTEGRATION.md. All 33 local tooling tests passed. No active build or matching physical device results in the most recent 100 artifact names.
+- Next verify installed restore failure handling on a disposable damaged backup and preserve the source project. Maintain physical audio, EN/DE human checks, authorized network peers, online voice and signed updater gates. No signing, publication or merge without explicit owner acceptance.
+
 ## 2026-12-21 03:22 UTC Windows checkpoint
 
 - Run 50720405314 passed installed in-app restore from a plain automatic backup. All three archived documents matched and the original retained its newer edit. See WINDOWS_RC10_INTEGRATION.md. No application change or active build.

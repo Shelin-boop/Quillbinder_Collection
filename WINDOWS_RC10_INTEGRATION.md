@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## Installed encrypted restore after upgrade
+
+[Run 50723462700](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50723462700) upgraded the disposable 0.108.0 installation to 0.109.0, created another encrypted backup, invoked Restore From Backup and opened the restored project separately. The original lock cleared, the restored project acquired and released its own lock, and the restored encryption marker retained both recipients. Gpg4win independently recovered all three restored manuscripts and both encrypted backups with each wizard export. The three documents matched the pinned originals directly and inside both archives.
+
+[Run 50723723583](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50723723583) repeated that workflow and checked the three restored manuscripts and two archives in fresh GnuPG stores. An unrelated key failed for every input. Both exports separately rejected incorrect passphrases and copies missing the last ten bytes. All five files were unchanged after testing. These negative cases concern GnuPG behavior. The application restore used the valid backup. Both runs used development installers on hosted Windows.
+
 ## First start, update preferences and independent backup reopening
 
 [Run 50716567821](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50716567821) and [run 50716882283](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50716882283) exercised the archived development installer without suppressing startup dialogs or update checks. The English privacy notice named GitHub and the internet address. The test disabled automatic checks, chose a Unicode backup path and selected German. File and Edit changed to Datei and Bearbeiten on the next launch. The app recorded the opt-out and no check or feed timestamp. This is a settings check without packet capture.
