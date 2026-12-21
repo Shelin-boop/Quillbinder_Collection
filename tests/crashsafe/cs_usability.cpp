@@ -385,7 +385,6 @@ void caseU05()
             continue;
         if (e.name == QLatin1String("newProject") || e.name == QLatin1String("openProject") || e.name == QLatin1String("installPackage") || e.name.startsWith(QLatin1String("import")))
             continue;
-#ifdef Q_OS_WIN
         // (Windows 0.106.0, item 305) File > Print opens Windows' own print window (Qt's print dialog on Windows is always the
         // system's): its size read and Cancel pressed through UI Automation (until 0.104.0 left out: the case could not close it)
         if (e.name == QLatin1String("print")) {
@@ -399,7 +398,6 @@ void caseU05()
             check(closed, QStringLiteral("item 305: Windows' own print window shows and closes with Cancel"), why + QStringLiteral(" ") + seen.join(QLatin1String(" | ")));
             continue;
         }
-#endif
         QString row;
         ScopedWaiter waiter(QDialog::staticMetaObject.className());
         withModal<QDialog>(500, [&row, screen, e](QDialog *d) {
@@ -826,12 +824,23 @@ void caseU16()
         if (name.trimmed().isEmpty() && b->toolTip().isEmpty())
             unnamed << (b->objectName().isEmpty() ? QString::fromLatin1(b->metaObject()->className()) : b->objectName());
     }
+    check(buttons > 0 && unnamed.isEmpty(), QStringLiteral("visible buttons have accessible names or tool tips"));
     writeTable(QStringLiteral("u16-unnamed.txt"), unnamed);
     fact(QStringLiteral("U-16 visible buttons / without a name or tool tip"), QStringLiteral("%1 / %2").arg(buttons).arg(unnamed.size()));
     for (const QString &a : {QStringLiteral("options"), QStringLiteral("projectSettings"), QStringLiteral("compile")}) {
         withModal<QDialog>(400, [a](QDialog *d) {
+            // Creating the first dialog can outlast the timer on a busy Windows desktop.
+            // Wait for native activation without assigning focus to any control.
+            const bool active = QTest::qWaitForWindowActive(d, 3000);
+            check(active && QApplication::activeModalWidget() == d,
+                  QStringLiteral("%1: tested dialog is the active modal window").arg(a));
+            if (a == QStringLiteral("options"))
+                check(qobject_cast<OptionsDialog *>(d) != nullptr, QStringLiteral("Options dialog identified"));
             for (int i = 0; i < 4; ++i) {
                 QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : d, Qt::Key_Tab);
+                QWidget *focus = QApplication::focusWidget();
+                check(focus && focus->isVisible() && focus->isEnabled() && d->isAncestorOf(focus),
+                      QStringLiteral("%1: Tab reaches an enabled control inside the dialog").arg(a));
                 shot(d, QStringLiteral("focus-%1-%2").arg(a).arg(i));
             }
             d->reject();
@@ -848,6 +857,8 @@ void caseU17()
 {
     const QString sw14 = QFileInfo(ctx().dir).absolutePath() + QStringLiteral("/S-W14/facts.json");
     const QJsonObject facts = QJsonDocument::fromJson(readText(sw14).toUtf8()).object();
+    check(!facts.value(QStringLiteral("S-W14 the toolbar's Undo and Redo per place (U-17)")).toString().isEmpty(),
+          QStringLiteral("Undo and Redo observations from S-W14 are available"));
     fact(QStringLiteral("U-17 from S-W14"), facts.value(QStringLiteral("S-W14 the toolbar's Undo and Redo per place (U-17)")).toString(QStringLiteral("(S-W14 did not run)")));
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     Project *p = w->project();

@@ -16,11 +16,7 @@ namespace cs {
 namespace plat {
 
 constexpr bool isWindows =
-#ifdef Q_OS_WIN
     true;
-#else
-    false;
-#endif
 
 // the program under test: <build dir>/quillbinder (Windows: quillbinder.exe in the build dir, or in bin/ or Release/ of it;
 // QB_CS_PROGRAM names it outright)
@@ -137,6 +133,7 @@ bool mouseScript(const QStringList &args);
 //   "edit:<automation id or name>=<text>"   the text into a field (several ids may stand with "|": "1148|FileNameControlHost")
 //   "invoke:<automation id or name>"        a button pressed ("1" is OK, Open, Save, Print; "2" Cancel)
 //   "select:<name>"                         an entry of a list chosen (a printer)
+//   "radio-enabled:<name>" or "radio-disabled:<name>"   require a radio button in the given state
 //   "window:<title regex>"                  the next window to work in (the PDF printer's own Save window after Print)
 // finish() waits for the thread and gives what it saw (the windows' titles, the steps done) and why it stopped; false when a step
 // could not be done. Elsewhere: start() does nothing, finish() says why not.

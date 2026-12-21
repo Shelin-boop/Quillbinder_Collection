@@ -207,9 +207,9 @@ check("each system's block names a full commit id", all(c and re.match(r"^[0-9a-
 
 # ---------------------------------------------------------------- item 52: the add-on's own packaging names the runtime
 mp = os.path.join(ROOT, "addons", "translation-proofreading", "source", "packaging", "make-package.py")
-want_linux, want_since, want_android = cmake("APP_RUNTIME"), cmake("APP_RUNTIME_SINCE"), cmake("APP_RUNTIME", True)
+want_linux, want_since = cmake("APP_RUNTIME"), cmake("APP_RUNTIME_SINCE")
 with tempfile.TemporaryDirectory() as tmp:
-    for platform, want in (("", want_linux), ("android-arm64", "android-")):
+    for platform, want in (("", want_linux),):
         stage = os.path.join(tmp, "stage" + platform)
         os.makedirs(os.path.join(stage, "payload", "lib"))
         m = {"id": "translation-proofreading", "name": "T", "version": "1.3", "description": "d", "author": "a",
@@ -226,10 +226,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if r.returncode == 0:
             with zipfile.ZipFile(out) as z:
                 got = json.loads(z.read("manifest.json"))
-        if platform:
-            check("make-package.py: an Android package names Quillbinder for Android's runtime (%s)" % want_android,
-                  got.get("runtime") == want_android and want_android.startswith("android-"), "%s %s" % (got.get("runtime"), r.stderr))
-        else:
+        if True:
             check("make-package.py: a Linux package names the program's runtime (%s), not an older one" % want_linux,
                   got.get("runtime") == want_linux and want_linux.endswith("-r2"), "%s %s" % (got.get("runtime"), r.stderr))
             check("make-package.py: and needs the first version of that runtime (%s)" % want_since,

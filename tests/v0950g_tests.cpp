@@ -7,6 +7,7 @@
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
+#include "core/Paths.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -73,9 +74,8 @@ static QByteArray readAll(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
-static const QStringList kCodes = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                                   QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"), QStringLiteral("id"),
-                                   QStringLiteral("tr"), QStringLiteral("pl"), QStringLiteral("nl")};
+// 0.108.0 (the user, 2026-12-17): English and German only
+static const QStringList kCodes = {QStringLiteral("en"), QStringLiteral("de")};
 
 static QString menuText(QString t)
 {
@@ -303,17 +303,14 @@ static QHash<QString, QString> runChild(const QString &code, const QString &outS
 static void everyLanguage()
 {
     std::printf("== every language in a program of its own\n");
-    const QStringList fileMenu = {QStringLiteral("File"), QStringLiteral("Datei"), QStringLiteral("Archivo"), QStringLiteral("Fichier"),
-                                  QStringLiteral("Arquivo"), QStringLiteral("File"), QString(), QString(), QString(), QString(), QString()};
     for (const QString &code : kCodes) {
         const QHash<QString, QString> r = runChild(code, outDir);
         const QString d = r.value(QStringLiteral("error"));
         check(r.value(QStringLiteral("active")) == (code == QLatin1String("en") ? QStringLiteral("en") : code) && !r.contains(QStringLiteral("error")),
               QStringLiteral("%1: the program starts in the language (first menu: %2)").arg(code, r.value(QStringLiteral("file"))), d);
         if (code != QLatin1String("en"))
-            check(r.value(QStringLiteral("file")) != QLatin1String("File") || code == QLatin1String("it"),
+            check(r.value(QStringLiteral("file")) == QLatin1String("Datei"),
                   QStringLiteral("%1: the menus are translated").arg(code), r.value(QStringLiteral("file")));
-        (void)fileMenu;
         check(r.value(QStringLiteral("headings")) == r.value(QStringLiteral("englishHeadings")) && r.value(QStringLiteral("headings")).toInt() > 100,
               QStringLiteral("%1: the manual window lists the %2 headings of the English manual").arg(code, r.value(QStringLiteral("headings"))));
         check(!r.value(QStringLiteral("manualWant")).isEmpty() && r.value(QStringLiteral("manualWant")) != QLatin1String("(none)")
@@ -341,73 +338,63 @@ static void everyLanguage()
     }
 }
 
-// ------------------------------------------------------------------ the dictionary packages
+// ------------------------------------------------------------------ spelling: English and German only
 
 static void dictionaries(const QString &src)
 {
-    std::printf("== the spelling dictionary packages\n");
-    struct D {
-        const char *code, *variant, *good, *bad;
-    };
-    const D list[] = {{"es", "es_ES", "casa", "casz"}, {"fr", "fr_FR", "maison", "maisonn"}, {"pt", "pt_BR", "casa", "casz"},
-                      {"it", "it_IT", "casa", "casz"}, {"ru", "ru_RU", "дом", "домм"}, {"id", "id_ID", "rumah", "rumahh"},
-                      {"tr", "tr_TR", "ev", "evv"}, {"pl", "pl_PL", "gęś", "gęśź"}, {"nl", "nl_NL", "huis", "huisz"}};
-    QTemporaryDir tmp;
-    QStringList notBuilt;
-    for (const D &d : list) {
-        const QString code = QLatin1String(d.code), variant = QLatin1String(d.variant);
-        const QString folder = src + QStringLiteral("/addons/dictionary-") + code;
-        const QByteArray manifest = readAll(folder + QStringLiteral("/manifest.json"));
-        const QString readme = QString::fromUtf8(readAll(folder + QStringLiteral("/README.md")));
-        const QString sources = QString::fromUtf8(readAll(folder + QStringLiteral("/sources.txt")));
-        check(manifest.contains("\"dictionary-" + code.toUtf8() + "\"") && readme.contains(QLatin1String("License")) && readme.contains(QLatin1String("libreoffice-25.8.7.3"))
-                  && sources.contains(QLatin1String("tag libreoffice-25.8.7.3")) && sources.contains(variant + QLatin1String(".dic")),
-              QStringLiteral("%1: the add-on has its manifest, its README with the license and its pinned source").arg(code));
-        // the files, fetched and checked by the build script, into a package
-        const QString stage = tmp.path() + QStringLiteral("/stage-") + code;
-        QDir().mkpath(stage);
-        QFile::copy(folder + QStringLiteral("/manifest.json"), stage + QStringLiteral("/manifest.json"));
-        QProcess st;
-#ifdef Q_OS_WIN
-        // (Windows 0.95.0) Windows looks for a bare "bash" in System32 before the PATH and finds WSL's starter there; the
-        // Git Bash that runs the suites is the first one on the PATH
-        const QString bash = QStandardPaths::findExecutable(QStringLiteral("bash"));
-#else
-        const QString bash = QStringLiteral("bash");
-#endif
-        st.start(bash, {folder + QStringLiteral("/stage.sh"), QStringLiteral("x"), stage});
-        st.waitForFinished(300000);
-        const QString dictDir = stage + QStringLiteral("/payload/dictionaries");
-        const QStringList files = QDir(dictDir).entryList(QDir::Files);
-        bool hasLicense = false;
-        for (const QString &f : files)
-            hasLicense = hasLicense || f.contains(QLatin1String("LICENSE")) || f.contains(QLatin1String("LGPL")) || f.contains(QLatin1String("MPL"))
-                         || f.contains(QLatin1String("README"));
-        check(st.exitCode() == 0 && files.contains(variant + QStringLiteral(".aff")) && files.contains(variant + QStringLiteral(".dic")) && hasLicense,
-              QStringLiteral("%1: the build script fetches %2.aff and .dic (checked against their SHA-256 sums) and the license and README files (%3 files)")
-                  .arg(code, variant).arg(files.size()),
-              QString::fromUtf8(st.readAllStandardError()));
-        const QString pkg = tmp.path() + QStringLiteral("/dictionary-") + code + QStringLiteral(".qbpkg");
-        const int rc = QProcess::execute(QStringLiteral("python3"), {QStringLiteral("-I"), src + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, pkg});
-        const addons::PackageInfo info = addons::inspect(pkg);
-        check(rc == 0 && info.isValid() && info.provides.join(QLatin1Char(' ')).contains(QLatin1String("dictionar")),
-              QStringLiteral("%1: the package is valid (%2)").arg(code, info.provides.join(QStringLiteral(", "))), info.error);
-        QStringList log;
-        QString err;
-        bool restart = false;
-        const bool installed = addons::install(pkg, &log, &err, &restart);
-        SpellChecker &sc = SpellChecker::instance();
-        const bool found = sc.availableLanguages().contains(variant);
-#ifdef QB_HAVE_HUNSPELL
-        const bool set = sc.setLanguage(variant);
-        const bool right = set && sc.isCorrect(QString::fromUtf8(d.good)) && !sc.isCorrect(QString::fromUtf8(d.bad));
-#else
-        const bool right = true;
-#endif
-        check(installed && found && right, QStringLiteral("%1: it installs, %2 is in the list of spelling languages and checks words (\"%3\" right, \"%4\" wrong)")
-                                               .arg(code, variant, QString::fromUtf8(d.good), QString::fromUtf8(d.bad)),
-              err + QLatin1Char(' ') + QString::number(installed) + QLatin1Char(' ') + QString::number(found));
+    std::printf("== spelling: English and German only (0.108.0)\n");
+    check(QDir(src + QStringLiteral("/addons")).entryList({QStringLiteral("dictionary-*")}, QDir::Dirs).isEmpty()
+              && !QFile::exists(src + QStringLiteral("/src/core/Dictionaries.cpp")) && !QFile::exists(src + QStringLiteral("/src/ui/DictionaryOffer.cpp")),
+          QStringLiteral("no dictionary add-ons and no dictionary download in the source"));
+    // a French dictionary where the program looks: not offered, not used
+    const QString dir = dataDir() + QStringLiteral("/dictionaries");
+    QDir().mkpath(dir);
+    for (const char *f : {"fr_FR.aff", "fr_FR.dic", "de_CH.aff", "de_CH.dic"}) {
+        QFile out(dir + QLatin1Char('/') + QLatin1String(f));
+        if (out.open(QIODevice::WriteOnly))
+            out.write(QByteArray(f).endsWith(".dic") ? QByteArray("1\nmaison\n") : QByteArray("SET UTF-8\n"));
     }
+    SpellChecker &sc = SpellChecker::instance();
+    const QStringList langs = sc.availableLanguages();
+    QStringList other;
+    for (const QString &l : langs)
+        if (!l.startsWith(QLatin1String("en")) && !l.startsWith(QLatin1String("de")))
+            other << l;
+    check(other.isEmpty() && langs.contains(QStringLiteral("de_CH")), QStringLiteral("the list of spelling languages holds English and German only (de_CH of a folder is in it)"),
+          langs.join(QLatin1Char(' ')));
+#ifdef QB_HAVE_HUNSPELL
+    check(!sc.setLanguage(QStringLiteral("fr_FR")) && sc.setLanguage(QStringLiteral("de_CH")), QStringLiteral("a French dictionary is not used, a Swiss German one is"));
+#endif
+    // a spelling language of another language, chosen in an earlier version: the one a first start takes
+    QSettings st;
+    st.setValue(QStringLiteral("editing/spellLanguage"), QStringLiteral("fr_FR"));
+    st.sync();
+    AppSettings &as = AppSettings::instance();
+    as.load();
+    check(as.spellLanguage.startsWith(QLatin1String("en")) || as.spellLanguage.startsWith(QLatin1String("de")),
+          QStringLiteral("a stored French spelling language becomes English or German"), as.spellLanguage);
+    st.remove(QStringLiteral("editing/spellLanguage"));
+    as.load();
+    // the dictionary add-ons that 0.95 to 0.107 downloaded are removed at the first start of this version
+    QStringList made;
+    for (const char *id : {"dictionary-fr", "dictionary-ru", "dictionary-pl"}) {
+        const QString d = addons::addonsRoot() + QLatin1Char('/') + QLatin1String(id);
+        QDir().mkpath(d + QStringLiteral("/dictionaries"));
+        QFile m(d + QStringLiteral("/manifest.json"));
+        if (m.open(QIODevice::WriteOnly))
+            m.write(QByteArray("{\"id\":\"") + id + QByteArray("\",\"name\":\"x\",\"version\":\"1.0\"}"));
+        m.close();
+        made << QLatin1String(id);
+    }
+    QStringList removed = addons::pruneLanguageAddons();
+    removed.sort();
+    made.sort();
+    bool gone = true;
+    for (const QString &id : made)
+        gone = gone && !QDir(addons::addonsRoot() + QLatin1Char('/') + id).exists();
+    check(removed == made && gone, QStringLiteral("the dictionary add-ons of other languages are removed"), removed.join(QLatin1Char(' ')));
+    const QString main = QString::fromUtf8(readAll(src + QStringLiteral("/src/main.cpp")));
+    check(main.contains(QLatin1String("qb::addons::pruneLanguageAddons();")), QStringLiteral("... at the first start of a version"));
 }
 
 // ------------------------------------------------------------------ the speech tool
@@ -419,14 +406,15 @@ static void speechLists(const QString &src)
     QStringList codes;
     for (const auto &l : langs)
         codes << l.code;
-    check(codes == kCodes && speech::languageName(QStringLiteral("es")) == QLatin1String("Spanish") && speech::languageName(QStringLiteral("pt")) == QLatin1String("Portuguese")
+    check(codes == kCodes && speech::languageName(QStringLiteral("de")) == QLatin1String("German")
               && speech::languageName(QStringLiteral("en")) == QLatin1String("English"),
-          QStringLiteral("the main and fallback lists hold the eleven languages"), codes.join(QLatin1Char(' ')));
+          QStringLiteral("the main and fallback lists hold English and German"), codes.join(QLatin1Char(' ')));
     const QString tool = QString::fromUtf8(readAll(src + QStringLiteral("/plugins/tools/speech-transcription/SpeechTool.cpp")));
     check(tool.contains(QLatin1String("speech::supportedLanguages()")) && !tool.contains(QLatin1String("= speech::languages();"))
-              && tool.contains(QLatin1String("stays selectable")) && tool.contains(QLatin1String("QStringLiteral(\"main\"), QStringLiteral(\"en\")"))
-              && tool.contains(QLatin1String("QStringLiteral(\"fallback\"), QStringLiteral(\"de\")")),
-          QStringLiteral("the tool fills both drop-down lists from it, keeps a stored language selectable and its defaults en and de"));
+              && !tool.contains(QLatin1String("stays selectable")) && tool.contains(QLatin1String("QStringLiteral(\"main\"), QStringLiteral(\"en\")"))
+              && tool.contains(QLatin1String("QStringLiteral(\"fallback\"), QStringLiteral(\"de\")"))
+              && tool.contains(QLatin1String("a language stored by an older version becomes English (the text) or none (also spoken)")),
+          QStringLiteral("the tool fills both drop-down lists from it, its defaults en and de; a stored other language becomes English or none"));
     // the stored values en and de work with the choice logic as before
     const auto c = speech::chooseLanguage(QStringLiteral("en"), QStringLiteral("de"), 0.2f, 0.8f, true);
     check(c.language == QLatin1String("de") && c.translate, QStringLiteral("the stored values en and de still choose the language as before"));

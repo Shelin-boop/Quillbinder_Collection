@@ -206,7 +206,7 @@ EditorPane *visiblePane(MainWindow *w);
 QList<EditorPane *> visiblePanes(MainWindow *w);
 QAction *action(MainWindow *w, const QString &name);
 // a menu entry chosen the way the writer does: the menu bar, then each entry by mouse
-bool chooseMenu(MainWindow *w, const QStringList &path);
+bool chooseMenu(MainWindow *w, const QStringList &path, const std::function<bool()> &observed = {});
 // the same for the menu bar entry of an action (found by its object name)
 bool chooseByMenu(MainWindow *w, const QString &actionName);
 QStringList menuPathOf(MainWindow *w, const QString &actionName);
@@ -256,21 +256,6 @@ void caseSZ06();
 void caseSZ07();
 void caseSZ08();
 void caseWE01();   // Windows 0.100.0 (cs_win0100.cpp)
-// Android's own cases (cs_android.cpp, 2026-11-16; one harness since Android 0.100.0)
-void caseAF01();
-void caseAA01();
-void caseAK01();
-void caseAH01();
-// F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
-void caseAU01();
-void caseAE01();
-void caseAM01();
-void caseAR01();
-void caseAS01();
-void caseAH02();
-void caseAC01();
-void plannedCrashStart(const QString &caseDir);                         // the check afterwards of a planned crash (A-C01)
-void plannedCrashChecks(const QString &caseDir, QStringList *crashes);   // ... takes its one report out of `crashes`
 void caseWG01();
 void caseWD01();   // Windows 0.106.0 (cs_livesync.cpp): Fusion, Dark Mode, Noto Serif
 void caseWU01();   // Windows 0.106.0 (cs_livesync.cpp): Help > Uninstall's end
@@ -328,7 +313,6 @@ void caseU33();
 void caseU34();
 void caseU35();
 void caseSA09();
-void caseSA10();
 // 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0
 void caseSA08();
 // 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window

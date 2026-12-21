@@ -408,12 +408,7 @@ void MainWindow::createMenus()
     menuAlias(labelIn, QStringLiteral("tintCards"), tr("&Index Cards"));
     add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
     // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
-#ifdef Q_OS_ANDROID
-    QMenu *smallMenu = view->addMenu(tr("Sm&all Interface")); // (Android 0.100.0) the same letter as the check item of the other systems: "m" is Composition Mode's
-    add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
-#else
     add(view, {"smallInterface"});
-#endif
 
     // ---- Navigate
     QMenu *nav = mb->addMenu(tr("&Navigate"));
@@ -732,9 +727,7 @@ void MainWindow::createMenus()
     trouble->setObjectName(QStringLiteral("troubleMenu"));
     add(trouble, {"systemInfo", "thisComputer", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
-#ifndef Q_OS_ANDROID
     add(help, {"", "uninstall"});   // 0.104.0 (item 235)
-#endif
 
     // binder footer menus
     m_addMenu = new QMenu(this);
@@ -840,6 +833,24 @@ void MainWindow::createToolBars()
     m_quickSearch->setClearButtonEnabled(true);
     m_quickSearch->setMinimumWidth(240); // (0.91.0: 260 before; the Search bar is as wide as its controls)
     m_quickSearch->setMaximumWidth(380);
+    // 0.109.2: the arrows inside the field, shown while the findings have more than one match to go to: from match to match in
+    // the document, then on to the next document of the list (the icons of Previous Hit and Next Hit of the project search)
+    m_quickPrev = new QAction(icons::action(QStringLiteral("go-up")), tr("Previous match"), this);
+    m_quickPrev->setObjectName(QStringLiteral("quickSearchPrev"));
+    m_quickPrev->setToolTip(tr("Previous match: the one before in this document, then the last one of the document above "
+                               "in the list"));
+    m_quickPrev->setVisible(false);
+    m_quickNext = new QAction(icons::action(QStringLiteral("go-down")), tr("Next match"), this);
+    m_quickNext->setObjectName(QStringLiteral("quickSearchNext"));
+    m_quickNext->setToolTip(tr("Next match: the next one in this document, then the first one of the next document in the "
+                               "list"));
+    m_quickNext->setVisible(false);
+    // (Qt keeps the field's X to the left of these buttons and puts each one added later left of the one before: on the screen
+    // X, previous, next, as on Windows)
+    quicksearch::addTrailingAction(m_quickSearch, m_quickNext);
+    quicksearch::addTrailingAction(m_quickSearch, m_quickPrev);
+    connect(m_quickPrev, &QAction::triggered, this, [this] { stepQuickSearch(true); });
+    connect(m_quickNext, &QAction::triggered, this, [this] { stepQuickSearch(false); });
     wrap(QStringLiteral("search"), m_quickSearch);
     // 0.106.0 (item 254): on an upright toolbar an icon that opens the quick search in a small popup; the field there types into
     // this one (its list of matches under the popup's field)
@@ -850,6 +861,9 @@ void MainWindow::createToolBars()
         ed->setClearButtonEnabled(true);
         ed->setMinimumWidth(280);
         ed->setText(m_quickSearch->text());
+        // 0.109.2: the same arrows in the popup's field
+        quicksearch::addTrailingAction(ed, m_quickNext);
+        quicksearch::addTrailingAction(ed, m_quickPrev);
         if (m_completer) {
             m_completer->setWidget(ed);
             connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), popup, &QWidget::close, Qt::QueuedConnection);
@@ -956,38 +970,40 @@ void MainWindow::createToolBars()
 
     // quick search completer
     m_completerModel = new QStandardItemModel(this);
-    m_completer = new QCompleter(m_completerModel, this);
+    m_completer = quicksearch::keepTextCompleter(m_completerModel, this); // 0.109.2: the field keeps what was typed
     m_completer->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
     m_completer->setMaxVisibleItems(22);
     m_quickSearch->setCompleter(m_completer);
     quicksearch::skipHeadings(m_completer); // 0.106.2 (item 259): Down and Up go from hit to hit, past the headings
     auto *qsTimer = new QTimer(this);
+    m_quickTimer = qsTimer;
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
+    // 0.109.1 (item 363): what the writer typed is the search. Qt's completer writes the title of the row that is pressed or
+    // chosen by the keys into the field; rc10 then searched the document for that title (nothing marked, no jump) and emptied the
+    // field. The typed text is kept here and is what the list, the marks and the field go by.
+    connect(m_quickSearch, &QLineEdit::textEdited, this, [this](const QString &t) { m_quickSearch->term = t; });
     connect(m_quickSearch, &QLineEdit::textEdited, qsTimer, qOverload<>(&QTimer::start));
-    connect(qsTimer, &QTimer::timeout, this, &MainWindow::fillQuickSearch);
+    connect(qsTimer, &QTimer::timeout, this, [this] { fillQuickSearch(); });
+    // 0.109.2: the field emptied (its X, the text deleted): the findings, the arrows and the marks in the editor go at once
+    connect(m_quickSearch, &QLineEdit::textChanged, this, [this, qsTimer](const QString &t) {
+        if (!t.isEmpty())
+            return;
+        qsTimer->stop();
+        clearQuickFindings(true);
+    });
+    // a click into the field while it holds a search drops the findings down again, made anew from the project (the X at the
+    // field's right end empties the field and the list: then a click shows nothing)
+    quicksearch::dropDownOnClick(m_quickSearch, [this] {
+        if (m_quickSearch->text() != m_quickSearch->term && !m_quickSearch->term.trimmed().isEmpty())
+            m_quickSearch->setText(m_quickSearch->term);   // (a title the keys chose in the list and left in the field)
+        fillQuickSearch();
+    });
     connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, [this](const QModelIndex &idx) {
         if (!m_project)
             return;
-        BinderItem *it = m_project->item(idx.data(Qt::UserRole + 1).toString());
-        if (!it)
-            return;
-        // the words searched for are marked in the text and the first one is selected (0.14.1)
-        const QString term = m_quickSearch->text().trimmed();
-        loadInPane(m_active, {it});
-        m_updatingUi = true;
-        m_binder->select({it}, false);
-        m_updatingUi = false;
-        if (!term.isEmpty()) {
-            m_quickSearchMark = true;
-            m_active->setSearchHighlight(term);
-        }
-        QTimer::singleShot(0, this, [this, term] {
-            m_quickSearch->clear();
-            m_active->focusEditor();
-            if (!term.isEmpty())
-                m_active->revealFirstMatch();
-        });
+        if (BinderItem *it = m_project->item(idx.data(Qt::UserRole + 1).toString()))
+            openQuickFinding(it, false);
     });
 
     createColorButtons();
@@ -1208,6 +1224,20 @@ void MainWindow::rebuildToolBars()
         signature += lists[int(b)].join(QLatin1Char(',')) + QLatin1Char('#');
     }
     signature += QString::number(s.toolbarIconSize) + s.toolbarStyle;
+    // 0.108.0 (item 329): putting Handwriting on a bar (the editor for the buttons) switches its button on, taking it off
+    // every bar switches it off. Only a change of the bars counts: the standard Tools bar holds it while the button is off.
+    {
+        bool onBar = false;
+        for (toolbars::Bar b : all)
+            onBar = onBar || lists[int(b)].contains(QStringLiteral("handwriting"));
+        if (m_handwriting && m_handwritingBarKnown && onBar != m_handwritingOnBar) {
+            QAction *show = m_handwriting->showButtonAction();
+            if (show->isChecked() != onBar)
+                show->setChecked(onBar);
+        }
+        m_handwritingOnBar = onBar;
+        m_handwritingBarKnown = m_handwriting != nullptr;
+    }
     applyBarVisibility(); // (the editor for the buttons switches a bar off when it is left empty)
     applyToolbarSize();   // (also for a changed size alone, and for the bars made after the first call)
     if (signature == m_builtBars)

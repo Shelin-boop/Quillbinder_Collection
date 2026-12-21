@@ -30,9 +30,7 @@
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
-#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 #include <QtCore/private/qlocale_p.h>
-#endif
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -65,6 +63,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+
+#include "windows_drag.h"
 
 using namespace qb;
 
@@ -209,19 +209,10 @@ static void dropItems(QWidget *target, Project *proj, const QList<BinderItem *> 
 static void mouseDrag(QWidget *window, QWidget *source, const QPoint &from, QWidget *target, const QPoint &to,
                       Qt::KeyboardModifiers mods)
 {
-    QWindow *win = window->windowHandle();
-    const QPoint a = source->mapTo(window, from), b = target->mapTo(window, to);
-    QTimer::singleShot(400, window, [=] { QTest::mouseEvent(QTest::MouseMove, win, Qt::LeftButton, mods, (a + b) / 2); });
-    QTimer::singleShot(600, window, [=] { QTest::mouseEvent(QTest::MouseMove, win, Qt::LeftButton, mods, b - QPoint(3, 0)); });
-    QTimer::singleShot(800, window, [=] { QTest::mouseEvent(QTest::MouseMove, win, Qt::LeftButton, mods, b); });
-    QTimer::singleShot(1000, window, [=] { QTest::mouseEvent(QTest::MouseRelease, win, Qt::LeftButton, mods, b); });
-    QTest::mouseEvent(QTest::MousePress, win, Qt::LeftButton, mods, a);
-    QTest::mouseEvent(QTest::MouseMove, win, Qt::LeftButton, mods, a + QPoint(4, 6));
-    QTest::mouseEvent(QTest::MouseMove, win, Qt::LeftButton, mods, a + QPoint(12, 18)); // (returns when the drag is over)
-    settle(1300);
+    Q_UNUSED(window);
+    check(windowsDrag(source, from, target, to, mods.testFlag(Qt::AltModifier)), QStringLiteral("native mouse drag completed"));
 }
 
-#if defined(Q_OS_ANDROID) || defined(Q_OS_WIN)
 // the system's locale as Germany's (every answer from its data): see main()
 class MetricSystemLocale : public QSystemLocale
 {
@@ -229,7 +220,6 @@ public:
     QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
     QLocale fallbackLocale() const override { return QLocale(QLocale::German, QLocale::Germany); }
 };
-#endif
 
 int main(int argc, char **argv)
 {
@@ -242,15 +232,8 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     // (Android: Qt sets the system's locale when the application starts; this suite's own is set again after it)
     QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
-#ifdef Q_OS_ANDROID
-    // (F1, item 158) the program's English takes the system's locale for units and paper (language::applyNumbers, at every load
-    // and save of the settings), and the emulated tablet's is en_US (US Letter, inches: the run of a97a76a); the Linux runs
-    // have the C locale, which is metric. The suite stands in a metric system locale (Germany's) for the tablet's.
-    static MetricSystemLocale metric;
-#elif defined(Q_OS_WIN)
     // (Windows 0.106.0, item 301) the same on GitHub's Windows machine, whose system locale is en_US (US Letter: the first run)
     static MetricSystemLocale metric;
-#endif
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
@@ -796,7 +779,8 @@ int main(int argc, char **argv)
                   QStringLiteral("a document dropped anywhere on the header bar reaches the bar"), catching.join(QLatin1Char(' ')));
         }
         // ---- the gesture itself: drag a document from the binder to the title in the header bar, with and without Alt
-        if (QGuiApplication::platformName() == QLatin1String("xcb")) {
+        if (QGuiApplication::platformName() == QLatin1String("xcb")
+            || (QGuiApplication::platformName() == QLatin1String("windows") && qEnvironmentVariableIntValue("QB_NATIVE_DRAG") == 1)) {
             QTreeView *tree = binder->tree();
             tree->expandAll();
             settle(200);
@@ -836,7 +820,7 @@ int main(int argc, char **argv)
                 settle(200);
             }
         } else {
-            std::printf("SKIP  mouse drag from the binder to the header bar (the offscreen display has no drag and drop; run on X11)\n");
+            std::printf("SKIP  mouse drag from the binder to the header bar (needs X11 or an isolated Windows test desktop)\n");
         }
 
         // ---- a click in the binder loads its document on release (so that a drag does not open it on the way)

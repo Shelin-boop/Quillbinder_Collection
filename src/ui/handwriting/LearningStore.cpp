@@ -5,6 +5,7 @@
 #include "ui/handwriting/HandLearning.h"
 #include "ui/handwriting/OnnxRecognizer.h"
 
+#include "ui/ToolHost.h"
 #include <QBuffer>
 #include <QDateTime>
 #include <QDir>
@@ -24,7 +25,10 @@ QString LearningStore::folder()
 static bool writeChecked(const QString &path, const QByteArray &data)
 {
     QSaveFile f(path); // (nothing is put in place unless every byte was written)
-    return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit();
+    // 0.109.0 (the audit of 2026-12-18, item 384): the writer's ink and words are readable by their owner only, as the keys and
+    // the wallet are (not the system's default rights, which let other accounts read them where the home folder is open)
+    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+           && f.write(data) == data.size() && f.commit();
 }
 
 bool LearningStore::add(const QImage &picture, const QString &correctedText)
@@ -35,7 +39,11 @@ bool LearningStore::add(const QImage &picture, const QString &correctedText)
     // words): while an encrypted project is open, nothing is kept
     if (vault::active())
         return false;
-    QDir().mkpath(folder());
+    if (!QDir().mkpath(folder()))
+        return false;
+    // Require a private, inheritable DACL before creating either temporary file.
+    if (!toolhost::Host::linkDirSafe(folder(), true))
+        return false;
     const QString base = QStringLiteral("%1/%2-%3").arg(folder(), QString::number(QDateTime::currentMSecsSinceEpoch()),
                                                         QString::number(count()));
     // item 189: the picture and its text are kept together or not at all, and every write is checked

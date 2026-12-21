@@ -243,11 +243,7 @@ static void menus(MainWindow &w)
           QStringLiteral("Help > Troubleshooting and Development holds the five commands"), tt.join(QStringLiteral(" | ")));
     const int helpEntries = texts(help).size();
     // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows
-#ifdef Q_OS_ANDROID
-    const int helpMost = 13;
-#else
     const int helpMost = 14;
-#endif
     check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
     for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
                           "developerGuide", "crashReports", "thisComputer", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
@@ -330,7 +326,6 @@ static void findCommand(MainWindow &w, Project *p)
 static void appMenu(MainWindow &w, const QString &home)
 {
     std::printf("== the entry in the application menu (items 60, 69 and 70)\n");
-#ifdef Q_OS_WIN
     // Windows 0.94.0: no AppImage and no application menu of the Linux desktop; the command is hidden (the setup program
     // and the portable program's guide make the Start menu entry)
     {
@@ -341,7 +336,6 @@ static void appMenu(MainWindow &w, const QString &home)
         qunsetenv("APPIMAGE");
         return;
     }
-#endif
     const QString data = qEnvironmentVariable("XDG_DATA_HOME");
     // an AppImage in the Downloads folder
     const QString dl = home + QLatin1String("/Downloads/Quillbinder-9.9.9-test-x86_64.AppImage");
@@ -460,7 +454,6 @@ static void firstStart(MainWindow &w, const QString &home)
     const QString dl = home + QLatin1String("/Downloads/First.AppImage");
     writeFile(dl, QByteArray(20000, 'f'));
     qputenv("APPIMAGE", dl.toUtf8());
-#ifdef Q_OS_WIN
     // Windows 0.94.0 (item 69): the page has no question about the application menu, even with $APPIMAGE set
     {
         FirstStartDialog dlg(&w);
@@ -479,31 +472,6 @@ static void firstStart(MainWindow &w, const QString &home)
             upd->setChecked(false);
         check(!dlg.checkForUpdates(), QStringLiteral("the check for updates can be switched off on the page"));
     }
-#else
-    {
-        FirstStartDialog dlg(&w);
-        dlg.show();
-        settle(300);
-        auto *add = dlg.findChild<QCheckBox *>(QStringLiteral("firstMenuAdd"));
-        auto *move = dlg.findChild<QCheckBox *>(QStringLiteral("firstMenuMove"));
-        auto *upd = dlg.findChild<QCheckBox *>(QStringLiteral("firstUpdates"));
-        auto *backup = dlg.findChild<QCheckBox *>(QStringLiteral("firstBackup"));
-        check(add && move && upd && backup && add->isChecked() && move->isChecked() && upd->isChecked(),
-              QStringLiteral("the page holds the backups, the application menu (with the move) and the check for updates; everything is filled in"));
-        auto *hint = dlg.findChild<QLabel *>(QStringLiteral("firstMenuHint"));
-        check(hint && hint->text().contains(QLatin1String("Remove From Application Menu")) && hint->text().contains(QLatin1String("Add to Application Menu")),
-              QStringLiteral("a line says that Help > Add to / Remove From Application Menu changes it later"));
-        check(dlg.findChildren<QDialogButtonBox *>().size() == 1 && dlg.findChildren<QDialogButtonBox *>().first()->buttons().size() == 1,
-              QStringLiteral("one OK"));
-        shot(&dlg, QStringLiteral("first-start-page"));
-        check(dlg.hasMenuQuestion() && dlg.addToMenu() && dlg.moveAppImage() && dlg.hasUpdateQuestion() && dlg.checkForUpdates(),
-              QStringLiteral("the answers are read from the page"));
-        add->setChecked(false);
-        check(!move->isEnabled() && !dlg.moveAppImage() && !dlg.addToMenu(), QStringLiteral("without the entry the move is off"));
-        upd->setChecked(false);
-        check(!dlg.checkForUpdates(), QStringLiteral("the check for updates can be switched off on the page"));
-    }
-#endif
     // the page's answer reaches the check for updates
     UpdateChecker *uc = w.updateChecker();
     updates::State st = updates::State::load();
@@ -528,15 +496,9 @@ static void firstStart(MainWindow &w, const QString &home)
     qputenv("QB_NO_UPDATE_CHECK", "1");
     // declined at the first start: not asked again at the next start
     qputenv("APPIMAGE", dl.toUtf8());
-#ifdef Q_OS_WIN
     w.applyFirstStartMenuChoice(true, true);
     check(QSettings().value(QStringLiteral("app/integrated")).toString().isEmpty() && !appmenu::hasEntry() && QFile::exists(dl),
           QStringLiteral("Windows: the first start's menu choice makes no entry and moves nothing"));
-#else
-    w.applyFirstStartMenuChoice(false, false);
-    check(QSettings().value(QStringLiteral("app/integrationDeclined")).toString() == dl && !appmenu::hasEntry(),
-          QStringLiteral("\"no\" on the page makes no entry and is remembered"));
-#endif
     qunsetenv("APPIMAGE");
 }
 
@@ -584,11 +546,7 @@ static void fullInstall(const QString &work)
     QFile::remove(dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION));
 
     // the program's own call (--install-folder), with the window and without a display
-#ifdef Q_OS_WIN
     const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder.exe");
-#else
-    const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
-#endif
     if (QFile::exists(program)) {
         for (const bool display : {true, false}) {
             QProcess p;
@@ -643,31 +601,13 @@ static void fullInstall(const QString &work)
         check(false, QStringLiteral("(the program file is needed for the call: %1)").arg(program));
     }
 
-    // the start script of the full AppImage calls the program once for the folder
-    const QString script = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/linux/build-full-appimage.sh"));
-    check(script.contains(QLatin1String("--install-folder")) && !script.contains(QLatin1String("for p in ")) && script.contains(QLatin1String("MARK")),
-          QStringLiteral("the start script makes one call for the folder and keeps the marker file"));
-    // the download page names the space of the add-ons when the release gives the number (and says nothing without it)
-    {
-        QTemporaryDir names, siteWith, siteWithout;
-        const QString full = QStringLiteral("Quillbinder-9.9.9-full-test-x86_64.AppImage");
-        writeFile(names.path() + QLatin1Char('/') + full, QByteArray());
-        auto run = [&](const QString &site) {
-            QProcess pr;
-            pr.setProcessChannelMode(QProcess::MergedChannels);
-            pr.start(python(), {QStringLiteral("-I"), QStringLiteral(QB_TEST_SOURCE_DIR "/tools/download-page.py"), names.path(),
-                                QStringLiteral("v9.9.9-test"), site});
-            pr.waitForFinished(60000);
-            return pr.exitCode() == 0 ? fileText(site + QLatin1String("/index.html")) : QString::fromUtf8(pr.readAll());
-        };
-        const QString without = run(siteWithout.path());
-        writeFile(names.path() + QLatin1String("/full-addons-size"), "159123456\n");
-        const QString with = run(siteWith.path());
-        check(with.contains(QLatin1String("about 159 MB of disk space")) && with.contains(full) && !without.contains(QLatin1String("disk space"))
-                  && without.contains(full) && !with.contains(QLatin1String("full-addons-size")),
-              QStringLiteral("the download page names the space of the add-ons beside the Linux button when the release gives it, and says nothing without it"),
-              without.left(300));
-    }
+    const QString startup = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/src/main.cpp"));
+    check(startup.contains(QStringLiteral("isOverlay() ? QString() : qb::launcher::appDir() + QStringLiteral(\"/full-addons\")"))
+              && startup.count(QStringLiteral("qb::addons::installBundled(full,")) == 1,
+          QStringLiteral("Windows installs bundled extras once and ignores obsolete extras after an overlay update"));
+    const QString build = fileText(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/win-ci.sh"));
+    check(build.contains(QStringLiteral("cp \"$pkg\" full/Quillbinder/full-addons/ || exit 1")),
+          QStringLiteral("Windows stages the full add-on set beside the program"));
 }
 
 int main(int argc, char **argv)

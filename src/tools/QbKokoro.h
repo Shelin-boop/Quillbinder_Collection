@@ -96,11 +96,7 @@ struct qbkokoro_api {
 
 typedef const struct qbkokoro_api *(*qbkokoro_get_api_fn)(int version);
 #if defined(QBKOKORO_BUILD)
-#if defined(_WIN32)
 __declspec(dllexport)
-#else
-__attribute__((visibility("default")))
-#endif
 const struct qbkokoro_api *qbkokoro_get_api(int version);
 #endif
 

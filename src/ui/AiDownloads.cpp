@@ -3,7 +3,6 @@
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
-#include "core/Dictionaries.h"
 #include "core/AiEngine.h"
 #include "core/VoiceEngine.h"
 #include "core/ReadAloud.h"
@@ -28,8 +27,6 @@ QString okMarker(const QString &dir, const QString &name) { return dir + QString
 
 QString engineName(const QString &engineId)
 {
-    if (const dictionaries::Entry *d = dictionaries::forId(engineId)) // 0.100.0 (item 145): a spelling dictionary
-        return QCoreApplication::translate("qb::AiDownloads", "The %1 dictionary").arg(dictionaries::languageName(*d));
     if (engineId == ai::voiceEngineId())
         return QCoreApplication::translate("qb::AiDownloads", "Small Voices Engine");
     return engineId == ai::handwritingEngineId() ? QCoreApplication::translate("qb::AiDownloads", "Handwriting Engine")
@@ -218,8 +215,6 @@ void AiDownloads::installEngine(const QString &engineId)
     p.url = url;
     p.target = dir + QLatin1Char('/') + ai::engineAsset(engineId);
     p.finalName = ai::engineAsset(engineId);
-    if (const dictionaries::Entry *d = dictionaries::forId(engineId))
-        p.limit = d->bytes * 2 + 1024 * 1024;   // audit BUILTIN-6: the size is known; a larger answer is not the dictionary
     m_pieces << p;
     m_doneBefore = 0;
     m_total = 0;   // not known before the answer

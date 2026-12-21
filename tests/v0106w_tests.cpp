@@ -52,9 +52,7 @@
 #include <memory>
 #include <thread>
 
-#ifdef Q_OS_WIN
 #include <windows.h>
-#endif
 
 using namespace qb;
 
@@ -176,7 +174,6 @@ static void builtInNames(const QString &tmp)
 // ---------------------------------------------------------------- 300
 static void textFont()
 {
-#ifdef Q_OS_WIN
     const QString dir = QCoreApplication::applicationDirPath() + QStringLiteral("/fonts");
     const bool hadDir = QDir(dir).exists();
     const bool before = QFontDatabase::families().contains(QStringLiteral("Noto Serif"), Qt::CaseInsensitive);
@@ -198,15 +195,11 @@ static void textFont()
           display::resolvedFontFamily(f));
     if (!hadDir)
         QDir(dir).removeRecursively();
-#else
-    skip(QStringLiteral("300: the text font beside the program is Windows' own (Linux: the AppImage's fonts)"));
-#endif
 }
 
 // ---------------------------------------------------------------- 310
 static void ctrlAltKeys()
 {
-#ifdef Q_OS_WIN
     HKL de = LoadKeyboardLayoutW(L"00000407", KLF_NOTELLSHELL);
     HKL us = LoadKeyboardLayoutW(L"00000409", KLF_NOTELLSHELL);
     check(de && us, QStringLiteral("(the German and US layouts are there)"));
@@ -308,14 +301,9 @@ static void ctrlAltKeys()
         skip(QStringLiteral("315: no French layout on this machine"));
     }
     ActivateKeyboardLayout(before, 0);
-#else
-    check(winkeys::typedWithCtrlAlt('7', 8, false).isEmpty(), QStringLiteral("310: no key filter outside Windows (nothing typed)"));
-    skip(QStringLiteral("310: Windows' layouts with Ctrl+Alt (Windows only)"));
-#endif
 }
 
 // ---------------------------------------------------------------- 312
-#ifdef Q_OS_WIN
 static QString acl(const QString &dir)
 {
     QProcess p;
@@ -329,11 +317,9 @@ static bool icacls(const QStringList &args)
     p.start(QStringLiteral("icacls"), args);
     return p.waitForFinished(30000) && p.exitCode() == 0;
 }
-#endif
 
 static void linkFolder(const QString &tmp)
 {
-#ifdef Q_OS_WIN
     // a folder of the user's own: kept, and closed to others (everyone, users) when it was open
     const QString open = tmp + QStringLiteral("/link-open");
     QDir().mkpath(open);
@@ -359,25 +345,17 @@ static void linkFolder(const QString &tmp)
     // the folder the program takes is one it may use
     const QString dir = toolhost::Host::linkDir();
     check(!dir.isEmpty() && toolhost::Host::linkDirSafe(dir), QStringLiteral("312: the program's link folder passes its own check"), dir);
-#else
-    Q_UNUSED(tmp)
-    skip(QStringLiteral("312: the link folder's Windows check (Linux: owner and mode, since 0.64.1)"));
-#endif
 }
 
 // a link to a folder: a junction on Windows, a symbolic link elsewhere
 static bool folderLink(const QString &target, const QString &link)
 {
     QDir().mkpath(QFileInfo(link).absolutePath());
-#ifdef Q_OS_WIN
     QProcess mk;
     mk.start(QStringLiteral("cmd"), {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"), QDir::toNativeSeparators(link),
                                      QDir::toNativeSeparators(target)});
     mk.waitForFinished(30000);
     return QFileInfo(link).isJunction();
-#else
-    return QFile::link(target, link);
-#endif
 }
 
 static void uninstallLinks(const QString &tmp)
@@ -390,18 +368,11 @@ static void uninstallLinks(const QString &tmp)
     if (f.open(QIODevice::WriteOnly))
         f.write("must stay");
     f.close();
-#ifdef Q_OS_WIN
     const QString data = tmp + QStringLiteral("/u319-data");
     const QByteArray oldData = qgetenv("QB_DATA_DIR");
     qputenv("QB_DATA_DIR", QDir::toNativeSeparators(data).toUtf8());
     QDir().mkpath(tmp + QStringLiteral("/u319-no-program"));
     qputenv("QB_TEST_UNINSTALL_PROGRAM_DIR", QDir::toNativeSeparators(tmp + QStringLiteral("/u319-no-program")).toUtf8());
-#else
-    // (in the home folder: the uninstall plans only places there on Linux)
-    const QString data = QDir::homePath() + QStringLiteral("/u319-xdg/" QB_APP_NAME);
-    const QByteArray oldData = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", (QDir::homePath() + QStringLiteral("/u319-xdg")).toUtf8());
-#endif
     QDir().mkpath(data + QStringLiteral("/Backups"));
     QFile own(data + QStringLiteral("/own.txt"));
     if (own.open(QIODevice::WriteOnly))
@@ -426,11 +397,7 @@ static void uninstallLinks(const QString &tmp)
               && QFileInfo::exists(outside + QStringLiteral("/precious.txt")),
           QStringLiteral("319: the uninstall removes the link and the data folder's files, never the files the link points to"),
           failed.join(QLatin1String(", ")));
-#ifdef Q_OS_WIN
     qputenv("QB_DATA_DIR", oldData);
-#else
-    qputenv("XDG_DATA_HOME", oldData);
-#endif
 }
 
 static void replaceWhileRead(const QString &tmp)
@@ -481,11 +448,7 @@ static void longPathSave(const QString &tmp)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

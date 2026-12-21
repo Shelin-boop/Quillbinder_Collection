@@ -168,11 +168,7 @@ int main(int argc, char **argv)
     std::printf("== the default and the three sizes (0.99.0)\n");
     check(AppSettings::defaultToolbarIconSize(false) == 22 && AppSettings::defaultToolbarIconSize(true) == 32,
           QStringLiteral("the default is Normal (22 px) on Linux and Windows and Large (32 px) on Android"));
-#ifdef Q_OS_ANDROID
-    check(as.toolbarIconSize == 32, QStringLiteral("a program with no settings starts with Large on Android"));
-#else
     check(as.toolbarIconSize == 22, QStringLiteral("a program with no settings starts with Normal"), QString::number(as.toolbarIconSize));
-#endif
     check(toolbars::nearestSize(16) == 16 && toolbars::nearestSize(20) == 22 && toolbars::nearestSize(26) == 22 && toolbars::nearestSize(30) == 32
               && toolbars::nearestSize(48) == 32,
           QStringLiteral("a size between the three belongs to the nearest"));
@@ -206,16 +202,9 @@ int main(int argc, char **argv)
     for (int side : {16, 22, 32})
         if (QAction *one = sizeAction(w, side))
             choices << one->text().remove(QLatin1Char('&')) + (one->isChecked() ? QStringLiteral("*") : QString());
-#ifdef Q_OS_ANDROID
-    // (Android 0.100.0) Large is Android's default (checked above)
-    const QStringList wantChoices({QStringLiteral("Small"), QStringLiteral("Normal"), QStringLiteral("Large*")});
-    const QString chosenName = QStringLiteral("Large");
-    const int chosenSide = 32;
-#else
     const QStringList wantChoices({QStringLiteral("Small"), QStringLiteral("Normal*"), QStringLiteral("Large")});
     const QString chosenName = QStringLiteral("Normal");
     const int chosenSide = 22;
-#endif
     check(sizeMenu && choices == wantChoices
               && sizeMenu->actions().size() == 3 && sizeAction(w, 22)->actionGroup() && sizeAction(w, 22)->actionGroup()->isExclusive(),
           QStringLiteral("Toolbar Size: Small, Normal, Large as one group of choices, %1 chosen").arg(chosenName), choices.join(QLatin1Char(',')));

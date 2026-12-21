@@ -33,9 +33,8 @@ const Recognizer::Installer &Recognizer::installer() { return installerRef(); }
 
 QStringList modelLanguages()
 {
-    // the program's languages; Russian has no model yet
-    return {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"),
-            QStringLiteral("it"), QStringLiteral("id"), QStringLiteral("tr"), QStringLiteral("pl"), QStringLiteral("nl")};
+    // the program's languages (0.108.0, the user, 2026-12-17: English and German only)
+    return {QStringLiteral("en"), QStringLiteral("de")};
 }
 
 bool hasModelFor(const QString &language) { return modelLanguages().contains(language); }

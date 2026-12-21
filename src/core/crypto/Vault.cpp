@@ -22,9 +22,6 @@
 
 #include <atomic>
 
-#ifdef Q_OS_UNIX
-#include <unistd.h>
-#endif
 
 namespace qb {
 namespace vault {
@@ -113,26 +110,9 @@ QString privateDir()
     const QString made = QDir(base).filePath(prefix + QString::number(QCoreApplication::applicationPid()));
     if (!QDir().mkpath(made))
         return QString();
-#ifdef Q_OS_UNIX
-    {
-        const QFileInfo before(made); // (checked before the permissions are set: a link would send that to its target)
-        if (!before.isDir() || before.isSymLink() || before.ownerId() != getuid())
-            return QString();
-    }
-#endif
     QFile::setPermissions(made, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     // 0.99.0 (encryption review L2): in the shared temporary folder another user may have made this name first (a folder of
     // theirs, or a link): it is ours only when it is a real folder, owned by this user, for this user alone
-#ifdef Q_OS_UNIX
-    {
-        const QFileInfo fi(made);
-        const bool mine = fi.isDir() && !fi.isSymLink() && fi.ownerId() == getuid();
-        const bool alone = (fi.permissions() & (QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther
-                                                | QFileDevice::WriteOther | QFileDevice::ExeOther)) == 0;
-        if (!mine || !alone)
-            return QString();
-    }
-#endif
     dir = made;
     qAddPostRoutine(removePlainCopies);
     return dir;

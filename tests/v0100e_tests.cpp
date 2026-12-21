@@ -129,11 +129,9 @@ static void fullMessages(MainWindow &w)
     // the footer's note, in a narrow footer
     {
         FooterStatus fs;
-#ifdef Q_OS_WIN
         // (Windows 0.100.0) a window with a title bar is kept at Windows' smallest width (about 120 px there): the footer is shown
         // without a frame, as it is in the program (a part of the window, never a window of its own)
         fs.setWindowFlag(Qt::FramelessWindowHint);
-#endif
         fs.resize(160, 20);
         fs.show();
         settle(100);
@@ -519,11 +517,11 @@ static void versions()
         "    except BaseException as e:\n"
         "        res[name] = 'error: %r' % (e,)\n"
         "try:\n"
-        "    tv = func('tools/download-page.py', 'tag_version')\n"
+        "    key = func('tools/update-feed.py', 'version_key')\n"
         "    tags = ['v0.99.0-beta', 'v0.100.0-beta', 'v0.100.1-windows-experimental', 'v1.0.0']\n"
-        "    res['download-page'] = sorted(reversed(tags), key=tv) == tags\n"
+        "    res['windows-feed-tags'] = sorted(reversed(tags), key=lambda tag: key(tag[1:])) == tags\n"
         "except BaseException as e:\n"
-        "    res['download-page'] = 'error: %r' % (e,)\n"
+        "    res['windows-feed-tags'] = 'error: %r' % (e,)\n"
         "try:\n"
         "    vt, vc = func('tools/security-watch.py', 'vtuple'), None\n"
         "    src = open(root + '/tools/security-watch.py', encoding='utf-8').read()\n"
@@ -539,52 +537,23 @@ static void versions()
     const QString out = pythonOut(script, {root}, &ran);
     check(ran, QStringLiteral("(the tools' version functions were loaded)"), out);
     for (const QString &tool : {QStringLiteral("update-feed"), QStringLiteral("make-package"), QStringLiteral("addon-entry"),
-                                QStringLiteral("addon-make-package"), QStringLiteral("download-page"), QStringLiteral("security-watch")})
+                                QStringLiteral("addon-make-package"), QStringLiteral("windows-feed-tags"), QStringLiteral("security-watch")})
         check(out.contains(tool + QStringLiteral("=True")), QStringLiteral("tools: %1 sorts 0.100.0 after 0.99.x and before 1.0.0").arg(tool),
               out);
     // sort -V (the workflows and e2e scripts)
     QProcess sv;
-#ifdef Q_OS_WIN
     // (Windows 0.100.0) the workflows' scripts run in Git Bash, whose sort is GNU's; "sort" alone is Windows' own sort.exe
     QString gnuSort = QStandardPaths::findExecutable(QStringLiteral("sort"), {qEnvironmentVariable("ProgramFiles") + QStringLiteral("/Git/usr/bin")});
     if (gnuSort.isEmpty())
         gnuSort = QStringLiteral("sort");
     sv.start(gnuSort, {QStringLiteral("-V")});
-#else
-    sv.start(QStringLiteral("sort"), {QStringLiteral("-V")});
-#endif
     sv.write("0.100.0\n1.0.0\n0.99.9\n0.9.3\n0.99.0\n");
     sv.closeWriteChannel();
     sv.waitForFinished(5000);
     check(QString::fromUtf8(sv.readAllStandardOutput()).split(QLatin1Char('\n'), Qt::SkipEmptyParts) ==
               QStringList({QStringLiteral("0.9.3"), QStringLiteral("0.99.0"), QStringLiteral("0.99.9"), QStringLiteral("0.100.0"), QStringLiteral("1.0.0")}),
           QStringLiteral("sort -V (the workflows, the end-to-end scripts) sorts them as numbers"));
-    // Android's versionCode of CMakeLists.txt, the formula, with the numbers of both
-    QTemporaryDir tmp;
-    QFile cm(tmp.path() + QStringLiteral("/code.cmake"));
-    if (cm.open(QIODevice::WriteOnly)) {
-        cm.write("foreach(v 0.99.0 0.99.9 0.100.0 0.100.1 1.0.0)\n"
-                 "  string(REPLACE \".\" \";\" P \"${v}\")\n"
-                 "  list(GET P 0 A)\n  list(GET P 1 B)\n  list(GET P 2 C)\n"
-                 "  math(EXPR code \"${A} * 100000000 + ${B} * 100000 + ${C} * 1000 + 1\")\n"
-                 "  message(STATUS \"code ${v} ${code}\")\nendforeach()\n");
-        cm.close();
-        QProcess cp;
-        cp.start(QStringLiteral("cmake"), {QStringLiteral("-P"), cm.fileName()});
-        cp.waitForFinished(10000);
-        const QString o = QString::fromUtf8(cp.readAllStandardOutput()) + QString::fromUtf8(cp.readAllStandardError());
-        QList<qint64> codes;
-        for (const QString &line : o.split(QLatin1Char('\n')))
-            if (line.contains(QLatin1String("code ")))
-                codes << line.section(QLatin1Char(' '), -1).toLongLong();
-        bool rising = codes.size() == 5;
-        for (int i = 0; i + 1 < codes.size(); ++i)
-            rising = rising && codes.at(i) < codes.at(i + 1);
-        check(rising && codes.value(4) < 2100000000LL, QStringLiteral("Android's versionCode rises from 0.99.x to 0.100.0 to 1.0.0"), o);
-        const QString cml = readAll(root + QStringLiteral("/CMakeLists.txt"));
-        check(cml.contains(QLatin1String("${QB_V_MINOR} * 100000")) && cml.contains(QLatin1String("${QB_V_MAJOR} * 100000000")),
-              QStringLiteral("CMakeLists.txt still holds that formula"));
-    }
+    // (Windows 0.109.1: Android's versionCode is the Android line's own, android/main; the Windows line has no Android build)
 }
 
 // ---------------------------------------------------------------- item 130
@@ -763,13 +732,9 @@ static void lowFindings(MainWindow &w, Project *p)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     // (Windows 0.100.0) MSVC's C library takes _IOLBF as full buffering with a size of 2 or more: a size of 0 ended the program at
     // its first line (invalid parameter, 0xC0000409); unbuffered lines come out as they are written
     setvbuf(stdout, nullptr, _IONBF, 0);
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir home;
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());

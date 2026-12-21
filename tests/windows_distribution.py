@@ -1,0 +1,198 @@
+"""Offline Windows freeze checks. Production publication needs its own review."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "Shelin-boop/Quillbinder_Collection"
+# The Windows line builds in the collection since 2026-12-21 (branch windows/main).
+HOME = "Shelin-boop/Quillbinder_Collection"
+DEV = ".github/workflows/windows-dev.yml"
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/Quillbinder-0.109.1-full-windows-x64-setup.exe"
+
+
+class Preview(unittest.TestCase):
+    def test_readme(self):
+        text = read("README.md")
+        self.assertIn("## Download for Windows", text[:1500])
+        self.assertIn(INSTALLER_URL, text[:1500])
+        self.assertIn(f"https://github.com/{REPO}/releases)", text[:1500])
+        self.assertEqual(text.count("/releases/download/"), 1)
+        for file in ("README.md", "THIRD-PARTY.md"):
+            self.assertIn("releases/tag/third-party-sources", read(file))
+            self.assertIn("Windows", read(file))
+
+    def test_pages(self):
+        for lang, path, other, link in (("en", "docs/index.html", "de", "de/"),
+                                        ("de", "docs/de/index.html", "en", "../")):
+            with self.subTest(lang=lang):
+                page = read(path)
+                self.assertIn(f'<html lang="{lang}"', page)
+                self.assertIn(f'href="{link}" hreflang="{other}"', page)
+                self.assertIn("Windows 11", page)
+                self.assertEqual(page.count('class="download-button"'), 1)
+                self.assertIn(f'<a class="download-button" href="{INSTALLER_URL}">', page)
+                self.assertIn(INSTALLER_URL.rsplit("/", 1)[0] + "/full-setup.sha256", page)
+                self.assertEqual(page.count("/releases/download/"), 2)
+                self.assertNotRegex(page.replace(INSTALLER_URL, ""), r"(?i)<script|/releases/latest|href\s*=\s*[^>]*\.(exe|zip|apk|appimage|qbpkg)")
+                manual = "docs/manual.md" if lang == "en" else "docs/i18n/de/manual.md"
+                self.assertIn(f"{REPO}/blob/windows/main/{manual}", page)
+                self.assertTrue((ROOT / manual).is_file())
+                self.assertIn(f"{REPO}/issues", page)
+
+    def test_notes(self):
+        notes = read("docs/release-notes-template.md")
+        for part in notes.split("## Deutsch"):
+            self.assertEqual(part.count("](FULL_INSTALLER_URL)"), 1)
+            self.assertIn("INSTALLER_SIZE", part)
+            self.assertIn("Windows 11", part)
+            self.assertEqual(re.search(r"\]\(([^)]+)\)", part)[1], "FULL_INSTALLER_URL")
+        self.assertEqual(notes.count("](FULL_INSTALLER_URL)"), 2)
+        self.assertEqual(notes.count("](CHECKSUM_URL)"), 1)
+        self.assertNotRegex(notes, r"(?i)/releases/download/|\.zip\)|\.qbpkg\)")
+
+
+class Isolation(unittest.TestCase):
+    def test_development_only(self):
+        dev = read(DEV)
+        for marker in ("workflow_dispatch:", "runs-on: windows-2025",
+                       f"github.repository == '{HOME}'", "tools/windows-dev-build.sh results",
+                       "tools/windows-regression-audit.py", "sha256sum -c full-setup.sha256",
+                       "tools/windows-candidate-evidence.py", "actions/upload-artifact@"):
+            self.assertIn(marker, dev)
+        self.assertIn("grep -qx 'result: ok'", read("tools/windows-dev-build.sh"))
+        self.assertIn("tools/code-check.sh", read(".github/workflows/models-check.yml"))
+
+    def test_no_signing_or_writes(self):
+        flows = list((ROOT / ".github/workflows").glob("*.y*ml"))
+        self.assertTrue(flows)
+        for file in flows:
+            with self.subTest(file=file.name):
+                text = read(file)
+                self.assertRegex(text, r"(?m)^permissions:\n(?:  actions: read\n)?  contents: read$")
+                if file.name != "release-windows.yml":
+                    self.assertNotRegex(text, r"(?i)\bsecrets\b|:\s*['\"]?write\b|write-all|gh release (create|upload)|deploy-pages@|addon-entry\.py run|make-package\.py sign")
+                self.assertEqual(text.count("actions/checkout@"), text.count("persist-credentials: false"))
+                for action in re.findall(r"(?m)^\s*(?:- )?uses:\s*(\S+)", text):
+                    self.assertRegex(action, r"@[a-f0-9]{40}$")
+
+
+    def test_release_workflow(self):
+        # Windows 0.109.1: the one workflow that signs and publishes; started by hand on windows/main only, the keys only in
+        # jobs of the release environment, writes only in "publish" (releases) and "download-page" (the page)
+        text = read(ROOT / ".github/workflows/release-windows.yml")
+        jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
+        self.assertEqual(list(jobs), ["version", "build", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
+                                      "download-page"])
+        self.assertIn("github.event_name == 'workflow_dispatch'", jobs["version"])
+        self.assertIn("github.ref == 'refs/heads/windows/main'", jobs["version"])
+        for name, body in jobs.items():
+            with self.subTest(job=name):
+                if "secrets." in body or "make-package.py sign" in body:
+                    self.assertIn("    environment: release\n", body)
+                self.assertEqual(name in ("publish", "download-page"), bool(re.search(r":\s*write\b", body)))
+                self.assertEqual(name == "publish", "gh release create" in body or "gh release upload" in body)
+                self.assertEqual(name == "download-page", "deploy-pages@" in body)
+        self.assertIn("--latest=false", jobs["publish"])
+        self.assertNotIn("Quillbinder_Windows", text)
+
+
+class Addon(unittest.TestCase):
+    def test_unsigned_windows_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "addon"
+            payload = src / "payload/engine/lib"
+            payload.mkdir(parents=True)
+            data = b"offline test fixture"
+            (payload / "test.dll").write_bytes(data)
+            (src / "manifest.json").write_text(json.dumps(
+                dict(id="test-addon", name="Test", version="1.0")), encoding="utf-8")
+            package = Path(tmp) / "test-addon-windows.qbpkg"
+            subprocess.run([sys.executable, "-I", "tools/make-package.py", "addon",
+                            "--platform", "windows-x64", str(src), str(package)],
+                           cwd=ROOT, check=True)
+            with zipfile.ZipFile(package) as archive:
+                manifest = json.loads(archive.read("manifest.json"))
+                self.assertEqual(manifest["platform"], "windows-x64")
+                self.assertEqual(manifest["kind"], "addon")
+                entry, = manifest["files"]
+                self.assertEqual(entry["path"], "engine/lib/test.dll")
+                self.assertEqual(entry["sha256"], hashlib.sha256(data).hexdigest())
+                self.assertEqual(archive.read("payload/" + entry["path"]), data)
+                self.assertNotIn("manifest.sig", archive.namelist())
+
+
+class Offer(unittest.TestCase):
+    def test_full_only(self):
+        tool = ROOT / "tools/update-feed.py"
+        var = runpy.run_path(str(tool))["cmake_var"]
+        version, label = var("APP_VERSION_WINDOWS"), var("APP_VERSION_LABEL_WINDOWS")
+        suffix = "-" + label if label else ""
+        name = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        tag = f"v{version}-windows{suffix}"
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "files"
+            dist.mkdir()
+            out = Path(tmp) / "feed.json"
+            def generate():
+                return subprocess.run([sys.executable, "-I", str(tool), "--dist", str(dist),
+                                       "--out", str(out), "--repo", REPO, "--tag", tag,
+                                       "--system", "windows-x64", "--windows-full-only"],
+                                      capture_output=True, cwd=ROOT)
+            for wrong in (name, name.replace("-full", ""), "installer.zip", "other.apk",
+                          name.replace(version, "0.0.1"), "update.qbpkg"):
+                (dist / wrong).write_bytes(b"" if wrong == name else b"fixture")
+                self.assertEqual(generate().returncode, 2, wrong)
+                self.assertFalse(out.exists())
+                (dist / wrong).unlink()
+            data = b"offline installer fixture"
+            (dist / name).write_bytes(data)
+            (dist / "symbols.zip").write_bytes(data)
+            self.assertEqual(generate().returncode, 2)
+            self.assertFalse(out.exists())
+            (dist / "symbols.zip").unlink()
+            result = generate()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            systems = json.loads(out.read_bytes())["systems"]
+            self.assertEqual(list(systems), ["windows-x64"])
+            program = systems["windows-x64"]["program"]
+            self.assertEqual((program["version"], program["label"]), (version, label))
+            self.assertFalse({"setup", "update", "appimage", "apk"} & program.keys())
+            self.assertEqual(program["setupFull"], dict(name=name, size=len(data),
+                sha256=hashlib.sha256(data).hexdigest(),
+                url=f"https://github.com/{REPO}/releases/download/{tag}/{name}"))
+
+            render = runpy.run_path(str(ROOT / "tools/windows-release-draft.py"))["draft"]
+            stage = Path(tmp)
+            checks = stage / "full-setup.sha256"
+            checks.write_text(hashlib.sha256(data).hexdigest() + "  " + name + "\n")
+            body = render(stage, out, tag)
+            self.assertIn("INTERNAL TEMPLATE", body)
+            self.assertEqual(body.count(program["setupFull"]["url"]), 2)
+            self.assertIn(f"/{tag}/full-setup.sha256)", body)
+            for wrong_tag in (tag + "-wrong", "../bad"):
+                with self.assertRaises(ValueError):
+                    render(stage, out, wrong_tag)
+            (dist / name).write_bytes(data + b"X")
+            with self.assertRaisesRegex(ValueError, "sha256"):
+                render(stage, out, tag)
+            checks.write_text(hashlib.sha256(data + b"X").hexdigest() + "  " + name)
+            with self.assertRaisesRegex(ValueError, "Feed"):
+                render(stage, out, tag)
+
+
+if __name__ == "__main__":
+    unittest.main()

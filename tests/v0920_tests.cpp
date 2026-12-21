@@ -71,9 +71,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
-#ifdef Q_OS_WIN
 #include <QThread>
-#endif
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
@@ -766,7 +764,6 @@ int main(int argc, char **argv)
             settle(100);
             QTest::mouseMove(tree->viewport(), tree->visualRect(otherRow).center());
             settle(200);
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
             // Windows: QTest's move also sets the real pointer, and on the build machine's desktop the binder is then
             // told that the mouse left (run of f7bb321: the click fixed the item, but no row counted as under the
             // mouse). The move is handed to the binder itself once more and looked at before the desktop answers.
@@ -776,7 +773,6 @@ int main(int argc, char **argv)
                 QMouseEvent move(QEvent::MouseMove, at, tree->viewport()->mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
                 QApplication::sendEvent(tree->viewport(), &move);
             }
-#endif
             const bool hovered = tree->hoverIndex() == otherRow;
             shot(binder, QStringLiteral("v0920-binder-pin-hover"));
             QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, tree->pinRectOf(otherRow).center());
@@ -1084,12 +1080,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the check for updates (to-do item 7)
-#ifdef Q_OS_ANDROID
-    // F1 (item 158): the part signs its update files with openssl and writes them with tools/update-feed.py (python3), and an
-    // app cannot start such programs (on the tablet each try waited until the suite's time ran out); the same code is checked
-    // on Linux and Windows
-    std::printf("SKIP  the check for updates: its test needs the programs openssl and python3, which an app cannot start\n");
-#else
     {
         using namespace updates;
         const QString src = QStringLiteral(QB_TEST_SOURCE_DIR "/..");
@@ -1137,16 +1127,13 @@ int main(int argc, char **argv)
             program.insert(QStringLiteral("security"), QJsonArray{QStringLiteral("9.0.5")});
             program.insert(QStringLiteral("whatsNew"), QJsonArray{QStringLiteral("Something new.")});
             program.insert(QStringLiteral("update"), fileEntry(QStringLiteral("https://example.org/u.qbpkg"), "update", QStringLiteral("u.qbpkg")));
-#ifdef Q_OS_WIN
-            // Windows: the whole program anew is named by its setup programs
+            const QString wholeName = QStringLiteral("Quillbinder-9.1.0-full-windows-x64-setup.exe");
+            const auto sameRuntimeKind = Offer::Kind::NewSetup;
+            const QString sameRuntimeName = wholeName;
             const QString kPlain = QStringLiteral("setup"), kFull = QStringLiteral("setupFull");
             const Offer::Kind kWhole = Offer::Kind::NewSetup;
-#else
-            const QString kPlain = QStringLiteral("appimage"), kFull = QStringLiteral("appimageFull");
-            const Offer::Kind kWhole = Offer::Kind::NewAppImage;
-#endif
             program.insert(kPlain, fileEntry(QStringLiteral("https://example.org/a.AppImage"), "plain", QStringLiteral("a.AppImage")));
-            program.insert(kFull, fileEntry(QStringLiteral("https://example.org/f.AppImage"), "full", QStringLiteral("f.AppImage")));
+            program.insert(kFull, fileEntry(QStringLiteral("https://example.org/f.AppImage"), "full", wholeName));
             QJsonObject addonA, addonB, addonC;
             addonA.insert(QStringLiteral("id"), QStringLiteral("have-it"));
             addonA.insert(QStringLiteral("name"), QStringLiteral("Have It"));
@@ -1174,10 +1161,10 @@ int main(int argc, char **argv)
             here.addons = {{QStringLiteral("have-it"), QStringLiteral("1.0")}, {QStringLiteral("other-runtime"), QStringLiteral("1.0")}};
             const QList<Offer> offers = offersFor(feed, systemName(), here);
             const Offer prog = offers.value(0), add = offers.value(1);
-            check(offers.size() == 2 && prog.id == QLatin1String("program") && prog.kind == Offer::Kind::ProgramUpdate && prog.security
-                      && prog.file.name == QLatin1String("u.qbpkg") && prog.whatsNew.size() == 1 && add.id == QLatin1String("have-it")
+            check(offers.size() == 2 && prog.id == QLatin1String("program") && prog.kind == sameRuntimeKind && prog.security
+                      && prog.file.name == sameRuntimeName && prog.whatsNew.size() == 1 && add.id == QLatin1String("have-it")
                       && add.kind == Offer::Kind::Addon && !add.security && add.installed == QLatin1String("1.0"),
-                  QStringLiteral("a newer program (as a program update on the same runtime; a security update lies between) and the "
+                  QStringLiteral("a newer program (on the same runtime; a security update lies between) and the "
                                  "newer version of an installed add-on are offered; an add-on that is not installed or is made "
                                  "for another runtime is not"),
                   QString::number(offers.size()));
@@ -1187,7 +1174,7 @@ int main(int argc, char **argv)
             const QList<Offer> image = offersFor(feed, systemName(), here);
             here.appVersion = QStringLiteral("9.1.0");
             here.addons = {{QStringLiteral("have-it"), QStringLiteral("2.0")}};
-            check(image.size() == 2 && image.first().kind == kWhole && image.first().file.name == QLatin1String("f.AppImage")
+            check(image.size() == 2 && image.first().kind == kWhole && image.first().file.name == wholeName
                       && !image.first().security && image.last().id == QLatin1String("have-it") && offersFor(feed, systemName(), here).isEmpty()
                       && offersFor(feed, QStringLiteral("some-other-system"), here).isEmpty(),
                   QStringLiteral("another runtime: the new AppImage is offered (the full one to the full version) beside the add-on "
@@ -1304,16 +1291,22 @@ int main(int argc, char **argv)
             bundle.insert(QStringLiteral("kind"), QStringLiteral("bundle"));
             bundle.insert(QStringLiteral("version"), QStringLiteral("1.0"));
             package(QStringLiteral("a-bundle.qbpkg"), bundle);
-            // the file published so far: another system's block, and an add-on of this system released on its own
-            QJsonObject oldAddon;
-            oldAddon.insert(QStringLiteral("id"), QStringLiteral("released-alone"));
-            oldAddon.insert(QStringLiteral("version"), QStringLiteral("1.4"));
+            // the file published so far: another system's block, and an add-on of this system released on its own (0.109.0,
+            // item 387: one this source has, in a newer version; one the source no longer has and one older than the source's
+            // are left out of the Linux block)
+            QJsonObject oldAddon, goneAddon, olderAddon;
+            oldAddon.insert(QStringLiteral("id"), QStringLiteral("import-web"));
+            oldAddon.insert(QStringLiteral("version"), QStringLiteral("99.4"));
+            goneAddon.insert(QStringLiteral("id"), QStringLiteral("retired-test-dictionary"));
+            goneAddon.insert(QStringLiteral("version"), QStringLiteral("1.0"));
+            olderAddon.insert(QStringLiteral("id"), QStringLiteral("translation-proofreading"));
+            olderAddon.insert(QStringLiteral("version"), QStringLiteral("0.1"));
             QJsonObject oldProgram;
             oldProgram.insert(QStringLiteral("version"), QStringLiteral("0.1.0"));
             oldProgram.insert(QStringLiteral("security"), QJsonArray{QStringLiteral("0.0.9")});
             QJsonObject oldSystems, oldRoot, oldLinux, oldWindows;
             oldLinux.insert(QStringLiteral("program"), oldProgram);
-            oldLinux.insert(QStringLiteral("addons"), QJsonArray{oldAddon});
+            oldLinux.insert(QStringLiteral("addons"), QJsonArray{oldAddon, goneAddon, olderAddon});
             oldWindows.insert(QStringLiteral("addons"), QJsonArray());
             oldSystems.insert(QStringLiteral("linux-x86_64"), oldLinux);
             oldSystems.insert(QStringLiteral("windows-x64"), oldWindows);
@@ -1326,10 +1319,8 @@ int main(int argc, char **argv)
                                  QStringLiteral("--tag"), QStringLiteral("v%1-beta").arg(version), QStringLiteral("--repo"),
                                  QStringLiteral("Some-One/Some_Repo"), QStringLiteral("--previous"), W + QStringLiteral("/previous.json"),
                                  QStringLiteral("--date"), QStringLiteral("2026-11-20T10:00:00Z"), QStringLiteral("--out"), out};
-#ifdef Q_OS_WIN
             // (the tool's own runtime is the Linux one of CMakeLists.txt; this check compares with the program's)
             toolArgs << QStringLiteral("--runtime") << QStringLiteral(QB_RUNTIME_ID);
-#endif
             const QByteArray said = runTool(QStringLiteral("python3"), toolArgs);
             const QByteArray made = readAll(out);
             Feed feed;
@@ -1338,7 +1329,7 @@ int main(int argc, char **argv)
             Installed here;
             here.appVersion = QStringLiteral("0.0.5");
             here.runtime = QStringLiteral(QB_RUNTIME_ID);
-            here.addons = {{QStringLiteral("feed-addon"), QStringLiteral("3.0")}, {QStringLiteral("released-alone"), QStringLiteral("1.4")},
+            here.addons = {{QStringLiteral("feed-addon"), QStringLiteral("3.0")}, {QStringLiteral("import-web"), QStringLiteral("99.4")},
                            {QStringLiteral("feed-addon-windows"), QStringLiteral("1.0")}, {QStringLiteral("a-bundle"), QStringLiteral("0.5")}};
             const QList<Offer> offers = offersFor(feed, QStringLiteral("linux-x86_64"), here);
             const Offer prog = offers.value(0), add = offers.value(1);
@@ -1348,9 +1339,10 @@ int main(int argc, char **argv)
                       && prog.file.size == QFileInfo(dist + QStringLiteral("/quillbinder-%1-update.qbpkg").arg(version)).size()
                       && add.id == QLatin1String("feed-addon") && add.version == QLatin1String("3.1") && add.whatsNew == QStringList{QStringLiteral("One thing.")}
                       && feed.systems.contains(QStringLiteral("windows-x64")) && feed.date == QDateTime::fromString(QStringLiteral("2026-11-20T10:00:00Z"), Qt::ISODate)
-                      && made.contains("released-alone"),
+                      && made.contains("\"import-web\"") && !made.contains("retired-test-dictionary") && !made.contains("translation-proofreading"),
                   QStringLiteral("tools/update-feed.py writes the file from a release's files: the program update with address, size and "
-                                 "SHA-256, the add-ons of this system, the security versions and the other systems of the file before"),
+                                 "SHA-256, the add-ons of this system, the security versions and the other systems of the file before "
+                                 "(387: no add-on the source no longer has, none older than the source's)"),
                   QString::fromUtf8(said) + why + QStringLiteral(" offers: %1").arg(offers.size()));
             here.runtime = QStringLiteral("another-runtime");
             here.fullAppImage = true;
@@ -1371,7 +1363,7 @@ int main(int argc, char **argv)
                 if (wm.hasMatch())
                     versionW = wm.captured(1);
             }
-            // ---- Windows: the same tool writes Windows' block from the files of a Windows release, beside Linux's
+            // ---- Windows: its block in the shared file ignores legacy files; the other systems stay
             const QString distW = W + QStringLiteral("/dist-windows");
             const QString winRuntime = QStringLiteral("win64-test-runtime");
             const QByteArray setupPlain = "the setup program", setupFull = "the full setup program, larger";
@@ -1427,28 +1419,52 @@ int main(int argc, char **argv)
             QStringList offered;
             for (const Offer &o : offersW)
                 offered << o.id + QLatin1Char(' ') + o.version;
-            check(readW && feedW.systems.value(QStringLiteral("linux-x86_64")) == feed.systems.value(QStringLiteral("linux-x86_64"))
-                      && progW.value(QStringLiteral("label")).toString() == QLatin1String("experimental")
-                      && progW.value(QStringLiteral("runtime")).toString() == winRuntime && !progW.contains(QStringLiteral("appimage"))
-                      && offered == QStringList{QStringLiteral("program ") + versionW, QStringLiteral("feed-addon 3.2"), QStringLiteral("plain-data 2.0")}
-                      && offersW.value(0).kind == Offer::Kind::ProgramUpdate && offersW.value(0).file.url == startW + coreW
-                      && offersW.value(1).file.url == startW + QStringLiteral("feed-addon-windows.qbpkg"),
-                  QStringLiteral("Windows: tools/update-feed.py writes Windows' block from a Windows release's files (the program update, the "
-                                 "add-ons made for Windows and those without libraries; not the bundle, not Linux libraries) and leaves "
-                                 "Linux's block as it was"),
-                  QString::fromUtf8(saidW) + whyW + QStringLiteral(" offered: ") + offered.join(QLatin1String(", ")));
+            // (Windows 0.109.1: Windows releases from the collection again, whose file names every system: the other systems stay
+            // as the file before had them; Windows 0.109.0 wrote a file of its own repository with the Windows block alone)
+            check(readW && feedW.systems.size() == feed.systems.size()
+                      && feedW.systems.value(QStringLiteral("linux-x86_64")) == feed.systems.value(QStringLiteral("linux-x86_64"))
+                      && !progW.contains(QStringLiteral("setup"))
+                      && !progW.contains(QStringLiteral("update")) && offersW.size() == 1
+                      && offersW.first().kind == Offer::Kind::NewSetup
+                      && offersW.first().file.url == startW + nameWFull + QStringLiteral("-setup.exe"),
+                  QStringLiteral("Windows offers only the full installer on the same runtime; the file keeps the other systems"),
+                  QString::fromUtf8(saidW) + whyW + offered.join(QLatin1String(", ")));
+            Feed legacy = feedW;
+            QJsonObject legacyWindowsProgram = progW;
+            legacyWindowsProgram.insert(QStringLiteral("update"), legacyWindowsProgram.take(QStringLiteral("setupFull")));
+            legacyWindowsProgram.insert(QStringLiteral("setup"), legacyWindowsProgram.value(QStringLiteral("update")));
+            legacy.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), legacyWindowsProgram}});
+            check(offersFor(legacy, QStringLiteral("windows-x64"), hereW).isEmpty(),
+                  QStringLiteral("Windows rejects legacy program and plain setup offers"));
             hereW.runtime = QStringLiteral("another-runtime");
             const QList<Offer> plainW = offersFor(feedW, QStringLiteral("windows-x64"), hereW);
             hereW.fullAppImage = true;
             const QList<Offer> fullW = offersFor(feedW, QStringLiteral("windows-x64"), hereW);
-            check(plainW.value(0).kind == Offer::Kind::NewSetup && plainW.value(0).file.url == startW + nameW + QStringLiteral("-setup.exe")
-                      && plainW.value(0).file.size == setupPlain.size() && fullW.value(0).kind == Offer::Kind::NewSetup
+            check(plainW.value(0).kind == Offer::Kind::NewSetup && plainW.value(0).file.url == startW + nameWFull + QStringLiteral("-setup.exe")
+                      && plainW.value(0).file.size == setupFull.size() && fullW.value(0).kind == Offer::Kind::NewSetup
                       && fullW.value(0).file.url == startW + nameWFull + QStringLiteral("-setup.exe")
                       && fullW.value(0).file.sha256 == QString::fromLatin1(QCryptographicHash::hash(setupFull, QCryptographicHash::Sha256).toHex())
                       && offersFor(feed, QStringLiteral("windows-x64"), hereW).isEmpty(),
                   QStringLiteral("Windows: on another runtime the new version is offered as its setup program, the full one to the full "
                                  "version; a file that names no Windows program offers Windows none"),
                   QStringLiteral("%1 / %2").arg(plainW.value(0).file.url, fullW.value(0).file.url));
+            // The independent Windows release stages only the full installer.
+            // Legacy folders must also receive it when the runtime has not changed.
+            Feed fullOnly = feedW;
+            QJsonObject programOnly = progW;
+            programOnly.remove(QStringLiteral("setup"));
+            programOnly.remove(QStringLiteral("update"));
+            fullOnly.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), programOnly}});
+            hereW.runtime = winRuntime;
+            for (bool alreadyFull : {false, true}) {
+                hereW.fullAppImage = alreadyFull;
+                const auto offers = offersFor(fullOnly, QStringLiteral("windows-x64"), hereW);
+                check(offers.size() == 1 && offers.first().kind == Offer::Kind::NewSetup
+                          && offers.first().file.url == fullW.value(0).file.url
+                          && offers.first().file.sha256 == fullW.value(0).file.sha256,
+                      alreadyFull ? QStringLiteral("a full installation gets the full-file upgrade")
+                                  : QStringLiteral("an older minimal installation gets the full-file upgrade"));
+            }
             check(UpdateChecker::setupArguments(QStringLiteral("C:/Schöne Bücher/Quill binder/"))
                           == QStringLiteral("/SILENT /NOCANCEL /QBUPDATE=1 /DIR=\"C:\\Schöne Bücher\\Quill binder\"")
                       || QDir::separator() != QLatin1Char('\\'),
@@ -1495,13 +1511,9 @@ int main(int argc, char **argv)
                 upd->checkNow();
             else
                 upd->startAutomatic();
-#ifdef Q_OS_WIN
             // (Windows takes about two seconds to report a refused connection, four with the second try; the look of
             // the unreachable address took 8.2 s in the run of f7bb321)
             waitFor([&] { return looks > before; }, 30000);
-#else
-            waitFor([&] { return looks > before; }, 8000);
-#endif
             settle(200);
             return looks > before;
         };
@@ -1735,18 +1747,13 @@ int main(int argc, char **argv)
         requestsNow = upd->requests();
         lookAndWait(false);
         const int notes = int(w.findChildren<QLabel *>(QStringLiteral("fadingNote")).size());
-#ifdef Q_OS_WIN
         // (Windows needs seconds to refuse each connection, so the first note can be gone before the second look
         // has ended: then there is no note, and never a second one)
         const bool once = notes <= 1;
-#else
-        const bool once = notes == 1;
-#endif
         waitFor([&] { return fading.isNull(); }, 12000);
         check(upd->requests() == requestsNow + 2 && once && fading.isNull(),
               QStringLiteral("the note comes at most once a day, and it is gone after its two rounds"));
 
-#ifdef Q_OS_WIN
         // Windows: a new version that needs the whole program anew comes as its setup program. It is downloaded into
         // <data>/update-setup, checked, and started for the program's folder when the writer says so
         server.start();
@@ -1754,14 +1761,14 @@ int main(int argc, char **argv)
         qputenv("QB_TEST_UPDATE_URL", (baseNow + QStringLiteral("/updates-1.json")).toUtf8());
         const QByteArray setupBytes = QByteArray("the new setup program ") + QByteArray(5000, 's');
         server.files.insert(QStringLiteral("/files/new-setup.exe"), setupBytes);
-        const QString setupName = QStringLiteral("Quillbinder-99.0.0-experimental-windows-x64-setup.exe");
+        const QString setupName = QStringLiteral("Quillbinder-99.0.0-full-experimental-windows-x64-setup.exe");
         const QString setupLog = W + QStringLiteral("/setup-started.txt");
         qputenv("QB_TEST_SETUP_LOG", setupLog.toUtf8());
         QJsonObject program;
         program.insert(QStringLiteral("version"), QStringLiteral("99.0.0"));
         program.insert(QStringLiteral("runtime"), QStringLiteral("a-later-runtime"));
         program.insert(QStringLiteral("whatsNew"), QJsonArray{QStringLiteral("New libraries.")});
-        program.insert(QStringLiteral("setup"), fileEntry(baseNow + QStringLiteral("/files/new-setup.exe"), setupBytes, setupName));
+        program.insert(QStringLiteral("setupFull"), fileEntry(baseNow + QStringLiteral("/files/new-setup.exe"), setupBytes, setupName));
         publish(program, QJsonArray(), QStringLiteral("2027-02-01T09:00:00Z"));
         qputenv("QB_TEST_UPDATE_NOW", start.addDays(80).toString(Qt::ISODate).toUtf8());
         lookAndWait(false);
@@ -1807,54 +1814,11 @@ int main(int argc, char **argv)
         updates::clearSetupDownload();
         check(!QDir(updates::setupDownloadDir()).exists(), QStringLiteral("Windows: a setup program downloaded before is removed at the next start"));
         qunsetenv("QB_TEST_SETUP_LOG");
-#else
-        // a new AppImage: it takes the place of the AppImage that runs, and the one before is kept beside it
-        server.start();
-        const QString baseNow = server.base();
-        qputenv("QB_TEST_UPDATE_URL", (baseNow + QStringLiteral("/updates-1.json")).toUtf8());
-        const QString own = W + QStringLiteral("/somewhere/Quillbinder-test-x86_64.AppImage");
-        writeAll(own, "the AppImage that runs");
-        qputenv("QB_TEST_APPIMAGE", own.toUtf8());
-        const QByteArray image = QByteArray("the new AppImage ") + QByteArray(5000, 'n');
-        server.files.insert(QStringLiteral("/files/new.AppImage"), image);
-        QJsonObject program;
-        program.insert(QStringLiteral("version"), QStringLiteral("99.0.0"));
-        program.insert(QStringLiteral("runtime"), QStringLiteral("a-later-runtime"));
-        program.insert(QStringLiteral("whatsNew"), QJsonArray{QStringLiteral("New libraries.")});
-        program.insert(QStringLiteral("appimage"), fileEntry(baseNow + QStringLiteral("/files/new.AppImage"), image, QStringLiteral("Quillbinder-99.0.0-x86_64.AppImage")));
-        publish(program, QJsonArray(), QStringLiteral("2027-02-01T09:00:00Z"));
-        qputenv("QB_TEST_UPDATE_NOW", start.addDays(80).toString(Qt::ISODate).toUtf8());
-        lookAndWait(false);
-        win = upd->window();
-        const QString imageNote = win ? win->findChild<QLabel *>(QStringLiteral("updateNotes"))->text() : QString();
-        resultText.clear();
-        answerResult("updateRestart", &resultText);
-        if (QPushButton *b = buttonOf("updateInstall"))
-            b->click();
-        waitFor([&] { return installs == 3; }, 15000);
-        settle(300);
-        check(installs == 3 && imageNote.contains(QDir::toNativeSeparators(own)) && imageNote.contains(QLatin1String(".before-update"))
-                  && readAll(own) == image && (QFileInfo(own).permissions() & QFileDevice::ExeOwner)
-                  && readAll(own + QStringLiteral(".before-update")) == "the AppImage that runs"
-                  && QDir(QFileInfo(own).absolutePath()).entryList(QDir::Files | QDir::Hidden).size() == 2
-                  && resultText.contains(QLatin1String("in the place of your AppImage")) && resultText.contains(QLatin1String("after a restart")),
-              QStringLiteral("a new AppImage is downloaded, checked and put in the place of the AppImage that runs, wherever that is; "
-                             "the one before is kept beside it, and the program offers to start again"),
-              resultText + QStringLiteral(" || ") + QDir(QFileInfo(own).absolutePath()).entryList(QDir::Files | QDir::Hidden).join(QLatin1String(", ")));
-        // the way back when the new file cannot take the place
-        QString backup, whyNot;
-        writeAll(W + QStringLiteral("/somewhere/own2"), "own");
-        const bool refused = !UpdateChecker::replaceOwnFile(W + QStringLiteral("/somewhere/own2"), W + QStringLiteral("/somewhere/not-there"), &backup, &whyNot);
-        check(refused && readAll(W + QStringLiteral("/somewhere/own2")) == "own" && !QFile::exists(W + QStringLiteral("/somewhere/own2.before-update"))
-                  && whyNot.contains(QLatin1String("Nothing was changed")),
-              QStringLiteral("when the new file cannot take the place, the AppImage that runs is put back and the message says so"), whyNot);
-#endif
         qunsetenv("QB_TEST_APPIMAGE");
         qunsetenv("QB_TEST_UPDATE_URL");
         qunsetenv("QB_TEST_UPDATE_NOW");
         setState(false, true);
     }
-#endif
 
     // ================================================================ the translator as one of the project's own add-ons (item 6)
     {
@@ -1886,7 +1850,6 @@ int main(int argc, char **argv)
                   QStringLiteral("the pinned entry and docs/official-addons.md describe the add-on's version (or the last published one) in this repository; "
                                  "no link leads to the former repositories"));
         }
-#ifdef Q_OS_WIN
         // Windows: the add-on is staged by packaging/windows/win-addons.sh, not by stage.sh (a Linux script): left out
         // without its engine libraries, which win-ci.sh builds with the add-on's own script; a release build fails without it
         const QByteArray winAddons = readAll(src + QStringLiteral("/packaging/windows/win-addons.sh"));
@@ -1900,27 +1863,6 @@ int main(int argc, char **argv)
                   && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
               QStringLiteral("Windows: the Windows build stages the add-on with its own scripts and leaves it out when its engine "
                              "libraries are not built; a release build fails without the add-on; a workflow checks the model files here"));
-#elif defined(Q_OS_ANDROID)
-        // (F1, item 158) the Linux build's packing script is a bash script, which an app cannot start; the workflows are checked
-        // on Linux and Windows
-        std::printf("SKIP  stage.sh: the Linux build's packing script (bash), which an app cannot start\n");
-#else
-        // without its engine libraries it is left out of a local build (exit code 3), as the packing script expects
-        QProcess stage;
-        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("QB_TRANSLATOR_DEPS"), W + QStringLiteral("/no-deps-here"));
-        stage.setProcessEnvironment(env);
-        QDir().mkpath(W + QStringLiteral("/stage-build"));
-        stage.start(QStringLiteral("bash"), {addon + QStringLiteral("/stage.sh"), W + QStringLiteral("/stage-build"), W + QStringLiteral("/stage-out")});
-        stage.waitForFinished(60000);
-        const QByteArray release = readAll(src + QStringLiteral("/.github/workflows/release.yml"));
-        check(stage.exitStatus() == QProcess::NormalExit && stage.exitCode() == 3
-                  && release.contains("tools/get-translator-deps.sh") && release.contains("for must in speech-transcription translation-proofreading")
-                  && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
-              QStringLiteral("stage.sh leaves the add-on out when its engine libraries are not built; the release workflow builds "
-                             "them and fails without the add-on; a workflow checks the model files here"),
-              QString::fromUtf8(stage.readAllStandardError()) + QStringLiteral(" exit %1").arg(stage.exitCode()));
-#endif
     }
 
     // ================================================================ the reason of a failed save, by its kind (item 10)
@@ -1946,12 +1888,8 @@ int main(int argc, char **argv)
         QCoreApplication::installTranslator(&qtDe);
         const QString full = QCoreApplication::translate("qb::MainWindow", "The disk is full.");
         const QString unknown = QCoreApplication::translate("qb::MainWindow", "The files could not be written.");
-#ifdef Q_OS_WIN
         // (Windows takes qputenv's bytes in the system's code page, and the program reads the variable as text)
         qputenv("QB_TEST_WRITE_FAILS", QByteArray::number(ENOSPC) + '|' + german.toLocal8Bit() + '|' + QFileInfo(p->docs()->textPath(other->id)).absolutePath().section(QLatin1Char('/'), -1).toLocal8Bit());
-#else
-        qputenv("QB_TEST_WRITE_FAILS", QByteArray::number(ENOSPC) + '|' + german.toUtf8() + '|' + QFileInfo(p->docs()->textPath(other->id)).absolutePath().section(QLatin1Char('/'), -1).toUtf8());
-#endif
         typeInto(p, other, QStringLiteral(" Typed while the disk is full."));
         waitFor([&] { return w.saveFailedSince().isValid(); }, 20000);
         settle(400);
@@ -2001,7 +1939,6 @@ int main(int argc, char **argv)
         w.releaseMindMap();
     }
 
-#ifdef Q_OS_WIN
     // ================================================================ Windows: a new version's folder that is still held for a moment
     // (the release run of aa9f73a: a program update was started for its self-test from its temporary folder, and the
     // move of that folder into its place, tried once, was refused: "Cannot create ...\data\core\<version>")
@@ -2060,7 +1997,6 @@ int main(int argc, char **argv)
         }
         std::fflush(stdout);
     }
-#endif
 
     w.closeProject();
     settle(300);

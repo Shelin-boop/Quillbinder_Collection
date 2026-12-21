@@ -157,30 +157,6 @@ static QStringList sentencesOf(const QString &lang)
                                 QStringLiteral("Am 14. März 1912 schrieb sie 37 Briefe."),
                                 QStringLiteral("Der Nebel lag auf dem Fluss wie ein angehaltener Atem, und die Boote warteten am Steg, bis die Glocke des Hafens zur Morgenflut läutete."),
                                 QStringLiteral("„Bleib“, sagte er. „Bitte, bleib.“"), QStringLiteral("Mara zählte die Pfosten des Stegs, eins bis neun.")}},
-        {QStringLiteral("fr"), {QStringLiteral("Oui."), QStringLiteral("Où est allé le gardien quand la lampe s'est éteinte ?"),
-                                QStringLiteral("Le 14 mars 1912, elle a écrit 37 lettres."),
-                                QStringLiteral("Le brouillard reposait sur la rivière comme un souffle retenu, et les bateaux attendaient au quai jusqu'à ce que la cloche du port sonne la marée du matin."),
-                                QStringLiteral("« Reste », dit-il. « S'il te plaît, reste. »"), QStringLiteral("Mara compta les poteaux du quai, de un à neuf.")}},
-        {QStringLiteral("es"), {QStringLiteral("Sí."), QStringLiteral("¿Adónde fue el guardián cuando se apagó la lámpara?"),
-                                QStringLiteral("El 14 de marzo de 1912 escribió 37 cartas."),
-                                QStringLiteral("La niebla yacía sobre el río como un aliento contenido, y los botes esperaban en el muelle hasta que la campana del puerto llamó a la marea de la mañana."),
-                                QStringLiteral("«Quédate», dijo él. «Por favor, quédate.»"), QStringLiteral("Mara contó los postes del muelle, del uno al nueve.")}},
-        {QStringLiteral("it"), {QStringLiteral("Sì."), QStringLiteral("Dove andò il guardiano quando la lampada si spense?"),
-                                QStringLiteral("Il 14 marzo 1912 scrisse 37 lettere."),
-                                QStringLiteral("La nebbia giaceva sul fiume come un respiro trattenuto, e le barche aspettavano al pontile finché la campana del porto non suonò per la marea del mattino."),
-                                QStringLiteral("«Resta», disse lui. «Ti prego, resta.»"), QStringLiteral("Mara contò i pali del pontile, da uno a nove.")}},
-        {QStringLiteral("pt"), {QStringLiteral("Sim."), QStringLiteral("Para onde foi o faroleiro quando a lâmpada se apagou?"),
-                                QStringLiteral("Em 14 de março de 1912 ela escreveu 37 cartas."),
-                                QStringLiteral("A neblina pousava sobre o rio como um fôlego contido, e os barcos esperavam no cais até que o sino do porto tocasse para a maré da manhã."),
-                                QStringLiteral("\"Fique\", disse ele. \"Por favor, fique.\""), QStringLiteral("Mara contou os postes do cais, de um a nove.")}},
-        {QStringLiteral("nl"), {QStringLiteral("Ja."), QStringLiteral("Waar ging de wachter heen toen de lamp uitging?"),
-                                QStringLiteral("Op 14 maart 1912 schreef ze 37 brieven."),
-                                QStringLiteral("De mist lag op de rivier als een ingehouden adem, en de boten wachtten bij de steiger tot de klok van de haven luidde voor het ochtendtij."),
-                                QStringLiteral("\"Blijf\", zei hij. \"Alsjeblieft, blijf.\""), QStringLiteral("Mara telde de palen van de steiger, een tot negen.")}},
-        {QStringLiteral("ru"), {QStringLiteral("Да."), QStringLiteral("Куда ушёл смотритель, когда погасла лампа?"),
-                                QStringLiteral("Четырнадцатого марта 1912 года она написала 37 писем."),
-                                QStringLiteral("Туман лежал на реке, как затаённое дыхание, и лодки ждали у причала, пока колокол гавани не позвал утренний прилив."),
-                                QStringLiteral("«Останься», — сказал он. «Пожалуйста, останься»."), QStringLiteral("Мара сосчитала столбы причала, от одного до девяти.")}},
     };
     QStringList l = all.value(lang);
     bool ok = false;
@@ -259,6 +235,7 @@ static VoiceResult readSentences(ai::Model &model, const QString &lang, const ai
         const bool ok = readaloud::synthesizeSentence(model, text, lang, voice, nullptr, &pcm, err, o, true, &takes);
         r.retakes += takes > 1 ? 1 : 0;
         readaloud::audio::gain(pcm, voice.gainDb); // (as Read Aloud plays it: 0.103.0, item 204)
+        readaloud::audio::normalizeLoudness(pcm, 24000); // (and each sentence at -21 LUFS: 0.108.0, item 331)
         ++r.sentences;
         const double speech = ok ? speechSeconds(pcm, 24000.0) : 0;
         // sound: the least the program takes (0.05 s a word, at least 0.1 s)
@@ -287,13 +264,9 @@ static void report(const QString &what, const VoiceResult &r)
     check(r.silent == 0, QStringLiteral("221: %1: each of its %2 sentences gives sound%3").arg(what).arg(r.sentences)
                              .arg(r.retakes ? QStringLiteral(" (%1 made again)").arg(r.retakes) : QString()),
           r.silentOnes.join(QStringLiteral("; ")));
-    // (Windows 0.106.0: on Windows some Qwen3-TTS voices read 2 to 3 dB louder, and not the same from run to run, so no fixed gain
-    // holds them within 2 LU there; 3 LU on Windows until a later phase decides how to even them out)
-#ifdef Q_OS_WIN
-    const double band = 3.0;
-#else
+    // (Windows 0.106.0: on Windows some Qwen3-TTS voices read 2 to 3 dB louder, and not the same from run to run; since 0.108.0,
+    // item 331, each sentence is brought to -21 LUFS while it is read, so 2 LU on every system again)
     const double band = 2.0;
-#endif
     check(r.loudness > -21.0 - band && r.loudness < -21.0 + band,
           QStringLiteral("275: %1: %2 LUFS (204's -21 LUFS, within %3 LU)").arg(what).arg(r.loudness, 0, 'f', 1).arg(band, 0, 'f', 0));
 }
@@ -332,6 +305,24 @@ int main(int argc, char **argv)
               QString::number(a, 'f', 3));
         check(std::abs((a - b) - 6.02) < 0.05, QStringLiteral("... and half its level 6.02 LU less"), QString::number(a - b, 'f', 3));
         check(lufs(QVector<float>(3 * 24000, 0.0f), 24000.0) == -100, QStringLiteral("... and silence has no loudness (below the gate)"));
+        // 0.108.0 (item 331): the program's own measure agrees with this one, and each sentence is brought to -21 LUFS, by at
+        // most 6 dB either way; what cannot be measured (shorter than a block, silence) stays as it is
+        check(std::abs(readaloud::audio::integratedLoudness(sine(0.1), 24000) - a) < 0.01,
+              QStringLiteral("331: the program's loudness measure reads what this one reads"));
+        QVector<float> soft = sine(0.08), loud = sine(0.2), quiet = sine(0.01), shortOne = sine(0.05).mid(0, 24000 / 5),
+                       veryLoud = sine(0.6);
+        const double gs = readaloud::audio::normalizeLoudness(soft, 24000), gl = readaloud::audio::normalizeLoudness(loud, 24000),
+                     gq = readaloud::audio::normalizeLoudness(quiet, 24000), gv = readaloud::audio::normalizeLoudness(veryLoud, 24000);
+        const QVector<float> shortBefore = shortOne;
+        const double g0 = readaloud::audio::normalizeLoudness(shortOne, 24000);
+        check(std::abs(lufs(soft, 24000.0) + 21.0) < 0.2 && gs > 0, QStringLiteral("331: a sentence 4 LU too quiet is brought up to -21 LUFS"),
+              QString::number(lufs(soft, 24000.0), 'f', 2) + QStringLiteral(" after +") + QString::number(gs, 'f', 2));
+        check(std::abs(lufs(loud, 24000.0) + 21.0) < 0.3 && gl < 0, QStringLiteral("331: a sentence 4 LU too loud is brought down to -21 LUFS"),
+              QString::number(lufs(loud, 24000.0), 'f', 2));
+        check(std::abs(gv + 6.0) < 0.01, QStringLiteral("331: a very loud sentence loses 6 dB at most"), QString::number(gv, 'f', 2));
+        check(std::abs(gq - 6.0) < 0.01 && std::abs(lufs(quiet, 24000.0) - (lufs(sine(0.01), 24000.0) + 6.0)) < 0.2,
+              QStringLiteral("331: a very quiet sentence gets 6 dB at most"), QString::number(gq, 'f', 2));
+        check(g0 == 0 && shortOne == shortBefore, QStringLiteral("331: a piece shorter than one block of the measure stays as it is"));
     }
     const QString dir = qEnvironmentVariable("QB_V0106C_REAL_DIR"), smallLib = qEnvironmentVariable("QB_V0106C_REAL_LIB");
     const QString qbai = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/qbai/" QB_TEST_QBAI "");
@@ -348,7 +339,7 @@ int main(int argc, char **argv)
     QString err;
 
     // the voice and style packs of every language, where Read Aloud keeps them
-    for (const QString &l : {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")}) {
+    for (const QString &l : {QStringLiteral("en"), QStringLiteral("de")}) { // (0.108.0: English and German only)
         for (const auto &pack : {qMakePair(QStringLiteral("read-aloud-voices-%1.zip").arg(l), voicesDir(l)), qMakePair(QStringLiteral("read-aloud-styles-%1.zip").arg(l), stylesDir(l))}) {
             const QString zip = dir + QStringLiteral("/packs/") + pack.first;
             if (!QFileInfo::exists(zip))

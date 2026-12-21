@@ -14,7 +14,6 @@
 
 namespace qbtest {
 
-#ifdef Q_OS_WIN
 // cmd's mklink: /D a symbolic link to a folder, /J a junction (no Windows header in the suites)
 inline bool mklink(const char *kind, const QString &target, const QString &link)
 {
@@ -24,28 +23,17 @@ inline bool mklink(const char *kind, const QString &target, const QString &link)
     p.start();
     return p.waitForFinished(20000) && p.exitCode() == 0 && QFileInfo::exists(link);
 }
-#endif
 
 inline bool makeJunction(const QString &target, const QString &link)
 {
-#ifdef Q_OS_WIN
     return mklink("/J", target, link) && QFileInfo(link).isJunction();
-#else
-    Q_UNUSED(target);
-    Q_UNUSED(link);
-    return false;
-#endif
 }
 
 inline bool makeFolderLink(const QString &target, const QString &link)
 {
-#ifdef Q_OS_WIN
     if (mklink("/D", target, link) && QFileInfo(link).isSymLink())
         return true;
     return makeJunction(target, link);
-#else
-    return QFile::link(target, link);
-#endif
 }
 
 } // namespace qbtest

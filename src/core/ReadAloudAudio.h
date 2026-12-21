@@ -48,6 +48,33 @@ QVector<float> trimSilence(const QVector<float> &pcm, int rate, double leadMs = 
 // The loudness (RMS) that frames of speech reach in this piece (its 90th percentile): what the thresholds are relative to
 double speechLevel(const QVector<float> &pcm, int rate);
 
+// 0.108.0 (item 331): the integrated loudness of a piece after ITU-R BS.1770 (K-weighting, 400 ms blocks with 75 % overlap, the
+// absolute gate at -70 LUFS and the relative gate 10 LU below), in LUFS; -100 when no block passes the absolute gate (a piece
+// shorter than 400 ms, or silence).
+double integratedLoudness(const QVector<float> &pcm, int rate);
+
+// 0.108.0 (item 331): each sentence brought to `targetLufs` while it is read (some Qwen3-TTS voices read 2 to 3 dB louder from
+// run to run, which no fixed gain of a voice holds), by at most `maxDb` either way; a piece that cannot be measured stays as it
+// is. Returns the gain applied in dB.
+double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs = -21.0, double maxDb = 6.0);
+
+// 0.109.1 (item 408): the piece at `percent` % of its loudness (0 .. 200; 100 leaves it as it is). With `rampFromPercent` (0 .. 200)
+// the first 10 ms go over from that loudness to the new one, so that a change in the middle of a sentence makes no click. Above
+// 100 % the limiter below keeps the loud passages from distorting. Returns the limiter's largest gain reduction in dB (0: none).
+double applyVolume(QVector<float> &pcm, int rate, int percent, int rampFromPercent = -1);
+
+// 0.109.1 (item 408): a limiter for a whole piece: no sample louder than `ceiling` (-1 dBFS), and nothing is cut: the gain comes down
+// smoothly over `attackMs` before a peak and goes back over `releaseMs` after it. Returns its largest gain reduction in dB.
+double limit(QVector<float> &pcm, int rate, float ceiling = 0.891f, double attackMs = 5.0, double releaseMs = 80.0);
+
+// 0.109.1 (item 408): where a sound output that was stopped and filled anew goes on: the sentence that plays at `playedMs` (of the
+// sentences' ends `endMs`, cumulative, in milliseconds) and the sample in it at `rate`; sentence -1 when all of them have played
+struct ResumePoint {
+    int sentence = -1;
+    qint64 sample = 0;
+};
+ResumePoint resumeAt(const QList<qint64> &endMs, qint64 playedMs, int rate);
+
 } // namespace audio
 } // namespace readaloud
 } // namespace qb

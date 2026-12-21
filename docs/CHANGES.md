@@ -3,6 +3,39 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.109.1
+
+- **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.
+- **English and German, as on Linux.** The program, its manual and the spelling check speak English and German (the dictionaries for American and British English and for German of Germany, Austria and Switzerland come with the program); texts in other languages stay as they are.
+- **The Story Arc Analyzer numbers its documents as on Linux.**
+- **The manual describes the Windows version**, with the Story Arc Analyzer and the volume of Read Aloud.
+- **Windows releases come from the Quillbinder Collection again.** The check for updates reads the collection's update file; Quillbinder 0.109.0 for Windows does not find this version by itself: run the new setup program once.
+
+## Windows 0.109.0
+
+- **Quick Search keeps individual matches available as you navigate.**
+- **Read Aloud responds to volume changes during playback.**
+- **One full Windows installer includes the writing tools and engines.** Download additional models and voices in the program as needed.
+
+## 0.108.0 rc9
+
+One version for Linux, Windows and Android, built from one commit; one file per system, the full version.
+
+- **The project search goes from hit to hit.** **Previous Hit** and **Next Hit** in the header of the results (and **F3** /
+  **Shift+F3** while the editor's find bar is closed) open each result at its hit, one after the other through all results,
+  with the hit marked stronger than the other matches; after the last one it goes on from the first.
+- **Auto-map:** **Notes > Auto-Map of the Binder** in a mind map lays out the binder below the board's folder as linked notes
+  and follows it: new documents appear, moved ones move to their new parent, renamed ones change their name, deleted ones go.
+- **Notes linked to documents** show the document's title, label color and icon, and follow them when they change.
+- **Story logic in mind maps:** an event note gets a function (AND, OR, XOR, NOT) over the notes that point at it; you tick
+  those inputs on the board, a reached event turns green and can itself be the input of the next event.
+- **Handwriting:** putting **Handwriting** on a toolbar switches **View > Toolbars > Handwriting Button** on, taking it off
+  every toolbar switches it off.
+- **Read Aloud:** every sentence is brought to the same loudness while it is read (-21 LUFS, at most 6 dB either way), so that
+  the voices no longer differ by 2 to 3 dB from run to run.
+- **Security:** the program switches off the just-in-time compiler of regular expressions, which has two known flaws in the
+  version inside Qt 6.12.1 (fixed in PCRE2 10.50, not yet in a Qt release); searches work as before.
+
 ## 0.107.0 untested
 
 One version for Linux, Windows and Android, built from one commit. **Untested**: built, signed and checked to start; the test

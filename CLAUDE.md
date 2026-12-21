@@ -1,59 +1,18 @@
-# Quillbinder: notes for Claude Code
+# Quillbinder Windows development
 
-Quillbinder is a writing program for Linux, Windows and Android (binder, editor, corkboard, outliner, inspector,
-compile), for writers who know Scrivener; it reads and writes Scrivener's file formats but is an independent program
-(GPL-3.0-or-later since 0.100.0). C++17, Qt 6.12.1 (The Qt Company's build) on all three systems; Linux builds on
-Ubuntu 24.04. Never copy text, pictures or code of Scrivener, Scapple or their manuals and tutorials into the source;
-describe functions in words of your own.
+**Binding product mandate:** [PROJECT.md](PROJECT.md). Linux Quillbinder is the master. Matching MAJOR.MINOR versions require complete functional, look-and-feel and interoperability parity; Windows PATCH versions are independent. Read the mandate before planning or changing functionality.
 
-**Before a job** read the project's rules card `claude/quillbinder-rules-card.md` and, in a work session, its card on
-`claude/quillbinder-board.md` (both kept outside this repository; they win over this file). What this file held before
-2026-12-05 (build, tests, delivery, publishing, layout, licenses) is in `docs/dev-notes/repository.md`: grep it.
+- Quillbinder supports authors in creating their own stories; it does not write stories for them. AI is optional assistance only. The core studio must remain usable completely offline and without AI; AI-dependent functions may be unavailable when AI is disabled.
+- This line is Windows-only: the branch windows/main of Quillbinder_Collection (the owner brought the Windows line back from Quillbinder_Windows on 2026-12-21; Windows releases are made here again, as v<version>-windows). Do not modify, push to or run CI for the Linux line (main) or the Android line (android/main) unless the owner explicitly requests it.
+- Use [FUNCTIONAL_ACCEPTANCE.md](FUNCTIONAL_ACCEPTANCE.md) as the owner's functional inventory and initial RC9 gap review. Reconcile it against the pinned Linux master, record evidence, and resolve applicable gaps before compatibility approval. Do not treat unchecked items as passed or Android-only items as Windows work.
+- Follow [QUALITY_AND_TESTING.md](QUALITY_AND_TESTING.md) for every build. Review existing coverage, add or adapt tests with every changed/new function, and test actual author workflows, discoverability, accessibility and understandability. Full Windows release-candidate regression/system acceptance is mandatory; do not run unrelated platform CI. English and German UI/docs only; preserve extensible i18n and master-compatible author text language capabilities.
+- The owner delegates independent Windows development, testing and CI decisions to the assistant. The Linux and Android lines remain read-only from here. Use [BUILD_PREPARATION.md](BUILD_PREPARATION.md) for handover and the manual Windows development build. Do not equate development evidence with release acceptance.
+- The current request is authoritative. Do not revive historical requirements or routine cross-platform build/test gates. The compatibility acceptance requirements in PROJECT.md remain mandatory. Keep changes small, readable and scoped to the request.
+- Preserve project formats, data integrity, encryption, safe saving, recovery and signed-package verification. Do not reduce protection to make a build pass. Preserve the Linux baseline's shared interface contracts; do not make a unilateral breaking change.
+- Test affected code on Windows first. Run focused regression checks for changes, including data loss or security regressions when relevant. Run full Windows system acceptance on authorized release-candidate builds. The owner has authorized independent Windows builds and development decisions. Keep public release/signing actions subject to the project acceptance requirements and do not publish elsewhere.
+- Use a single full Windows installer as the release goal; do not remove functioning add-ons or change delivery behavior until verified. Never commit secrets, signing private keys, credentials, manuscript files or build artifacts.
+- Treat inherited code and tests as implementation/reference, not a backlog. Record concrete failures and avoid unrelated refactors. Do not claim tests passed unless run.
 
-## The person you work for
+- Prepare author-facing releases and download pages according to [docs/release-presentation.md](docs/release-presentation.md). One full .exe link first; one complete verified feature overview, in English and German; technical information secondary. Do not publish unverified claims.
 
-A writer, not a programmer, who wants results, not code. Explain in plain words what
-changed and what was checked. Preferences:
-
-- If something is not verified, say "I don't know" first; mark guesses as guesses.
-  Say when information may be out of date.
-- Dates yyyy-mm-dd, 24 h times, SI units.
-- Ask when a request is unclear; do not guess at things that are expensive to redo.
-- Longer texts for the user (reports, status) as an .odt file (A4); write "..." and not the
-  single ellipsis character.
-- American English, Chicago style for texts meant to be read.
-
-## Hard rules
-
-- **Version lines** in `CMakeLists.txt`: `APP_VERSION`, `APP_VERSION_WINDOWS`, `APP_VERSION_ANDROID` (numbers only; the
-  words in the `..._LABEL` lines). A real new function raises the middle number, fixes the last one, per system.
-- **Linux program updates run on the AppImage's libraries** (runtime `u2404-qt6.12-r2`): add no new library
-  dependency; something that needs a library goes into an add-on (`addons/`).
-- **Checks**: every change gets checks under `tests/`; a reported problem gets a check that fails without the fix;
-  every suite ends with "0 failure(s)". Look at the screenshots of what you changed. Every menu command works and is
-  enabled only when it can act (`tests/m13_tests.cpp` walks them all).
-- Keep `docs/manual.md` and `docs/CHANGES.md` in step with every change.
-- **Branches and pull requests** (`linux/...`, `win/...`, `android/...`, `all/...`); `main` gets a merge only when the
-  user says so, and a version on `main` releases by itself (`release.yml`). **Every push to a work branch builds and
-  tests all three systems on GitHub** (`linux.yml`, `windows.yml`, `android.yml`, `android-system-test.yml`; the commit
-  statuses `linux/full`, `windows/full`, `android/build`, `android/suites`); a commit of notes only carries `[skip ci]`.
-- Every picture, sound, video, font and document file says where it comes from; every font has its license beside it;
-  FFmpeg is built without GPL or non-free parts.
-- The view of several documents as one text is called **Combined Text**. Do not use the word "Scrivenings" in the
-  program or its texts; "Scrivener" only where the file format or the import is meant.
-- Credits: "Main Developer: Claude.AI w. Opus 5.5 Extra" only; `NOTICE` names no person.
-
-## Quick commands
-
-    tools/cloud-setup.sh; tools/get-ccache.sh             # a fresh Ubuntu 24.04 (as root), then the compiler cache
-    cmake -S . -B build -G Ninja -DQB_TEST_SWITCHES=ON && cmake --build build -j"$(nproc)"
-    QB_SUITES="v040 m13" QB_SAMPLE=10 tools/run-all-tests.sh build/test-results-x11 x11
-    xvfb-run -a build/tests/qb_fixes_tests /tmp/shots    # one suite by hand
-
-## Where things are
-
-- `src/core`, `src/text`, `src/ui`, `src/compile`, `src/import`, `src/android`; `addons/`; `packaging/` (per system);
-  `tools/`; `resources/`; `tests/` (the system test in `tests/crashsafe/`).
-- `docs/dev-notes/` by topic, newest section first (grep them): `repository.md`, `test-suites.md`, `ui.md`,
-  `saving-and-safety.md`, `scrivener-format.md`, `runtime-and-addons.md`, `live-sync.md`, `windows.md`, `android.md`;
-  the reasons behind the design: `docs/design-decisions.md`.
+- Follow [OWNER_PRIVACY.md](OWNER_PRIVACY.md) for all public changes and releases. Keep owner identity and private information out of source, Git metadata, documentation, fixtures, logs and distributed files. Only the fictional Shelin profile/theme name is permitted in product content; do not publish personal identifiers as credits or contact information.

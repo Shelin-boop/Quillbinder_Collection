@@ -3,4 +3,4 @@ An AI model writes the text. It runs only on your computer, and what you say is 
 **Try it:** choose **Edit > Writing Tools > Speech Transcription**. The inspector opens the tab **Transcriptions**, and the recording starts. Say two sentences and press the microphone button of the tab. Then press **Transcribe** in the line of the recording; the first time, it leads you to the download.
 - Record now, write later: **Transcribe All** writes the text of every recording that has none yet.
 - **Insert at Cursor** puts the text, or the part you marked, into your document. Until then, your project stays as it is.
-- Speak any of eleven languages; a second one can be mixed in.
+- Speak English or German; the other one can be mixed in.

@@ -217,13 +217,17 @@ struct Gpg {
 
 static void interop(const QString &program, const QString &tmp, KeyRing &ring, const QString &writer, const QString &recovery)
 {
-    QTemporaryDir home(QStringLiteral("/tmp/qbgpg-XXXXXX"));
+    QTemporaryDir home(QDir::tempPath() + QStringLiteral("/qbgpg-XXXXXX"));
+    if (!home.isValid()) {
+        check(false, QStringLiteral("GnuPG has an isolated home"));
+        return;
+    }
     QFile::setPermissions(home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     Gpg gpg;
     gpg.program = program;
     gpg.home = home.path();
     gpg.env = QProcessEnvironment::systemEnvironment();
-    gpg.env.insert(QStringLiteral("GNUPGHOME"), home.path());
+    gpg.env.insert(QStringLiteral("GNUPGHOME"), QDir::toNativeSeparators(home.path()));
     gpg.env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
     const Run version = gpg({QStringLiteral("--version")});
     const QString name = QString::fromUtf8(version.out.split('\n').value(0)).trimmed();
@@ -359,6 +363,8 @@ int main(int argc, char **argv)
     qputenv("QB_TEST_KEYSTORE", "memory");
     QCoreApplication app(argc, argv);
     QTemporaryDir tmpDir;
+    if (!home.isValid() || !tmpDir.isValid())
+        return 1;
     const QString tmp = tmpDir.path();
     QElapsedTimer timer;
 
@@ -598,16 +604,9 @@ int main(int argc, char **argv)
         const QString dir = tmp + QStringLiteral("/keyring");
         QString err;
         check(ring.save(dir, &err), QStringLiteral("the ring is saved"), err);
-#ifndef Q_OS_WIN
-        const QFileDevice::Permissions own = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
-        check((QFile::permissions(dir + QStringLiteral("/secring.gpg")) & ~(own | QFileDevice::ReadUser | QFileDevice::WriteUser)) == 0
-                  && (QFile::permissions(dir) & (QFileDevice::ReadOther | QFileDevice::ReadGroup | QFileDevice::ExeOther)) == 0,
-              QStringLiteral("its folder and the secret ring are for the owner only"));
-#else
         // (Windows 0.100.0) no POSIX modes: the ring lies in the data folder inside the writer's own profile, whose access
         // list Windows keeps for that user
         info(QStringLiteral("Windows: the ring's folder takes the access list of the data folder"));
-#endif
         KeyRing loaded;
         check(loaded.load(dir, &err) && loaded.keys().size() == 2 && loaded.hasSecret(writer) && !loaded.isUnlocked(writer),
               QStringLiteral("and read again: both keys, secret parts, locked"), err);
@@ -620,15 +619,8 @@ int main(int argc, char **argv)
         err.clear();
         const bool badLoaded = bad.load(dir, &err);
         check(!badLoaded && !err.isEmpty(), QStringLiteral("a damaged ring file: an error (%1)").arg(err));
-#ifdef Q_OS_WIN
         // (Windows 0.100.0) the data folder is the suite's QB_DATA_DIR (the portable program's folder), not a HOME
         const QString dataHome = QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR", home.path()));
-#elif defined(Q_OS_ANDROID)
-        // (Android 0.100.0) the data folder is the app's own (Android/data on Android 11 and later), not a HOME
-        const QString dataHome = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-#else
-        const QString dataHome = home.path();
-#endif
         check(KeyRing::deviceDir().endsWith(QLatin1String("/keyring")) && KeyRing::deviceDir().startsWith(dataHome),
               QStringLiteral("the device's ring is in the data folder: %1").arg(KeyRing::deviceDir()));
         check(KeyRing::device().keys().isEmpty(), QStringLiteral("the device's ring starts empty"));
@@ -741,7 +733,9 @@ int main(int argc, char **argv)
         for (const char *v : {"QB_TEST_KEYSTORE", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP",
                               "KDE_SESSION_VERSION", "KDE_FULL_SESSION", "DESKTOP_SESSION", "GNOME_DESKTOP_SESSION_ID"})
             env.remove(QString::fromLatin1(v));
-        QTemporaryDir childHome(QStringLiteral("/tmp/qbks-XXXXXX"));
+        QTemporaryDir childHome(QDir::tempPath() + QStringLiteral("/qbks-XXXXXX"));
+        if (!childHome.isValid())
+            return 1;
         childHome.setAutoRemove(false); // (removed below, once the key store's daemon is gone)
         env.insert(QStringLiteral("HOME"), childHome.path());
         env.insert(QStringLiteral("XDG_RUNTIME_DIR"), childHome.path());
@@ -776,7 +770,6 @@ int main(int argc, char **argv)
     // --- what the program links: nothing new (the program update runs on the AppImage's libraries) ---
     {
         const QString self = QCoreApplication::applicationFilePath();
-#ifdef Q_OS_WIN
         // (Windows 0.100.0) the same two checks with MSVC's dumpbin: no DLL of the encryption's libraries, and none of their
         // names exported
         const QString dumpbin = QStandardPaths::findExecutable(QStringLiteral("dumpbin"));
@@ -796,7 +789,6 @@ int main(int argc, char **argv)
     }
     if (false) {
         const QString self = QCoreApplication::applicationFilePath();
-#endif
         const QString readelf = QStandardPaths::findExecutable(QStringLiteral("readelf"));
         const QString nm = QStandardPaths::findExecutable(QStringLiteral("nm"));
         if (readelf.isEmpty() || nm.isEmpty()) {

@@ -1,0 +1,9 @@
+Quillbinder compatibility report — use PASS, FAIL or PENDING
+Windows version and build run
+Linux version
+File exchange — text, order, synopsis and formatting
+File exchange — all three changes after closing and reopening
+Private LAN — pairing and joining
+Private LAN — both edits survive reopen
+Private LAN — revoked device cannot rejoin
+First failed or pending step and brief symptom, without personal details

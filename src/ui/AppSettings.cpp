@@ -36,7 +36,6 @@
 
 namespace qb {
 
-#ifdef Q_OS_WIN
 // Windows (W3): the settings in a file (%APPDATA%\Quillbinder\Quillbinder.ini), as on Linux, not in
 // the registry: System Information names its folder, it can be backed up or copied like any file.
 // Set before main() (this file is in every program that uses the settings); main.cpp sets it as well.
@@ -44,7 +43,6 @@ namespace qb {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     return true;
 }();
-#endif
 
 QStringList &AppSettings::toolbarList(int bar)
 {
@@ -258,6 +256,10 @@ void AppSettings::load()
     if (!s.contains(QStringLiteral("spellLanguage")))
         spellLanguage = SpellChecker::firstStartLanguage(language, QLocale::system().name(), SpellChecker::installedDictionaries());
     spellLanguage = s.value(QStringLiteral("spellLanguage"), spellLanguage).toString();
+    // 0.108.0 (the user, 2026-12-17): English and German only; the spelling language of another one, chosen in an earlier
+    // version, becomes the one a first start takes
+    if (!spellLanguage.startsWith(QLatin1String("en")) && !spellLanguage.startsWith(QLatin1String("de")))
+        spellLanguage = SpellChecker::firstStartLanguage(language, QLocale::system().name(), SpellChecker::installedDictionaries());
     smartQuotes = s.value(QStringLiteral("smartQuotes"), smartQuotes).toBool();
     smartDashes = s.value(QStringLiteral("smartDashes"), smartDashes).toBool();
     showRuler = s.value(QStringLiteral("showRuler"), showRuler).toBool();

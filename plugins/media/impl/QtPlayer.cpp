@@ -22,21 +22,12 @@
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <QWidget>
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
 
-#ifdef Q_OS_WIN
 #include <windows.h>
 #include <psapi.h>
 #include <wchar.h>
 #undef near
 #undef far
-#endif
-#ifndef Q_OS_WIN
-#include <dlfcn.h>
-#endif
 
 #if QB_MEDIA_PROBE
 extern "C" {
@@ -386,13 +377,9 @@ public:
             return m_error;
         if (m_noSound && !m_file.isEmpty() && !m_player->hasVideo()
             && m_player->mediaStatus() != QMediaPlayer::LoadingMedia && m_player->mediaStatus() != QMediaPlayer::NoMedia)
-#ifdef Q_OS_WIN
             // (Windows 0.106.0: PipeWire and PulseAudio are Linux's)
             return QCoreApplication::translate("qbmedia", "No sound output was found (are speakers or headphones connected and "
                                                           "switched on in Windows' sound settings?).");
-#else
-            return QCoreApplication::translate("qbmedia", "No sound output was found (is PipeWire or PulseAudio running?).");
-#endif
         if (m_player->mediaStatus() == QMediaPlayer::InvalidMedia)
             return m_player->errorString().isEmpty()
                        ? QCoreApplication::translate("qbmedia", "The file cannot be played.")
@@ -466,7 +453,6 @@ private:
 
 QString ffmpegVersion()
 {
-#ifdef Q_OS_WIN
     // Windows 0.106.0: av_version_info of the avutil DLL in the process (the FFmpeg that "Extra Video and Audio Formats" brings,
     // under the DLL names of Qt's own); found by m11: the engine called it "the FFmpeg of Qt"
     HMODULE mods[1024];
@@ -483,15 +469,6 @@ QString ffmpegVersion()
         }
     }
     return QString();
-#else
-    using Fn = const char *(*)();
-    void *sym = dlsym(RTLD_DEFAULT, "av_version_info");
-    if (!sym) {
-        if (void *h = dlopen("libavutil.so.58", RTLD_LAZY | RTLD_NOLOAD))
-            sym = dlsym(h, "av_version_info");
-    }
-    return sym ? QString::fromLatin1(reinterpret_cast<Fn>(sym)()) : QString();
-#endif
 }
 
 class QtEngine : public qb::media::EngineInterface
@@ -506,34 +483,8 @@ public:
     {
         // Load Qt's backend now, to report a missing library here and not as
         // a player that stays silent.
-#ifdef Q_OS_WIN
         const QString file = QStringLiteral("%1mediaplugin.dll").arg(backend);
-#else
-        const QString file = QStringLiteral("lib%1mediaplugin.so").arg(backend);
-#endif
         QString found;
-#ifdef Q_OS_ANDROID
-        // F1 (found by the tablet case A-M01): Qt puts its plug-ins flat into the app's library folder under Android's names
-        // ("libplugins_multimedia_ffmpegmediaplugin_<ABI>.so"), not into multimedia/: the backend was never found there
-        {
-            QStringList dirs = QCoreApplication::libraryPaths();
-            const QJniObject context = QNativeInterface::QAndroidApplication::context();
-            if (context.isValid()) {
-                const QJniObject info = context.callObjectMethod("getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;");
-                const QString native = info.isValid() ? info.getObjectField<jstring>("nativeLibraryDir").toString() : QString();
-                if (!native.isEmpty() && !dirs.contains(native))
-                    dirs << native;
-            }
-            const QString pattern = QStringLiteral("libplugins_multimedia_%1mediaplugin*.so").arg(backend);
-            for (const QString &dir : std::as_const(dirs)) {
-                const QStringList hits = QDir(dir).entryList({pattern}, QDir::Files);
-                if (!hits.isEmpty()) {
-                    found = QDir(dir).filePath(hits.first());
-                    break;
-                }
-            }
-        }
-#endif
         for (const QString &dir : QCoreApplication::libraryPaths()) {
             if (!found.isEmpty())
                 break;
@@ -562,7 +513,6 @@ public:
     QString description() const override
     {
         QString s = QStringLiteral("Qt Multimedia %1").arg(QString::fromLatin1(qVersion()));
-#ifdef Q_OS_WIN
         if (m_backend == QLatin1String("windows")) {
             s += QCoreApplication::translate("qbmedia", " with the codecs of Windows (Media Foundation)");
         } else if (m_backend == QLatin1String("ffmpeg")) {
@@ -571,16 +521,6 @@ public:
             s += QCoreApplication::translate("qbmedia", " with FFmpeg %1").arg(v.isEmpty() ? QStringLiteral("9.1") : v);
             s += QCoreApplication::translate("qbmedia", " (with the extra formats)");
         }
-#else
-        if (m_backend == QLatin1String("ffmpeg")) {
-            const QString v = ffmpegVersion();
-            s += QCoreApplication::translate("qbmedia", " with FFmpeg %1").arg(v.isEmpty() ? QStringLiteral("9.1") : v);
-            s += extraFormats() ? QCoreApplication::translate("qbmedia", " (with the extra formats)")
-                                : QCoreApplication::translate("qbmedia", " (free formats)");
-        } else if (m_backend == QLatin1String("gstreamer")) {
-            s += QCoreApplication::translate("qbmedia", " with GStreamer of the system");
-        }
-#endif
         if (QMediaDevices::defaultAudioOutput().isNull())
             s += QCoreApplication::translate("qbmedia", "; no sound output found");
         return s;

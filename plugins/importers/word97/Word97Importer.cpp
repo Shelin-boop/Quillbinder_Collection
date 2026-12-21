@@ -21,7 +21,6 @@ QString Word97Importer::officeProgram()
         if (!found.isEmpty())
             return found;
     }
-#ifdef Q_OS_WIN
     // Windows 0.106.0 (item 317, found by m12's Windows form): LibreOffice's setup puts it into Program Files without adding it to
     // the PATH; there it is looked for too
     for (const char *var : {"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"}) {
@@ -30,7 +29,6 @@ QString Word97Importer::officeProgram()
         if (!base.isEmpty() && QFileInfo(exe).isExecutable())
             return QDir::fromNativeSeparators(exe);
     }
-#endif
     return QString();
 }
 
@@ -123,15 +121,9 @@ bool Word97Importer::readFile(const QString &path, const QString &workDir, qb::i
     if (error) {
         *error = err;
         if (officeProgram().isEmpty())
-#ifdef Q_OS_WIN
             // (item 317) Windows' own advice: the Linux command meant nothing there
             *error += QLatin1Char(' ')
                       + tr("With LibreOffice installed (libreoffice.org) it can be read, or save it as .docx in a word processor.");
-#else
-            *error += QLatin1Char(' ')
-                      + tr("With LibreOffice installed (sudo apt install libreoffice-writer) it can be read, or save it as "
-                           ".docx in a word processor.");
-#endif
         else if (!lerr.isEmpty())
             *error += QLatin1Char(' ') + lerr;
     }

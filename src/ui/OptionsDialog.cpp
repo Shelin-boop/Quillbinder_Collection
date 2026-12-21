@@ -37,7 +37,6 @@
 #include "ui/MediaPlayback.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
-#include "ui/DictionaryOffer.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
 #include "core/ModelMemory.h"
@@ -69,6 +68,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QAbstractButton>
+#include <QSet>
+#include <QTextDocumentFragment>
 #include <QLocale>
 #include <QThread>
 #include <QTimer>
@@ -286,7 +288,145 @@ void fillSeparators(QComboBox *c, bool pageBreak)
 
 namespace {
 int s_nextScope = -1;
+QString s_nextSearch; // (379)
 } // namespace
+
+void OptionsDialog::setNextSearch(const QString &words) { s_nextSearch = words; }
+
+// ---- 0.109.0 (item 379): the search over the settings
+
+namespace {
+QString plainOf(QString t)
+{
+    t.remove(QLatin1Char('&'));
+    t.replace(QChar(0x2026), QStringLiteral("..."));
+    return t.simplified();
+}
+} // namespace
+
+QList<OptionsDialog::SettingHit> OptionsDialog::findSettings(const QString &wordsIn) const
+{
+    QList<SettingHit> out;
+    const QStringList words = wordsIn.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (words.isEmpty() || !m_stack)
+        return out;
+    auto holds = [&words](const QString &t) {
+        for (const QString &w : words)
+            if (!t.contains(w, Qt::CaseInsensitive))
+                return false;
+        return true;
+    };
+    auto holdsOne = [&words](const QString &t) {
+        for (const QString &w : words)
+            if (t.contains(w, Qt::CaseInsensitive))
+                return true;
+        return false;
+    };
+    QList<SettingHit> descriptions; // (long explanations come after the settings themselves)
+    QSet<QString> seen;
+    for (int section = 0; section < m_stack->count(); ++section) {
+        QWidget *root = m_stack->widget(section);
+        const QString sectionName = m_pages && m_pages->item(section) ? m_pages->item(section)->text() : QString();
+        for (QWidget *w : root->findChildren<QWidget *>()) {
+            QString text;
+            if (auto *l = qobject_cast<QLabel *>(w))
+                text = l->textFormat() == Qt::RichText || Qt::mightBeRichText(l->text()) ? QTextDocumentFragment::fromHtml(l->text()).toPlainText()
+                                                                                          : l->text();
+            else if (auto *b = qobject_cast<QAbstractButton *>(w); b && (qobject_cast<QCheckBox *>(w) || qobject_cast<QRadioButton *>(w)
+                                                                          || qobject_cast<QPushButton *>(w)))
+                text = b->text();
+            else if (auto *g = qobject_cast<QGroupBox *>(w))
+                text = g->title();
+            text = plainOf(text);
+            if (text.isEmpty() || text.size() > 300 || !holdsOne(text))
+                continue;
+            // the words may also be in what is around it: the section ("Backup") and the frames it is in ("Folder:" in
+            // "Backups" is the backup folder)
+            QString around = sectionName;
+            for (QWidget *up = w->parentWidget(); up && up != root; up = up->parentWidget())
+                if (auto *g = qobject_cast<QGroupBox *>(up))
+                    around += QLatin1Char(' ') + g->title();
+            if (!holds(text + QLatin1Char(' ') + plainOf(around)))
+                continue;
+            // the page or tab it is on
+            QString page;
+            for (QWidget *up = w; up && up != root; up = up->parentWidget()) {
+                if (auto *stack = qobject_cast<QStackedWidget *>(up->parentWidget())) {
+                    for (QListWidget *l : root->findChildren<QListWidget *>())
+                        if (l->parentWidget() == stack->parentWidget() && stack->indexOf(up) >= 0 && stack->indexOf(up) < l->count()) {
+                            page = l->item(stack->indexOf(up))->text();
+                            break;
+                        }
+                }
+                if (auto *tabs = qobject_cast<QTabWidget *>(up)) {
+                    for (int i = 0; i < tabs->count(); ++i)
+                        if (tabs->widget(i)->isAncestorOf(w))
+                            page = tabs->tabText(i);
+                }
+                if (!page.isEmpty())
+                    break;
+            }
+            const QString key = QStringLiteral("%1|%2|%3").arg(section).arg(page, text);
+            if (seen.contains(key))
+                continue;
+            seen.insert(key);
+            (text.size() > 80 ? descriptions : out).append({section, page, text, w});
+            if (out.size() + descriptions.size() >= 60)
+                return out + descriptions;
+        }
+    }
+    return out + descriptions;
+}
+
+void OptionsDialog::setSearch(const QString &words)
+{
+    if (m_search && m_search->text() != words) {
+        m_search->setText(words); // (textChanged comes back here)
+        return;
+    }
+    m_hitList = words.trimmed().size() >= 2 ? findSettings(words) : QList<SettingHit>();
+    m_hits->clear();
+    for (const SettingHit &h : std::as_const(m_hitList)) {
+        const QString where = m_pages && m_pages->item(h.section) ? m_pages->item(h.section)->text() : QString();
+        // a long explanation is shown by its beginning; the whole text is its tooltip
+        const QString shown = h.text.size() > 80 ? h.text.left(77).trimmed() + QStringLiteral("...") : h.text;
+        auto *item = new QListWidgetItem(h.page.isEmpty() ? QStringLiteral("%1  (%2)").arg(shown, where)
+                                                          : QStringLiteral("%1  (%2 > %3)").arg(shown, where, plainOf(h.page)),
+                                         m_hits);
+        if (shown != h.text)
+            item->setToolTip(h.text);
+    }
+    if (words.trimmed().size() >= 2 && m_hitList.isEmpty())
+        m_hits->addItem(tr("No setting holds these words."));
+    // as high as its rows, at most eight
+    const int rowHeight = qMax(m_hits->sizeHintForRow(0), m_hits->fontMetrics().height() + 4);
+    m_hits->setFixedHeight(rowHeight * qBound(1, m_hits->count(), 8) + 2 * m_hits->frameWidth() + 2);
+    m_hits->setVisible(words.trimmed().size() >= 2);
+    if (!m_hitList.isEmpty())
+        m_hits->setCurrentRow(0);
+}
+
+void OptionsDialog::showSetting(const SettingHit &hit)
+{
+    if (!hit.widget)
+        return;
+    if (hit.section < int(SectionCount))
+        showSection(hit.section, hit.page);
+    else {
+        m_pages->setCurrentRow(hit.section);
+        m_stack->setCurrentIndex(hit.section);
+    }
+    for (QWidget *up = hit.widget->parentWidget(); up; up = up->parentWidget())
+        if (auto *scroll = qobject_cast<QScrollArea *>(up)) {
+            scroll->ensureWidgetVisible(hit.widget, 40, 40);
+            break;
+        }
+    QWidget *target = hit.widget;
+    if (auto *l = qobject_cast<QLabel *>(target); l && l->buddy())
+        target = l->buddy();
+    if (target->focusPolicy() != Qt::NoFocus)
+        target->setFocus(Qt::OtherFocusReason);
+}
 
 void OptionsDialog::setNextScope(int scope) { s_nextScope = scope; }
 
@@ -479,6 +619,38 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
             w->setSizePolicy(QSizePolicy::Fixed, w->sizePolicy().verticalPolicy());
     }
     connect(m_pages, &QListWidget::currentRowChanged, m_stack, &QStackedWidget::setCurrentIndex);
+
+    // 0.109.0 (the audit of 2026-12-18, item 379): a search over the settings, above the icon row
+    {
+        m_search = new QLineEdit(this);
+        m_search->setObjectName(QStringLiteral("optSearch"));
+        m_search->setPlaceholderText(tr("Find a setting (for example: backup folder)"));
+        m_search->setClearButtonEnabled(true);
+        m_search->setAccessibleName(tr("Find a setting"));
+        m_hits = new QListWidget(this);
+        m_hits->setObjectName(QStringLiteral("optSearchHits"));
+        m_hits->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        m_hits->setTextElideMode(Qt::ElideRight);
+        m_hits->hide();
+        lay->insertWidget(lay->indexOf(m_pages), m_search);
+        lay->insertWidget(lay->indexOf(m_pages), m_hits);
+        connect(m_search, &QLineEdit::textChanged, this, [this](const QString &t) { setSearch(t); });
+        connect(m_search, &QLineEdit::returnPressed, this, [this] {
+            if (!m_hitList.isEmpty())
+                showSetting(m_hitList.value(qMax(0, m_hits->currentRow())));
+        });
+        auto choose = [this](QListWidgetItem *it) {
+            if (it)
+                showSetting(m_hitList.value(m_hits->row(it)));
+        };
+        connect(m_hits, &QListWidget::itemActivated, this, choose);
+        connect(m_hits, &QListWidget::itemClicked, this, choose);
+        if (!s_nextSearch.isEmpty()) {
+            const QString words = s_nextSearch;
+            s_nextSearch.clear();
+            m_search->setText(words);
+        }
+    }
 
     // Manage, Defaults on the left; OK, Cancel, Apply on the right (as in Scrivener)
     auto *bottom = new QHBoxLayout;
@@ -754,14 +926,12 @@ QWidget *OptionsDialog::generalSection()
     m_language = new QComboBox(startup);
     m_language->setObjectName(QStringLiteral("optLanguage"));
     for (const QString &code : language::available())
-        m_language->addItem(language::listLabel(code), code);
+        m_language->addItem(language::displayName(code), code);
     m_language->setCurrentIndex(qMax(0, m_language->findData(s.language)));
     m_language->setEnabled(m_optScope == AllProjects);
     f->addRow(tr("Language:"), m_language);
     f->addRow(hint(tr("The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; "
-                      "it changes at the next start of the program. A language marked as a machine translation has not "
-                      "been checked by a speaker yet. Spelling dictionaries for other languages are add-ons "
-                      "(Help > Add-ons and Updates)."),
+                      "it changes at the next start of the program."),
                    startup));
     // 0.90.1 (UR-18): large numbers with their digits grouped, as the language writes them
     m_groupDigits = new QCheckBox(tr("Group the digits of large numbers (%1)").arg(language::numberExample()), startup);
@@ -1039,14 +1209,10 @@ QWidget *OptionsDialog::generalSection()
                           "that you can copy a citation from it into your text."),
                        cites));
         connect(choose, &QPushButton::clicked, this, [this] {
-#ifdef Q_OS_WIN
             // 0.90.4 (Windows requirement W-07): where Windows keeps programs
             QString programs = qEnvironmentVariable("ProgramFiles");
             if (programs.isEmpty() || !QDir(programs).exists())
                 programs = QDir::rootPath();
-#else
-            const QString programs = QStringLiteral("/usr/bin");
-#endif
             const QString file = QFileDialog::getOpenFileName(this, tr("Bibliography/Citations Manager"), programs);
             if (!file.isEmpty())
                 m_citations->setText(file);
@@ -2306,23 +2472,8 @@ QWidget *OptionsDialog::correctionsSection()
     m_spellLang = new QComboBox(spell);
     m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
     fillSpellLanguages(s.spellLanguage);
-    connect(m_spellLang, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
-        // 0.100.0 (item 145): a dictionary that is not downloaded yet is offered; without it the choice goes back
-        if (i < 0 || !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
-            return;
-        const QString code = m_spellLang->itemData(i).toString();
-        if (dictoffer::offerForSpell(this, code))
-            fillSpellLanguages(code);
-        else
-            m_spellLang->setCurrentIndex(m_spellLangBefore);
-    });
-    connect(m_spellLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
-        if (i >= 0 && !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
-            m_spellLangBefore = i;
-    });
     f->addRow(tr("Dictionary:"), m_spellLang);
-    f->addRow(hint(tr("Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); "
-                      "the dictionaries of the other languages of the program are downloaded when you choose one."), spell));
+    f->addRow(hint(tr("The dictionaries for English and German come with the program."), spell));
     auto *words = new QPushButton(tr("View Personal Word List..."), spell);
     words->setObjectName(QStringLiteral("optPersonalWords"));
     f->addRow(words);
@@ -3294,26 +3445,12 @@ void OptionsDialog::apply()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible())
                 QMessageBox::information(this, tr("Language"),
                                          tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
-            // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
-            // has one that is not here yet). REST-11: the language the texts are checked in changes only when the writer says so
-            // in a question of its own (the download alone does not decide it); the running editors are told then
-            if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
-                if (as.spellCheck && (!dictionaries::installed(e->id) || dictionaries::switchedOff(e->id)) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
-                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))
-                    && dictoffer::offerSwitchSpelling(this, *e, as.spellLanguage)) {
-                    as.spellLanguage = e->spell;
-                    as.save();
-                    as.notifyChanged();
-                    if (m_spellLang)
-                        fillSpellLanguages(e->spell);
-                }
-            }
         }
     }
     updateScopeInfo();
 }
 
-// 0.100.0 (item 145): the spelling languages whose dictionary is here, then the nine that can be downloaded ("not downloaded")
+// the spelling languages whose dictionary is here (English and German only since 0.108.0)
 void OptionsDialog::fillSpellLanguages(const QString &current)
 {
     const QSignalBlocker block(m_spellLang);
@@ -3321,24 +3458,14 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
     const QStringList langs = SpellChecker::instance().availableLanguages();
     for (const QString &l : langs)
         m_spellLang->addItem(l, l);
-    for (const dictionaries::Entry &e : dictionaries::all()) {
-        if (langs.contains(e.spell))
-            continue;
-        m_spellLang->addItem(dictionaries::switchedOff(e.id)
-                                 ? tr("%1 (%2), switched off in the Add-on Manager").arg(dictionaries::languageName(e), e.spell)
-                                 : tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)),
-                             e.spell);
-        m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
-    }
     int at = m_spellLang->findData(current);
     if (at < 0 && !current.isEmpty()) {
-        // the language in use has no dictionary on this device (a tablet without the English one): it stays chosen, named as
-        // such; before, the first language of the list was shown, and OK switched the spelling to it
-        m_spellLang->insertItem(0, tr("%1, no dictionary on this device").arg(current), current);
+        // the language in use has no dictionary on this computer (a dictionary file removed from the program folder): it stays chosen,
+        // named as such; before, the first language of the list was shown, and OK switched the spelling to it
+        m_spellLang->insertItem(0, tr("%1, no dictionary on this computer").arg(current), current);
         at = 0;
     }
     m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
-    m_spellLangBefore = m_spellLang->currentIndex();
     if (m_spellLang->count() == 0) {
         m_spellLang->addItem(tr("No dictionaries found"));
         m_spellLang->setEnabled(false);

@@ -16,7 +16,7 @@ Report it privately instead:
 
 What helps in a report:
 
-- the version (**Help > About**) and the system (Linux, Windows or Android);
+- the version (**Help > About**) and the Windows version;
 - what an attacker needs: a prepared project, a file to import, a package (`.qbpkg`), a web page;
 - the steps, or a file, that show the problem;
 - what the attacker gains (running a program, writing outside Quillbinder's folders, reading files,

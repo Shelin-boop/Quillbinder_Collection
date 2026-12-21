@@ -277,7 +277,7 @@ int main(int argc, char **argv)
     (void)QTest::qWaitForWindowActive(&w, 2000);
     settle(300);
     toolhost::Host &host = toolhost::host();
-    check(host.apiVersion() == 150, QStringLiteral("the tool interface is 1.5"));
+    check(host.apiVersion() == 160, QStringLiteral("the RC9 tool interface is 1.6"));
     check(host.toolFor(QStringLiteral("sticky-notes.new")) == part, QStringLiteral("(the part is a loaded writing tool)"));
 
     // the old add-on: refused, with the reason
@@ -868,7 +868,6 @@ int main(int argc, char **argv)
     }
 
     // ---- the plug-in file itself (Linux and Windows build it; the Android app carries it inside the APK)
-#ifndef Q_OS_ANDROID
     {
         const QString dir = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tool-plugins");
         QString lib;
@@ -876,7 +875,6 @@ int main(int argc, char **argv)
             lib = dir + QLatin1Char('/') + f;
         check(!lib.isEmpty(), QStringLiteral("the plug-in is built (tool-plugins)"), dir);
     }
-#endif
 
     delete wp;
     std::printf("%d failure(s)\n", failures);

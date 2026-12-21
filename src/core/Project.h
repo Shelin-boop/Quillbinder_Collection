@@ -329,7 +329,7 @@ public:
     int sessionWords() const;
     int sessionChars() const;
     int sessionTargetToday() const; // may be derived from the deadline
-    void recordHistory();
+    void updateDocumentCounts(BinderItem *item, int words, int chars);
 
     // Replace the project's styles and bring all text up to date (the whole
     // project: open documents at once, the others in their files). renamed:

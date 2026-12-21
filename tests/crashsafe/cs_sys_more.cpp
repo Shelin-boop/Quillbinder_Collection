@@ -445,12 +445,24 @@ void caseSC02()
     bool done = false;
     compileLater(400, QStringLiteral("Word"), file, &done, [](CompileDialog *d) {
         if (auto *formats = d->findChild<QListWidget *>(QStringLiteral("compileFormats"))) {
+            // The first user format also inserts a non-selectable group heading.
+            const auto formatCount = [formats] {
+                int count = 0;
+                for (int i = 0; i < formats->count(); ++i)
+                    if (formats->item(i)->flags().testFlag(Qt::ItemIsSelectable))
+                        ++count;
+                return count;
+            };
+            const int before = formatCount();
             for (QAbstractButton *b : d->findChildren<QAbstractButton *>())
-                if (b->objectName().contains(QLatin1String("uplicate"))) {
+                if (b->objectName() == QLatin1String("formatDuplicate")) {
+                    withModal<FormatEditorDialog>(300, [](FormatEditorDialog *editor) { editor->accept(); });
                     b->click();
                     break;
                 }
             settle(300);
+            check(formatCount() == before + 1 && formats->currentItem()
+                      && formats->currentItem()->text().endsWith(QLatin1String(" (copy)")), QStringLiteral("Duplicate adds one editable compile format"));
             fact(QStringLiteral("S-C02 formats after Duplicate"), formats->count());
         }
         if (auto *tabs = d->findChild<QTabWidget *>(QStringLiteral("compileTabs")))
@@ -488,12 +500,15 @@ void caseSC03()
     chooseByMenu(w, QStringLiteral("compile"));
     waitFor([&] { return QFileInfo(special).lastModified() > first; }, 120000);
     fact(QStringLiteral("S-C03 overwrite of an existing file"), QFileInfo(special).lastModified() > first ? QStringLiteral("replaced after the question") : QStringLiteral("kept"));
+    check(QFileInfo(special).lastModified() > first, QStringLiteral("confirming overwrite replaces the PDF"));
     // twice in quick succession, cancel
     compileLater(300, QStringLiteral("Word"), ctx().dir + QStringLiteral("/twice.docx"), &done);
     chooseByMenu(w, QStringLiteral("compile"));
     compileLater(300, QStringLiteral("Word"), ctx().dir + QStringLiteral("/twice.docx"), &done);
+    answerBoxLater(1000, QMessageBox::Yes);
     chooseByMenu(w, QStringLiteral("compile"));
     settle(3000);
+    check(QFileInfo(ctx().dir + QStringLiteral("/twice.docx")).size() > 0, QStringLiteral("repeated Word compile produces a document"));
     withModal<CompileDialog>(300, [](CompileDialog *d) { d->reject(); });
     chooseByMenu(w, QStringLiteral("compile"));
     settle(600);
@@ -576,8 +591,29 @@ void caseSC05()
     chooseByMenu(w, QStringLiteral("printPreview"));
     settle(1500);
     BinderItem *it = textItems(p).value(4);
-    showDoc(w, it);
-#ifdef Q_OS_WIN
+    TextEditor *printEditor = showDoc(w, it);
+    if (printEditor) {
+        QTextCursor cursor = printEditor->textCursor();
+        for (const bool selected : {true, false}) {
+            cursor.movePosition(QTextCursor::Start);
+            if (selected)
+                cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor, 10);
+            printEditor->setTextCursor(cursor);
+            printEditor->setFocus();
+            settle(200);
+            const QString state = selected ? QStringLiteral("radio-enabled:Selection") : QStringLiteral("radio-disabled:Selection");
+            auto *dialog = plat::uiaStart(QStringLiteral("^Print"), {state, QStringLiteral("invoke:2")}, 20000);
+            chooseByMenu(w, QStringLiteral("print"));
+            QStringList seen;
+            QString why;
+            const bool driven = plat::uiaFinish(dialog, &seen, &why);
+            check(driven && cursor.hasSelection() == selected,
+                  selected ? QStringLiteral("native print offers Selection for selected text")
+                           : QStringLiteral("native print disables Selection without selected text"), why);
+        }
+    } else {
+        check(false, QStringLiteral("the document editor is available for printing"));
+    }
     // (Windows 0.106.0, item 305) File > Print opens Windows' own print window there (Qt's print dialog on Windows is always the
     // system's): driven through UI Automation as a writer uses it: the printer "Microsoft Print to PDF" chosen, Print; then that
     // printer's own Save window, the file's name typed, Save (until 0.104.0 not driven on Windows)
@@ -602,7 +638,6 @@ void caseSC05()
         dropWindow(w);
         return;
     }
-#endif
     const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
     withModal<QDialog>(500, [pdf](QDialog *d) {
         for (QComboBox *cb : d->findChildren<QComboBox *>())
@@ -749,17 +784,28 @@ void caseSM02()
     writeText(ctx().work + QStringLiteral("/2000.txt"), many.toUtf8());
     for (const QString &f : {file, ctx().work + QStringLiteral("/2000.txt")}) {
         const int before = int(p->allItems().size());
-        fileDialogLater(300, f);
-        withModal<QDialog>(1200, [](QDialog *d) {
-            for (QLineEdit *le : d->findChildren<QLineEdit *>())
-                if (le->isVisible())
-                    le->setText(QStringLiteral("###"));
+        withModal<QDialog>(400, [f](QDialog *d) {
+            auto *fileEdit = d->findChild<QLineEdit *>(QStringLiteral("splitFile"));
+            auto *mode = d->findChild<QComboBox *>(QStringLiteral("splitMode"));
+            if (!fileEdit || !mode) {
+                check(false, QStringLiteral("Import and Split offers file and separator controls"));
+                d->reject();
+                return;
+            }
+            mode->setCurrentIndex(1);
+            for (auto *edit : d->findChildren<QLineEdit *>())
+                if (edit != fileEdit && edit->isVisible() && edit->isEnabled())
+                    edit->setText(QStringLiteral("###"));
+            fileEdit->setText(f);
             d->accept();
         });
         QElapsedTimer t;
         t.start();
         chooseByMenu(w, QStringLiteral("importSplit"));
         settle(3000);
+        const int expected = f == file ? parts : 2000;
+        const int added = int(p->allItems().size()) - before;
+        check(added == expected, QStringLiteral("every separated section becomes one item (expected %1, got %2)").arg(expected).arg(added));
         fact(QStringLiteral("S-M02 %1: parts (ms)").arg(QFileInfo(f).fileName()), QStringLiteral("%1 (%2)").arg(int(p->allItems().size()) - before).arg(t.elapsed()));
     }
     finishProject(w);

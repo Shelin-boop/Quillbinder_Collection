@@ -5,7 +5,6 @@
 // Windows only; nothing on the other systems.
 #pragma once
 
-#if defined(Q_OS_WIN) || defined(_WIN32)
 #include <QDir>
 #include <QFileInfo>
 #include <QString>
@@ -21,4 +20,3 @@ inline bool loadWithOwnFolder(const QString &path)
 }
 
 } // namespace qb::win
-#endif

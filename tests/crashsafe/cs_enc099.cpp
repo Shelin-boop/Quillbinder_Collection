@@ -430,10 +430,20 @@ void caseSZ04()
     const QString keys = keyFolderOfRun();
     const QString path = fixtureCopy(QStringLiteral("fx1-qb"));
     QString err, made;
+    QByteArray original;
     {
         auto p = Project::open(path, &err);
-        QTextCursor(p->docs()->text(textItems(p.get()).value(3)->id)).insertText(QStringLiteral(" Text of Z04 recovery."));
-        p->save(&err);
+        if (!p || textItems(p.get()).size() < 4) {
+            check(false, QStringLiteral("recovery fixture opens with a fourth text"));
+            return;
+        }
+        const auto id = textItems(p.get()).at(3)->id;
+        QTextCursor(p->docs()->text(id)).insertText(QStringLiteral(" Text of Z04 recovery. Grüße 世界"));
+        check(p->save(&err), QStringLiteral("the multilingual draft saves"), err);
+        QFile plain(p->docs()->textPath(id));
+        if (plain.open(QIODevice::ReadOnly))
+            original = plain.readAll();
+        check(!original.isEmpty(), QStringLiteral("capture the original document bytes"));
     }
     check(qc::encryptFolder(QFileInfo(path).absolutePath(), encryptionRecipients(), {}, &err), QStringLiteral("(encrypted)"), err);
     // the program takes the recovery key's public part only: its secret file is refused as a device key
@@ -484,19 +494,26 @@ void caseSZ04()
     check(rc == 0, QStringLiteral("gpg takes recovery-key-secret.asc"));
     QByteArray bad;
     gpg({QStringLiteral("--decrypt"), made}, QByteArray("not the recovery passphrase"), &bad, &rc);
-    check(bad.isEmpty(), QStringLiteral("a wrong passphrase decrypts nothing"));
+    check(rc != 0 && bad.isEmpty(), QStringLiteral("a wrong passphrase decrypts nothing"));
     QByteArray zip, file;
     gpg({QStringLiteral("--decrypt"), made}, kRecoveryPass, &zip, &rc);
     check(rc == 0 && zip.startsWith("PK"), QStringLiteral("the recovery key and its passphrase open the backup into a ZIP file"), QStringLiteral("rc %1").arg(rc));
     gpg({QStringLiteral("--decrypt"), docFile}, kRecoveryPass, &file, &rc);
     check(rc == 0 && QString::fromUtf8(file).contains(QLatin1String("Text of Z04 recovery")), QStringLiteral("... and a document file of the project itself"), QString::fromUtf8(file.left(80)));
     check(QString::fromUtf8(file).simplified().contains(docText.simplified().left(40)), QStringLiteral("... with the text the program shows"));
+    check(!original.isEmpty() && file == original, QStringLiteral("independent recovery preserves every document byte"));
     // the ZIP file is the project: unpacked, the program opens it with the writer's key
     const QString zipFile = ctx().work + QStringLiteral("/z04.zip");
     writeText(zipFile, zip);
     QString proj;
     const QString restored = qb::backup::restore(made, ctx().work + QStringLiteral("/z04-restored"), &proj, &err);
     check(!restored.isEmpty() && !proj.isEmpty(), QStringLiteral("Restore From Backup, with the writer's key, gives the project back"), err);
+    if (!proj.isEmpty()) {
+        auto reopened = Project::open(proj, &err);
+        check(reopened && textItems(reopened.get()).size() >= 4 && !docText.isEmpty()
+              && reopened->docs()->text(textItems(reopened.get()).at(3)->id)->toPlainText() == docText,
+              QStringLiteral("the restored manuscript reopens with the complete original chapter"));
+    }
 }
 
 // ================================================================ S-Z05 a wrong key, a wrong passphrase, keys of the wrong kind

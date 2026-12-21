@@ -25,10 +25,8 @@
 #include <QTextFrame>
 #include <QTextTable>
 #include <QUrl>
-#ifdef Q_OS_WIN
 #include <QThreadPool>
 #include <mutex>
-#endif
 #include <algorithm>
 #include <cmath>
 
@@ -1329,7 +1327,6 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
 
 void warmUpPdf(const QStringList &families)
 {
-#ifdef Q_OS_WIN
     // Windows 0.104.0 (item 171): the first PDF of a session stood still for 2.6 to 3.5 s before its first page (the second one
     // at most 0.15 s; Linux 0.15 s for both), a one-time start of Windows' text path at 1200 dpi whose exact step is not known.
     // One tiny PDF in memory, laid out and painted as a compile does, on a worker of Qt's pool (painting onto a PDF device is
@@ -1380,9 +1377,6 @@ void warmUpPdf(const QStringList &families)
             }
         });
     });
-#else
-    Q_UNUSED(families);
-#endif
 }
 
 bool paintManuscript(const Manuscript &m, QPagedPaintDevice *device, const PaintRange &range, PdfReport *report, QString *error)

@@ -39,20 +39,13 @@
 #include <csignal>
 #include <type_traits>
 #include <cstdio>
-#ifdef Q_OS_UNIX
-#include <sys/stat.h>
-#include <unistd.h>
-#endif
-#ifdef Q_OS_WIN
 #include <windows.h>
 #include <aclapi.h>
 #include <sddl.h>
-#endif
 
 namespace qb {
 namespace toolhost {
 
-#ifdef Q_OS_WIN
 namespace {
 
 // Windows 0.106.0 (item 312, found by X-04's Windows form): the token's user and the default owner of what it makes (an administrator's
@@ -110,7 +103,6 @@ bool closeToUser(const std::wstring &path, const QByteArray &user)
 }
 
 } // namespace
-#endif
 
 Host &Host::instance()
 {
@@ -230,6 +222,19 @@ QList<tools::TextDocument> Host::documents(tools::Scope scope) const
     return m_window ? m_window->toolDocuments(scope) : QList<tools::TextDocument>();
 }
 
+// Tool API 1.6: the current project's binder and one document.
+QJsonArray Host::binder() const
+{
+    if (!m_window || !m_window->project())
+        return {};
+    return m_window->toolProjectInfo().value(QStringLiteral("binder")).toArray();
+}
+
+tools::TextDocument Host::document(const QString &id) const
+{
+    return m_window ? m_window->toolDocument(id) : tools::TextDocument();
+}
+
 int Host::countWords(const QString &text) const { return text::countWords(text); }
 
 void Host::showDocument(const QString &id)
@@ -298,9 +303,7 @@ QString Host::commandLine(const QString &commandKey) const
     QString exe = qEnvironmentVariable("APPIMAGE");
     if (exe.isEmpty())
         exe = QCoreApplication::applicationFilePath();
-#ifdef Q_OS_WIN
     exe = QDir::toNativeSeparators(launcher::startProgram()); // the built-in program, also when an update runs
-#endif
     QString quoted = exe;
     if (quoted.contains(QLatin1Char(' ')))
         quoted = QLatin1Char('"') + quoted + QLatin1Char('"');
@@ -621,21 +624,13 @@ void Host::addEditorButton(const QString &commandKey)
 
 tools::ToolModels *Host::models(tools::ToolInterface *tool)
 {
-#ifdef Q_OS_ANDROID
-    QObject *obj = compile::PluginManager::instance().toolObject(tool);
-#else
     auto *obj = dynamic_cast<QObject *>(tool);
-#endif
     return obj ? qobject_cast<tools::ToolModels *>(obj) : nullptr;
 }
 
 tools::ToolLicenses *Host::licenses(tools::ToolInterface *tool)
 {
-#ifdef Q_OS_ANDROID
-    QObject *obj = compile::PluginManager::instance().toolObject(tool);
-#else
     auto *obj = dynamic_cast<QObject *>(tool);
-#endif
     return obj ? qobject_cast<tools::ToolLicenses *>(obj) : nullptr;
 }
 
@@ -643,12 +638,7 @@ tools::ToolExtension *Host::extension(tools::ToolInterface *tool)
 {
     // the plugin object answers for the interfaces it declares (Q_INTERFACES); a tool built
     // for 1.0 does not know this one
-#ifdef Q_OS_ANDROID
-    // (Android: the object the plug-in loader gave, see PluginManager::toolObject)
-    QObject *obj = compile::PluginManager::instance().toolObject(tool);
-#else
     auto *obj = dynamic_cast<QObject *>(tool);
-#endif
     return obj ? qobject_cast<tools::ToolExtension *>(obj) : nullptr;
 }
 
@@ -656,26 +646,17 @@ tools::ToolExtension *Host::extension(tools::ToolInterface *tool)
 
 QString Host::linkDir()
 {
-#ifdef Q_OS_WIN
     // Windows' "runtime" folder is the user's home: the per-user temporary folder instead (W2)
     const QString base;
-#else
-    QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-#endif
     QString dir;
     if (!base.isEmpty() && QFileInfo(base).isWritable())
         dir = base + QLatin1String("/" QB_APP_ID);
     else
-#ifdef Q_OS_UNIX
-        dir = QDir::tempPath() + QStringLiteral("/" QB_APP_ID "-%1").arg(getuid());
-#else
         dir = QDir::tempPath() + QStringLiteral("/" QB_APP_ID); // the temp folder is per user on Windows
-#endif
     if (!QFileInfo::exists(dir)) {
         QDir().mkpath(dir);
         QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     }
-#ifdef Q_OS_WIN
     // Windows 0.106.0 (item 312, found by X-04's Windows form): the folder may have been made before by another account, be a
     // junction to another folder, or be open to others; as on Linux since 0.64.1, the link then goes to a folder of the program's
     // own data folder (portable: inside the program's folder), "link"
@@ -684,37 +665,11 @@ QString Host::linkDir()
         QDir().mkpath(own);
         dir = linkDirSafe(own) ? own : QString();
     }
-#endif
-#ifdef Q_OS_UNIX
-    // 0.64.1 (the external audit's X-9): a folder in /tmp may have been made by someone else
-    // before: it must be a real folder of this user that only this user can enter, else the
-    // link goes to a folder in the user's cache (or is not offered when that path is too long)
-    if (!linkDirSafe(dir)) {
-        const QString own = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
-                            + QStringLiteral("/" QB_APP_ID "/link");
-        QDir().mkpath(own);
-        QFile::setPermissions(own, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-        // a socket's path has at most 107 bytes: "<dir>/<pid>.sock"
-        dir = (linkDirSafe(own) && own.toLocal8Bit().size() <= 90) ? own : QString();
-    }
-#endif
     return dir;
 }
 
-bool Host::linkDirSafe(const QString &dir)
+bool Host::linkDirSafe(const QString &dir, bool forceInheritance)
 {
-#ifdef Q_OS_UNIX
-    struct stat st;
-    const QByteArray path = QFile::encodeName(dir);
-    if (::lstat(path.constData(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != getuid())
-        return false;
-    if ((st.st_mode & 077) != 0) {
-        // ours, but open to others: closed (it is made 0700 when it is made)
-        if (::chmod(path.constData(), 0700) != 0 || ::lstat(path.constData(), &st) != 0 || (st.st_mode & 077) != 0)
-            return false;
-    }
-    return true;
-#elif defined(Q_OS_WIN)
     // Windows 0.106.0 (item 312): a real folder (no junction or other reparse point), made by this user (its owner this user or the
     // owner the user's token gives what it makes), and closed to others: an access list that lets in another account is replaced by
     // one for this user and SYSTEM alone
@@ -745,10 +700,7 @@ bool Host::linkDirSafe(const QString &dir)
     LocalFree(sd);
     if (!ours)
         return false;
-    return !others || closeToUser(path, user);
-#else
-    return !dir.isEmpty();
-#endif
+    return (!forceInheritance && !others) || closeToUser(path, user);
 }
 
 QString Host::linkPath() const
@@ -769,7 +721,6 @@ bool Host::startLink()
     QLocalServer::removeServer(path);
     if (!m_server->listen(path))
         return false;
-#ifdef Q_OS_WIN
     // Windows: the server is a named pipe, which leaves no file in the folder; a marker file
     // with the same name lets peers() find this instance (port, W2)
     {
@@ -778,7 +729,6 @@ bool Host::startLink()
             marker.write(m_server->fullServerName().toUtf8() + '\n');
     }
     connect(qApp, &QCoreApplication::aboutToQuit, this, [path] { QFile::remove(path); });
-#endif
     connect(m_server, &QLocalServer::newConnection, this, [this] {
         if (qEnvironmentVariableIsSet("QB_DEBUG_LINK"))
             std::fprintf(stderr, "link: new connection\n");
@@ -836,11 +786,7 @@ QStringList Host::peers() const
         if (path == own)
             continue;
         const qint64 pid = fi.completeBaseName().toLongLong();
-#ifdef Q_OS_UNIX
-        const bool gone = pid <= 0 || ::kill(pid_t(pid), 0) != 0;
-#else
         const bool gone = !platform::processAlive(pid); // Windows: the marker file of a named pipe
-#endif
         if (gone) {
             QFile::remove(path); // left behind by a process that ended without cleaning up
             continue;

@@ -36,12 +36,10 @@
 #include <functional>
 #include <map>
 
-#ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-#endif
 
 using namespace qb;
 
@@ -73,28 +71,13 @@ static bool waitFor(const std::function<bool()> &cond, int ms)
 
 static bool libraryMapped()
 {
-#if defined(Q_OS_WIN)
     return GetModuleHandleW(L"qbwan.dll") != nullptr;
-#else
-    QFile maps(QStringLiteral("/proc/self/maps"));
-    return maps.open(QIODevice::ReadOnly) && maps.readAll().contains("libqbwan");
-#endif
 }
 
 // a thread of the library's runtime (its worker threads are named "qbwan")
 static bool libraryThreads()
 {
-#if defined(Q_OS_WIN)
     return false;   // (Windows: the module check above covers it: no module, no thread)
-#else
-    QDirIterator it(QStringLiteral("/proc/self/task"), QDir::Dirs | QDir::NoDotAndDotDot);
-    while (it.hasNext()) {
-        QFile comm(it.next() + QStringLiteral("/comm"));
-        if (comm.open(QIODevice::ReadOnly) && comm.readAll().startsWith("qbwan"))
-            return true;
-    }
-    return false;
-#endif
 }
 
 // ---- the test relay
@@ -141,16 +124,10 @@ static bool startRelay(Relay *r, QString *why)
         }
         return true;
     }
-#if defined(Q_OS_ANDROID)
-    *why = QStringLiteral("no QB_WAN_TEST_RELAY (the runner starts the relay on Android)");
-    return false;
-#else
     QString bin = qEnvironmentVariable("QB_WAN_TESTRELAY");
     if (bin.isEmpty())
         bin = QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay")
-#ifdef Q_OS_WIN
               + QStringLiteral(".exe")
-#endif
             ;
     if (!QFileInfo::exists(bin)) {
         *why = QStringLiteral("no test relay at ") + bin + QStringLiteral(" (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1)");
@@ -164,7 +141,6 @@ static bool startRelay(Relay *r, QString *why)
         return false;
     }
     return parseRelay(r->proc->readLine(), r) || (*why = QStringLiteral("the relay's line is not readable"), false);
-#endif
 }
 
 // ---- an endpoint with what came in
@@ -311,17 +287,9 @@ int main(int argc, char **argv)
 
     // ---------------------------------------------------------------- the library
     std::printf("---- the library and the key\n");
-#if defined(Q_OS_ANDROID)
-    qputenv("QB_WAN_LIB", "qbwan");
-#else
     qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/"
-#ifdef Q_OS_WIN
                           QBWAN_LIBRARY_WINDOWS
-#else
-                          QBWAN_LIBRARY_LINUX
-#endif
     );
-#endif
     QString err;
     const bool loaded = wan::Engine::instance().ensureLoaded(&err);
     check(loaded, QStringLiteral("libqbwan loads (%1)").arg(wan::libraryPath()), err);
@@ -371,9 +339,6 @@ int main(int argc, char **argv)
             return failures;
         }
         const bool online = waitFor([&] { return a->ep->relayStatus() == QBWAN_OK && b->ep->relayStatus() == QBWAN_OK; }, 15000);
-#if !defined(Q_OS_WIN)
-        check(libraryThreads(), QStringLiteral("with endpoints the library's threads run (the WAN-off check above can see them)"));
-#endif
         check(online, QStringLiteral("both are online at the relay (with the pin and the secret)"),
               QStringLiteral("%1 %2 / %3 %4").arg(a->ep->relayStatus()).arg(a->ep->relayText()).arg(b->ep->relayStatus()).arg(b->ep->relayText()));
         const qbwan_endpoint_info ia = a->ep->info();

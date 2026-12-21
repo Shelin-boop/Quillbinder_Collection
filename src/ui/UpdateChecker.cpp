@@ -1,5 +1,6 @@
 #include "ui/UpdateChecker.h"
 #include "ui/LiveSyncServiceControl.h"
+#include "core/Signing.h"
 #include "ui/MainWindow.h"
 
 #include "core/Addons.h"
@@ -53,10 +54,8 @@ struct Incoming {
 
 UpdateChecker::UpdateChecker(MainWindow *window) : QObject(window), m_window(window)
 {
-#ifdef Q_OS_WIN
     // a setup program downloaded before (the update ran, or "Later" was chosen) is not kept
     updates::clearSetupDownload();
-#endif
 }
 
 bool UpdateChecker::isEnabled() const { return updates::State::load().enabled; }
@@ -138,7 +137,6 @@ bool UpdateChecker::startSetup(const QString &setup, const QString &folder, QStr
         f.write((QDir::toNativeSeparators(setup) + QLatin1Char('\n') + arguments + QLatin1Char('\n')).toUtf8());
         return true;
     }
-#ifdef Q_OS_WIN
     QProcess p;
     p.setProgram(setup);
     p.setNativeArguments(arguments);
@@ -148,12 +146,6 @@ bool UpdateChecker::startSetup(const QString &setup, const QString &folder, QStr
     if (error)
         *error = p.errorString();
     return false;
-#else
-    Q_UNUSED(setup);
-    if (error)
-        *error = QStringLiteral("setup programs are for Windows only");
-    return false;
-#endif
 }
 
 // ---------------------------------------------------------------- looking
@@ -166,7 +158,8 @@ void UpdateChecker::startAutomatic()
     if (!st.noteShown) {
         // the first start: no contact before the writer has seen this
         auto *box = new QMessageBox(QMessageBox::Information, tr("Check for Updates"),
-                                    tr("%1 looks for updates when it starts. Nothing about you is sent.\n\nIt fetches one small "
+                                    tr("%1 looks for updates when it starts. Nothing about you is sent; as with every connection, "
+                                       "the server (GitHub) sees your computer's internet address.\n\nIt fetches one small "
                                        "file, at most once a day, and tells you when a newer version of the program or of an "
                                        "installed add-on is there. You can switch this off or on at any time with Help > Add-ons and "
                                        "Updates > Check for Updates at Startup.")
@@ -374,6 +367,7 @@ void UpdateChecker::evaluate(const QByteArray &signature)
     st.feedDate = feed.date;
     st.lastCheck = now;
     st.save();
+    signing::setRevokedKeys(feed.revoked); // 0.109.0 (item 396): add-on keys that are no longer trusted
     const QList<updates::Offer> offers = updates::offersFor(feed, updates::systemName(), updates::installedHere());
     const updates::Shown shown = updates::toShow(offers, st, now, m_manual);
     end(true, int(shown.offers.size()));

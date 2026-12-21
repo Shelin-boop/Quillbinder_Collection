@@ -45,14 +45,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#ifdef Q_OS_WIN
 #include <qt_windows.h>
-#endif
-#ifdef Q_OS_LINUX
-#include <sys/inotify.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -156,7 +149,6 @@ static QStringList allFilesBelow(const QString &dir)
 // "written <name>" (closed after writing), "movedFrom <name>", "movedTo <name>", "deleted <name>", in order.
 struct Watch {
     int fd = -1;
-#ifdef Q_OS_WIN
     // 0.90.4 (Windows requirement W-11): what Windows tells a program that watches the folder (ReadDirectoryChangesW,
     // as the sync programs there use it). Windows has no "closed after writing": every change of a file's size or
     // time is "written", told several times for one copy (the same line in a row is kept once), and a file moved in
@@ -175,10 +167,8 @@ struct Watch {
                                       FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE, nullptr, &ov, nullptr)
                 != 0;
     }
-#endif
     explicit Watch(const QString &dir)
     {
-#ifdef Q_OS_WIN
         dirHandle = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(dir).utf16()), FILE_LIST_DIRECTORY,
                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                 FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, nullptr);
@@ -188,37 +178,21 @@ struct Watch {
             if (armed)
                 fd = 1;
         }
-#endif
-#ifdef Q_OS_LINUX
-        fd = inotify_init1(IN_NONBLOCK);
-        if (fd >= 0 && inotify_add_watch(fd, QFile::encodeName(dir).constData(), IN_CREATE | IN_CLOSE_WRITE | IN_MOVED_FROM | IN_MOVED_TO | IN_DELETE) < 0) {
-            ::close(fd);
-            fd = -1;
-        }
-#else
         Q_UNUSED(dir);
-#endif
     }
     ~Watch()
     {
-#ifdef Q_OS_WIN
         if (dirHandle != INVALID_HANDLE_VALUE) {
             CancelIo(dirHandle);
             CloseHandle(dirHandle);
         }
         if (signal)
             CloseHandle(signal);
-#endif
-#ifdef Q_OS_LINUX
-        if (fd >= 0)
-            ::close(fd);
-#endif
     }
     bool works() const { return fd >= 0; }
     QStringList take()
     {
         QStringList out;
-#ifdef Q_OS_WIN
         // the changes arrive a moment after the call that made them: wait for each batch, until none comes for 300 ms
         while (armed && WaitForSingleObject(signal, 300) == WAIT_OBJECT_0) {
             DWORD n = 0;
@@ -255,30 +229,6 @@ struct Watch {
             }
             arm();
         }
-#endif
-#ifdef Q_OS_LINUX
-        alignas(inotify_event) char buf[32768];
-        for (;;) {
-            const ssize_t n = ::read(fd, buf, sizeof buf);
-            if (n <= 0)
-                break;
-            for (ssize_t i = 0; i < n;) {
-                const auto *e = reinterpret_cast<const inotify_event *>(buf + i);
-                const QString name = e->len ? QFile::decodeName(e->name) : QString();
-                if (e->mask & IN_CREATE)
-                    out << QStringLiteral("create ") + name;
-                if (e->mask & IN_CLOSE_WRITE)
-                    out << QStringLiteral("written ") + name;
-                if (e->mask & IN_MOVED_FROM)
-                    out << QStringLiteral("movedFrom ") + name;
-                if (e->mask & IN_MOVED_TO)
-                    out << QStringLiteral("movedTo ") + name;
-                if (e->mask & IN_DELETE)
-                    out << QStringLiteral("deleted ") + name;
-                i += ssize_t(sizeof(inotify_event)) + e->len;
-            }
-        }
-#endif
         return out;
     }
 };
@@ -288,30 +238,19 @@ struct Watch {
 // its time after it; what counts is the same: one name, the final one, no temporary file and no rename.
 static bool arrivedOnce(const QStringList &seen, const QString &name, const QStringList &then = QStringList())
 {
-#ifdef Q_OS_WIN
     if (seen.isEmpty() || seen.first() != QStringLiteral("create ") + name)
         return false;
     int i = 1;
     while (i < seen.size() && seen.at(i) == QStringLiteral("written ") + name)
         ++i;
     return seen.mid(i) == then;
-#else
-    return seen == QStringList{QStringLiteral("movedTo ") + name} + then;
-#endif
 }
 
 static bool onTwoDrives(const QString &a, const QString &b)
 {
-#ifdef Q_OS_LINUX
-    struct stat sa, sb;
-    if (::stat(QFile::encodeName(a).constData(), &sa) != 0 || ::stat(QFile::encodeName(b).constData(), &sb) != 0)
-        return false;
-    return sa.st_dev != sb.st_dev;
-#else
     Q_UNUSED(a);
     Q_UNUSED(b);
     return false;
-#endif
 }
 
 // a small whole ZIP file that is not a backup of the test's project

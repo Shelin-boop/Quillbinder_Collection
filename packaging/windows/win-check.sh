@@ -47,8 +47,9 @@ fi
 run 60 "$OUT/c-version.txt" --version
 grep -q "^Quillbinder " "$OUT/c-version.txt" && pass version || fail version "$(head -c 200 "$OUT/c-version.txt")"
 ver=$(sed -n 's/^Quillbinder \([0-9.]*\).*/\1/p' "$OUT/c-version.txt" | tr -d '\r')
-# (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
-runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | head -1)
+# (0.91.3: the Windows id only; Windows 0.109.1: the Windows line's CMakeLists.txt sets it without an indent, outside if(WIN32))
+runtime=$(sed -n 's/^ *set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | head -1)
+[ -n "$runtime" ] || fail runtime-id "CMakeLists.txt names no Windows runtime (set(APP_RUNTIME \"win64-...\"))"
 
 # ---- a program update: the same program packed as a newer version, installed with --install
 #      (which starts it once invisibly), then started through the loader

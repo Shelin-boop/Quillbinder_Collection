@@ -20,12 +20,6 @@
 #include <QSet>
 #include <QThread>
 #include <memory>
-#ifdef Q_OS_ANDROID
-#include <QJniEnvironment>
-#include <QJniObject>
-#include <QStandardPaths>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
 
 #include <algorithm>
 
@@ -44,25 +38,7 @@ namespace {
 bool g_keepState = false;
 } // namespace
 
-#ifdef Q_OS_ANDROID
-// Android (0.91.3, 2026-11-16): add-ons keep program libraries, and Android loads libraries only from the app's own
-// private folder (the shared storage, where dataDir() is, refuses to run code); the add-ons' data (models, settings)
-// stays in dataDir()
-QString addonsRoot()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QLatin1String("/addons");
-}
-// the installer's texts that only Android shows, in the program's language (no new texts in the shared
-// translation): German when the German translation answers for one of the installer's own texts
-QString androidSay(const char *english, const char *german)
-{
-    static const char probe[] = "The program update is incomplete.";
-    return QCoreApplication::translate("qb::addons", probe) != QLatin1String(probe) ? QString::fromUtf8(german)
-                                                                                     : QString::fromUtf8(english);
-}
-#else
 QString addonsRoot() { return dataDir() + QLatin1String("/addons"); }
-#endif
 QString coreRoot() { return dataDir() + QLatin1String("/core"); }
 
 int compareVersions(const QString &a, const QString &b)
@@ -78,7 +54,6 @@ int compareVersions(const QString &a, const QString &b)
 
 bool moveIntoPlace(const QString &from, const QString &to, int tries, int waitMs)
 {
-#ifdef Q_OS_WIN
     for (int i = 0; i < qMax(1, tries); ++i) {
         if (i > 0)
             QThread::msleep(static_cast<unsigned long>(qMax(0, waitMs)));
@@ -88,11 +63,6 @@ bool moveIntoPlace(const QString &from, const QString &to, int tries, int waitMs
             return false;   // nothing to wait for
     }
     return false;
-#else
-    Q_UNUSED(tries);
-    Q_UNUSED(waitMs);
-    return QDir().rename(from, to);
-#endif
 }
 
 namespace {
@@ -275,23 +245,6 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
         for (const FileEntry &fe : m.files)
             linuxLibs = linuxLibs || fe.path.endsWith(QLatin1String(".so")) || fe.path.contains(QLatin1String(".so."));
         const QString made = !m.platform.isEmpty() ? m.platform : linuxLibs ? QStringLiteral("linux-x86_64") : QString();
-#ifdef Q_OS_ANDROID
-        // (a package without libraries names no system and fits every one, as on Linux and Windows: themes, templates,
-        // dictionaries; the system test's S-A07 found them refused, 2026-11-16)
-        if (!made.isEmpty() && made != platform::packagePlatform()) {
-            info.error = made.startsWith(QLatin1String("android"))
-                             ? androidSay("This add-on was made for another kind of processor (%1); this tablet needs %2.",
-                                          "Diese Erweiterung wurde für eine andere Art Prozessor gemacht (%1); dieses "
-                                          "Tablet braucht %2.")
-                                   .arg(made, platform::packagePlatform())
-                             : androidSay("This add-on was made for another system (%1); it does not work on Android. "
-                                          "Use its Android version.",
-                                          "Diese Erweiterung wurde für ein anderes System gemacht (%1); unter Android "
-                                          "läuft sie nicht. Nehmen Sie ihre Android-Version.")
-                                   .arg(made.isEmpty() ? QStringLiteral("?") : made);
-            return info;
-        }
-#endif
         if (!made.isEmpty() && made != platform::packagePlatform()) {
             info.error = made.startsWith(QLatin1String("windows"))
                              ? tr("This add-on was made for Windows; it does not work on this system.")
@@ -319,24 +272,10 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
                                 : tr("This version is already installed; it will be installed again.");
         }
     } else if (m.kind == QLatin1String("core")) {
-#ifdef Q_OS_ANDROID
-        // Android (0.91.3): the program comes only as an APK; packages bring add-ons
-        info.error = androidSay("This is a program update. On Android a new version of Quillbinder comes as a new APK; "
-                                "packages can only bring add-ons.",
-                                "Das ist eine Programmaktualisierung. Unter Android kommt eine neue Version von "
-                                "Quillbinder als neue APK; Pakete können nur Erweiterungen bringen.");
-        return info;
-#endif
         if (m.runtime != QLatin1String(QB_RUNTIME_ID)) {
-#ifdef Q_OS_WIN
             info.error = tr("This program update does not fit your installed program (it needs runtime \"%1\", you have "
                             "\"%2\"). A new download of the program is required.")
                              .arg(m.runtime, QLatin1String(QB_RUNTIME_ID));
-#else
-            info.error = tr("This program update does not fit your AppImage (it needs runtime \"%1\", you have \"%2\"). "
-                            "A new AppImage is required.")
-                             .arg(m.runtime, QLatin1String(QB_RUNTIME_ID));
-#endif
             return info;
         }
         bool hasBinary = false;
@@ -356,11 +295,7 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
             return info;
         }
         if (compareVersions(m.version, launcher::builtInVersion()) <= 0) {
-#ifdef Q_OS_WIN
             info.error = tr("Your installed program already is version %1 or newer.").arg(m.version);
-#else
-            info.error = tr("Your AppImage already contains version %1 or newer.").arg(m.version);
-#endif
             return info;
         }
         info.note = c > 0   ? tr("Updates the program from %1 to %2.").arg(QStringLiteral(QB_APP_VERSION), m.version)
@@ -839,38 +774,7 @@ PackageInfo inspect(const QString &file)
 
 namespace {
 
-#ifdef Q_OS_ANDROID
-// (Android 0.100.0, audit ANDROIDPKG-4) every APK of a version has its own build number (in Android's version code), and
-// a new APK of the same version may carry changed parts: the APK's stamp is the version, the version code and the time
-// Android installed it, so that each new APK copies and installs its own parts
-QString apkStamp()
-{
-    static const QString stamp = [] {
-        qint64 code = 0, updated = 0;
-        const QJniObject context = QNativeInterface::QAndroidApplication::context();
-        if (context.isValid()) {
-            QJniEnvironment env;
-            const QJniObject manager = context.callObjectMethod("getPackageManager", "()Landroid/content/pm/PackageManager;");
-            const QJniObject name = context.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-            const QJniObject info = manager.isValid() && name.isValid()
-                ? manager.callObjectMethod("getPackageInfo", "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;",
-                                           name.object<jstring>(), jint(0))
-                : QJniObject();
-            if (env.checkAndClearExceptions() || !info.isValid()) {
-                qWarning("addons: the APK's version code cannot be read; the parts follow the version only");
-            } else {
-                code = info.getField<jint>("versionCode");
-                updated = info.getField<jlong>("lastUpdateTime");
-            }
-        }
-        return QStringLiteral(QB_APP_VERSION) + QLatin1Char('-') + QString::number(code) + QLatin1Char('-') + QString::number(updated);
-    }();
-    return stamp;
-}
-QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + apkStamp(); }
-#else
 QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + QStringLiteral(QB_APP_VERSION); }
-#endif
 
 // the package's manifest, read without unpacking it
 Manifest packageManifest(const QString &file)
@@ -940,12 +844,7 @@ QByteArray fileSha256(const QString &path)
 // install; its packages must be the files of the update's manifest (whose program file the launcher checks against the signature)
 bool isUpdateFolder(const QString &dir)
 {
-#if defined(Q_OS_LINUX) || defined(Q_OS_WIN)
     return launcher::isOverlay() && QDir::cleanPath(dir) == QDir::cleanPath(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
-#else
-    Q_UNUSED(dir)
-    return false;
-#endif
 }
 
 // the problem with a package of a folder of parts, or empty
@@ -1107,7 +1006,8 @@ QStringList builtinIds()
     return {QStringLiteral("format-paperback-a5"), QStringLiteral("import-web"), QStringLiteral("import-word97"),
             QStringLiteral("media-playback"), QStringLiteral("scriptwriting-pack"), QStringLiteral("speech-transcription"),
             QStringLiteral("sticky-notes"), QStringLiteral("template-memoir"), QStringLiteral("themes-extra"),
-            QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics"),
+            QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-story-arc"),
+            QStringLiteral("tool-text-statistics"),
             QStringLiteral("translation-proofreading"),
             // 1.0 (item 164): libqbwan, Live Sync over the internet; a package on Linux only (Windows: qbwan.dll beside the
             // program, Android: in the APK), so the id never comes up there
@@ -1131,57 +1031,10 @@ QStringList builtinFolders()
         if (!d.isEmpty() && QDir(d).exists() && !out.contains(d))
             out << d;
     };
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    // 0.100.0 (audit BUILTIN-1/11): the program installs the set of the version that runs: a program update has its own folder
-    // (every part is in it); the AppImage's folder is for the AppImage's own program, and only when the program really runs
-    // from it (an APPDIR of another AppImage in the environment is not trusted)
-    const QString app = launcher::appDir();
-    if (launcher::isOverlay()) {
-        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons")); // a program update
-    } else if (!app.isEmpty() && QCoreApplication::applicationDirPath().startsWith(QDir::cleanPath(app) + QLatin1Char('/'))) {
-        add(app + QStringLiteral("/usr/share/quillbinder/builtin-addons")); // the AppImage
-    }
-#elif defined(Q_OS_WIN)
     if (launcher::isOverlay())
         add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
     else
         add(launcher::appDir() + QStringLiteral("/builtin-addons"));
-#elif defined(Q_OS_ANDROID)
-    // Android 0.100.0 (item 145 on Android): the APK carries the parts in its assets (assets/builtin-addons). The installer
-    // reads a package as a file of the file system, which an asset is not: the packages are copied once per APK into
-    // the app's own folder, and installed from there as on Linux and Windows.
-    const QFileInfoList packages =
-        QDir(QStringLiteral("assets:/builtin-addons")).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
-    if (!packages.isEmpty()) {
-        const QString to = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/builtin-addons");
-        QFile stamp(to + QStringLiteral("/version.txt"));
-        const QByteArray want = apkStamp().toUtf8();   // (audit ANDROIDPKG-4) per APK, not per version
-        bool current = stamp.open(QIODevice::ReadOnly) && stamp.readAll().trimmed() == want;
-        stamp.close();
-        if (!current) {
-            qb::pathsafety::removeTree(to);
-            bool copied = QDir().mkpath(to);
-            QStringList failed;
-            for (const QFileInfo &fi : packages)
-                if (!QFile::copy(fi.filePath(), to + QLatin1Char('/') + fi.fileName())) {
-                    copied = false;
-                    failed << fi.fileName();
-                }
-            if (copied && stamp.open(QIODevice::WriteOnly | QIODevice::Truncate))
-                current = stamp.write(want + '\n') > 0;
-            stamp.close();
-            if (!current) {
-                // (audit ANDROIDCODE-6) a part that could not be copied (storage full ...) is never installed as if
-                // the parts were complete: no folder this time, the copy and the install come again at the next start
-                qWarning("addons: the parts of the APK could not be copied (%s); they are installed at a later start",
-                         qPrintable(failed.join(QStringLiteral(", "))));
-                qb::pathsafety::removeTree(to);
-            }
-        }
-        if (current)
-            add(to);
-    }
-#endif
     return out;
 }
 
@@ -1253,6 +1106,18 @@ void pruneOldPartCopies()
         if (QDir(d).exists())
             qb::pathsafety::removeTree(d);
     }
+}
+
+QStringList pruneLanguageAddons()
+{
+    QStringList removed;
+    for (const QString &id : QDir(addonsRoot()).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (!id.startsWith(QLatin1String("dictionary-")) || id == QLatin1String("dictionary-en") || id == QLatin1String("dictionary-de"))
+            continue;
+        if (removeAddon(id, nullptr))
+            removed << id;
+    }
+    return removed;
 }
 
 bool install(const QString &file, QStringList *log, QString *error, bool *restartNeeded, Unsigned policy)
@@ -1359,17 +1224,8 @@ bool removeAddon(const QString &id, QString *error)
 
 bool fitsRuntime(const Manifest &m)
 {
-#ifdef Q_OS_WIN
     Q_UNUSED(m)
     return true; // the Windows add-ons name their system only (W2); one Qt so far
-#else
-    if (m.kind != QLatin1String("addon") || m.platform.startsWith(QLatin1String("windows")))
-        return true;
-    bool libs = false;
-    for (const FileEntry &fe : m.files)
-        libs = libs || fe.path.endsWith(QLatin1String(".so")) || fe.path.contains(QLatin1String(".so."));
-    return !libs || m.runtime == QLatin1String(QB_RUNTIME_ID);
-#endif
 }
 
 QStringList contentDirs(const QString &kind)

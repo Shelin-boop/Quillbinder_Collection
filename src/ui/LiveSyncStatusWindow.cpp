@@ -1,8 +1,6 @@
 #include "ui/LiveSyncStatusWindow.h"
 
-#ifdef Q_OS_WIN
 #include "core/Launcher.h"
-#endif
 #include "AppInfo.h"
 #include "core/TestSwitches.h"
 #include "core/collab/Service.h"
@@ -150,11 +148,7 @@ int runLiveSyncService(int argc, char **argv)
     LiveSyncStatusWindow window(service.statusModel());
     QObject::connect(&window, &LiveSyncStatusWindow::stopAndQuitRequested, &app, &QCoreApplication::quit);
     QObject::connect(&window, &LiveSyncStatusWindow::openProjectRequested, &app, [](const QString &folder) {
-#ifdef Q_OS_WIN
         QProcess::startDetached(launcher::startProgram(), {folder});   // audit WINwincode-1
-#else
-        QProcess::startDetached(QCoreApplication::applicationFilePath(), {folder});
-#endif
     });
     // 0.103.0 (item 214): a paired device asks to join while only this process runs: the question comes here
     QHash<QString, QPointer<livesync::AccessAskDialog>> asks;

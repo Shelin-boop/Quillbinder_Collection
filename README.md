@@ -1,29 +1,29 @@
-# Quillbinder
+# Quillbinder for Windows
 
-**A writing studio for novels and other long texts.** Plan, write, revise, and make a book of it, all in one program. Free and open source.
+**A writing studio for authors of novels and other long-form texts.** Quillbinder aims to provide every tool that supports authors in planning, organizing, writing, revising and completing their work, without writing the story for them. AI is optional and serves only to support the author. The studio can be used entirely offline and without AI, although AI-dependent functions will then be unavailable. Free and open source.
+
+## Download for Windows
+
+**[Download Quillbinder 0.109.1 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/Quillbinder-0.109.1-full-windows-x64-setup.exe)**
+
+Run the full installer to install or upgrade; your settings and add-ons stay. Quillbinder 0.109.0 for Windows does not find this version by itself: run this installer once. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Collection/releases)
 
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
 
-- **Runs on** Linux, Windows 11, and Android tablets.
+- **Runs on** Windows 11, 64-bit.
 - **Works completely offline.** No account, no tracking. A few functions use the internet, and [each one is your choice](#internet).
 - **AI is optional.** Quillbinder was made with AI and can [use AI if you want](#ai), but it does not write your story. That you have to do yourself. Quillbinder just supports you in the best possible way.
 
-## Download
+## Development status
 
-**[The download page](https://shelin-boop.github.io/Quillbinder_Collection/)** has one button for each system and says how to start the program.
+Linux Quillbinder is the master version. Matching main and sub-version numbers require complete functional, look-and-feel and interoperability parity. Windows bugfix numbers are independent. See the [project mandate](PROJECT.md).
 
-| System | What you need | Download |
-|---|---|---|
-| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-full-rc8-x86_64.AppImage), [the program alone](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.2-rc8/Quillbinder-0.106.2-rc8-x86_64.AppImage) |
-| **Windows** (experimental) | Windows 11, 64-bit | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.106.0-windows-experimental/Quillbinder-0.106.0-full-experimental-windows-x64-setup.exe) |
-| **Android** (experimental) | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/Quillbinder-0.101.0-rc1-android-arm64.apk) |
-
-**The full version** adds the extra audio and video formats and the engines of the AI functions. More: [all files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest), [what is new](docs/CHANGES.md).
-
-**Quillbinder is rc8 software**, a release candidate for 1.0.0. Keep backups of your projects, and a copy of your manuscripts outside the program.
+Windows 0.109.1 follows Linux 0.109, the master line of the Quillbinder Collection. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
 
 ## What it can do
+
+See the complete feature overview in [English](docs/index.html) or [Deutsch](docs/de/index.html).
 
 **Plan**
 - **Binder, corkboard, and outliner**: your book in as many pieces as you like, moved around with the mouse
@@ -43,13 +43,14 @@
 
 **Keep it safe**
 - **Automatic saving, backups, and snapshots**
-- **Encryption** of projects and backups with a key that only you have
-- **Plain files**: your texts can be read without Quillbinder, unless you encrypt them
+- **Standard OpenPGP encryption** for Quillbinder-format projects and backups (AES-256). Your private or recovery key and its passphrase allow decryption with compatible tools such as GnuPG, Gpg4win or Kleopatra, without Quillbinder.
+- **No file-format lock-in:** unencrypted manuscript files are ordinary Markdown or RTF; encrypted files can be decrypted independently. Keep your exported keys and passphrases safe.
 
 **Make it yours**
-- **Eleven languages**, for the program and its spelling check
+- **English and German** for the program interface; extensible localization and spelling support according to the Linux functional baseline
 - **Themes, profiles, toolbars, and shortcuts**, and a zoom for every part of the window
-- **Live Sync**: the same project on your PC, your laptop, and your tablet
+- **Synced folders:** Keep projects in a folder synchronized by your own service, such as OneDrive, Dropbox, Nextcloud or Syncthing. Quillbinder detects conflicting changes, warns about open projects and preserves conflicting versions where possible; it does not transfer these folder files itself. Close the project and let the sync service finish before switching devices.
+- **Live Sync:** For live collaboration, Quillbinder also supports its own direct, encrypted device-to-device synchronization. Pair devices on the local network; internet invitations require a connection server such as quillbinder.net or your own server. The server helps devices find each other; project data travels directly between devices. A direct connection must be possible.
 
 ## Internet
 
@@ -60,7 +61,7 @@ You can plan, write, and finish a book without any connection. These functions u
 | Check for updates | Fetches one small file, at most once a day, and sends nothing about you | On; the first start asks you |
 | Downloads | Updates, more spelling dictionaries, AI models | Only when you click |
 | Import of a web page | Fetches that page | Only when you click |
-| Live Sync | Connects your own devices, at home or over the internet; your text is encrypted on its way | Off |
+| Live Sync | Direct encrypted device-to-device connections; internet invitations need a connection server, not cloud storage | Off |
 
 The whole list, with what is sent to whom: [SECURITY.md](SECURITY.md).
 

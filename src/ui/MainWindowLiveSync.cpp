@@ -1,4 +1,5 @@
 #include "ui/MainWindowLiveSync.h"
+#include "core/TestSwitches.h"
 #include "core/PathSafety.h"
 #include "ui/CoOpWindow.h"
 
@@ -668,7 +669,7 @@ livesync::LiveSyncControl *programLiveSyncControl()
         livesync::installWalletDialogs();
         // 1.0 (card N3): a connection over the internet without a direct path: the help window (once a minute per device at most)
         QObject::connect(control, &livesync::LiveSyncControl::wanNoDirectPath, qApp, [](const QString &device) {
-            if (!qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+            if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 livesync::showWanHelp(QApplication::activeWindow(), device);
         });
         control->startIfEnabled(); // (0.103.0: it starts when it is used)

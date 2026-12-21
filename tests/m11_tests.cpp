@@ -41,6 +41,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
+#include <QSettings>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFile>
@@ -67,7 +68,6 @@
 #include <cstdio>
 #include <functional>
 
-#ifdef Q_OS_WIN
 #ifndef PSAPI_VERSION
 #define PSAPI_VERSION 2
 #endif
@@ -75,7 +75,6 @@
 #include <psapi.h>
 #undef near   // (Windows' headers define near and far as macros; a helper below is called near)
 #undef far
-#endif
 using namespace qb;
 
 static int failures = 0;
@@ -196,7 +195,6 @@ static QWidget *videoWidget(MediaView *v)
     return v ? v->findChild<QWidget *>(QStringLiteral("qbVideoView")) : nullptr;
 }
 
-#ifdef Q_OS_WIN
 // (Windows 0.106.0, item 301) the libraries this process has loaded, by their paths ("/" and lower case), as /proc/self/maps on Linux
 static bool mapsContain(const QString &text)
 {
@@ -213,19 +211,8 @@ static bool mapsContain(const QString &text)
     }
     return false;
 }
-#else
-static bool mapsContain(const QString &text)
-{
-    QFile f(QStringLiteral("/proc/self/maps"));
-    return f.open(QIODevice::ReadOnly) && QString::fromLocal8Bit(f.readAll()).contains(text);
-}
-#endif
 // (Windows 0.106.0) the add-ons' Qt Multimedia library by its name on each system
-#ifdef Q_OS_WIN
 static const QString kQtMultimedia = QStringLiteral("qt6multimedia.dll");
-#else
-static const QString kQtMultimedia = QStringLiteral("libQt6Multimedia");
-#endif
 
 struct Fixture {
     std::unique_ptr<QTemporaryDir> projects;
@@ -265,7 +252,7 @@ static bool setUp(Fixture &f, const QStringList &files)
     templates::setMarkdown(f.proj, f.transcript, QStringLiteral("Interview with the keeper.\n[00:07] The boat came at seven.\n"));
     QStringList paths, warnings;
     for (const QString &n : files)
-        paths << QStringLiteral(QB_TEST_MEDIA_DIR "/") + n;
+        paths << QDir(qEnvironmentVariable("QB_M11_MEDIA", QStringLiteral(QB_TEST_MEDIA_DIR))).filePath(n);
     const QList<BinderItem *> imported = importer::importFiles(f.proj, paths, f.proj->research(), -1, &warnings);
     for (BinderItem *it : imported)
         for (const QString &n : files)
@@ -345,14 +332,8 @@ static int runGStreamer()
                 if (!b.available)
                     gstNote = b.note;
             }
-#ifdef Q_OS_WIN
     // (Windows 0.106.0, item 301) Windows never had GStreamer: a saved Linux choice is not offered there, only given way to
     check(e && !gstListed, QStringLiteral("GStreamer is not offered on Windows (a choice saved on Linux)"));
-#else
-    Q_UNUSED(gstListed)
-    check(!gstNote.isEmpty() && gstNote.contains(QLatin1String("0.80.0")),
-          QStringLiteral("GStreamer is listed as no longer available, with the reason"), gstNote);
-#endif
     check(e && e->isStarted() && e->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("the saved choice gives way to the built-in FFmpeg"), e ? e->description() : QString());
     v->play();
@@ -455,6 +436,10 @@ int main(int argc, char **argv)
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
+    if (qEnvironmentVariableIsSet("QB_M11_MEDIA")) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, qEnvironmentVariable("QB_DATA_DIR"));
+    }
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
@@ -467,13 +452,9 @@ int main(int argc, char **argv)
         return runNoSound();
 
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
-#ifdef Q_OS_WIN
     // (Windows 0.106.0, item 301, as m10) the packages of the Windows build (packaging/windows/win-addons.sh)
     const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR");
     const QString pkg = addonsDir + QStringLiteral("/media-playback-windows.qbpkg");
-#else
-    const QString pkg = buildDir + QStringLiteral("/addons-dist/media-playback.qbpkg");
-#endif
 
     // ================================================================ child run without the add-on
     {
@@ -482,37 +463,6 @@ int main(int argc, char **argv)
         failures += runChild(QStringLiteral("--without-addon"), env);
     }
 
-#ifndef Q_OS_WIN // (PipeWire is Linux's; Windows plays through Windows' own audio)
-    // ================================================================ PipeWire without its configuration (0.80.0)
-    // Qt 6.12 used PipeWire's client library although it could not read its configuration, and crashed at the first
-    // sound (this machine: libpipewire without its "common" package). The engines then tell Qt to use PulseAudio.
-    {
-        const QByteArray keepBackend = qgetenv("QT_AUDIO_BACKEND"), keepDir = qgetenv("PIPEWIRE_CONFIG_DIR");
-        const bool hadBackend = qEnvironmentVariableIsSet("QT_AUDIO_BACKEND"), hadDir = qEnvironmentVariableIsSet("PIPEWIRE_CONFIG_DIR");
-        QTemporaryDir conf;
-        qunsetenv("QT_AUDIO_BACKEND");
-        qputenv("PIPEWIRE_CONFIG_DIR", QFile::encodeName(conf.path()));
-        audiobackend::avoidUnconfiguredPipeWire();
-        const QByteArray without = qgetenv("QT_AUDIO_BACKEND");
-        qunsetenv("QT_AUDIO_BACKEND");
-        QFile c(conf.path() + QLatin1String("/client.conf"));
-        c.open(QIODevice::WriteOnly);
-        c.write("context.properties = { }\n");
-        c.close();
-        audiobackend::avoidUnconfiguredPipeWire();
-        const bool withConf = !qEnvironmentVariableIsSet("QT_AUDIO_BACKEND");
-        qputenv("QT_AUDIO_BACKEND", "pipewire");
-        QDir(conf.path()).removeRecursively();
-        audiobackend::avoidUnconfiguredPipeWire();
-        const QByteArray chosen = qgetenv("QT_AUDIO_BACKEND");
-        check(without == "pulseaudio" && withConf && chosen == "pipewire",
-              QStringLiteral("PipeWire without its client configuration: Qt is told to use PulseAudio; with it, or with a "
-                             "choice in the environment, nothing is changed"),
-              QString::fromLatin1(without + " / " + (withConf ? "kept" : "set") + " / " + chosen));
-        hadBackend ? qputenv("QT_AUDIO_BACKEND", keepBackend) : qunsetenv("QT_AUDIO_BACKEND");
-        hadDir ? qputenv("PIPEWIRE_CONFIG_DIR", keepDir) : qunsetenv("PIPEWIRE_CONFIG_DIR");
-    }
-#endif
 
     // ================================================================ the add-on
     {
@@ -528,7 +478,6 @@ int main(int argc, char **argv)
         QStringList files;
         for (const addons::FileEntry &fe : info.manifest.files)
             files << fe.path;
-#ifdef Q_OS_WIN
         // (Windows: Windows' own codecs through Qt's Windows backend; FFmpeg comes with "Extra Video and Audio Formats")
         check(files.contains(QStringLiteral("plugins/qb-media.dll")) && files.contains(QStringLiteral("media/qb-media-impl.dll"))
                   && files.contains(QStringLiteral("media/Qt6Multimedia.dll"))
@@ -537,23 +486,9 @@ int main(int argc, char **argv)
               QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with its Windows backend and the licences, "
                              "and names its system (Windows' add-ons name no runtime: design W2)"),
               files.join(QLatin1String(", ")));
-#else
-        check(files.contains(QStringLiteral("plugins/libqb-media.so")) && files.contains(QStringLiteral("media/libqb-media-impl.so"))
-                  && files.contains(QStringLiteral("media/lib/libavcodec.so.63")) && files.contains(QStringLiteral("media/lib/libQt6Multimedia.so.6"))
-                  && files.contains(QStringLiteral("media/lib/libQt6Quick.so.6"))
-                  && files.contains(QStringLiteral("media/qtplugins/multimedia/libffmpegmediaplugin.so"))
-                  && !files.contains(QStringLiteral("media/lib/fallback/libva.so.2")) && files.contains(QStringLiteral("media/licenses/README.txt"))
-                  && info.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
-              QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with Qt Quick, FFmpeg 9.0 and the licences, "
-                             "and names the runtime it was built for"));
-#endif
         // 0.50: Media Playback decodes free formats only; this suite plays H.264, AAC and MPEG-4 too, so it
         // installs the separate add-on with the full FFmpeg as well (qb_v050_tests checks the free set alone)
-#ifdef Q_OS_WIN
         const QString extra = addonsDir + QStringLiteral("/media-extra-formats-windows.qbpkg");
-#else
-        const QString extra = buildDir + QStringLiteral("/addons-dist/media-extra-formats.qbpkg");
-#endif
         check(addons::install(extra, &log, &err, &restart), QStringLiteral("the add-on \"Extra Video and Audio Formats\" installs"), err);
     }
     compile::PluginManager::instance().load();
@@ -564,14 +499,8 @@ int main(int argc, char **argv)
         return failures + 1;
     {
         const QList<media::Backend> b = engine->backends();
-#ifdef Q_OS_WIN
         check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("windows"),
               QStringLiteral("two ways of decoding listed: the extra formats' FFmpeg (available, first) and Windows' own codecs"));
-#else
-        check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("gstreamer")
-                  && !b[1].available,
-              QStringLiteral("two ways of decoding listed: the built-in FFmpeg (available) and GStreamer (no longer available, 0.80.0)"));
-#endif
         check(!engine->isStarted() && !mapsContain(kQtMultimedia),
               QStringLiteral("Qt Multimedia is not loaded before the first audio or video file"));
     }
@@ -654,31 +583,19 @@ int main(int argc, char **argv)
     // same: that part always counts, the loading only where there is sound)
     check(engine->isStarted() && engine->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("selecting an MP3 starts the engine (FFmpeg)"), engine->description());
-#ifdef Q_OS_WIN
     g_noSoundHere = engine->description().contains(QLatin1String("no sound output"));
-#endif
     check(loaded, QStringLiteral("... and loads the file into the editor's player"), engine->description() + QLatin1String(" / ") + v->playerError());
-#ifdef Q_OS_WIN
     g_noSoundHere = false;
-#endif
-#ifdef Q_OS_WIN
     check(engine->description().contains(QLatin1String("FFmpeg")) && mapsContain(QStringLiteral("/media-extra/lib/avcodec-"))
               && mapsContain(QStringLiteral("/media/qt6multimedia.dll")) && engine->description().contains(QLatin1String("extra formats")),
-#else
-    check(engine->description().contains(QLatin1String("FFmpeg 9.1")) && mapsContain(QStringLiteral("/media-extra/lib/libavcodec.so.63"))
-              && !mapsContain(QStringLiteral("/media/lib/libavcodec.so.63")) && mapsContain(QStringLiteral("/media/lib/libQt6Multimedia.so.6"))
-              && engine->description().contains(QLatin1String("extra formats")),
-#endif
           QStringLiteral("the add-on's own Qt Multimedia and the full FFmpeg 9.1 of \"Extra Video and Audio Formats\" are the ones loaded"),
           engine->description());
     const bool sound = !engine->description().contains(QLatin1String("no sound output"));
     if (!sound)
         std::printf("      (no sound server: start one, e.g. pulseaudio -D --exit-idle-time=-1)\n");
-#ifdef Q_OS_WIN
     g_noSoundHere = !sound;   // (the engine's own word: Qt Multimedia comes with the add-on, the suite has none of its own)
     if (g_noSoundHere)
         std::printf("      (this Windows machine has no sound output: what needs one to play is skipped where it fails)\n");
-#endif
     auto *title = v->findChild<QLabel *>(QStringLiteral("mediaTitle"));
     auto *info = v->findChild<QLabel *>(QStringLiteral("mediaInfo"));
     waitFor([&] { return title && title->text() == QLatin1String("Harbour Interview"); }, 3000);
@@ -1080,13 +997,9 @@ int main(int argc, char **argv)
                       && byKey(&w, QStringLiteral("mediaBack"))->text().contains(QLatin1String("10"))
                       && ctl("mediaForwardButton")->toolTip().contains(QLatin1String("10 seconds")),
                   QStringLiteral("new values are used: skip 10 s (menu text and tooltip follow), rewind 3.5 s"));
-#ifdef Q_OS_WIN
             g_noSoundHere = !sound;
-#endif
             check(qAbs(v->position() - 10000) < 300, QStringLiteral("... and Ctrl+Alt+. puts the player at 0:10 (the new skip)"), QString::number(v->position()));
-#ifdef Q_OS_WIN
             g_noSoundHere = false;
-#endif
             as.mediaSkipSeconds = 5;
             as.mediaRewindSeconds = 2;
             as.save();

@@ -91,38 +91,6 @@ static void genericFonts()
               && fontfaces::genericHint(QStringLiteral("Courier New")) == QFont::AnyStyle,
           QStringLiteral("each generic name has its style hint, other names none"));
 
-#ifdef Q_OS_ANDROID
-    // (Android 0.100.0) Qt's Android font list knows no generic names: the start gives them the system's own fonts, and
-    // "serif" never a font of another kind (the first run on a tablet got the clock face "AndroidClock" through the hint)
-    fontfaces::mapGenericFamilies();
-    const QStringList families = QFontDatabase::families();
-    const QString serifTo = QFontInfo(QFont(QStringLiteral("serif"))).family();
-    check(!families.contains(QStringLiteral("Noto Serif"), Qt::CaseInsensitive) || serifTo.compare(QLatin1String("Noto Serif"), Qt::CaseInsensitive) == 0,
-          QStringLiteral("on Android \"serif\" gives the system's serif font (Noto Serif)"), serifTo);
-    const QFontInfo mono{QFont(QStringLiteral("monospace"))};
-    check(mono.fixedPitch() || QFontDatabase::isFixedPitch(mono.family()),
-          QStringLiteral("on Android \"monospace\" gives a fixed-pitch font (%1)").arg(mono.family()));
-    const QString sansTo = QFontInfo(QFont(QStringLiteral("sans-serif"))).family();
-    check(sansTo.compare(QFontInfo(QFont()).family(), Qt::CaseInsensitive) == 0,
-          QStringLiteral("on Android \"sans-serif\" gives the standard font (%1)").arg(sansTo));
-#elif !defined(Q_OS_WIN)
-    // Linux shows nothing new: fontconfig knows the names, so the start maps none of them
-    const QStringList before = QFont::substitutes(QStringLiteral("monospace")) + QFont::substitutes(QStringLiteral("serif"))
-                               + QFont::substitutes(QStringLiteral("sans-serif"));
-    fontfaces::mapGenericFamilies();
-    const QStringList after = QFont::substitutes(QStringLiteral("monospace")) + QFont::substitutes(QStringLiteral("serif"))
-                              + QFont::substitutes(QStringLiteral("sans-serif"));
-    check(after == before, QStringLiteral("on Linux the start maps none of the generic names"), after.join(QLatin1String(", ")));
-    const QFontInfo mono{QFont(QStringLiteral("monospace"))};
-    // (KDE's Noto Sans Mono is reported as not fixed-pitch by QFontInfo, the variable font's flag; the family is)
-    check(mono.fixedPitch() || QFontDatabase::isFixedPitch(mono.family()) || mono.family().endsWith(QLatin1String(" Mono")),
-          QStringLiteral("on Linux \"monospace\" gives a fixed-pitch font (%1)").arg(mono.family()));
-    QFont hinted(QStringLiteral("monospace"));
-    hinted.setStyleHint(fontfaces::genericHint(QStringLiteral("monospace")));
-    check(QFontInfo(hinted).family() == mono.family(),
-          QStringLiteral("the style hint that the Word and e-book export now give changes nothing on Linux"),
-          QFontInfo(hinted).family() + QStringLiteral(" / ") + mono.family());
-#else
     // Windows 0.93.1 (to-do item 56): Qt's Windows font database may not know the generic names either; then the start
     // maps "monospace" to the fixed font of its style hint, and the style Code Span shows and is written in that font
     fontfaces::mapGenericFamilies();
@@ -142,7 +110,6 @@ static void genericFonts()
             unknown << f;
     check(unknown.isEmpty(), QStringLiteral("on Windows each name the start maps to is a family Windows has (%1)").arg(mapped.join(QLatin1String(", "))),
           unknown.join(QLatin1String(", ")));
-#endif
 }
 
 // ---------------------------------------------------------------- item 45: the plain texts kept are bounded
@@ -206,7 +173,7 @@ static void plainCache(const QString &W)
     QTextCursor c(t0);
     c.movePosition(QTextCursor::End);
     c.insertText(QStringLiteral(" CHANGED"));
-    QTest::qWait(50);
+    QTest::qWaitFor([&] { return d->plainText(ids.first()).endsWith(QLatin1String("CHANGED")); }, 5000); // (405: waits for the state, at most 5 s)
     check(d->plainText(ids.first()).endsWith(QLatin1String("CHANGED")), QStringLiteral("a changed text gives its new plain text"));
     check(d->plainCacheCount() == 4, QStringLiteral("the changed text is no longer kept (%1 kept)").arg(d->plainCacheCount()));
     d->plainText(ids.at(10));
@@ -238,7 +205,7 @@ static void systemInfo()
     SystemInfoDialog dlg(nullptr);
     dlg.resize(900, 600);
     dlg.show();
-    QTest::qWait(200);
+    QTest::qWaitFor([&] { return dlg.findChild<QPlainTextEdit *>(QStringLiteral("systemInfoText")) && dlg.findChild<QPlainTextEdit *>(QStringLiteral("systemInfoText"))->toPlainText().contains(QLatin1String("usable")); }, 5000); // (405: waits for the state, at most 5 s)
     dlg.grab().save(outDir + QStringLiteral("/system-information.png"));
     auto *view = dlg.findChild<QPlainTextEdit *>(QStringLiteral("systemInfoText"));
     check(view && view->toPlainText().contains(QLatin1String("usable")), QStringLiteral("the window shows the new lines"));

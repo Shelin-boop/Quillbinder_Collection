@@ -11,12 +11,10 @@
 #include <QSettings>
 #include <QStandardPaths>
 
-#ifdef Q_OS_WIN
 #include <windows.h>
 #include <objbase.h>
 #include <shlobj.h>
 #include <shobjidl.h>
-#endif
 
 namespace qb {
 namespace winshell {
@@ -31,7 +29,6 @@ const char *const kScrivenerProgId = "Quillbinder.ScrivenerProject";
 QString programFile() { return QDir::toNativeSeparators(QFileInfo(launcher::startProgram()).absoluteFilePath()); }
 QString openCommand() { return QStringLiteral("\"%1\" \"%2\"").arg(programFile(), QStringLiteral("%1")); }
 
-#ifdef Q_OS_WIN
 // COM for this thread (Qt's Windows platform has it already: then only counted)
 struct Com
 {
@@ -109,7 +106,6 @@ bool writeLink(const QString &lnk, QString *error)
 }
 
 void tellShell() { ::SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr); }
-#endif
 
 bool sameProgram(const QString &a, const QString &b)
 {
@@ -122,11 +118,7 @@ bool sameProgram(const QString &a, const QString &b)
 
 bool available()
 {
-#ifdef Q_OS_WIN
     return true;
-#else
-    return false;
-#endif
 }
 
 QString shortcutFile(Item item)
@@ -151,7 +143,6 @@ QString classesKey()
 
 State state(Item item)
 {
-#ifdef Q_OS_WIN
     if (item == Item::FileTypes) {
         QSettings reg(classesKey(), QSettings::NativeFormat);
         const QString cmd = reg.value(QStringLiteral("%1/shell/open/command/Default").arg(QLatin1String(kProjectProgId))).toString();
@@ -163,15 +154,10 @@ State state(Item item)
     if (!QFileInfo::exists(lnk))
         return State::Absent;
     return sameProgram(linkTarget(lnk), programFile()) ? State::Here : State::Elsewhere;
-#else
-    Q_UNUSED(item)
-    return State::Absent;
-#endif
 }
 
 bool add(Item item, QString *error)
 {
-#ifdef Q_OS_WIN
     if (item == Item::FileTypes) {
         QSettings reg(classesKey(), QSettings::NativeFormat);
         const QString project = QLatin1String(kProjectProgId), scriv = QLatin1String(kScrivenerProgId);
@@ -204,17 +190,10 @@ bool add(Item item, QString *error)
         return false;
     }
     return true;
-#else
-    Q_UNUSED(item)
-    if (error)
-        *error = say(QT_TRANSLATE_NOOP("WinShell", "only on Windows"));
-    return false;
-#endif
 }
 
 bool remove(Item item, QString *error)
 {
-#ifdef Q_OS_WIN
     if (item == Item::FileTypes) {
         QSettings reg(classesKey(), QSettings::NativeFormat);
         const QString project = QLatin1String(kProjectProgId), scriv = QLatin1String(kScrivenerProgId);
@@ -250,12 +229,6 @@ bool remove(Item item, QString *error)
         return false;
     }
     return true;
-#else
-    Q_UNUSED(item)
-    if (error)
-        *error = say(QT_TRANSLATE_NOOP("WinShell", "only on Windows"));
-    return false;
-#endif
 }
 
 } // namespace winshell

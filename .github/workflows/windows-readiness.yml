@@ -1,0 +1,54 @@
+name: Windows readiness (static only)
+on:
+  push:
+    branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
+    paths:
+      - 'tools/windows-*.py'
+      - 'tools/test_windows*.py'
+      - 'tools/update-feed.py'
+      - 'docs/index.html'
+      - 'docs/de/index.html'
+      - 'docs/release-notes-template.md'
+      - 'packaging/windows/win-ci.sh'
+      - 'packaging/windows/win-release.sh'
+      - 'packaging/windows/win-setup.sh'
+      - '.github/workflows/windows-readiness.yml'
+      - 'tests/CMakeLists.txt'
+      - 'packaging/windows/win-tests.sh'
+      - 'packaging/windows/win-deps-pack.sh'
+      - 'tools/windows-dev-build.sh'
+      - '.github/workflows/windows-dev.yml'
+  workflow_dispatch:
+    inputs:
+      linux_sha:
+        description: "Optional exact Linux commit for read-only comparison"
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  readiness:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify static tooling and enumerate suites/resources
+        env:
+          LINUX_SHA: ${{ inputs.linux_sha }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools -p 'test_windows*.py'
+          for path in packaging/windows/win-{ci,release,setup}.sh; do bash -n "$path"; done
+          bash -n tools/windows-dev-build.sh
+          bash -n packaging/windows/win-deps-pack.sh
+          args=()
+          if [[ -n "$LINUX_SHA" ]]; then args=(--linux-sha "$LINUX_SHA"); fi
+          python3 tools/windows-readiness.py "${args[@]}" --output readiness.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: readiness
+          path: readiness.json
+          retention-days: 7

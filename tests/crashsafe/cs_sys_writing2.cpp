@@ -5,9 +5,7 @@
 #include <QFontInfo>
 #include <QThread>
 #include <thread>
-#ifdef Q_OS_WIN
 #include <windows.h>
-#endif
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -690,13 +688,7 @@ void caseSW16()
             baseline << QStringLiteral("%1, %2: %3 (%4 ms)").arg(src.what, how, got).arg(t.elapsed());
             check(t.elapsed() < 10000, QStringLiteral("%1 with %2: no freeze").arg(src.what, how));
             if (src.what.startsWith(QLatin1String("a Word table")) && how == QLatin1String("paste"))
-#ifdef Q_OS_ANDROID
-                // (Android 0.100.0) Android's clipboard keeps only the plain text and HTML of another program's copy (the
-                // program keeps its own copies itself): the RTF table arrives as its text there
-                note(QStringLiteral("(Android: another program's RTF arrives as its text; the table check is Linux's and Windows')"));
-#else
                 check(afterShape != beforeShape, QStringLiteral("an RTF table arrives as a table in the main text"), afterShape.right(200));
-#endif
         }
     }
     writeText(ctx().dir + QStringLiteral("/paste-baseline.txt"), baseline.join(QLatin1Char('\n')).toUtf8());
@@ -733,7 +725,6 @@ QString runSender(const QStringList &args, int ms)
 }
 } // namespace
 
-#ifdef Q_OS_WIN
 // Windows 0.106.0 (item 304): S-W17 with Windows' own keyboard layouts. Each layout (German 00000407, US 00000409) is put into this
 // program's window as a writer chooses it in the language bar (ActivateKeyboardLayout); every key of the main block is pressed through
 // SendInput as a keyboard presses it (scan codes; alone, with Shift, and on the German keyboard with AltGr where AltGr gives a
@@ -959,85 +950,6 @@ void caseSW17()
     finishProject(w);
     dropWindow(w);
 }
-#else
-void caseSW17()
-{
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w->project())
-        return;
-    QStringList findings;
-    for (const QString &layout : {QStringLiteral("de"), QStringLiteral("us")}) {
-        TextEditor *e = sceneWith(w, QStringLiteral("Keys %1").arg(layout), {});
-        if (!e)
-            continue;
-        int rc = -1;
-        runTool(QStringLiteral("setxkbmap"), {layout}, &rc, 5000);
-        // the layout's own key table of the virtual display
-        const QString table = runTool(QStringLiteral("xmodmap"), {QStringLiteral("-pke")}, &rc, 5000);
-        writeText(ctx().dir + QStringLiteral("/keytable-") + layout + QStringLiteral(".txt"), table.toUtf8());
-        w->activateWindow();
-        e->setFocus(Qt::OtherFocusReason);
-        settle(200);
-        const QString active = runTool(QStringLiteral("setxkbmap"), {QStringLiteral("-query")}, &rc, 5000);
-        fact(QStringLiteral("S-W17 the layout asked for / active"), layout + QStringLiteral(" / ") + active.simplified());
-        // 0.64.1: on a display that keeps the US layout the German half would only repeat the US one:
-        // it is reported as not run, never as passed (the key table shows no ä then)
-        if (layout == QLatin1String("de") && !table.contains(QLatin1String("adiaeresis"))) {
-            note(QStringLiteral("S-W17: the virtual display does not take the German layout (setxkbmap -query: %1): the German half is not run").arg(active.simplified()));
-            fact(QStringLiteral("S-W17 German half"), QStringLiteral("not run: the display keeps the US layout"));
-            findings << QStringLiteral("de: not run (the display keeps the US layout)");
-            continue;
-        }
-        const QString out = runSender({QStringLiteral("--log"), ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".log")}, 180000);
-        settle(500);
-        const QString expected = readText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".log.expected"));
-        const QString got = e->toPlainText();
-        writeText(ctx().dir + QStringLiteral("/keys-") + layout + QStringLiteral(".got"), got.toUtf8());
-        if (expected.isEmpty()) {
-            note(QStringLiteral("the sender gave no expected text for %1 (%2)").arg(layout, out.left(200)));
-            findings << layout + QStringLiteral(": keys.py gave no expected text");
-        } else {
-            // 0.100.0 (S-W17): the combinations of a dead key and a vowel come from the machine's compose table (the
-            // libxkbcommon data of the computer the test runs on), which keys.py cannot know: they are compared and
-            // a difference is recorded as a fact with its reason, but it does not fail the case. Every other key is
-            // compared as before: the lines are the main block, one line per dead key, "ad!" and "\txy".
-            QStringList exLines = expected.split(QLatin1Char('\n')), gotLines = got.split(QLatin1Char('\n'));
-            if (exLines.size() == gotLines.size() && exLines.size() >= 3) {
-                QStringList deadDiffs;
-                for (int i = 1; i < exLines.size() - 2; ++i)
-                    if (exLines.at(i) != gotLines.at(i)) {
-                        deadDiffs << firstDifference(exLines.at(i), gotLines.at(i), 10);
-                        gotLines[i] = exLines.at(i);
-                    }
-                if (!deadDiffs.isEmpty()) {
-                    fact(QStringLiteral("S-W17 %1 dead keys").arg(layout),
-                         QStringLiteral("%1 line(s) differ from the prediction (the compose table of this machine decides what a dead key and a vowel give, not the key table): %2")
-                             .arg(deadDiffs.size()).arg(deadDiffs.join(QLatin1String(" ; "))));
-                    findings << QStringLiteral("%1: dead-key lines differ from the prediction on this machine").arg(layout);
-                }
-            }
-            const QString gotCompared = gotLines.join(QLatin1Char('\n'));
-            check(gotCompared == expected, QStringLiteral("%1: every key gives the character of the layout's key table").arg(layout), firstDifference(expected, gotCompared, 40));
-        }
-        // the shortcuts of the menus on this layout
-        QStringList untypeable;
-        for (QAction *a : w->findChildren<QAction *>()) {
-            const QKeySequence k = a->shortcut();
-            if (k.isEmpty())
-                continue;
-            if (k.toString().contains(QLatin1String("Alt+")) && layout == QLatin1String("de") && k.toString().contains(QRegularExpression(QStringLiteral("[\\[\\]{}\\\\|@~]"))))
-                untypeable << QStringLiteral("%1 (%2)").arg(k.toString(), a->text().remove(QLatin1Char('&')));
-        }
-        if (!untypeable.isEmpty())
-            findings << QStringLiteral("%1: shortcuts that need AltGr: %2").arg(layout, untypeable.join(QLatin1String(", ")));
-    }
-    int rc = -1;
-    runTool(QStringLiteral("setxkbmap"), {QStringLiteral("de")}, &rc, 5000);
-    fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
-    finishProject(w);
-    dropWindow(w);
-}
-#endif
 
 // ================================================================ S-W19 the spelling menu at every place of a word
 void caseSW19()
@@ -1108,6 +1020,7 @@ void caseSK01()
         BinderItem *it = p->model()->createItem(chapter, -1, ItemType::Text, QStringLiteral("K scene %1").arg(s + 1));
         scenes << it;
         TextEditor *e = showDoc(w, it);
+        check(e != nullptr, QStringLiteral("the new scene opens for writing"));
         if (!e)
             continue;
         if (s == 0) {
@@ -1157,17 +1070,12 @@ void caseSK01()
     check(pt.contains(QLatin1String("#")) && pt.contains(QLatin1String("this cannot be")), QStringLiteral("the PDF holds the separator and the thoughts"));
     const QString xml = QString::fromUtf8(zipFile(docx, QStringLiteral("word/document.xml")));
     check(xml.contains(QLatin1String("<w:i/>")) || xml.contains(QLatin1String("<w:i ")), QStringLiteral("the Word file has the italics"));
-#ifdef Q_OS_WIN
     // (Windows 0.100.0) "monospace" is Windows' own fixed-width family there (Courier New), not DejaVu Sans Mono
     const QString mono = QFontInfo(QFont(QStringLiteral("monospace"))).family();
     const QString both = xml + QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml")));
     check(both.contains(mono) || both.contains(QLatin1String("Courier")) || both.contains(QLatin1String("Consolas"))
               || both.contains(QLatin1String("monospace")),
           QStringLiteral("the Word file keeps the monospace font of the text message"), mono);
-#else
-    check(xml.contains(QLatin1String("DejaVu Sans Mono")) || QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml"))).contains(QLatin1String("Mono")),
-          QStringLiteral("the Word file keeps the monospace font of the text message"));
-#endif
     check(epubText(epub).contains(QLatin1String("this cannot be")), QStringLiteral("the e-book holds the chapter"));
     for (BinderItem *it : p->allItems())
         it->includeInCompile = true;
@@ -1429,7 +1337,6 @@ void caseSK04()
             const QString pdf = compileDraft(p, QStringLiteral("pdf"), ctx().dir + QStringLiteral("/pictures-%1.pdf").arg(fx));
             const QString docx = compileDraft(p, QStringLiteral("docx"), ctx().dir + QStringLiteral("/pictures-%1.docx").arg(fx));
             const QString epub = compileDraft(p, QStringLiteral("epub"), ctx().dir + QStringLiteral("/pictures-%1.epub").arg(fx));
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
             // (Windows 0.100.0, Android 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF
             // writer names each one)
             const QByteArray pdfBytes = [&] {
@@ -1437,11 +1344,6 @@ void caseSK04()
                 return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
             }();
             const int inPdf = int(pdfBytes.count("/Subtype /Image") + pdfBytes.count("/Subtype/Image"));
-#else
-            int rc = -1;
-            const QString list = runTool(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf}, &rc, 30000);
-            const int inPdf = qMax(0, int(list.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size()) - 2);
-#endif
             ZipReader z(docx);
             int inDocx = 0;
             for (const QString &n : z.fileNames())

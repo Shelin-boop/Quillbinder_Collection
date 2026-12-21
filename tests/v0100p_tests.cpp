@@ -195,9 +195,10 @@ int main(int argc, char **argv)
         const qsizetype loader = main.indexOf(QLatin1String("maybeRunInstalledCore(argc"));
         check(at > 0 && loader > at, QStringLiteral("main() handles the option before the loader looks at its state"));
         const QString tm = readAll(src + QStringLiteral("/plugins/tools/transcription-model/TranscriptionModel.cpp"));
-        check(tm.contains(QLatin1String("APPIMAGE")) && tm.contains(QLatin1String("setStandardErrorFile"))
-                  && tm.contains(QLatin1String("oom_score_adj")),
-              QStringLiteral("the add-on starts the check through the AppImage, drops its error output and gives it a low rank"));
+        // (Windows 0.109.1: the Windows line, the program's own file and Windows' lower priority class)
+        check(tm.contains(QLatin1String("QCoreApplication::applicationFilePath()")) && tm.contains(QLatin1String("setStandardErrorFile"))
+                  && tm.contains(QLatin1String("BELOW_NORMAL_PRIORITY_CLASS")),
+              QStringLiteral("the add-on starts the check through the program's own file, drops its error output and gives it a low priority"));
     }
 
     // ================================================================ TRANSCRIPTION-6: the WAV reader

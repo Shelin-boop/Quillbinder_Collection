@@ -3,6 +3,7 @@
 #include <QtGlobal>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace qb {
 namespace readaloud {
@@ -61,6 +62,157 @@ void gain(QVector<float> &pcm, double db)
         if (a > knee)
             v = std::copysign(knee + room * std::tanh((a - knee) / room), v);
     }
+}
+
+namespace {
+constexpr double kPi = 3.14159265358979323846, kSqrt1_2 = 0.70710678118654752440; // (M_PI is not standard: MSVC lacks it)
+// one stage of a filter (direct form II transposed)
+struct Biquad {
+    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+    double run(double x)
+    {
+        const double y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        return y;
+    }
+};
+// the K-weighting's two stages for a sample rate (the Audio EQ Cookbook's forms with the values the reference implementation
+// pyloudnorm uses: a shelf of +4 dB above 1500 Hz, Q 1/sqrt(2); a high-pass at 38 Hz, Q 0.5)
+Biquad kShelf(double fs)
+{
+    const double A = std::pow(10.0, 4.0 / 40.0), w = 2 * kPi * 1500.0 / fs, al = std::sin(w) / (2 * kSqrt1_2), c = std::cos(w),
+                 s = std::sqrt(A);
+    const double a0 = (A + 1) - (A - 1) * c + 2 * s * al;
+    Biquad q;
+    q.b0 = A * ((A + 1) + (A - 1) * c + 2 * s * al) / a0;
+    q.b1 = -2 * A * ((A - 1) + (A + 1) * c) / a0;
+    q.b2 = A * ((A + 1) + (A - 1) * c - 2 * s * al) / a0;
+    q.a1 = 2 * ((A - 1) - (A + 1) * c) / a0;
+    q.a2 = ((A + 1) - (A - 1) * c - 2 * s * al) / a0;
+    return q;
+}
+Biquad kHighPass(double fs)
+{
+    const double w = 2 * kPi * 38.0 / fs, al = std::sin(w) / (2 * 0.5), c = std::cos(w), a0 = 1 + al;
+    Biquad q;
+    q.b0 = (1 + c) / 2 / a0;
+    q.b1 = -(1 + c) / a0;
+    q.b2 = (1 + c) / 2 / a0;
+    q.a1 = -2 * c / a0;
+    q.a2 = (1 - al) / a0;
+    return q;
+}
+} // namespace
+
+double integratedLoudness(const QVector<float> &pcm, int rate)
+{
+    if (rate <= 0)
+        return -100;
+    Biquad s = kShelf(rate), h = kHighPass(rate);
+    QVector<double> y(pcm.size());
+    for (int i = 0; i < pcm.size(); ++i)
+        y[i] = h.run(s.run(pcm[i]));
+    const int block = int(0.4 * rate), stepLen = int(0.1 * rate);
+    if (block <= 0 || stepLen <= 0)
+        return -100;
+    QVector<double> z;
+    for (int start = 0; start + block <= y.size(); start += stepLen) {
+        double sum = 0;
+        for (int i = start; i < start + block; ++i)
+            sum += y[i] * y[i];
+        z << sum / block;
+    }
+    auto loud = [](double ms) { return -0.691 + 10 * std::log10(std::max(ms, 1e-12)); };
+    QVector<double> above;
+    for (double v : z)
+        if (loud(v) > -70)
+            above << v;
+    if (above.isEmpty())
+        return -100;
+    double mean = 0;
+    for (double v : above)
+        mean += v;
+    mean /= above.size();
+    const double rel = loud(mean) - 10;
+    double sum = 0;
+    int n = 0;
+    for (double v : above)
+        if (loud(v) > rel) {
+            sum += v;
+            ++n;
+        }
+    return n ? loud(sum / n) : -100;
+}
+
+double normalizeLoudness(QVector<float> &pcm, int rate, double targetLufs, double maxDb)
+{
+    const double now = integratedLoudness(pcm, rate);
+    if (now <= -70)
+        return 0;
+    const double db = std::clamp(targetLufs - now, -maxDb, maxDb);
+    gain(pcm, db);
+    return std::fabs(db) < 0.05 ? 0 : db;
+}
+
+double limit(QVector<float> &pcm, int rate, float ceiling, double attackMs, double releaseMs)
+{
+    const qint64 n = pcm.size();
+    if (n == 0 || rate <= 0 || ceiling <= 0)
+        return 0;
+    std::vector<float> g(size_t(n), 1.0f);
+    bool any = false;
+    for (qint64 i = 0; i < n; ++i) {
+        const float a = std::fabs(pcm[i]);
+        if (a > ceiling) {
+            g[size_t(i)] = ceiling / a;
+            any = true;
+        }
+    }
+    if (!any)
+        return 0;
+    const float attack = 1.0f / float(std::max(1.0, attackMs * rate / 1000.0));
+    const float release = 1.0f / float(std::max(1.0, releaseMs * rate / 1000.0));
+    // before a peak the gain falls over the attack time (from the end backwards), after it it rises over the release time; both
+    // passes only lower the gain, so no sample is louder than the ceiling afterwards
+    for (qint64 i = n - 2; i >= 0; --i)
+        g[size_t(i)] = std::min(g[size_t(i)], g[size_t(i + 1)] + attack);
+    for (qint64 i = 1; i < n; ++i)
+        g[size_t(i)] = std::min(g[size_t(i)], g[size_t(i - 1)] + release);
+    float least = 1.0f;
+    for (qint64 i = 0; i < n; ++i) {
+        pcm[i] *= g[size_t(i)];
+        least = std::min(least, g[size_t(i)]);
+    }
+    return least > 0 ? -20.0 * std::log10(double(least)) : 120.0;
+}
+
+double applyVolume(QVector<float> &pcm, int rate, int percent, int rampFromPercent)
+{
+    percent = std::clamp(percent, 0, 200);
+    const bool ramp = rampFromPercent >= 0 && std::clamp(rampFromPercent, 0, 200) != percent && rate > 0;
+    if (!ramp && percent == 100)
+        return 0;
+    const float to = float(percent) / 100.0f;
+    const float from = ramp ? float(std::clamp(rampFromPercent, 0, 200)) / 100.0f : to;
+    const qint64 n = pcm.size();
+    const qint64 rampLength = ramp ? std::min<qint64>(n, std::max(1, rate / 100)) : 0;   // 10 ms
+    for (qint64 i = 0; i < n; ++i)
+        pcm[i] *= i < rampLength ? from + (to - from) * float(i) / float(rampLength) : to;
+    return std::max(from, to) > 1.0f ? limit(pcm, rate) : 0;
+}
+
+ResumePoint resumeAt(const QList<qint64> &endMs, qint64 playedMs, int rate)
+{
+    ResumePoint r;
+    for (int i = 0; i < int(endMs.size()); ++i)
+        if (playedMs < endMs[i]) {
+            const qint64 start = i > 0 ? endMs[i - 1] : 0;
+            r.sentence = i;
+            r.sample = rate > 0 ? std::max<qint64>(0, (playedMs - start) * rate / 1000) : 0;
+            break;
+        }
+    return r;
 }
 
 int sanitize(QVector<float> &pcm)

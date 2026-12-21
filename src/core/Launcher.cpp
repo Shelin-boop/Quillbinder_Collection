@@ -16,16 +16,11 @@
 
 #include <cstdio>
 
-#ifdef Q_OS_LINUX
-#include <unistd.h>
-#endif
-#ifdef Q_OS_WIN
 #include <windows.h>
 
 #include <cstdlib>
 #include <string>
 #include <vector>
-#endif
 
 #ifndef QB_RUNTIME_ID
 #define QB_RUNTIME_ID "unknown"
@@ -41,7 +36,6 @@ bool s_overlay = false;
 QString s_base;
 QString s_appDir;
 
-#ifdef Q_OS_WIN
 // Environment variables through Windows itself: the C library's copy is only read by this
 // process, a child process gets Windows' block. Values are UTF-16 (paths with any letters).
 std::wstring wideEnv(const wchar_t *name)
@@ -66,14 +60,12 @@ QString exeFolder()
     const DWORD n = ::GetModuleFileNameW(nullptr, buf.data(), DWORD(buf.size()));
     return QFileInfo(QDir::fromNativeSeparators(QString::fromWCharArray(buf.data(), int(n)))).absolutePath();
 }
-#endif
 
 void init()
 {
     if (s_init)
         return;
     s_init = true;
-#ifdef Q_OS_WIN
     if (!wideEnv(L"QB_CORE_ACTIVE").empty()) {
         s_overlay = true;
         s_base = QString::fromStdWString(wideEnv(L"QB_CORE_BASE"));
@@ -94,25 +86,6 @@ void init()
         s_appDir = exeFolder();
     if (s_base.isEmpty())
         s_base = QStringLiteral(QB_APP_VERSION);
-#else
-    s_appDir = qEnvironmentVariable("APPDIR");
-    if (qEnvironmentVariableIsSet("QB_CORE_ACTIVE")) {
-        s_overlay = true;
-        s_base = qEnvironmentVariable("QB_CORE_BASE");
-        // These variables only served to start this process; programs we
-        // start later (LibreOffice, the file manager ...) must not see them.
-        qunsetenv("QB_CORE_ACTIVE");
-        qunsetenv("QB_CORE_BASE");
-        const QByteArray orig = qgetenv("QB_ORIG_LD_LIBRARY_PATH");
-        if (orig.isEmpty())
-            qunsetenv("LD_LIBRARY_PATH");
-        else
-            qputenv("LD_LIBRARY_PATH", orig);
-        qunsetenv("QB_ORIG_LD_LIBRARY_PATH");
-    }
-    if (s_base.isEmpty())
-        s_base = QStringLiteral(QB_APP_VERSION);
-#endif
 }
 
 QString statePath() { return addons::coreRoot() + QLatin1String("/state.json"); }
@@ -124,12 +97,8 @@ void writeQtConf(const QString &dir)
 {
     QSaveFile conf(dir + QLatin1String("/qt.conf"));
     if (conf.open(QIODevice::WriteOnly)) {
-#ifdef Q_OS_WIN
         // the program folder holds Qt's plugin folders (platforms, styles ...) beside the program
         conf.write("[Paths]\nPrefix = " + s_appDir.toUtf8() + "\nPlugins = .\n");
-#else
-        conf.write("[Paths]\nPrefix = " + s_appDir.toUtf8() + "/usr\nPlugins = plugins\n");
-#endif
         conf.commit();
     }
 }
@@ -189,15 +158,10 @@ QString appDir()
 QString startProgram()
 {
     init();
-#ifdef Q_OS_WIN
     // an update is started through the built-in program, which picks the active version
     if (s_overlay && !s_appDir.isEmpty())
         return s_appDir + QStringLiteral("/" QB_APP_ID ".exe");
     return QCoreApplication::applicationFilePath();
-#else
-    const QString appimage = qEnvironmentVariable("APPIMAGE");
-    return appimage.isEmpty() ? QCoreApplication::applicationFilePath() : appimage;
-#endif
 }
 
 bool countsAsStart(char **argv)
@@ -231,22 +195,16 @@ bool selfTest(const QString &dir, const QString &binaryName, QString *error)
     const QString binary = dir + QLatin1Char('/') + binaryName;
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-#ifdef Q_OS_WIN
     const QString path = env.value(QStringLiteral("PATH"));
     env.insert(QStringLiteral("QB_ORIG_PATH"), path);
     env.insert(QStringLiteral("PATH"), QDir::toNativeSeparators(s_appDir) + QLatin1Char(';') + path);
     env.insert(QStringLiteral("QB_CORE_APPDIR"), QDir::toNativeSeparators(s_appDir));
-#else
-    env.insert(QStringLiteral("LD_LIBRARY_PATH"), QString::fromLocal8Bit(libraryPath(qgetenv("LD_LIBRARY_PATH"))));
-#endif
     env.insert(QStringLiteral("QB_CORE_ACTIVE"), QStringLiteral("1"));
     env.insert(QStringLiteral("QB_CORE_BASE"), builtInVersion());
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
     proc.setProcessEnvironment(env);
     proc.setProcessChannelMode(QProcess::MergedChannels);
-#ifdef Q_OS_WIN
     proc.setWorkingDirectory(s_appDir);   // audit WINwincode-9, as startChild
-#endif
     proc.start(binary, {QStringLiteral("--selftest")});
     const bool finished = proc.waitForStarted(5000) && proc.waitForFinished(30000);
     const QString output = QString::fromLocal8Bit(proc.readAll());
@@ -261,7 +219,6 @@ bool selfTest(const QString &dir, const QString &binaryName, QString *error)
     return false;
 }
 
-#ifdef Q_OS_WIN
 // Starts the update as a child process with this process's command line and waits for it; ends
 // this process with the child's exit code. Returns false, with a notice, when the child could
 // not be started or could not load its libraries (it then never reached its window).
@@ -336,7 +293,6 @@ static bool startChild(const QString &binary, QString *notice, const QString &ac
     ::ExitProcess(code);
     return true;
 }
-#endif
 
 bool coreOrigin(const QString &dir, const QString &binaryFile, const QByteArray &expectedSha, QString *why)
 {
@@ -430,33 +386,8 @@ static void runCore(const QString &active, QJsonObject &st, char **argv, QString
     }
 
     writeQtConf(dir);
-#ifdef Q_OS_WIN
     Q_UNUSED(argv);
     startChild(binary, notice, active); // ends this process when the update ran
-#else
-    QFile::setPermissions(binary, QFile::permissions(binary) | QFileDevice::ExeOwner | QFileDevice::ExeUser);
-
-    const QByteArray origLd = qgetenv("LD_LIBRARY_PATH");
-    qputenv("QB_ORIG_LD_LIBRARY_PATH", origLd);
-    qputenv("LD_LIBRARY_PATH", libraryPath(origLd));
-    qputenv("QB_CORE_ACTIVE", "1");
-    qputenv("QB_CORE_BASE", QB_APP_VERSION);
-
-#ifdef Q_OS_LINUX
-    const QByteArray path = QFile::encodeName(binary);
-    ::execv(path.constData(), argv);
-#endif
-
-    // exec failed: undo and let the caller fall back
-    qunsetenv("QB_CORE_ACTIVE");
-    qunsetenv("QB_CORE_BASE");
-    qunsetenv("QB_ORIG_LD_LIBRARY_PATH");
-    if (origLd.isEmpty())
-        qunsetenv("LD_LIBRARY_PATH");
-    else
-        qputenv("LD_LIBRARY_PATH", origLd);
-    *notice = QStringLiteral("Program update %1 could not be started and was switched off.").arg(active);
-#endif
 }
 
 void maybeRunInstalledCore(int argc, char **argv)

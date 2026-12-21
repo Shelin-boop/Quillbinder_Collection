@@ -26,11 +26,7 @@
 #include <thread>
 #include <vector>
 
-#if !defined(_WIN32)
-#include <dlfcn.h>
-#else
 #include <windows.h>
-#endif
 
 namespace {
 
@@ -85,7 +81,6 @@ std::atomic<int> g_threads{0};
 
 std::string ownFolder()
 {
-#if defined(_WIN32)
     // Windows 0.100.0: the folder of qbai.dll (UTF-8), where the compute modules lie; ggml's default search would look
     // beside quillbinder.exe instead
     HMODULE self = nullptr;
@@ -106,16 +101,6 @@ std::string ownFolder()
     if (len > 0)
         WideCharToMultiByte(CP_UTF8, 0, w.c_str(), int(w.size()), &out[0], len, nullptr, nullptr);
     return out;
-#else
-    Dl_info info{};
-    if (dladdr(reinterpret_cast<void *>(&ggml_backend_load_all_from_path), &info) && info.dli_fname) {
-        std::string path(info.dli_fname);
-        const size_t slash = path.rfind('/');
-        if (slash != std::string::npos)
-            return path.substr(0, slash);
-    }
-    return std::string();
-#endif
 }
 
 void setup()
@@ -242,15 +227,9 @@ int64_t fileSize(const char *path)
 {
     if (!path || !*path)
         return 0;
-#if defined(_WIN32)
     struct _stat64 st{};   // (Windows 0.100.0, audit WINwincode-10) MSVC's stat has a 32-bit size: a model over 2 GiB is 0
     if (_stat64(path, &st) != 0)
         return -1;
-#else
-    struct stat st{};
-    if (stat(path, &st) != 0)
-        return -1;
-#endif
     return int64_t(st.st_size);
 }
 
@@ -361,11 +340,7 @@ qbai_model *loadQwen(qbai_model *m, const qbai_load_params *p)
     // tools/get-ai-engine.sh): the program's setting, not half the cores. Read once while the model loads.
     {
         const std::string n = std::to_string(std::max(1, m->threads));
-#ifdef _WIN32
         _putenv_s("QWENTTS_N_THREADS", n.c_str());
-#else
-        setenv("QWENTTS_N_THREADS", n.c_str(), 1);
-#endif
     }
     qt_init_params ip;
     qt_init_default_params(&ip);

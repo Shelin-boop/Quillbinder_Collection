@@ -558,11 +558,7 @@ static void optionsTests()
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     setvbuf(stdout, nullptr, _IONBF, 0);
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir home;
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());

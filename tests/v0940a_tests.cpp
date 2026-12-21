@@ -328,7 +328,7 @@ static void sessionWords(MainWindow &w, Project *p, BinderItem *doc, const QStri
         QString err;
         const auto items = importer::importAndSplit(p, f.fileName(), QStringLiteral("***"), false, p->draft(), -1, &err);
         settle(1000);
-        check(!items.isEmpty() && p->draftWordCount() > 1000, QStringLiteral("(a long text was imported and split)"),
+        check(items.size() == 3 && p->draftWordCount() > 1000, QStringLiteral("(a long text was imported and split)"),
               QStringLiteral("%1 documents, %2 words, %3").arg(items.size()).arg(p->draftWordCount()).arg(err));
         check(p->sessionWords() == before, QStringLiteral("Import and Split: the imported words are no session words"),
               QStringLiteral("%1 -> %2").arg(before).arg(p->sessionWords()));
@@ -439,11 +439,7 @@ static void windowPlace(MainWindow &w)
 {
     std::printf("== the window's place (item 89)\n");
     QScreen *sc = QGuiApplication::primaryScreen();
-#ifdef Q_OS_ANDROID
-    const bool small = true; // (Android 0.100.0) an app's window fills the tablet's screen, whatever its size
-#else
     const bool small = sc && sc->availableGeometry().width() < 1600;
-#endif
     check(w.isMaximized() == small,
           QStringLiteral("the first start opens maximized on a screen narrower than 1600 px, on Android always (screen %1 px wide)")
               .arg(sc ? sc->availableGeometry().width() : 0),

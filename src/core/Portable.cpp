@@ -46,35 +46,23 @@ QString placeKey(NotesPlace p)
 
 bool active()
 {
-#ifdef Q_OS_WIN
     return true;
-#else
-    return QB_TEST_ENV_SET("QB_TEST_PORTABLE");
-#endif
 }
 
 QString programFolder()
 {
-#ifdef Q_OS_WIN
     return launcher::appDir();
-#else
-    const QString forced = QB_TEST_ENV("QB_TEST_PORTABLE_FOLDER");
-    return forced.isEmpty() ? QCoreApplication::applicationDirPath() : forced;
-#endif
 }
 
 void useProgramFolder()
 {
-#ifdef Q_OS_WIN
     const QString dir = dataDir() + QLatin1String("/settings");
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir);
     QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, dir);
-#endif
 }
 
 QString folderProblem()
 {
-#ifdef Q_OS_WIN
     const QString data = dataDir();
     const QString shown = QDir::toNativeSeparators(programFolder());
     if (!QDir().mkpath(data))
@@ -86,7 +74,6 @@ QString folderProblem()
     probe.remove();
     if (!ok)
         return say(QT_TRANSLATE_NOOP("Portable", "nothing can be written into %1 (%2)")).arg(QDir::toNativeSeparators(data), why);
-#endif
     return {};
 }
 

@@ -53,7 +53,6 @@ void planFolder(const QString &folder, const QStringList &keep, Plan &out)
     }
 }
 
-#ifdef Q_OS_WIN
 // Windows 0.104.0 (item 235): the program folder when it is one the program may remove: it holds the program file, and it is
 // no drive's top and none of the user's own folders (home, Documents, Desktop, Downloads)
 QString windowsProgramFolder()
@@ -95,7 +94,6 @@ QStringList projectFoldersIn(const QString &folder)
     }
     return out;
 }
-#endif
 
 } // namespace
 
@@ -116,14 +114,12 @@ Plan plan(const QStringList &keepInside)
         if (QFileInfo::exists(k))
             there << k;
     keep = there;
-#ifdef Q_OS_WIN
     // Windows 0.104.0 (item 235): the program folder goes as well (the data folder is inside it); projects in it stay
     const QString programDir = windowsProgramFolder();
     if (!programDir.isEmpty()) {
         keep << projectFoldersIn(programDir);
         keep.removeDuplicates();
     }
-#endif
 
     QStringList roots = {data};
     // the settings file, and its folder when it is the program's own ("~/.config/Quillbinder")
@@ -132,41 +128,10 @@ Plan plan(const QStringList &keepInside)
         const QString dir = QFileInfo(settings).absolutePath();
         roots << (QFileInfo(dir).fileName() == QLatin1String(QB_APP_NAME) ? dir : settings);
     }
-#ifndef Q_OS_WIN
-    // (Windows keeps everything in the program folder's "data": dataDir)
-    for (QStandardPaths::StandardLocation l : {QStandardPaths::AppLocalDataLocation, QStandardPaths::AppDataLocation, QStandardPaths::CacheLocation}) {
-        const QString p = clean(QStandardPaths::writableLocation(l));
-        // only a folder named after the program (never a parent such as ~/.local/share)
-        if (!p.isEmpty() && p.contains(QLatin1String("/" QB_APP_NAME)))
-            roots << (inside(p, data) ? QString() : p);
-    }
-    const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
-    if (!cache.isEmpty()) {
-        roots << clean(cache + QLatin1String("/" QB_APP_ID)) << clean(cache + QLatin1String("/" QB_APP_NAME))
-              << clean(cache + QLatin1String("/qb-ls"));
-    }
-    const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    if (!run.isEmpty())
-        roots << clean(run + QLatin1String("/" QB_APP_ID));
-#endif
-#ifdef Q_OS_WIN
     if (!programDir.isEmpty())
         roots << programDir;
-#endif
     roots.removeAll(QString());
     roots.removeDuplicates();
-#ifndef Q_OS_WIN
-    // a safety: only places in the user's own folder (or the user's runtime folder) are ever planned
-    {
-        const QString home = clean(QDir::homePath());
-        const QString runDir = clean(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
-        QStringList safe;
-        for (const QString &r : std::as_const(roots))
-            if ((!home.isEmpty() && home != QLatin1String("/") && inside(r, home)) || (!runDir.isEmpty() && inside(r, runDir)))
-                safe << r;
-        roots = safe;
-    }
-#endif
     // a root inside another root is planned with it
     QStringList top;
     for (const QString &r : roots) {
@@ -182,26 +147,12 @@ Plan plan(const QStringList &keepInside)
         else if (!out.remove.contains(r))
             out.remove << r;
     }
-#ifdef Q_OS_WIN
     if (!programDir.isEmpty()) {
         // the program file last (the plan named it among the folder's entries)
         out.program = programDir + QLatin1String("/" QB_APP_ID ".exe");
         out.remove.removeAll(out.program);
         out.remove << out.program;
     }
-#endif
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    QString appimage = QB_TEST_ENV("QB_TEST_APPIMAGE");
-    if (appimage.isEmpty())
-        appimage = qEnvironmentVariable("APPIMAGE");
-    if (!appimage.isEmpty() && QFileInfo(appimage).isFile()) {
-        const QString before = clean(appimage + QLatin1String(".before-update"));
-        if (QFileInfo::exists(before))
-            out.remove << before;
-        out.program = clean(appimage);
-        out.remove << out.program;   // last
-    }
-#endif
     return out;
 }
 
@@ -235,17 +186,11 @@ bool run(const Plan &plan, QStringList *failed)
 
 QString programFolder(const Plan &plan)
 {
-#ifdef Q_OS_WIN
     return plan.program.isEmpty() ? QString() : QFileInfo(plan.program).absolutePath();
-#else
-    Q_UNUSED(plan)
-    return QString();
-#endif
 }
 
 bool finishAfterExit(const Plan &plan, QString *why)
 {
-#ifdef Q_OS_WIN
     const QString dir = programFolder(plan);
     if (dir.isEmpty()) {
         if (why)
@@ -326,12 +271,6 @@ bool finishAfterExit(const Plan &plan, QString *why)
         return false;
     }
     return true;
-#else
-    Q_UNUSED(plan)
-    if (why)
-        *why = QStringLiteral("only on Windows");
-    return false;
-#endif
 }
 
 } // namespace uninstall

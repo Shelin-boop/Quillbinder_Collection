@@ -26,9 +26,6 @@
 #include <QThread>
 #include <QTimer>
 
-#ifdef Q_OS_UNIX
-#include <unistd.h>
-#endif
 
 namespace qb {
 namespace collab {
@@ -100,14 +97,6 @@ bool copyOne(Walk &w, const QString &from, const QString &to)
         w.why = QStringLiteral("%1: the copy failed (a test's switch)").arg(to);
         return false;
     }
-#ifdef Q_OS_UNIX
-    if (!w.copyOnly && QB_TEST_ENV("QB_TEST_LS_NO_LINKS") != QLatin1String("1")) {
-        if (::link(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0) {
-            ++w.linked;
-            return true;
-        }
-    }
-#endif
     if (!w.checkedSpace) { // the first real copy: does the whole project fit?
         w.checkedSpace = true;
         const qint64 need = treeBytes(w.root) + kSpare;

@@ -1,0 +1,53 @@
+name: Check installed Windows key wizard
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['tools/windows-damaged-restore.ps1', '.github/workflows/windows-key-wizard.yml', 'tools/windows-key-wizard.ps1', 'tools/windows-wizard-check.py']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: 4bee0cceab67a5c2ecf862fdf38f64c729041e36
+          sparse-checkout: tests/interop
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: harness
+          persist-credentials: false
+          sparse-checkout: |
+            packaging/windows
+            tools
+      - name: Provision native Gpg4win
+        shell: pwsh
+        run: ./harness/packaging/windows/test-gpg4win.ps1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50687359531
+          name: windows-development-installer
+          path: installer
+      - name: Verify archived RC9 results and extract only the full installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'rc9-results.zip'
+          gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/17223253458/zip" > $zip
+          if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne '147e7a21842a8c06671e9455a6f71e9d064e85ba26bd7de6b285be7427463ccd') { throw 'Archive digest mismatch' }
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $entries = @($archive.Entries | Where-Object Name -eq 'Quillbinder-0.108.0-full-windows-x64-setup.exe')
+            if ($entries.Count -ne 1) { throw 'Expected one RC9 full installer' }
+            $previous = Join-Path $env:RUNNER_TEMP 'previous.exe'
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0], $previous)
+            Write-Output "Previous setup SHA256 $((Get-FileHash $previous).Hash)"
+          } finally { $archive.Dispose() }
+      - name: Create encrypted RC9 project and upgrade to RC10
+        shell: pwsh
+        run: ./harness/tools/windows-key-wizard.ps1

@@ -34,6 +34,18 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DROP_FILE_KEYS = ("from", "text", "pin")
+# 0.108.0 (the user, 2026-12-17): the program speaks English and German. The releases models-5 and models-6 are published
+# and stay as they are (their definitions here describe them); the program's catalog (models-json, styles-json) takes
+# only their entries of these languages, each with these languages only.
+PROGRAM_LANGUAGES = ["en", "de"]
+
+
+def for_program(m):
+    """The entry as the program's catalog has it, or None when it serves no language of the program."""
+    langs = [l for l in m.get("languages", []) if l in PROGRAM_LANGUAGES or l == "*"]
+    if m.get("languages") and not langs:
+        return None
+    return dict(m, languages=langs) if m.get("languages") else m
 
 
 def load(path):
@@ -156,6 +168,9 @@ def models_json(args):
     for m in defs["models"]:
         if offered and m["id"] not in offered:
             continue
+        m = for_program(m)
+        if m is None:
+            continue
         files = []
         for f in m["files"]:
             item = {"name": f["name"], "asset": f["asset"]}
@@ -175,7 +190,10 @@ def models_json(args):
             if other(m):
                 models.append(m)
             elif m["id"] in made:
-                models.append({**made[m["id"]], **{k: m[k] for k in ("title", "summary", "memoryMB", "voices", "gains", "voiceGains") if k in m}})
+                kept = {k: m[k] for k in ("title", "summary", "memoryMB", "voices", "gains", "voiceGains") if k in m}
+                if "voiceGains" in kept:   # (0.108.0) the gains of the program's languages' voices only ("de-female2": ...)
+                    kept["voiceGains"] = {v: g for v, g in kept["voiceGains"].items() if v.split("-", 1)[0] in PROGRAM_LANGUAGES}
+                models.append({**made[m["id"]], **kept})
     with open(args.target, "w", encoding="utf-8") as fh:
         json.dump({"format": 1, "release": defs["release"], "models": models}, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
@@ -260,7 +278,7 @@ def styles_json(args):
                     measured[f["asset"]] = f
     doc = load(args.target)
     have = {m["id"]: i for i, m in enumerate(doc["models"])}
-    for e in styles_entries(defs6, measured):
+    for e in filter(None, map(for_program, styles_entries(defs6, measured))):
         if e["id"] in have:
             doc["models"][have[e["id"]]] = e
         else:

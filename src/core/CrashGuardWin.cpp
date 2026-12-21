@@ -18,7 +18,6 @@
 //    (process ids come back quickly on Windows; there is no boot id).
 //  - WM_ENDSESSION (log off, shutdown, restart): the work is saved, then the process ends, as
 //    SIGTERM does on Linux.
-#ifdef Q_OS_WIN
 #include "AppInfo.h"
 #include "core/Paths.h"
 
@@ -1077,4 +1076,3 @@ QString readable(const QString &text) { return text; }
 
 } // namespace crash
 } // namespace qb
-#endif // Q_OS_WIN

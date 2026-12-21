@@ -85,35 +85,6 @@ int main(int argc, char **argv)
     check(addressSpaceLimit(0) >= (8LL << 30) && addressSpaceLimit(3LL << 30) >= 3 * (3LL << 30) + (6LL << 30),
           QStringLiteral("TRANSCRIPTION-13: the address space allowed follows the model's size"));
     check(cpuSecondsLimit(60) >= 60 && cpuSecondsLimit(300) > cpuSecondsLimit(60), QStringLiteral("... the processor time follows the time allowed"));
-#ifdef Q_OS_UNIX
-    {
-        // a program that reports its limits instead of loading a model
-        const QString script = tmp.path() + QStringLiteral("/fake-check.sh");
-        QFile s(script);
-        s.open(QIODevice::WriteOnly);
-        s.write("#!/bin/sh\necho \"OK as=$(ulimit -v) cpu=$(ulimit -t) nice=$(nice)\"\n");
-        s.close();
-        QFile::setPermissions(script, QFile::permissions(script) | QFile::ExeOwner);
-        const QString model = tmp.path() + QStringLiteral("/model.bin");
-        QFile m(model);
-        m.open(QIODevice::WriteOnly);
-        m.write(QByteArray(1 << 20, 'x'));
-        m.close();
-        Check c;
-        Outcome got;
-        bool done = false;
-        QObject::connect(&c, &Check::finished, [&](const Outcome &o) { got = o; done = true; });
-        c.start(script, model, wav, 60);
-        QElapsedTimer t;
-        t.start();
-        while (!done && t.elapsed() < 20000)
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-        const qint64 wantAs = addressSpaceLimit(1 << 20) / 1024;
-        check(done && got.ok && got.text.contains(QStringLiteral("as=%1 ").arg(wantAs)) && got.text.contains(QStringLiteral("cpu=%1 ").arg(cpuSecondsLimit(60))),
-              QStringLiteral("TRANSCRIPTION-13: the check process runs with the address space and processor time limits"), got.text + got.error);
-        check(done && got.text.contains(QStringLiteral("nice=19")), QStringLiteral("... and at the lowest priority"), got.text);
-    }
-#endif
 
     // ---- 1.0 (item 161): the check in the program's service (Android); the files of its folder are the same on every system
     {
@@ -147,24 +118,6 @@ int main(int argc, char **argv)
         pid.close();
         check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::Running,
               QStringLiteral("... its process is there: the check runs"));
-#ifdef Q_OS_UNIX
-        // a process that is gone (it ended on the file: a crash, or the system stopped it): a shell that told its id and ended
-        QProcess sh;
-        sh.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("echo $$")});
-        sh.waitForFinished(10000);
-        const qint64 deadPid = sh.readAllStandardOutput().trimmed().toLongLong();
-        pid.open(QIODevice::WriteOnly);
-        pid.write(QByteArray::number(deadPid));
-        pid.close();
-        check(deadPid > 0 && Check::serviceState(dir, 1000, &got) == Check::ServiceState::Ended,
-              QStringLiteral("... its process is gone without a result: it ended on the file"), QString::number(deadPid));
-        QFile res(dir + QStringLiteral("/result.json"));
-        res.open(QIODevice::WriteOnly);
-        res.write("{\"line\": \"OK a b c\"}");
-        res.close();
-        check(Check::serviceState(dir, 1000, &got) == Check::ServiceState::Result && got == QLatin1String("OK a b c"),
-              QStringLiteral("... a result written in the last moment is taken all the same"), got);
-#endif
     }
     std::printf("\n%d failure(s)\n", failures);
     return failures;

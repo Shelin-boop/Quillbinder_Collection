@@ -106,11 +106,6 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     const QString odd = tmp.path() + QStringLiteral("/Pr\u00fcfung \u00c4 \u00df");
     QDir().mkpath(odd);
-#ifndef Q_OS_WIN
-    qputenv("HOME", odd.toUtf8());
-    qputenv("XDG_CONFIG_HOME", (odd + QLatin1String("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (odd + QLatin1String("/data")).toUtf8());
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_SPEECH_FAST", "1");             // a recording from a file runs faster than real time
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
@@ -123,13 +118,8 @@ int main(int argc, char **argv)
     check(hasNonAscii(data), QStringLiteral("(the program's data folder has letters outside ASCII in its name)"), data);
 
     // ================================================================ the package
-#ifdef Q_OS_WIN
     const QString pkg = qEnvironmentVariable("QB_TEST_SPEECH_PACKAGE",
                                              buildDir + QStringLiteral("/addons-dist/speech-transcription-windows.qbpkg"));
-#else
-    const QString pkg = qEnvironmentVariable("QB_TEST_SPEECH_PACKAGE",
-                                             buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg"));
-#endif
     if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
         qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
     const addons::PackageInfo info = addons::inspect(pkg);
@@ -137,23 +127,14 @@ int main(int argc, char **argv)
     QString err;
     bool restart = false;
     const bool installed = info.isValid() && addons::install(pkg, &log, &err, &restart);
-#ifdef Q_OS_WIN
     check(installed && info.manifest.platform == QLatin1String("windows-x64"),
           QStringLiteral("the Windows add-on \"Speech Transcription\" installs (built for windows-x64)"),
           pkg + QLatin1String(": ") + info.error + err + QLatin1String(" platform ") + info.manifest.platform);
-#else
-    check(installed, QStringLiteral("the add-on \"Speech Transcription\" installs"), pkg + QLatin1String(": ") + info.error + err);
-#endif
     const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
     QStringList missing;
-#ifdef Q_OS_WIN
     // (Windows 0.100.0) as on Linux since 1.10: recognition is in the AI Engine package, not inside this add-on
     const char *const files[] = {"../plugins/qb-speech.dll", "qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav",
                                  "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt", "licenses/GPL-3.0.txt"};
-#else
-    const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
-                                 "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"};
-#endif
     for (const char *f : files)
         if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
             missing << QLatin1String(f);

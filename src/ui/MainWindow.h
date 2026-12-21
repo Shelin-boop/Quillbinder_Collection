@@ -250,6 +250,7 @@ public:
     bool toolInsertText(const QString &text);
     QString toolSelectedText() const;
     QList<tools::TextDocument> toolDocuments(tools::Scope scope) const;
+    tools::TextDocument toolDocument(const QString &id) const;
     void toolShowDocument(const QString &id);
     void toolSearch(const QString &text);
     QJsonObject toolProjectInfo() const;     // title, file, binder (instance link "info")
@@ -508,7 +509,19 @@ private:
     // Find by Formatting window; goes on into the following documents.
     bool findFormatting(bool backward);
     void applySearchHighlights();     // the matches of the project search in both editors
-    void fillQuickSearch();
+    // 0.108.0 (item 363): the next (or previous) hit of the project search: in the documents shown first, then the next result
+    // (or the one before), opened at its first (or last) hit; at the end of the list it goes on from the other end
+    void stepSearchHit(bool backward);
+    // the quick search's list made anew from the text in the field; dropDown: the list is shown (not for an arrow's step)
+    void fillQuickSearch(bool dropDown = true);
+    // 0.109.2: an entry of the quick search opened in the active pane, at its first match (last: at its last one)
+    // note: shown in the status bar (with where the match is, for a finding by title or synopsis)
+    void openQuickFinding(BinderItem *it, bool last, const QString &note = QString());
+    // 0.109.2: the quick search's arrows: to the next (previous) match in the document opened from it, then on to the next
+    // (previous) document of its list at its first (last) match, around from the end to the start
+    void stepQuickSearch(bool backward);
+    // 0.109.2: the quick search's findings, arrows and marks gone (the field emptied, the project closed)
+    void clearQuickFindings(bool marks);
     void updateTargetsDisplay();
     void applySettings();
     void rebuildRecentMenu();
@@ -583,6 +596,10 @@ private:
     void showAddonManager();
     void refreshInspector();
     void saveUiState();
+    void keepOpenDocuments();   // 0.109.0 (item 380)
+    // (item 380) the project's window state is restored and not yet being closed: only then does keepOpenDocuments() write
+    // into it (while a project opens or closes, the panes take up and let go of their documents)
+    bool m_uiReady = false;
     void restoreUiState();
 
     TextEditor *editor() const;
@@ -651,6 +668,8 @@ private:
     // binder or the inspector widens that pane by its width (keepPaneBars(true)); otherwise only the widths are noted
     int m_paneBarsWidth[3] = {-1, -1, -1};
     bool m_barsMovedByWriter = false;
+    bool m_handwritingOnBar = false;   // 0.108.0 (item 329): Handwriting stands on a bar (as last built)
+    bool m_handwritingBarKnown = false;
     void keepPaneBars(bool writerMoved);
     SideBar *m_edgeBars[2] = {nullptr, nullptr};               // the window's left and right edges
     QWidget *m_middle = nullptr;                               // the central widget: the edge bars and the panes
@@ -760,6 +779,19 @@ private:
     int m_binderDone = 0;   // the steps before this one are done (the others can be redone)
     void pushBinderStep(const QString &name, std::function<void()> undo, std::function<void()> redo);
     void clearBinderSteps();
+    // 0.109.0 (the audit of 2026-12-18, item 376): New Text, New Folder, Duplicate, Split and the binder's moves can be undone
+    struct Place {
+        QString id, parentId;
+        int row = 0;
+        bool operator==(const Place &o) const { return id == o.id && parentId == o.parentId && row == o.row; }
+    };
+    QList<Place> placesOf(const QList<BinderItem *> &items) const;
+    void putAt(const QList<Place> &places);
+    // undo puts the new items into the Trash (what was written into them stays there), redo brings them back
+    void pushMadeStep(const QString &name, const QList<BinderItem *> &made, std::function<void()> undoExtra = {},
+                      std::function<void()> redoExtra = {});
+    void pushMoveStep(const QString &name, const QList<Place> &before, const QList<BinderItem *> &moved);
+    QList<Place> m_dragBefore;
     QString sheetToObject(BinderItem *item, const QString &categoryId);
     QHash<QString, QPointer<QMenu>> m_toolMenus;   // menus beside tool buttons, by command key (0.61)
 
@@ -848,6 +880,14 @@ private:
     QTimer *m_autoQuitTimer = nullptr;
     void notifySnapshots(int count);        // File > Options > Behaviors > Snapshots (0.21)
     bool m_quickSearchMark = false; // the matches of a quick search are marked in the editor
+    // 0.109.2: the quick search's list as the arrows go through it (the documents' IDs and the kind of each finding, in the
+    // order of the list), the document opened from it last, its arrows and the timer that makes the list after a key
+    QStringList m_quickIds;
+    QList<int> m_quickKinds;
+    QString m_quickAt;
+    QAction *m_quickPrev = nullptr;
+    QAction *m_quickNext = nullptr;
+    QTimer *m_quickTimer = nullptr;
     FontScopeBar *m_fontScope = nullptr;
     struct FontOffer {
         QPointer<TextEditor> editor;

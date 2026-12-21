@@ -23,11 +23,7 @@
 #include <unordered_map>
 #include <vector>
 
-#if defined(_WIN32)
 #include <windows.h>
-#else
-#include <dlfcn.h>
-#endif
 
 namespace {
 
@@ -43,7 +39,6 @@ struct Runtime {
 
 void *OpenLib(const char *path, std::string *why)
 {
-#if defined(_WIN32)
     // (Windows 0.100.0: the path is UTF-8; LoadLibraryA would read it in the system's code page)
     std::wstring w;
     const int n = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
@@ -54,23 +49,11 @@ void *OpenLib(const char *path, std::string *why)
     if (!h && why)
         *why = "LoadLibrary failed";
     return h;
-#else
-    void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
-    if (!h && why) {
-        const char *e = dlerror();
-        *why = e ? e : "dlopen failed";
-    }
-    return h;
-#endif
 }
 
 void *Symbol(void *h, const char *name)
 {
-#if defined(_WIN32)
     return reinterpret_cast<void *>(GetProcAddress(reinterpret_cast<HMODULE>(h), name));
-#else
-    return dlsym(h, name);
-#endif
 }
 
 Runtime *openRuntime(const std::string &path)
@@ -243,7 +226,6 @@ qbkokoro_model *c_load_impl(const qbkokoro_load_params *p)
     m->check(a->SetIntraOpNumThreads(opts, threads));
     m->check(a->SetInterOpNumThreads(opts, 1));
     m->check(a->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL));
-#if defined(_WIN32)
     std::wstring wpath;
     {
         const int n = MultiByteToWideChar(CP_UTF8, 0, p->model_path, -1, nullptr, 0);
@@ -251,9 +233,6 @@ qbkokoro_model *c_load_impl(const qbkokoro_load_params *p)
         MultiByteToWideChar(CP_UTF8, 0, p->model_path, -1, &wpath[0], n);
     }
     const bool ok = m->check(a->CreateSession(m->env, wpath.c_str(), opts, &m->session));
-#else
-    const bool ok = m->check(a->CreateSession(m->env, p->model_path, opts, &m->session));
-#endif
     a->ReleaseSessionOptions(opts);
     if (!ok) {
         setError("the model cannot be loaded: " + m->error);

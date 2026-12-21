@@ -17,8 +17,12 @@ It reads only its watch list (tools/security-watch.json), never the rest of the 
 
 A finding that concerns a version we ship and that one of them rates High or Critical (or that CISA marks as
 actively exploited) becomes one GitHub issue, labeled "security" and assigned to the repository's owner. Everything
-else goes into the run's summary only. A main source that cannot be read fails the run, so that GitHub's notice of a
-failed run tells that the watch itself needs a look.
+else goes into the run's summary only. A finding the list names under "handled" (with its reason) is shown apart and
+becomes no issue. A source that cannot be read marks only its part "not checked": the other parts are still checked
+and reported, and the run fails at its end, so that GitHub's notice of a failed run tells that the watch needs a look
+(0.108.0, item 359; before, the first such source ended the whole run). A server's "too many requests" (HTTP 429) is
+waited out as long as it asks. Where a part's own security notes are named in the list ("security_notes"), a finding
+without a fixed version takes it from there.
 
   python3 -I tools/security-watch.py [--watchlist tools/security-watch.json] [--dry-run]
   python3 -I tools/security-watch.py --crates engines/qbwan   (prints the "crates" block of the list; needs cargo)
@@ -27,6 +31,7 @@ Environment: GH_TOKEN (the workflow's token, for GitHub's API), GITHUB_REPOSITOR
 GITHUB_STEP_SUMMARY. --dry-run writes no issue.
 """
 import calendar
+import email.utils
 import json
 import os
 import re
@@ -53,6 +58,24 @@ class SourceError(Exception):
     """A source that could not be read (after retries)."""
 
 
+SLEEP = time.sleep   # (the suite secwatch replaces it)
+WAIT_CAP = 900       # the longest wait a server's Retry-After is followed for, in seconds
+
+
+def retry_after(value, default=60, cap=WAIT_CAP):
+    """The seconds a "Retry-After" header asks for (seconds or an HTTP date), at least 1, at most cap."""
+    if not value:
+        return default
+    value = str(value).strip()
+    if value.isdigit():
+        return max(1, min(int(value), cap))
+    try:
+        when = email.utils.parsedate_to_datetime(value).timestamp()
+    except (TypeError, ValueError, IndexError):
+        return default
+    return max(1, min(int(when - time.time()), cap))
+
+
 # ---------------------------------------------------------------------------------------------------- network
 def http(url, data=None, headers=None, tries=3, timeout=40):
     """GET (or POST with data as JSON). Returns (status, body); 404, 410 and 422 are answers, other errors retried."""
@@ -64,7 +87,8 @@ def http(url, data=None, headers=None, tries=3, timeout=40):
         body = json.dumps(data).encode()
         h["Content-Type"] = "application/json"
     last = ""
-    for i in range(tries):
+    i = waits = 0
+    while i < tries:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=h), timeout=timeout) as r:
                 return r.status, r.read()
@@ -72,10 +96,17 @@ def http(url, data=None, headers=None, tries=3, timeout=40):
             if e.code in (404, 410, 422):
                 return e.code, e.read()
             last = f"HTTP {e.code}"
+            # 0.108.0 (item 359): "too many requests" (Maven Central's 429 ended three runs): wait as long as the server
+            # asks (Retry-After), up to three times; such a wait is not one of the tries
+            if (e.code == 429 or (e.code == 403 and e.headers.get("Retry-After"))) and waits < 3:
+                waits += 1
+                SLEEP(retry_after(e.headers.get("Retry-After")))
+                continue
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = str(e)
-        if i + 1 < tries:
-            time.sleep((3, 10, 20)[i])
+        i += 1
+        if i < tries:
+            SLEEP((3, 10, 20)[i - 1])
     raise SourceError(f"{url}: {last}")
 
 
@@ -158,7 +189,8 @@ def tag_of(comp, version=None):
 
 
 def newer_versions(comp, tags):
-    """The versions of tags newer than the one we ship, oldest first (pre-releases do not fit the template)."""
+    """The versions of tags newer than the one we ship, oldest first (pre-releases do not fit the template). With "line"
+    in the list (0.108.0, item 359: OpenSSL's 3.5 beside its 4.x line), only the versions of that line."""
     sep = comp.get("sep", ".")
     pre, _, post = comp["tag"].partition("{v}")
     rx = re.compile("^" + re.escape(pre) + r"(\d+(?:" + re.escape(sep) + r"\d+)*)" + re.escape(post) + "$")
@@ -168,6 +200,8 @@ def newer_versions(comp, tags):
         m = rx.match(t)
         if m:
             v = m.group(1).replace(sep, ".")
+            if comp.get("line") and not (v == comp["line"] or v.startswith(comp["line"] + ".")):
+                continue
             if vcmp(vtuple(v), ours) > 0:
                 out.add(v)
     return sorted(out, key=lambda v: vtuple(v) + (0,) * (8 - len(vtuple(v))))
@@ -472,10 +506,17 @@ class Watch:
         self.warnings = []
         self.osv_cache = {}
         self.tag_cache = {}
+        self.unchecked = {}      # 0.108.0 (item 359): a part (or source) not checked -> why
+        self.notes_cache = {}
 
     def say(self, s):
         self.lines.append(s)
         print(s, flush=True)
+
+    def not_checked(self, what, err):
+        if what not in self.unchecked:
+            self.unchecked[what] = str(err)
+            self.say(f"NOT CHECKED: {what}: {err}")
 
     def tags(self, url):
         if url not in self.tag_cache:
@@ -538,18 +579,24 @@ class Watch:
                 text = body.decode("utf-8", "replace")
                 break
         if text is None:
-            raise SourceError("Qt's list of known vulnerabilities: no list could be read")
+            self.not_checked(f"{part} (Qt's list)", "Qt's list of known vulnerabilities: no list could be read")
+            return
         cands, total, fixed = qt_list_candidates(text, qt["version"])
         if total < qt.get("list_min_entries", 20):
-            raise SourceError(f"Qt's list of known vulnerabilities holds only {total} entries: its form may have changed")
+            self.not_checked(f"{part} (Qt's list)",
+                             f"Qt's list of known vulnerabilities holds only {total} entries: its form may have changed")
+            return
         ours = vtuple(qt["version"])
         before = set(self.findings)
         for cve in cands:
             fx = [vtuple(v) for v in fixed.get(cve, [])]
             # a record without versions, for an entry whose newest fix is not newer than ours: fixed in our version
             past = bool(fx) and vcmp(max(fx), ours) <= 0
-            self.add_cve(cve, qt, "Qt's list of known vulnerabilities", set(qt["modules"]),
-                         extra_links=[qt["lists"][-1]], fixed=fixed.get(cve, []), past_fix=past)
+            try:
+                self.add_cve(cve, qt, "Qt's list of known vulnerabilities", set(qt["modules"]),
+                             extra_links=[qt["lists"][-1]], fixed=fixed.get(cve, []), past_fix=past)
+            except SourceError as e:
+                self.not_checked(f"{part}: {cve}", e)
         mine = [k for k in self.findings if k not in before]
         top = [k for k in mine if self.is_high(self.findings[k])]
         self.say(f"{part}: newer releases {', '.join(newer) or 'none'}; Qt's list: {total} entries, "
@@ -579,8 +626,13 @@ class Watch:
                        if adv.get("severity") else [])
                 links = [adv.get("html_url", "")]
                 if adv.get("cve_id"):
-                    self.add_cve(adv["cve_id"], comp, f"the security advisories of {repo}", extra_ratings=rat,
-                                 extra_links=links)
+                    try:
+                        self.add_cve(adv["cve_id"], comp, f"the security advisories of {repo}", extra_ratings=rat,
+                                     extra_links=links)
+                    except SourceError as e:
+                        self.not_checked(f"{self.part(comp)}: {adv['cve_id']}", e)
+                        self.add(adv.get("ghsa_id") or adv["cve_id"], self.part(comp), self.group(comp),
+                                 f"the security advisories of {repo}", rat, aff, adv.get("summary", ""), [], links)
                 else:
                     self.add(adv.get("ghsa_id"), self.part(comp), self.group(comp),
                              f"the security advisories of {repo}", rat, aff, adv.get("summary", ""), [], links)
@@ -595,8 +647,11 @@ class Watch:
                 continue
             for cve in dict.fromkeys(CVE_RX.findall((rel or {}).get("body") or "")):
                 n += 1
-                self.add_cve(cve, comp, f"the release notes of {comp['name']} {v}", fixed=[v],
-                             extra_links=[(rel or {}).get("html_url", "")])
+                try:
+                    self.add_cve(cve, comp, f"the release notes of {comp['name']} {v}", fixed=[v],
+                                 extra_links=[(rel or {}).get("html_url", "")])
+                except SourceError as e:
+                    self.not_checked(f"{self.part(comp)}: {cve}", e)
         return n
 
     # ---- OSV
@@ -659,7 +714,47 @@ class Watch:
         self.add(key, part, group, "OSV.dev", rat + (record_ratings(rec) if rec else []), "yes", title, fixed,
                  ([f"https://www.cve.org/CVERecord?id={key}"] if cves else []) + links)
 
+    # ---- the part's own security notes (0.108.0, item 359: PCRE2's SECURITY.md named 10.50 where no database did)
+    def fixed_from_notes(self, comp):
+        url = comp.get("security_notes")
+        if not url:
+            return
+        part = self.part(comp)
+        mine = [f for f in self.findings.values() if part in f.get("parts", []) and not f.get("fixed")]
+        if not mine:
+            return
+        if url not in self.notes_cache:
+            try:
+                st, body = http(url)
+                self.notes_cache[url] = body.decode("utf-8", "replace") if st == 200 else ""
+            except SourceError as e:
+                self.warnings.append(f"{part}: security notes not read ({e})")
+                self.notes_cache[url] = ""
+        text = self.notes_cache[url]
+        ours = vtuple(comp["version"])
+        for f in mine:
+            ids = [f["key"]] + sorted({g for l in f.get("links", []) for g in re.findall(r"GHSA(?:-[0-9a-z]{4}){3}", l)})
+            found = []
+            for i in ids:
+                for m in re.finditer(re.escape(i), text):
+                    # the paragraph of the id: up to the next blank line or list item
+                    end = re.search(r"\n\s*\n|\n\* ", text[m.end():])
+                    para = text[m.end():m.end() + (end.start() if end else 600)]
+                    fx = re.search(r"fixed\s+in\s+(\d+(?:\.\d+)+)", para, re.I)
+                    if fx and vtuple(fx.group(1)) and vcmp(vtuple(fx.group(1)), ours) > 0:
+                        found.append(fx.group(1))
+            if found:
+                f["fixed"] = sorted(set(found), key=lambda v: vtuple(v))
+                if "the part's security notes" not in f["how"]:
+                    f["how"].append("the part's security notes")
+                if url not in f["links"]:
+                    f["links"].append(url)
+
     # ---- decisions
+    def handled(self):
+        """The findings the list names under "handled": {key: reason} (0.108.0, item 359)."""
+        return {h["key"]: h.get("reason", "") for h in self.wl.get("handled") or []}
+
     @staticmethod
     def rating(f):
         best = max((r[1] for r in decisive(f["ratings"])), key=lambda r: ORDER.get(r, -1), default="")
@@ -672,9 +767,14 @@ class Watch:
     def run(self):
         wl = self.wl
         qt = wl["qt"]
-        qt_tags = self.tags(qt["repo"])
-        if tag_of(qt) not in qt_tags:
-            raise SourceError(f"Qt's tag {tag_of(qt)} is not in {qt['repo']}")
+        # 0.108.0 (item 359): a part whose source cannot be read is "not checked"; the others go on
+        try:
+            qt_tags = self.tags(qt["repo"])
+            if tag_of(qt) not in qt_tags:
+                raise SourceError(f"Qt's tag {tag_of(qt)} is not in {qt['repo']}")
+        except SourceError as e:
+            self.not_checked(self.part(qt), e)
+            qt_tags = None
         comps = []
         for c in wl["components"]:
             if c.get("commit"):
@@ -682,15 +782,23 @@ class Watch:
                 # ("version" is the commit); the repository's tags are not read and no newer release is named
                 comps.append((c, {tag_of(c): c["version"]}))
                 continue
-            if c.get("maven"):
-                tags = maven_versions(c["maven"])
-                if tag_of(c) not in tags:
-                    raise SourceError(f"{c['name']}: the version {c['version']} is not in Maven Central's list of {c['maven']}")
-                comps.append((c, tags))
+            if c.get("newer") is False:
+                # (item 359) a part whose newer releases are not followed (PDFium: Chromium's tags are not PDFium's
+                # releases): its repository's tags are not read; its GitHub advisories still are
+                comps.append((c, {}))
                 continue
-            tags = self.tags(c["repo"])
-            if tag_of(c) not in tags:
-                raise SourceError(f"{c['name']}: the tag {tag_of(c)} is not in {c['repo']}")
+            try:
+                if c.get("maven"):
+                    tags = maven_versions(c["maven"])
+                    if tag_of(c) not in tags:
+                        raise SourceError(f"{c['name']}: the version {c['version']} is not in Maven Central's list of {c['maven']}")
+                else:
+                    tags = self.tags(c["repo"])
+                    if tag_of(c) not in tags:
+                        raise SourceError(f"{c['name']}: the tag {tag_of(c)} is not in {c['repo']}")
+            except SourceError as e:
+                self.not_checked(self.part(c), e)
+                continue
             comps.append((c, tags))
         # OSV: the commits we ship, the Ubuntu packages, and the queries that must find something
         ub = wl["ubuntu"]
@@ -699,7 +807,7 @@ class Watch:
             if c.get("maven"):
                 queries.append({"package": {"name": c["maven"], "ecosystem": "Maven"}, "version": c["version"]})
                 owners.append((self.part(c), self.group(c), c))
-            elif c.get("osv", True):
+            elif c.get("osv", True) and tag_of(c) in tags:
                 queries.append({"commit": tags[tag_of(c)]})
                 owners.append((self.part(c), self.group(c), c))
         for pkg, ver in sorted(ub["packages"].items()):
@@ -728,24 +836,35 @@ class Watch:
             canaries.append(len(queries))
             queries.append(q)
             owners.append(None)
-        results = self.osv_batch(queries)
-        for i in canaries:
-            if not results[i]:
-                raise SourceError(f"OSV found nothing for a query that must find something ({queries[i]}): "
-                                  "the query form may have changed")
+        try:
+            results = self.osv_batch(queries)
+        except SourceError as e:
+            self.not_checked("OSV.dev (every part's commit, the Ubuntu packages, the crates)", e)
+            results = None
+        if results is not None:
+            # a canary that finds nothing means OSV's answers changed form: then no OSV answer of this run is trusted
+            for i in canaries:
+                if not results[i]:
+                    raise SourceError(f"OSV found nothing for a query that must find something ({queries[i]}): "
+                                      "the query form may have changed")
         osv_count = {}
-        for owner, res in zip(owners, results):
+        for owner, res in zip(owners, results or []):
             if owner is None:
                 continue
             osv_count[owner[0]] = len(res)
             for vid in res:
-                self.osv_finding(vid, owner)
+                try:
+                    self.osv_finding(vid, owner)
+                except SourceError as e:
+                    self.not_checked(f"{owner[0]}: {vid}", e)
         # Qt, then each part's newer releases with their advisories and notes
-        self.check_qt(qt_tags)
+        if qt_tags is not None:
+            self.check_qt(qt_tags)
         for c, tags in comps:
             part = self.part(c)
             newer = [] if c.get("commit") else newer_versions(c, tags)
             nx = self.github_extras(c, newer)
+            self.fixed_from_notes(c)
             mine = [k for k, f in self.findings.items() if part in f.get("parts", [])]
             top = [k for k in mine if self.is_high(self.findings[k])]
             self.say(f"{part}: newer releases {', '.join(newer[-4:]) if newer else 'none'}"
@@ -872,7 +991,12 @@ class Watch:
 
     def report_issues(self):
         repo = os.environ.get("GITHUB_REPOSITORY", "")
-        high = [f for f in self.findings.values() if self.is_high(f)]
+        done = self.handled()
+        handled = [f for f in self.findings.values() if self.is_high(f) and f["key"] in done]
+        high = [f for f in self.findings.values() if self.is_high(f) and f["key"] not in done]
+        if handled:
+            self.say("Handled (rated High or Critical, no issue; the reason from the watch list):"
+                     + "".join(f"\n  {f['key']} ({'; '.join(f['parts'])}): {done[f['key']]}" for f in handled))
         groups = {}
         for f in high:
             groups.setdefault(f["group"], []).append(f)
@@ -946,6 +1070,12 @@ def main(argv):
         return 1
     for x in w.warnings:
         w.say(f"warning: {x}")
+    if w.unchecked:
+        # (item 359) the parts that were not checked fail the run at its end, after everything else was reported
+        w.say(f"NOT CHECKED: {len(w.unchecked)} part(s) or source(s); the run fails so that it gets a look:"
+              + "".join(f"\n  {k}: {v}" for k, v in w.unchecked.items()))
+        w.summary()
+        return 1
     w.summary()
     return 0
 

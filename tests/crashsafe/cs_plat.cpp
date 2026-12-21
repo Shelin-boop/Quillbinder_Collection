@@ -18,12 +18,7 @@
 #include <QThread>
 #include <QVector>
 #include <QWidget>
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
 
-#ifdef Q_OS_WIN
 #include <QGuiApplication>
 #include <QPixmap>
 #include <QScreen>
@@ -37,19 +32,12 @@
 #include <UIAutomation.h>
 #include <memory>
 #include <mutex>
-#else
-#include <sys/stat.h>
-#include <csignal>
-#include <sys/resource.h>
-#include <unistd.h>
-#endif
 
 namespace cs {
 namespace plat {
 
 QString programPath(const QString &buildDir)
 {
-#ifdef Q_OS_WIN
     const QByteArray forced = qgetenv("QB_CS_PROGRAM");
     if (!forced.isEmpty())
         return QString::fromLocal8Bit(forced);
@@ -59,44 +47,25 @@ QString programPath(const QString &buildDir)
             return p;
     }
     return buildDir + QStringLiteral("/quillbinder.exe");
-#else
-    return buildDir + QStringLiteral("/quillbinder");
-#endif
 }
 
 QString pythonProgram()
 {
-#ifdef Q_OS_WIN
     return QStringLiteral("python");
-#else
-    return QStringLiteral("python3");
-#endif
 }
 
 QString senderScript(const QString &sourceDir)
 {
-#ifdef Q_OS_WIN
     return sourceDir + QStringLiteral("/tests/crashsafe/sender_win.py");
-#else
-    return sourceDir + QStringLiteral("/tests/crashsafe/sender.py");
-#endif
 }
 
 QStringList pythonIsolation() { return {QStringLiteral("-I")}; }
 
 void prepareChild(QProcess *p)
 {
-#ifdef Q_OS_WIN
     Q_UNUSED(p);
-#else
-    p->setChildProcessModifier([] {
-        struct rlimit rl = {0, 0};
-        ::setrlimit(RLIMIT_CORE, &rl);
-    });
-#endif
 }
 
-#ifdef Q_OS_WIN
 namespace {
 
 struct WinFind {
@@ -185,52 +154,34 @@ void sendMouse(DWORD flags)
 }
 
 } // namespace
-#endif
 
 void killHard(qint64 pid)
 {
-#ifdef Q_OS_WIN
     HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, DWORD(pid));
     if (h) {
         TerminateProcess(h, 1);
         CloseHandle(h);
     }
-#else
-    ::kill(pid_t(pid), SIGKILL);
-#endif
 }
 
 void terminate(qint64 pid)
 {
-#ifdef Q_OS_WIN
     for (HWND h : windowsOf(pid))
         PostMessageW(h, WM_CLOSE, 0, 0);
-#else
-    ::kill(pid_t(pid), SIGTERM);
-#endif
 }
 
 void crashProcess(qint64 pid)
 {
-#ifdef Q_OS_WIN
     Q_UNUSED(pid);   // the program crashes itself: QB_TEST_CRASH (crashEnv)
-#else
-    ::kill(pid_t(pid), SIGSEGV);
-#endif
 }
 
 QMap<QString, QString> crashEnv()
 {
-#ifdef Q_OS_WIN
     return {{QStringLiteral("QB_TEST_CRASH"), QStringLiteral("access")}};
-#else
-    return {};
-#endif
 }
 
 bool alive(qint64 pid)
 {
-#ifdef Q_OS_WIN
     if (pid <= 0)
         return false;
     HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, DWORD(pid));
@@ -239,23 +190,15 @@ bool alive(qint64 pid)
     const bool running = WaitForSingleObject(h, 0) == WAIT_TIMEOUT;
     CloseHandle(h);
     return running;
-#else
-    return pid > 0 && ::kill(pid_t(pid), 0) == 0;
-#endif
 }
 
 bool isRoot()
 {
-#ifdef Q_OS_WIN
     return false;
-#else
-    return ::geteuid() == 0;
-#endif
 }
 
 bool focusWindowTitled(qint64 pid, const QString &part)
 {
-#ifdef Q_OS_WIN
     for (HWND h : windowsOf(pid))
         if (titleOf(h).contains(part)) {
             focusWindow(QString::number(reinterpret_cast<quintptr>(h)));
@@ -263,16 +206,10 @@ bool focusWindowTitled(qint64 pid, const QString &part)
             return true;
         }
     return false;
-#else
-    Q_UNUSED(pid);
-    Q_UNUSED(part);
-    return false;
-#endif
 }
 
 bool returnToWindowTitled(qint64 pid, const QString &part)
 {
-#ifdef Q_OS_WIN
     for (HWND h : windowsOf(pid))
         if (titleOf(h).contains(part)) {
             const UINT scan = MapVirtualKeyW(VK_RETURN, MAPVK_VK_TO_VSC);
@@ -281,16 +218,10 @@ bool returnToWindowTitled(qint64 pid, const QString &part)
             return true;
         }
     return false;
-#else
-    Q_UNUSED(pid);
-    Q_UNUSED(part);
-    return false;
-#endif
 }
 
 QStringList windowNames(qint64 pid)
 {
-#ifdef Q_OS_WIN
     QStringList out;
     for (HWND h : windowsOf(pid)) {
         const QString t = titleOf(h);
@@ -298,32 +229,19 @@ QStringList windowNames(qint64 pid)
             out << t;
     }
     return out;
-#else
-    return runTool(QStringLiteral("sh"), {QStringLiteral("-c"),
-                                          QStringLiteral("for w in $(xdotool search --onlyvisible --pid %1); do xdotool getwindowname $w; done").arg(pid)})
-        .split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-#endif
 }
 
 QString findWindow(qint64 pid, const QString &titleRegex)
 {
-#ifdef Q_OS_WIN
     const QRegularExpression re(titleRegex);
     for (HWND h : windowsOf(pid))
         if (re.match(titleOf(h)).hasMatch())
             return QString::number(reinterpret_cast<quintptr>(h));
     return QString();
-#else
-    return runTool(QStringLiteral("xdotool"), {QStringLiteral("search"), QStringLiteral("--onlyvisible"), QStringLiteral("--pid"),
-                                               QString::number(pid), QStringLiteral("--name"), titleRegex})
-        .section(QLatin1Char('\n'), 0, 0)
-        .trimmed();
-#endif
 }
 
 void focusWindow(const QString &id)
 {
-#ifdef Q_OS_WIN
     HWND h = reinterpret_cast<HWND>(quintptr(id.toULongLong()));
     if (!h)
         return;
@@ -336,14 +254,10 @@ void focusWindow(const QString &id)
         ShowWindow(h, SW_RESTORE);
     BringWindowToTop(h);
     SetForegroundWindow(h);
-#else
-    runTool(QStringLiteral("xdotool"), {QStringLiteral("windowfocus"), QStringLiteral("--sync"), id});
-#endif
 }
 
 QString windowAtPoint(int x, int y)
 {
-#ifdef Q_OS_WIN
     POINT pt{x, y};
     HWND h = WindowFromPoint(pt);
     if (!h)
@@ -355,16 +269,10 @@ QString windowAtPoint(int x, int y)
     DWORD pid = 0;
     GetWindowThreadProcessId(top, &pid);
     return QStringLiteral("%1 | %2 | %3").arg(QString::fromWCharArray(cls), QString::fromWCharArray(title)).arg(pid);
-#else
-    Q_UNUSED(x)
-    Q_UNUSED(y)
-    return QString();
-#endif
 }
 
 bool focusMainWindow(qint64 processId)
 {
-#ifdef Q_OS_WIN
     HWND best = nullptr;
     int area = 0;
     for (HWND h : windowsOf(processId))
@@ -399,41 +307,10 @@ bool focusMainWindow(qint64 processId)
     pressKey(QStringLiteral("ctrl+End"));
     settle(300);
     return true;
-#else
-    const QString pid = QString::number(processId);
-    QString wid;
-    int area = 0;
-    for (const QString &id : runTool(QStringLiteral("xdotool"), {QStringLiteral("search"), QStringLiteral("--onlyvisible"), QStringLiteral("--pid"), pid})
-                                 .split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-        const QString g = runTool(QStringLiteral("xdotool"), {QStringLiteral("getwindowgeometry"), id});
-        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("Geometry: (\\d+)x(\\d+)")).match(g);
-        if (m.hasMatch() && m.captured(1).toInt() * m.captured(2).toInt() > area) {
-            area = m.captured(1).toInt() * m.captured(2).toInt();
-            wid = id;
-        }
-    }
-    if (wid.isEmpty())
-        return false;
-    // 0.64.2: raised first: the two "computers" of X-08 / X-10 share one screen without a window manager, and the
-    // click below landed on the other program's notice lying above (X-10 B: it pressed "Close the Project Here"
-    // there and the keys went to the other program)
-    runTool(QStringLiteral("xdotool"), {QStringLiteral("windowraise"), wid});
-    runTool(QStringLiteral("xdotool"), {QStringLiteral("windowfocus"), QStringLiteral("--sync"), wid});
-    const QString g = runTool(QStringLiteral("xdotool"), {QStringLiteral("getwindowgeometry"), wid});
-    const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("Geometry: (\\d+)x(\\d+)")).match(g);
-    const int w = m.hasMatch() ? m.captured(1).toInt() : 800, h = m.hasMatch() ? m.captured(2).toInt() : 600;
-    runTool(QStringLiteral("xdotool"), {QStringLiteral("mousemove"), QStringLiteral("--window"), wid, QString::number(w / 2), QString::number(h / 2),
-                                        QStringLiteral("click"), QStringLiteral("1")});
-    settle(400);
-    runTool(QStringLiteral("xdotool"), {QStringLiteral("key"), QStringLiteral("ctrl+End")});
-    settle(300);
-    return true;
-#endif
 }
 
 void pressKeys(const QStringList &chords)
 {
-#ifdef Q_OS_WIN
     for (const QString &chord : chords) {
         QList<WORD> mods;
         WORD key = 0;
@@ -459,24 +336,16 @@ void pressKeys(const QStringList &chords)
             sendVk(mods.at(i), true);
         settle(60);
     }
-#else
-    runTool(QStringLiteral("xdotool"), QStringList{QStringLiteral("key")} + chords);
-#endif
 }
 
 void screenshot(const QString &file)
 {
-#ifdef Q_OS_WIN
     if (QScreen *s = QGuiApplication::primaryScreen())
         s->grabWindow(0).save(file);
-#else
-    runTool(QStringLiteral("import"), {QStringLiteral("-window"), QStringLiteral("root"), file});
-#endif
 }
 
 bool dragMouse(const QPoint &a, const QPoint &b)
 {
-#ifdef Q_OS_WIN
     // the same movements as the xdotool call of the Linux harness. (Windows 0.100.0) They come from a thread of their own, as
     // xdotool is a program of its own: a drag's own loop (OLE's DoDragDrop, started by the press and the first move) holds
     // the window's thread until the button is up, so moves sent from that thread never came (S-B02 hung for 540 s)
@@ -504,16 +373,10 @@ bool dragMouse(const QPoint &a, const QPoint &b)
     mover.join();
     settle(400);
     return true;
-#else
-    Q_UNUSED(a);
-    Q_UNUSED(b);
-    return false;   // Linux keeps its own code (xdotool in realDrag)
-#endif
 }
 
 QString notOnThisPlatform(const QString &caseId)
 {
-#ifdef Q_OS_WIN
     // Windows 0.106.0 (items 302 to 305): every case runs on Windows, in its Windows form where it rests on Linux (the driver of real
     // programs and the fault hooks are libraries the test build loads, QB_TEST_PRELOAD; access lists and junctions for permissions and
     // links; a virtual disk for the full disk; batch files for shell scripts; SendInput for keys and mouse; Windows builds of the
@@ -521,110 +384,17 @@ QString notOnThisPlatform(const QString &caseId)
     if (caseId.startsWith(QLatin1String("A-")))
         return QStringLiteral("a case of Android's own");
     return QString();
-#elif defined(Q_OS_ANDROID)
-    // (Android 0.100.0, one harness) what rests on the real program as a second process (a tablet app cannot start one:
-    // A-K01 and A-H01 end the app from outside instead), LD_PRELOAD, root, mounts, POSIX permissions and links, shell
-    // scripts, the X server's keys and mouse, or a Linux build of a stand-in
-    static const QMap<QString, QString> list = {
-        {QStringLiteral("C-23"), QStringLiteral("mounts and permissions of folders")},
-        {QStringLiteral("C-34"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-35"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-36"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-38"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-39"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("C-40"), QStringLiteral("symbolic links and permissions")},
-        {QStringLiteral("C-43"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("S-D06"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("S-N01"), QStringLiteral("fault injection by LD_PRELOAD")},
-        {QStringLiteral("S-I12"), QStringLiteral("POSIX permissions and shell scripts")},
-        {QStringLiteral("S-A04"), QStringLiteral("shell scripts as helper programs")},
-        {QStringLiteral("S-A05"), QStringLiteral("shell scripts as helper programs")},
-        {QStringLiteral("S-W17"), QStringLiteral("the X server's key table")},
-        {QStringLiteral("U-20"), QStringLiteral("shell scripts as helper programs")},
-        {QStringLiteral("S-I13"), QStringLiteral("the X server's mouse (xdotool)")},
-        {QStringLiteral("U-30"), QStringLiteral("the X server's mouse (xdotool)")},
-        {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin); A-A01 installs the real add-on")},
-        {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
-        // (Android 0.100.0, the first full runs on the tablets)
-        {QStringLiteral("S-A10"), QStringLiteral("the dictionary's package is made with tools/make-package.py (no Python on a tablet)")},
-        {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
-        // (F1, item 161: on Android the check runs in the app's service of a process of its own; its files and states are
-        // checked by v0100x on every system)
-        {QStringLiteral("S-R07"), QStringLiteral("the model files of the case are read by the fake AI engine, a test library of the Linux build, which the tablet's app does not carry")},
-        // (F1) the build's own Speech Transcription folder and the fake AI engine (QB_SPEECH_DIR, tests/crashsafe_tests.cpp): item 162
-        {QStringLiteral("S-R06"), QStringLiteral("it runs Speech Transcription of the Linux build's folder with the fake AI engine, which the tablet's app does not carry (item 162)")},
-        // (S-S03 runs since F1: the case turns the tablet's screen, plat::turnScreen)
-    };
-    // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build
-    // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
-    static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
-                                           QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
-                                           QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-J10"),
-                                           QStringLiteral("S-G05"),
-                                           // (F1) its text comes from the fake engine's reading of the build's own test
-                                           // recording (tool-plugins/speech/samples): item 162
-                                           QStringLiteral("U-23")};
-    // (S-J10 found a crash on the tablet without the engine, fixed in AiModelWindow::open and checked by v0100f on every
-    // system; its other checks need the fake engine)
-    if (fakeEngine.contains(caseId))
-        return QStringLiteral("the fake AI engine, a test library of the Linux build, is not in the tablet's app");
-    // the encrypted forms of the cases above (C-34e ...) for the same reason
-    if (caseId.endsWith(QLatin1Char('e')) && list.contains(caseId.chopped(1)))
-        return list.value(caseId.chopped(1));
-    if (caseId.startsWith(QLatin1String("X-")))
-        return QStringLiteral("the real program as a second process (a tablet app cannot start one)");
-    if (caseId.startsWith(QLatin1String("S-F")) || caseId == QLatin1String("S-Q01") || caseId == QLatin1String("X-17") || caseId == QLatin1String("X-18"))   // (rc8: S-Q01, X-17, X-18 too)
-        return QStringLiteral("the driver of real programs (LD_PRELOAD)");
-    if (caseId.startsWith(QLatin1String("W-")))
-        return QStringLiteral("a case of Windows' own");
-    return list.value(caseId);
-#else
-    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp); Android 0.100.0: Android's own (cs_android.cpp)
-    if (caseId.startsWith(QLatin1String("W-")))
-        return QStringLiteral("a case of Windows' own");
-    if (caseId.startsWith(QLatin1String("A-")))
-        return QStringLiteral("a case of Android's own");
-    return QString();
-#endif
 }
 
 bool turnScreen(QWidget *w, bool upright)
 {
-#ifdef Q_OS_ANDROID
-    if (!w)
-        return false;
-    // ActivityInfo.SCREEN_ORIENTATION_PORTRAIT (1) or _LANDSCAPE (0), asked for in Android's own thread
-    const int orientation = upright ? 1 : 0;
-    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([orientation]() -> QVariant {
-        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-        if (activity.isValid())
-            activity.callMethod<void>("setRequestedOrientation", "(I)V", jint(orientation));
-        return {};
-    }).waitForFinished();
-    QElapsedTimer t;
-    t.start();
-    while (t.elapsed() < 15000) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-        if ((w->height() > w->width()) == upright)
-            break;
-        QThread::msleep(20);
-    }
-    // (the layouts follow the new size a moment later)
-    for (int i = 0; i < 20; ++i) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-        QThread::msleep(20);
-    }
-    return (w->height() > w->width()) == upright;
-#else
     Q_UNUSED(w)
     Q_UNUSED(upright)
     return false;
-#endif
 }
 
 // ---------------------------------------------------------------- Windows 0.106.0 (items 302 to 304): processes, sockets, preloads
 
-#ifdef Q_OS_WIN
 namespace {
 
 // the command line and the environment of another process, from its process block (PEB, 64-bit layout: ProcessParameters at
@@ -764,95 +534,9 @@ QMap<QString, QString> preloadEnv(const QString &library) { return {{QStringLite
 
 QString homeVariable() { return QStringLiteral("QB_DATA_DIR"); }
 
-#else
-
-QList<ProcessInfo> processes(const QString &exeName)
-{
-    QList<ProcessInfo> out;
-#ifndef Q_OS_ANDROID
-    for (const QString &n : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        bool isPid = false;
-        const qint64 pid = n.toLongLong(&isPid);
-        if (!isPid)
-            continue;
-        ProcessInfo pi;
-        pi.pid = pid;
-        pi.exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(n)).symLinkTarget();
-        if (!exeName.isEmpty() && QFileInfo(pi.exe).fileName() != exeName)
-            continue;
-        QFile cmd(QStringLiteral("/proc/%1/cmdline").arg(n));
-        if (cmd.open(QIODevice::ReadOnly))
-            pi.commandLine = QString::fromLocal8Bit(cmd.readAll().replace('\0', ' ')).trimmed();
-        QFile env(QStringLiteral("/proc/%1/environ").arg(n));
-        if (env.open(QIODevice::ReadOnly))
-            for (const QByteArray &e : env.readAll().split('\0'))
-                if (!e.isEmpty())
-                    pi.environment << QString::fromLocal8Bit(e);
-        QFile st(QStringLiteral("/proc/%1/stat").arg(n));
-        if (st.open(QIODevice::ReadOnly)) {
-            const QByteArray l = st.readAll();
-            pi.parent = l.mid(l.lastIndexOf(')') + 2).split(' ').value(1).toLongLong();
-        }
-        out << pi;
-    }
-#else
-    Q_UNUSED(exeName);
-#endif
-    return out;
-}
-
-// (moved here unchanged from cs_livesync.cpp, S-F06)
-QStringList inetSocketsOf(qint64 pid, QString *how)
-{
-    QStringList out;
-    int rc = 0;
-    const QString ss = runTool(QStringLiteral("ss"), {QStringLiteral("-H"), QStringLiteral("-l"), QStringLiteral("-n"), QStringLiteral("-t"), QStringLiteral("-u"), QStringLiteral("-p")}, &rc, 15000);
-    if (rc == 0) {
-        *how = QStringLiteral("ss");
-        for (const QString &line : ss.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
-            if (line.contains(QStringLiteral("pid=%1,").arg(pid))) {
-                const QStringList f = line.simplified().split(QLatin1Char(' '));
-                out << f.value(0) + QLatin1Char(' ') + f.value(4).section(QLatin1Char(':'), -1);
-            }
-        return out;
-    }
-    // no ss on this machine: what ss reads, read directly (the socket inodes of the process and the kernel's tables)
-    *how = QStringLiteral("/proc/net (ss is not installed)");
-    QSet<QString> inodes;
-    for (const QFileInfo &fi : QDir(QStringLiteral("/proc/%1/fd").arg(pid)).entryInfoList(QDir::System | QDir::Files | QDir::NoDotAndDotDot)) {
-        const QString t = fi.readSymLink();
-        if (t.startsWith(QLatin1String("socket:[")))
-            inodes.insert(t.mid(8).chopped(1));
-    }
-    for (const char *table : {"tcp", "tcp6", "udp", "udp6"}) {
-        QFile f(QStringLiteral("/proc/net/") + QLatin1String(table));
-        if (!f.open(QIODevice::ReadOnly))
-            continue;
-        const QStringList lines = QString::fromLatin1(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        for (int i = 1; i < lines.size(); ++i) {
-            const QStringList c = lines.at(i).simplified().split(QLatin1Char(' '));
-            if (c.size() < 10 || !inodes.contains(c.at(9)))
-                continue;
-            const bool tcp = QLatin1String(table).startsWith(QLatin1String("tcp"));
-            if (tcp && c.at(3) != QLatin1String("0A"))
-                continue; // a TCP socket that does not listen
-            out << QStringLiteral("%1 %2").arg(tcp ? QStringLiteral("tcp") : QStringLiteral("udp")).arg(c.at(1).section(QLatin1Char(':'), 1).toInt(nullptr, 16));
-        }
-    }
-    return out;
-}
-
-QString preloadLibrary(const QString &buildDir, const QString &name) { return buildDir + QStringLiteral("/tests/lib%1.so").arg(name); }
-
-QMap<QString, QString> preloadEnv(const QString &library) { return {{QStringLiteral("LD_PRELOAD"), library}}; }
-
-QString homeVariable() { return QStringLiteral("HOME"); }
-
-#endif
 
 // ---------------------------------------------------------------- Windows 0.106.0 (item 304): rights, disks, links, the mouse
 
-#ifdef Q_OS_WIN
 namespace {
 
 QString sidString(PSID sid)
@@ -1054,70 +738,9 @@ bool mouseScript(const QStringList &args)
     return true;
 }
 
-#else
-
-bool setWritable(const QString &folder, bool writable)
-{
-    int rc = -1;
-    runTool(QStringLiteral("chmod"), {QStringLiteral("-R"), writable ? QStringLiteral("u+w") : QStringLiteral("a-w"), folder}, &rc);
-    return rc == 0;
-}
-
-bool mountSmallDisk(const QString &dir, int mb, QString *why)
-{
-    QDir().mkpath(dir);
-    int rc = -1;
-    const QString out = runTool(QStringLiteral("mount"), {QStringLiteral("-t"), QStringLiteral("tmpfs"), QStringLiteral("-o"), QStringLiteral("size=%1m").arg(mb), QStringLiteral("tmpfs"), dir}, &rc, 10000);
-    if (rc != 0)
-        *why = QStringLiteral("mount: ") + out.simplified().right(200);
-    return rc == 0;
-}
-
-void unmountSmallDisk(const QString &dir)
-{
-    int rc = -1;
-    runTool(QStringLiteral("umount"), {dir}, &rc, 10000);
-}
-
-bool makeDirLink(const QString &target, const QString &link) { return QFile::link(target, link); }
-
-bool isDirLink(const QString &path) { return QFileInfo(path).isSymLink(); }
-
-bool giveToOtherOwner(const QString &dir, QString *why)
-{
-    if (::geteuid() != 0) {
-        *why = QStringLiteral("needs root");
-        return false;
-    }
-    return ::chown(QFile::encodeName(dir).constData(), 65534, 65534) == 0 && ::chmod(QFile::encodeName(dir).constData(), 0700) == 0;
-}
-
-void openToEveryone(const QString &dir) { ::chmod(QFile::encodeName(dir).constData(), 0777); }
-
-bool closedToOwner(const QString &dir, QString *desc)
-{
-    struct stat st {};
-    const bool statted = ::lstat(QFile::encodeName(dir).constData(), &st) == 0;
-    *desc = statted ? QString::number(st.st_mode & 0777, 8) : QString();
-    return statted && (st.st_mode & 077) == 0;
-}
-
-bool mouseScript(const QStringList &args)
-{
-    QProcess x;
-    x.start(QStringLiteral("xdotool"), args);
-    if (!x.waitForStarted(5000))
-        return false;
-    waitFor([&x] { return x.state() == QProcess::NotRunning; }, 15000);
-    settle(250);
-    return x.exitStatus() == QProcess::NormalExit && x.exitCode() == 0;
-}
-
-#endif
 
 // ---------------------------------------------------------------- Windows 0.106.0 (item 305): Windows' own windows through UI Automation
 
-#ifdef Q_OS_WIN
 struct UiaRun {
     std::thread t;
     std::mutex m;
@@ -1426,6 +1049,12 @@ void driveDialogs(UiaRun *run, QString titleRegex, QStringList steps, int ms)
                     }
                     release(edit);
                     release(e);
+                } else if (kind == QLatin1String("radio-enabled") || kind == QLatin1String("radio-disabled")) {
+                    IUIAutomationElement *e = findElement(a, root, arg, UIA_RadioButtonControlTypeId);
+                    BOOL enabled = FALSE;
+                    done = e && SUCCEEDED(e->get_CurrentIsEnabled(&enabled))
+                           && bool(enabled) == (kind == QLatin1String("radio-enabled"));
+                    release(e);
                 } else if (kind == QLatin1String("invoke")) {
                     IUIAutomationElement *e = findElement(a, root, arg, UIA_ButtonControlTypeId);
                     if (!e)
@@ -1500,20 +1129,6 @@ bool uiaFinish(UiaRun *run, QStringList *seen, QString *why)
     return ok;
 }
 
-#else
-
-struct UiaRun {};
-
-UiaRun *uiaStart(const QString &, const QStringList &, int) { return nullptr; }
-
-bool uiaFinish(UiaRun *, QStringList *, QString *why)
-{
-    if (why)
-        *why = QStringLiteral("UI Automation is Windows'");
-    return false;
-}
-
-#endif
 
 // (both systems)
 namespace {

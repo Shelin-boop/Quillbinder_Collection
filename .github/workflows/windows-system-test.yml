@@ -1,116 +1,202 @@
-# The system test on Windows (Windows 0.100.0): the counterpart of system-test.yml ("Linux system test"). Started by a push
-# to win-st/... (or by hand once the workflow is on main); never for a pull request or an issue, no secret (only the run's
-# own token, which writes the pre-release "win-st", "not for downloading"). What to run: tests/crashsafe/system-test-run-windows.txt,
-# a commit message line "[st: <cases>]" names only some cases. Jobs: plan (the shards), build (packaging/windows/win-ci.sh,
-# stage "systemtest": the program, the suites' switches and qb_crashsafe_tests with -DQB_SYSTEM_TEST_WINDOWS=ON), cases (one
-# windows-2025 machine per shard, its own desktop, packaging/windows/win-run-crashsafe.sh), finish (the joined summary).
-# Since Windows 0.106.0 (items 301 to 306) every case runs on Windows in a form of its own (the driver and the fault library through
-# QB_TEST_PRELOAD, access lists, junctions, virtual disks, SendInput, UI Automation); only the Android cases (A-) say SKIP
-# (tests/crashsafe/cs_plat.cpp). The run ends red when a case failed or never ended (item 247), and release-windows.yml reads its notes.
-name: Windows system test
+name: Windows system and usability tests
 on:
-  # 2026-12-17 (the user): the Windows line, a code base of its own; nothing runs by itself until Windows is called
+  # The Windows line of the collection (2026-12-21): the full system test runs for a push whose commit message starts
+  # with [system-test], or by hand.
+  push:
+    branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
   workflow_dispatch:
+    inputs:
+      suites:
+        description: "Enter U-16 for keyboard focus diagnostics or leave empty for the full campaign"
+        required: false
+        type: string
+      cases:
+        description: "Case ids separated by spaces: only these, on one machine (a failed case again; no campaign accounting)"
+        required: false
+        type: string
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: win-st-${{ github.ref }}
-  cancel-in-progress: true
-# Windows 0.106.0 (items 272, 273 on Windows): a push to "win-wan-peer/<word>" runs only S-F12 as the host of a test over the internet,
-# as wan-peer.yml does on Linux: the guest is the Linux program on a VM of the writer's network (QB_CS_ROLE=guest QB_CS_NONCE=<word>
-# tools/run-crashsafe.sh S-F12), which fetches the join code from the pre-release "wan-peer"; that run writes "wan-peer", never "win-st"
-env:
-  ST_REL: ${{ startsWith(github.ref_name, 'win-wan-peer/') && 'wan-peer' || 'win-st' }}
-  WAN_PEER: ${{ startsWith(github.ref_name, 'win-wan-peer/') && 'yes' || '' }}
+  group: ${{ inputs.suites == 'U-16' && 'windows-focus-test' || startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  plan:
-    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+  test-fonts:
+    # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
+    # 24.04's packages, unchanged (the same step as in release-windows.yml)
+    if: >-
+      github.repository == 'Shelin-boop/Quillbinder_Collection' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[system-test]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      shards: ${{ steps.plan.outputs.shards }}
-      profile: ${{ steps.plan.outputs.profile }}
-      cases: ${{ steps.plan.outputs.cases }}
-      minutes: ${{ steps.plan.outputs.minutes }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      MSG: ${{ github.event.head_commit.message }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - name: Read what to run, announce the run on the pre-release win-st
-        id: plan
+      - name: Collect
         run: |
-          f=tests/crashsafe/system-test-run-windows.txt
-          get() { sed -n "s/^$1: *//p" "$f" | head -1 | tr -d '\r'; }
-          shards=$(get shards); profile=$(get profile); cases=$(get cases); minutes=$(get minutes)
-          pick=$(printf '%s\n' "$MSG" | sed -n 's/^\[st: *\(.*\)\]$/\1/p' | head -1)
-          [ -n "$pick" ] && cases=$pick
-          # (Windows 0.106.0) the host of a test over the internet: S-F12 alone, on one machine
-          [ "$WAN_PEER" = yes ] && { cases=S-F12; shards=1; }
-          case "$shards" in ''|*[!0-9]*) shards=16 ;; esac
-          [ "$shards" -lt 1 ] && shards=1
-          [ "$shards" -gt 20 ] && shards=20
-          case "$profile" in quick|full|smoke) ;; *) profile=quick ;; esac
-          case "$minutes" in ''|*[!0-9]*) minutes=300 ;; esac
-          [ "$minutes" -gt 330 ] && minutes=330
-          cases=$(printf '%s' "$cases" | tr -c 'A-Za-z0-9 ,.-' ' ' | tr -s ' ')
-          echo "matrix={\"shard\":[$(seq -s, 0 $((shards - 1)))]}" >> "$GITHUB_OUTPUT"
-          { echo "shards=$shards"; echo "profile=$profile"; echo "cases=$cases"; echo "minutes=$minutes"; } >> "$GITHUB_OUTPUT"
-          gh release delete "$ST_REL" --cleanup-tag -y || true
-          gh release create "$ST_REL" --prerelease --target "$GITHUB_SHA" --title "Windows system test: raw output, not for downloading (running)" \
-            --notes "sha=$GITHUB_SHA status=running stage=build run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
+          set -euo pipefail
+          mkdir -p debs out/test-fonts/licenses
+          cd debs
+          for p in fonts-dejavu-core fonts-dejavu-mono fonts-dejavu-extra fonts-crosextra-carlito fonts-crosextra-caladea fonts-freefont-ttf; do
+            apt-get download "$p" 2> /dev/null || echo "no package $p"
+          done
+          for d in *.deb; do
+            dpkg-deb -x "$d" "x-${d%%_*}"
+            c="x-${d%%_*}/usr/share/doc/${d%%_*}/copyright"
+            [ -f "$c" ] && cp "$c" "../out/test-fonts/licenses/${d%%_*}-copyright.txt"
+          done
+          cd ..
+          for f in Caladea-Bold Caladea-BoldItalic Caladea-Italic Caladea-Regular Carlito-Bold Carlito-BoldItalic Carlito-Italic \
+                   Carlito-Regular DejaVuSans-Bold DejaVuSans-BoldOblique DejaVuSans-Oblique DejaVuSans DejaVuSansMono-Bold \
+                   DejaVuSansMono-BoldOblique DejaVuSansMono-Oblique DejaVuSansMono DejaVuSerif-Bold DejaVuSerif-BoldItalic \
+                   DejaVuSerif-Italic DejaVuSerif FreeSerif FreeSerifBold FreeSerifBoldItalic FreeSerifItalic; do
+            src=$(find debs -type f -name "$f.ttf" | head -1)
+            [ -n "$src" ] || { echo "::error::font file $f.ttf not found in Ubuntu's packages"; exit 1; }
+            cp "$src" out/test-fonts/
+          done
+          echo "Fonts of Ubuntu 24.04's packages, unchanged, for the test suites on the Windows machine only; not part of the program or any download." > out/test-fonts/README.txt
+          (cd out && zip -q -r ../test-fonts.zip test-fonts)
+          ls out/test-fonts | wc -l
+          ls -la test-fonts.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-fonts
+          path: test-fonts.zip
+          retention-days: 3
+          if-no-files-found: error
+
   build:
-    needs: plan
+    needs: test-fonts
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: windows-2025
-    timeout-minutes: 180
-    outputs:
-      built: ${{ steps.result.outputs.built }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || inputs.cases != '' && '["cases"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
         with:
           persist-credentials: false
+
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: test-fonts
+          path: test-fonts
+      - if: steps.dl1.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        with:
+          name: test-fonts
+          path: test-fonts
+
+
+      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
+      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
+      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
+      # cannot be patched, so the step installs and caches Qt itself.
       - name: Qt 6.12.1 cache
         id: qtcache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: C:\Qt\6.12.1
           key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
       - name: Qt 6.12.1 for MSVC 2022
+        id: qt
         shell: bash
         run: |
-          [ "${{ steps.qtcache.outputs.cache-hit }}" = "true" ] || bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
           echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
           echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+          ls /c/Qt/6.12.1/msvc2022_64/plugins
+
       - name: Compiler cache
+        id: sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      # (before vcpkg since 0.91.3: the packs' recipes name the compiler's version)
       - name: Find Visual Studio
+        id: vs
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
                   -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
           "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Hunspell and zlib (the pack)
+
+      - name: vcpkg cache
+        id: vcpkgcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
+
+      # 0.91.3 (D1): the pinned pack of this recipe (vcpkg's installed/<triplet> folder) first; otherwise vcpkg as before,
+      # and a recipe without a pack gets one
+      - name: Hunspell and zlib (pack or vcpkg)
+        id: vcpkg
         shell: bash
         run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
           VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
-          bash packaging/windows/win-vcpkg.sh
-          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
-          bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
-          mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET" && cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET"
+          bash packaging/windows/win-vcpkg.sh   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
+          bash packaging/windows/win-deps-pack.sh recipe hunspell
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"   # (Windows 0.93.0)
+          rm -rf hunspell-pack
+          if bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack > vcpkg.log 2>&1; then
+            mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET"
+            cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET" && rm -rf hunspell-pack
+            echo "pack=yes" >> "$GITHUB_OUTPUT"
+            cat vcpkg.log
+            ls "$VR/installed/$VCPKG_TRIPLET/lib"
+            exit 0
+          fi
+          cat vcpkg.log
+          echo "pack=no" >> "$GITHUB_OUTPUT"
+          bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
+          mkdir -p .vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+            || { tail -60 vcpkg.log; exit 1; }
+          tail -5 vcpkg.log
+          # (Windows 0.100.0, audit WINwinflow-5) packs are published only by windows-packs.yml
+
+      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
+      # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
+      - name: Speech model cache (tests)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.models
+          key: speech-models-ggml-tiny-v1
+
+      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading", built with
+      # MSVC by the add-on's own script (packaging/windows/win-ci.sh calls it when the folder is empty)
       - name: Translator libraries cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ github.workspace }}/.translator-deps
           key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
-      # Windows 0.104.0: the Rust libraries' caches, as windows.yml has them (libqbwan; libqbvoice, the small voices' engine,
-      # which the real-model checks take from build/qbvoice)
+
+      # MSVC's environment only inside this step: exported to all later steps (first run), its
+      # search path broke Git Bash there (exit code 127).
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-about) and compiled files (tools/build-qbwan.sh, called by
+      # packaging/windows/win-ci.sh; rustup is on the runner and installs the toolchain of rust-toolchain.toml)
       - name: WAN library cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
@@ -119,6 +205,9 @@ jobs:
             ~/.cargo/bin
             engines/qbwan/target
           key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
       - name: Small voices engine cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
@@ -126,327 +215,154 @@ jobs:
             ~/.cargo/registry
             engines/qbvoice/target
           key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
-      - name: Build the program and the system test's program
+
+
+      - name: Static readiness check
+        shell: bash
+        run: python tools/windows-readiness.py --output readiness.json
+
+      - name: Build system test candidate
         shell: cmd
         env:
           QB_WIN_STAGE: systemtest
+          QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results
-      - name: The end of the build
-        id: result
-        if: always()
+      - name: Plan Windows cases
+        id: plan
         shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          CASES: ${{ inputs.cases }}
         run: |
-          built=no
-          grep -q '^result: built for the system test' results/summary.txt 2>/dev/null && built=yes
-          if [ $built = yes ]; then
-            7z a -t7z -mx=1 st-build.7z build -xr'!*.obj' -xr'!*.lib' -xr'!*.pdb' -xr'!*.ilk' -xr'!CMakeFiles' -xr'!*_autogen' -xr'!.ninja_*' > /dev/null
-            [ -d .pack-aiengine ] && 7z a -t7z -mx=1 st-build.7z .pack-aiengine .pack-onnxruntime .pack-espeak > /dev/null
-            ls -l st-build.7z
-            # (Windows 0.100.0) the system test's program with its symbols: the crash and freeze reports' offsets become names
-            # (llvm-symbolizer --obj=qb_crashsafe_tests.exe <offset>)
-            if [ -f build/tests/qb_crashsafe_tests.pdb ]; then
-              7z a -t7z -mx=5 st-symbols.7z build/tests/qb_crashsafe_tests.exe build/tests/qb_crashsafe_tests.pdb > /dev/null \
-                && gh release upload "$ST_REL" st-symbols.7z --clobber || echo "symbols not uploaded"
-            fi
-          fi
-          echo "built=$built" >> "$GITHUB_OUTPUT"
-          cp results/summary.txt results/st-build-summary.txt 2>/dev/null || echo "result: stopped before the build" > results/st-build-summary.txt
-          for f in results/st-build-summary.txt results/systemtest-errors.txt results/errors.txt; do
-            [ -s "$f" ] && gh release upload "$ST_REL" "$f" --clobber
-          done
-          gh release edit "$ST_REL" --notes "sha=$GITHUB_SHA status=$([ $built = yes ] && echo running || echo done) stage=cases built=$built run=$GITHUB_RUN_ID"
-      - name: Hand the build to the shards
-        if: steps.result.outputs.built == 'yes'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qb-win-st-build
-          path: st-build.7z
-          retention-days: 1
-          compression-level: 0
-  cases:
-    needs: [plan, build]
-    if: needs.build.outputs.built == 'yes'
-    runs-on: windows-2025
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      ST_SHARDS: ${{ needs.plan.outputs.shards }}
-      ST_PROFILE: ${{ needs.plan.outputs.profile }}
-      ST_CASES: ${{ needs.plan.outputs.cases }}
-      ST_MINUTES: ${{ needs.plan.outputs.minutes }}
-      ST_SHARD: ${{ matrix.shard }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - name: Qt 6.12.1 cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: C:\Qt\6.12.1
-          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
-      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
-      - id: dl1
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        continue-on-error: true
-        with:
-          name: qb-win-st-build
-          path: st-dl
-      - if: steps.dl1.outcome != 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        with:
-          name: qb-win-st-build
-          path: st-dl
-      - name: The cases of this machine
-        run: |
-          set +e
-          7z x -y st-dl/st-build.7z > /dev/null
-          test -f build/tests/qb_crashsafe_tests.exe || { echo "no system test program"; exit 1; }
-          export PATH="/c/Qt/6.12.1/msvc2022_64/bin:$PATH"
-          command -v python3 > /dev/null || cp "$(dirname "$(command -v python)")/python.exe" "$(dirname "$(command -v python)")/python3.exe"
-          ids=$(build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' | python -I tools/system-test-shard.py --profile "$ST_PROFILE" \
-                  --shards "$ST_SHARDS" --index "$ST_SHARD" --cases "$ST_CASES" | tr -d '\r')
-          echo "shard $ST_SHARD of $ST_SHARDS, profile $ST_PROFILE: $(echo $ids | wc -w) case(s)"
-          echo "$ids" | tr '\n' ' '; echo
-          export QB_CS_PROFILE=$ST_PROFILE QB_CS_BUDGET_MIN=$ST_MINUTES
-          # (Windows 0.100.0) a commit message line "[st-no-scan]": Defender does not scan the work folders on this machine, to
-          # tell its scanning from the disk when a save waits (freeze reports in G2); the line says what was set
-          if git log -1 --format=%B | grep -qF '[st-no-scan]'; then
-            powershell -NoProfile -Command "Add-MpPreference -ExclusionPath '$GITHUB_WORKSPACE','$RUNNER_TEMP','$(cygpath -w /tmp)'; 'defender: excluded ' + ((Get-MpPreference).ExclusionPath -join ', ')" 2>&1 | tr -d '\r'
-          fi
-          # W-G01 and the cases with GnuPG (S-Z02, S-Z04 to S-Z06): Gpg4win's GnuPG (the one Kleopatra uses), only on a machine
-          # that runs one of them; its folder first on the PATH (Git's gpg, an MSYS program, does not take Windows paths in
-          # GNUPGHOME)
-          # (round 5: Chocolatey's package took 45 minutes and failed; round 6: the download through PowerShell did not end in
-          # two hours) Gpg4win's own installer from files.gpg4win.org with curl, at most 5 minutes, taken only with a valid
-          # Authenticode signature of g10 Code (its SHA-256 is printed), installed silently within 5 minutes; else the
-          # cases say what is missing
-          case " $(echo $ids) " in *" W-G01 "*|*" S-Z02 "*|*" S-Z04 "*|*" S-Z05 "*|*" S-Z06 "*)
-            gi="$RUNNER_TEMP/gpg4win-5.1.0.exe"
-            if curl -fsSL --max-time 300 -o "$gi" https://files.gpg4win.org/gpg4win-5.1.0.exe; then
-              echo "gpg4win: downloaded, sha256 $(sha256sum "$gi" | cut -c1-64)"
-              GI="$(cygpath -w "$gi")" powershell -NoProfile -Command '
-                $f = $env:GI
-                $sig = Get-AuthenticodeSignature $f
-                "gpg4win: signature " + $sig.Status + ", " + $sig.SignerCertificate.Subject
-                if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "g10 Code") { "gpg4win: not installed (signature)"; exit 0 }
-                "gpg4win: signature ok"' 2>&1 | tr -d '\r' | tee gpg4win-sig.txt
-              # (round 7: the installer with /S did not end in 5 minutes) its files unpacked with 7-Zip instead (an NSIS
-              # installer), GnuPG's folder (the one with bin\gpg.exe) put where the installer puts it
-              xt="$(cygpath -u "$RUNNER_TEMP")/gpg4win-x"
-              if grep -q 'gpg4win: signature ok' gpg4win-sig.txt && 7z x -y -o"$(cygpath -w "$xt")" "$(cygpath -w "$gi")" > /dev/null; then
-                # (round 8: no gpg.exe at the first level) installers or packages inside it are unpacked too, two levels deep
-                for lvl in 1 2; do
-                  [ -n "$(find "$xt" -iname gpg.exe | head -1)" ] && break
-                  find "$xt" -type f \( -iname '*.exe' -o -iname '*.msi' -o -iname '*.7z' -o -iname '*.zip' \) ! -path '*PLUGINSDIR*' ! -path '*.x/*' \
-                    | while read -r inner; do 7z x -y -o"$(cygpath -w "$inner.x")" "$(cygpath -w "$inner")" > /dev/null 2>&1; done
-                done
-                echo "gpg4win: inside: $(find "$xt" -maxdepth 3 ! -path '*PLUGINSDIR*' | sed "s|$xt||" | head -20 | tr '\n' ' ')"
-                g=$(find "$xt" -iname gpg.exe | grep -i 'bin' | head -1)
-                [ -n "$g" ] || g=$(find "$xt" -iname gpg.exe | head -1)
-                if [ -n "$g" ]; then
-                  gdir=$(dirname "$g")
-                  if [ "$(basename "$gdir" | tr 'A-Z' 'a-z')" = bin ]; then
-                    groot=$(dirname "$gdir")
-                    mkdir -p "/c/Program Files/GnuPG" && cp -r "$groot"/. "/c/Program Files/GnuPG/"
-                  else
-                    groot=$gdir
-                    mkdir -p "/c/Program Files/GnuPG/bin" && cp -r "$gdir"/. "/c/Program Files/GnuPG/bin/"
-                  fi
-                  echo "gpg4win: unpacked, GnuPG from ${groot#$xt}"
-                else
-                  echo "gpg4win: no gpg.exe in the unpacked installer ($(find "$xt" -maxdepth 2 | head -8 | tr '\n' ' '))"
-                fi
-              fi
-            else
-              echo "gpg4win: not downloaded within 5 minutes (curl rc=$?)"
-            fi
-            for d in "/c/Program Files/GnuPG/bin" "/c/Program Files (x86)/GnuPG/bin" "/c/Program Files (x86)/Gpg4win/../GnuPG/bin"; do [ -f "$d/gpg.exe" ] && export PATH="$d:$PATH"; done
-            echo "gpg: $(command -v gpg) $(gpg --version | head -n 1)" ;;
-          esac
-          # a machine of a short run may get no case at all: that is no failure (the shell's pipefail ended it as one)
-          if [ -z "$ids" ]; then echo "no case for this machine in this run"; echo "planned=0" > planned.txt; exit 0; fi
-          # 0.105.0 (item 247; Windows 0.106.0): how many cases this machine was to run (system-test-join.sh counts the ones that never ended)
-          echo "planned=$(echo $ids | wc -w)" > planned.txt
-          # Windows 0.106.0 (item 302): S-F14's real parts: the WAN library and the small voices' engine of this build, the AI engine of
-          # the pack, and Pocket TTS's English voice (the files resources/ai/models.json names, checked by their SHA-256)
-          case " $(echo $ids) " in *" S-F14 "*)
-            export QB_WAN_LIB="$(cygpath -w "$PWD/build/qbwan/lib/qbwan.dll")"
-            v=$(ls build/qbvoice/lib/*.dll 2>/dev/null | grep -v avx2 | head -1)   # (tools/build-qbvoice.sh: <out>/lib)
-            [ -n "$v" ] && export QB_VOICE_ENGINE_LIB="$(cygpath -w "$PWD/$v")"
-            [ -f build/qbai/qbai.dll ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$PWD/build/qbai/qbai.dll")"
-            mkdir -p pocket-en
-            python -I - resources/ai/models.json https://github.com/Shelin-boop/Quillbinder_Collection/releases/download > pocket.txt << 'PY'
-          import json, sys
-          d = json.load(open(sys.argv[1], encoding="utf-8"))
-          ms = d.get("models", d) if isinstance(d, dict) else d
-          m = next(x for x in ms if x.get("id") == "pocket-en")
-          for f in m["files"]:
-              url = f.get("url") or f"{sys.argv[2]}/{m.get('release', 'models-5')}/{f.get('asset') or f['name']}"
-              print(url, f["name"], f["sha256"])
-          PY
-            while read -r url file sha; do
-              curl -fsSL --retry 3 -o "pocket-en/$file" "$url" && [ "$(sha256sum < "pocket-en/$file" | cut -d' ' -f1)" = "$sha" ] || echo "pocket-en: $file failed"
-            done < <(tr -d '\r' < pocket.txt)
-            export QB_CS_POCKET_DIR="$(cygpath -w "$PWD/pocket-en")"
-            echo "S-F14: wan $QB_WAN_LIB, voice ${QB_VOICE_ENGINE_LIB:-none}, ai ${QB_AI_ENGINE_LIB:-none}, pocket $(ls pocket-en | wc -l) file(s)" ;;
-          esac
-          # Windows 0.106.0 (item 302): S-F11 and S-F13 on two programs of this machine, as two computers in one network: the agent
-          # (the other "computer") with a data folder of its own and its Live Sync on port 50574, the cases here on the standard
-          # port; both reach each other at this machine's address in its network
-          agent=""
-          case " $(echo $ids) " in *" S-F11 "*|*" S-F13 "*)
-            ip=$(powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1).IPAddress" | tr -d '\r')
-            mkdir -p agent-out agent-home/data
-            QB_DATA_DIR="$(cygpath -w "$PWD/agent-home/data")" QB_CS_AGENT_LSPORT=50574 QB_CS_PROGRAM="$(cygpath -w "$PWD/build/quillbinder.exe")" \
-              QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1 QB_CS_PROFILE="$ST_PROFILE" \
-              build/tests/qb_crashsafe_tests.exe --remote-agent 47700 "$(cygpath -w "$PWD/agent-out")" > agent-out/agent.log 2>&1 &
-            agent=$!
-            export QB_CS_PARTNER="$ip:47700" QB_CS_SELF="$ip"
-            echo "S-F11, S-F13: the agent at $QB_CS_PARTNER (its Live Sync on 50574)" ;;
-          esac
-          # Windows 0.106.0 (item 305): File > Print prints to Microsoft Print to PDF (Windows' own PDF printer), on this machine too
-          case " $(echo $ids) " in *" S-C05 "*|*" U-05 "*)
-            powershell -NoProfile -Command "if (-not (Get-Printer -Name 'Microsoft Print to PDF' -ErrorAction SilentlyContinue)) { Enable-WindowsOptionalFeature -Online -FeatureName Printing-PrintToPDFServices-Features -NoRestart -All | Out-Null }; 'printers: ' + ((Get-Printer | Select-Object -ExpandProperty Name) -join ', ')" 2>&1 | tr -d '\r' ;;
-          esac
-          if [ "$WAN_PEER" = yes ]; then
-            # (Windows 0.106.0) the host's side of S-F12: its join code goes onto the pre-release wan-peer as invite-<word>.txt while
-            # the case runs (as wan-peer.yml does), taken away at the end
-            nonce=$(printf '%s' "${GITHUB_REF_NAME#win-wan-peer/}" | tr -cd 'A-Za-z0-9-')
-            export QB_CS_ROLE=host QB_CS_NONCE=$nonce QB_CS_LIMIT_SEC=6600 QB_CS_BUDGET_MIN=125
-            export QB_WAN_LIB="$(cygpath -w "$PWD/build/qbwan/lib/qbwan.dll")"
-            bash packaging/windows/win-run-crashsafe.sh build st-results S-F12 > shard.log 2>&1 &
-            pid=$!
-            last=""
-            while kill -0 $pid 2>/dev/null; do
-              f=st-results/S-F12/invite.txt
-              if [ -s "$f" ] && [ "$(cat "$f")" != "$last" ]; then
-                last=$(cat "$f")
-                cp "$f" "invite-$nonce.txt"
-                gh release upload wan-peer "invite-$nonce.txt" --clobber && echo "the code is on the pre-release ($(date -u +%H:%M:%S))"
-              fi
-              sleep 5
-            done
-            wait $pid
-            echo "runner rc=$?"
-            gh release delete-asset wan-peer "invite-$nonce.txt" -y || true
-            rm -f st-results/S-F12/invite.txt "invite-$nonce.txt"
+          set -euo pipefail
+          grep -Fx 'result: built for the system test' results/summary.txt
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
+          if [[ "$SHARD" == focus ]]; then
+            args=(--shards 1 --index 0 --cases U-16)
+          elif [[ "$SHARD" == cases ]]; then
+            # (2026-12-21) cases named by hand: a failed case once more, without the whole campaign
+            [[ "$CASES" =~ ^[A-Z]-[A-Z]*[0-9]+e?( [A-Z]-[A-Z]*[0-9]+e?)*$ ]] || { echo "::error::cases: ids separated by spaces"; exit 1; }
+            args=(--shards 1 --index 0 --cases "$CASES")
+          elif [[ "$SHARD" == dialogs ]]; then
+            echo "Focused dialog regression only"
+            args=(--shards 1 --index 0 --cases 'S-C03 S-A07 S-P09 U-12 S-P07 S-A03 S-W06 S-C02 S-M01 S-W04 S-M02 S-L06 U-07 S-C04 S-L01 S-A02')
           else
-            bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
-            echo "runner rc=$?"
+            args=(--shards 12 --index "$SHARD")
           fi
-          if [ -n "$agent" ]; then
-            kill "$agent" 2>/dev/null
-            { echo "---- the agent (S-F11, S-F13), its last lines"; tail -n 40 agent-out/agent.log | tr -d '\r'; } >> shard.log
+          PYTHONUTF8=1 python tools/system-test-shard.py --list results/cases.txt --profile full "${args[@]}" > results/selected.txt
+          if tr -d '\r' < results/selected.txt | grep -Ex 'S-Z0[456]|W-G01' >/dev/null; then
+            echo "gpg=true" >> "$GITHUB_OUTPUT"
           fi
-          grep -E ' rc=.* time=|^system test' shard.log | tail -n 200 || true
-      - name: Put this machine's results on the pre-release win-st
-        if: always()
-        run: |
-          mkdir -p out
-          bash tools/system-test-collect.sh st-results out "$ST_SHARD"
-          [ -f shard.log ] && grep -E '^system test|left' shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
-          # 0.105.0 (item 247; Windows 0.106.0): how many cases this machine was to run
-          cat planned.txt >> "out/$ST_SHARD-st-summary.txt" 2>/dev/null || echo "planned=1" >> "out/$ST_SHARD-st-summary.txt"
-          # (Windows 0.106.0's proof: which run wrote it, so that another run's finish does not join it; tools/system-test-join.sh)
-          echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"
-          for f in out/*; do gh release upload "$ST_REL" "$f" --clobber || echo "upload failed: $f"; done
-  real-models:
-    # the real models on the machine's processor, once (plan section 4): Kokoro English and German, Qwen3-TTS 1.7B, Whisper
-    # large-v3-turbo through tools/real-model-checks.sh (about 3.4 GB of models, checked by their SHA-256); times noted, not gated;
-    # since Windows 0.106.0 also v0105b with real writers' lines (276) and v0106c (every voice of every model, 221, 275)
-    needs: [plan, build]
-    if: needs.build.outputs.built == 'yes' && !startsWith(github.ref_name, 'win-wan-peer/')
-    runs-on: windows-2025
-    timeout-minutes: 350   # (Windows 0.106.0: v0106c, every voice of every model, ran past its hour on GitHub's machine)
-    env:
-      GH_TOKEN: ${{ github.token }}
-    defaults:
-      run:
+      - name: Provision verified native GnuPG for encryption cases
+        if: steps.plan.outputs.gpg == 'true'
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./packaging/windows/test-gpg4win.ps1
+      - name: Execute system and usability shard
+        if: always() && steps.plan.outcome == 'success'
         shell: bash
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - name: Qt 6.12.1 cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: C:\Qt\6.12.1
-          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
-      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
-      - id: dl2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        continue-on-error: true
-        with:
-          name: qb-win-st-build
-          path: st-dl
-      - if: steps.dl2.outcome != 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 15
-        with:
-          name: qb-win-st-build
-          path: st-dl
-      - name: The checks with the real models
+        env:
+          QB_CS_EXACT: '1'
+          QB_CS_PROFILE: full
+          QB_CS_BUDGET_MIN: '240'
+          SHARD: ${{ matrix.shard }}
         run: |
-          set +e
-          7z x -y st-dl/st-build.7z > /dev/null
-          export PATH="/c/Qt/6.12.1/msvc2022_64/bin:$PATH"
-          command -v python3 > /dev/null || cp "$(dirname "$(command -v python)")/python.exe" "$(dirname "$(command -v python)")/python3.exe"
-          start=$(date +%s)
-          # (Windows 0.106.0, item 276) v0105b also on four real writers' lines (BRUSH, research use only, fetched by the script)
-          QB_REAL_SUITE_LIMIT=14400 QB_REAL_BRUSH_WRITERS=4 QB_REAL_SHOTS="$PWD/real-out" bash tools/real-model-checks.sh build "$RUNNER_TEMP/real-models" > real-models.txt 2>&1
-          echo "rc=$? after $(( ($(date +%s) - start) / 60 )) min (with the download)" >> real-models.txt
-          grep -hE 'time|seconds|real time|took|ms' real-out/*.log 2>/dev/null | grep -iE 'real|model|pocket|phonon|qwen|whisper' | head -40 >> real-models.txt
-          # (Windows 0.106.0) a failing suite's checks with their details, and the end of a suite that ran into its time limit
-          for f in real-out/*.log; do
-            grep -q '^FAIL' "$f" || continue
-            echo "== $(basename "$f"): the failures with their details" >> real-models.txt
-            grep -A4 '^FAIL' "$f" | cut -c1-300 | head -60 >> real-models.txt
-            echo "== $(basename "$f"): its last lines" >> real-models.txt
-            tail -n 8 "$f" | cut -c1-300 >> real-models.txt
-          done
-          cat real-models.txt
-          gh release upload "$ST_REL" real-models.txt --clobber || true
-  finish:
-    needs: [plan, build, cases]
-    if: always() && needs.plan.result == 'success'
-    runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-      ST_SHARDS: ${{ needs.plan.outputs.shards }}
-      ST_PROFILE: ${{ needs.plan.outputs.profile }}
-      ST_CASES: ${{ needs.plan.outputs.cases }}
-      CASES_RESULT: ${{ needs.cases.result }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - name: Join the summaries, end the run
-        run: |
-          mkdir -p sums
-          gh release download "$ST_REL" --pattern '*-st-summary.txt' --dir sums --clobber || true
-          tools/system-test-join.sh sums "$GITHUB_RUN_ID" "$ST_SHARDS"
-          gh release upload "$ST_REL" "sums/$GITHUB_RUN_ID-st-summary.txt" --clobber
-          # Windows 0.106.0 (item 247, as system-test.yml since 0.105.0): the run is red when a case failed, a case never ended or a
-          # machine left no summary, and the notes say so for release-windows.yml ("failed=0", "profile=full" and "all=yes": every case)
-          failed=$(sed -n 's/^failed=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
-          ended=$(sed -n 's/^ended=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
-          [ "$CASES_RESULT" = success ] || [ "${failed:-1}" -gt 0 ] || failed=1
-          all=no; [ -z "$(echo "$ST_CASES" | tr -d ' ')" ] && all=yes
-          gh release edit "$ST_REL" --title "Windows system test: raw output, not for downloading (done, ${failed:-1} failed)" \
-            --notes "sha=$GITHUB_SHA status=done profile=$ST_PROFILE all=$all cases=${ended:-0} failed=${failed:-1} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-          head -1 "sums/$GITHUB_RUN_ID-st-summary.txt"
-          if [ "${failed:-1}" != 0 ]; then
-            echo "::error title=System test not clean::${failed:-?} case(s) failed or did not end (the summary's first line above)"
-            exit 1
+          set -euo pipefail
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          if [[ -n "${QB_NATIVE_GPG:-}" ]]; then export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PATH"; fi
+          mapfile -t cases < <(tr -d '\r' < results/selected.txt)
+          printf "Selected case: %s\n" "${cases[@]}"
+          test "${#cases[@]}" -gt 0
+          if [[ "$SHARD" == dialogs ]]; then test "${#cases[@]}" -eq 16; fi
+          if [[ "$SHARD" == focus ]]; then
+            test "${#cases[@]}" -eq 1 && test "${cases[0]}" = U-16 || exit 1
           fi
+          if [[ "$SHARD" == focus ]]; then
+            # Use one build with independent fixtures and processes for each attempt.
+            failed=0
+            for attempt in 1 2 3; do
+              echo "U-16 attempt $attempt"
+              out="focus-$attempt"
+              bash packaging/windows/win-run-crashsafe.sh build "$out" U-16 || failed=1
+              grep -Eq '^U-16 rc=0 verify=0 pass=32 fail=0 time=[0-9]+s[[:space:]]*$' "$out/U-16/result.line" || failed=1
+            done
+            exit "$failed"
+          fi
+          bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
+      - name: Offline author workflow with outbound traffic blocked for both executables
+        if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        timeout-minutes: 35
+        shell: pwsh
+        run: |
+          $rules = @()
+          try {
+            if (Get-NetFirewallProfile | Where-Object { $_.Enabled -ne 'True' }) {
+              throw "Cannot verify offline isolation on all profiles"
+            }
+            foreach ($exe in @('build/quillbinder.exe','build/tests/qb_crashsafe_tests.exe')) {
+              $path = (Resolve-Path $exe).Path
+              $rules += New-NetFirewallRule -DisplayName "RC9 offline $exe" -Program $path -Direction Outbound -Action Block -Profile Any
+            }
+            foreach ($rule in $rules) {
+              $active = Get-NetFirewallRule -PolicyStore ActiveStore -Name $rule.Name
+              if ($active.Enabled -ne 'True' -or $active.Action -ne 'Block') { throw "Isolation unavailable" }
+            }
+            $env:Path = "$pwd\build;$pwd\build\tests;$env:Path"
+            $env:QB_CS_PROFILE = "full"
+            $env:QB_CS_BUDGET_MIN = "25"
+            & "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-run-crashsafe.sh build offline-results C-09 S-K01 S-N03
+            if ($LASTEXITCODE -ne 0) { throw "Offline cases incomplete or failed" }
+          } finally {
+            foreach ($rule in $rules) { Remove-NetFirewallRule -Name $rule.Name }
+          }
+      - name: Preserve system test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-system-results-${{ matrix.shard }}
+          path: |
+            results/
+            offline-results/summary.txt
+            offline-results/*/result.line
+            offline-results/*/case.log
+            offline-results/*/verify.log
+            focus-*/U-16/result.line
+            focus-*/U-16/case.log
+            focus-*/U-16/verify.log
+            system-results/actual.txt
+            system-results/summary.txt
+            system-results/*/result.line
+            system-results/*/case.log
+            system-results/*/verify.log
+            system-results/*/facts.json
+            system-results/fixtures.log
+          retention-days: 7
+          compression-level: 1
+
+  reconcile:
+    needs: build
+    if: always() && needs.build.result != 'skipped' && inputs.suites != 'U-16' && inputs.cases == '' && !startsWith(github.event.head_commit.message, '[dialog-tests]')
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: windows-system-results-*
+          path: evidence
+      - name: Account for every registered case on the RC10 Windows candidate
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -I tools/windows-system-audit.py evidence | tee campaign.txt
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-campaign-accounting
+          path: campaign.txt
+          retention-days: 30

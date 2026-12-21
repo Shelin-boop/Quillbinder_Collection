@@ -126,15 +126,9 @@ struct OnnxRecognizer::Session {
         check(a->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL));
         check(a->DisableCpuMemArena(opts));
         check(a->DisableMemPattern(opts));
-#ifdef _WIN32
         const std::wstring path = model.toStdWString();
         const bool ok = !bytes.isEmpty() ? check(a->CreateSessionFromArray(env, bytes.constData(), size_t(bytes.size()), opts, &session))
                                          : check(a->CreateSession(env, path.c_str(), opts, &session));
-#else
-        const QByteArray path = QFile::encodeName(model);
-        const bool ok = !bytes.isEmpty() ? check(a->CreateSessionFromArray(env, bytes.constData(), size_t(bytes.size()), opts, &session))
-                                         : check(a->CreateSession(env, path.constData(), opts, &session));
-#endif
         a->ReleaseSessionOptions(opts);
         if (!ok)
             return false;

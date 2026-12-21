@@ -12,7 +12,13 @@
 
 #include <QActionGroup>
 #include <QApplication>
+#include <QFontMetrics>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMenu>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QWidgetAction>
 #include <QTextDocument>
 #include <QToolButton>
 
@@ -49,6 +55,13 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
         // different now); any other option leaves it reading
         if (m_started && m_session->state() != Session::Idle && !Config::instance().get().readsLike(m_readingWith))
             stopReading();
+        // 0.109.1 (item 408): the volume as it is set now (another window's slider, the settings read again); not while this
+        // slider is being moved
+        if (m_volumeSlider && !m_volumeSlider->isSliderDown() && m_volumeSlider->value() != Config::instance().get().volume) {
+            const QSignalBlocker block(m_volumeSlider);
+            m_volumeSlider->setValue(Config::instance().get().volume);
+            showVolume(m_volumeSlider->value());
+        }
         refresh();
     });
 }
@@ -114,8 +127,73 @@ GripBar *Controller::createBar()
     connect(m_menu, &QMenu::aboutToShow, this, [this] { fillMenu(); });
     m_voice->setMenu(m_menu);
     m_bar->addWidget(m_voice);
+
+    // 0.109.1 (item 408): the volume: a button that drops down a slider from 0 to 200 % (since the leveling of 0.108.0 the voices
+    // read quietly); a change is heard at once, also in the middle of a sentence, and is kept for the next start
+    m_volumeButton = new QToolButton;
+    m_volumeButton->setObjectName(QStringLiteral("readAloudVolume"));
+    m_volumeButton->setAccessibleName(tr("Read Aloud volume"));
+    m_volumeButton->setPopupMode(QToolButton::InstantPopup);
+    m_volumeButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    auto *volumeMenu = new QMenu(m_volumeButton);
+    volumeMenu->setObjectName(QStringLiteral("readAloudVolumeMenu"));
+    auto *box = new QWidget(volumeMenu);
+    auto *row = new QHBoxLayout(box);
+    row->setContentsMargins(10, 6, 10, 6);
+    row->addWidget(new QLabel(tr("Volume"), box));
+    m_volumeSlider = new QSlider(Qt::Horizontal, box);
+    m_volumeSlider->setObjectName(QStringLiteral("readAloudVolumeSlider"));
+    m_volumeSlider->setRange(0, 200);
+    m_volumeSlider->setSingleStep(5);
+    m_volumeSlider->setPageStep(25);
+    m_volumeSlider->setTickPosition(QSlider::TicksBelow);
+    m_volumeSlider->setTickInterval(50);
+    m_volumeSlider->setMinimumWidth(180);
+    m_volumeSlider->setValue(Config::instance().get().volume);
+    m_volumeSlider->setAccessibleName(tr("Read Aloud volume"));
+    row->addWidget(m_volumeSlider, 1);
+    m_volumeValue = new QLabel(box);
+    m_volumeValue->setObjectName(QStringLiteral("readAloudVolumeValue"));
+    m_volumeValue->setMinimumWidth(QFontMetrics(m_volumeValue->font()).horizontalAdvance(QStringLiteral("200 %")) + 4);
+    m_volumeValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    row->addWidget(m_volumeValue);
+    auto *holder = new QWidgetAction(volumeMenu);
+    holder->setDefaultWidget(box);
+    volumeMenu->addAction(holder);
+    m_volumeButton->setMenu(volumeMenu);
+    connect(m_volumeSlider, &QSlider::valueChanged, this, [this](int v) {
+        showVolume(v);
+        m_session->setVolume(v);   // (the reading that plays, whichever window started it: there is one reading in the program)
+    });
+    connect(m_volumeSlider, &QSlider::sliderReleased, this, [this] { keepVolume(); });
+    connect(volumeMenu, &QMenu::aboutToShow, this, [this] { m_volumeSlider->setFocus(); });
+    connect(volumeMenu, &QMenu::aboutToHide, this, [this] { keepVolume(); });
+    m_bar->addWidget(m_volumeButton);
+    showVolume(m_volumeSlider->value());
     refresh();
     return m_bar;
+}
+
+void Controller::showVolume(int percent)
+{
+    if (!m_volumeButton)
+        return;
+    const QString text = tr("%1 %").arg(percent);
+    m_volumeButton->setIcon(icons::action(percent == 0 ? QStringLiteral("player-volume-muted") : QStringLiteral("player-volume")));
+    m_volumeButton->setText(text);
+    m_volumeButton->setToolTip(tr("Read Aloud volume: %1").arg(text));
+    m_volumeValue->setText(text);
+}
+
+void Controller::keepVolume()
+{
+    if (!m_volumeSlider)
+        return;
+    Settings s = Config::instance().get();
+    if (s.volume == m_volumeSlider->value())
+        return;
+    s.volume = m_volumeSlider->value();
+    Config::instance().set(s);
 }
 
 QString Controller::tooltip() const { return Config::instance().get().summary(); }

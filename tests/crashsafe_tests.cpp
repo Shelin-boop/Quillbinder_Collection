@@ -32,12 +32,6 @@
 
 #include <cstdio>
 
-#ifdef Q_OS_ANDROID
-// (one harness since Android 0.100.0) the test program is an app there, started once per case by
-// packaging/android/android-system-test.sh (tests/android)
-#include "st_android.h"
-#include "ui/ToolHost.h"
-#endif
 
 using namespace cs;
 
@@ -50,11 +44,6 @@ static void common(const QString &dir)
     c.fixtures = QString::fromLocal8Bit(qgetenv("QB_CS_FIXTURES"));
     c.buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
     c.sourceDir = QStringLiteral(QB_TEST_SOURCE_DIR);
-#ifdef Q_OS_ANDROID
-    // (the tablet's folders that stand in for the build machine's)
-    c.buildDir = cs_android::folder("QB_CS_BUILD", c.buildDir);
-    c.sourceDir = cs_android::folder("QB_CS_SOURCE", c.sourceDir);
-#endif
     c.quick = qgetenv("QB_CS_PROFILE") != "full";
     c.smoke = qgetenv("QB_CS_PROFILE") == "smoke";
 }
@@ -69,9 +58,6 @@ int main(int argc, char **argv)
         QCoreApplication core(argc, argv);
         return qb::ai::runCheckAsrModelCommand(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     }
-#ifdef Q_OS_ANDROID
-    cs_android::arguments(argc, argv); // the arguments and the environment from the script's file; the output into a file
-#endif
     const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     if (mode == QLatin1String("--list")) {
         for (const Case &k : cases())
@@ -90,7 +76,6 @@ int main(int argc, char **argv)
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     qputenv("QB_NO_DIALOGS", "1");
-#ifdef Q_OS_WIN
     // (Windows 0.100.0) Qt's own file dialogs, as the Linux runs have them: Windows' own are no Qt windows, so the cases could not
     // answer them (the first Windows system test: S-C01, S-P02 "the expected window did not open")
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
@@ -105,13 +90,6 @@ int main(int argc, char **argv)
         if (!withAltGr.isEmpty())
             qputenv("QT_QPA_PLATFORM", withAltGr);
     }
-#endif
-#ifdef Q_OS_ANDROID
-    // as the program's main() on Android: Qt's own dialogs, and the menu bar as a part of the window (the first
-    // shakedown had neither: no menu opened, and a case stood still at a window of Android's own)
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
-#endif
     CsApp app(argc, argv);
 
     if (mode == QLatin1String("--fixtures") && argc > 2) {
@@ -242,11 +220,6 @@ int main(int argc, char **argv)
     setUpProgram();
     crash::note(QStringLiteral("case %1").arg(caseId));
     k->run();
-#ifdef Q_OS_ANDROID
-    // (from the Android copy) the writing tools end as in the program when it quits (main.cpp: shutdownTools on aboutToQuit);
-    // without it a tool's threads ran on into the end of the process (A-A01 on the desktop, 2026-11-16)
-    toolhost::host().shutdownTools();
-#endif
     finishMessages();
     writeText(ctx().dir + QStringLiteral("/facts.json"), QJsonDocument(ctx().facts).toJson(QJsonDocument::Indented));
     std::printf("\n%d failure(s)\nEND %s\n", ctx().failures, qPrintable(caseId));

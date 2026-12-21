@@ -24,6 +24,8 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 
+#include <QProgressDialog>
+#include <memory>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -1119,14 +1121,38 @@ void EditorPane::applyMode()
             m_footer->setCurrentIndex(4);
         }
         break;
-    case ViewMode::Combined:
-        m_text->setItems(combinedItems(), true);
+    case ViewMode::Combined: {
+        // 0.109.0 (the audit of 2026-12-18, item 378): a very large Combined Text takes seconds to build; a note says so
+        // meanwhile (with the busy pointer), instead of a window that seems to hang
+        const QList<BinderItem *> parts = combinedItems();
+        qint64 words = 0;
+        for (const BinderItem *it : parts)
+            words += it->wordCount;
+        std::unique_ptr<QProgressDialog> note;
+        if ((words >= 100000 || parts.size() >= 400) && !m_text->canReuse(parts)) {
+            note = std::make_unique<QProgressDialog>(tr("Putting %n document(s) together as one text (%1 words)...", nullptr, int(parts.size()))
+                                                         .arg(QLocale().toString(words)),
+                                                     QString(), 0, 0, window());
+            note->setObjectName(QStringLiteral("combinedProgress"));
+            note->setWindowTitle(tr("Combined Text"));
+            note->setCancelButton(nullptr);
+            note->setMinimumDuration(0);
+            note->setWindowModality(Qt::WindowModal);
+            note->show();
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            for (int i = 0; i < 3; ++i)
+                QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        }
+        m_text->setItems(parts, true);
+        if (note)
+            QApplication::restoreOverrideCursor();
         m_stack->setCurrentWidget(m_text);
         m_footer->setCurrentIndex(0);
         break;
+    }
     case ViewMode::Corkboard:
     case ViewMode::Outliner: {
-        m_text->clear();
+        m_text->clear(true);
         QList<BinderItem *> containers, loose;
         if (m_items.size() == 1) {
             containers << m_items.first();
@@ -1147,7 +1173,7 @@ void EditorPane::applyMode()
         break;
     }
     case ViewMode::Media:
-        m_text->clear();
+        m_text->clear(true);
         m_media->showItem(m_items.first());
         m_stack->setCurrentWidget(m_media);
         m_footer->setCurrentIndex(3);
@@ -1383,6 +1409,8 @@ void EditorPane::changeEvent(QEvent *e)
 
 void EditorPane::setLocked(bool on)
 {
+    if (on)
+        m_text->discardCombined();
     m_locked = on;
     refreshHeader();
 }
@@ -1690,7 +1718,7 @@ void EditorPane::findNext(bool backward)
 
 // The first match of the search in the documents shown is selected and
 // scrolled into view (a search result or a quick search entry was chosen).
-bool EditorPane::revealFirstMatch()
+bool EditorPane::revealFirstMatch(int skip)
 {
     if (!m_searchRe.isValid() || m_mode == ViewMode::Corkboard || m_mode == ViewMode::Outliner)
         return false;
@@ -1698,7 +1726,50 @@ bool EditorPane::revealFirstMatch()
         QTextCursor c = e->textCursor();
         c.movePosition(QTextCursor::Start);
         e->setTextCursor(c);
-        if (e->findNext(m_searchRe, false, false)) {
+        if (e->findNext(m_searchRe, false, false, skip)) {
+            m_text->ensureCursorVisible(e);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool EditorPane::revealLastMatch()
+{
+    if (!m_searchRe.isValid() || m_mode == ViewMode::Corkboard || m_mode == ViewMode::Outliner)
+        return false;
+    const QList<TextEditor *> eds = m_text->editors();
+    for (int i = int(eds.size()) - 1; i >= 0; --i) {
+        TextEditor *e = eds[i];
+        QTextCursor c = e->textCursor();
+        c.movePosition(QTextCursor::End);
+        e->setTextCursor(c);
+        if (e->findNext(m_searchRe, true, false)) {
+            m_text->ensureCursorVisible(e);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool EditorPane::stepMatch(bool backward)
+{
+    if (!m_searchRe.isValid() || m_searchRe.pattern().isEmpty() || m_mode == ViewMode::Corkboard || m_mode == ViewMode::Outliner)
+        return false;
+    const QList<TextEditor *> eds = m_text->editors();
+    if (eds.isEmpty())
+        return false;
+    int idx = int(eds.indexOf(currentEditor()));
+    if (idx < 0)
+        idx = backward ? int(eds.size()) - 1 : 0;
+    for (int i = idx; i >= 0 && i < eds.size(); i += backward ? -1 : 1) {
+        TextEditor *e = eds[i];
+        if (i != idx) {
+            QTextCursor c = e->textCursor();
+            c.movePosition(backward ? QTextCursor::End : QTextCursor::Start);
+            e->setTextCursor(c);
+        }
+        if (e->findNext(m_searchRe, backward, false)) {
             m_text->ensureCursorVisible(e);
             return true;
         }
@@ -1708,7 +1779,8 @@ bool EditorPane::revealFirstMatch()
 
 void EditorPane::setSearchHighlight(const QString &term)
 {
-    setSearchPattern(search::pattern(term, false, false, false), term);
+    // (0.109.2: the quick search's pattern, the typed text as one phrase, as its list finds it)
+    setSearchPattern(search::quickPattern(term), term.trimmed());
 }
 
 void EditorPane::setSearchPattern(const QRegularExpression &re, const QString &findText)

@@ -54,7 +54,6 @@ QString voiceLibrary()
     if (!p.usable())
         return QString();
     const QString lib = p.dir + QStringLiteral("/engine/lib/");
-#if defined(Q_OS_WIN)
     QString f;
 #if defined(_M_X64)
     // (Windows 0.104.0) the faster build where the processor has what it needs, as on Linux; the other one runs everywhere
@@ -63,30 +62,11 @@ QString voiceLibrary()
 #endif
     if (f.isEmpty() || !QFileInfo::exists(f))
         f = lib + QLatin1String(QBVOICE_LIBRARY_WINDOWS);
-#elif defined(Q_OS_ANDROID)
-    const QString f = lib + QLatin1String(QBVOICE_LIBRARY_ANDROID);
-#else
-    QString f;
-#if defined(__x86_64__)
-    // the faster build needs what x86-64-v3 stands for (processors since about 2013); the other one runs everywhere
-    if (__builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") && __builtin_cpu_supports("bmi2"))
-        f = lib + QLatin1String(QBVOICE_LIBRARY_LINUX_AVX2);
-#endif
-    if (f.isEmpty() || !QFileInfo::exists(f))
-        f = lib + QLatin1String(QBVOICE_LIBRARY_LINUX);
-#endif
     return QFileInfo::exists(f) ? f : QString();
 }
 
 bool voiceEngineUsable(QString *why)
 {
-#if defined(__x86_64__) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    if (!__builtin_cpu_supports("sse4.2") || !__builtin_cpu_supports("popcnt")) { // (what x86-64-v2 stands for)
-        if (why)
-            *why = QCoreApplication::translate("qb::ai", "The small voices need a processor made after about 2009.");
-        return false;
-    }
-#endif
     if (voiceLibrary().isEmpty()) {
         if (why)
             *why = QCoreApplication::translate("qb::ai", "The engine of the small voices is not installed.");

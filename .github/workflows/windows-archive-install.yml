@@ -1,0 +1,238 @@
+name: Verify archived Windows setup in English and German
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-archive-install.yml', 'tools/windows-installed-backup.py', 'tools/windows-installed-manuscript.py']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: 4bee0cceab67a5c2ecf862fdf38f64c729041e36
+          sparse-checkout: tests/interop
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: harness
+          persist-credentials: false
+          sparse-checkout: |
+            packaging/windows
+            tools
+      - name: Provision native Gpg4win
+        shell: pwsh
+        run: ./harness/packaging/windows/test-gpg4win.ps1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50687359531
+          name: windows-development-installer
+          path: installer
+      - name: Verify exact executable and compare two isolated installations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem installer -Force)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'Quillbinder-0.109.0-full-windows-x64-setup.exe') { throw 'Unexpected archive contents' }
+          $setup = $files[0].FullName
+          $digest = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($digest -ne '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869') { throw 'Installer mismatch' }
+          Write-Output "Verified setup $digest"
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QB_NO_DIALOGS = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          foreach ($lang in 'english','german') {
+            $dir = Join-Path $env:RUNNER_TEMP "Test Ä $lang"
+            if (Test-Path $dir) { throw 'Expected a fresh destination' }
+            $proc = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=$lang /DIR=`"$dir`"" -PassThru -Wait
+            if ($proc.ExitCode -ne 0) { throw 'Setup failed' }
+            $manifest = @(Get-ChildItem $dir -File -Recurse -Force | ForEach-Object {
+              $name = [IO.Path]::GetRelativePath($dir, $_.FullName)
+              if ($name -match '(?i)\.(pdb|pfx|p12|pem|key|dmp)$') { throw 'Unexpected sensitive file type in payload' }
+              $name + ' ' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+            } | Sort-Object)
+            if ($lang -eq 'english') { $reference = $manifest }
+            elseif (Compare-Object $reference $manifest -CaseSensitive) { throw 'Installed payloads differ' }
+            $log = Join-Path $env:RUNNER_TEMP "$lang-startup.txt"
+            $app = Join-Path $dir 'quillbinder.exe'
+            $test = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList '--selftest' -RedirectStandardOutput $log -PassThru -Wait
+            if ($test.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch 'selftest ok' -Quiet)) { throw 'Startup self-test failed' }
+            Write-Output "$lang installed and started with $($manifest.Count) files"
+          }
+      - name: Open and reopen the synthetic project in the installed Windows application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:QB_NO_DIALOGS = '1'
+          $env:QB_SKIP_FIRST_START = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          $env:QT_QPA_PLATFORM = 'windows'
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $messageFilter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'QMessageBox')
+          $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+          function Get-TreeHashes($root) {
+            Get-ChildItem -LiteralPath $root -File -Recurse -Force | ForEach-Object {
+              [IO.Path]::GetRelativePath($root, $_.FullName) + ' ' + (Get-FileHash -LiteralPath $_.FullName).Hash
+            } | Sort-Object
+          }
+          function Test-PortableRepair($dir, $fixture, $lang) {
+            $setup = (Get-Item -Path 'installer/*.exe').FullName
+            if ((Get-FileHash $setup).Hash -ne '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869') { throw 'Repair setup mismatch' }
+            $data = Join-Path $dir 'data'
+            $state = @(Get-TreeHashes $data)
+            $projectFiles = @(Get-TreeHashes $fixture)
+            if (!$state.Count -or !$projectFiles.Count) { throw 'Missing state before repair' }
+            $plugin = Join-Path $dir 'platforms/qwindows.dll'
+            $expected = (Get-FileHash $plugin).Hash
+            Move-Item -LiteralPath $plugin -Destination (Join-Path $env:RUNNER_TEMP "$lang-original.dll")
+            $stale = Join-Path $dir 'builtin-addons/obsolete-test.qbpkg'
+            New-Item -ItemType File -Path $stale | Out-Null
+            $repair = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=$lang /DIR=`"$dir`"" -PassThru -Wait
+            if ($repair.ExitCode -ne 0 -or (Test-Path $stale) -or (Get-FileHash $plugin).Hash -ne $expected) { throw 'Portable repair failed' }
+            if (Compare-Object $state @(Get-TreeHashes $data) -CaseSensitive) { throw 'Portable data changed during repair' }
+            if (Compare-Object $projectFiles @(Get-TreeHashes $fixture) -CaseSensitive) { throw 'Project changed during repair' }
+            Write-Output "$lang repair restored plugin, removed obsolete package and preserved $($state.Count) data files and $($projectFiles.Count) project files"
+          }
+          function Get-DocumentHashes($root) {
+            @(Get-ChildItem -LiteralPath (Join-Path $root 'content') -Recurse -Filter text.md |
+              Sort-Object FullName | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash })
+          }
+          foreach ($lang in 'english','german') {
+            $dir = Join-Path $env:RUNNER_TEMP "Test Ä $lang"
+            $app = Join-Path $dir 'quillbinder.exe'
+            $base = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "Fixture $lang")
+            $fixture = Join-Path $base.FullName 'Harbor Test.quillbinder'
+            Copy-Item -LiteralPath 'tests/interop/Harbor Test.quillbinder' -Destination $fixture -Recurse
+            if (!(Test-Path -LiteralPath (Join-Path $fixture 'Harbor Test.qbx') -PathType Leaf)) { throw 'Project file missing' }
+            if ($lang -eq 'english') {
+              python -I harness/tools/windows-installed-backup.py prepare
+              if ($LASTEXITCODE) { throw 'Preparation failed' }
+            }
+            $original = @(Get-DocumentHashes $fixture)
+            if ($original.Count -ne 3) { throw 'Missing synthetic documents' }
+            $lock = Join-Path $fixture 'settings/lock'
+            foreach ($attempt in 'file','folder') {
+              if (Test-Path -LiteralPath $lock) { throw 'Unexpected project lock before launch' }
+              if ($attempt -eq 'folder') { Test-PortableRepair $dir $fixture $lang }
+              $launchArgs = if ($attempt -eq 'file') { '"{0}"' -f (Join-Path $fixture 'Harbor Test.qbx') } else { '--no-restore "{0}"' -f $fixture }
+              $proc = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList $launchArgs -PassThru
+              $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
+              $deadline = [DateTime]::UtcNow.AddSeconds(45)
+              $project = @()
+              $windows = @()
+              do {
+                Start-Sleep -Milliseconds 750
+                $proc.Refresh()
+                if ($proc.HasExited) { throw 'Unexpected application exit' }
+                $windows = $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $filter)
+                foreach ($window in $windows) {
+                  $boxes = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $messageFilter)
+                  foreach ($box in $boxes) {
+                    $parts = $box.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                    $labels = @($parts | ForEach-Object { $_.Current.Name })
+                    $buttons = @($parts | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
+                    if ($labels -match '^These parts are now part of the program and are switched on: [^\r\n]+\. Help > Add-ons and Updates > Add-on Manager switches each of them off\.$' -and $buttons.Count -eq 1 -and $buttons[0].Current.Name -eq 'OK') {
+                      $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                      Write-Output 'Acknowledged successful built-in part installation'
+                    } else { throw 'Unexpected application message during project launch' }
+                  }
+                }
+                $project = @($windows | Where-Object { $_.Current.ClassName -eq 'qb::MainWindow' -and $_.Current.IsEnabled -and (Test-Path -LiteralPath $lock) })
+              } until ($project.Count -eq 1 -or [DateTime]::UtcNow -ge $deadline)
+              if ($project.Count -ne 1) {
+                throw 'No unique enabled project window'
+              }
+              $pattern = $project[0].GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+              $pattern.Close()
+              if (!$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0) { throw 'Unclean shutdown' }
+              if (Test-Path -LiteralPath $lock) { throw 'Project lock left behind' }
+              $saved = @(Get-DocumentHashes $fixture)
+              if ($saved.Count -ne 3 -or (Compare-Object $original $saved -SyncWindow 0)) { throw 'Document bytes changed' }
+              Write-Output "$lang setup, project cycle $attempt passed with three identical documents"
+            }
+          }
+      - name: Independently recover installed backups
+        shell: pwsh
+        run: python -I harness/tools/windows-installed-backup.py check
+      - name: Resume installed manuscript encryption from a GnuPG index
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -I harness/tools/windows-installed-manuscript.py prepare
+          if ($LASTEXITCODE) { throw 'Conversion fixture failed' }
+          $env:QB_TEST_KEYSTORE = "file:$env:RUNNER_TEMP/disposable-exports/test-store.json"
+          $env:QB_NO_DIALOGS = '1'
+          $env:QB_SKIP_FIRST_START = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          $env:QT_QPA_PLATFORM = 'windows'
+          $dir = Join-Path $env:RUNNER_TEMP 'Test Ä english'
+          $folder = Join-Path $env:RUNNER_TEMP 'Conversion/Harbor Test.quillbinder'
+          $lock = Join-Path $folder 'settings/lock'
+          $proc = Start-Process -FilePath (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $folder) -PassThru
+          $deadline = [DateTime]::UtcNow.AddSeconds(60)
+          do {
+            Start-Sleep -Milliseconds 500
+            $proc.Refresh()
+            if ($proc.HasExited) { throw 'Conversion process exited prematurely' }
+            if ([DateTime]::UtcNow -ge $deadline) {
+              $marker = Get-Content -Raw (Join-Path $folder 'encryption.json') | ConvertFrom-Json
+              Write-Output "Incomplete marker $([bool]$marker.converting), responsive $($proc.Responding)"
+              throw 'Encrypted project lock timeout'
+            }
+          } until (Test-Path -LiteralPath $lock)
+          Start-Sleep -Seconds 2
+          if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path $lock)) { throw 'Encrypted project shutdown failed' }
+          python -I harness/tools/windows-installed-manuscript.py check
+      - name: Unlock through the desktop and reopen with the normal Windows store
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:QB_TEST_KEYSTORE -or $env:QB_TEST_WALLET_PASSPHRASE) { throw 'Unexpected test storage' }
+          $env:QB_SKIP_FIRST_START = '1'
+          $env:QB_NO_UPDATE_CHECK = '1'
+          $env:QT_QPA_PLATFORM = 'windows'
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $dir = Join-Path $env:RUNNER_TEMP 'Test Ä english'
+          $folder = Join-Path $env:RUNNER_TEMP 'Conversion/Harbor Test.quillbinder'
+          $lock = Join-Path $folder 'settings/lock'
+          $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+          foreach ($attempt in 1,2) {
+            if (Test-Path $lock) { throw 'Stale lock' }
+            $proc = Start-Process -FilePath (Join-Path $dir 'quillbinder.exe') -WorkingDirectory $dir -ArgumentList ('--no-restore "{0}"' -f $folder) -PassThru
+            $filter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$proc.Id)
+            $deadline = [DateTime]::UtcNow.AddSeconds(45)
+            $submitted = $false
+            do {
+              Start-Sleep -Milliseconds 750
+              $proc.Refresh()
+              if ($proc.HasExited) { throw 'Unexpected exit' }
+              if ([DateTime]::UtcNow -ge $deadline) { throw "Unlock timeout on attempt $attempt, submitted $submitted" }
+              if (!$submitted -and !(Test-Path $lock)) {
+                foreach ($window in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $filter)) {
+                  $controls = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                  $buttons = @($controls | Where-Object { $_.Current.Name -eq 'Unlock' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
+                  if ($buttons.Count -ne 1) { continue }
+                  if ($attempt -ne 1) { throw 'Passphrase requested again after restart' }
+                  $inputs = @($controls | Where-Object { $_.Current.IsPassword })
+                  if ($inputs.Count -ne 1) { throw 'No unique password control' }
+                  $value = $inputs[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+                  try { $value.SetValue([IO.File]::ReadAllText((Join-Path $env:RUNNER_TEMP 'disposable-exports/writer.pw'))) }
+                  catch { throw 'Password control did not accept UI automation' }
+                  $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                  $submitted = $true
+                  break
+                }
+              }
+            } until (Test-Path $lock)
+            if ($attempt -eq 1 -and !$submitted) { throw 'Passphrase prompt not verified' }
+            Start-Sleep -Seconds 3
+            if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0 -or (Test-Path $lock)) { throw 'Encrypted close failed' }
+            Write-Output "Normal store cycle $attempt passed, password supplied $submitted"
+          }
+          python -I harness/tools/windows-installed-manuscript.py check

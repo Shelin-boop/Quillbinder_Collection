@@ -13,7 +13,7 @@ the add-ons of this system that the folder does not hold (add-ons released on th
 nothing and needs no key.
 
 Windows 0.92.0: with --system windows-x64 (and --runtime, --label of the Windows files) the whole program anew is
-named by its setup programs ("setup", "setupFull": the files "...-setup.exe" of the version) instead of AppImages.
+named only by its full installer ("setupFull").
 
 Android 0.92.0: with --system android-arm64 the program is named by its APK only ("apk": the file "...-android-arm64.apk"
 of the version; Android takes no program update), and the headlines of the section "## Android <version> ..." of
@@ -32,14 +32,23 @@ import urllib.parse
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# the files a program block can name: the program update, Linux's AppImages, Windows' setup programs
-FILE_KINDS = ("update", "appimage", "appimageFull", "setup", "setupFull", "apk")
+# the files a program block can name: the program update, Linux's AppImages, the full Windows installer
+FILE_KINDS = ("update", "appimage", "appimageFull", "setupFull", "apk")
 
 
 def cmake_var(name):
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
         m = re.search(r'^set\(%s\s+"([^"]*)"\)' % name, f.read(), re.M)
     return m.group(1) if m else ""
+
+
+def windows_runtime():
+    # The same CMake setting read by win-ci.sh and win-check.sh.
+    with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as f:
+        ids = re.findall(r'^\s*set\(APP_RUNTIME "(win64-[^"]+)"\)', f.read(), re.M)
+    if len(ids) != 1:
+        raise ValueError("Expected exactly one Windows runtime in CMakeLists.txt")
+    return ids[0]
 
 
 def version_var(system):
@@ -50,6 +59,21 @@ def version_var(system):
 def label_var(system):
     """The line of CMakeLists.txt that holds the system's label (0.99.0: a label per system; "" for a normal release)."""
     return {"windows": "APP_VERSION_LABEL_WINDOWS", "android": "APP_VERSION_LABEL_ANDROID"}.get(system.split("-")[0], "APP_VERSION_LABEL")
+
+
+def source_addons(root=ROOT):
+    """{id: version} of the add-ons this source has (addons/<id>/manifest.json; 0.109.0, item 387)."""
+    out = {}
+    base = os.path.join(root, "addons")
+    for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        try:
+            with open(os.path.join(base, d, "manifest.json"), encoding="utf-8") as f:
+                m = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if m.get("id") and m.get("version") is not None:
+            out[m["id"]] = str(m["version"])
+    return out
 
 
 def system_version(system):
@@ -115,16 +139,34 @@ def main():
     ap.add_argument("--previous", default="")
     ap.add_argument("--date", default="")
     ap.add_argument("--label", default="")
+    ap.add_argument("--windows-full-only", action="store_true",
+                    help="Require a fresh folder with just the full Windows installer")
     args = ap.parse_args()
 
     version = system_version(args.system)   # 0.93.0: this system's own line
     label = args.label or cmake_var(label_var(args.system))   # 0.99.0: this system's own label
-    runtime = args.runtime or cmake_var("APP_RUNTIME")
+    default_runtime = windows_runtime() if args.system == "windows-x64" else cmake_var("APP_RUNTIME")
+    runtime = args.runtime or default_runtime
+    if args.windows_full_only:
+        if args.system != "windows-x64" or runtime != default_runtime or label != cmake_var("APP_VERSION_LABEL_WINDOWS"):
+            ap.error("Windows distribution must match this build's platform, runtime and label")
+        suffix = "-" + label if label else ""
+        expected = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        setup = os.path.join(args.dist, expected)
+        if (os.listdir(args.dist) != [expected] or os.path.islink(setup)
+                or not os.path.isfile(setup) or not os.path.getsize(setup)):
+            ap.error("Expected only the nonempty full installer " + expected)
+        if os.path.realpath(args.dist) == os.path.dirname(os.path.realpath(args.out)):
+            ap.error("Write the update feed outside the distribution folder")
+        if args.previous and not os.path.isfile(args.previous):
+            ap.error("Cannot preserve prior security information without the supplied previous feed")
     previous = {}
     if args.previous and os.path.isfile(args.previous):
         with open(args.previous, encoding="utf-8") as f:
             previous = json.load(f)
         if previous.get("format") != 1:
+            if args.windows_full_only:
+                ap.error("Unrecognized previous feed format")
             previous = {}
     with open(os.path.join(ROOT, "packaging", "update-feed", "security.json"), encoding="utf-8") as f:
         security = json.load(f)
@@ -137,12 +179,19 @@ def main():
                "whatsNew": whats_new(version, "Android" if args.system.startswith("android")
                                      else "Windows" if args.system.startswith("windows") else "")}
     addons = {}
+    windows = args.system.startswith("windows")
+    if windows:
+        suffix = "-" + label if label else ""
+        installer = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        path = os.path.join(args.dist, installer)
+        if not os.path.isfile(path) or not os.path.getsize(path):
+            ap.error(f"missing or empty full installer: {installer}")
+        program["setupFull"] = file_entry(path, args.repo, args.tag)
+        names = []  # Never import legacy program packages or other assets.
     for name in names:
         path = os.path.join(args.dist, name)
         if name.endswith(".AppImage") and version in name:
             program["appimageFull" if "-full-" in name else "appimage"] = file_entry(path, args.repo, args.tag)
-        elif args.system.startswith("windows") and name.endswith("-setup.exe") and version in name:
-            program["setupFull" if "-full-" in name else "setup"] = file_entry(path, args.repo, args.tag)
         elif args.system.startswith("android") and name.endswith(".apk") and version in name:
             program["apk"] = file_entry(path, args.repo, args.tag)
         elif name.endswith(".qbpkg"):
@@ -173,13 +222,21 @@ def main():
         for old in linux_block.get("addons") or []:
             if old.get("id") and not old.get("runtime") and old["id"] not in addons:
                 addons[old["id"]] = old
-    # add-ons of this system that this release does not carry (released on their own): kept as they were
-    for old in old_sys.get("addons") or []:
+    # add-ons of this system that this release does not carry (released on their own): kept as they were; 0.109.0 (item 387):
+    # in the Linux block only those this source still has, in a version not older than the source's (the full version carries
+    # them inside), so that the block names no removed add-on (the nine dictionaries, Kokoro) and no older one
+    known = source_addons() if args.system == "linux-x86_64" else None
+    for old in ([] if windows else old_sys.get("addons") or []):
         if old.get("id") and old["id"] not in addons:
+            if known is not None and (old["id"] not in known
+                                      or version_key(str(old.get("version") or "0")) < version_key(known[old["id"]])):
+                continue
             addons[old["id"]] = old
         elif old.get("id"):
             addons[old["id"]]["security"] = merged(addons[old["id"]]["security"], old.get("security"))
 
+    # Windows 0.109.1: Windows releases from the collection again, whose file names every system: the other blocks stay as
+    # published (Windows 0.109.0 wrote a file of its own repository with the Windows block alone)
     systems = dict(previous.get("systems") or {})
     block = {"addons": [addons[k] for k in sorted(addons)]}
     if any(k in program for k in FILE_KINDS):
@@ -189,6 +246,13 @@ def main():
     systems[args.system] = block
     date = args.date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     feed = {"format": 1, "date": date, "systems": systems}
+    # 0.109.0 (item 396): add-on keys that are no longer trusted (packaging/update-feed/security.json "revokedAddonKeys", and
+    # those the file before named: a key once revoked stays so); the program keeps the list and trusts no package signed
+    # through such a key any more
+    revoked = sorted(set(security.get("revokedAddonKeys") or []) | set(previous.get("revoked") or []))
+    revoked = [k for k in revoked if re.fullmatch(r"[0-9a-f]{16}", str(k))]
+    if revoked:
+        feed["revoked"] = revoked
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(feed, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")

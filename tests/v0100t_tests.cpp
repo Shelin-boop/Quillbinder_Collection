@@ -15,7 +15,6 @@
 #include "core/crypto/Passphrase.h"
 #include "ui/AppSettings.h"
 #include "ui/CrashDialogs.h"
-#include "ui/DictionaryOffer.h"
 #include "ui/MainWindow.h"
 #include "ui/MindMapController.h"
 #include "ui/MindMapDoc.h"
@@ -303,7 +302,7 @@ static void readAloudPage()
 
 static void optionsAndDictionary()
 {
-    std::printf("== REST-9: a page wider than the window can be scrolled to; REST-11: the dictionary offer\n");
+    std::printf("== REST-9: a page wider than the window can be scrolled to\n");
     {
         OptionsDialog od(nullptr, 0);
         od.show();
@@ -315,14 +314,6 @@ static void optionsAndDictionary()
             if (auto *sa = qobject_cast<QScrollArea *>(w); sa && sa->objectName() != QLatin1String("optionsScroll") && sa->horizontalScrollBarPolicy() != Qt::ScrollBarAlwaysOff)
                 scrollable = true;
         check(voice && scrollable, QStringLiteral("the sub page's scroll area can scroll sideways"));
-    }
-    const dictionaries::Entry *fr = dictionaries::forUi(QStringLiteral("fr"));
-    check(fr != nullptr, QStringLiteral("(the French entry)"));
-    if (fr) {
-        answerModal(QMessageBox::No);
-        check(!dictoffer::offerSwitchSpelling(nullptr, *fr, QStringLiteral("en_US")), QStringLiteral("the question whether to check spelling in French: No is the answer of Enter"));
-        answerModal(QMessageBox::Yes);
-        check(dictoffer::offerSwitchSpelling(nullptr, *fr, QStringLiteral("en_US")), QStringLiteral("... and Yes switches"));
     }
 }
 
@@ -350,13 +341,9 @@ static void crashNotes(MainWindow &w)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     // (Windows 0.100.0) MSVC's C library takes _IOLBF as full buffering with a size of 2 or more: a size of 0 ended the program at
     // its first line (invalid parameter, 0xC0000409); unbuffered lines come out as they are written
     setvbuf(stdout, nullptr, _IONBF, 0);
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir home;
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
