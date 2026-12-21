@@ -141,6 +141,19 @@ check("386: the tablets' summaries are read from the branch, not from release as
 cb = read("tools/ci-branch.sh")
 check("386: ci-branch.sh leaves out a file over 95 MB (GitHub refuses a push with one over 100 MB) and says so",
       "95" in cb and "too large" in cb)
+# (item 291: v018 failed once on a tablet and its log was gone with the next run's pre-release) a failed suite keeps its own
+# Android log and its screenshots in st-logs.tar.gz, which the tablet's job puts on the branch
+at = read("packaging/android/android-tests.sh")
+loop = at.split('for attempt in 1 2; do', 1)[-1]
+check("291: Android's log is emptied before each suite starts, so a failed suite's log is its own",
+      loop.find('"$ADB" logcat -c') != -1 and loop.find('"$ADB" logcat -c') < loop.find("qb_start_app"))
+tail = at.split('if [ "$rc" != 0 ] || [ "$fail" != 0 ]', 1)[-1].split("\ndone", 1)[0]
+check("291: a failed suite keeps Android's log of its run and its screenshots beside its own log",
+      'failed="$failed $s"' in tail and '"$ADB" logcat -d' in tail and '"$OUT/st-logs/$s-logcat.txt"' in tail
+      and '"$ADB" pull "$DEV/results/shots-$s" "$OUT/st-logs/$s-shots"' in tail, tail)
+check("291: the tablet's files (st-logs.tar.gz among them) go onto the run's branch",
+      'tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs' in at
+      and 'tools/ci-branch.sh put "$REL" out/*' in st and 'tools/ci-branch.sh put "$REL_RUN" $(find results' in st)
 
 print(f"\n{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

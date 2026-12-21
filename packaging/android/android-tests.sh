@@ -340,6 +340,8 @@ for s in $list; do
     "$ADB" shell pm grant "$PKG" android.permission.RECORD_AUDIO > /dev/null 2>&1
     "$ADB" shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
     "$ADB" shell rm -f "$DEV/results/$lib.log" "$DEV/results/$lib.rc" > /dev/null 2>&1
+    # (Android 0.109.1, item 291) Android's log from the suite's own start, so that the log a failed suite keeps is its own
+    "$ADB" logcat -c > /dev/null 2>&1
     { echo "$lib"
       echo "--env"; echo "QB_SKIP_FIRST_START=1"
       echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
@@ -401,7 +403,16 @@ for s in $list; do
   say "$s rc=$rc pass=$pass fail=$fail time=$(( $(date +%s) - start ))s ${summary:-(no summary line)} $note"
   grep "^FAIL\|\] FAIL " "$log" | head -8 | cut -c1-240 | sed 's/^/    /' | tee -a "$SUM" > /dev/null
   ran=$((ran + 1))
-  if [ "$rc" != 0 ] || [ "$fail" != 0 ] || [ -z "$summary" ] || [[ "$summary" != "0 failure(s)"* ]]; then failed="$failed $s"; fi
+  if [ "$rc" != 0 ] || [ "$fail" != 0 ] || [ -z "$summary" ] || [[ "$summary" != "0 failure(s)"* ]]; then
+    failed="$failed $s"
+    # (Android 0.109.1, item 291: v018 failed once on a tablet and no log of it was left) a failed suite keeps Android's log of
+    # its run (when the stop above wrote none) and its screenshots, beside its own log; they go onto the branch ci/android-suites
+    # with st-logs.tar.gz and stay there for the rerun of the failed suites alone (tools/release-gate.py)
+    [ -s "$OUT/st-logs/$s-logcat.txt" ] || "$ADB" logcat -d 2>/dev/null \
+      | grep -E -i "qt|quillbinder|libqb|AndroidRuntime|ActivityManager|lowmemorykiller|lmkd|linker|DEBUG|ANR" | tail -400 | cut -c1-300 \
+      > "$OUT/st-logs/$s-logcat.txt"
+    [ "$s" = qb_tests ] || "$ADB" pull "$DEV/results/shots-$s" "$OUT/st-logs/$s-shots" > /dev/null 2>&1 || true
+  fi
 done
 tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs
 kill $EMU 2>/dev/null
