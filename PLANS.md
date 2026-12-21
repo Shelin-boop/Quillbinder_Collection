@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 08:47 UTC Windows checkpoint
+
+- In a disposable export of 8803405, clearing only APP_VERSION_LABEL_WINDOWS reproduced two offline feed errors caused by hardcoded RC10 fixture names. Updated fixtures to use the Windows CMake version and label. Reran tools 33/33 and distribution 7/7 under both RC10 and the empty label. These are offline checks. No production label change or new Windows build.
+- Added bilingual setup guidance for test users. UpdateCheck.cpp compares numeric versions, so a 0.109.0 test build will not offer 0.109.0 final automatically. Keep the historical interactive test pinned to its original RC10 installer and digest.
+- Await the outstanding final version, production signing, merge and publishing decision. Pages remains disabled. On approval follow the 08:18 packaging steps, then verify live assets and feed. No repeat signing of test feeds needed.
+
 ## 2026-12-21 08:18 UTC Windows checkpoint
 
 - Completed Windows run 50754190647. Verified S-F11 30/30 and S-F13 29/29 on one runner. No repeat needed. Physical and public internet coverage remain distinct.

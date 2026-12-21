@@ -2,17 +2,30 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 
 
+def windows_setting(name):
+    cmake = (Path(__file__).resolve().parents[1] / "CMakeLists.txt").read_text(encoding="utf-8")
+    value, = re.findall(rf'^set\({name} "([^"]*)"\)$', cmake, re.MULTILINE)
+    return value
+
+
+VERSION = windows_setting("APP_VERSION_WINDOWS")
+LABEL = windows_setting("APP_VERSION_LABEL_WINDOWS")
+SUFFIX = "-" + LABEL if LABEL else ""
+INSTALLER = f"Quillbinder-{VERSION}-full{SUFFIX}-windows-x64-setup.exe"
+
+
 class WindowsFeed(unittest.TestCase):
     def test_full_installer_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            name = "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
+            name = INSTALLER
             dist = root / "dist"
             dist.mkdir()
             (dist / name).write_bytes(b"synthetic full setup")
@@ -44,7 +57,7 @@ class WindowsFeed(unittest.TestCase):
                 self.assertFalse(output.exists())
 
             refused()
-            setup = dist / "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
+            setup = dist / INSTALLER
             setup.touch()
             refused()
             setup.write_bytes(b"test")
@@ -65,7 +78,7 @@ class WindowsFeed(unittest.TestCase):
             root = Path(tmp)
             dist = root / "dist"
             dist.mkdir()
-            installer = dist / "Quillbinder-0.109.0-full-rc10-windows-x64-setup.exe"
+            installer = dist / INSTALLER
             installer.write_bytes(b"fixture")
             previous = root / "previous.json"
             other = {"addons": [{"id": "test", "version": "1"}]}
@@ -86,7 +99,7 @@ class WindowsFeed(unittest.TestCase):
                 self.assertEqual(previous.read_bytes(), prior_bytes)
                 self.assertEqual(set(feed["systems"]), {"windows-x64"})
                 program = feed["systems"]["windows-x64"]["program"]
-                self.assertEqual((program["version"], program["label"]), ("0.109.0", "rc10"))
+                self.assertEqual((program["version"], program["label"]), (VERSION, LABEL))
                 self.assertEqual(program["setupFull"]["name"], installer.name)
                 self.assertNotIn("setup", program)
                 self.assertNotIn("update", program)

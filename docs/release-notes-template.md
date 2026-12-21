@@ -9,6 +9,8 @@ Windows 11 · 64-bit · English / German · INSTALLER_SIZE
 
 Download the single setup file, open it and follow the installation instructions. AI models and voices can be downloaded separately in the program if you want to use them. No account or mandatory online activation.
 
+**Using a test build with the same version number?** Download and run the full installer above. The update checker only offers versions with a higher number.
+
 [Deutsch](#deutsch) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Windows/blob/main/docs/quick-start.md)
 
 ## Everything for your book
@@ -69,6 +71,8 @@ Download the single setup file, open it and follow the installation instructions
 Windows 11 · 64 Bit · Deutsch / Englisch · INSTALLER_SIZE
 
 Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen. KI-Modelle und Stimmen kannst du bei Bedarf separat im Programm herunterladen. Kein Konto und keine verpflichtende Online-Aktivierung.
+
+**Nutzt du eine Testversion mit derselben Versionsnummer?** Lade die oben verlinkte Vollversion herunter und starte die Installation. Die Update-Suche bietet nur Versionen mit einer höheren Nummer an.
 
 ### Plane deine Geschichte
 
