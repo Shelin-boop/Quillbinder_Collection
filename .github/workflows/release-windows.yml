@@ -4,7 +4,7 @@
 #
 # Linux is the master line and Windows follows it: "version" checks that a Linux release of the same first two numbers is
 # published and that this source passed the Windows development build and the full Windows system test (a commit with
-# the same source tree). Started by hand on windows/main; the release environment holds the keys and lets only windows/main
+# the same source tree; tools/windows-system-verdict.py says which skips the system test may have). Started by hand on windows/main; the release environment holds the keys and lets only windows/main
 # (and main, android/main) use them. A push of this file to the work branch only registers the workflow: every job asks
 # for a start by hand.
 #
@@ -102,10 +102,34 @@ jobs:
               if [ "$(git rev-parse "$sha^{tree}" 2> /dev/null || true)" = "$want" ]; then echo "$sha"; return 0; fi
             done
           }
-          dev=$(passed windows-dev.yml); st=$(passed windows-system-test.yml)
+          # the full system test (2026-12-21): its runs stay red while the cases that need what a runner does not have
+          # (another computer, an internet peer, the real models online, Linux's released AppImage) say SKIP, which Linux's
+          # runner does not count as a failure. A run of this source passes when no step but the cases' own and the
+          # accounting failed, and its campaign accounting (job "reconcile") has every case clean but those skips
+          # (tools/windows-system-verdict.py names them).
+          system_test() {
+            local runs id sha other
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/windows-system-test.yml/runs?status=completed&per_page=100" \
+                     --jq '.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | "\(.id) \(.head_sha)"')
+            while read -r id sha; do
+              [ -n "$id" ] || continue
+              [ "$(git rev-parse "$sha^{tree}" 2> /dev/null || true)" = "$want" ] || continue
+              other=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | .steps[]?
+                        | select(.conclusion == "failure" or .conclusion == "cancelled") | .name
+                        | select(. != "Execute system and usability shard" and . != "Account for every registered case on the RC10 Windows candidate")] | length')
+              [ "$other" = 0 ] || { echo "system test run $id: $other other failed step(s)" >&2; continue; }
+              rm -rf "st-$id"
+              gh run download "$id" --repo "$GITHUB_REPOSITORY" -n windows-campaign-accounting -D "st-$id" > /dev/null 2>&1 \
+                || { echo "system test run $id: no campaign accounting" >&2; continue; }
+              if python3 -I tools/windows-system-verdict.py "st-$id/campaign.txt" | sed "s/^/system test run $id: /" >&2; then
+                echo "$sha"; return 0
+              fi
+            done <<< "$runs"
+          }
+          dev=$(passed windows-dev.yml); st=$(system_test)
           if [ "$PUBLISH" = true ]; then
             [ -n "$dev" ] || { echo "::error title=Not tested::no passed Windows development build of this source"; exit 1; }
-            [ -n "$st" ] || { echo "::error title=Not tested::no passed Windows system test of this source"; exit 1; }
+            [ -n "$st" ] || { echo "::error title=Not tested::no Windows system test of this source with every case clean but the skips outside a runner's reach"; exit 1; }
           fi
           echo "development build passed on ${dev:-none}, system test passed on ${st:-none} (the same source)"
 
