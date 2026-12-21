@@ -97,11 +97,13 @@ Write-Output 'Wizard exported both key pairs and README'
 (Wizard-Field 'encProject').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
 Press-Button 'OK'
 $deadline = [DateTime]::UtcNow.AddSeconds(45)
-while (!(Test-Path (Join-Path $fixture 'project.qbx')) -or !(Test-Path (Join-Path $fixture 'settings/lock'))) {
+while (!(Test-Path (Join-Path $fixture 'encryption.json')) -or !(Test-Path (Join-Path $fixture 'settings/lock'))) {
     if ([DateTime]::UtcNow -gt $deadline) { throw 'Wizard project conversion timeout' }
     Start-Sleep -Milliseconds 500
 }
 Start-Sleep -Seconds 2
+$state = Get-Content -Raw (Join-Path $fixture 'encryption.json') | ConvertFrom-Json
+if (!$state.encryptedProject -or $state.converting) { throw 'Incomplete RC9 encryption' }
 [System.Windows.Forms.SendKeys]::SendWait('^+b')
 $deadline = [DateTime]::UtcNow.AddSeconds(25)
 while (!(Get-ChildItem $backup.FullName -Recurse -Filter '*.zip.gpg')) {
