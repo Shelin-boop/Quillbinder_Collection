@@ -7158,6 +7158,14 @@ No se pueden descargar de nuevo si los hiciste tú mismo.</translation>
         <translation>Volver al archivador</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Resultado anterior (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Resultado siguiente (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Soltar</translation>
     </message>
@@ -15210,6 +15218,22 @@ No existe ningún elemento del mismo tipo para: %1. Sus párrafos se convierten 
         <translation>Ocupan %1. Los textos permanecen como están ahora; solo se van sus versiones anteriores, también las de documentos de la papelera. Esto no se puede deshacer: conviene hacer antes una copia de seguridad (Archivo &gt; Copia de seguridad).</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>No hay resultados.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Este resultado tiene la coincidencia fuera del texto (en el título, la sinopsis, las notas o una palabra clave).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Se continúa desde el último resultado.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Se continúa desde el primer resultado.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Eliminar instantáneas</translation>
     </message>
@@ -16530,6 +16554,34 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>Añadir las notas al arc&amp;hivador</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Sin función</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: todas las entradas</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: al menos una entrada</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: exactamente una entrada</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: ninguna de las entradas</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Marcado</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>Mapa a&amp;utomático del archivador</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Nuevo estilo de nota a partir de la selección…</translation>
     </message>
@@ -16700,6 +16752,22 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Distribuir</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>L&amp;ógica de la historia</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Lógica de la historia</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Desmarcar</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Marcar</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17340,6 +17408,18 @@ No los añade a los estilos de este tablero.</numerusform>
         <translation>el archivo está dañado</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Sin título</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Mapa automático activado</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Mapa automático desactivado</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>mapa mental de %1</translation>
     </message>
@@ -17888,6 +17968,17 @@ Se muestra hasta donde se pudo leer y no se puede cambiar, para que su archivo n
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Este es el mapa mental de «%1», no del elemento seleccionado. El botón de la chincheta lo suelta.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Marcar</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Desmarcar</translation>
     </message>
 </context>
 <context>
@@ -28909,10 +29000,6 @@ Estado: %3</translation>
     <message>
         <source> with the codecs of Windows (Media Foundation)</source>
         <translation> con los códecs de Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source> with the FFmpeg of Qt</source>
-        <translation> con el FFmpeg de Qt</translation>
     </message>
     <message>
         <source> with FFmpeg %1</source>

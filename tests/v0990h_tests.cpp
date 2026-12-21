@@ -974,10 +974,18 @@ int main(int argc, char **argv)
     // ================================================================ the package recipes
     std::printf("== the engine packages' recipes\n");
     {
+#ifdef Q_OS_WIN
+        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/windows/win-ci.sh")));
+        check(wf.contains(QStringLiteral("for engine in ai-engine handwriting-engine voice-engine; do"))
+                  && wf.contains(QStringLiteral("MISSING_PACKS=\"$MISSING_PACKS $engine\""))
+                  && wf.contains(QStringLiteral("result: incomplete build, missing packs:")),
+              QStringLiteral("A missing engine prevents a successful full Windows build"));
+#else
         // audit AU-04: the program fetches only its own version's engine, so a release without one must not go out
         const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
         check(wf.contains(QLatin1String("::error::the package $e was not built")) && !wf.contains(QLatin1String("it is left out of this release")),
               QStringLiteral("release.yml: a missing engine package (ai-engine, handwriting-engine) stops the release instead of a warning"));
+#endif
     }
     {
         const QString pack =qEnvironmentVariableIsSet("QB_AI_ENGINE_DIR") ? qEnvironmentVariable("QB_AI_ENGINE_DIR") : kSource + QStringLiteral("/build/ai-engine");

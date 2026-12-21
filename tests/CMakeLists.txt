@@ -403,16 +403,17 @@ target_link_libraries(qb_v0950d_tests PRIVATE qbui Qt6::Test)
 # valid inputs of RTF, Markdown, XML, ZIP, DOCX, ODT, Word 97 and .scrivx, each read in this process
 # (xvfb-run -a ./qb_fuzz_tests /tmp/shots; QB_FUZZ_SEED, QB_FUZZ_ROUNDS). tests/fuzz/README.md: longer runs.
 add_executable(qb_fuzz_tests fuzz_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp
-               ${CMAKE_SOURCE_DIR}/plugins/importers/word97/WordReader.cpp)
+               ${CMAKE_SOURCE_DIR}/plugins/importers/word97/WordReader.cpp
+               ${CMAKE_SOURCE_DIR}/plugins/importers/web/Html.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/web/Article.cpp)
 target_link_libraries(qb_fuzz_tests PRIVATE qbui Qt6::Test)
-target_include_directories(qb_fuzz_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
+target_include_directories(qb_fuzz_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97 ${CMAKE_SOURCE_DIR}/plugins/importers/web)
 target_compile_definitions(qb_fuzz_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # The fixes of the external audit of 2026-11-09 (0.64.1): ids and archive names that are no plain
 # names, damaged archives and Word files, settings a project may hold, packages with code, links that
 # lead out, the socket folder, Scrivener's lock before every write, the name of this computer
 # (xvfb-run -a ./qb_audit1_tests /tmp/shots; QB_RELEASE_BINARY=<files> searches a release build for
 # test switches).
-add_executable(qb_audit1_tests audit1_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp ${QB_RESOURCES_OBJECTS})
+add_executable(qb_audit1_tests audit1_tests.cpp release_switches.cpp ${CMAKE_SOURCE_DIR}/plugins/importers/word97/Cfb.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_audit1_tests PRIVATE qbui Qt6::Test)
 target_include_directories(qb_audit1_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/importers/word97)
 target_compile_definitions(qb_audit1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -681,6 +682,9 @@ target_compile_definitions(qb_v0100h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # (a local HTTP server with and without ranges) (xvfb-run -a ./qb_v0100f_tests /tmp/shots)
 add_executable(qb_v0100f_tests v0100f_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0100f_tests PRIVATE qbui Qt6::Test)
+if(WIN32)
+    target_link_libraries(qb_v0100f_tests PRIVATE Psapi)
+endif()
 target_compile_definitions(qb_v0100f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.100.0: audit fixes of the AI models, the downloads and Read Aloud (xvfb-run -a ./qb_v0100o_tests /tmp/shots)
 add_executable(qb_v0100o_tests v0100o_tests.cpp ${QB_RESOURCES_OBJECTS})
@@ -781,6 +785,17 @@ target_link_libraries(qb_v0105a_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0106a_tests v0106a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0106a_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+# 0.108.0 (rc9): the project search's Previous Hit and Next Hit (363); the mind map's auto-map, linked objects and story logic
+# (364 to 366) (xvfb-run -a ./qb_v0108a_tests /tmp/shots)
+add_executable(qb_v0108a_tests v0108a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0108a_tests PRIVATE qbui Qt6::Test)
+# The fixes of the audit of 2026-12-18 at the level of functions (374 to 381, 390, 391) (xvfb-run -a ./qb_v0108b_tests /tmp/shots)
+add_executable(qb_v0109a_tests v0109a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0109a_tests PRIVATE qbui Qt6::Test)
+
+add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
@@ -972,6 +987,14 @@ target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_D
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
+# RC9 Story Arc Analyzer: analysis and actual tool UI.
+add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+    ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/Analysis.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/story-arc/ArcData.cpp)
+target_include_directories(qb_storyarc_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_storyarc_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_storyarc_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_storyarc_tests qb-story-arc)
+
 get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(t IN LISTS QB_TEST_TARGETS)
   get_target_property(QB_T_TYPE ${t} TYPE)

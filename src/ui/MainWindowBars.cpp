@@ -52,6 +52,10 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCompleter>
+#include <QAbstractItemView>
+#include <QMouseEvent>
+#include <QStyle>
+#include <QAction>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -77,6 +81,32 @@
 #include <tuple>
 
 namespace qb {
+
+namespace {
+// Results navigate to documents. They must never replace the query with a document title.
+class SearchCompleter final : public QCompleter
+{
+public:
+    using QCompleter::QCompleter;
+    std::function<void()> reopen;
+    QString pathFromIndex(const QModelIndex &) const override
+    {
+        auto *field = qobject_cast<QLineEdit *>(widget());
+        return field ? field->text() : QString();
+    }
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (object == widget() && event->type() == QEvent::MouseButtonRelease
+            && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+            auto *field = qobject_cast<QLineEdit *>(object);
+            if (field && !field->text().trimmed().isEmpty() && reopen)
+                reopen();
+        }
+        return QCompleter::eventFilter(object, event);
+    }
+};
+} // namespace
 
 // ------------------------------------------------------------------ menus
 
@@ -840,6 +870,15 @@ void MainWindow::createToolBars()
     m_quickSearch->setClearButtonEnabled(true);
     m_quickSearch->setMinimumWidth(240); // (0.91.0: 260 before; the Search bar is as wide as its controls)
     m_quickSearch->setMaximumWidth(380);
+    auto searchAction = [this](const QString &name, const QString &label, QStyle::StandardPixmap icon) {
+        auto *action = new QAction(m_quickSearch->style()->standardIcon(icon), label, this);
+        action->setObjectName(name);
+        action->setVisible(false);
+        m_quickSearch->addAction(action, QLineEdit::TrailingPosition);
+        return action;
+    };
+    m_quickNext = searchAction(QStringLiteral("quickNext"), tr("Next finding"), QStyle::SP_ArrowRight);
+    m_quickPrevious = searchAction(QStringLiteral("quickPrevious"), tr("Previous finding"), QStyle::SP_ArrowLeft);
     wrap(QStringLiteral("search"), m_quickSearch);
     // 0.106.0 (item 254): on an upright toolbar an icon that opens the quick search in a small popup; the field there types into
     // this one (its list of matches under the popup's field)
@@ -848,6 +887,8 @@ void MainWindow::createToolBars()
         ed->setObjectName(QStringLiteral("quickSearchPopupField"));
         ed->setPlaceholderText(m_quickSearch->placeholderText());
         ed->setClearButtonEnabled(true);
+        ed->addAction(m_quickNext, QLineEdit::TrailingPosition);
+        ed->addAction(m_quickPrevious, QLineEdit::TrailingPosition);
         ed->setMinimumWidth(280);
         ed->setText(m_quickSearch->text());
         if (m_completer) {
@@ -856,7 +897,6 @@ void MainWindow::createToolBars()
         }
         connect(ed, &QLineEdit::textEdited, this, [this](const QString &t) {
             m_quickSearch->setText(t);
-            Q_EMIT m_quickSearch->textEdited(t);
         });
         connect(ed, &QLineEdit::returnPressed, this, [this] { Q_EMIT m_quickSearch->returnPressed(); });
         connect(ed, &QObject::destroyed, this, [this] {
@@ -956,39 +996,79 @@ void MainWindow::createToolBars()
 
     // quick search completer
     m_completerModel = new QStandardItemModel(this);
-    m_completer = new QCompleter(m_completerModel, this);
+    auto *results = new SearchCompleter(m_completerModel, this);
+    m_completer = results;
     m_completer->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
     m_completer->setMaxVisibleItems(22);
     m_quickSearch->setCompleter(m_completer);
     quicksearch::skipHeadings(m_completer); // 0.106.2 (item 259): Down and Up go from hit to hit, past the headings
     auto *qsTimer = new QTimer(this);
+    m_quickTimer = qsTimer;
+    results->reopen = [qsTimer] { qsTimer->start(); };
     qsTimer->setSingleShot(true);
     qsTimer->setInterval(200);
-    connect(m_quickSearch, &QLineEdit::textEdited, qsTimer, qOverload<>(&QTimer::start));
-    connect(qsTimer, &QTimer::timeout, this, &MainWindow::fillQuickSearch);
-    connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, [this](const QModelIndex &idx) {
-        if (!m_project)
-            return;
-        BinderItem *it = m_project->item(idx.data(Qt::UserRole + 1).toString());
-        if (!it)
-            return;
-        // the words searched for are marked in the text and the first one is selected (0.14.1)
-        const QString term = m_quickSearch->text().trimmed();
-        loadInPane(m_active, {it});
-        m_updatingUi = true;
-        m_binder->select({it}, false);
-        m_updatingUi = false;
-        if (!term.isEmpty()) {
-            m_quickSearchMark = true;
-            m_active->setSearchHighlight(term);
+    connect(m_quickSearch, &QLineEdit::textChanged, this, [this, qsTimer](const QString &text) {
+        qsTimer->stop();
+        m_completer->popup()->hide();
+        m_completerModel->clear();
+        m_quickRows.clear();
+        m_quickDocument.clear();
+        m_quickPosition = -1;
+        m_quickPrevious->setVisible(false);
+        m_quickNext->setVisible(false);
+        if (m_quickSearchMark) {
+            m_quickSearchMark = false;
+            applySearchHighlights();
         }
-        QTimer::singleShot(0, this, [this, term] {
-            m_quickSearch->clear();
-            m_active->focusEditor();
-            if (!term.isEmpty())
-                m_active->revealFirstMatch();
-        });
+        if (!text.trimmed().isEmpty())
+            qsTimer->start();
     });
+    connect(qsTimer, &QTimer::timeout, this, &MainWindow::fillQuickSearch);
+    auto openFinding = [this, qsTimer](const QModelIndex &idx) {
+        if (!m_project || !m_active)
+            return;
+        const QString id = idx.data(Qt::UserRole + 1).toString();
+        const int occurrence = idx.data(Qt::UserRole + 3).toInt();
+        const QString term = m_quickSearch->text().trimmed();
+        BinderItem *it = m_project->item(id);
+        if (!it || term.isEmpty())
+            return;
+        qsTimer->stop();
+        m_quickDocument = id;
+        m_quickOccurrence = occurrence;
+        m_quickKind = idx.data(Qt::UserRole + 4).toInt();
+        m_quickPosition = m_quickRows.indexOf(idx.row());
+        m_completer->popup()->hide();
+        EditorPane *pane = m_active;
+        loadInPane(pane, {it});
+        m_updatingUi = true;
+        m_binder->reveal(it);
+        m_updatingUi = false;
+        m_quickSearchMark = true;
+        QTimer::singleShot(0, pane, [this, pane, term, id, occurrence] {
+            if (!m_project || !m_quickSearchMark || pane != m_active || term != m_quickSearch->text().trimmed()
+                || pane->items().size() != 1 || pane->items().first()->id != id)
+                return;
+            pane->focusEditor();
+            pane->setSearchHighlight(term);
+            pane->revealFirstMatch(occurrence);
+        });
+    };
+    connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), this, openFinding);
+    auto step = [this, openFinding](int direction) {
+        if (m_quickTimer->isActive()) {
+            m_quickTimer->stop();
+            fillQuickSearch();
+        }
+        const int count = int(m_quickRows.size());
+        if (!count)
+            return;
+        const int next = m_quickPosition < 0 ? (direction > 0 ? 0 : count - 1)
+                                              : (m_quickPosition + direction + count) % count;
+        openFinding(m_completerModel->index(m_quickRows.at(next), 0));
+    };
+    connect(m_quickPrevious, &QAction::triggered, this, [step] { step(-1); });
+    connect(m_quickNext, &QAction::triggered, this, [step] { step(1); });
 
     createColorButtons();
 
@@ -1208,6 +1288,20 @@ void MainWindow::rebuildToolBars()
         signature += lists[int(b)].join(QLatin1Char(',')) + QLatin1Char('#');
     }
     signature += QString::number(s.toolbarIconSize) + s.toolbarStyle;
+    // 0.108.0 (item 329): putting Handwriting on a bar (the editor for the buttons) switches its button on, taking it off
+    // every bar switches it off. Only a change of the bars counts: the standard Tools bar holds it while the button is off.
+    {
+        bool onBar = false;
+        for (toolbars::Bar b : all)
+            onBar = onBar || lists[int(b)].contains(QStringLiteral("handwriting"));
+        if (m_handwriting && m_handwritingBarKnown && onBar != m_handwritingOnBar) {
+            QAction *show = m_handwriting->showButtonAction();
+            if (show->isChecked() != onBar)
+                show->setChecked(onBar);
+        }
+        m_handwritingOnBar = onBar;
+        m_handwritingBarKnown = m_handwriting != nullptr;
+    }
     applyBarVisibility(); // (the editor for the buttons switches a bar off when it is left empty)
     applyToolbarSize();   // (also for a changed size alone, and for the bars made after the first call)
     if (signature == m_builtBars)

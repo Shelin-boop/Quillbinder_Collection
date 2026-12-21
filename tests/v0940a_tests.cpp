@@ -328,7 +328,7 @@ static void sessionWords(MainWindow &w, Project *p, BinderItem *doc, const QStri
         QString err;
         const auto items = importer::importAndSplit(p, f.fileName(), QStringLiteral("***"), false, p->draft(), -1, &err);
         settle(1000);
-        check(!items.isEmpty() && p->draftWordCount() > 1000, QStringLiteral("(a long text was imported and split)"),
+        check(items.size() == 3 && p->draftWordCount() > 1000, QStringLiteral("(a long text was imported and split)"),
               QStringLiteral("%1 documents, %2 words, %3").arg(items.size()).arg(p->draftWordCount()).arg(err));
         check(p->sessionWords() == before, QStringLiteral("Import and Split: the imported words are no session words"),
               QStringLiteral("%1 -> %2").arg(before).arg(p->sessionWords()));

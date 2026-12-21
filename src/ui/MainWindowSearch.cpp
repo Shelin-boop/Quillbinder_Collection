@@ -23,6 +23,7 @@
 #include <QSet>
 #include <QStandardItemModel>
 #include <QTextCursor>
+#include <QTimer>
 
 namespace qb {
 
@@ -41,6 +42,41 @@ void MainWindow::applySearchHighlights()
     for (EditorPane *pane : m_panes)
         pane->setSearchPattern(re, findText);
     updateActions(); // the selection the commands act on may be another list now
+}
+
+void MainWindow::stepSearchHit(bool backward)
+{
+    if (!m_project || !m_binder->showsSearchResults())
+        return;
+    ItemListWidget *list = m_binder->resultsList();
+    const int n = list->count();
+    if (n == 0) {
+        showStatusNote(tr("No hits."), 4000);
+        return;
+    }
+    EditorPane *pane = binderTarget() ? binderTarget() : m_active;
+    // the documents shown first; a result that is not shown yet is opened below
+    const int row = list->currentRow();
+    if (pane && row >= 0 && pane->stepMatch(backward))
+        return;
+    int next = row < 0 ? (backward ? n - 1 : 0) : row + (backward ? -1 : 1);
+    bool wrapped = false;
+    if (next < 0) {
+        next = n - 1;
+        wrapped = true;
+    } else if (next >= n) {
+        next = 0;
+        wrapped = true;
+    }
+    list->setCurrentRow(next); // (the result opens in the pane: onBinderSelection, which shows its first hit)
+    QTimer::singleShot(0, this, [this, backward, wrapped] {
+        EditorPane *target = binderTarget() ? binderTarget() : m_active;
+        const bool found = target && (backward ? target->revealLastMatch() : target->revealFirstMatch());
+        if (!found)
+            showStatusNote(tr("This result has its hit outside the text (a title, a synopsis, the notes or a keyword)."), 5000);
+        else if (wrapped)
+            showStatusNote(backward ? tr("Continued from the last hit.") : tr("Continued from the first hit."), 4000);
+    });
 }
 
 void MainWindow::projectReplace()
@@ -218,9 +254,13 @@ bool MainWindow::findFormatting(bool backward)
 void MainWindow::fillQuickSearch()
 {
     m_completerModel->clear();
-    if (!m_project || m_quickSearch->text().trimmed().size() < 2)
+    m_quickRows.clear();
+    m_quickPosition = -1;
+    if (!m_project || m_quickSearch->text().trimmed().isEmpty())
         return;
-    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text(), 10);
+    const QList<QuickHit> hits = quickSearchGrouped(m_project.get(), m_quickSearch->text().trimmed(), 0);
+    m_quickNext->setVisible(hits.size() > 1);
+    m_quickPrevious->setVisible(hits.size() > 1);
     int lastKind = -1;
     for (const QuickHit &h : hits) {
         if (int(h.kind) != lastKind) {
@@ -238,13 +278,23 @@ void MainWindow::fillQuickSearch()
         BinderItem *it = h.item;
         auto *row = new QStandardItem(icons::forItem(m_project.get(), it), it->title.isEmpty() ? tr("Untitled") : it->title);
         row->setData(it->id, Qt::UserRole + 1);
+        row->setData(h.occurrence, Qt::UserRole + 3);
+        row->setData(int(h.kind), Qt::UserRole + 4);
+        if (it->id == m_quickDocument && h.occurrence == m_quickOccurrence && int(h.kind) == m_quickKind)
+            m_quickPosition = int(m_quickRows.size());
+        m_quickRows.append(m_completerModel->rowCount());
+        if (h.kind == QuickHit::Text)
+            row->setText(row->text() + QStringLiteral(" · %1  ").arg(h.occurrence + 1) + h.excerpt);
         QString path;
         for (BinderItem *p = it->parent; p && p->parent; p = p->parent)
             path.prepend(p->title + QStringLiteral(" › "));
         row->setToolTip(h.excerpt.isEmpty() ? path + it->title : path + it->title + QLatin1Char('\n') + h.excerpt);
         m_completerModel->appendRow(row);
     }
-    m_completer->complete();
+    if (m_completer->widget() && m_completer->widget()->hasFocus() && !hits.isEmpty()) {
+        m_completer->setCompletionPrefix(QString());
+        m_completer->complete();
+    }
 }
 
 } // namespace qb

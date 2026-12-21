@@ -1,5 +1,6 @@
 // The system test, stage 2: writing (S-W01 to S-W07), section 6.2.
 #include "cs.h"
+#include "ui/StyleList.h"
 
 #include "text/Styles.h"
 #include "text/TextProps.h"
@@ -464,15 +465,19 @@ void caseSW04()
         copyTree(src, dst);
         fileDialogLater(300, QDir::cleanPath(dst + QLatin1Char('/') + readText(src + QStringLiteral(".open")).trimmed()));
     }
-    withModal<QDialog>(1200, [](QDialog *d) { d->accept(); });
+    answerBoxLater(1200, QMessageBox::No);
     chooseByMenu(w, QStringLiteral("styleImport"));
     settle(800);
-    withModal<QDialog>(300, [](QDialog *d) {
+    auto customized = std::make_shared<bool>(false);
+    withModal<StyleListDialog>(300, [customized](StyleListDialog *d) {
+        *customized = true;
         shot(d, QStringLiteral("customize-style-list"));
         d->accept();
     });
     // 0.64.2: by its menu path (the entry is made anew each time the Style menu opens)
-    check(menuPath(w, QStringLiteral("Format > Style > Customize Style List…")), QStringLiteral("Format > Style > Customize Style List"));
+    const bool invoked = chooseMenu(w, QStringLiteral("Format > Style > Customize Style List…").split(QStringLiteral(" > ")),
+                                    [customized] { return *customized; });
+    check(invoked && *customized, QStringLiteral("Format > Style > Customize Style List opens the editor"));
     settle(400);
     answerBoxLater(300, QMessageBox::Yes);
     chooseByMenu(w, QStringLiteral("styleSaveDefault"));
@@ -627,7 +632,16 @@ void caseSW06()
         settle(300);
     }
     selectRange(e, 400, 410);
-    withModal<QDialog>(300, [](QDialog *d) { d->accept(); });
+    withModal<QDialog>(300, [](QDialog *d) {
+        if (auto *name = d->findChild<QLineEdit *>(QStringLiteral("chooserSearch")))
+            name->setText(QStringLiteral("Harbor lantern"));
+        auto *list = d->findChild<QListWidget *>(QStringLiteral("chooserList"));
+        check(list && list->currentItem(), QStringLiteral("the chooser offers a link target"));
+        if (list && list->currentItem())
+            d->accept();
+        else
+            d->reject();
+    });
     chooseByMenu(w, QStringLiteral("objectLink"));
     settle(300);
     selectRange(e, 500, 510);

@@ -167,17 +167,19 @@ QList<BinderItem *> quickSearch(Project *p, const QString &text, int max)
 QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
 {
     QList<QuickHit> titles, synopses, texts;
+    const bool every = perKind == 0;
     SearchQuery q;
     q.text = text;
+    q.exactPhrase = every;
     const Matcher m(q);
     if (m.res.isEmpty())
         return titles;
     const QRegularExpression first = m.res.first();
     const QList<BinderItem *> items = p->allItems();
     QSet<BinderItem *> taken;
-    auto usable = [&](BinderItem *it) { return !it->isRootFolder() && !p->isInTrash(it) && !taken.contains(it); };
+    auto usable = [&](BinderItem *it) { return !it->isRootFolder() && !p->isInTrash(it) && (every || !taken.contains(it)); };
     for (BinderItem *it : items) {
-        if (titles.size() >= perKind)
+        if (!every && titles.size() >= perKind)
             break;
         if (usable(it) && m.matches(it->title)) {
             titles.append({it, QuickHit::Title, QString()});
@@ -185,7 +187,7 @@ QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
         }
     }
     for (BinderItem *it : items) {
-        if (synopses.size() >= perKind)
+        if (!every && synopses.size() >= perKind)
             break;
         if (usable(it) && m.matches(it->synopsis)) {
             synopses.append({it, QuickHit::Synopsis, search::excerpt(it->synopsis, first)});
@@ -193,12 +195,21 @@ QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
         }
     }
     for (BinderItem *it : items) {
-        if (texts.size() >= perKind)
+        if (!every && texts.size() >= perKind)
             break;
         if (!usable(it) || !it->hasText())
             continue;
         const QString plain = p->docs()->plainText(it->id);
-        if (m.matches(plain)) {
+        if (every) {
+            auto matches = first.globalMatch(plain);
+            int occurrence = 0;
+            while (matches.hasNext()) {
+                const auto hit = matches.next();
+                const qsizetype start = qMax<qsizetype>(0, hit.capturedStart() - 28);
+                const QString context = plain.mid(start, hit.capturedEnd() - start + 40).simplified();
+                texts.append({it, QuickHit::Text, context, occurrence++});
+            }
+        } else if (m.matches(plain)) {
             texts.append({it, QuickHit::Text, search::excerpt(plain, first)});
             taken.insert(it);
         }

@@ -7,15 +7,15 @@ cmake_minimum_required(VERSION 3.16)
 # ---------------------------------------------------------------------------
 set(APP_NAME "Quillbinder")
 set(APP_ID   "quillbinder")
-set(APP_VERSION "0.107.0")
+set(APP_VERSION "0.108.0")
 # 0.93.0: a version line per system (working rules, section 8). The first two numbers (the functional level) are the same
 # on every system; the last number counts each system's own fixes, so that a system is released as soon as its own
 # tests pass. "APP_VERSION" is the Linux line (the AppImage, the update package; every script that reads it for
 # Linux keeps reading it); the Windows and the Android builds use their own line below: the build takes it as
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
-set(APP_VERSION_WINDOWS "0.107.0")
-set(APP_VERSION_ANDROID "0.107.0")
+set(APP_VERSION_WINDOWS "0.109.0")
+set(APP_VERSION_ANDROID "0.108.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -32,9 +32,9 @@ endif()
 # line below, which must stay in the first column); the Windows and Android builds take their own label as
 # APP_VERSION_LABEL, so that the program, AppInfo.h and the shown version see one label. A normal release has an
 # empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
-set(APP_VERSION_LABEL "untested")
-set(APP_VERSION_LABEL_WINDOWS "untested")
-set(APP_VERSION_LABEL_ANDROID "untested")
+set(APP_VERSION_LABEL "rc9")
+set(APP_VERSION_LABEL_WINDOWS "")
+set(APP_VERSION_LABEL_ANDROID "rc9")
 if(WIN32)
   set(APP_VERSION_LABEL "${APP_VERSION_LABEL_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -76,7 +76,10 @@ endif()
 # source of every library the AppImage and the add-ons carry (Help > Third-Party Licenses).
 set(APP_HOMEPAGE "https://github.com/Shelin-boop/Quillbinder_Collection")
 
-project(${APP_ID} VERSION ${APP_VERSION} LANGUAGES C CXX) # C: Monocypher (src/core/third_party, 0.65.0)
+project(${APP_ID} VERSION ${APP_VERSION} LANGUAGES C CXX)
+if(NOT WIN32 OR ANDROID)
+  message(FATAL_ERROR "Quillbinder_Windows is a Windows-only development repository")
+endif() # C: Monocypher (src/core/third_party, 0.65.0)
 # a build must carry its own system's line: stop loudly rather than build a program with another system's number
 if(WIN32 AND NOT APP_VERSION STREQUAL APP_VERSION_WINDOWS)
   message(FATAL_ERROR "Windows build: APP_VERSION must be APP_VERSION_WINDOWS (${APP_VERSION_WINDOWS}), not ${APP_VERSION}")
@@ -452,10 +455,6 @@ set_target_properties(${APP_ID} PROPERTIES ENABLE_EXPORTS ON)
 if(NOT ANDROID) # (A0: on Android the program is a library inside the APK; nothing is installed from here)
   install(TARGETS ${APP_ID} RUNTIME DESTINATION bin)
 endif()
-install(FILES packaging/linux/${APP_ID}.desktop DESTINATION share/applications)
-install(FILES resources/app/${APP_ID}.svg DESTINATION share/icons/hicolor/scalable/apps)
-install(FILES packaging/linux/${APP_ID}-mime.xml DESTINATION share/mime/packages)
-install(FILES packaging/linux/${APP_ID}.metainfo.xml DESTINATION share/metainfo RENAME io.github.shelin_boop.Quillbinder.metainfo.xml)
 install(DIRECTORY plugins/command/ DESTINATION share/${APP_ID}/plugins FILES_MATCHING PATTERN "*.json")
 # Make the command plugins available when running from the build folder.
 file(COPY plugins/command/ DESTINATION ${CMAKE_BINARY_DIR}/plugins FILES_MATCHING PATTERN "*.json")
@@ -586,4 +585,8 @@ option(QB_BUILD_TOOLS "Build developer tools" ON)
 if(QB_BUILD_TOOLS)
   add_executable(qb_template tools/qb-template.cpp)
   target_link_libraries(qb_template PRIVATE qbcore)
+  if(WIN32 AND QB_BUILD_TESTS)
+    add_executable(qb_roundtrip tests/interop/roundtrip.cpp)
+    target_link_libraries(qb_roundtrip PRIVATE qbcore)
+  endif()
 endif()

@@ -7132,6 +7132,14 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
         <translation>Kembali ke binder</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Hasil sebelumnya (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Hasil berikutnya (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Lepaskan</translation>
     </message>
@@ -15127,6 +15135,22 @@ Tidak ada elemen sejenis untuk: %1. Paragrafnya menjadi teks umum yang mempertah
         <translation>Ukurannya %1. Teks tetap seperti sekarang; hanya versi sebelumnya yang dihapus, termasuk milik dokumen di Tempat Sampah. Tindakan ini tidak dapat dibatalkan: sebaiknya buat cadangan (Berkas &gt; Cadangkan) terlebih dahulu.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Tidak ada hasil.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>Hasil ini ditemukan di luar teks (di judul, sinopsis, catatan, atau kata kunci).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Dilanjutkan dari hasil terakhir.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Dilanjutkan dari hasil pertama.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Hapus Snapshot</translation>
     </message>
@@ -16437,6 +16461,34 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Tambahkan Catatan ke B&amp;inder</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Tanpa Fungsi</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: semua masukan</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: minimal satu masukan</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: tepat satu masukan</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: tidak satu pun masukan</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Dicentang</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>Peta Ot&amp;omatis dari Binder</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>Gaya Catatan &amp;Baru dari Pilihan…</translation>
     </message>
@@ -16607,6 +16659,22 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Distribusikan</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>L&amp;ogika Cerita</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Logika Cerita</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Hapus centang</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Centang</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17242,6 +17310,18 @@ Tidak menambahkannya ke gaya papan ini.</numerusform>
         <translation>berkasnya rusak</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Tanpa judul</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Peta Otomatis aktif</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Peta Otomatis nonaktif</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>peta pikiran %1</translation>
     </message>
@@ -17787,6 +17867,17 @@ Ditampilkan sejauh dapat dibaca, dan tidak dapat diubah, agar berkasnya tidak te
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Ini adalah peta pikiran &quot;%1&quot;, bukan milik item yang dipilih. Tombol pin melepaskannya.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Centang</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Hapus centang</translation>
     </message>
 </context>
 <context>
@@ -19699,7 +19790,7 @@ Lanjutkan?</translation>
     </message>
     <message>
         <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Setiap proyek menyimpan penampilannya sendiri: tema, warna, dan font binder, editor, papan gabus, kerangka, inspektor, dan mode fokus, lebar kolom teks, dan bingkai di samping teks, apa pun yang tertulis di "Pengaturan untuk" di bagian atas. Menu dan panel (Umum) serta font antarmuka sama di setiap proyek.</translation>
+        <translation>Setiap proyek menyimpan penampilannya sendiri: tema, warna, dan font binder, editor, papan gabus, kerangka, inspektor, dan mode fokus, lebar kolom teks, dan bingkai di samping teks, apa pun yang tertulis di &quot;Pengaturan untuk&quot; di bagian atas. Menu dan panel (Umum) serta font antarmuka sama di setiap proyek.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -28773,10 +28864,6 @@ Keadaan: %3</translation>
     <message>
         <source> with the codecs of Windows (Media Foundation)</source>
         <translation> dengan codec Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source> with the FFmpeg of Qt</source>
-        <translation> dengan FFmpeg milik Qt</translation>
     </message>
     <message>
         <source> with FFmpeg %1</source>

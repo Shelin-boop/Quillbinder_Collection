@@ -15,7 +15,7 @@
 //                    "whatsNew": ["...", "..."],
 //                    "update":       {"url": "...", "name": "...", "size": 1, "sha256": "..."},   // program update
 //                    "appimage":     {...}, "appimageFull": {...}},                               // new AppImages
-//                    // Windows 0.92.0: "windows-x64" names its setup programs instead: "setup", "setupFull"
+//                    // Windows uses only "setupFull", regardless of runtime
 //                    // Android 0.92.0: "android-arm64" names its APK only: "apk" (no program update)
 //        "addons": [{"id": "media-playback", "name": "Media Playback", "version": "1.5", "minApp": "0.80.0",
 //                    "runtime": "u2404-qt6.12-r1", "security": [], "file": {...}}]}}}
@@ -57,6 +57,7 @@ struct Feed {
     int format = 0;
     QDateTime date;       // UTC
     QJsonObject systems;
+    QStringList revoked;  // 0.109.0 (item 396): add-on keys (key ids) that are no longer trusted (signing::setRevokedKeys)
 };
 
 // The address built into the program (it must never change: every version with this function asks there).
@@ -70,12 +71,12 @@ bool readFeed(const QByteArray &json, const QByteArray &signature, Feed *feed, Q
 struct Installed {
     QString appVersion;                 // QB_APP_VERSION
     QString runtime;                    // the runtime id of this program's libraries
-    bool fullAppImage = false;          // the AppImage with the add-ons inside (Windows: the full version's folder)
+    bool fullAppImage = false;          // the AppImage with the add-ons inside
     QHash<QString, QString> addons;     // installed add-ons: id -> version
 };
 Installed installedHere();
 // What the file offers this installation: a newer program (as a program update when the runtime is the same and
-// the file has one, else as a new AppImage; for a system "windows-...": else as its setup program; for "android-...":
+// the file has one, else as a new AppImage; for a system "windows-...": always as its full setup program; for "android-...":
 // always as its APK) and newer
 // versions of installed add-ons that fit the program.
 QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed &here);

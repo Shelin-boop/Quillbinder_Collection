@@ -6,6 +6,7 @@
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/MindMap.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
 #include "core/Paths.h"
@@ -747,29 +748,37 @@ int Project::sessionTargetToday() const
     return int(std::ceil(double(remaining) / days));
 }
 
-void Project::recordHistory()
+void Project::updateDocumentCounts(BinderItem *item, int words, int chars)
 {
     const QDate today = QDate::currentDate();
-    const int draftW = draftWordCount();
-    const int totalW = totalWordCount();
-    const int draftC = draftCharCount();
-    const int totalC = totalCharCount();
-    if (!uiState.contains(QStringLiteral("dayStartDate"))
-        || uiState.value(QStringLiteral("dayStartDate")).toDate() != today) {
+    if (uiState.value(QStringLiteral("dayStartDate")).toDate() != today) {
+        // The baseline is device-local, while the saved daily totals travel with the project.
+        // Recover the start of the day before applying this document's first change.
+        const CountSnapshot before = countSnapshot();
+        const WritingDay prior = !history.isEmpty() && history.last().date == today ? history.last() : WritingDay{};
         uiState[QStringLiteral("dayStartDate")] = today;
-        uiState[QStringLiteral("dayStartDraft")] = draftW;
-        uiState[QStringLiteral("dayStartTotal")] = totalW;
-        uiState[QStringLiteral("dayStartDraftChars")] = draftC;
-        uiState[QStringLiteral("dayStartTotalChars")] = totalC;
+        uiState[QStringLiteral("dayStartDraft")] = qint64(before.draftW) - prior.draftWords;
+        uiState[QStringLiteral("dayStartTotal")] = qint64(before.totalW) - prior.draftWords - prior.otherWords;
+        uiState[QStringLiteral("dayStartDraftChars")] = qint64(before.draftC) - prior.draftChars;
+        uiState[QStringLiteral("dayStartTotalChars")] = qint64(before.totalC) - prior.draftChars - prior.otherChars;
     }
+    item->wordCount = words;
+    item->charCount = chars;
+    const CountSnapshot after = countSnapshot();
+    const auto delta = [&](int value, const QString &key) -> qint64 {
+        return qint64(value) - uiState.value(key).toLongLong();
+    };
+    const auto bounded = [](qint64 value) {
+        return int(qBound(qint64(std::numeric_limits<int>::min()), value, qint64(std::numeric_limits<int>::max())));
+    };
+    const qint64 draftWords = delta(after.draftW, QStringLiteral("dayStartDraft"));
+    const qint64 draftChars = delta(after.draftC, QStringLiteral("dayStartDraftChars"));
     WritingDay day;
     day.date = today;
-    day.draftWords = draftW - uiState.value(QStringLiteral("dayStartDraft")).toInt();
-    day.otherWords = (totalW - draftW) - (uiState.value(QStringLiteral("dayStartTotal")).toInt()
-                                          - uiState.value(QStringLiteral("dayStartDraft")).toInt());
-    day.draftChars = draftC - uiState.value(QStringLiteral("dayStartDraftChars")).toInt();
-    day.otherChars = (totalC - draftC) - (uiState.value(QStringLiteral("dayStartTotalChars")).toInt()
-                                          - uiState.value(QStringLiteral("dayStartDraftChars")).toInt());
+    day.draftWords = bounded(draftWords);
+    day.otherWords = bounded(delta(after.totalW, QStringLiteral("dayStartTotal")) - draftWords);
+    day.draftChars = bounded(draftChars);
+    day.otherChars = bounded(delta(after.totalC, QStringLiteral("dayStartTotalChars")) - draftChars);
     if (!history.isEmpty() && history.last().date == today)
         history.last() = day;
     else
@@ -2640,6 +2649,21 @@ bool Project::loadIndex(QString *error)
     }
 
     readSections(rootEl);
+    // 0.109.0 (the audit of 2026-12-18, item 383): boards saved by 0.108.0 before the project said so (linked notes, the
+    // auto-map, story logic): the project names the version it needs with its next save, so that an older version warns
+    if (compareVersionText(QStringLiteral("0.108.0"), needsVersion) > 0) {
+        for (auto it = m_items.constBegin(); it != m_items.constEnd(); ++it) {
+            const QString board = mindmap::pathFor(contentDir(it.key()));
+            QByteArray bytes;
+            if (!QFileInfo(board).isFile() || !vault::readFile(board, &bytes))
+                continue;
+            if (const QString v = mindmap::neededVersionOf(bytes); !v.isEmpty() && compareVersionText(v, needsVersion) > 0) {
+                needsVersion = v;
+                m_indexDirty = true;
+                break;
+            }
+        }
+    }
     return true;
 }
 

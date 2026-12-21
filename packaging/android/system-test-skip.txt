@@ -1,3 +1,0 @@
-# Cases of the system test that are not run on a tablet, each with the reason (read by
-# packaging/android/android-system-test.sh: the case's name, then the reason on the same line).
-# A line is written here only for a case that cannot be run there at all; a case that fails is not skipped.

@@ -925,9 +925,7 @@ struct AuditEntry {
 // "pending <package>": writes into a project's folder on its own and must be routed through safesave or the gate by the
 // package that owns the file, before sharing can be switched on.
 static const AuditEntry kAudit[] = {
-    {"src/android/MobileStart.cpp", "outside", "the Android program's own files"},
     {"src/main.cpp", "outside", "Windows 0.106.0 (item 316): the writing tools' link marker in the temporary folder, removed when the session ends"},
-    {"src/android/MobileFiles.cpp", "outside", "the speech tool's recordings and texts into its new folder, the data folder of Android 9 and 10 into the private one (no project file)"},
     {"src/core/collab/Blobs.cpp", "outside", "partial blob files in Live Sync's own folder, renamed when whole"},
     {"src/core/collab/HostBackup.cpp", "outside", "the host's own copies for a backup in livesync/freeze-<seq>/ (hard links or copies, removed afterwards) and its job marks in livesync/; the host is no follower"},
     {"src/core/collab/Drafts.cpp", "outside", "recovery drafts in the device-local folder (writes through safesave)"},
@@ -1007,6 +1005,8 @@ static const AuditEntry kAudit[] = {
     {"src/ui/WinShell.cpp", "outside", "Windows shell entries"},
     {"src/ui/handwriting/HandLearning.cpp", "outside", "0.105.0: the writer's words and mix-ups (handwriting-hand.json) in the data folder"},
     {"src/ui/handwriting/LearningStore.cpp", "outside", "the handwriting store in the data folder"},
+    {"src/ui/ProjectCryptoUi.cpp", "skipped", "0.109.0 (item 397): the project file renamed to project.qbx after encrypting; (en|de)crypting a project is not available while it is shared"},
+    {"src/ui/UninstallDialog.cpp", "outside", "0.109.0 (item 381): Save a Copy... copies the personal dictionary and the own compile formats into a folder the writer chooses"},
     {"src/ui/handwriting/OnnxRecognizer.cpp", "outside", "0.105.0: the writer's own last layer (handwriting-layer.bin) in the data folder"},
 };
 

@@ -7158,6 +7158,14 @@ Non possono essere scaricati di nuovo se li hai creati tu.</translation>
         <translation>Torna al raccoglitore</translation>
     </message>
     <message>
+        <source>Previous hit (Shift+F3)</source>
+        <translation>Risultato precedente (Shift+F3)</translation>
+    </message>
+    <message>
+        <source>Next hit (F3)</source>
+        <translation>Risultato successivo (F3)</translation>
+    </message>
+    <message>
         <source>Release</source>
         <translation>Rilascia</translation>
     </message>
@@ -15210,6 +15218,22 @@ Non esiste un elemento dello stesso tipo per: %1. I loro paragrafi diventano tes
         <translation>Occupano %1. I testi restano come sono ora; vanno via solo le loro versioni precedenti, anche quelle dei documenti nel cestino. Questa operazione non può essere annullata: un backup (File &gt; Backup) prima è una buona idea.</translation>
     </message>
     <message>
+        <source>No hits.</source>
+        <translation>Nessun risultato.</translation>
+    </message>
+    <message>
+        <source>This result has its hit outside the text (a title, a synopsis, the notes or a keyword).</source>
+        <translation>In questo risultato la corrispondenza è fuori dal testo (nel titolo, nella sinossi, nelle note o in una parola chiave).</translation>
+    </message>
+    <message>
+        <source>Continued from the last hit.</source>
+        <translation>Si riprende dall&apos;ultimo risultato.</translation>
+    </message>
+    <message>
+        <source>Continued from the first hit.</source>
+        <translation>Si riprende dal primo risultato.</translation>
+    </message>
+    <message>
         <source>Delete Snapshots</source>
         <translation>Elimina istantanee</translation>
     </message>
@@ -16530,6 +16554,34 @@ Un&apos;istantanea può essere confrontata con il testo nella scheda Istantanee 
         <translation>Aggiungi le note al &amp;raccoglitore</translation>
     </message>
     <message>
+        <source>&amp;No Function</source>
+        <translation>&amp;Nessuna funzione</translation>
+    </message>
+    <message>
+        <source>&amp;AND: All Inputs</source>
+        <translation>&amp;AND: tutti gli ingressi</translation>
+    </message>
+    <message>
+        <source>&amp;OR: At Least One Input</source>
+        <translation>&amp;OR: almeno un ingresso</translation>
+    </message>
+    <message>
+        <source>&amp;XOR: Exactly One Input</source>
+        <translation>&amp;XOR: esattamente un ingresso</translation>
+    </message>
+    <message>
+        <source>NO&amp;T: None of the Inputs</source>
+        <translation>NO&amp;T: nessuno degli ingressi</translation>
+    </message>
+    <message>
+        <source>Tic&amp;ked</source>
+        <translation>&amp;Spuntato</translation>
+    </message>
+    <message>
+        <source>A&amp;uto-Map of the Binder</source>
+        <translation>Mappa a&amp;utomatica del raccoglitore</translation>
+    </message>
+    <message>
         <source>&amp;New Note Style From Selection…</source>
         <translation>&amp;Nuovo stile di nota dalla selezione…</translation>
     </message>
@@ -16700,6 +16752,22 @@ Un&apos;istantanea può essere confrontata con il testo nella scheda Istantanee 
     <message>
         <source>&amp;Distribute</source>
         <translation>Distri&amp;buisci</translation>
+    </message>
+    <message>
+        <source>Story L&amp;ogic</source>
+        <translation>L&amp;ogica della storia</translation>
+    </message>
+    <message>
+        <source>Story Logic</source>
+        <translation>Logica della storia</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Togli spunta</translation>
+    </message>
+    <message>
+        <source>Tick</source>
+        <translation>Spunta</translation>
     </message>
     <message>
         <source>Default for Dark Themes</source>
@@ -17340,6 +17408,18 @@ No li aggiunge agli stili di questa lavagna.</numerusform>
         <translation>il file è danneggiato</translation>
     </message>
     <message>
+        <source>Untitled</source>
+        <translation>Senza titolo</translation>
+    </message>
+    <message>
+        <source>Auto-Map On</source>
+        <translation>Mappa automatica attivata</translation>
+    </message>
+    <message>
+        <source>Auto-Map Off</source>
+        <translation>Mappa automatica disattivata</translation>
+    </message>
+    <message>
         <source>mind map of %1</source>
         <translation>mappa mentale di %1</translation>
     </message>
@@ -17888,6 +17968,17 @@ Viene mostrata per quanto è stato possibile leggerla e non può essere modifica
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
         <translation>Questa è la mappa mentale di “%1”, non dell&apos;elemento selezionato. Il pulsante puntina la rilascia.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::MindMapView</name>
+    <message>
+        <source>Tick</source>
+        <translation>Spunta</translation>
+    </message>
+    <message>
+        <source>Untick</source>
+        <translation>Togli spunta</translation>
     </message>
 </context>
 <context>
@@ -19803,7 +19894,7 @@ Continuare?</translation>
     </message>
     <message>
         <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Ogni progetto conserva il proprio aspetto: il tema, i colori e i caratteri del raccoglitore, dell'editor, della bacheca, della struttura, dell'ispettore e della modalità concentrazione, la larghezza della colonna di testo e il bordo accanto al testo, qualunque cosa dica “Impostazioni per” in alto. Menu e pannelli (Generale) e il carattere dell'interfaccia sono uguali in ogni progetto.</translation>
+        <translation>Ogni progetto conserva il proprio aspetto: il tema, i colori e i caratteri del raccoglitore, dell&apos;editor, della bacheca, della struttura, dell&apos;ispettore e della modalità concentrazione, la larghezza della colonna di testo e il bordo accanto al testo, qualunque cosa dica “Impostazioni per” in alto. Menu e pannelli (Generale) e il carattere dell&apos;interfaccia sono uguali in ogni progetto.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -19811,7 +19902,7 @@ Continuare?</translation>
     </message>
     <message>
         <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>Larghezza della carta, zoom e dissolvenza dello sfondo si impostano nella barra in basso della modalità concentrazione; un'immagine di sfondo in Progetto &gt; Impostazioni del progetto.</translation>
+        <translation>Larghezza della carta, zoom e dissolvenza dello sfondo si impostano nella barra in basso della modalità concentrazione; un&apos;immagine di sfondo in Progetto &gt; Impostazioni del progetto.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln change(s) of your own on top of the theme (shown in bold below).</source>
@@ -28909,10 +29000,6 @@ Stato: %3</translation>
     <message>
         <source> with the codecs of Windows (Media Foundation)</source>
         <translation> con i codec di Windows (Media Foundation)</translation>
-    </message>
-    <message>
-        <source> with the FFmpeg of Qt</source>
-        <translation> con FFmpeg di Qt</translation>
     </message>
     <message>
         <source> with FFmpeg %1</source>

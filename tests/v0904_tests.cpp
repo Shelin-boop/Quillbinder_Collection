@@ -18,6 +18,7 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0904_tests /tmp/shots
+#include "WindowsDistribution.h"
 #include "AppInfo.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -507,6 +508,12 @@ static void downloadTexts(const QString &W)
                                QStringLiteral("Quillbinder-0.90.4-windows-x64-symbols.zip")};
     for (const QString &f : files)
         writeAll(dist + QLatin1Char('/') + f, "x");
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Offer"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Offer"), failure);
+    }
+#else
     // the download page: tools/download-page.py <folder with the release's files> <tag> <folder for the page>
     auto cardOf = [&](const QString &names, const QString &site, QString *out) {
         runPython({QStringLiteral("-I"), src + QLatin1String("/tools/download-page.py"), names, QStringLiteral("v0.90.4-beta"), site}, out, src);
@@ -546,6 +553,7 @@ static void downloadTexts(const QString &W)
     check(card2.contains(QLatin1String("Unpack the zip file completely")) && card2.contains(QLatin1String("/Quillbinder-0.90.4-full-windows-x64.zip"))
               && !card2.contains(QLatin1String("The full version as a zip file")) && !card2.contains(QLatin1String("setup")),
           L + QStringLiteral("a release without setup programs: the zip on the button, as before"), out.left(300) + card2.left(1200));
+#endif
     // the release text (tools/release-notes.py <folder> --test): how to use the setup programs, and their rows
     QString notes;
     const bool wrote = runPython({QStringLiteral("-I"), src + QLatin1String("/tools/release-notes.py"), dist, QStringLiteral("--test")}, &notes, src);

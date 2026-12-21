@@ -259,7 +259,10 @@ public:
     int readingStart() const { return m_readStart; }
     int readingLength() const { return m_readLength; }
     bool findNext(const QString &term, bool backward, bool caseSensitive, bool wholeWord, bool wrap = true);
-    bool findNext(const QRegularExpression &re, bool backward, bool wrap = true);
+    bool findNext(const QRegularExpression &re, bool backward, bool wrap = true, int skip = 0);
+    // 0.108.0 (item 363): the hit a search step went to (marked stronger than the other matches)
+    bool hasCurrentHit() const;
+    QString currentHitText() const;
     int replaceAll(const QString &term, const QString &with, bool caseSensitive, bool wholeWord);
 
     static void setRevisionLevel(int level);
@@ -361,6 +364,7 @@ private:
     QRegularExpression m_searchRe;
     bool m_searchOn = false;
     int m_searchCount = 0;
+    QTextCursor m_hit; // 0.108.0 (item 363): the hit Find Next or a search step went to, marked stronger than the others
     int m_readStart = -1, m_readLength = 0;
     CoOpMark m_coop;              // 0.105.0 (item 250)
     QTimer *m_coopBlink = nullptr;

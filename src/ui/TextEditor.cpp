@@ -3026,6 +3026,8 @@ void TextEditor::setSearchHighlights(const QString &term, bool caseSensitive)
 
 void TextEditor::setSearchPattern(const QRegularExpression &re)
 {
+    if (re.pattern() != m_searchRe.pattern())
+        m_hit = QTextCursor();   // (0.108.0, item 363: a new search has no current hit yet)
     m_searchRe = re;
     m_searchOn = re.isValid() && !re.pattern().isEmpty();
     updateSearchSelections();
@@ -3055,6 +3057,17 @@ void TextEditor::updateSearchSelections()
             }
         }
         m_searchCount = int(sels.size());
+        // 0.108.0 (item 363): the hit the writer was taken to, in the full color and with the text dark on it, on top of the
+        // others: it shows also while the keyboard stays in the list of results
+        if (m_hit.hasSelection() && m_hit.document() == document()) {
+            QTextEdit::ExtraSelection s;
+            s.cursor = m_hit;
+            QColor strong = theme::color(theme::Role::SearchHit);
+            strong.setAlpha(255);
+            s.format.setBackground(strong);
+            s.format.setForeground(QColor(20, 20, 20));
+            sels << s;
+        }
     }
     if (m_readLength > 0 && m_readStart >= 0) {   // 0.99.0: the sentence that is read aloud
         QTextEdit::ExtraSelection s;
@@ -3100,7 +3113,7 @@ void TextEditor::setReadingRange(int start, int length)
 }
 
 // The match after the position (backward: the last one that ends at or before it).
-static QTextCursor findPattern(QTextDocument *doc, const QRegularExpression &re, int from, bool backward)
+static QTextCursor findPattern(QTextDocument *doc, const QRegularExpression &re, int from, bool backward, int skip = 0)
 {
     QTextCursor found;
     if (!re.isValid())
@@ -3121,6 +3134,10 @@ static QTextCursor findPattern(QTextDocument *doc, const QRegularExpression &re,
                     end = me;
                 }
             } else if (ms >= from) {
+                if (skip > 0) {
+                    --skip;
+                    continue;
+                }
                 start = ms;
                 end = me;
                 break;
@@ -3144,17 +3161,29 @@ bool TextEditor::findNext(const QString &term, bool backward, bool caseSensitive
     return findNext(search::pattern(term, caseSensitive, wholeWord, false), backward, wrap);
 }
 
-bool TextEditor::findNext(const QRegularExpression &re, bool backward, bool wrap)
+bool TextEditor::findNext(const QRegularExpression &re, bool backward, bool wrap, int skip)
 {
     const QTextCursor cur = textCursor();
-    QTextCursor c = findPattern(document(), re, backward ? cur.selectionStart() : cur.selectionEnd(), backward);
+    QTextCursor c = findPattern(document(), re, backward ? cur.selectionStart() : cur.selectionEnd(), backward, skip);
     if (c.isNull() && wrap)
         c = findPattern(document(), re, backward ? document()->characterCount() : 0, backward);
     if (c.isNull())
         return false;
     setTextCursor(c);
     ensureCursorVisible();
+    m_hit = c; // 0.108.0 (item 363): marked as the current hit
+    updateSearchSelections();
     return true;
+}
+
+bool TextEditor::hasCurrentHit() const
+{
+    return m_hit.hasSelection() && m_hit.document() == document();
+}
+
+QString TextEditor::currentHitText() const
+{
+    return hasCurrentHit() ? m_hit.selectedText() : QString();
 }
 
 int TextEditor::replaceAll(const QString &term, const QString &with, bool caseSensitive, bool wholeWord)

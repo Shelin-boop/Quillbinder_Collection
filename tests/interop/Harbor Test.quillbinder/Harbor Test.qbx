@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QuillbinderProject app="Quillbinder 0.109.1" storage="markdown" title="Harbor Test" version="1">
+ <Binder>
+  <Item chars="0" created="2026-12-19T06:36:42" id="FE1FF8A8-0CE6-4CC9-8F06-1A6274AD6894" modified="2026-12-19T06:36:42" type="Draft" words="0">
+   <Title>Draft</Title>
+   <Children>
+    <Item chars="70" created="2026-12-19T06:36:42" id="9DA2B434-B5F7-4E90-BF7E-06B03F05D0F5" modified="2026-12-19T06:36:42" type="Text" words="12">
+     <Title>Arrival</Title>
+     <Synopsis>Round trip A</Synopsis>
+    </Item>
+    <Item chars="40" created="2026-12-19T06:36:42" id="5611821A-6C0D-4654-8ECA-B0EBFBEE338F" modified="2026-12-19T06:36:42" type="Text" words="7">
+     <Title>Abfahrt</Title>
+    </Item>
+   </Children>
+  </Item>
+  <Item chars="0" created="2026-12-19T06:36:42" id="65D8CFDA-7F0E-4764-B0B9-3D4BB6334254" modified="2026-12-19T06:36:42" type="Research" words="0">
+   <Title>Research</Title>
+   <Children>
+    <Item chars="39" created="2026-12-19T06:36:42" id="C3FD23D9-DA1B-4BBF-9898-F67BB0E4D895" modified="2026-12-19T06:36:42" type="Text" words="6">
+     <Title>Notes</Title>
+    </Item>
+   </Children>
+  </Item>
+  <Item chars="0" created="2026-12-19T06:36:42" id="98CED7D0-433B-4EB9-9FD9-84EF0D12E9A3" modified="2026-12-19T06:36:42" type="Trash" words="0">
+   <Title>Trash</Title>
+  </Item>
+ </Binder>
+ <Labels title="Label">
+  <Label color="#d64541" id="0">Red</Label>
+  <Label color="#eb8c32" id="1">Orange</Label>
+  <Label color="#e6c828" id="2">Yellow</Label>
+  <Label color="#50aa50" id="3">Green</Label>
+  <Label color="#4682d2" id="4">Blue</Label>
+  <Label color="#965abe" id="5">Purple</Label>
+ </Labels>
+ <Statuses title="Status">
+  <Status id="0">To Do</Status>
+  <Status id="1">In Progress</Status>
+  <Status id="2">First Draft</Status>
+  <Status id="3">Revised Draft</Status>
+  <Status id="4">Final Draft</Status>
+  <Status id="5">Done</Status>
+ </Statuses>
+ <Keywords/>
+ <CustomFields/>
+ <SectionTypes>
+  <Type id="34CB99D8-71B2-4209-9AFE-7EC4688AFC91">Heading</Type>
+  <Type id="2D305918-83AE-4E4F-A41F-2802DC7508E3">Text</Type>
+  <Folders>
+   <Level>34CB99D8-71B2-4209-9AFE-7EC4688AFC91</Level>
+  </Folders>
+  <FileGroups>
+   <Level>2D305918-83AE-4E4F-A41F-2802DC7508E3</Level>
+  </FileGroups>
+  <Files>
+   <Level>2D305918-83AE-4E4F-A41F-2802DC7508E3</Level>
+  </Files>
+ </SectionTypes>
+ <Formatting align="left" font="" indent="24" justify="0" lineSpacing="1.2" size="13" spacing="4"/>
+ <Targets autoFromDeadline="0" countAnywhere="0" deadline="" draft="0" draftChars="0" session="0" sessionChars="0" sessionReset="midnight" sessionStart="2026-12-19T06:36:42" sessionStartDraft="0" sessionStartDraftChars="0" sessionStartTotal="0" sessionStartTotalChars="0" writingDays="1111111"/>
+ <Collections/>
+ <SpecialFolders compositionBackground="" notes="" templates=""/>
+ <Compile authorOverride="" back="" complete="0" exporter="docx" format="Manuscript (Times)" front="" group="" groupText="1" outputDir="" titleOverride=""/>
+ <History>
+  <Day date="2026-12-19" draft="7" draftChars="40" other="6" otherChars="39"/>
+ </History>
+</QuillbinderProject>

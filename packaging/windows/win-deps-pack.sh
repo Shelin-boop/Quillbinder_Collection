@@ -26,7 +26,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TRIPLET=${VCPKG_TRIPLET:-x64-windows-static-md}
-REPO=Shelin-boop/Quillbinder_Collection
+REPO=Shelin-boop/Quillbinder_Collection # legacy pinned packs: read only
 
 msvc() {
     # major.minor of the compiler: binaries of one minor version stay usable for that version (inside MSVC's
@@ -238,6 +238,12 @@ pack)
     echo "pack made: $file ($(du -k "$out/$file" | cut -f1) KiB)"
     ;;
 upload)
+    # This independent repository must never publish to the Linux master.
+    if [ "${GITHUB_REPOSITORY:-}" != "Shelin-boop/Quillbinder_Windows" ]; then
+        echo "Pack upload requires the dedicated Windows repository." >&2
+        exit 2
+    fi
+    REPO=Shelin-boop/Quillbinder_Windows
     # <outdir> of "pack": create the pre-release if needed and add the files; an existing file is never replaced (a pack of
     # the same name with another SHA-256 is an error), and an API failure is an error, not "not published"
     out=$3

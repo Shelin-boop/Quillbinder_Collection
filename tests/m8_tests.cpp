@@ -34,6 +34,7 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
+#include <QSet>
 #include "ui/ToolDialogs.h"
 #include "ui/Windows.h"
 
@@ -486,7 +487,22 @@ int main(int argc, char **argv)
               QStringLiteral("shown %1: %2 [%3]").arg(shown).arg(found, resultsTitle()));
         const bool picked = pick(logbook);
         TextEditor *e = firstEditor();
-        const bool highlighted = e && e->item() == logbook && e->searchMatchCount() == 2 && e->extraSelections().size() == 2;
+        // RC9 paints a third selection over the current match (item 363).
+        QSet<int> hits;
+        int active = -1;
+        if (e) {
+            for (const auto &mark : e->extraSelections()) {
+                const QColor color = mark.format.background().color();
+                if (color.rgb() != theme::color(theme::Role::SearchHit).rgb() || mark.cursor.selectedText() != QLatin1String("keeper"))
+                    continue;
+                if (color.alpha() == 255)
+                    active = mark.cursor.selectionStart();
+                else if (color.alpha() > 0)
+                    hits.insert(mark.cursor.selectionStart());
+            }
+        }
+        const bool highlighted = e && e->item() == logbook && e->searchMatchCount() == 2 && e->extraSelections().size() == 3
+                                 && hits.size() == 2 && hits.contains(active);
         check(picked && pane0->items() == QList<BinderItem *>({logbook}) && highlighted,
               QStringLiteral("a result opens in the editor with the matches highlighted"),
               QStringLiteral("matches %1").arg(e ? e->searchMatchCount() : -1));
@@ -721,12 +737,22 @@ int main(int argc, char **argv)
             const QModelIndex idx = completer->model()->index(i, 0);
             const bool header = !(completer->model()->flags(idx) & Qt::ItemIsSelectable);
             headers += header;
-            rows << (header ? QStringLiteral("[") + idx.data().toString() + QLatin1Char(']') : idx.data().toString());
+            if (header) {
+                rows << QStringLiteral("[") + idx.data().toString() + QLatin1Char(']');
+            } else {
+                const auto *item = proj->item(idx.data(Qt::UserRole + 1).toString());
+                const QString title = item ? item->title : QString();
+                const bool body = idx.data(Qt::UserRole + 4).toInt() == int(QuickHit::Text);
+                const QString prefix = title + QStringLiteral(" · %1  ").arg(idx.data(Qt::UserRole + 3).toInt() + 1);
+                const QString display = idx.data().toString();
+                rows << (body && display.startsWith(prefix) && display.contains(QLatin1String("keeper"), Qt::CaseInsensitive)
+                             ? prefix.trimmed() : display);
+            }
         }
         const QString list = rows.join(QLatin1String(" | "));
-        check(list == QLatin1String("[Titles] | The Keeper | [Synopses] | Counting Ships | [Text] | The Logbook | Morning Fog | The Wreck")
+        check(list == QStringLiteral("[Titles] | The Keeper | [Synopses] | Counting Ships | [Text] | Counting Ships · 1 | The Logbook · 1 | The Logbook · 2 | Morning Fog · 1 | The Wreck · 1")
                   && headers == 3 && completer->popup()->isVisible(),
-              QStringLiteral("quick search lists titles, synopses and text under headings"), list);
+              QStringLiteral("quick search groups titles, synopses and each numbered text occurrence"), list);
         shot(&w, QStringLiteral("m8-03-quick-search"));
         completer->popup()->hide();
         quick->clear();

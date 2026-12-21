@@ -1,6 +1,9 @@
 #include "ui/MindMapScene.h"
 #include <cmath>
 #include "core/IconCatalog.h"
+#include "core/BinderItem.h"
+#include "core/ItemIcons.h"
+#include "core/Project.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
 
@@ -170,6 +173,13 @@ QPainterPath BoardItem::shape() const
 {
     QPainterPath p;
     p.addRect(frame());
+    // 0.108.0 (item 366): the tick box and the badge too (they stick out of the frame)
+    if (!isShape()) {
+        if (const QRectF t = m_scene->tickBox(m_id, frame()); !t.isEmpty())
+            p.addRect(t);
+        if (const QRectF b = m_scene->badge(m_id, frame()); !b.isEmpty())
+            p.addRect(b);
+    }
     // the icons belong to the item for clicks too, also the halves outside its frame (0.21)
     const double half = MindMapScene::iconSize() / 2;
     const IconMap icons = m_scene->board().iconsOf(m_id);
@@ -338,6 +348,62 @@ void NoteItem::paint(QPainter *p, const QStyleOptionGraphicsItem *, QWidget *)
         p->restore();
     }
     paintIcons(p, n->icons, frame());
+    // 0.108.0 (item 365): a note linked to a binder item: the item's label color as a band at the left edge, its icon
+    const Project *project = m_scene->doc() ? m_scene->doc()->project() : nullptr;
+    if (const BinderItem *item = (project && !n->item.isEmpty()) ? project->item(n->item) : nullptr) {
+        if (const Label *l = project->labelById(item->label); l && l->color.isValid()) {
+            p->save();
+            p->setClipPath(mindmapdraw::bodyPath(frame(), n->look.borderStyle));
+            p->fillRect(QRectF(frame().left(), frame().top(), 5, frame().height()), l->color);
+            p->restore();
+        }
+        const int place = m_scene->linkedIconPlace(*n);
+        if (place >= 0) {
+            const double size = MindMapScene::iconSize();
+            QRectF ir(0, 0, size, size);
+            ir.moveCenter(MindMapScene::iconPoint(frame(), place));
+            drawIcon(p, icons::forItem(project, item), ir);
+        }
+    }
+    // 0.108.0 (item 366): an input's tick box; an event's badge with its function, green and a green frame when reached
+    const QColor green(46, 158, 79);
+    if (const QRectF t = m_scene->tickBox(m_id, frame()); !t.isEmpty()) {
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setPen(QPen(n->ticked ? green.darker(115) : QColor(120, 120, 120), 1.2));
+        p->setBrush(n->ticked ? green : QColor(255, 255, 255));
+        p->drawRoundedRect(t.adjusted(0.6, 0.6, -0.6, -0.6), 3, 3);
+        if (n->ticked) {
+            QPainterPath check;
+            check.moveTo(t.left() + t.width() * 0.22, t.top() + t.height() * 0.52);
+            check.lineTo(t.left() + t.width() * 0.42, t.top() + t.height() * 0.72);
+            check.lineTo(t.left() + t.width() * 0.78, t.top() + t.height() * 0.30);
+            p->setPen(QPen(Qt::white, qMax(1.6, t.width() / 8), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p->setBrush(Qt::NoBrush);
+            p->drawPath(check);
+        }
+        p->restore();
+    }
+    if (const QRectF b = m_scene->badge(m_id, frame()); !b.isEmpty()) {
+        const bool reached = m_scene->isReached(m_id);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        if (reached) {
+            p->setPen(QPen(green, 2.5));
+            p->setBrush(Qt::NoBrush);
+            p->drawPath(mindmapdraw::bodyPath(frame().adjusted(-2, -2, 2, 2), n->look.borderStyle));
+        }
+        p->setPen(QPen(reached ? green.darker(115) : QColor(120, 120, 120), 1.0));
+        p->setBrush(reached ? green : QColor(250, 250, 250));
+        p->drawRoundedRect(b.adjusted(0.5, 0.5, -0.5, -0.5), b.height() / 2, b.height() / 2);
+        QFont f = p->font();
+        f.setBold(true);
+        f.setPixelSize(qMax(7, int(b.height() * 0.62)));
+        p->setFont(f);
+        p->setPen(reached ? QColor(255, 255, 255) : QColor(60, 60, 60));
+        p->drawText(b, Qt::AlignCenter, mindmap::Board::logicName(n->logic));
+        p->restore();
+    }
     if (m_editing && !m_scene->printing()) {
         p->save();
         p->setPen(QPen(QColor(61, 174, 233), 1.2, Qt::DashLine));
@@ -556,6 +622,7 @@ Board &MindMapScene::board() const { return m_doc->board; }
 
 void MindMapScene::rebuild()
 {
+    m_logicValid = false; // 0.108.0
     endEditing();
     const QList<int> sel = selectedIds();
     {
@@ -582,8 +649,80 @@ void MindMapScene::rebuild()
     selectIds(keep);
 }
 
+// ------------------------------------------------------------------ 0.108.0: story logic, linked notes
+
+void MindMapScene::ensureLogic() const
+{
+    if (m_logicValid)
+        return;
+    const Board &b = board();
+    m_reached = b.reachedStates();
+    m_inputs.clear();
+    for (const Note &n : b.notes)
+        if (b.isLogicInput(n.id))
+            m_inputs.insert(n.id);
+    m_logicValid = true;
+}
+
+bool MindMapScene::isReached(int id) const
+{
+    ensureLogic();
+    return m_reached.value(id, false);
+}
+
+bool MindMapScene::isLogicInput(int id) const
+{
+    ensureLogic();
+    return m_inputs.contains(id);
+}
+
+QRectF MindMapScene::tickBox(int id, const QRectF &frame) const
+{
+    if (!isLogicInput(id))
+        return {};
+    const double s = qMax(12.0, iconSize());
+    QRectF r(0, 0, s, s);
+    r.moveCenter(iconPoint(frame, int(IconPos::Left)));
+    return r;
+}
+
+QRectF MindMapScene::badge(int id, const QRectF &frame) const
+{
+    const Note *n = board().note(id);
+    if (!n || n->logic == Logic::None)
+        return {};
+    const double h = qMax(12.0, iconSize());
+    const double w = h * 0.62 * 0.7 * Board::logicName(n->logic).size() + h;
+    QRectF r(0, 0, w, h);
+    r.moveCenter(iconPoint(frame, int(IconPos::Top)));
+    return r;
+}
+
+int MindMapScene::tickBoxAt(const QPointF &scenePos) const
+{
+    ensureLogic();
+    for (int id : m_inputs)
+        if (const NoteItem *it = m_notes.value(id))
+            if (tickBox(id, it->frame()).contains(it->mapFromScene(scenePos)))
+                return id;
+    return 0;
+}
+
+int MindMapScene::linkedIconPlace(const Note &n) const
+{
+    // (an input's tick box sits in the middle of the left edge: then the right corners come first)
+    const bool box = isLogicInput(n.id);
+    const QList<IconPos> order = box ? QList<IconPos>{IconPos::TopRight, IconPos::BottomRight}
+                                     : QList<IconPos>{IconPos::TopLeft, IconPos::TopRight, IconPos::BottomLeft, IconPos::BottomRight};
+    for (IconPos p : order)
+        if (!n.icons.contains(int(p)))
+            return int(p);
+    return -1;
+}
+
 void MindMapScene::syncAll()
 {
+    m_logicValid = false; // 0.108.0
     Board &b = board();
     // shapes: below everything, in their order
     QSet<int> seen;

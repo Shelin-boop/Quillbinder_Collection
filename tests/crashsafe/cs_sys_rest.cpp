@@ -223,8 +223,20 @@ void caseSA03()
             else
                 b->accept();
         }, 100, waiter.alive);
-        clickLater(500, QStringLiteral("Install"));
-        clickLater(1500, QStringLiteral("Later"));
+        // Never let a stale click for a damaged package reach Install in
+        // the manager opened by the following step.
+        ScopedWaiter installWaiter(QDialog::staticMetaObject.className());
+        withModal<QDialog>(300, [](QDialog *d) {
+            if (qobject_cast<QMessageBox *>(d))
+                return;
+            for (auto *button : d->findChildren<QPushButton *>())
+                if (button->text().remove(QLatin1Char('&')) == QLatin1String("Install")) {
+                    button->click();
+                    return;
+                }
+            check(false, QStringLiteral("package confirmation has an Install button"));
+            d->reject();
+        }, 100, installWaiter.alive);
         w->installPackage(file);
         settle(2000);
         closeDialogsLater(50);

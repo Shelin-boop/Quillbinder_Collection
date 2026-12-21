@@ -6,17 +6,10 @@
 #
 #   packaging/windows/win-release.sh <stage dir of win-ci.sh> <dir with the signed packages> <out dir>
 #
-# Makes in <out dir>/files, named as the release carries them (QB_WIN_NAME, "experimental" by the writer's choice of
-# 2026-11-14; the version's label stands in its place when the variable is empty):
-#   Quillbinder-<v>-<name>-windows-x64.zip, -setup.exe            the program alone
-#   Quillbinder-<v>-full-<name>-windows-x64.zip, -setup.exe       with every add-on in full-addons\
-#   quillbinder-<v>-<name>-windows-update.qbpkg                    the program update and every add-on (signed)
-#   media-all-formats-windows.qbpkg                                the audio and video add-ons (signed), if built
-#   Quillbinder-<v>-<name>-windows-x64-symbols.zip                 for crash reports
-#   quillbinder-<v>-<name>-windows-program.qbpkg            the program update alone (signed; Windows 0.92.0)
-#   <id>-windows.qbpkg                                             every add-on on its own (signed; Windows 0.92.0)
-# The last two kinds are what the program's check for updates offers: the program update when the libraries stay
-# the same, and an add-on only where it is installed (tools/update-feed.py names them in the update file).
+# Only the full Windows installer goes to files/. Use this directory as
+# update-feed.py --windows-full-only --system windows-x64 --dist. Keep legacy test packages, symbols and
+# auxiliary downloads in internal/ for review. No upload is performed here.
+# The build retains the existing checks of the full setup and the signed bundle
 # and checks them with the program as released (no test switches): the setup programs (win-setup.sh), the signed
 # bundle goes in without --allow-unsigned, an unsigned package is refused, the full version installs its add-ons at
 # its first start. Lines "check <name>: ok|FAIL <why>" and "checks: ..." in <out dir>/summary.txt; exit status 0
@@ -25,9 +18,11 @@ set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 STAGE=$(cd "$1" && pwd)
 SIGNED=$(cd "$2" && pwd)
-mkdir -p "$3/files"
+mkdir -p "$3" || exit 1
+# Refuse stale artifacts, including any earlier partial program update.
+mkdir "$3/files" "$3/internal" || exit 1
 OUT=$(cd "$3" && pwd)
-FILES="$OUT/files"
+FILES="$OUT/internal"
 SUM="$OUT/summary.txt"
 : > "$SUM"
 say() { echo "$*" | tee -a "$SUM"; }
@@ -57,7 +52,7 @@ MAIN="$WORK/main/Quillbinder"
     || fail main-fonts "$(ls "$MAIN/fonts"/NotoSerif-*.ttf 2>/dev/null | wc -l) Noto Serif files"
 
 # ---- the signed packages: every one of the build, none unsigned
-bundle="$SIGNED/quillbinder-$ver-windows-update.qbpkg"
+bundle="$SIGNED/media-all-formats-windows.qbpkg"
 # (Windows 0.100.0) the program's parts (packaging/builtin-addons.txt) are in builtin-addons\ of the program folder and inside
 # the program update; they are no files of their own, and the full version has only the extra formats and the engines
 is_part() { local id; id=$(basename "$1" .qbpkg); id=${id%-windows}; grep -qxF "$id" <(tr -d '\r' < "$ROOT/packaging/builtin-addons.txt"); }
@@ -69,10 +64,14 @@ parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
 nbuilt=$(ls "$STAGE/packages" | grep -c '\.qbpkg$')
 nsigned=$(ls "$SIGNED" | grep -c '\.qbpkg$')
 nfull=$(echo $fullset | wc -w)
-# (Windows 0.95.0) the update bundle carries every add-on but the spelling dictionaries (packaging/windows/win-ci.sh)
-nbundle=$(echo $singles | tr ' ' '\n' | grep -vc '/dictionary-')
 [ "$nbuilt" -eq "$nsigned" ] && [ -f "$bundle" ] && [ "$nfull" -ge 4 ] && pass signed-all \
     || fail signed-all "built $nbuilt, signed $nsigned, for the full version $nfull"
+
+if ! python -I "$ROOT/tools/windows-verify-packages.py" "$STAGE/packages" "$SIGNED" >> "$SUM" 2>&1; then
+    fail package-verification "signed packages do not match the build or trust anchor"
+    exit 1
+fi
+pass package-verification
 
 # ---- the full version: the program with every signed add-on beside it
 cp -r "$MAIN" "$WORK/full/"
@@ -82,7 +81,7 @@ mkdir -p "$FULL/full-addons" && cp $fullset "$FULL/full-addons/"
 # ---- zips and setup programs under the build's names (win-setup.sh makes and checks the setup programs)
 ( cd "$WORK/main" && 7z a -tzip -mx=7 "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" Quillbinder > /dev/null )
 ( cd "$WORK/full" && 7z a -tzip -mx=7 "$WORK/build-names/Quillbinder-$ver-full-windows-x64.zip" Quillbinder > /dev/null )
-bash "$ROOT/packaging/windows/win-setup.sh" "$ver" "$MAIN" "$FULL" "$WORK/build-names" > "$OUT/setup-run.log" 2>&1
+bash "$ROOT/packaging/windows/win-setup.sh" "$ver" "$FULL" "$WORK/build-names" > "$OUT/setup-run.log" 2>&1
 src=$?
 grep -E '^setup: ' "$OUT/setup-run.log" >> "$SUM"
 grep -E '^check ' "$OUT/setup-run.log" | grep -v ': ok$' >> "$SUM"
@@ -121,13 +120,21 @@ na=$(count_addons "$CM")
 [ -n "$unsigned" ] && [ $rc -ne 0 ] && { [ "$na" -eq 0 ] || [ "$na" -eq "$parts" ]; } && grep -qi 'not signed' "$OUT/c-unsigned.txt" && pass unsigned-refused \
     || fail unsigned-refused "rc=$rc add-ons $(count_addons "$CM"); $(tr '\r\n' '  ' < "$OUT/c-unsigned.txt" | head -c 300)"
 
-# the signed bundle goes in without --allow-unsigned: every add-on, and no program update of the same version
+# Exercise the signed two-part media bundle, then the remaining full-setup add-ons.
 rm -rf "$CM/data"
 run "$CM" 300 "$OUT/c-bundle.txt" --install "$(cygpath -w "$bundle")"
 rc=$?
-na=$(count_addons "$CM")
-[ $rc -eq 0 ] && { [ "$na" -eq "$nbundle" ] || [ "$na" -eq $((nbundle + parts)) ]; } && pass signed-bundle \
-    || fail signed-bundle "rc=$rc add-ons $(count_addons "$CM") of $nbundle; $(tr '\r\n' '  ' < "$OUT/c-bundle.txt" | head -c 400)"
+[ "$rc" -eq 0 ] && [ -d "$CM/data/addons/media-playback" ] && [ -d "$CM/data/addons/media-extra-formats" ] && pass signed-bundle \
+    || fail signed-bundle "rc=$rc, expected both signed media packages"
+for pkg in $fullset; do
+    id=$(basename "$pkg" -windows.qbpkg)
+    [ "$id" = media-extra-formats ] && continue
+    if run "$CM" 180 "$OUT/c-$id.txt" --install "$(cygpath -w "$pkg")" && [ -d "$CM/data/addons/$id" ]; then
+        pass "signed-$id"
+    else
+        fail "signed-$id" "installation failed"
+    fi
+done
 run "$CM" 180 "$OUT/c-selftest2.txt" --selftest
 rc=$?
 [ $rc -eq 0 ] && grep -q 'selftest ok' "$OUT/c-selftest2.txt" && pass selftest-with-addons \
@@ -144,21 +151,23 @@ marker=$(ls "$CF/data"/full-addons-installed-* 2>/dev/null | wc -l)
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 rm -rf "$C"
 
-# ---- the files under the names the release carries
+# ---- internal test and support artifacts
 cp "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64.zip"
 cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64.zip" "$FILES/Quillbinder-$ver-full$sfx-windows-x64.zip"
-cp "$WORK/build-names/Quillbinder-$ver-windows-x64-setup.exe" "$FILES/Quillbinder-$ver$sfx-windows-x64-setup.exe"
 cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe" "$FILES/Quillbinder-$ver-full$sfx-windows-x64-setup.exe"
-cp "$bundle" "$FILES/quillbinder-$ver$sfx-windows-update.qbpkg"
-cp "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64-symbols.zip"
+# Production workers retain debug symbols locally. Transfer their digest only.
+if [ -s "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
+    cp "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64-symbols.zip" || exit 1
+else
+    grep -Eq '^[0-9a-f]{64} [ *]Quillbinder-' "$STAGE/symbols.sha256" &&
+        grep -Fq "Quillbinder-$ver-windows-x64-symbols.zip" "$STAGE/symbols.sha256" &&
+        cp "$STAGE/symbols.sha256" "$FILES/symbols.sha256" || exit 1
+fi
 for p in "$SIGNED"/media-all-formats*.qbpkg; do
     [ -f "$p" ] || continue
     b=$(basename "$p")
     case "$b" in *windows*) cp "$p" "$FILES/$b" ;; *) cp "$p" "$FILES/${b%.qbpkg}-windows.qbpkg" ;; esac
 done
-# Windows 0.92.0: the program update alone and every add-on as a package of its own (the names all end with
-# "-windows", also for add-ons without libraries, so that no name of the Linux release comes twice)
-cp "$SIGNED/core.qbpkg" "$FILES/quillbinder-$ver$sfx-windows-program.qbpkg"
 for p in $singles; do
     b=$(basename "$p")
     # (Windows 0.100.0) a dictionary keeps its name: the program downloads dictionary-<code>.qbpkg on every system (ai::engineAsset)
@@ -167,10 +176,22 @@ done
 n=$(ls "$FILES" | wc -l)
 small=$(find "$FILES" -type f -iname 'quillbinder-*' -size -100k | tr '\n' ' ')
 nsingles=$(echo $singles | wc -w)
-[ "$n" -ge $((7 + nsingles)) ] && [ -z "$small" ] && [ -f "$FILES/ai-engine-windows.qbpkg" ] && [ -f "$FILES/voice-engine-windows.qbpkg" ] \
+[ "$n" -ge $((5 + nsingles)) ] && [ -z "$small" ] && [ -f "$FILES/ai-engine-windows.qbpkg" ] && [ -f "$FILES/voice-engine-windows.qbpkg" ] \
     && [ -f "$FILES/handwriting-engine-windows.qbpkg" ] && [ "$(ls "$FILES" | grep -c '^dictionary-[a-z]*\.qbpkg$')" -eq 9 ] && pass files \
-    || fail files "$n files (expected at least $((7 + nsingles))); small: $small; engines: $(ls "$FILES" | grep -c 'engine-windows'); dictionaries: $(ls "$FILES" | grep -c '^dictionary-')"
+    || fail files "$n files (expected at least $((5 + nsingles))); small: $small; engines: $(ls "$FILES" | grep -c 'engine-windows'); dictionaries: $(ls "$FILES" | grep -c '^dictionary-')"
 ( cd "$FILES" && ls -l ) >> "$SUM"
+# Keep the signed package checks above. Stage exactly the installer tested by
+# win-setup.sh, only once every check has passed. No feed or signing key here.
+if [ "$failed" -eq 0 ]; then
+    installer="Quillbinder-$ver-full$sfx-windows-x64-setup.exe"
+    source="$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe"
+    if cp "$source" "$OUT/files/$installer" && cmp -s "$source" "$OUT/files/$installer" \
+        && ( cd "$OUT/files" && sha256sum "$installer" > "$OUT/full-setup.sha256" ); then
+        pass full-installer-only
+    else
+        fail full-installer-only "could not stage the verified full setup"
+    fi
+fi
 say "checks: $ok ok, $failed failed"
 if [ $failed -eq 0 ]; then say "result: ok"; else say "result: checks failed"; fi
 [ $failed -eq 0 ]

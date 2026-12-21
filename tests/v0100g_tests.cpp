@@ -294,6 +294,13 @@ int main(int argc, char **argv)
         const QByteArray m = mf.open(QIODevice::ReadOnly) ? mf.readAll() : QByteArray();
         check(m.contains("\"linux\"") && m.contains("\"windows\"") && m.contains("\"android\""),
               QStringLiteral("the add-on's manifest names Linux, Windows and Android (1.0, item 161: on Android the check runs in the program's service)"));
+#ifdef Q_OS_WIN
+        const QString worker = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/plugins/tools/transcription-model/TranscriptionModel.cpp"));
+        check(worker.contains(QLatin1String("new QProcess(this)")) && worker.contains(QLatin1String("m_process->start(program.isEmpty() ? checkProgram() : program")),
+              QStringLiteral("Windows checks an external model in its own process"));
+        check(worker.contains(QLatin1String("QTimer::singleShot(timeoutSeconds * 1000, m_process")) && worker.contains(QLatin1String("m_process->kill()")),
+              QStringLiteral("Windows stops a model check that exceeds the timeout"));
+#else
         // 161: the service of a process of its own, declared with the program's library and the argument main() handles first
         const QString manifest = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/package/AndroidManifest.xml"));
         const int at = manifest.indexOf(QLatin1String("quillbinder.ModelCheckService\""));
@@ -304,6 +311,7 @@ int main(int argc, char **argv)
         const QString java = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/package/src/io/github/shelin_boop/quillbinder/ModelCheckService.java"));
         check(java.contains(QLatin1String("extends QtService")) && java.contains(QLatin1String("START_NOT_STICKY")),
               QStringLiteral("... a Qt service that Android does not start again after its process ended"));
+#endif
         const QString mainSrc = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/src/main.cpp"));
         const int svc = mainSrc.indexOf(QLatin1String("kAsrCheckServiceArgument"));
         check(svc > 0 && svc < mainSrc.indexOf(QLatin1String("maybeRunInstalledCore")) && svc < mainSrc.indexOf(QLatin1String("QApplication app(")),
@@ -323,11 +331,20 @@ int main(int argc, char **argv)
         // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))
             missing += QLatin1String("plugins.txt ");
+#ifdef Q_OS_WIN
+        const auto win = entry.value(QStringLiteral("windows")).toObject();
+        if (win.value(QStringLiteral("commit")).toString().size() != 40
+            || !QJsonDocument(win).toJson().contains("windows-x64")
+            || !QJsonDocument(win).toJson().contains("qb-transcription-model")
+            || !readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/win-addons.sh")).contains(QLatin1String("$dir/plugins.txt")))
+            missing += QLatin1String("Windows staging ");
+#else
         if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/android-ci.sh")).contains(QLatin1String("libqb-transcription-model")))
             missing += QLatin1String("android-ci.sh ");
+#endif
         if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/CMakeLists.txt")).contains(QLatin1String("qb-transcription-model")))
             missing += QLatin1String("CMakeLists.txt");
-        check(missing.isEmpty(), QStringLiteral("... in the Linux, Windows and Android lists"), missing);
+        check(missing.isEmpty(), QStringLiteral("... in the platform staging list and CMake"), missing);
     }
     toolhost::host().attachTools();   // as the window does at its start: the settings are switched over
     bool old = false;

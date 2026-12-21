@@ -47,6 +47,10 @@
 #include <QVBoxLayout>
 #include <cstdio>
 #include <functional>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#endif
 
 using namespace qb;
 
@@ -298,6 +302,15 @@ int main(int argc, char **argv)
         check(real.valid() && real.total > 100 * MB && real.available > 0,
               QStringLiteral("115: the system's memory reader gives the total and the available memory"),
               QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(real.available / MB));
+#ifdef Q_OS_WIN
+        // Independent of the production GlobalMemoryStatusEx call.
+        PERFORMANCE_INFORMATION perf{};
+        const bool read = GetPerformanceInfo(&perf, sizeof(perf));
+        const qint64 kernelTotal = qint64(perf.PhysicalTotal) * qint64(perf.PageSize);
+        check(read && kernelTotal > 0 && qAbs(real.total - kernelTotal) <= kernelTotal / 10,
+              QStringLiteral("115: total RAM agrees with Windows physical page counts within 10 %"),
+              QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(kernelTotal / MB));
+#else
         // the reader against the kernel's own figure, where an app may read it (/proc/meminfo; Android, Linux)
         QFile meminfo(QStringLiteral("/proc/meminfo"));
         qint64 kernelTotal = 0;
@@ -311,7 +324,8 @@ int main(int argc, char **argv)
                   QStringLiteral("... its total is the kernel's (/proc/meminfo, within 10 %)"),
                   QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(kernelTotal / MB));
         else
-            std::printf("SKIP  /proc/meminfo cannot be read here (Windows)\n");
+            std::printf("SKIP  /proc/meminfo cannot be read here\n");
+#endif
         // a second reading a moment later: the figures are read at each call, not kept
         const sysmem::Figures again = sysmem::ram();
         check(again.valid() && again.total == real.total, QStringLiteral("... and reads them again at each call"),
@@ -377,15 +391,15 @@ int main(int argc, char **argv)
     {
         const ai::Catalog &cat = ai::Catalog::builtIn();
         check(cat.models.size() == 11, QStringLiteral("(the checks' catalog is read)"), QString::number(cat.models.size()));
-        const ai::CatalogModel &small = *cat.model(QStringLiteral("t-qwen-small")), &large = *cat.model(QStringLiteral("t-qwen-large"));
-        check(ai::fitsThisComputer(small).kind == ai::Fit::Fits, QStringLiteral("4.2 GB on 16 GB with 12 GB free: fits"), ai::fitsThisComputer(small).text);
+        const ai::CatalogModel &smallModel = *cat.model(QStringLiteral("t-qwen-small")), &large = *cat.model(QStringLiteral("t-qwen-large"));
+        check(ai::fitsThisComputer(smallModel).kind == ai::Fit::Fits, QStringLiteral("4.2 GB on 16 GB with 12 GB free: fits"), ai::fitsThisComputer(smallModel).text);
         check(ai::fitsThisComputer(large).kind == ai::Fit::TooLarge && ai::fitsThisComputer(large).text.contains(QLatin1String("Does not fit")),
               QStringLiteral("a model of 20 GB on 16 GB (over the 80 % line) does not fit, and the text says so"), ai::fitsThisComputer(large).text);
         sysmem::setFakeRam(sysmem::Figures{16 * 1024 * MB, 2 * 1024 * MB});
-        check(ai::fitsThisComputer(small).kind == ai::Fit::FitsAfterUnload, QStringLiteral("the same model with 14 of 16 GB in use: fits after others make room"),
-              ai::fitsThisComputer(small).text);
+        check(ai::fitsThisComputer(smallModel).kind == ai::Fit::FitsAfterUnload, QStringLiteral("the same model with 14 of 16 GB in use: fits after others make room"),
+              ai::fitsThisComputer(smallModel).text);
         sysmem::setFakeRam(sysmem::Figures{});
-        check(ai::fitsThisComputer(small).kind == ai::Fit::Unknown, QStringLiteral("memory not known: the answer is \"not known\""));
+        check(ai::fitsThisComputer(smallModel).kind == ai::Fit::Unknown, QStringLiteral("memory not known: the answer is \"not known\""));
         sysmem::setFakeRam(sysmem::Figures{16 * 1024 * MB, 12 * 1024 * MB});
         installByHand(QStringLiteral("t-whisper"));
         const ai::CatalogModel &w = *cat.model(QStringLiteral("t-whisper"));
@@ -404,7 +418,7 @@ int main(int argc, char **argv)
         lay->addWidget(form);
         page.resize(520, 260);
         page.show();
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return form->rowVisible(AiModelForm::Row::Engine) && form->entries(AiModelForm::Row::Engine).size() == 2; }, 5000); // (405: waits for the state, at most 5 s)
         check(form->rowVisible(AiModelForm::Row::Engine) && form->entries(AiModelForm::Row::Engine).size() == 2,
               QStringLiteral("two engines: the engine menu is shown"), form->entries(AiModelForm::Row::Engine).join(QLatin1Char('|')));
         // walk every entry of the three menus: every model of the kind is reachable
@@ -495,7 +509,7 @@ int main(int argc, char **argv)
         AiModelWindow win({});
         win.setConfirmRemove(false);
         win.show();
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return win.rowText(QStringLiteral("t-qwen-small"), 4) == QLatin1String("Fits") && win.rowText(QStringLiteral("t-qwen-large"), 4) == QLatin1String("Does not fit"); }, 5000); // (405: waits for the state, at most 5 s)
         check(win.rowText(QStringLiteral("t-qwen-small"), 4) == QLatin1String("Fits")
                   && win.rowText(QStringLiteral("t-qwen-large"), 4) == QLatin1String("Does not fit"),
               QStringLiteral("the window tells per model whether it fits this computer"),
@@ -546,7 +560,7 @@ int main(int argc, char **argv)
         AiModelWindow win({QStringLiteral("handwriting")});
         win.setConfirmRemove(false);   // (the question before removing leftovers is checked by qb_v0100o_tests)
         win.show();
-        QTest::qWait(30);
+        QTest::qWaitFor([&] { return win.leftoverCount() == 2; }, 5000); // (405: waits for the state, at most 5 s)
         check(win.leftoverCount() == 2, QStringLiteral("the window lists them"), QString::number(win.leftoverCount()));
         auto *box = win.findChild<QWidget *>(QStringLiteral("aiWindowLeftovers"));
         check(box && !box->isHidden(), QStringLiteral("the part \"Files of removed models\" is shown"));
@@ -771,7 +785,7 @@ int main(int argc, char **argv)
         if (mw)
             mw->removeEventFilter(&spy);
         delete owner;
-        QTest::qWait(100);
+        QTest::qWaitFor([&] { return shown && closedAtEnd && !mw; }, 5000); // (405: waits for the state, at most 5 s)
         check(shown && closedAtEnd && !mw, QStringLiteral("a model window opened from a dialog closes when the dialog ends, before the dialog goes"),
               QStringLiteral("shown %1, closed at the end %2").arg(shown).arg(closedAtEnd));
     }

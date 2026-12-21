@@ -59,13 +59,18 @@ void caseWE01()
 
 void caseWG01()
 {
-    const QString bin = gpg4winBin();
-    check(!bin.isEmpty(), QStringLiteral("Gpg4win's gpg.exe is installed (Program Files\\GnuPG\\bin)"));
+    // The Actions runner uses the native binaries extracted from the pinned,
+    // hash- and signature-checked Gpg4win bundle. Keep installed discovery for
+    // normal runs and distinguish these two environments in the evidence.
+    const QString portable = QDir::fromNativeSeparators(qEnvironmentVariable("QB_NATIVE_GPG"));
+    const QString bin = portable.isEmpty() ? gpg4winBin() : portable;
+    fact(QStringLiteral("W-G01 runtime"), portable.isEmpty() ? QStringLiteral("installed") : QStringLiteral("extracted"));
+    check(!bin.isEmpty() && QFileInfo::exists(bin + QStringLiteral("/gpg.exe")), QStringLiteral("native Gpg4win executable present"));
     if (bin.isEmpty())
         return;
     QProcess v;
     v.start(bin + QStringLiteral("/gpg.exe"), {QStringLiteral("--version")});
-    v.waitForFinished(30000);
+    check(v.waitForFinished(30000) && v.exitStatus() == QProcess::NormalExit && v.exitCode() == 0, QStringLiteral("Gpg4win reports its version"));
     fact(QStringLiteral("W-G01 gpg"), QString::fromUtf8(v.readAllStandardOutput()).section(QLatin1Char('\n'), 0, 0).trimmed());
     // S-Z04 starts "gpg" by name: with Gpg4win's folder first on the PATH it is that gpg.exe
     const QByteArray path = qgetenv("PATH");

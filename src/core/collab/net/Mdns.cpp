@@ -214,7 +214,7 @@ bool parse(const QByteArray &packet, Message *out, QString *error)
     if (packet.size() > kMaxPacket)
         return fail("too long");
     const Reader r{reinterpret_cast<const uchar *>(packet.constData()), int(packet.size())};
-    quint16 flags, qd, an, ns, ar;
+    quint16 flags = 0, qd = 0, an = 0, ns = 0, ar = 0;   // (0.108.0, code analysis: set even where a read would not)
     r.u16(2, &flags);
     r.u16(4, &qd);
     r.u16(6, &an);

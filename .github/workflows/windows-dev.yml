@@ -1,0 +1,572 @@
+name: Windows development build
+on:
+  push:
+    branches: ['windows/rc9-integration-installer-check']
+    paths: ['.github/workflows/windows-dev.yml']
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: "Optional focused suite names separated by spaces (empty: all inherited suites)"
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: windows-dev-build-${{ contains(github.event.head_commit.message, '[real-models]') && 'models-' || '' }}${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test-fonts:
+    # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
+    # 24.04's packages, unchanged (the same step as in release-windows.yml)
+    if: >-
+      github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Collect
+        run: |
+          set -euo pipefail
+          mkdir -p debs out/test-fonts/licenses
+          cd debs
+          for p in fonts-dejavu-core fonts-dejavu-mono fonts-dejavu-extra fonts-crosextra-carlito fonts-crosextra-caladea fonts-freefont-ttf; do
+            apt-get download "$p" 2> /dev/null || echo "no package $p"
+          done
+          for d in *.deb; do
+            dpkg-deb -x "$d" "x-${d%%_*}"
+            c="x-${d%%_*}/usr/share/doc/${d%%_*}/copyright"
+            [ -f "$c" ] && cp "$c" "../out/test-fonts/licenses/${d%%_*}-copyright.txt"
+          done
+          cd ..
+          for f in Caladea-Bold Caladea-BoldItalic Caladea-Italic Caladea-Regular Carlito-Bold Carlito-BoldItalic Carlito-Italic \
+                   Carlito-Regular DejaVuSans-Bold DejaVuSans-BoldOblique DejaVuSans-Oblique DejaVuSans DejaVuSansMono-Bold \
+                   DejaVuSansMono-BoldOblique DejaVuSansMono-Oblique DejaVuSansMono DejaVuSerif-Bold DejaVuSerif-BoldItalic \
+                   DejaVuSerif-Italic DejaVuSerif FreeSerif FreeSerifBold FreeSerifBoldItalic FreeSerifItalic; do
+            src=$(find debs -type f -name "$f.ttf" | head -1)
+            [ -n "$src" ] || { echo "::error::font file $f.ttf not found in Ubuntu's packages"; exit 1; }
+            cp "$src" out/test-fonts/
+          done
+          echo "Fonts of Ubuntu 24.04's packages, unchanged, for the test suites on the Windows machine only; not part of the program or any download." > out/test-fonts/README.txt
+          (cd out && zip -q -r ../test-fonts.zip test-fonts)
+          ls out/test-fonts | wc -l
+          ls -la test-fonts.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-fonts
+          path: test-fonts.zip
+          retention-days: 3
+          if-no-files-found: error
+
+  build:
+    needs: test-fonts
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: windows-2025
+    timeout-minutes: 330
+    env:
+      QB_PRODUCTION_CHECK: ${{ startsWith(github.event.head_commit.message, '[production-check]') }}
+      QB_SELECTED_SUITES: >-
+        ${{ startsWith(github.event.head_commit.message, '[rc10-focus]') &&
+            format('v0109a v0108b v0106b fixes m8 storyarc v0100c v0990n v0950f v0920 v0100f v0102a v0990k {0} layout setup',
+                   contains(github.event.head_commit.message, '[real-models]') && 'v0990o v0100i v0105b v0106c m6 v020' || 'v0990e m6 v020')
+            || (startsWith(github.event.head_commit.message, '[rc10-recheck]') && 'v0940b v0990m v0100h m6 layout setup')
+            || (startsWith(github.event.head_commit.message, '[device-audio]') && 'm11')
+            || (startsWith(github.event.head_commit.message, '[windows-peer]') && 'wan1 wan2 wan3')
+            || (startsWith(github.event.head_commit.message, '[windows-coop]') && 'wan1')
+            || inputs.suites || '' }}
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      SCCACHE_GHA_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
+        with:
+          persist-credentials: false
+
+      # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
+      - id: dl1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          name: test-fonts
+          path: test-fonts
+      - if: steps.dl1.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        with:
+          name: test-fonts
+          path: test-fonts
+
+
+      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
+      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
+      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
+      # cannot be patched, so the step installs and caches Qt itself.
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+          echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+          ls /c/Qt/6.12.1/msvc2022_64/plugins
+
+      - name: Compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      # (before vcpkg since 0.91.3: the packs' recipes name the compiler's version)
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: vcpkg cache
+        id: vcpkgcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
+
+      # 0.91.3 (D1): the pinned pack of this recipe (vcpkg's installed/<triplet> folder) first; otherwise vcpkg as before,
+      # and a recipe without a pack gets one
+      - name: Hunspell and zlib (pack or vcpkg)
+        id: vcpkg
+        shell: bash
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
+          bash packaging/windows/win-deps-pack.sh recipe hunspell
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"   # (Windows 0.93.0)
+          rm -rf hunspell-pack
+          if bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack > vcpkg.log 2>&1; then
+            mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET"
+            cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET" && rm -rf hunspell-pack
+            echo "pack=yes" >> "$GITHUB_OUTPUT"
+            cat vcpkg.log
+            ls "$VR/installed/$VCPKG_TRIPLET/lib"
+            exit 0
+          fi
+          cat vcpkg.log
+          echo "pack=no" >> "$GITHUB_OUTPUT"
+          bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
+          mkdir -p .vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+            || { tail -60 vcpkg.log; exit 1; }
+          tail -5 vcpkg.log
+          # (Windows 0.100.0, audit WINwinflow-5) packs are published only by windows-packs.yml
+
+      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
+      # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
+      - name: Speech model cache (tests)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.models
+          key: speech-models-ggml-tiny-v1
+
+      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading", built with
+      # MSVC by the add-on's own script (packaging/windows/win-ci.sh calls it when the folder is empty)
+      - name: Translator libraries cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.translator-deps
+          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
+
+      # MSVC's environment only inside this step: exported to all later steps (first run), its
+      # search path broke Git Bash there (exit code 127).
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-about) and compiled files (tools/build-qbwan.sh, called by
+      # packaging/windows/win-ci.sh; rustup is on the runner and installs the toolchain of rust-toolchain.toml)
+      - name: WAN library cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin
+            engines/qbwan/target
+          key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
+
+
+      - name: Static readiness check
+        shell: bash
+        run: python tools/windows-readiness.py --output readiness.json
+
+      - name: Provision Gpg4win for key imports and independent recovery
+        timeout-minutes: 10
+        id: gpg
+        shell: pwsh
+        run: ./packaging/windows/test-gpg4win.ps1
+
+      - name: Verify unsigned production configuration without exporting files
+        if: env.QB_PRODUCTION_CHECK == 'true' && !contains(github.event.head_commit.message, '[rehearse]')
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-production-check.sh
+
+      - name: Rehearse full Windows packaging with a disposable key
+        if: env.QB_PRODUCTION_CHECK == 'true' && contains(github.event.head_commit.message, '[rehearse]')
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-rehearse.sh
+
+      - name: Build and verify Windows development candidate
+        if: env.QB_PRODUCTION_CHECK != 'true'
+        shell: cmd
+        env:
+          QB_NATIVE_DRAG: '1'
+          QB_TEST_FONTS_ZIP: ${{ github.workspace }}\test-fonts\test-fonts.zip
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
+        # The focused input is passed through the environment and read by the wrapper.
+
+      - name: Build Windows Live Sync peer harness
+        if: startsWith(github.event.head_commit.message, '[windows-peer]')
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --build build --target qb_lsx_tests
+
+      - name: Verify two Windows processes through the local test relay
+        if: startsWith(github.event.head_commit.message, '[windows-peer]')
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$PWD\dist\Quillbinder;$env:PATH"
+          $env:QT_QPA_PLATFORM = 'windows'
+          $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR\plugins"
+          $env:QB_WAN_LIB = (Resolve-Path build/qbwan/lib/qbwan.dll).Path
+          $null = Resolve-Path build/qbwan/bin/qbwan-testrelay.exe
+          # Fresh conductor, child and test relay per session. Never retry a failure.
+          foreach ($session in 1..10) {
+            Write-Host "Live Sync session $session of 10"
+            $count = 0
+            $phase = 0
+            # Only emit fixed markers. Peer output may contain identifiers or paths.
+            $lines = @(& .\build\tests\qb_lsx_tests.exe 2>&1 | ForEach-Object {
+              $line = [string]$_
+              if ($line -cmatch '^== ') {
+                $phase++
+                Write-Host "Peer phase $phase"
+              } elseif ($line -cmatch '^(PASS|FAIL)  ') {
+                $count++
+                Write-Host "Peer check $count $($Matches[1])"
+              }
+              $line
+            })
+            $rc = $LASTEXITCODE
+            Write-Host "Peer checks $count, exit $rc"
+            if ($rc -ne 0 -or $phase -ne 5 -or $count -lt 49 -or ($lines -match 'FAIL  |nothing to check') -or
+                !($lines -cmatch '^PASS  both are online at the relay') -or
+                !($lines -cmatch '^PASS  Stop Sharing on the far device') -or
+                !($lines -cmatch '^PASS  the far device ends cleanly') -or
+                $lines[-1] -ne '0 failure(s)') { throw 'Incomplete Windows peer verification' }
+          }
+
+      - name: Stage portable Windows playback test
+        if: env.QB_SELECTED_SUITES == 'm11'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp build/tests/qb_m11_tests.exe dist/Quillbinder/*.dll "$(cygpath -u "$QT_ROOT_DIR")/bin/Qt6Test.dll" device-kit/
+          cp -r dist/Quillbinder/platforms tests/media device-kit/
+          for sub in imageformats styles; do if [[ -d dist/Quillbinder/$sub ]]; then cp -r "dist/Quillbinder/$sub" device-kit/; fi; done
+          mkdir -p device-kit/licenses
+          if [[ -d dist/Quillbinder/licenses ]]; then cp -r dist/Quillbinder/licenses/. device-kit/licenses/; fi
+          cp LICENSE tests/interop/DEVICE_CHECKS.md tools/windows-playback.ps1 device-kit/
+          cp addons/media-playback/payload/media/licenses/*.txt device-kit/licenses/
+          echo "$GITHUB_SHA" > device-kit/revision.txt
+          cd device-kit
+          python -I - <<'PYTHON'
+          import hashlib
+          from pathlib import Path
+          files = sorted(p for p in Path('.').rglob('*') if p.is_file() and p.name != 'SHA256SUMS')
+          with Path('SHA256SUMS').open('w', encoding='utf-8', newline='\n') as manifest:
+              for path in files:
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                  manifest.write(f'{digest}  ./{path.as_posix()}\n')
+          PYTHON
+      - name: Validate isolated playback kit without counting missing device as acceptance
+        if: env.QB_SELECTED_SUITES == 'm11'
+        shell: pwsh
+        timeout-minutes: 16
+        run: ./device-kit/windows-playback.ps1 -HostedSmoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() && env.QB_SELECTED_SUITES == 'm11'
+        with:
+          name: windows-device-playback-test
+          path: device-kit/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Open, edit and reopen the Linux RC10 fixture on Windows
+        if: ${{ !cancelled() && env.QB_PRODUCTION_CHECK != 'true' && hashFiles('build/quillbinder.exe') != '' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/build:$PATH"
+          QT_QPA_PLATFORM=offscreen build/qb_roundtrip.exe tests/interop kit/Windows outbound
+          QT_QPA_PLATFORM=offscreen build/qb_roundtrip.exe tests/interop/returned kit/Final final
+          python -I tools/exchange-manifest.py kit/Final
+          mkdir -p kit/Linux
+          cp -r "tests/interop/Harbor Test.quillbinder" kit/Linux/
+          cp tests/interop/README.md tests/interop/REPORT.txt tests/interop/DEVICE_CHECKS.md kit/
+          cp FUNCTIONAL_ACCEPTANCE.md kit/
+          echo "$GITHUB_SHA" > kit/windows-commit.txt
+
+      - name: Verify same-day counters on a fresh synthetic project copy
+        if: always() && hashFiles('build/qb_roundtrip.exe') != ''
+        shell: bash
+        run: |
+          export PATH="$PWD/build:$PATH"
+          QT_QPA_PLATFORM=offscreen python -I tools/windows-history-probe.py
+
+      - name: Preserve synthetic projects and device test instructions
+        if: always() && hashFiles('kit/windows-commit.txt') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-linux-roundtrip
+          path: kit/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Check frozen Windows distribution rules
+        if: always()
+        run: python -I tests/windows_distribution.py
+
+      - name: Verify the full setup digest, update metadata and focused test logs
+        if: always() && hashFiles('results/full-setup.sha256') != ''
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd results && sha256sum -c full-setup.sha256 && cat full-setup.sha256)
+          args=(--installer-only)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$QB_SELECTED_SUITES" == *v0109a* ]]; then
+            args=()
+          fi
+          python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" "${args[@]}"
+
+      - name: Reconcile regression checks with archived suite logs
+        if: always() && hashFiles('results/test-output.zip') != ''
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -I tools/windows-regression-audit.py results "$QB_SELECTED_SUITES" | tee results/check-locations.txt
+
+      - name: Verify large import and split
+        if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build split S-M02
+
+      - name: Exercise Co-Op and takeover on one Windows runner
+        if: startsWith(github.event.head_commit.message, '[windows-coop]')
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GH_TOKEN
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          export QB_CS_PROFILE=full QB_CS_EXACT=1 QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1
+          export QB_CS_PROGRAM="$(cygpath -w "$PWD/build/quillbinder.exe")"
+          export QB_CS_FIXTURES="$(cygpath -w "$PWD/coop/fixtures")"
+          mkdir -p coop/agent
+          QB_CS_LOOPBACK_AGENT=1 QB_CS_AGENT_LSPORT=39452 QB_DATA_DIR="$(cygpath -w "$PWD/coop/agent/data")" \
+            build/tests/qb_crashsafe_tests.exe --remote-agent 39451 "$(cygpath -w "$PWD/coop/agent")" >coop/agent.log 2>&1 &
+          agent=$!
+          trap 'kill "$agent" 2>/dev/null || true' EXIT
+          export QB_CS_PARTNER=127.0.0.1:39451 QB_CS_SELF=127.0.0.1
+          rc=0
+          bash packaging/windows/win-run-crashsafe.sh build coop S-F11 S-F13 >coop/controller.log 2>&1 || rc=$?
+          for id in S-F11 S-F13; do
+            line="coop/$id/result.line"
+            if [[ ! -s "$line" ]]; then echo "$id missing result"; rc=1; continue; fi
+            head -1 "$line" | cut -d' ' -f1-6
+            awk '/^(PASS|FAIL)/ { n++ } /^FAIL/ { print "Failed assertion", n }' "coop/$id/case.log" "coop/$id/verify.log"
+            grep -Eq "^$id rc=0 verify=0 pass=[1-9][0-9]* fail=0 " "$line" || rc=1
+            if grep -Eq ' skipped:|^SKIP' "$line" "coop/$id/case.log" "coop/$id/verify.log"; then rc=1; fi
+          done
+          exit "$rc"
+
+      - name: Exercise Windows native printing
+        if: always() && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/build:$PWD/build/tests:$PATH"
+          QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build printing S-C05 U-05
+          for id in S-C05 U-05; do
+            grep -Eq "^$id rc=0 verify=0 pass=[1-9][0-9]* fail=0 " "printing/$id/result.line"
+            if grep -q ' skipped:' "printing/$id/result.line"; then exit 1; fi
+          done
+
+      - name: Independently decrypt the recovery fixture
+        if: always() && steps.gpg.outcome == 'success' && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          export PATH="$(cygpath -u "$QB_NATIVE_GPG"):$PWD/build:$PWD/build/tests:$PATH"
+          gpg --version | head -1
+          QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build recovery S-Z04 S-Z05 W-G01 S-Z06
+
+      - name: Preserve the compiled voice probe for independent Windows workers
+        if: always() && contains(github.event.head_commit.message, '[real-models]') && hashFiles('build/tests/qb_v0106c_tests.exe') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-voice-probe
+          path: |
+            build/tests/qb_v0106c_tests.exe
+            build/qbai/*.dll
+            build/qbvoice/lib/*.dll
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Check real handwriting and speech models
+        if: always() && contains(github.event.head_commit.message, '[real-models]') && hashFiles('build/tests/qb_v0106c_tests.exe') != ''
+        timeout-minutes: 180
+        shell: bash
+        env:
+          QB_REAL_BRUSH_WRITERS: '4'
+          QB_REAL_SUITE_LIMIT: '7200'
+          QB_WINDOWS_MODEL_TEST: '1'
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/build:$PWD/build/tests:$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/google/fonts/0ed65319a02d76e729fbf45ff65349915a26b15e/ofl/comicrelief/ComicRelief-Regular.ttf -o ComicRelief-Regular.ttf
+          echo '9ef4958ab06385d91f635f83a15569786b243f9d010cfb3f9a5cdda593c7bc22  ComicRelief-Regular.ttf' | sha256sum -c -
+          export QB_HW_FONT="$(cygpath -m "$PWD/ComicRelief-Regular.ttf")"
+          export QB_REAL_SHOTS="$(cygpath -m "$RUNNER_TEMP/model-results")"
+          bash tools/real-model-checks.sh build "$(cygpath -m "$RUNNER_TEMP/models")"
+
+      - name: Save standalone development installer
+        if: success() && github.event_name == 'push' && startsWith(github.event.head_commit.message, '[rc10-focus]')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-development-installer
+          path: results/Quillbinder-*-full-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Preserve build logs and test artifacts
+        if: always() && env.QB_PRODUCTION_CHECK != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-development-results
+          path: |
+            results/
+            readiness.json
+            vcpkg.log
+            printing/*/result.line
+            recovery/summary.txt
+            recovery/*/result.line
+            recovery/*/case.log
+            recovery/*/verify.log
+          retention-days: 7
+          compression-level: 1
+
+  archive-check:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, '[rc10-focus]')
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-development-results
+          path: evidence
+      - name: Verify the archived installer and focused suite results without running the binaries
+        shell: bash
+        run: python -I tools/windows-candidate-evidence.py evidence/results "$GITHUB_SHA"
+
+  voice-checks:
+    needs: build
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[real-models]') }}
+    runs-on: windows-2025
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [qwen3-tts-1.7b-q8, qwen3-tts-0.6b-q8]
+        group: [female, male]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-voice-probe
+          path: build
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+      - name: Verify the selected voices with both sound and loudness assertions
+        shell: bash
+        env:
+          QB_REAL_SUITE_LIMIT: '7200'
+          QB_WINDOWS_MODEL_TEST: '1'
+          QB_VOICE_MODEL: ${{ matrix.model }}
+          QB_VOICE_GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          test -f build/tests/qb_v0106c_tests.exe
+          test -f build/qbai/qbai.dll
+          test -f build/qbvoice/lib/qbvoice.dll
+          export PATH="$PWD/build:$PWD/build/tests:$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH"
+          export QB_REAL_SHOTS="$(cygpath -m "$RUNNER_TEMP/model-results")"
+          bash tools/real-model-checks.sh build "$(cygpath -m "$RUNNER_TEMP/models")"

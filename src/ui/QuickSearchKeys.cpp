@@ -7,6 +7,7 @@
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QPointer>
+#include <QSignalBlocker>
 
 namespace qb {
 namespace quicksearch {
@@ -36,21 +37,31 @@ protected:
         if (e->type() != QEvent::KeyPress || !m_completer)
             return false;
         auto *k = static_cast<QKeyEvent *>(e);
-        if (k->key() != Qt::Key_Down && k->key() != Qt::Key_Up)
-            return false;
         if ((k->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier)
             return false;
         QAbstractItemView *view = m_completer->popup();
         if (o != view || !view->isVisible() || !view->model())
             return false;
         const QModelIndex now = view->currentIndex();
+        if (k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter) {
+            if (!now.isValid() || !(now.flags() & Qt::ItemIsSelectable))
+                return false;
+            // Navigate by the selected index. A result title is not a completion of the query.
+            Q_EMIT m_completer->activated(now);
+            return true;
+        }
+        if (k->key() != Qt::Key_Down && k->key() != Qt::Key_Up)
+            return false;
         const int from = now.isValid() && (now.flags() & Qt::ItemIsSelectable) ? now.row() : -1;
         const int step = k->key() == Qt::Key_Down ? 1 : -1;
         const int next = from < 0 && step < 0 ? -1 : nextChoice(view->model(), from, step);
         if (next >= 0) {
-            view->setCurrentIndex(view->model()->index(next, 0)); // (selects it: the completer shows it in the field)
+            view->setCurrentIndex(view->model()->index(next, 0));
         } else if (step < 0 && from >= 0) {
             // Up from the first hit: no row is chosen, the field shows what was typed (as Qt's completer does it)
+            // Qt emits an empty completion when the current index becomes invalid.
+            // That must not clear the query and destroy the list being navigated.
+            const QSignalBlocker keepQuery(m_completer.data());
             if (view->selectionModel())
                 view->selectionModel()->clear();
         }

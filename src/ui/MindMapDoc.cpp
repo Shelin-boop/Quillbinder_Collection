@@ -1,9 +1,11 @@
 #include "ui/MindMapDoc.h"
 #include "core/TestSwitches.h"
 #include "core/BinderItem.h"
+#include "core/BinderModel.h"
 #include "text/TextUtil.h"
 #include "core/SafeSave.h"
 #include <QDir>
+#include <functional>
 #include <QSet>
 #include <QMessageBox>
 #include <QApplication>
@@ -177,6 +179,106 @@ MindMapDoc::MindMapDoc(Project *project, const QString &itemId, QObject *parent)
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(1200);
     connect(&m_saveTimer, &QTimer::timeout, this, [this] { saveOrTell(); });
+    // 0.108.0 (items 364, 365): the linked notes and the auto-map follow the binder
+    m_followTimer.setSingleShot(true);
+    m_followTimer.setInterval(150);
+    connect(&m_followTimer, &QTimer::timeout, this, &MindMapDoc::followProject);
+    if (m_project) {
+        connect(m_project, &Project::itemChanged, this, [this] { m_followTimer.start(); });
+        if (BinderModel *model = m_project->model()) {
+            connect(model, &QAbstractItemModel::rowsInserted, this, [this] { m_followTimer.start(); });
+            connect(model, &QAbstractItemModel::rowsRemoved, this, [this] { m_followTimer.start(); });
+            connect(model, &QAbstractItemModel::rowsMoved, this, [this] { m_followTimer.start(); });
+            connect(model, &QAbstractItemModel::modelReset, this, [this] { m_followTimer.start(); });
+            connect(model, &QAbstractItemModel::layoutChanged, this, [this] { m_followTimer.start(); });
+        }
+        followProject();
+    }
+}
+
+mindmap::Note MindMapDoc::modelNote()
+{
+    const MindMapPrefs &prefs = MindMapPrefs::instance();
+    mindmap::Note t;
+    t.width = prefs.newNoteWidth;
+    t.fontSize = prefs.newNoteSize;
+    t.look.fill = prefs.newNoteFill;
+    t.look.borderWeight = prefs.newNoteBorder;
+    t.look.borderStyle = mindmap::BorderStyle(qBound(0, prefs.newNoteShape, 3));
+    return t;
+}
+
+bool MindMapDoc::applyFollow()
+{
+    if (!m_project)
+        return false;
+    auto titleOf = [](const BinderItem *it) { return it->title.isEmpty() ? tr("Untitled") : it->title; };
+    bool changed = false;
+    if (board.settings.autoMap)
+        if (BinderItem *root = m_project->item(m_itemId)) {
+            QList<mindmap::Board::MapEntry> entries;
+            std::function<void(const BinderItem *, const QString &)> walk = [&](const BinderItem *it, const QString &parent) {
+                entries.append({it->id, parent, titleOf(it)});
+                for (const BinderItem *c : it->children)
+                    walk(c, it->id);
+            };
+            walk(root, QString());
+            changed = board.updateAutoMap(entries, modelNote());
+        }
+    QList<int> linked;
+    for (const mindmap::Note &n : std::as_const(board.notes))
+        if (!n.item.isEmpty() && !n.autoNode)
+            linked << n.id;
+    for (int id : linked)
+        if (const BinderItem *it = m_project->item(board.note(id)->item))
+            changed = board.setLinkedTitle(id, titleOf(it)) || changed;
+    return changed;
+}
+
+void MindMapDoc::followProject()
+{
+    if (!m_project || locked() || !m_scene)
+        return;
+    // not in the middle of a change or while a note's text is edited: a moment later
+    if (m_depth > 0 || m_scene->editingNote()) {
+        m_followTimer.start();
+        return;
+    }
+    if (applyFollow()) {
+        m_scene->syncAll();
+        touched();
+    } else {
+        for (const mindmap::Note &n : std::as_const(board.notes))
+            if (!n.item.isEmpty()) {
+                m_scene->update(); // (a label color or an icon may have changed)
+                break;
+            }
+    }
+}
+
+bool MindMapDoc::canAutoMap() const
+{
+    if (locked() || !m_project)
+        return false;
+    const BinderItem *it = m_project->item(m_itemId);
+    return it && (board.settings.autoMap || !it->children.isEmpty());
+}
+
+void MindMapDoc::setAutoMap(bool on)
+{
+    if (!canAutoMap() || board.settings.autoMap == on)
+        return;
+    change(on ? tr("Auto-Map On") : tr("Auto-Map Off"), [&] {
+        board.settings.autoMap = on;
+        if (on) {
+            applyFollow();
+        } else {
+            for (mindmap::Note &n : board.notes) {
+                n.autoNode = false;
+                n.autoParent.clear();
+            }
+        }
+    });
 }
 
 QString MindMapDoc::unsavedKey() const { return QStringLiteral("mindmap:") + m_itemId; }
@@ -232,6 +334,7 @@ void MindMapDoc::commit()
     m_undo->push(new SnapshotCommand(this, m_text, m_before, after));
     m_scene->syncAll();
     touched();
+    m_followTimer.start(); // 0.108.0: (after unlocking, the binder's changes of the meantime)
 }
 
 void MindMapDoc::cancel()
@@ -259,6 +362,7 @@ void MindMapDoc::restore(const QByteArray &xml)
     applyBackground();
     m_scene->rebuild();
     touched();
+    m_followTimer.start(); // 0.108.0: an older state learns what the binder holds now
 }
 
 bool MindMapDoc::darkMode() { return theme::isDark(); }
@@ -325,6 +429,10 @@ bool MindMapDoc::save(QString *error)
         return false;
     m_dirty = false;
     m_project->setUnsavedExtra(unsavedKey(), QString(), false);
+    // 0.109.0 (the audit of 2026-12-18, item 383): a board with linked notes, the auto-map or story logic needs 0.108.0; the
+    // project says so, so that an older version warns before it opens it (and would lose them when it saves)
+    if (const QString v = board.neededVersion(); !v.isEmpty() && Project::compareVersionText(v, m_project->needsVersion) > 0)
+        m_project->needsVersion = v;
     // a project in Scrivener format takes the file into the .scriv at its next save
     m_project->markIndexDirty();
     emit saved();

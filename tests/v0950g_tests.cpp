@@ -303,17 +303,16 @@ static QHash<QString, QString> runChild(const QString &code, const QString &outS
 static void everyLanguage()
 {
     std::printf("== every language in a program of its own\n");
-    const QStringList fileMenu = {QStringLiteral("File"), QStringLiteral("Datei"), QStringLiteral("Archivo"), QStringLiteral("Fichier"),
-                                  QStringLiteral("Arquivo"), QStringLiteral("File"), QString(), QString(), QString(), QString(), QString()};
+    // Keep every startup probe. Unsupported UI preferences must fall back
+    // to English without limiting the speech and spelling lists below.
     for (const QString &code : kCodes) {
         const QHash<QString, QString> r = runChild(code, outDir);
-        const QString d = r.value(QStringLiteral("error"));
-        check(r.value(QStringLiteral("active")) == (code == QLatin1String("en") ? QStringLiteral("en") : code) && !r.contains(QStringLiteral("error")),
-              QStringLiteral("%1: the program starts in the language (first menu: %2)").arg(code, r.value(QStringLiteral("file"))), d);
-        if (code != QLatin1String("en"))
-            check(r.value(QStringLiteral("file")) != QLatin1String("File") || code == QLatin1String("it"),
-                  QStringLiteral("%1: the menus are translated").arg(code), r.value(QStringLiteral("file")));
-        (void)fileMenu;
+        const bool german = code == QLatin1String("de");
+        check(r.value(QStringLiteral("active")) == (german ? QStringLiteral("de") : QStringLiteral("en"))
+                  && !r.contains(QStringLiteral("error")),
+              QStringLiteral("%1: the program uses the supported UI or English fallback").arg(code), r.value(QStringLiteral("error")));
+        check(r.value(QStringLiteral("file")) == (german ? QStringLiteral("Datei") : QStringLiteral("File")),
+              QStringLiteral("%1: the File menu follows the active language").arg(code));
         check(r.value(QStringLiteral("headings")) == r.value(QStringLiteral("englishHeadings")) && r.value(QStringLiteral("headings")).toInt() > 100,
               QStringLiteral("%1: the manual window lists the %2 headings of the English manual").arg(code, r.value(QStringLiteral("headings"))));
         check(!r.value(QStringLiteral("manualWant")).isEmpty() && r.value(QStringLiteral("manualWant")) != QLatin1String("(none)")

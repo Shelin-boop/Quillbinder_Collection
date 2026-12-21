@@ -31,6 +31,11 @@
 #include "text/MarkdownIO.h"
 #include "text/RtfIO.h"
 #include "WordReader.h"
+#include "Cfb.h"
+#include "Article.h"
+#include "Html.h"
+
+#include <QUrl>
 
 using namespace qb;
 
@@ -388,6 +393,51 @@ int main(int argc, char **argv)
         (void)qbdoc::readWord97(in, &c, &err);
     }));
 
+    // 0.109.0 (the audit of 2026-12-18, item 382): the text ranges of the notes are positions the file gives; one made huge (the
+    // end of the footnote's, the endnote's and the comment's text) kept the reader busy for minutes. They are limited to their own
+    // part of the document now: the damaged copy is read at once, and the notes keep no text from outside their part.
+    {
+        const QByteArray d = docs.value(1); // features.doc: a footnote, an endnote and a comment
+        qbdoc::CompoundFile cf;
+        const bool opened = !d.isEmpty() && cf.open(d) && cf.hasStream(QStringLiteral("WordDocument"));
+        const QByteArray wd = opened ? cf.stream(QStringLiteral("WordDocument")) : QByteArray();
+        auto u16 = [](const QByteArray &b, qint64 at) { return at + 2 <= b.size() ? quint16(quint8(b[at]) | quint8(b[at + 1]) << 8) : quint16(0); };
+        auto u32 = [&](const QByteArray &b, qint64 at) { return quint32(u16(b, at)) | quint32(u16(b, at + 2)) << 16; };
+        const QString tableName = (u16(wd, 0x0A) & 0x0200) ? QStringLiteral("1Table") : QStringLiteral("0Table");
+        const QByteArray table = opened ? cf.stream(tableName) : QByteArray();
+        // the FIB: the 16-bit words, the 32-bit ones, then the pairs (fc, lcb) of the tables
+        const qint64 lw = 34 + qint64(u16(wd, 32)) * 2 + 2;
+        const qint64 fcLcb = lw + qint64(u16(wd, lw - 2)) * 4 + 2;
+        // the table stream lies in one piece in this sample's file: where its bytes are, the file can be damaged
+        const qint64 tableAt = table.size() > 512 ? d.indexOf(table.left(512)) : -1;
+        const bool inOnePiece = tableAt > 0 && d.mid(tableAt, table.size()) == table;
+        check(opened && inOnePiece, QStringLiteral("382: the sample's table stream is found in its file"));
+        if (opened && inOnePiece) {
+            QByteArray m = d;
+            int damaged = 0;
+            for (int index : {3, 5, 47}) { // the texts of the footnotes, the comments and the endnotes
+                const quint32 fc = u32(wd, fcLcb + qint64(index) * 8), lcb = u32(wd, fcLcb + qint64(index) * 8 + 4);
+                if (lcb >= 8 && fc + lcb <= quint32(table.size())) {
+                    const quint32 huge = 0x7FFFFFF0u;
+                    memcpy(m.data() + tableAt + fc + 4, &huge, 4); // the end of the first note's text
+                    ++damaged;
+                }
+            }
+            QElapsedTimer t;
+            t.start();
+            importers::Content c;
+            QString err;
+            (void)qbdoc::readWord97(m, &c, &err);
+            const qint64 ms = t.elapsed();
+            int longest = 0;
+            for (const auto &n : c.notes)
+                longest = qMax(longest, int(n.text.size()));
+            check(damaged == 3 && ms < 3000 && longest < 200,
+                  QStringLiteral("382: notes whose text ranges end far outside the document are read at once, with no text from outside"),
+                  QStringLiteral("%1 ranges damaged, %2 ms, the longest note %3 characters").arg(damaged).arg(ms).arg(longest));
+        }
+    }
+
     // Scrivener projects: the .scrivx damaged in a fresh .scriv with one document
     int scrivRun = 0;
     report(fuzz(QStringLiteral("Scrivener .scrivx"), {scrivx()}, rounds, seed, [&](const QByteArray &in) {
@@ -399,6 +449,25 @@ int main(int argc, char **argv)
         scrivener::OpenResult r = scrivener::open(scriv, &err);
         r.project.reset();
         QDir(scriv).removeRecursively();
+    }));
+
+    // 0.109.0 (the audit of 2026-12-18, item 389): the web importer's HTML reader (the page's bytes decoded, parsed, the article
+    // found, as Import > Web Page does it)
+    static const char kHtml[] =
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>A Chapter</title>"
+        "<script type=\"application/ld+json\">{\"@type\":\"Article\",\"headline\":\"A Chapter\"}</script></head>"
+        "<body><nav><a href=\"/\">Home</a></nav><article><h1>A Chapter</h1><p>The first <b>paragraph</b> &amp; its text, "
+        "long enough to count, with a <a href=\"x.html\">link</a>.</p><p>Second paragraph<br>with a break &#8212; and more.</p>"
+        "<ul><li>one<li>two</ul><table><tr><td>a<td>b</table><img src=\"p.png\" alt=\"A picture\"><blockquote>A quote.</blockquote>"
+        "</article><footer>Footer &copy; 2026</footer></body></html>";
+    report(fuzz(QStringLiteral("HTML (web import)"), {QByteArray(kHtml)}, rounds * 3, seed, [&](const QByteArray &in) {
+        const QString html = qbweb::decodeHtml(in, QString());
+        for (bool article : {true, false}) {
+            qbweb::ExtractOptions o;
+            o.articleOnly = article;
+            const qbweb::Extracted e = qbweb::extract(html, QUrl(QStringLiteral("https://example.org/chapter.html")), o);
+            (void)qbweb::toHtml(e.content, QStringList(), e.info.title, QString());
+        }
     }));
 
     QFile::remove(outDir + QStringLiteral("/fuzz-current.bin"));

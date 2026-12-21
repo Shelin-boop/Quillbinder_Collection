@@ -764,7 +764,8 @@ int main(int argc, char **argv)
         QModelIndex target;
         for (int i = 0; completer && i < completer->model()->rowCount(); ++i) {
             const QModelIndex idx = completer->model()->index(i, 0);
-            if (idx.data().toString() == QLatin1String("The Calm") && (completer->model()->flags(idx) & Qt::ItemIsSelectable))
+            if (idx.data(Qt::UserRole + 1).toString() == d2->id && idx.data().toString().startsWith(QStringLiteral("The Calm · 1  "))
+                && idx.data().toString().contains(QLatin1String("gulls")) && (idx.flags() & Qt::ItemIsSelectable))
                 target = idx;
         }
         if (target.isValid())

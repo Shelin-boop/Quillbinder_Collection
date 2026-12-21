@@ -1,0 +1,25 @@
+name: Windows package verification tests
+on:
+  push:
+    branches: [windows/rc9-integration-installer-check]
+    paths:
+      - '.github/workflows/windows-package-check.yml'
+      - 'tools/windows-verify-packages.py'
+      - 'tools/test_windows_verify_packages.py'
+      - 'packaging/windows/win-release.sh'
+permissions:
+  contents: read
+jobs:
+  package-check:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify nested Windows packages with a disposable key
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n packaging/windows/win-release.sh
+          python -I -m unittest discover -s tools -p test_windows_verify_packages.py

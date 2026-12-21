@@ -12,6 +12,8 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/ReadAloud.h"
+#include "core/ReadAloudAudio.h"
+#include <QSlider>
 #include "core/ReadAloudPresets.h"
 #include "core/Zip.h"
 #include "core/BinderModel.h"
@@ -207,6 +209,19 @@ int main(int argc, char **argv)
     // ======================================================================== the plain parts
     std::printf("== the choices, sentences, models\n");
     {
+        check(Settings::defaults(false).volume == 100, QStringLiteral("Read Aloud starts at unity gain"));
+        QVector<float> pcm{-0.8f, -0.25f, 0.0f, 0.25f, 0.8f};
+        const auto original = pcm;
+        readaloud::audio::applyVolume(pcm, 24000, 100);
+        check(pcm == original, QStringLiteral("100 percent preserves normalized samples"));
+        readaloud::audio::applyVolume(pcm, 24000, 200);
+        check(qAbs(pcm.first() + 0.891f) < 0.001f && qAbs(pcm.last() - 0.891f) < 0.001f
+                  && pcm[1] < 0 && pcm[2] == 0 && pcm[3] > 0, QStringLiteral("200 percent limits peaks at -1 dBFS"));
+        QVector<float> quiet{-0.25f, 0.25f};
+        readaloud::audio::applyVolume(quiet, 24000, 200);
+        check(quiet == QVector<float>({-0.5f, 0.5f}), QStringLiteral("200 percent doubles quiet audio"));
+        readaloud::audio::applyVolume(pcm, 24000, 0);
+        check(pcm == QVector<float>(5, 0.0f), QStringLiteral("0 percent mutes the output"));
         check(Settings::defaults(false).barShown && !Settings::defaults(true).barShown,
               QStringLiteral("the toolbar is shown by default on Linux and Windows, hidden on Android"));
         Settings s;
@@ -264,6 +279,28 @@ int main(int argc, char **argv)
     writeFile(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-5"}, {"models", models}}).toJson());
     const ai::Catalog &cat = ai::Catalog::builtIn();
     check(cat.models.size() == 3, QStringLiteral("(the catalog of the checks is read)"), QString::number(cat.models.size()));
+    if (cat.models.size() != 3)
+        return 1; // do not dereference missing fixtures after a catalog failure
+    // Settings migration reads the process-wide catalog on first load.
+    {
+        QSettings saved;
+        saved.beginGroup(QStringLiteral("readaloud"));
+        const auto prior = saved.value(QStringLiteral("volume"));
+        const auto legacy = saved.value(QStringLiteral("volumePercent"));
+        saved.remove(QStringLiteral("volume"));
+        saved.setValue(QStringLiteral("volumePercent"), 135);
+        check(Settings::load().volume == 135, QStringLiteral("the earlier Windows volume setting is retained"));
+        saved.setValue(QStringLiteral("volume"), 85);
+        check(Settings::load().volume == 85, QStringLiteral("a new volume setting supersedes the earlier one"));
+        auto restore = [&saved](const QString &key, const QVariant &value) {
+            if (value.isValid())
+                saved.setValue(key, value);
+            else
+                saved.remove(key);
+        };
+        restore(QStringLiteral("volume"), prior);
+        restore(QStringLiteral("volumePercent"), legacy);
+    }
     auto install = [&](const QString &id) {
         writeFile(ai::modelDir(id) + QStringLiteral("/talker.gguf"), QByteArray(2000, 'm'));
         writeFile(ai::modelDir(id) + QStringLiteral("/tok.gguf"), QByteArray(500, 't'));
@@ -315,6 +352,24 @@ int main(int argc, char **argv)
     {
         check(w.readAloudBar()->isVisible() && w.findChild<QAction *>(QStringLiteral("showBarReadAloud"))->isChecked(),
               QStringLiteral("Linux and Windows: the toolbar is shown by default (View > Toolbars > Read Aloud is checked)"));
+        auto *volume = w.findChild<QToolButton *>(QStringLiteral("readAloudVolume"));
+        auto *slider = volume ? volume->findChild<QSlider *>(QStringLiteral("readAloudVolumeSlider")) : nullptr;
+        check(volume && volume->menu() && volume->popupMode() == QToolButton::InstantPopup && slider
+                  && slider->minimum() == 0 && slider->maximum() == 200 && slider->value() == 100,
+              QStringLiteral("volume button drops down a 0 to 200 percent slider at 100"));
+        if (volume && volume->menu() && slider) {
+            volume->menu()->popup(volume->mapToGlobal(QPoint(0, volume->height())));
+            settle(150);
+            check(slider->isVisible(), QStringLiteral("volume slider is visible in the menu"));
+            slider->setValue(173);
+            volume->menu()->close();
+            Config::instance().reload();
+            check(Config::instance().get().volume == 173 && slider->value() == 173,
+                  QStringLiteral("volume survives a settings reload"));
+            volume->menu()->popup(volume->mapToGlobal(QPoint(0, volume->height())));
+            slider->setValue(100);
+            volume->menu()->close();
+        }
         QToolButton *voice = ctl->voiceButton();
         check(voice && voice->popupMode() == QToolButton::InstantPopup && voice->menu() == ctl->voiceMenu(),
               QStringLiteral("a small Voice button with a menu"));
@@ -725,6 +780,12 @@ int main(int argc, char **argv)
         QMetaObject::Connection c3 = QObject::connect(ctl, &readaloud::Controller::statusChanged, [&](const QString &s) { statuses << s; });
         ctl->playAction()->trigger();
         check(waitFor([&] { return ctl->session().state() == Session::Playing; }), QStringLiteral("(playing)"));
+        if (auto *gain = w.findChild<QSlider *>(QStringLiteral("readAloudVolumeSlider"))) {
+            gain->setValue(0);
+            check(ctl->session().state() == Session::Playing && ctl->session().volume() == 0,
+                  QStringLiteral("muting keeps the reading in progress"));
+            gain->setValue(100);
+        }
         check(statuses.value(0) == QLatin1String("Preparing Voice") && w.readAloudStatus() == QLatin1String("Playing Voice"),
               QStringLiteral("(225) Preparing Voice until the first sound, then Playing Voice, in the bottom line"), statuses.join(QLatin1String(" | ")));
         if (MessageLine *line = w.statusLine())
@@ -984,18 +1045,13 @@ int main(int argc, char **argv)
         check(lang && device && speed && !page->findChild<QComboBox *>(QStringLiteral("raModel")) && page->findChild<QWidget *>(QStringLiteral("aiModelForm"))
                   && page->findChild<AiEngineBar *>(),
               QStringLiteral("the page has language, the short model form with the engine line (no model menu of its own), device and the speed (0.100.0)"));
-        QStringList greyed;
-        auto *lm = qobject_cast<QStandardItemModel *>(lang->model());
+        QStringList offered;
         for (int i = 0; i < lang->count(); ++i)
-            if (!lm->item(i)->isEnabled())
-                greyed << lang->itemData(i).toString();
-        greyed.sort();
-        bool says = true;
-        for (int i = 0; i < lang->count(); ++i)
-            if (greyed.contains(lang->itemData(i).toString()))
-                says = says && lang->itemText(i).contains(QLatin1String("no model for this language yet"));
-        check(greyed == QStringList({QStringLiteral("id"), QStringLiteral("pl"), QStringLiteral("tr")}) && says,
-              QStringLiteral("languages: id, tr and pl are greyed with \"no model for this language yet\""), greyed.join(QLatin1Char(' ')));
+            if (lang->model()->flags(lang->model()->index(i, 0)).testFlag(Qt::ItemIsEnabled))
+                offered << lang->itemData(i).toString();
+        offered.sort();
+        check(lang->count() == 2 && offered == QStringList({QStringLiteral("de"), QStringLiteral("en")}),
+              QStringLiteral("Read Aloud offers English and German, both enabled"), offered.join(QLatin1Char(' ')));
         // the speed test of the model in use
         qputenv("QBAI_FAKE_SLOW_MS", "80");   // (a piece of 50 ms of sound takes 80 ms)
         page->measure();

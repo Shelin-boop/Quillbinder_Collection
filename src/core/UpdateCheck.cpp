@@ -1,6 +1,7 @@
 #include "core/UpdateCheck.h"
+#include <QRegularExpression>
+#include <QJsonArray>
 #include "core/Addons.h"
-#include "core/Launcher.h"
 #include "core/Paths.h"
 #include "core/SafeSave.h"
 #include "core/Signing.h"
@@ -23,7 +24,7 @@ QString feedAddress()
     const QString test = QB_TEST_ENV("QB_TEST_UPDATE_URL");   // the tests' own server
     if (!test.isEmpty())
         return test;
-    return QStringLiteral("https://shelin-boop.github.io/Quillbinder_Collection/updates-1.json");
+    return QStringLiteral("https://shelin-boop.github.io/Quillbinder_Windows/updates-1.json");
 }
 
 QString systemName()
@@ -70,6 +71,12 @@ bool readFeed(const QByteArray &json, const QByteArray &signature, Feed *feed, Q
     f.format = 1;
     f.date = QDateTime::fromString(o.value(QStringLiteral("date")).toString(), Qt::ISODate).toUTC();
     f.systems = o.value(QStringLiteral("systems")).toObject();
+    {
+        static const QRegularExpression idRe(QStringLiteral("^[0-9a-f]{16}$"));
+        for (const QJsonValue &v : o.value(QStringLiteral("revoked")).toArray())
+            if (idRe.match(v.toString()).hasMatch() && f.revoked.size() < 100)
+                f.revoked << v.toString();
+    }
     if (!f.date.isValid())
         return fail(QStringLiteral("the update file carries no date"));
     if (feed)
@@ -82,10 +89,7 @@ Installed installedHere()
     Installed here;
     here.appVersion = QStringLiteral(QB_APP_VERSION);
     here.runtime = QStringLiteral(QB_RUNTIME_ID);
-#ifdef Q_OS_WIN
-    // the full version's folder carries its add-ons in full-addons\ beside the program (main.cpp)
-    here.fullAppImage = QDir(launcher::appDir() + QLatin1String("/full-addons")).exists();
-#else
+#ifndef Q_OS_WIN
     const QString appDir = qEnvironmentVariable("APPDIR");
     here.fullAppImage = !appDir.isEmpty() && QDir(appDir + QLatin1String("/usr/share/quillbinder/full-addons")).exists();
 #endif
@@ -148,23 +152,24 @@ QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed 
         o.security = securityBetween(prog.value(QStringLiteral("security")), here.appVersion, newest);
         o.whatsNew = linesOf(prog.value(QStringLiteral("whatsNew")));
         const Download update = downloadOf(prog.value(QStringLiteral("update")));
-        // the whole program anew: Linux names its AppImages, Windows (0.92.0) its setup programs, Android (0.92.0) its
-        // APK, and Android takes nothing else (a new version for Android is always a new APK)
-        const bool android = system.startsWith(QLatin1String("android"));
-        const bool windows = system.startsWith(QLatin1String("windows"));
-        const QString plain = windows ? QStringLiteral("setup") : QStringLiteral("appimage");
-        const QString full = windows ? QStringLiteral("setupFull") : QStringLiteral("appimageFull");
-        const Download image = downloadOf(prog.value(here.fullAppImage ? full : plain));
-        const Download other = downloadOf(prog.value(here.fullAppImage ? plain : full));
-        if (android) {
+        if (system.startsWith(QLatin1String("windows"))) {
+            // Even a matching runtime must use the complete Windows installer.
+            o.kind = Offer::Kind::NewSetup;
+            o.file = downloadOf(prog.value(QStringLiteral("setupFull")));
+            const QString prefix = QStringLiteral("Quillbinder-%1-full-").arg(newest);
+            if (!o.file.name.startsWith(prefix) || !o.file.name.endsWith(QLatin1String("-windows-x64-setup.exe")))
+                o.file = Download{};
+        } else if (system.startsWith(QLatin1String("android"))) {
             o.kind = Offer::Kind::NewApk;
             o.file = downloadOf(prog.value(QStringLiteral("apk")));
         } else if (prog.value(QStringLiteral("runtime")).toString() == here.runtime && update.isValid()) {
             o.kind = Offer::Kind::ProgramUpdate;
             o.file = update;
         } else {
-            o.kind = windows ? Offer::Kind::NewSetup : Offer::Kind::NewAppImage;
-            o.file = image.isValid() ? image : other;
+            o.kind = Offer::Kind::NewAppImage;
+            const Download plain = downloadOf(prog.value(QStringLiteral("appimage")));
+            const Download full = downloadOf(prog.value(QStringLiteral("appimageFull")));
+            o.file = full.isValid() && (here.fullAppImage || !plain.isValid()) ? full : plain;
         }
         if (o.file.isValid()) {
             out << o;

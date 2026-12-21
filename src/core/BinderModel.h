@@ -93,6 +93,7 @@ public:
     Project *project() const { return m_project; }
 
     // ---- operations (all undo-less; the project autosaves) --------------
+    QList<BinderItem *> createItems(BinderItem *parent, int row, ItemType type, const QStringList &titles);
     BinderItem *createItem(BinderItem *parent, int row, ItemType type, const QString &title);
     void insertExisting(BinderItem *parent, int row, BinderItem *item);
     bool moveItems(const QList<BinderItem *> &items, BinderItem *newParent, int row);
@@ -120,6 +121,8 @@ signals:
     void filesDropped(qb::BinderItem *parent, int row, const QList<QUrl> &urls);
     // text dragged in from an editor or another program (rtf: empty if it came as plain text only)
     void textDropped(qb::BinderItem *parent, int row, const QString &text, const QByteArray &rtf);
+    // 0.109.0 (item 376): before items dragged in the binder move (the window keeps their places for Undo)
+    void itemsAboutToMove(const QList<qb::BinderItem *> &items);
     void itemsMoved(const QList<qb::BinderItem *> &items);
     void itemCreated(qb::BinderItem *item);
     // an item and everything below it are about to be deleted for good (0.64.1: views let go of them;

@@ -1,10 +1,10 @@
 # Feedback and contributions
 
-Thank you for trying Quillbinder. It is rc1 software, the first release candidate for 1.0.0, and reports from real use are what it needs most.
+Thank you for trying Quillbinder. It is prerelease software, and reports from real use are what it needs most.
 
 ## Report a problem
 
-Use the form [Report a problem](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new?template=bug-report.yml).
+Use the form [Report a problem](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=bug-report.yml).
 You need a GitHub account. Write in English or German.
 
 - Say which version (**Help > About**) and which system.
@@ -20,7 +20,7 @@ If text was damaged or lost, say so in the title. Such reports come first.
 
 ## Propose a function
 
-Use the form [Propose a function](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new?template=feature-request.yml).
+Use the form [Propose a function](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=feature-request.yml).
 Describe what you want to do and why, in your own words. Please do not post screenshots, texts or files
 of other programs.
 
@@ -34,8 +34,8 @@ Not in a public issue: see [SECURITY.md](SECURITY.md).
 ## Anything else
 
 Questions, remarks, and ideas you would like to talk over before proposing them:
-[Discussions](https://github.com/Shelin-boop/Quillbinder_Collection/discussions). For anything that fits neither a form nor a discussion,
-[open an issue without a form](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new).
+[Discussions](https://github.com/Shelin-boop/Quillbinder_Windows/discussions). For anything that fits neither a form nor a discussion,
+[open an issue without a form](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new).
 
 ## Changes to the source
 
@@ -62,7 +62,7 @@ An add-on stays in its author's own repository; it needs no change to Quillbinde
 - How to write one: `docs/developer-guide.md`.
 - Anyone can share an unsigned add-on; Quillbinder installs it after a warning.
 - To have an add-on reviewed, built, signed and listed as an official add-on: `docs/official-addons.md`
-  and the form [Add-on for the official list](https://github.com/Shelin-boop/Quillbinder_Collection/issues/new?template=addon-submission.yml).
+  and the form [Add-on for the official list](https://github.com/Shelin-boop/Quillbinder_Windows/issues/new?template=addon-submission.yml).
 
 ## Conduct
 

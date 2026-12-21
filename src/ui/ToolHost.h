@@ -57,7 +57,7 @@ public:
     static QString linkDir();
     // A folder for the link's sockets is safe: a folder (not a link) of this user, closed to others
     // (made so when it is ours and open). 0.64.1.
-    static bool linkDirSafe(const QString &dir);
+    static bool linkDirSafe(const QString &dir, bool forceInheritance = false);
     // Other running instances (sockets that answer); stale sockets are removed.
     QStringList peers() const;
     static QJsonObject query(const QString &socket, const QJsonObject &request, int timeoutMs = 3000);
@@ -75,7 +75,7 @@ public:
     static QString projectDataPath(const QString &toolId, const QString &name);
 
     // ---- tools::ToolHost
-    int apiVersion() const override { return 150; }   // 1.5 (item 170); 1.4 (0.100.0); 1.3 (0.99.0)
+    int apiVersion() const override { return 160; }   // 1.6 (Story Arc Analyzer); 1.5 (item 170); 1.4 (0.100.0); 1.3 (0.99.0)
     QString appName() const override;
     QString appVersion() const override;
     QWidget *window() const override;
@@ -123,6 +123,9 @@ public:
     bool setProjectData(const QString &toolId, const QString &name, const QByteArray &json, QString *error) override;
     tools::EditorView editorView() const override;
     void addEditorButton(const QString &commandKey) override;
+    // Tool API 1.6
+    QJsonArray binder() const override;
+    tools::TextDocument document(const QString &id) const override;
 
     // The 1.1 side of a tool (inspector tabs, toolbar buttons, an options section); null for 1.0 tools.
     static tools::ToolExtension *extension(tools::ToolInterface *tool);

@@ -680,7 +680,7 @@ static void testScreens()
         check(!d->isModal(), QStringLiteral("... it does not block"));
         shot(d, QStringLiteral("wan3-invite.png"));
         emit fake.joinAsked(c.uuid, QStringLiteral("Tablet"), QStringLiteral("Far Novel"));
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return d->findChild<QLabel *>(QStringLiteral("inviteAskText")) && d->findChild<QLabel *>(QStringLiteral("inviteAskText"))->isVisible(); }, 5000); // (405: waits for the state, at most 5 s)
         auto *ask = d->findChild<QLabel *>(QStringLiteral("inviteAskText"));
         auto *reader = d->findChild<QPushButton *>(QStringLiteral("inviteAllowReader"));
         check(ask && ask->isVisible() && ask->text().contains(QStringLiteral("Tablet")) && ask->text().contains(QStringLiteral("Far Novel")),
@@ -691,7 +691,7 @@ static void testScreens()
         check(fake.calls.contains(QStringLiteral("answerjoin:1:%1").arg(int(livesync::AccessEntry::Reader))), QStringLiteral("Allow as Reader answers yes, as a reader"),
               fake.calls.join(QLatin1Char(' ')));
         emit fake.joinAskEnded(c.uuid, QStringLiteral("Tablet"), true);
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return d->findChild<QLabel *>(QStringLiteral("inviteResult")) && d->findChild<QLabel *>(QStringLiteral("inviteResult"))->text().contains(QStringLiteral("Tablet")); }, 5000); // (405: waits for the state, at most 5 s)
         auto *result = d->findChild<QLabel *>(QStringLiteral("inviteResult"));
         check(result && result->text().contains(QStringLiteral("Tablet")) && code->text().isEmpty(),
               QStringLiteral("the end is told; the used code is no longer shown"), result ? result->text() : QString());
@@ -700,11 +700,11 @@ static void testScreens()
             again->click();
         check(code->text() == c.text(), QStringLiteral("New Code shows a new one"));
         d->close();
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return fake.calls.contains(QStringLiteral("endinvite:") + c.uuid); }, 5000); // (405: waits for the state, at most 5 s)
         check(fake.calls.contains(QStringLiteral("endinvite:") + c.uuid), QStringLiteral("closing the window ends the invitation"), fake.calls.join(QLatin1Char(' ')));
         fake.inviteError = QStringLiteral("Turn on sync over the internet first (File > Options > Live Sync).");
         livesync::InviteDialog *e = livesync::showInviteDialog(nullptr, c.uuid);
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return e->findChild<QLabel *>(QStringLiteral("inviteResult")) && e->findChild<QLabel *>(QStringLiteral("inviteResult"))->text() == fake.inviteError; }, 5000); // (405: waits for the state, at most 5 s)
         auto *er = e->findChild<QLabel *>(QStringLiteral("inviteResult"));
         check(er && er->text() == fake.inviteError, QStringLiteral("no invitation possible: the window says why"));
         e->close();
@@ -727,7 +727,7 @@ static void testScreens()
         button->click();
         check(fake.calls.contains(QStringLiteral("joincode:") + c.text()), QStringLiteral("Join with Code joins with the pasted code"));
         emit fake.joinFinished(c.uuid, false, livesync::codeJoinReasonText(QStringLiteral("JOIN_REFUSED")));
-        QTest::qWait(50);
+        QTest::qWaitFor([&] { return j->findChild<QLabel *>(QStringLiteral("joinNote")) && j->findChild<QLabel *>(QStringLiteral("joinNote"))->text().contains(QStringLiteral("did not let this device in")); }, 5000); // (405: waits for the state, at most 5 s)
         auto *jn = j->findChild<QLabel *>(QStringLiteral("joinNote"));
         check(jn && jn->text().contains(QStringLiteral("did not let this device in")), QStringLiteral("a refusal is told in words"), jn ? jn->text() : QString());
         auto *scan = j->findChild<QPushButton *>(QStringLiteral("joinScan"));

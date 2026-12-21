@@ -27,16 +27,21 @@ export QB_CS_FIXTURES="$(cygpath -w "$OUT/fixtures")"
 bash "$(dirname "$0")/win-screen.sh"
 BUDGET=$(( ${QB_CS_BUDGET_MIN:-100} * 60 ))
 CALL_START=$(date +%s)
-mapfile -t ALL < <("$BIN" --list | tr -d '\r')
+"$BIN" --list > "$OUT/list.txt" || exit 2
+mapfile -t ALL < <(tr -d '\r' < "$OUT/list.txt")
 SELECTED=()
 for line in "${ALL[@]}"; do
     id=${line%% *}
     if [ $# -eq 0 ]; then SELECTED+=("$line"); continue; fi
     for want in "$@"; do
-        if [ "$id" = "$want" ] || [[ "$id" == "$want"[0-9]* ]]; then SELECTED+=("$line"); break; fi
+        if [ "$id" = "$want" ] || { [ "${QB_CS_EXACT:-0}" != 1 ] && [[ "$id" == "$want"[0-9]* ]]; }; then SELECTED+=("$line"); break; fi
     done
 done
 [ ${#SELECTED[@]} -gt 0 ] || { echo "no case matches: $*"; exit 2; }
+if [ "${QB_CS_EXACT:-0}" = 1 ]; then
+    printf '%s\n' "${SELECTED[@]}" | cut -d' ' -f1 > "$OUT/actual.txt"
+    printf '%s\n' "$@" | cmp - "$OUT/actual.txt" || exit 2
+fi
 if [ ! -f "$OUT/fixtures/done" ]; then
     rm -rf "$OUT/fixtures" && mkdir -p "$OUT/fixtures"
     h=$(mktemp -d)
@@ -61,15 +66,24 @@ run_case() { # <list line> <limit in seconds>
     vrc=$?
     sed -i 's/\r$//' "$d/case.log" "$d/verify.log"
     state=""
-    if [ $rc -eq 124 ] || [ $rc -eq 137 ]; then
-        state="FROZEN (no end within ${limit}s: G2)"
-    elif ! grep -q "^END $id" "$d/case.log"; then
-        state="CRASHED (no end line: G1)"
-    fi
-    grep -q "^SKIP" "$d/case.log" && state="skipped: $(grep -m1 '^SKIP' "$d/case.log" | cut -c7-)"
+    for stage in case verify; do
+        code=$rc; end=$id
+        if [ "$stage" = verify ]; then code=$vrc; end=verify; fi
+        case "$code" in
+            124|137) state+=" $stage-timeout" ;;
+            0) ;;
+            *) state+=" $stage-nonzero" ;;
+        esac
+        [ "$(grep -Fxc "END $end" "$d/$stage.log")" = 1 ] || state+=" $stage-incomplete"
+        grep -Fxq '0 failure(s)' "$d/$stage.log" || state+=" $stage-no-clean-summary"
+        grep -Eq '^[[:space:]]*UNANSWERED' "$d/$stage.log" && state+=" unanswered"
+        grep -Eq '^[[:space:]]*SKIP|is skipped\)' "$d/$stage.log" && state+=" skipped: $stage"
+    done
     pass=$(cat "$d/case.log" "$d/verify.log" | grep -c "^PASS")
     fail=$(cat "$d/case.log" "$d/verify.log" | grep -c "^FAIL")
-    [ -n "$state" ] && [[ "$state" != skipped* ]] && fail=$((fail + 1))
+    [ "$pass" -gt 0 ] || state+=" no-checks"
+    [ -s "$d/facts.json" ] || state+=" missing-facts"
+    if [ -n "$state" ] && [ "$fail" -eq 0 ]; then fail=1; fi
     {
         echo "$id rc=$rc verify=$vrc pass=$pass fail=$fail time=$(( $(date +%s) - start ))s $state"
         grep -h "^FAIL" "$d/case.log" "$d/verify.log" | head -8 | sed 's/^/    /'
@@ -98,6 +112,7 @@ for line in "${TODO[@]}"; do
     elapsed=$(( $(date +%s) - CALL_START ))
     [ $started -gt 0 ] && [ $(( elapsed + est * 3 / 2 + 120 )) -gt $BUDGET ] && break
     cap=$(( BUDGET + 600 - elapsed )); [ $limit -gt $cap ] && limit=$cap
+    [ "$limit" -gt 0 ] || break
     run_case "$line" "$limit"
     started=$((started + 1))
 done
@@ -106,6 +121,7 @@ for line in "${SELECTED[@]}"; do
     f="$OUT/${line%% *}/result.line"
     if [ ! -f "$f" ]; then left=$((left + 1)); continue; fi
     n=$(head -1 "$f" | sed -n 's/.* fail=\([0-9]*\).*/\1/p')
+    [ -n "$n" ] || n=1
     total_fail=$((total_fail + ${n:-0})); [ "${n:-0}" -gt 0 ] && cases_failed=$((cases_failed + 1))
 done
 skipped=$(for line in "${SELECTED[@]}"; do head -1 "$OUT/${line%% *}/result.line" 2>/dev/null; done | grep -c ' skipped: ')

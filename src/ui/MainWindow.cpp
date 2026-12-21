@@ -16,6 +16,7 @@
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
 #include <memory>
+#include <QScopeGuard>
 #include <QSet>
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
@@ -140,6 +141,7 @@
 #include <QDialogButtonBox>
 #include <QTreeWidget>
 #include <QElapsedTimer>
+#include <QEventLoop>
 #include <QProgressDialog>
 #include <QLineEdit>
 #include <QLocale>
@@ -166,6 +168,7 @@
 #include <QTextBlock>
 #include <QTextDocumentFragment>
 #include <QTextList>
+#include <QThread>
 #include <QTimer>
 #include <QShowEvent>
 #include <QWindow>
@@ -268,11 +271,47 @@ private:
 };
 } // namespace
 
+// 0.109.0 (the audit of 2026-12-18, item 374): Import > Files, a drop of files and the like read each text file in a worker
+// thread; while one takes longer than a moment, a progress window names it and offers Cancel (the window stays responsive)
+static bool readInWorker(const QString &fileName, int index, int count, const std::function<void()> &read)
+{
+    QThread *t = QThread::create(read);
+    QEventLoop loop;
+    QObject::connect(t, &QThread::finished, &loop, &QEventLoop::quit);
+    t->start();
+    if (!t->wait(150)) {
+        QWidget *owner = QApplication::activeWindow();
+        QProgressDialog dlg(count > 1 ? MainWindow::tr("Importing %1 (%2 of %3)...").arg(fileName).arg(index + 1).arg(count)
+                                      : MainWindow::tr("Importing %1...").arg(fileName),
+                            MainWindow::tr("Cancel"), 0, 0, owner);
+        dlg.setObjectName(QStringLiteral("importProgress"));
+        dlg.setWindowTitle(MainWindow::tr("Import"));
+        dlg.setWindowModality(Qt::WindowModal);
+        dlg.setMinimumDuration(0);
+        dlg.setAutoClose(false);
+        dlg.setAutoReset(false);
+        QObject::connect(&dlg, &QProgressDialog::canceled, &loop, &QEventLoop::quit);
+        QObject::connect(&dlg, &QDialog::rejected, &loop, &QEventLoop::quit); // (Esc closes it too: the same as Cancel)
+        dlg.show();
+        if (!t->isFinished())
+            loop.exec();
+        if (!t->isFinished()) {
+            // cancelled: the read is left to end by itself; its result is thrown away
+            QObject::connect(t, &QThread::finished, t, &QObject::deleteLater);
+            return false;
+        }
+    }
+    t->wait();
+    delete t;
+    return true;
+}
+
 MainWindow::MainWindow()
 {
     setWindowTitle(QStringLiteral(QB_APP_NAME));
     setWindowIcon(QIcon(QStringLiteral(":/app/quillbinder.svg")));
     setAcceptDrops(false);
+    importer::setReadRunner(readInWorker);
 
     m_mainSplit = new QSplitter(Qt::Horizontal, this);
     m_binder = new BinderPanel(m_mainSplit);
@@ -428,6 +467,7 @@ MainWindow::MainWindow()
             [this](const QPoint &pos) { showItemContextMenu(pos, int(lookmenu::Part::Binder)); });
     connect(m_binder, &BinderPanel::backgroundMenuRequested, this, &MainWindow::showBinderBackgroundMenu);
     connect(m_binder, &BinderPanel::newDocumentRequested, this, [this] { a[QStringLiteral("newText")]->trigger(); });
+    connect(m_binder, &BinderPanel::searchHitRequested, this, &MainWindow::stepSearchHit); // 0.108.0 (item 363)
     connect(m_binder, &BinderPanel::openRequested, this, [this] {
         if (!m_project)
             return;
@@ -1218,6 +1258,7 @@ void MainWindow::connectPane(EditorPane *p)
             updateFormatBar();
             refreshStatusBox(); // (0.106.0: also a document opened by a link or the history; the box and its turned button)
         }
+        keepOpenDocuments();
     });
     connect(p, &EditorPane::viewChanged, this, [this](EditorPane *pane) {
         if (pane == m_active) {
@@ -1531,10 +1572,21 @@ void MainWindow::createActions()
     connect(act(QStringLiteral("replace"), tr("Find &and Replace…"), QStringLiteral("edit-find-replace"),
                 QKeySequence(Qt::CTRL | Qt::Key_H)),
             &QAction::triggered, this, [this] { m_active->showFindBar(true); });
-    connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this,
-            [this] { m_active->findNext(false); });
+    // 0.108.0 (item 363): while the binder shows the results of a project search and the editor's find bar is closed, F3 and
+    // Shift+F3 go through the hits of all results, not only of the document shown
+    connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this, [this] {
+        if (!m_active->findBarVisible() && m_binder->showsSearchResults())
+            stepSearchHit(false);
+        else
+            m_active->findNext(false);
+    });
     connect(act(QStringLiteral("findPrev"), tr("Find Pre&vious"), QString(), QKeySequence(Qt::SHIFT | Qt::Key_F3)),
-            &QAction::triggered, this, [this] { m_active->findNext(true); });
+            &QAction::triggered, this, [this] {
+                if (!m_active->findBarVisible() && m_binder->showsSearchResults())
+                    stepSearchHit(true);
+                else
+                    m_active->findNext(true);
+            });
     connect(act(QStringLiteral("useSelectionForFind"), tr("Use &Selection for Find"), QString(), QKeySequence(Qt::CTRL | Qt::Key_E)),
             &QAction::triggered, this, [this] { m_active->useSelectionForFind(); });
     connect(act(QStringLiteral("projectReplace"), tr("Project &Replace…"), QStringLiteral("edit-find-replace")),
@@ -3020,8 +3072,21 @@ void MainWindow::updateFormatBar()
         a[QStringLiteral("tableSplit")]->setEnabled(inTable && e->canSplitCell());
         a[QStringLiteral("picture")]->setEnabled(editable && e->pictureAtCursor() >= 0);
     }
-    if (!e)
+    if (!e) {
+        // 0.109.0 (the audit of 2026-12-18, item 391): no text open (a folder on the corkboard, the outliner): the fields stay
+        // empty instead of showing the font, size and spacing of a text that is not there
+        m_updatingUi = true;
+        m_styleCombo->setCurrentIndex(-1);
+        m_fontCombo->setCurrentIndex(-1);
+        m_fontCombo->setEditText(QString());
+        if (QLineEdit *le = m_sizeSpin->findChild<QLineEdit *>())
+            le->clear();
+        m_lineCombo->setCurrentIndex(-1);
+        if (m_lineCombo->isEditable())
+            m_lineCombo->setEditText(QString());
+        m_updatingUi = false;
         return;
+    }
     m_updatingUi = true;
     const QString style = e->paragraphStyleAtCursor();
     const QString charStyle = e->characterStyleAtCursor();
@@ -3642,6 +3707,11 @@ bool MainWindow::openProject(const QString &path)
     }
     m_hostedOffline = hostedOffline;
     liveSyncAdopted();
+    // 0.109.0 (the audit of 2026-12-18, item 377): a project folder copied by hand gets a backup ID of its own (not a Live Sync
+    // copy: its folder belongs to the shared project)
+    if (m_project && !m_project->isFollower())
+        if (const QString told = backup::claimId(m_project.get()); !told.isEmpty())
+            notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + told;
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
         notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->warnings().join(QLatin1Char('\n'));
@@ -3660,6 +3730,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     if (m_project && !closeProject())
         return false;
     m_project = std::move(p);
+    m_uiReady = false; // (item 380: until restoreUiState() below)
     Project *proj = m_project.get();
     ui::connectWindow(this); // 0.99.0: File > Options > Encryption and Import Keys act on this window's project
     // 0.93.0 (to-do item 39): documents that no editor shows are unloaded a moment after others were read (the
@@ -3706,6 +3777,15 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         proj->docs()->setZoom(zoom::defaultFactor(QLatin1String(zoom::kEditor)));
     m_editedSinceSave.clear();
     m_changedSinceOpen.clear();
+    auto refreshQuick = [this] {
+        if (!m_quickSearch->text().trimmed().isEmpty())
+            m_quickTimer->start();
+    };
+    connect(proj->docs(), &DocumentStore::textEdited, this, refreshQuick);
+    connect(proj, &Project::itemChanged, this, refreshQuick);
+    connect(proj->model(), &QAbstractItemModel::rowsInserted, this, refreshQuick);
+    connect(proj->model(), &QAbstractItemModel::rowsRemoved, this, refreshQuick);
+    connect(proj->model(), &QAbstractItemModel::rowsMoved, this, refreshQuick);
     connect(proj->docs(), &DocumentStore::textEdited, this, [this](const QString &id) {
         m_editedSinceSave.insert(id);
         // 0.92.0 (the shown lock): the first change of a document here is told to other devices
@@ -3860,6 +3940,12 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     connect(proj->model(), &BinderModel::filesDropped, this, [this](BinderItem *parent, int row, const QList<QUrl> &urls) {
         importDropped(parent, row, urls);
     });
+    // 0.109.0 (item 376): items dragged in the binder: one undo step
+    connect(proj->model(), &BinderModel::itemsAboutToMove, this, [this](const QList<BinderItem *> &items) { m_dragBefore = placesOf(items); });
+    connect(proj->model(), &BinderModel::itemsMoved, this, [this](const QList<BinderItem *> &items) {
+        pushMoveStep(tr("Move"), m_dragBefore, items);
+        m_dragBefore.clear();
+    });
     connect(proj->model(), &BinderModel::textDropped, this,
             [this](BinderItem *parent, int row, const QString &text, const QByteArray &rtf) {
                 // text dragged into the binder becomes a new document (the text stays where it came from)
@@ -3905,6 +3991,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     crash::note(QStringLiteral("project opened: #%1 (%2 items)").arg(backup::projectId(proj)).arg(proj->allItems().size()));
     sysinfo::refresh(proj);
     restoreUiState();
+    m_uiReady = true;
     updateWindowTitle();
     updateTargetsDisplay();
     updateActions();
@@ -3988,6 +4075,9 @@ bool MainWindow::closeProject()
 {
     if (!m_project)
         return true;
+    // 0.109.0 (item 380): what the panes show is kept while they let go of it (a cancelled close keeps it going)
+    m_uiReady = false;
+    const auto closingEnds = qScopeGuard([this] { m_uiReady = m_project != nullptr; });
     if (m_composition)
         m_composition->close();
     // audio and video stop; where they were goes into the project's state
@@ -4085,6 +4175,7 @@ bool MainWindow::closeProject()
     clearBinderSteps();
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
+    m_quickSearch->clear();
     m_project.reset();
     m_hostedOffline = false;
     clearStatusNote(); // 0.103.1 (item 227): the notes of the project (a copy's read-only note) go with it
@@ -4157,6 +4248,23 @@ void MainWindow::updateMindMapActions()
     const bool can = it && it != m_project->trash() && !m_project->isInTrash(it) && it->id != m_fixedMindMapId;
     a[QStringLiteral("fixMindMap")]->setEnabled(can);
     a[QStringLiteral("releaseMindMap")]->setEnabled(m_project && !m_fixedMindMapId.isEmpty());
+}
+
+// 0.109.0 (the audit of 2026-12-18, item 380): what the panes show goes with the next automatic save (this computer's file of the
+// layout), so that after a crash the project opens at the document that was being written in, not at the one of the last close
+void MainWindow::keepOpenDocuments()
+{
+    // (not while the project opens or closes: the panes take up and let go of their documents then, and the state stays as
+    // restoreUiState() found it and saveUiState() kept it)
+    if (!m_project || m_ending || !m_uiReady)
+        return;
+    QVariantMap &ui = m_project->uiState;
+    ui[QStringLiteral("pane0")] = m_panes[0]->saveState();
+    ui[QStringLiteral("split")] = isSplit();
+    if (isSplit())
+        ui[QStringLiteral("pane1")] = m_panes[1]->saveState();
+    ui[QStringLiteral("activePane")] = m_active == m_panes[1] ? 1 : 0;
+    m_project->markUiStateDirty();
 }
 
 void MainWindow::saveUiState()
@@ -4637,6 +4745,7 @@ BinderItem *MainWindow::newItem(ItemType type, const QString &templateId)
     BinderItem *tpl = tmpl.isEmpty() ? nullptr : m_project->item(tmpl);
     const QString title = type == ItemType::Folder ? tr("New Folder") : (tpl ? tpl->title : tr("Untitled"));
     BinderItem *it = m_project->model()->createItem(parent, row, type, title);
+    pushMadeStep(type == ItemType::Folder ? tr("New Folder") : tr("New Text"), {it}); // 0.109.0 (item 376)
     if (tpl) {
         m_project->docs()->setContent(it->id, m_project->docs()->text(tpl->id));
         it->synopsis = tpl->synopsis;
@@ -4694,6 +4803,7 @@ void MainWindow::moveSelection(int dx, int dy)
     for (BinderItem *it : items)
         if (it->parent != parent || it->isRootFolder())
             return;
+    const QList<Place> before = placesOf(items); // 0.109.0 (item 376)
     if (dy < 0) {
         const int r = first->row();
         if (r > 0)
@@ -4713,6 +4823,7 @@ void MainWindow::moveSelection(int dx, int dy)
             m_binder->tree()->expand(m->indexFor(target));
         }
     }
+    pushMoveStep(tr("Move"), before, items);
     m_updatingUi = true;
     m_binder->select(items, false);
     m_updatingUi = false;
@@ -4768,6 +4879,7 @@ void MainWindow::duplicateItems()
         return;
     }
     m_project->markIndexDirty();
+    pushMadeStep(tr("Duplicate"), created); // 0.109.0 (item 376)
     m_binder->select(created, true);
 }
 
@@ -4846,6 +4958,8 @@ void MainWindow::splitDocument(bool selectionAsTitle)
         del.movePosition(QTextCursor::NextBlock, QTextCursor::KeepAnchor);
         del.removeSelectedText();
     }
+    // 0.109.0 (item 376): the text before the split, for Undo
+    std::shared_ptr<QTextDocument> beforeSplit(doc->clone());
     rest.beginEditBlock();
     // split at the start of a paragraph: the paragraph break before it goes as well,
     // so that no empty paragraph stays behind
@@ -4862,6 +4976,19 @@ void MainWindow::splitDocument(bool selectionAsTitle)
     it->status = item->status;
     it->scriptMode = item->scriptMode;
     m_project->docs()->recount(item->id);
+    {
+        // 0.109.0 (item 376): Undo takes the new document into the Trash and gives the first its whole text back; Redo splits again
+        std::shared_ptr<QTextDocument> afterSplit(doc->clone());
+        const QString source = item->id;
+        auto textBack = [this, source](const std::shared_ptr<QTextDocument> &text) {
+            if (!m_project || !m_project->item(source))
+                return;
+            m_project->docs()->setContent(source, text.get());
+            m_project->docs()->recount(source);
+        };
+        pushMadeStep(tr("Split"), {it}, [textBack, beforeSplit] { textBack(beforeSplit); },
+                     [textBack, afterSplit] { textBack(afterSplit); });
+    }
     if (m_active->mode() == ViewMode::Single)
         loadInPane(m_active, {it});
     m_updatingUi = true;

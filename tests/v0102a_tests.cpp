@@ -143,6 +143,47 @@ static void searchTests()
     check(has(ids[0]) && !has(ids[1]), QStringLiteral("any of the words: the 70th counts too"));
 }
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <aclapi.h>
+
+static bool privateAccess(const QString &path)
+{
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+        return false;
+    DWORD size = 0;
+    GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+    QByteArray data(int(size), 0);
+    const bool gotUser = GetTokenInformation(token, TokenUser, data.data(), size, &size);
+    CloseHandle(token);
+    if (!gotUser)
+        return false;
+    auto native = QDir::toNativeSeparators(path).toStdWString();
+    PACL acl = nullptr;
+    PSECURITY_DESCRIPTOR sd = nullptr;
+    if (GetNamedSecurityInfoW(native.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                              nullptr, nullptr, &acl, nullptr, &sd) != ERROR_SUCCESS)
+        return false;
+    bool ok = acl != nullptr, user = false;
+    for (DWORD i = 0; ok && i < acl->AceCount; ++i) {
+        void *raw = nullptr;
+        ok = GetAce(acl, i, &raw);
+        if (!ok)
+            break;
+        auto *ace = static_cast<ACCESS_ALLOWED_ACE *>(raw);
+        if (ace->Header.AceType != ACCESS_ALLOWED_ACE_TYPE)
+            ok = false;
+        else if (EqualSid(&ace->SidStart, reinterpret_cast<TOKEN_USER *>(data.data())->User.Sid))
+            user = true;
+        else
+            ok = IsWellKnownSid(&ace->SidStart, WinLocalSystemSid);
+    }
+    LocalFree(sd);
+    return ok && user;
+}
+#endif
+
 static void learningTests()
 {
     std::printf("== the handwriting lines (item 189)\n");
@@ -153,12 +194,54 @@ static void learningTests()
     img.fill(Qt::white);
     check(LearningStore::add(img, QStringLiteral("one line")) && LearningStore::count() == 1, QStringLiteral("a line is kept"));
     check(QDir(folder).entryList(QDir::Files).size() == 2, QStringLiteral("... as two files"));
-    // a file that cannot be deleted: a folder with a file in it stands under the text's name
+    // 0.109.0 (the audit of 2026-12-18, item 384): the writer's ink and words are readable by their owner only, the folder too
+    {
+#ifdef Q_OS_WIN
+        bool closed = privateAccess(folder);
+        QStringList open;
+        for (const QFileInfo &i : QDir(folder).entryInfoList(QDir::Files))
+            if (!privateAccess(i.absoluteFilePath()))
+                open << i.fileName();
+#else
+        const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                                | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+        bool closed = !(QFile::permissions(folder) & others);
+        QStringList open;
+        for (const QFileInfo &i : QDir(folder).entryInfoList(QDir::Files))
+            if (i.permissions() & others)
+                open << i.fileName();
+#endif
+        closed = closed && open.isEmpty();
+        check(closed, QStringLiteral("384: the lines and their folder are readable by their owner only"), open.join(QLatin1Char(' ')));
+    }
+    // Exercise deletion failures on both parts of each stored line.
     const QString stuck = folder + QStringLiteral("/1600000000000-1");
     writeFile(stuck + QStringLiteral(".png"), "x");
     writeFile(stuck + QStringLiteral(".txt"), "x");
-    QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
     QStringList left;
+#ifdef Q_OS_WIN
+    // Directory read-only attributes do not prevent Windows file deletion.
+    // Hold each file without FILE_SHARE_DELETE, even on an elevated runner.
+    QList<HANDLE> locks;
+    QStringList expected;
+    for (const QFileInfo &entry : QDir(folder).entryInfoList(QDir::Files)) {
+        const QString path = QDir::toNativeSeparators(entry.absoluteFilePath());
+        HANDLE handle = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (handle != INVALID_HANDLE_VALUE)
+            locks.append(handle);
+        expected << path;
+    }
+    const int removed = LearningStore::removeAll(&left);
+    for (HANDLE handle : locks)
+        CloseHandle(handle);
+    expected.sort();
+    left.sort();
+    check(locks.size() == 4 && removed == 0 && left == expected && LearningStore::count() == 2,
+          QStringLiteral("locked handwriting files are retained and each undeleted path is reported"));
+    left.clear();
+#else
+    QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
     const int removed = LearningStore::removeAll(&left);
     const bool canWriteAnyway = QFileInfo(folder).isWritable();   // (a run as root)
     QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
@@ -166,6 +249,7 @@ static void learningTests()
         std::printf("SKIP  a folder that cannot be written: these checks run with rights that write everywhere\n");
     else
         check(removed == 0 && left.size() == 4, QStringLiteral("files that cannot be deleted do not count as deleted, and they are named"), QStringLiteral("%1, %2").arg(removed).arg(left.join(QLatin1Char(' '))));
+#endif
     LearningStore::removeAll(&left);
     check(LearningStore::count() == 0 && QDir(folder).entryList(QDir::Files).isEmpty(), QStringLiteral("then all of it goes"));
     check(LearningStore::add(img, QStringLiteral("a")), QStringLiteral("(one line)"));

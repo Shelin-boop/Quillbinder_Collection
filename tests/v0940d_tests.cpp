@@ -14,6 +14,7 @@
 //  - the rename "Quick-Add Keys in the Binder", the German texts.
 //
 //   xvfb-run -a ./qb_v0940d_tests /tmp/shots
+#include "WindowsDistribution.h"
 #include "AppInfo.h"
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -787,6 +788,9 @@ static QString run(const QStringList &args, int *rc = nullptr)
 static void downloadPage(const QString &work)
 {
     std::printf("== the download page and the release workflow (item 83)\n");
+#ifdef Q_OS_WIN
+    int rc = 0;
+#else
     const QString names = work + QStringLiteral("/names"), site = work + QStringLiteral("/site");
     QDir().mkpath(names);
     auto touch = [&](const QString &n, const QByteArray &content) {
@@ -823,6 +827,7 @@ static void downloadPage(const QString &work)
     check(!addons.contains(QStringLiteral("data-addon-file=\"media-all-formats.qbpkg\"")) && addons.contains(QStringLiteral("Audio and video add-ons"))
               && !page.contains(QStringLiteral("media-all-formats.qbpkg")),
           QStringLiteral("the audio and video package keeps its own line, on the add-ons page"));
+#endif
     // the size tool
     const QString pk = work + QStringLiteral("/pk");
     QDir().mkpath(pk);
@@ -848,6 +853,12 @@ static void downloadPage(const QString &work)
     const QString sizeOut = work + QStringLiteral("/size.txt");
     const QString sl = run({QStringLiteral("-I"), kRoot + QStringLiteral("/tools/full-addons-size.py"), pk, sizeOut, addonsDir}, &rc);
     check(rc == 0 && readText(sizeOut).trimmed() == QLatin1String("2000"), QStringLiteral("tools/full-addons-size.py: the unpacked size of the add-on packages"), sl + readText(sizeOut));
+#ifdef Q_OS_WIN
+    {
+        const QString failure = windowsDistributionFailure(QStringLiteral("Offer"));
+        check(failure.isEmpty(), QStringLiteral("Windows distribution: Offer"), failure);
+    }
+#else
     // the workflow
     QString flow = readText(kRoot + QStringLiteral("/.github/workflows/release.yml"));
     flow.remove(QLatin1Char('\r')); // a Windows checkout has CRLF line ends
@@ -871,6 +882,7 @@ static void downloadPage(const QString &work)
         yrc = flow.contains(QStringLiteral("\njobs:\n")) && flow.contains(QStringLiteral("\n  download-page:\n")) ? 0 : 1;
     check(yrc == 0, hasYaml == 0 ? QStringLiteral("the workflow is valid YAML and has its download-page job")
                                  : QStringLiteral("the workflow has its download-page job (no PyYAML here: the text is read)"));
+#endif
 }
 
 // ---------------------------------------------------------------- item 61 and the rename and the translations

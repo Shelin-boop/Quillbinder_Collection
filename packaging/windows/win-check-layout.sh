@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
-# Checks of the three Windows downloads on the runner (port, W3, 2026-11-08): the main program, the
-# update with all add-ons, the full version. Runs in Git Bash (packaging/windows/win-ci.sh) on copies of the program folders
-# (W4b: the portable program keeps its data in "data" beside itself). Lines "check <name>: ok|FAIL <why>", then
-# "checks: ...".
-#
-#   packaging/windows/win-check-layout.sh <main program folder> <full program folder> <update bundle> <results dir>
+# Check the staging folder and full installation before shipping.
 set -u
 MAIN=$(cd "$1" && pwd)
 FULL=$(cd "$2" && pwd)
-UPDATE=$3
-OUT=$(cd "$4" && pwd)
+OUT=$(cd "$3" && pwd)
 DATA="$MAIN/data"
 ADDONS="$DATA/addons"
 ok=0
@@ -22,14 +16,29 @@ run() { # <folder> <seconds> <output file> <args...>
     ( cd "$dir" && QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout "$secs" ./quillbinder.exe "$@" > "$out" 2>&1 )
 }
 count_addons() { ls -d "$ADDONS"/*/ 2>/dev/null | wc -l; }
-# (Windows 0.95.0) the update bundle carries every add-on but the spelling dictionaries (packaging/windows/win-ci.sh)
-# (Windows 0.100.0) the program's parts in builtin-addons\ are installed at every first start of a version as well; the bundle's
-# add-on count comes from win-ci.sh (QB_BUNDLE_N), since the full version no longer holds the same set
 parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
 expected=$(( $(ls "$FULL/full-addons"/*.qbpkg | wc -l) + parts ))
-# (the parts come at the first real start: an install by hand, as here, runs the program as it is, as Linux 0.100.0 does)
-bundled=${QB_BUNDLE_N:-0}
 [ "$parts" -ge 12 ] && pass main-parts || fail main-parts "$parts packages in builtin-addons"
+
+# Require the exact Windows inventory in both staged trees. WAN uses a DLL.
+for folder in "$MAIN" "$FULL"; do
+    missing=0
+    wanted=0
+    while IFS= read -r part || [ -n "$part" ]; do
+        case "$part" in ''|'#'*) continue ;; esac
+        if [ "$part" = wan-sync ]; then
+            [ -s "$folder/qbwan.dll" ] || missing=$((missing + 1))
+        else
+            wanted=$((wanted + 1))
+            [ -s "$folder/builtin-addons/$part.qbpkg" ] || missing=$((missing + 1))
+        fi
+    done < <(tr -d '\r' < packaging/builtin-addons.txt)
+    actual=$(find "$folder/builtin-addons" -maxdepth 1 -name '*.qbpkg' -type f | wc -l)
+    label=main
+    [ "$folder" = "$FULL" ] && label=full
+    [ "$wanted" -gt 0 ] && [ "$missing" -eq 0 ] && [ "$actual" -eq "$wanted" ] \
+        && pass "$label-inventory" || fail "$label-inventory" "$missing missing, $actual packages for $wanted entries"
+done
 
 # ---- main: dictionaries, nothing that is not needed, no add-ons
 dics=$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l)
@@ -37,17 +46,6 @@ dics=$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l)
 extra=$(ls "$MAIN" | grep -icE '^(vc_redist\.x64\.exe|dxcompiler\.dll|dxil\.dll)$')
 [ "$extra" -eq 0 ] && pass main-no-extras || fail main-no-extras "$extra files left"
 [ ! -d "$MAIN/full-addons" ] && pass main-no-addons || fail main-no-addons "full-addons in the main program"
-
-# ---- the update with all add-ons, on the main program: the add-ons go in, the program update is left out
-rm -rf "$DATA"
-run "$MAIN" 300 "$OUT/c-layout-update.txt" --install "$(cygpath -w "$UPDATE")" --allow-unsigned
-rc=$?
-log=$(tr -d '\r' < "$OUT/c-layout-update.txt")
-if [ $rc -eq 0 ] && grep -q 'already there' <<< "$log" && [ "$(count_addons)" -eq "$bundled" ] && [ ! -d "$DATA/core" -o -z "$(ls "$DATA/core" 2>/dev/null | grep -v state.json)" ]; then
-    pass update-bundle-on-main
-else
-    fail update-bundle-on-main "rc=$rc add-ons $(count_addons) of $bundled; $(head -c 400 <<< "$log")"
-fi
 
 # ---- the full version: its first start installs every add-on once, a second start nothing
 rm -rf "$DATA"

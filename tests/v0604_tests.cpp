@@ -176,6 +176,11 @@ int main(int argc, char **argv)
         QFile f(QStringLiteral(QB_TEST_SOURCE_DIR "/../README.md"));
         // (W4c: without carriage returns: Git on Windows checks the file out with CRLF)
         const QString readme = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).remove(QLatin1Char('\r')) : QString();
+#ifdef Q_OS_WIN
+        check(readme.contains(QLatin1String("## Download for Windows")) && readme.contains(QLatin1String("**Runs on** Windows 11, 64-bit."))
+                  && readme.contains(QLatin1String("**Works completely offline.**")),
+              QStringLiteral("README identifies the supported Windows platform and offline use"));
+#else
         // the writer's own words, first written into the public README on GitHub (2026-11-06)
         // (0.103.1, item 218: the short README says it in its table's line for Linux)
         const int download = int(readme.indexOf(QLatin1String("## Download")));
@@ -183,6 +188,7 @@ int main(int argc, char **argv)
         const int linuxRow = int(readme.indexOf(QLatin1String("| **Linux** |")));
         check(download > 0 && linuxRow > download && wayland > linuxRow && readme.indexOf(QLatin1Char('\n'), linuxRow) > wayland,
               QStringLiteral("README: Linux works under Kubuntu 26.04 LTS with Wayland (the download table's line for Linux)"));
+#endif
     }
 
     // ---- the icons: drawn, all different, light and dark
