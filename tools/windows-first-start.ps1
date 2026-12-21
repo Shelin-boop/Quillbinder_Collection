@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $setup = (Get-Item installer/*.exe).FullName
 $digest = '9fbb8b3c4e82b17a55d8c7b65cf68a84455c601fb55af83bcddc116896e89869'
 if ((Get-FileHash $setup).Hash -ne $digest) { throw 'Installer mismatch' }
-foreach ($flag in 'QB_NO_DIALOGS','QB_SKIP_FIRST_START','QB_NO_UPDATE_CHECK','QB_DATA_DIR') {
+foreach ($flag in 'QB_NO_DIALOGS','QB_SKIP_FIRST_START','QB_NO_UPDATE_CHECK','QB_DATA_DIR','QB_LANGUAGE') {
     if (Test-Path "Env:$flag") { throw 'Unexpected startup override' }
 }
 Add-Type -AssemblyName System.Windows.Forms
@@ -58,8 +58,12 @@ foreach ($attempt in 1,2) {
         $entry[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($backup)
         $language = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstLanguage') })
         if ($language.Count -ne 1) { throw 'Missing language control' }
+        if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'First start window not active' }
         $language[0].SetFocus()
+        Start-Sleep -Milliseconds 400
         [System.Windows.Forms.SendKeys]::SendWait('{HOME}{DOWN}')
+        Start-Sleep -Milliseconds 500
+        Write-Host "Language focused $($language[0].Current.HasKeyboardFocus)"
         Press-OK $items
         $answered = $true
         Write-Host 'Confirmed privacy disclosure, opted out and selected backup destination'
@@ -76,6 +80,9 @@ foreach ($attempt in 1,2) {
     $proc.Refresh()
     if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -or (Test-Path $lock)) { throw 'Unclean close' }
     Confirm-OptOut
+    $ini = Join-Path $dir 'data/settings/Quillbinder/Quillbinder.ini'
+    $de = Select-String -LiteralPath $ini -Pattern '^language=de$' -Quiet
+    Write-Host "German preference saved $de"
     Write-Host "Verified launch $attempt with no recorded update check and clean shutdown"
 }
 if (!(Get-ChildItem -LiteralPath $backup -Filter '*.zip' -Recurse)) { throw 'No automatic backup' }
