@@ -556,7 +556,11 @@ int main(int argc, char **argv)
         // clean system test and suites run of the same source) and the README's Android line; the AppImage's text, its AppStream description
         // and release.yml are Linux's
         const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
-        check(wf.contains(QLatin1String("workflow_dispatch")) && wf.contains(QLatin1String("gate android-st kind=system profile=full all=yes"))
+        // (Android 0.109.1, items 386 and 403: the gate is tools/release-gate.py on the branches ci/android-st and ci/android-suites, a full
+        // run of every case on Android 16, or its failed cases passed again alone on the same source; suite relgate checks the gate itself)
+        check(wf.contains(QLatin1String("workflow_dispatch"))
+                  && wf.contains(QLatin1String("release-gate.py --full gate/android-st/FULL --reruns gate/android-st/RERUNS --kind system "
+                                               "--need profile=full --need apis=36"))
                   && wf.contains(QLatin1String("contents: read")) && wf.contains(QLatin1String("start-apk")),
               QStringLiteral("Android: the release workflow builds, needs a clean system test of the same source, starts its signed APK and publishes"));
         // (Android 0.109.0, the user 2026-12-19) Linux is the master line and Android follows, started by hand: the release needs no
@@ -568,7 +572,7 @@ int main(int argc, char **argv)
         // (Android 0.109.0, the user 2026-12-19) the workflows start by hand only: a suites run started so writes android-suites, where the
         // release's gate reads the suites (it wrote android-st, the system test's, so no suites result ever reached the gate)
         const QString st = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/android-system-test.yml")));
-        check(wf.contains(QLatin1String("gate android-suites kind=suites"))
+        check(wf.contains(QLatin1String("release-gate.py --full gate/android-suites/FULL --reruns gate/android-suites/RERUNS --kind suites"))
                   && st.contains(QLatin1String("[ \"$GITHUB_EVENT_NAME\" = workflow_dispatch ] && [ \"$kind\" = suites ]; then REL=android-suites; fi"))
                   && st.contains(QLatin1String("rel: ${{ steps.plan.outputs.rel }}")) && st.contains(QLatin1String("REL: ${{ needs.build.outputs.rel }}")),
               QStringLiteral("Android: a suites run started by hand writes android-suites, where the release's gate reads it"));
