@@ -58,10 +58,13 @@ function Set-Field($id,$text) {
     try { $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
     catch { throw "Cannot set $id" }
 }
-$null = Find-Control 'component notice' { $_.Current.Name -match '^These parts are now part of the program and are switched on: [^\r\n]+\. Help > Add-ons and Updates > Add-on Manager switches each of them off\.$' }
-Press-Button 'OK'
+$deadline = [DateTime]::UtcNow.AddSeconds(45)
+while (!(Test-Path (Join-Path $fixture 'settings/lock'))) {
+    if ($proc.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Initial project failed, exited $($proc.HasExited), code $($proc.ExitCode)" }
+    Start-Sleep -Milliseconds 750
+    if (@(Get-Controls | Where-Object { $_.Current.Name -match '^These parts are now part of the program and are switched on: [^\r\n]+\. Help > Add-ons and Updates > Add-on Manager switches each of them off\.$' }).Count -eq 1) { Press-Button 'OK' }
+}
 Start-Sleep -Seconds 3
-if (!(Test-Path (Join-Path $fixture 'settings/lock'))) { throw 'Fixture not open' }
 $proc.Refresh()
 if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'No focus' }
 [System.Windows.Forms.SendKeys]::SendWait('^,')
