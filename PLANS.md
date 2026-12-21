@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 07:58 UTC Windows checkpoint
+
+- Owner approved signed-update verification only. Fixed offline fixture signing job 156622461955 passed. No installer signing or public update. Removed temporary workflow after signing to restore development isolation. Local tooling 33/33. Distribution suite flagged the temporary workflow as expected and passed 7/7 after removal.
+- Follow run 50755640505 job 156622500854 at 84c73c8. Verify production options OFF, trusted feed acceptance, altered and missing signature rejection and Windows installer selection. No duplicate signing while active. Live hosting, publication and merge remain separate.
+- Follow supplemental Co-Op run 50754190647. Owner networking acceptance recorded.
+
 ## 2026-12-21 07:55 UTC Windows checkpoint
 
 - One-time Windows job 156621125799 in run 50755224747 confirmed the repository signing secret parses and matches the embedded Ed25519 public key. Removed the temporary check. No signing, publication or merge. Await explicit signing approval before signed update verification.
