@@ -15901,11 +15901,19 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     </message>
     <message>
         <source>Continued from the first match.</source>
-        <translation>Weiter ab der ersten Fundstelle.</translation>
+        <translation>Bei der ersten Fundstelle weitergemacht.</translation>
     </message>
     <message>
         <source>Continued from the last match.</source>
-        <translation>Weiter ab der letzten Fundstelle.</translation>
+        <translation>Bei der letzten Fundstelle weitergemacht.</translation>
+    </message>
+    <message>
+        <source>Next match: the next one in this document, then the first one of the next document in the list</source>
+        <translation>Nächste Fundstelle: die nächste in diesem Dokument, dann die erste des nächsten Dokuments in der Liste</translation>
+    </message>
+    <message>
+        <source>Previous match: the one before in this document, then the last one of the document above in the list</source>
+        <translation>Vorherige Fundstelle: die davor in diesem Dokument, dann die letzte des Dokuments darüber in der Liste</translation>
     </message>
 </context>
 <context>

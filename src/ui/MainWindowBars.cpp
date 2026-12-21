@@ -864,16 +864,20 @@ void MainWindow::createToolBars()
     m_quickSearch->setMinimumWidth(240); // (0.91.0: 260 before; the Search bar is as wide as its controls)
     m_quickSearch->setMaximumWidth(380);
     // 0.109.1 (item 363): Previous and Next match inside the field, as on Linux (Next added first: Qt shows X, Previous, Next)
-    auto searchAction = [this](const QString &name, const QString &label, const QString &icon) {
+    auto searchAction = [this](const QString &name, const QString &label, const QString &tip, const QString &icon) {
         auto *action = new QAction(icons::action(icon), label, this);
         action->setObjectName(name);
-        action->setToolTip(label);
+        action->setToolTip(tip);
         action->setVisible(false);
         quicksearch::addTrailingAction(m_quickSearch, action);
         return action;
     };
-    m_quickNext = searchAction(QStringLiteral("quickNext"), tr("Next match"), QStringLiteral("go-down"));
-    m_quickPrevious = searchAction(QStringLiteral("quickPrevious"), tr("Previous match"), QStringLiteral("go-up"));
+    m_quickNext = searchAction(QStringLiteral("quickSearchNext"), tr("Next match"),
+                               tr("Next match: the next one in this document, then the first one of the next document in the list"),
+                               QStringLiteral("go-down"));
+    m_quickPrevious = searchAction(QStringLiteral("quickSearchPrev"), tr("Previous match"),
+                                   tr("Previous match: the one before in this document, then the last one of the document above in the list"),
+                                   QStringLiteral("go-up"));
     wrap(QStringLiteral("search"), m_quickSearch);
     // 0.106.0 (item 254): on an upright toolbar an icon that opens the quick search in a small popup; the field there types into
     // this one (its list of matches under the popup's field)

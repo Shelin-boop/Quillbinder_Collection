@@ -15,6 +15,7 @@
 #include "ui/TextEditor.h"
 
 #include <QApplication>
+#include <QAbstractItemView>
 #include <QCompleter>
 #include <QDirIterator>
 #include <QLocale>
@@ -310,6 +311,16 @@ void MainWindow::fillQuickSearch(bool show)
             path.prepend(p->title + QStringLiteral(" › "));
         row->setToolTip(h.excerpt.isEmpty() ? path + it->title : path + it->title + QLatin1Char('\n') + h.excerpt);
         m_completerModel->appendRow(row);
+    }
+    // 0.109.1 (as Linux 0.109.2): the headings as tall as a finding; the completer sizes its popup from the first row, a
+    // heading, and a shorter heading showed about five rows (the list is unfiltered: the popup's rows are the model's)
+    if (QAbstractItemView *view = m_completer->popup(); view && !m_quickRows.isEmpty()) {
+        const int height = view->sizeHintForRow(m_quickRows.first());
+        for (int r = 0; r < m_completerModel->rowCount(); ++r) {
+            QStandardItem *item = m_completerModel->item(r);
+            if (height > 0 && item && item->data(Qt::UserRole + 2).toString() == QLatin1String("header"))
+                item->setSizeHint(QSize(-1, height));
+        }
     }
     if (show && m_completer->widget() && m_completer->widget()->hasFocus() && !hits.isEmpty()) {
         m_completer->setCompletionPrefix(m_quickSearch->text());

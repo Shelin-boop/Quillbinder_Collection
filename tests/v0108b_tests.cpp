@@ -592,7 +592,7 @@ static void quickFindings(MainWindow &w)
 {
     std::printf("== 363: the quick search's entries, its arrows and its X (0.109.1)\n");
     auto *field = w.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
-    auto *prev = actionOf(w, "quickPrevious"), *next = actionOf(w, "quickNext");
+    auto *prev = actionOf(w, "quickSearchPrev"), *next = actionOf(w, "quickSearchNext");
     check(field && field->completer() && prev && next, QStringLiteral("quick search controls exist"));
     if (!field || !field->completer() || !prev || !next)
         return;
@@ -620,6 +620,9 @@ static void quickFindings(MainWindow &w)
     QTest::keyClicks(field, query.mid(1));
     check(QTest::qWaitFor([&] { return popup->isVisible() && count() == 3; }, 3000) && prev->isVisible() && next->isVisible(),
           QStringLiteral("one heading and one entry per document (the words as one phrase), both arrows"), QString::number(count()));
+    check(popup->sizeHintForRow(0) == popup->sizeHintForRow(1) && popup->sizeHintForRow(1) > 0,
+          QStringLiteral("a heading is as tall as an entry (the popup is sized from its first row)"),
+          QStringLiteral("%1 / %2").arg(popup->sizeHintForRow(0)).arg(popup->sizeHintForRow(1)));
     const QModelIndex first = popup->model()->index(1, 0);
     check(first.data().toString() == QLatin1String("Harbor") && first.data(Qt::ToolTipRole).toString().contains(query),
           QStringLiteral("an entry shows the title; the words around the match are in its tooltip"), first.data().toString());
