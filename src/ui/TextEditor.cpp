@@ -22,6 +22,8 @@
 #include "ui/AppSettings.h"
 #include "ui/SpellChecker.h"
 
+#include <QGuiApplication>
+#include <QInputMethod>
 #include <QTextDocumentWriter>
 #include <QBuffer>
 #include <QAbstractTextDocumentLayout>
@@ -1182,6 +1184,12 @@ struct MouseMoving {
 void TextEditor::mousePressEvent(QMouseEvent *e)
 {
     MouseMoving m(m_mouseMoving);
+#ifdef Q_OS_ANDROID
+    // (Android 0.109.0, A-I01) on the tablet the word at the cursor is the input method's text being composed; Qt hands a press
+    // inside it to the input method, and a drag from there selected nothing: what is composed is committed first
+    if (e->button() == Qt::LeftButton)
+        QGuiApplication::inputMethod()->commit();
+#endif
     QTextEdit::mousePressEvent(e);
     // Qt's text part ignores every button but the left one; such a press must not travel on to
     // the paper behind the text, whose click handler would move the cursor (0.40.2: a

@@ -403,6 +403,13 @@ fetch_models() {
   MODELS_DONE=1
   fetch_model resources/ai/models.json pocket-en
   fetch_model resources/ai/models.json whisper-large-v3-turbo-q8
+  push_engines
+}
+# (Android 0.109.0) the engine packages alone, for S-F14's Read Aloud (A-R02 takes them with its models)
+ENGINES_DONE=0
+push_engines() {
+  [ $ENGINES_DONE = 1 ] && return 0
+  ENGINES_DONE=1
   "$ADB" shell mkdir -p "$DEV/build/addons-dist/engines" > /dev/null 2>&1
   for f in "$APKDIR"/addons-dist/engines/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/engines/" > /dev/null 2>&1; done
   say "engine packages on the tablet: $("$ADB" shell "ls $DEV/build/addons-dist/engines" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
@@ -730,7 +737,7 @@ run_case() {
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
   # (item 162) A-R02: the real models and the engine packages
-  case "$id" in A-R02) fetch_models ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
+  case "$id" in A-R02) fetch_models ;; S-F14) push_engines ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
   # (item 341) S-F12 over the internet, this tablet the host (the run of a branch android-wan-peer/<word>: QB_ST_WAN_NONCE)
   case "$id" in S-F12) [ -n "${QB_ST_WAN_NONCE:-}" ] && EXTRA_ENV+=("QB_CS_ROLE=host" "QB_CS_NONCE=$QB_ST_WAN_NONCE" "QB_CS_LIMIT_SEC=6600") ;; esac
   # (Android 0.109.0) and the Live Sync cases of two programs: Laptop runs there (two programs on one tablet never reached each
