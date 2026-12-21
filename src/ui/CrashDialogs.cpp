@@ -11,9 +11,6 @@
 #include "core/Project.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
-#ifdef Q_OS_ANDROID
-#include "android/Mobile.h"
-#endif
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -54,16 +51,11 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID) // Android (A0): Q_OS_LINUX too, but no glibc
-#include <gnu/libc-version.h>
-#endif
-#ifdef Q_OS_WIN
 #include <QSettings>
 #include <QStyleHints>
 #include <windows.h>
 // after windows.h
 #include <psapi.h>
-#endif
 
 namespace qb {
 
@@ -149,7 +141,6 @@ struct Memory {
 Memory memory()
 {
     Memory m;
-#ifdef Q_OS_WIN
     MEMORYSTATUSEX ms{};
     ms.dwLength = sizeof ms;
     if (::GlobalMemoryStatusEx(&ms)) {
@@ -162,24 +153,14 @@ Memory memory()
     pmc.cb = DWORD(sizeof pmc);
     if (::K32GetProcessMemoryInfo(::GetCurrentProcess(), &pmc, DWORD(sizeof pmc)))
         m.own = qint64(pmc.WorkingSetSize);
-#else
-    m.total = kbValue(QStringLiteral("/proc/meminfo"), QStringLiteral("MemTotal"));
-    m.available = kbValue(QStringLiteral("/proc/meminfo"), QStringLiteral("MemAvailable"));
-    m.swap = kbValue(QStringLiteral("/proc/meminfo"), QStringLiteral("SwapTotal"));
-    m.own = kbValue(QStringLiteral("/proc/self/status"), QStringLiteral("VmRSS"));
-#endif
     return m;
 }
 
 QString processorName()
 {
-#ifdef Q_OS_WIN
     const QSettings cpu(QStringLiteral("HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"),
                         QSettings::NativeFormat);
     return cpu.value(QStringLiteral("ProcessorNameString")).toString().simplified();
-#else
-    return fileValue(QStringLiteral("/proc/cpuinfo"), QStringLiteral("model name"));
-#endif
 }
 
 QString envList()
@@ -472,19 +453,10 @@ QString text(const Project *project)
     t << QString();
     // ---- program
     QString version = QStringLiteral("%1 %2").arg(QLatin1String(QB_APP_NAME), QLatin1String(QB_APP_VERSION_SHOWN));
-#ifdef Q_OS_WIN
     if (launcher::isOverlay())
         version += QStringLiteral(" (program update, running on the installed version %1)").arg(launcher::builtInVersion());
     else
         version += QStringLiteral(" (the installed version)");
-#else
-    if (launcher::isOverlay())
-        version += QStringLiteral(" (program update, running on the AppImage %1)").arg(launcher::builtInVersion());
-    else if (!launcher::appDir().isEmpty())
-        version += QStringLiteral(" (built into the AppImage)");
-    else
-        version += QStringLiteral(" (not started from an AppImage)");
-#endif
     t << QStringLiteral("Program");
     t << QStringLiteral("  %1").arg(version);
     {
@@ -533,15 +505,8 @@ QString text(const Project *project)
 
     // ---- system
     t << QString() << QStringLiteral("System");
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    t << QStringLiteral("  Operating system: %1 (kernel %2, %3), C library glibc %4")
-             .arg(QSysInfo::prettyProductName(), QSysInfo::kernelVersion(), QSysInfo::currentCpuArchitecture(),
-                  QLatin1String(gnu_get_libc_version()));
-#else
     t << QStringLiteral("  Operating system: %1 (kernel %2, %3)")
              .arg(QSysInfo::prettyProductName(), QSysInfo::kernelVersion(), QSysInfo::currentCpuArchitecture());
-#endif
-#ifdef Q_OS_WIN
     if (launcher::isOverlay() || !launcher::appDir().isEmpty())
         t << QStringLiteral("  Program folder: %1").arg(home(launcher::appDir()));
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -552,14 +517,6 @@ QString text(const Project *project)
 #else
     t << QStringLiteral("  Desktop: Windows");
 #endif
-#else
-    t << QStringLiteral("  Desktop: %1, session %2%3")
-             .arg(qEnvironmentVariable("XDG_CURRENT_DESKTOP", QStringLiteral("unknown")),
-                  qEnvironmentVariable("XDG_SESSION_TYPE", QStringLiteral("unknown")),
-                  qEnvironmentVariableIsSet("KDE_SESSION_VERSION")
-                      ? QStringLiteral(", KDE Plasma %1").arg(qEnvironmentVariable("KDE_SESSION_VERSION"))
-                      : QString());
-#endif
     QString style = QStringLiteral("?");
     if (auto *app = qobject_cast<QApplication *>(QCoreApplication::instance()))
         style = app->style() ? app->style()->name() : style;
@@ -569,11 +526,7 @@ QString text(const Project *project)
     const QString cpu = processorName();
     t << QStringLiteral("  Processor: %1 (%2 threads)").arg(cpu.isEmpty() ? QStringLiteral("unknown") : cpu).arg(QThread::idealThreadCount());
     const Memory mem = memory();
-#ifdef Q_OS_WIN
     t << QStringLiteral("  Memory: %1, %2 available; page file %3; this program uses %4")
-#else
-    t << QStringLiteral("  Memory: %1, %2 available; swap %3; this program uses %4")
-#endif
              .arg(gb(mem.total), gb(mem.available), gb(mem.swap), gb(mem.own));
     const QList<QScreen *> screens = QGuiApplication::screens();
     if (screens.isEmpty())
@@ -599,11 +552,6 @@ QString text(const Project *project)
     t << QStringLiteral("  Input devices: %1").arg(inputDevices());
     if (QInputMethod *im = QGuiApplication::inputMethod())
         t << QStringLiteral("  On-screen keyboard: %1").arg(im->isVisible() ? QStringLiteral("shown") : QStringLiteral("not shown"));
-#ifdef Q_OS_ANDROID
-    // Android 0.93.2 (to-do item 34): Android's keyboard configuration and whether the program asks for the
-    // on-screen keyboard (android/MobileCare.cpp)
-    t << QStringLiteral("  Keyboard: %1").arg(mobile::keyboardText(mobile::keyboardState(true)));
-#endif
     t << QStringLiteral("  Language: %1 (%2), time zone %3")
              .arg(QLocale::system().name(), QLocale::system().uiLanguages().mid(0, 4).join(QLatin1String(", ")),
                   QString::fromLatin1(QTimeZone::systemTimeZoneId()));

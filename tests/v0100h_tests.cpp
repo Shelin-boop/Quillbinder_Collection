@@ -330,7 +330,6 @@ int main(int argc, char **argv)
         const QString sizeOut = runPython({kSource + QStringLiteral("/tools/full-addons-size.py"), dist, size}, &code);
         check(code == 0 && QFileInfo::exists(size) && sizeOut.contains(QLatin1String("(5 packages)")),
               QStringLiteral("full-addons-size.py: counts the extra formats and the engine packages (the small voices included) only (no part, no dictionary)"), sizeOut);
-#ifdef Q_OS_WIN
         const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/windows/win-ci.sh")));
         const QString start = QString::fromUtf8(readAll(kSource + QStringLiteral("/src/main.cpp")));
         check(build.contains(QLatin1String("packaging/builtin-addons.txt"))
@@ -346,26 +345,6 @@ int main(int argc, char **argv)
               QStringLiteral("the Windows startup path excludes self-test from built-in installation"));
         check(build.contains(QLatin1String("is_part \"$pkg\" && continue")) && build.contains(QLatin1String("MISSING_PARTS")),
               QStringLiteral("the Windows package list separates parts and detects missing packages"));
-#else
-        const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh")));
-        const QString builtinScript = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-builtin-appimage.sh")));
-        const QString update = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-update.sh")));
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-        check(build.contains(QLatin1String("builtin-addons.txt")) && !build.contains(QLatin1String("dictionary-*")) && build.contains(QLatin1String("--install-builtin-folder"))
-                  && builtinScript.contains(QLatin1String("--install-builtin-folder")) && builtinScript.contains(QLatin1String("usr/share/$APP_ID/builtin-addons"))
-                  && update.contains(QLatin1String("--builtin")),
-              QStringLiteral("the AppImage, full AppImage and update scripts carry and install the parts"));
-        // 0.100.0 (the release's AppImage check): a call that only asks or checks (--version, --versions, --selftest, an install
-        // by hand) runs the program as it is; only a real start installs the parts first
-        check(builtinScript.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;")),
-              QStringLiteral("the start script installs the parts only on a real start, not for --version, --versions or --selftest"));
-        // 0.100.1 (to-do 151): the full AppImage's start script the same, and as the AppImage's own program
-        check(build.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;"))
-                  && build.contains(QLatin1String("QB_NO_UPDATES=1 \"\\$BIN\" --install-builtin-folder")),
-              QStringLiteral("the full AppImage's start script installs the parts only on a real start, as the AppImage's own program"));
-        check(wf.contains(QLatin1String("build-builtin-appimage.sh")) && wf.contains(QLatin1String("packaging/builtin-addons.txt")),
-              QStringLiteral("release.yml builds the AppImage with the parts and does not publish their packages"));
-#endif
         // the program update: make-package.py core --builtin
         const QString fake = work + QStringLiteral("/fake-binary");
         writeFile(fake, "#!/bin/sh\n");

@@ -653,21 +653,6 @@ static void rtfChecks()
 {
     const QString input = QStringLiteral(QB_TEST_SOURCE_DIR "/fuzz/inputs/rtf-figure-in-table-row.rtf");
     check(QFile::exists(input), QStringLiteral("(the auditor's input is in tests/fuzz/inputs)"), input);
-#ifdef Q_OS_ANDROID
-    // (Android: an app cannot start its own program as a second process: the same work in this process, against the same time
-    // limit; a writer that does not return ends the suite at its time limit instead)
-    {
-        QElapsedTimer t;
-        t.start();
-        const QString out = rtfRound(readAll(input));
-        const qint64 ms = t.elapsed();
-        check(ms < 20000 && out.contains(QLatin1String("walks=0 written=2 back=2")),
-              QStringLiteral("F-04: the auditor's RTF file (a figure across a table row) is read into a sound document and written "
-                             "within the time limit, both ways the program reads RTF (before: the writer did not return)"),
-              QStringLiteral("%1 ms: %2").arg(ms).arg(out));
-    }
-    if (false)
-#endif
     {
     QProcess pr;
     pr.setProcessChannelMode(QProcess::MergedChannels);

@@ -22,12 +22,7 @@
 #define QB_SAFESAVE_VAULT 1
 #endif
 
-#ifdef Q_OS_UNIX
-#include <cerrno>
-#include <unistd.h>
-#elif defined(Q_OS_WIN)
 #include <io.h>
-#endif
 
 namespace qb {
 namespace safesave {
@@ -88,24 +83,6 @@ inline bool commit(QSaveFile &f)
         return false;
     }
     const int fd = f.handle();
-#ifdef Q_OS_UNIX
-    // Why: docs/design-decisions.md, entry 2.
-    // a file system that cannot sync (EINVAL, ENOTSUP on some network and FUSE mounts) is no error
-    if (fd >= 0 && ::fsync(fd) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
-        f.cancelWriting();
-        return false;
-    }
-    // Qt closes the temporary file only after it has replaced the old one, and never looks at the
-    // result; a file system that reports write errors at close (NFS and other network file systems)
-    // reports them for a copy of the descriptor too, so a copy is closed here first
-    if (fd >= 0) {
-        const int copy = ::dup(fd);
-        if (copy >= 0 && ::close(copy) != 0 && errno != EINTR) {
-            f.cancelWriting();
-            return false;
-        }
-    }
-#elif defined(Q_OS_WIN)
 #ifdef QB_SAFESAVE_VAULT
     if (fd >= 0 && !platform::commitFile(fd)) {   // (Windows 0.106.0: a file system that cannot sync is no error, as above)
 #else
@@ -114,7 +91,6 @@ inline bool commit(QSaveFile &f)
         f.cancelWriting();
         return false;
     }
-#endif
     const bool done = f.commit();
     return done && f.error() == QFileDevice::NoError;
 }

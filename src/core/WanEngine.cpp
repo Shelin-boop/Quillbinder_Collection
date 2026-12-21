@@ -32,13 +32,8 @@ QString libraryPath()
 {
     if (QB_TEST_ENV_SET("QB_WAN_LIB")) {
         const QString f = QB_TEST_ENV("QB_WAN_LIB");
-#if defined(Q_OS_ANDROID)
-        if (!f.contains(QLatin1Char('/')))
-            return f;   // (the suites' app: a library of the APK, by its name)
-#endif
         return QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : QString();
     }
-#if defined(Q_OS_WIN)
     const QString f = QCoreApplication::applicationDirPath() + QLatin1Char('/') + QLatin1String(QBWAN_LIBRARY_WINDOWS);
     if (QFileInfo::exists(f))
         return f;
@@ -46,15 +41,6 @@ QString libraryPath()
     // qbwan.dll there, so the one beside the built-in program in the program folder is taken
     const QString g = launcher::appDir() + QLatin1Char('/') + QLatin1String(QBWAN_LIBRARY_WINDOWS);
     return QFileInfo::exists(g) ? QFileInfo(g).absoluteFilePath() : QString();
-#elif defined(Q_OS_ANDROID)
-    return QStringLiteral("qbwan");   // libqbwan.so among the APK's libraries; QLibrary finds it by its name
-#else
-    const ai::PackageState p = ai::package(partId());
-    if (!p.usable())
-        return QString();
-    const QString f = p.dir + QStringLiteral("/engine/lib/") + QLatin1String(QBWAN_LIBRARY_LINUX);
-    return QFileInfo::exists(f) ? f : QString();
-#endif
 }
 
 Engine &Engine::instance()

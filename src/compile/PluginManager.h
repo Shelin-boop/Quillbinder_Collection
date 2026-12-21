@@ -4,9 +4,6 @@
 #include "media/MediaApi.h"
 #include "tools/ToolApi.h"
 
-#ifdef Q_OS_ANDROID
-#include <QHash>
-#endif
 #include <QJsonObject>
 #include <QList>
 #include <QStringList>
@@ -44,13 +41,6 @@ public:
     // plugin with a given id wins.
     QList<tools::ToolInterface *> tools() const { return m_tools; }
     tools::ToolInterface *tool(const QString &id) const;
-#ifdef Q_OS_ANDROID
-    // Android (0.91.3, 2026-11-16): the plug-in's own object of a writing tool. A dynamic_cast from the tool's interface
-    // does not reach it there: the program and each plug-in keep their own copy of the interface's type information
-    // (libraries loaded side by side, not merged), and Android's C++ library compares type information by address. The
-    // tools' sections in File > Options, their inspector tabs and toolbar buttons (interface 1.1) were missing for it.
-    QObject *toolObject(const tools::ToolInterface *t) const { return m_toolObjects.value(t); }
-#endif
     // Media engines (media/MediaApi.h, add-on "Media Playback"); the first one plays.
     QList<media::EngineInterface *> mediaEngines() const { return m_media; }
     media::EngineInterface *mediaEngine() const { return m_media.isEmpty() || m_mediaOff ? nullptr : m_media.first(); }
@@ -78,9 +68,6 @@ private:
     PluginManager() = default;
     QList<ExporterInterface *> m_exporters;
     QList<tools::ToolInterface *> m_tools;
-#ifdef Q_OS_ANDROID
-    QHash<const tools::ToolInterface *, QObject *> m_toolObjects;
-#endif
     QList<media::EngineInterface *> m_media;
     bool m_mediaOff = false;
     QList<importers::ImporterInterface *> m_importers;

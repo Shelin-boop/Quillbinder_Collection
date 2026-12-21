@@ -54,9 +54,7 @@
 #include <cstdio>
 #include <memory>
 
-#ifdef Q_OS_WIN
 #include <qt_windows.h>
-#endif
 
 using namespace qb;
 
@@ -145,7 +143,6 @@ static void altGrValue()
           wrong.join(QLatin1String("; ")));
 }
 
-#ifdef Q_OS_WIN
 // W-08: on Linux fontconfig files Sitka's designs (Text, Small, Heading ...) under one family, and FontFaces.cpp
 // separates them; Windows lists each design as a family of its own. Checked on what the machine has.
 static void fontDesigns()
@@ -326,7 +323,6 @@ static int childAltGrPlain()
     std::fflush(stdout);
     return 0;
 }
-#endif
 
 // ------------------------------------------------------------------------------------------------------------------
 // W-01, W-02, W-10: the portable program's folder for one run
@@ -507,52 +503,10 @@ static void downloadTexts(const QString &W)
                                QStringLiteral("Quillbinder-0.90.4-windows-x64-symbols.zip")};
     for (const QString &f : files)
         writeAll(dist + QLatin1Char('/') + f, "x");
-#ifdef Q_OS_WIN
     {
         const QString failure = windowsDistributionFailure(QStringLiteral("Offer"));
         check(failure.isEmpty(), QStringLiteral("Windows distribution: Offer"), failure);
     }
-#else
-    // the download page: tools/download-page.py <folder with the release's files> <tag> <folder for the page>
-    auto cardOf = [&](const QString &names, const QString &site, QString *out) {
-        runPython({QStringLiteral("-I"), src + QLatin1String("/tools/download-page.py"), names, QStringLiteral("v0.90.4-beta"), site}, out, src);
-        const QString page = QString::fromUtf8(readAll(site + QLatin1String("/index.html")));
-        const int at = page.indexOf(QLatin1String("data-system=\"windows\""));
-        return at < 0 ? QString() : page.mid(at, page.indexOf(QLatin1String("</section>"), at) - at);
-    };
-    QString out;
-    const QString card = cardOf(dist, W + QLatin1String("/site"), &out);
-    check(!card.isEmpty(), L + QStringLiteral("(tools/download-page.py writes the page)"), out.left(800));
-    if (!card.isEmpty()) {
-        const int button = card.indexOf(QLatin1String("class=\"button\""));
-        const QString buttonHtml = button < 0 ? QString() : card.mid(button, card.indexOf(QLatin1String("</a>"), button) - button);
-        check(buttonHtml.contains(QLatin1String("/Quillbinder-0.90.4-full-windows-x64-setup.exe")),
-              L + QStringLiteral("the Windows button downloads the full version's setup program"), buttonHtml);
-        check(card.contains(QLatin1String("needs no admin rights")) && card.contains(QLatin1String("Choose a folder of your own"))
-                  && !card.contains(QLatin1String("Unpack the zip file completely")),
-              L + QStringLiteral("its steps describe the setup program: a folder of one's own, no admin rights"), card.left(1500));
-        // Android 0.94.0 (to-do item 105): the card has the program alone (setup) and the update; the zip files are on
-        // the add-ons page (the site's folder addons/)
-        const QString addons = QString::fromUtf8(readAll(W + QLatin1String("/site/addons/index.html")));
-        const int wat = addons.indexOf(QLatin1String("data-system=\"windows\""));
-        const QString wAddons = wat < 0 ? QString() : addons.mid(wat, addons.indexOf(QLatin1String("</section>"), wat) - wat);
-        check(card.contains(QLatin1String("/Quillbinder-0.90.4-windows-x64-setup.exe")) && card.contains(QLatin1String("/quillbinder-0.90.4-windows-update.qbpkg"))
-                  && !card.contains(QLatin1String(".zip")) && !card.contains(QLatin1String("symbols")) && card.contains(QLatin1String("href=\"addons/#windows\""))
-                  && wAddons.contains(QLatin1String("/Quillbinder-0.90.4-full-windows-x64.zip")) && wAddons.contains(QLatin1String("/Quillbinder-0.90.4-windows-x64.zip"))
-                  && !wAddons.contains(QLatin1String("symbols")),
-              L + QStringLiteral("the other Windows downloads: the program alone (setup) and the update on the card, the zip files on the add-ons page"),
-              card.mid(card.indexOf(QLatin1String("Other downloads"))).left(1000) + QLatin1String(" | ") + wAddons.left(800));
-    }
-    // without setup programs the page is as before: the zip on the button, its steps about unpacking
-    const QString dist2 = W + QLatin1String("/dist-zip-only");
-    for (const QString &f : files)
-        if (!f.endsWith(QLatin1String("-setup.exe")))
-            writeAll(dist2 + QLatin1Char('/') + f, "x");
-    const QString card2 = cardOf(dist2, W + QLatin1String("/site-zip-only"), &out);
-    check(card2.contains(QLatin1String("Unpack the zip file completely")) && card2.contains(QLatin1String("/Quillbinder-0.90.4-full-windows-x64.zip"))
-              && !card2.contains(QLatin1String("The full version as a zip file")) && !card2.contains(QLatin1String("setup")),
-          L + QStringLiteral("a release without setup programs: the zip on the button, as before"), out.left(300) + card2.left(1200));
-#endif
     // the release text (tools/release-notes.py <folder> --test): how to use the setup programs, and their rows
     QString notes;
     const bool wrote = runPython({QStringLiteral("-I"), src + QLatin1String("/tools/release-notes.py"), dist, QStringLiteral("--test")}, &notes, src);
@@ -564,17 +518,6 @@ static void downloadTexts(const QString &W)
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
-#ifndef Q_OS_WIN
-    qputenv("HOME", home.path().toUtf8());
-    qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
-    qputenv("XDG_CACHE_HOME", (home.path() + QLatin1String("/cache")).toUtf8());
-    qputenv("XDG_RUNTIME_DIR", (home.path() + QLatin1String("/run")).toUtf8());
-    QDir().mkpath(home.path() + QLatin1String("/run"));
-    QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    qputenv("QB_TEST_PORTABLE", "1");
-    qputenv("QB_TEST_PORTABLE_FOLDER", (home.path() + QLatin1String("/Quillbinder")).toUtf8());
-#else
     // a child run without the switch (Qt as it comes), started by altGrKeys with QT_QPA_PLATFORM=windows
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--child-altgr-plain") == 0) {
@@ -588,7 +531,6 @@ int main(int argc, char **argv)
         if (!withAltGr.isEmpty())
             qputenv("QT_QPA_PLATFORM", withAltGr);
     }
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
@@ -613,10 +555,8 @@ int main(int argc, char **argv)
     savedPageCopy(W);
     characterSets(W);
     downloadTexts(W);
-#ifdef Q_OS_WIN
     fontDesigns();
     altGrKeys(); // last: it presses real keys
-#endif
 
     std::printf("\n%d failure(s)\n", failures);
     return failures;

@@ -126,7 +126,6 @@ int main(int argc, char **argv)
         check(d.width() >= 80 && d.height() >= 60, QStringLiteral("... a size chosen too small is raised"), QStringLiteral("%1x%2").arg(d.width()).arg(d.height()));
     }
 
-#ifdef Q_OS_WIN
     // ---- Windows 0.93.0 (item 19): a board with background shapes keeps their sizes when it is read and written
     // (the MSVC 14.52 build read a shape's width and height as garbage; Board::fromXml)
     {
@@ -158,7 +157,6 @@ int main(int argc, char **argv)
                              "written and read again"),
               first + QStringLiteral(" / ") + second);
     }
-#endif
 
     QTemporaryDir work;
     templates::Info novel;

@@ -46,10 +46,6 @@
 
 #include <cmath>
 #include <random>
-#ifndef Q_OS_WIN
-#include <signal.h>
-#include <unistd.h>
-#else
 #include <qt_windows.h>
 #include <tlhelp32.h>
 #undef small   // (rpcndr.h makes "small" a type; a variable below is called so)
@@ -71,7 +67,6 @@ static unsigned long getppid()
     }
     return parent;
 }
-#endif
 
 namespace cs {
 
@@ -1038,18 +1033,10 @@ void caseC26()
     // the model folder read-only (not for root)
     if (!plat::isRoot()) {
         server.files.insert(assetPath(QStringLiteral("asr-c")), release + QStringLiteral("/asr-c--m"));
-#ifdef Q_OS_WIN
         // (Windows 0.100.0) a folder's read-only flag means nothing there: writing in it is denied by its access list
         runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(OI)(CI)(W)")});
-#else
-        runTool(QStringLiteral("chmod"), {QStringLiteral("a-w"), root});
-#endif
         const bool e2 = downloadJob(QStringLiteral("asr-c"), 60000, &ok, &msg);
-#ifdef Q_OS_WIN
         runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
-#else
-        runTool(QStringLiteral("chmod"), {QStringLiteral("u+w"), root});
-#endif
         check(e2 && !ok && !msg.isEmpty(), QStringLiteral("the model folder read-only: the job ends with a message"), msg);
     } else {
         note(QStringLiteral("[A] root: the read-only model folder is left out"));
@@ -1228,13 +1215,8 @@ void caseC31()
     // a running program here: the process that started this one. On Android an app sees no process of another app (its parent
     // is the system's zygote, which kill() and /proc do not show it), and its own process is "ours" by the rule (the run of
     // ba20b9a): a stand-in id that this case's look at processes counts as running
-#ifdef Q_OS_ANDROID
-    const qint64 running = 424242;
-    auto alive = [running](qint64 pid) { return pid == running || plat::alive(pid); };
-#else
     const qint64 running = ::getppid();
     auto alive = [](qint64 pid) { return plat::alive(pid); };
-#endif
     auto lockText = [](const QString &device, qint64 pid, const QString &instance, const QDateTime &aliveAt) {
         return QStringLiteral("%1 %2\ndevice=%1\nuser=writer\ninstance=%3\nprogram=Quillbinder test\nopened=%4\nalive=%5\n")
             .arg(device)

@@ -390,11 +390,7 @@ void caseSR07()
     const QString good = ctx().work + QStringLiteral("/my-model.bin");
     // (Windows 0.100.0) the same file can be written with another drive letter case or other separators there
     auto isGood = [&good](const QString &f) {
-#ifdef Q_OS_WIN
         return QDir::cleanPath(QDir::fromNativeSeparators(f)).compare(QDir::cleanPath(QDir::fromNativeSeparators(good)), Qt::CaseInsensitive) == 0;
-#else
-        return f == good;
-#endif
     };
     writeText(good, speechtest::turboHeader() + "GOOD" + QByteArray(4096, 'x'));
     msg = choose(good);

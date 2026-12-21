@@ -567,7 +567,6 @@ static void fullScreen(MainWindow &w)
         MainWindow second;
         check(second.windowState().testFlag(Qt::WindowFullScreen), QStringLiteral("closed in full screen: the next start is in full screen"));
     }
-#ifdef Q_OS_WIN
     {
         // (Windows 0.106.0, U-35: the full screen asked for was lost before the window showed there. Windows only: on Linux's test X
         // server, without a window manager, the maximized state given before the window showed won over the repair (round 3; why is
@@ -582,7 +581,6 @@ static void fullScreen(MainWindow &w)
     }
     w.activateWindow();
     settle(200);
-#endif
     AppSettings::instance().reopenFullScreen = false;
     AppSettings::instance().save();
     {
@@ -761,11 +759,7 @@ static int makeWelcomePicture(const QString &file, const QString &tmp)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

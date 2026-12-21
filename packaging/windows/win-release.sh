@@ -170,14 +170,13 @@ for p in "$SIGNED"/media-all-formats*.qbpkg; do
 done
 for p in $singles; do
     b=$(basename "$p")
-    # (Windows 0.100.0) a dictionary keeps its name: the program downloads dictionary-<code>.qbpkg on every system (ai::engineAsset)
-    case "$b" in *-windows.qbpkg|dictionary-*) cp "$p" "$FILES/$b" ;; *) cp "$p" "$FILES/${b%.qbpkg}-windows.qbpkg" ;; esac
+    case "$b" in *-windows.qbpkg) cp "$p" "$FILES/$b" ;; *) cp "$p" "$FILES/${b%.qbpkg}-windows.qbpkg" ;; esac
 done
 n=$(ls "$FILES" | wc -l)
 small=$(find "$FILES" -type f -iname 'quillbinder-*' -size -100k | tr '\n' ' ')
 nsingles=$(echo $singles | wc -w)
 [ "$n" -ge $((5 + nsingles)) ] && [ -z "$small" ] && [ -f "$FILES/ai-engine-windows.qbpkg" ] && [ -f "$FILES/voice-engine-windows.qbpkg" ] \
-    && [ -f "$FILES/handwriting-engine-windows.qbpkg" ] && [ "$(ls "$FILES" | grep -c '^dictionary-[a-z]*\.qbpkg$')" -eq 9 ] && pass files \
+    && [ -f "$FILES/handwriting-engine-windows.qbpkg" ] && [ "$(ls "$FILES" | grep -c '^dictionary-')" -eq 0 ] && pass files \
     || fail files "$n files (expected at least $((5 + nsingles))); small: $small; engines: $(ls "$FILES" | grep -c 'engine-windows'); dictionaries: $(ls "$FILES" | grep -c '^dictionary-')"
 ( cd "$FILES" && ls -l ) >> "$SUM"
 # Keep the signed package checks above. Stage exactly the installer tested by

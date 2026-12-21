@@ -49,10 +49,6 @@
 #include <QtEndian>
 #include <cmath>
 #include <cstdio>
-#ifndef Q_OS_WIN
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 
 using namespace qb;
 
@@ -294,24 +290,11 @@ int main(int argc, char **argv)
         const QByteArray m = mf.open(QIODevice::ReadOnly) ? mf.readAll() : QByteArray();
         check(m.contains("\"linux\"") && m.contains("\"windows\"") && m.contains("\"android\""),
               QStringLiteral("the add-on's manifest names Linux, Windows and Android (1.0, item 161: on Android the check runs in the program's service)"));
-#ifdef Q_OS_WIN
         const QString worker = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/plugins/tools/transcription-model/TranscriptionModel.cpp"));
         check(worker.contains(QLatin1String("new QProcess(this)")) && worker.contains(QLatin1String("m_process->start(program.isEmpty() ? checkProgram() : program")),
               QStringLiteral("Windows checks an external model in its own process"));
         check(worker.contains(QLatin1String("QTimer::singleShot(timeoutSeconds * 1000, m_process")) && worker.contains(QLatin1String("m_process->kill()")),
               QStringLiteral("Windows stops a model check that exceeds the timeout"));
-#else
-        // 161: the service of a process of its own, declared with the program's library and the argument main() handles first
-        const QString manifest = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/package/AndroidManifest.xml"));
-        const int at = manifest.indexOf(QLatin1String("quillbinder.ModelCheckService\""));
-        const QString service = at < 0 ? QString() : manifest.mid(at, manifest.indexOf(QLatin1String("</service>"), at) - at);
-        check(service.contains(QLatin1String("android:process=\":modelcheck\"")) && service.contains(QLatin1String("android.app.lib_name"))
-                  && service.contains(QLatin1String("--check-asr-model-service")) && service.contains(QLatin1String("android:exported=\"false\"")),
-              QStringLiteral("161: the app declares the check's service in a process of its own, not open to other apps"), service.left(300));
-        const QString java = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/package/src/io/github/shelin_boop/quillbinder/ModelCheckService.java"));
-        check(java.contains(QLatin1String("extends QtService")) && java.contains(QLatin1String("START_NOT_STICKY")),
-              QStringLiteral("... a Qt service that Android does not start again after its process ended"));
-#endif
         const QString mainSrc = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/src/main.cpp"));
         const int svc = mainSrc.indexOf(QLatin1String("kAsrCheckServiceArgument"));
         check(svc > 0 && svc < mainSrc.indexOf(QLatin1String("maybeRunInstalledCore")) && svc < mainSrc.indexOf(QLatin1String("QApplication app(")),
@@ -331,17 +314,12 @@ int main(int argc, char **argv)
         // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))
             missing += QLatin1String("plugins.txt ");
-#ifdef Q_OS_WIN
         const auto win = entry.value(QStringLiteral("windows")).toObject();
         if (win.value(QStringLiteral("commit")).toString().size() != 40
             || !QJsonDocument(win).toJson().contains("windows-x64")
             || !QJsonDocument(win).toJson().contains("qb-transcription-model")
             || !readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/windows/win-addons.sh")).contains(QLatin1String("$dir/plugins.txt")))
             missing += QLatin1String("Windows staging ");
-#else
-        if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/android-ci.sh")).contains(QLatin1String("libqb-transcription-model")))
-            missing += QLatin1String("android-ci.sh ");
-#endif
         if (!readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/CMakeLists.txt")).contains(QLatin1String("qb-transcription-model")))
             missing += QLatin1String("CMakeLists.txt");
         check(missing.isEmpty(), QStringLiteral("... in the platform staging list and CMake"), missing);
@@ -523,17 +501,6 @@ int main(int argc, char **argv)
         // another device than the run before: the model is loaded again, so that the load's steps are timed
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("cpu"));
         qputenv("QB_SPEECH_HEADER_MS", "1500");   // the model file takes 1.5 s to answer (a slow network drive)
-#ifndef Q_OS_WIN
-        // the program's and the add-on's timing lines of this run (QB_TIMING) into a file
-        const QString timingFile = home.path() + QStringLiteral("/timing.txt");
-        std::fflush(stderr);
-        const int savedErr = ::dup(2);
-        const int timingFd = ::open(timingFile.toLocal8Bit().constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-        if (timingFd >= 0) {
-            ::dup2(timingFd, 2);
-            ::close(timingFd);
-        }
-#endif
         QElapsedTimer t;
         t.start();
         bool started = false;
@@ -551,60 +518,6 @@ int main(int argc, char **argv)
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("auto"));
         check(started && ended && QFileInfo::exists(text4) && !readAll(text4).trimmed().isEmpty(),
               QStringLiteral("... the run reads the header in the work thread and completes with its text"), readAll(text4).left(200));
-#ifndef Q_OS_WIN
-        std::fflush(stderr);
-        if (savedErr >= 0) {
-            ::dup2(savedErr, 2);
-            ::close(savedErr);
-        }
-        const QString timing = readAll(timingFile);
-        auto lineWith = [&timing](const QString &start) {
-            for (const QString &l : timing.split(QLatin1Char('\n')))
-                if (l.startsWith(start))
-                    return l;
-            return QString();
-        };
-        const QString startLine = lineWith(QStringLiteral("timing: speech transcribe start (window thread) "));
-        const QString loadLine = lineWith(QStringLiteral("timing: speech model load (work thread) "));
-        check(startLine.contains(QLatin1String("model check ")) && startLine.contains(QLatin1String("settings ")) && startLine.contains(QLatin1String("start "))
-                  && startLine.contains(QLatin1String("list ")) && startLine.contains(QLatin1String("buttons ")),
-              QStringLiteral("QB_TIMING: the start of a transcription prints the time of each step of the window's thread"), startLine);
-        check(loadLine.contains(QLatin1String("engine library ")) && loadLine.contains(QLatin1String("devices ")) && loadLine.contains(QLatin1String("registry request "))
-                  && loadLine.contains(QLatin1String(", load ")) && loadLine.contains(QLatin1String("registry loaded ")),
-              QStringLiteral("... the model's load prints the time of each step of the work thread"), loadLine);
-        // (STF4c: whichever registry calls this machine's load makes, and however many devices its engine lists: every registry line
-        // names the window thread's share, and the device list read for the load names the work thread)
-        QStringList registryLines, deviceLines;
-        for (const QString &l : timing.split(QLatin1Char('\n'))) {
-            if (l.startsWith(QLatin1String("timing: registry ")))
-                registryLines << l;
-            else if (l.startsWith(QLatin1String("timing: ai devices ")))
-                deviceLines << l;
-        }
-        // a call: "registry <call> <n> ms: ..." (not the lines of the registry's own unloads and of a load's wait for them)
-        const QRegularExpression call(QStringLiteral("^timing: registry (\\S+) \\d+ ms: (.*)$"));
-        int calls = 0;
-        bool sharesNamed = true, workThreadDevices = false;
-        for (const QString &l : registryLines) {
-            const QRegularExpressionMatch m = call.match(l);
-            if (!m.hasMatch() || m.captured(1) == QLatin1String("unload"))
-                continue;
-            ++calls;
-            sharesNamed = sharesNamed && QRegularExpression(QStringLiteral("window thread \\d+")).match(m.captured(2)).hasMatch();
-        }
-        sharesNamed = sharesNamed && calls > 0;
-        for (const QString &l : deviceLines)
-            workThreadDevices = workThreadDevices || (l.contains(QLatin1String("read anew")) && l.contains(QLatin1String("work thread")));
-        check(sharesNamed && workThreadDevices,
-              QStringLiteral("... each call of the model registry says how long the window thread worked on it; the device list says its thread"),
-              registryLines.join(QStringLiteral(" | ")) + QStringLiteral(" || ") + deviceLines.join(QStringLiteral(" | ")));
-        const QString late = lineWith(QStringLiteral("timing: speech window thread late "));
-        const int lateMs = late.section(QLatin1Char(' '), 5, 5).toInt();
-        check(lateMs >= 300 && late.contains(QLatin1String("work thread: reading the model's header")),
-              QStringLiteral("... and the run's watch names a held-up window thread with what the work thread was doing then"), late);
-        check(!lineWith(QStringLiteral("timing: speech run ")).isEmpty() && !lineWith(QStringLiteral("timing: speech model ready ")).isEmpty(),
-              QStringLiteral("... and the run's end and the moment the model was ready"), lineWith(QStringLiteral("timing: speech run ")));
-#endif
         writeWav(audio, 2);
     }
 

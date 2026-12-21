@@ -439,66 +439,10 @@ int main(int argc, char **argv)
     }
     qunsetenv("QB_TEST_SIGNING_KEY");
 
-#ifdef Q_OS_WIN
     {
         const QString failure = windowsDistributionFailure(QStringLiteral("Isolation"));
         check(failure.isEmpty(), QStringLiteral("Windows distribution: Isolation"), failure);
     }
-#else
-    // the release workflow: the add-on key reaches only the signing job, which signs program updates with the release
-    // key and checks every signature by the program's rule before the packages are handed on
-    {
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/release.yml"))).remove(QLatin1Char('\r'));
-        const qsizetype a = wf.indexOf(QLatin1String("\n  sign-packages:\n")), b = wf.indexOf(QLatin1String("\n  assemble:\n"));
-        const QString job = a >= 0 && b > a ? wf.mid(a, b - a) : QString();
-        const QString rest = wf.left(qMax<qsizetype>(a, 0)) + wf.mid(qMax<qsizetype>(b, 0));
-        check(!job.isEmpty() && job.contains(QLatin1String("secrets.QB_ADDON_KEY")) && !rest.contains(QLatin1String("QB_ADDON_KEY"))
-                  && job.contains(QLatin1String("make-package.py certify")) && job.contains(QLatin1String("make-package.py verify --release-key"))
-                  && job.indexOf(QLatin1String("make-package.py verify")) > job.indexOf(QLatin1String("make-package.py sign ")),
-              QStringLiteral("release workflow: the add-on key (secret QB_ADDON_KEY) reaches only the signing job, which certifies it, "
-                             "signs and then checks every package by the program's rule"));
-    }
-
-    // (audits WINwinflow-1, -2, -6, for every system since 1.0) every job that holds a key runs in the environment "release"
-    // (limited to main in GitHub's settings); an add-on's signing job shreds the release key after the certificate and checks
-    // the packages with the project's own tools before it signs them
-    {
-        QStringList missing;
-        auto jobOf = [](const QString &wf, const QString &job) {
-            const qsizetype a = wf.indexOf(QStringLiteral("\n  ") + job + QStringLiteral(":\n"));
-            if (a < 0)
-                return QString();
-            static const QRegularExpression next(QStringLiteral("\n  [a-z][a-z0-9-]*:\n"));
-            const QRegularExpressionMatch m = next.match(wf, a + 1);
-            return wf.mid(a, (m.hasMatch() ? m.capturedStart() : wf.size()) - a);
-        };
-        const QList<QPair<QString, QStringList>> keyed = {
-            {QStringLiteral("release.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-checksums")}},
-            {QStringLiteral("release-windows.yml"), {QStringLiteral("sign-packages")}},
-            {QStringLiteral("release-android.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
-            {QStringLiteral("addon-release.yml"), {QStringLiteral("sign")}},
-            {QStringLiteral("addon-release-windows.yml"), {QStringLiteral("sign")}},
-            {QStringLiteral("addon-release-android.yml"), {QStringLiteral("sign")}}};
-        for (const auto &k : keyed) {
-            const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/") + k.first)).remove(QLatin1Char('\r'));
-            for (const QString &j : k.second) {
-                const QString body = jobOf(wf, j);
-                if (body.isEmpty() || !body.contains(QLatin1String("\n    environment: release\n")))
-                    missing << k.first + QLatin1Char(':') + j;
-                if (k.first.startsWith(QLatin1String("addon-"))) {
-                    const qsizetype shred = body.indexOf(QLatin1String("shred -u /tmp/qb-signing/key.pem"));
-                    const qsizetype own = body.indexOf(QLatin1String("Check the packages with the project's own tools"));
-                    const qsizetype sign = body.indexOf(QLatin1String("make-package.py sign "));
-                    if (shred < 0 || own < shred || sign < own || !body.mid(own, sign - own).contains(QLatin1String("addon-entry.py check-package")))
-                        missing << k.first + QStringLiteral(": the order shred, own check, sign");
-                }
-            }
-        }
-        check(missing.isEmpty(), QStringLiteral("every signing job runs in the environment \"release\"; an add-on's signing job drops the release "
-                                                "key after the certificate and checks the packages with the project's own tools before it signs"),
-              missing.join(QStringLiteral(", ")));
-    }
-#endif
 
     // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release.yml)
     {
@@ -644,7 +588,6 @@ int main(int argc, char **argv)
         QFile::copy(pkg, signedPkg);
         run(py, {QStringLiteral("-I"), tool, QStringLiteral("sign"), signedPkg}, nullptr, withRel);
         const QString o3 = run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), good, signedPkg}, &signedRc);
-#ifdef Q_OS_WIN
         // (Windows 0.91.3: official add-ons are built on Ubuntu for the AppImage, so the tool names the AppImage's runtime,
         // the first APP_RUNTIME of CMakeLists.txt, not this program's)
         QFile cm(src + QStringLiteral("/CMakeLists.txt"));
@@ -653,10 +596,6 @@ int main(int argc, char **argv)
                                                               QRegularExpression::MultilineOption).match(cmText);
         check(fits == 0 && rm.hasMatch() && o1.contains(rm.captured(1)) && wrong == 1 && o2.contains(QLatin1String("version"))
                   && signedRc == 1 && o3.contains(QLatin1String("signed already")),
-#else
-        check(fits == 0 && o1.contains(QLatin1String(QB_RUNTIME_ID)) && wrong == 1 && o2.contains(QLatin1String("version"))
-                  && signedRc == 1 && o3.contains(QLatin1String("signed already")),
-#endif
               QStringLiteral("addon-entry.py check-package: the built package fits its entry and the AppImage's runtime; another version, "
                              "or a package signed before the signing job, is refused"),
               o1 + o2 + o3);
@@ -687,35 +626,8 @@ int main(int argc, char **argv)
                              "Quillbinder it needs, the reviewed commit, not connected with Literature & Latte"),
               notes);
 
-#ifdef Q_OS_WIN
         const QString packageError = windowsDistributionFailure(QStringLiteral("Addon"));
         check(packageError.isEmpty(), QStringLiteral("Unsigned Windows add-on payload and manifest"), packageError);
-#else
-        // the workflow: the keys only in the signing job, write permission only in the publishing job, both only on request
-        const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release.yml"))).remove(QLatin1Char('\r'));
-        const QStringList jobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("check-signed"),
-                                  QStringLiteral("publish")};
-        QMap<QString, QString> body;
-        for (int i = 0; i < jobs.size(); ++i) {
-            const qsizetype a = wf.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));
-            const qsizetype e = i + 1 < jobs.size() ? wf.indexOf(QStringLiteral("\n  ") + jobs.at(i + 1) + QStringLiteral(":\n")) : wf.size();
-            body.insert(jobs.at(i), a >= 0 && e > a ? wf.mid(a, e - a) : QString());
-        }
-        bool shape = true;
-        for (const QString &j : jobs) {
-            shape = shape && !body.value(j).isEmpty();
-            shape = shape && body.value(j).contains(QLatin1String("secrets.")) == (j == QLatin1String("sign"));
-            shape = shape && body.value(j).contains(QLatin1String("contents: write")) == (j == QLatin1String("publish"));
-        }
-        const QString sign = body.value(QStringLiteral("sign"));
-        check(shape && sign.contains(QLatin1String("if: inputs.publish")) && !sign.contains(QLatin1String("container:"))
-                  && !sign.contains(QLatin1String("cloud-setup")) && !sign.contains(QLatin1String("addon-entry.py run"))
-                  && body.value(QStringLiteral("build")).contains(QLatin1String("addon-entry.py run"))
-                  && body.value(QStringLiteral("publish")).contains(QLatin1String("--latest=false"))
-                  && wf.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
-              QStringLiteral("workflow Official add-on: the author's commands run only in the build job, which has no secret; the keys only "
-                             "in the signing job (on request, no container); published only on request, never as Latest"));
-#endif
 
         // Windows (2026-11-16): the entry's "windows" block (its own reviewed commit and build) and the workflow "Official
         // add-on for Windows" with the same rules
@@ -750,36 +662,10 @@ int main(int argc, char **argv)
                                  "Windows package must name windows-x64, a Linux one is refused for Windows"),
                   linuxView + winView + noWin + made + o1 + o2);
 
-#ifdef Q_OS_WIN
     {
         const QString failure = windowsDistributionFailure(QStringLiteral("Offer"));
         check(failure.isEmpty(), QStringLiteral("Windows distribution: Offer"), failure);
     }
-#else
-            const QString wfw = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-windows.yml"))).remove(QLatin1Char('\r'));
-            QMap<QString, QString> wb;
-            for (int i = 0; i < jobs.size(); ++i) {
-                const qsizetype a = wfw.indexOf(QStringLiteral("\n  ") + jobs.at(i) + QStringLiteral(":\n"));
-                const qsizetype e = i + 1 < jobs.size() ? wfw.indexOf(QStringLiteral("\n  ") + jobs.at(i + 1) + QStringLiteral(":\n")) : wfw.size();
-                wb.insert(jobs.at(i), a >= 0 && e > a ? wfw.mid(a, e - a) : QString());
-            }
-            bool wshape = true;
-            for (const QString &j : jobs) {
-                wshape = wshape && !wb.value(j).isEmpty();
-                wshape = wshape && wb.value(j).contains(QLatin1String("secrets.")) == (j == QLatin1String("sign"));
-                wshape = wshape && wb.value(j).contains(QLatin1String("contents: write")) == (j == QLatin1String("publish"));
-            }
-            const QString wsign = wb.value(QStringLiteral("sign"));
-            check(wshape && wsign.contains(QLatin1String("if: inputs.publish")) && !wsign.contains(QLatin1String("container:"))
-                      && !wsign.contains(QLatin1String("addon-entry.py run"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("addon-entry.py run"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("--windows"))
-                      && wb.value(QStringLiteral("build")).contains(QLatin1String("runs-on: windows-"))
-                      && wb.value(QStringLiteral("publish")).contains(QLatin1String("--latest=false"))
-                      && wfw.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
-                  QStringLiteral("workflow Official add-on for Windows: the same rules (the author's commands only in the Windows build job, "
-                                 "without secrets; the keys only in the signing job, on request; never Latest)"));
-#endif
         }
 
         // Android (2026-11-16): the entry's "android" block and the workflow "Official add-on for Android": a package for
@@ -870,27 +756,7 @@ int main(int argc, char **argv)
             auto checkPkg = [&](const QString &package, int *rc, const QProcessEnvironment &env) {
                 return run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check-package"), aEntry, package, QStringLiteral("--android")}, rc, env);
             };
-#ifndef Q_OS_WIN
-            // (not on Windows: the stand-in for readelf is a shell script, which Windows does not start as a program;
-            // the tool runs on Linux in the Android add-on's workflow)
-            const QString fits = checkPkg(aPkg, &p1, withReadelf);
-            const QString badLibs = checkPkg(aPkg, &p2, badElf);
-            const QString unchecked = checkPkg(aPkg, &p3, noReadelf);
-            const QString wrongRuntime = checkPkg(linuxRuntime, &p4, withReadelf);
-            const QString windowsPkg = checkPkg(W + QStringLiteral("/check-official-2.1-windows.qbpkg"), &p5, withReadelf);
-            const QString linuxPkg = checkPkg(pkg, &p6, withReadelf);
-            check(made.isEmpty() && rz == 0 && androidRuntime.startsWith(QLatin1String("android-")) && p1 == 0
-                      && fits.contains(QLatin1String("platform android-arm64")) && p2 == 1 && badLibs.contains(QLatin1String("libstdc++.so.6"))
-                      && badLibs.contains(QLatin1String("16 KB")) && p3 == 1 && unchecked.contains(QLatin1String("READELF"))
-                      && p4 == 1 && wrongRuntime.contains(QLatin1String("runtime")) && p5 == 1 && windowsPkg.contains(QLatin1String("platform"))
-                      && p6 == 1 && linuxPkg.contains(QLatin1String("platform")),
-                  QStringLiteral("addon-entry.py check-package --android: a tablet package fits (android-arm64, the Android runtime, its "
-                                 "libraries' needs and 16 KB pages); refused: a library that needs a Linux library or has 4 KB pages, no "
-                                 "readelf to look with, the Linux runtime, a Windows or a Linux package"),
-                  made + rewritten + fits + badLibs + unchecked + wrongRuntime + windowsPkg + linuxPkg);
-#else
             Q_UNUSED(rz); Q_UNUSED(p1); Q_UNUSED(p2); Q_UNUSED(p3); Q_UNUSED(p4); Q_UNUSED(p5); Q_UNUSED(p6);
-#endif
 
             // sources and release text for Android
             const QString aFiles = W + QStringLiteral("/android-files");
@@ -909,40 +775,8 @@ int main(int argc, char **argv)
                                  "comes from in SOURCES.txt; the release text tells how to install on the tablet"),
                   srcOut + notesOut + sourcesTxt.left(600) + aText.left(600));
 
-#ifdef Q_OS_WIN
             check(!QFileInfo::exists(src + QStringLiteral("/.github/workflows/addon-release-android.yml")),
                   QStringLiteral("Windows cannot publish Android add-ons"));
-#else
-            // the workflow: the same rules (no install check: Quillbinder for Android runs only on a tablet)
-            const QString wfa = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/addon-release-android.yml"))).remove(QLatin1Char('\r'));
-            const QStringList ajobs = {QStringLiteral("prepare"), QStringLiteral("build"), QStringLiteral("sign"), QStringLiteral("publish")};
-            QMap<QString, QString> ab;
-            for (int i = 0; i < ajobs.size(); ++i) {
-                const qsizetype a = wfa.indexOf(QStringLiteral("\n  ") + ajobs.at(i) + QStringLiteral(":\n"));
-                const qsizetype e = i + 1 < ajobs.size() ? wfa.indexOf(QStringLiteral("\n  ") + ajobs.at(i + 1) + QStringLiteral(":\n")) : wfa.size();
-                ab.insert(ajobs.at(i), a >= 0 && e > a ? wfa.mid(a, e - a) : QString());
-            }
-            bool ashape = true;
-            for (const QString &j : ajobs) {
-                ashape = ashape && !ab.value(j).isEmpty();
-                ashape = ashape && ab.value(j).contains(QLatin1String("secrets.")) == (j == QLatin1String("sign"));
-                ashape = ashape && ab.value(j).contains(QLatin1String("contents: write")) == (j == QLatin1String("publish"));
-            }
-            const QString asign = ab.value(QStringLiteral("sign"));
-            const QString abuild = ab.value(QStringLiteral("build"));
-            check(ashape && asign.contains(QLatin1String("if: inputs.publish")) && !asign.contains(QLatin1String("container:"))
-                      && !asign.contains(QLatin1String("addon-entry.py run")) && abuild.contains(QLatin1String("addon-entry.py run"))
-                      && abuild.contains(QLatin1String("--android")) && abuild.contains(QLatin1String("READELF="))
-                      && abuild.contains(QLatin1String("android_arm64_v8a"))
-                      && abuild.contains(QLatin1String("set +o pipefail"))
-                      && ab.value(QStringLiteral("publish")).contains(QLatin1String("--latest=false"))
-                      && ab.value(QStringLiteral("publish")).contains(QLatin1String("for Android (official add-on)"))
-                      && ab.value(QStringLiteral("prepare")).contains(QLatin1String("-android-"))
-                      && wfa.contains(QLatin1String("github.repository == 'Shelin-boop/Quillbinder_Collection'")),
-                  QStringLiteral("workflow Official add-on for Android: the same rules (the author's commands only in the build job, without "
-                                 "secrets; NDK and Qt for Android arm64; sdkmanager without pipefail; the keys only in the signing job, on "
-                                 "request; never Latest)"));
-#endif
         }
     }
 

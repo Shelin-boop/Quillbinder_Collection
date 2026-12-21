@@ -788,46 +788,7 @@ static QString run(const QStringList &args, int *rc = nullptr)
 static void downloadPage(const QString &work)
 {
     std::printf("== the download page and the release workflow (item 83)\n");
-#ifdef Q_OS_WIN
     int rc = 0;
-#else
-    const QString names = work + QStringLiteral("/names"), site = work + QStringLiteral("/site");
-    QDir().mkpath(names);
-    auto touch = [&](const QString &n, const QByteArray &content) {
-        QFile f(names + QLatin1Char('/') + n);
-        f.open(QIODevice::WriteOnly);
-        f.write(content);
-    };
-    for (const char *n : {"Quillbinder-0.94.0-beta-x86_64.AppImage", "Quillbinder-0.94.0-full-beta-x86_64.AppImage", "Quillbinder-0.94.0-beta-update.qbpkg",
-                          "media-all-formats.qbpkg", "dictionary-fr.qbpkg", "dictionary-es-windows.qbpkg", "Quillbinder-0.94.0-windows-x64-full-setup.exe"})
-        touch(QString::fromLatin1(n), QByteArray());
-    touch(QStringLiteral("ai-engine.qbpkg"), "12345678\n");
-    touch(QStringLiteral("full-addons-size"), "250000000\n");
-    int rc = 0;
-    const QString log = run({QStringLiteral("-I"), kRoot + QStringLiteral("/tools/download-page.py"), names, QStringLiteral("v0.94.0-beta"), site}, &rc);
-    const QString page = readText(site + QStringLiteral("/index.html"));
-    check(rc == 0 && !page.isEmpty(), QStringLiteral("tools/download-page.py writes the page"), log);
-    check(page.contains(QStringLiteral("Execute")) && page.contains(QStringLiteral("KDE Plasma")) && page.contains(QStringLiteral("may ask whether to execute the file")),
-          QStringLiteral("the Linux steps say that the desktop may ask whether to execute the file"));
-    // (0.100.0: the packages of the parts of the program are no release files; the add-ons here are the engine and the dictionaries)
-    // Android 0.94.0 (to-do item 105): the add-ons are on the add-ons page (the site's folder addons/), the cards link to it
-    const QString addons = readText(site + QStringLiteral("/addons/index.html"));
-    check(addons.contains(QStringLiteral("data-addon-file=\"ai-engine.qbpkg\"")) && addons.contains(QStringLiteral("AI Engine"))
-              && addons.contains(QStringLiteral("12 MB")) && addons.contains(QStringLiteral("data-addon-file=\"dictionary-fr.qbpkg\""))
-              && !page.contains(QStringLiteral("data-addon-file=")) && page.contains(QStringLiteral("href=\"addons/#linux\"")),
-          QStringLiteral("the add-ons of the release are listed on the add-ons page with name, one line and size; the Linux card links to it"));
-    const int linuxAt = int(addons.indexOf(QStringLiteral("data-system=\"linux\"")));
-    const int winAt = int(addons.indexOf(QStringLiteral("data-system=\"windows\"")));
-    const int engineAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"ai-engine.qbpkg\"")));
-    const int memoirAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"dictionary-es-windows.qbpkg\"")));
-    // (the add-ons page lists Windows, then Linux, as the download page does without script)
-    check(engineAt > linuxAt && memoirAt > winAt && memoirAt < linuxAt && linuxAt >= 0 && winAt >= 0,
-          QStringLiteral("each add-on is listed under its own system (a package with \"windows\" in its name under Windows)"), QStringLiteral("%1 %2 %3 %4").arg(linuxAt).arg(winAt).arg(engineAt).arg(memoirAt));
-    check(page.contains(QStringLiteral("250 MB")), QStringLiteral("the page reads full-addons-size (250 MB)"));
-    check(!addons.contains(QStringLiteral("data-addon-file=\"media-all-formats.qbpkg\"")) && addons.contains(QStringLiteral("Audio and video add-ons"))
-              && !page.contains(QStringLiteral("media-all-formats.qbpkg")),
-          QStringLiteral("the audio and video package keeps its own line, on the add-ons page"));
-#endif
     // the size tool
     const QString pk = work + QStringLiteral("/pk");
     QDir().mkpath(pk);
@@ -853,36 +814,10 @@ static void downloadPage(const QString &work)
     const QString sizeOut = work + QStringLiteral("/size.txt");
     const QString sl = run({QStringLiteral("-I"), kRoot + QStringLiteral("/tools/full-addons-size.py"), pk, sizeOut, addonsDir}, &rc);
     check(rc == 0 && readText(sizeOut).trimmed() == QLatin1String("2000"), QStringLiteral("tools/full-addons-size.py: the unpacked size of the add-on packages"), sl + readText(sizeOut));
-#ifdef Q_OS_WIN
     {
         const QString failure = windowsDistributionFailure(QStringLiteral("Offer"));
         check(failure.isEmpty(), QStringLiteral("Windows distribution: Offer"), failure);
     }
-#else
-    // the workflow
-    QString flow = readText(kRoot + QStringLiteral("/.github/workflows/release.yml"));
-    flow.remove(QLatin1Char('\r')); // a Windows checkout has CRLF line ends
-    const qsizetype fullStep = flow.indexOf(QStringLiteral("- name: Full version (the AppImage with all signed add-ons inside)"));
-    const qsizetype nextStep = flow.indexOf(QStringLiteral("- name: Check the full version"));
-    const QString step = fullStep >= 0 && nextStep > fullStep ? flow.mid(fullStep, nextStep - fullStep) : QString();
-    check(step.contains(QStringLiteral("tools/full-addons-size.py dist full-addons-size")),
-          QStringLiteral("the step that builds the full AppImage writes full-addons-size"));
-    check(flow.contains(QStringLiteral("            full-addons-size\n")) && flow.contains(QStringLiteral("cp assembled/full-addons-size release/full-addons-size"))
-              && flow.contains(QStringLiteral("release-files/full-addons-size release-names/full-addons-size")),
-          QStringLiteral("... it travels with the artifacts to the page job, which puts it beside the names"));
-    // GitHub's runner of the release workflow has no PyYAML: parse with it where it is installed, else look for
-    // the job's line in the text
-    int hasYaml = 0;
-    run({QStringLiteral("-I"), QStringLiteral("-c"), QStringLiteral("import yaml")}, &hasYaml);
-    int yrc = 0;
-    if (hasYaml == 0)
-        run({QStringLiteral("-I"), QStringLiteral("-c"), QStringLiteral("import yaml,sys; d = yaml.safe_load(open(sys.argv[1])); assert 'jobs' in d and 'download-page' in d['jobs']"),
-             kRoot + QStringLiteral("/.github/workflows/release.yml")}, &yrc);
-    else
-        yrc = flow.contains(QStringLiteral("\njobs:\n")) && flow.contains(QStringLiteral("\n  download-page:\n")) ? 0 : 1;
-    check(yrc == 0, hasYaml == 0 ? QStringLiteral("the workflow is valid YAML and has its download-page job")
-                                 : QStringLiteral("the workflow has its download-page job (no PyYAML here: the text is read)"));
-#endif
 }
 
 // ---------------------------------------------------------------- item 61 and the rename and the translations
@@ -985,14 +920,8 @@ int main(int argc, char **argv)
     manual(w, p, doc);
     helpWindows(w);
     authorName(w, p);
-#ifdef Q_OS_ANDROID
-    // (Android) the add-on window's package and the download page are made by the repository's Python tools
-    // (tools/make-package.py, tools/download-page.py), which the tablet has no Python for; Linux's full test checks them
-    std::printf("SKIP  the add-on window's details and the download page: made by Python tools (checked on Linux)\n");
-#else
     addonWindow(w, work.path());
     downloadPage(work.path());
-#endif
     harness();
 
     std::printf("%d failure(s)\n", failures);

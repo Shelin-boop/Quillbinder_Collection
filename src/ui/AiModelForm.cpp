@@ -85,9 +85,7 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
     makeRow(tr("Engine:"), "aiFormEngine", &m_engine, &m_engineRow);
     makeRow(tr("Language:"), "aiFormLanguage", &m_language, &m_languageRow);
     makeRow(tr("Size:"), "aiFormSize", &m_size, &m_sizeRow);
-#ifndef Q_OS_ANDROID
     m_size->setMinimumContentsLength(26); // ("Pocket TTS, English, 244 MB" was cut after the language; the page stays below 480 px, v0100t)
-#endif
     auto *bottom = new QHBoxLayout;
     m_state = new QLabel(this);
     m_state->setObjectName(QStringLiteral("aiFormState"));

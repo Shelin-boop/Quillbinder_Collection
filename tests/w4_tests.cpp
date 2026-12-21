@@ -136,24 +136,6 @@ static void coreChecks(const QString &W)
     check(toolFolder("scratch-pad") == W + QStringLiteral("/Writing/Quillbinder Scratch Pad")
               && toolFolder("speech-transcription") == W + QStringLiteral("/Writing/Quillbinder Transcriptions"),
           QStringLiteral("in a folder of one's own: a folder for each tool inside it"));
-#ifndef Q_OS_WIN
-    // the program folder moved (a USB stick with another drive letter): folders given by the program follow, a folder
-    // the writer chose in a tool stays
-    n.place = portable::NotesPlace::ProgramFolder;
-    qputenv("QB_TEST_PORTABLE_FOLDER", (W + QStringLiteral("/stick-E/Quillbinder")).toUtf8());
-    portable::setNotes(n);
-    qputenv("QB_TEST_PORTABLE_FOLDER", (W + QStringLiteral("/stick-F/Quillbinder")).toUtf8());
-    {
-        QSettings s;
-        s.setValue(QStringLiteral("tools/speech-transcription/folder"), W + QStringLiteral("/my transcripts"));
-    }
-    portable::followProgramFolder();
-    check(toolFolder("scratch-pad") == W + QStringLiteral("/stick-F/Quillbinder/Scratch Pad")
-              && toolFolder("speech-transcription") == W + QStringLiteral("/my transcripts"),
-          QStringLiteral("a moved program folder: the folders it gave follow it, a tool's own choice stays"),
-          toolFolder("scratch-pad") + QStringLiteral(" | ") + toolFolder("speech-transcription"));
-    qputenv("QB_TEST_PORTABLE_FOLDER", prog.toUtf8());
-#endif
     {
         QSettings s;
         s.remove(QStringLiteral("app/notesPlace"));
@@ -184,7 +166,6 @@ static void coreChecks(const QString &W)
           AppSettings::instance().backupDir);
 
     // the shell items
-#ifdef Q_OS_WIN
     const QString shellDir = W + QStringLiteral("/shell");
     qputenv("QB_TEST_SHELL_DIR", shellDir.toUtf8());
     qputenv("QB_TEST_SHELL_CLASSES", "HKEY_CURRENT_USER\\Software\\QuillbinderTest\\Classes");
@@ -245,30 +226,13 @@ static void coreChecks(const QString &W)
     QFile::remove(dataDir() + QStringLiteral("/fonts/SourceSerif4Variable-Roman.ttf"));
     if (!runnerData.isEmpty())
         qputenv("QB_DATA_DIR", runnerData);
-#else
-    QString err;
-    check(!winshell::available() && winshell::state(winshell::Item::StartMenu) == winshell::State::Absent
-              && !winshell::add(winshell::Item::Desktop, &err) && err.contains(QLatin1String("Windows")),
-          QStringLiteral("Linux: the Windows shell items are not offered"), err);
-    check(dataDir() == QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")) + QStringLiteral("/" QB_APP_NAME),
-          QStringLiteral("Linux: the data folder is as before (~/.local/share/Quillbinder)"), dataDir());
-    check(fontinstall::userFontDir() == QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")) + QStringLiteral("/fonts"),
-          QStringLiteral("Linux: installed fonts go into ~/.local/share/fonts as before"), fontinstall::userFontDir());
-#endif
 }
 
 // ---------------------------------------------------------------- the guide of the first start
 
 static void guideChecks(const QString &W)
 {
-#ifndef Q_OS_WIN
-    // a program folder inside a Dropbox folder, with a long path
-    const QString prog = W + QStringLiteral("/Dropbox/") + QString(70, QLatin1Char('q')) + QStringLiteral("/Quillbinder");
-    QDir().mkpath(prog);
-    qputenv("QB_TEST_PORTABLE_FOLDER", prog.toUtf8());
-#else
     Q_UNUSED(W)
-#endif
     {
         FirstStartDialog dlg;
         dlg.show();
@@ -284,10 +248,6 @@ static void guideChecks(const QString &W)
                   && where->text().contains(QLatin1String("\"data\"")) && dlg.findChild<PortableSetup *>()
                   && dlg.findChild<QScrollArea *>(QStringLiteral("firstStartScroll")),
               QStringLiteral("the guide says where everything is kept and offers the notes' place and the Windows items"));
-#ifndef Q_OS_WIN
-        check(texts.join(QLatin1Char('\n')).contains(QLatin1String("Dropbox")) && texts.join(QLatin1Char('\n')).contains(QLatin1String("260")),
-              QStringLiteral("the guide warns of a program folder in a sync service and of a long path"), texts.join(QStringLiteral(" | ")));
-#endif
         check(folder && folder->text().isEmpty() && !folder->placeholderText().isEmpty(),
               QStringLiteral("the guide's backup folder is empty until chosen, and says so"),
               folder ? folder->text() : QString());
@@ -301,13 +261,7 @@ static void guideChecks(const QString &W)
               toolFolder("scratch-pad"));
         auto *shellState = dlg.findChild<QLabel *>(QStringLiteral("portShellState_startMenu"));
         auto *shellButton = dlg.findChild<QPushButton *>(QStringLiteral("portShell_startMenu"));
-#ifdef Q_OS_WIN
         check(shellButton && shellButton->isEnabled(), QStringLiteral("the Start menu entry can be added from the guide"));
-#else
-        check(shellState && shellState->text().contains(QLatin1String("Windows")) && shellButton && !shellButton->isEnabled(),
-              QStringLiteral("Linux (shown for the checks): the Windows items are not offered"),
-              shellState ? shellState->text() : QString());
-#endif
     }
     {
         QSettings s;
@@ -315,21 +269,6 @@ static void guideChecks(const QString &W)
         s.remove(QStringLiteral("app/notesGiven"));
         s.remove(QStringLiteral("tools"));
     }
-#ifndef Q_OS_WIN
-    qputenv("QB_TEST_PORTABLE_FOLDER", (W + QStringLiteral("/Quillbinder")).toUtf8());
-    // Linux itself: the first start as before (no guide, the standard backup folder)
-    qunsetenv("QB_TEST_PORTABLE");
-    {
-        FirstStartDialog dlg;
-        auto *folder = dlg.findChild<QLineEdit *>(QStringLiteral("firstBackupFolder"));
-        check(!portable::active() && !dlg.findChild<PortableSetup *>() && !dlg.findChild<QScrollArea *>()
-                  && !dlg.findChild<QLabel *>(QStringLiteral("firstStartWhere")) && folder
-                  && folder->text() == backup::defaultDirectory(),
-              QStringLiteral("Linux: the first start is as before (no guide, the standard backup folder)"),
-              folder ? folder->text() : QString());
-    }
-    qputenv("QB_TEST_PORTABLE", "1");
-#endif
 }
 
 // ---------------------------------------------------------------- the window: backups, Help, Options
@@ -369,7 +308,6 @@ static void windowChecks(const QString &W)
         settle(300);
     };
     auto *state = w.editorPane(0)->footerStatus()->backupLabel();
-#ifdef Q_OS_WIN
     // (Windows 0.106.0, item 299) what the program looks like with its style on Windows, Fusion as on Linux, light and dark
     // (the real program's style and its colors in Dark Mode: the system test's case W-D01)
     shot(&w, QStringLiteral("w4-fusion-light"));
@@ -377,7 +315,6 @@ static void windowChecks(const QString &W)
     shot(&w, QStringLiteral("w4-fusion-dark"));
     toTheme(QString());
     settle(200);
-#endif
     check(state && state->isVisibleTo(&w) && state->text().contains(QLatin1String("No backups")),
           QStringLiteral("the status bar says that no backups are made while no folder is chosen"));
     shot(&w, QStringLiteral("w4-window-no-backups"));
@@ -491,16 +428,6 @@ static void windowChecks(const QString &W)
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
-#ifndef Q_OS_WIN
-    qputenv("HOME", home.path().toUtf8());
-    qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
-    qputenv("XDG_RUNTIME_DIR", (home.path() + QLatin1String("/run")).toUtf8());
-    QDir().mkpath(home.path() + QLatin1String("/run"));
-    QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    qputenv("QB_TEST_PORTABLE", "1");
-    qputenv("QB_TEST_PORTABLE_FOLDER", (home.path() + QLatin1String("/Quillbinder")).toUtf8());
-#endif
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));

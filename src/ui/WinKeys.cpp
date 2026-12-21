@@ -4,14 +4,11 @@
 #include <QKeyEvent>
 #include <QObject>
 
-#ifdef Q_OS_WIN
 #include <windows.h>
-#endif
 
 namespace qb {
 namespace winkeys {
 
-#ifdef Q_OS_WIN
 namespace {
 
 // (item 310) the character of Ctrl+Alt(+Shift)+key in the layout, asked of Windows itself (ToUnicodeEx with the key state of
@@ -91,13 +88,6 @@ QString typedWithCtrlAlt(quint32 virtualKey, quint32 scanCode, bool shift, quint
     return ask(virtualKey, scanCode, shift, reinterpret_cast<HKL>(layout));
 }
 
-#else
-
-void install(QObject *) {}
-
-QString typedWithCtrlAlt(quint32, quint32, bool, quintptr) { return QString(); }
-
-#endif
 
 } // namespace winkeys
 } // namespace qb

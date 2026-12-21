@@ -48,10 +48,6 @@
 #include <QDesktopServices>
 #include <QTransform>
 #include <QTreeWidget>
-#ifdef Q_OS_ANDROID
-#include <QJniObject>
-#include <QtCore/qcoreapplication_platform.h>
-#endif
 
 #include <QApplication>
 #include <QCheckBox>
@@ -188,16 +184,10 @@ static bool startRelay(Relay *r, QString *why)
         }
         return true;
     }
-#if defined(Q_OS_ANDROID)
-    *why = QStringLiteral("no QB_WAN_TEST_RELAY (the runner starts the relay on Android)");
-    return false;
-#else
     QString bin = qEnvironmentVariable("QB_WAN_TESTRELAY");
     if (bin.isEmpty())
         bin = QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay")
-#ifdef Q_OS_WIN
               + QStringLiteral(".exe")
-#endif
             ;
     if (!QFileInfo::exists(bin)) {
         *why = QStringLiteral("no test relay at ") + bin + QStringLiteral(" (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1)");
@@ -211,7 +201,6 @@ static bool startRelay(Relay *r, QString *why)
         return false;
     }
     return parseRelay(r->proc->readLine(), r) || (*why = QStringLiteral("the relay's line is not readable"), false);
-#endif
 }
 
 // ---------------------------------------------------------------- devices, projects, windows (as ls5)
@@ -731,11 +720,7 @@ static void testScreens()
         auto *jn = j->findChild<QLabel *>(QStringLiteral("joinNote"));
         check(jn && jn->text().contains(QStringLiteral("did not let this device in")), QStringLiteral("a refusal is told in words"), jn ? jn->text() : QString());
         auto *scan = j->findChild<QPushButton *>(QStringLiteral("joinScan"));
-#ifdef Q_OS_ANDROID
-        check(scan && !scan->isHidden() == bool(livesync::qrScanner()), QStringLiteral("Scan QR Code... is there where a scanner is"));
-#else
         check(scan && scan->isHidden(), QStringLiteral("Scan QR Code... only on the tablet (here: paste)"));
-#endif
         j->close();
     }
     QStringList reasons;
@@ -812,26 +797,6 @@ static void testHandler()
     check(joinlink::answer() == joinlink::Answer::Unasked, QStringLiteral("not asked yet: no handler"));
     joinlink::follow(true);
     check(!joinlink::isRegistered(), QStringLiteral("WAN on without the writer's yes: nothing is registered"));
-#if defined(Q_OS_ANDROID)
-    QString why;
-    check(joinlink::registerHandler(&why) && joinlink::isRegistered(), QStringLiteral("Android: the activity alias for quillbinder:// links is switched on"), why);
-    // a VIEW intent with a link, as a browser or a message app sends it: Qt hands it to the program's URL handler
-    QDesktopServices::setUrlHandler(QStringLiteral("quillbinder"), &joinlink::Notifier::instance(), "openUrl");
-    opened = 0;
-    const QString link = sampleCode().link();
-    const QJniObject ctxj(QNativeInterface::QAndroidApplication::context());
-    QJniObject uri = QJniObject::callStaticObjectMethod("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;",
-                                                        QJniObject::fromString(link).object<jstring>());
-    QJniObject intent("android/content/Intent", "(Ljava/lang/String;Landroid/net/Uri;)V",
-                      QJniObject::fromString(QStringLiteral("android.intent.action.VIEW")).object<jstring>(), uri.object());
-    intent.callObjectMethod("setPackage", "(Ljava/lang/String;)Landroid/content/Intent;",
-                            ctxj.callObjectMethod("getPackageName", "()Ljava/lang/String;").object<jstring>());
-    intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", jint(0x10000000 | 0x20000000)); // NEW_TASK | SINGLE_TOP
-    ctxj.callMethod<void>("startActivity", "(Landroid/content/Intent;)V", intent.object());
-    check(waitFor([&] { return opened > 0; }, 15000) && livesync::takePendingJoinCode() == link,
-          QStringLiteral("Android: a VIEW intent with a quillbinder:// link reaches the Join window's code"));
-    check(joinlink::unregisterHandler(&why) && !joinlink::isRegistered(), QStringLiteral("Android: switched off again"), why);
-#elif defined(Q_OS_WIN)
     qputenv("QB_TEST_SHELL_CLASSES", QStringLiteral("HKEY_CURRENT_USER\\Software\\QuillbinderTest%1\\Classes").arg(QCoreApplication::applicationPid()).toUtf8());
     QString why;
     check(joinlink::registerHandler(&why) && joinlink::isRegistered(), QStringLiteral("Windows: the registry keys for quillbinder:// links are made"), why);
@@ -842,36 +807,6 @@ static void testHandler()
     check(joinlink::unregisterHandler(&why) && !joinlink::isRegistered() && !QSettings(winshell::classesKey(), QSettings::NativeFormat).childGroups().contains(QStringLiteral("quillbinder")),
           QStringLiteral("Windows: removed again"), why);
     QSettings(QStringLiteral("HKEY_CURRENT_USER\\Software"), QSettings::NativeFormat).remove(QStringLiteral("QuillbinderTest%1").arg(QCoreApplication::applicationPid()));
-#else
-    const QString mime = joinlink::mimeAppsFile();
-    QDir().mkpath(QFileInfo(mime).absolutePath());
-    {
-        QFile f(mime);
-        f.open(QIODevice::WriteOnly);
-        f.write("[Default Applications]\ntext/html=firefox.desktop;\n\n[Added Associations]\nimage/png=gimp.desktop;\n");
-    }
-    QString why;
-    check(joinlink::registerHandler(&why) && joinlink::isRegistered(), QStringLiteral("Linux: the link handler is made"), why);
-    const QString desk = QString::fromUtf8(readAll(joinlink::desktopFile()));
-    const QString apps = QString::fromUtf8(readAll(mime));
-    check(desk.contains(QStringLiteral("MimeType=x-scheme-handler/quillbinder;")) && desk.contains(QStringLiteral("Exec=") + joinlink::openCommand()) &&
-              joinlink::openCommand().endsWith(QStringLiteral(" %u")) && desk.contains(QStringLiteral("NoDisplay=true")),
-          QStringLiteral("... the .desktop file in the user's applications folder (Exec with the link, no menu entry)"), desk);
-    check(apps.contains(QStringLiteral("x-scheme-handler/quillbinder=quillbinder-join.desktop;")) && apps.contains(QStringLiteral("text/html=firefox.desktop;")) &&
-              apps.contains(QStringLiteral("image/png=gimp.desktop;")),
-          QStringLiteral("... and the default in mimeapps.list; the other entries stay"), apps);
-    joinlink::setAnswer(joinlink::Answer::Yes);
-    joinlink::follow(false);
-    const QString after = QString::fromUtf8(readAll(mime));
-    check(!QFileInfo::exists(joinlink::desktopFile()) && !after.contains(QStringLiteral("quillbinder")) && after.contains(QStringLiteral("text/html=firefox.desktop;")) &&
-              !joinlink::isRegistered(),
-          QStringLiteral("WAN off: the handler is removed, the other entries stay"), after);
-    joinlink::follow(true);
-    check(joinlink::isRegistered(), QStringLiteral("WAN on with the writer's yes: made again"));
-    joinlink::setAnswer(joinlink::Answer::No);
-    joinlink::follow(true);
-    check(!joinlink::isRegistered(), QStringLiteral("the writer's no: removed"));
-#endif
     joinlink::setAnswer(joinlink::Answer::Unasked);
 }
 
@@ -910,17 +845,9 @@ int main(int argc, char **argv)
         std::printf("\n%d failure(s)\n", failures);
         return failures;
     }
-#if defined(Q_OS_ANDROID)
-    qputenv("QB_WAN_LIB", "qbwan");
-#else
     qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/"
-#ifdef Q_OS_WIN
                           QBWAN_LIBRARY_WINDOWS
-#else
-                          QBWAN_LIBRARY_LINUX
-#endif
     );
-#endif
     QString err;
     const bool loaded = wan::Engine::instance().ensureLoaded(&err);
     check(loaded, QStringLiteral("libqbwan loads (%1)").arg(wan::libraryPath()), err);

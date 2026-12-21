@@ -96,16 +96,9 @@ QString place(const QString &dir, const QString &name, const QByteArray &data, Q
 
 QString userFontDir()
 {
-#ifdef Q_OS_WIN
     // W4b (portable): the program folder's data\fonts, loaded for this program at each start (main.cpp); before
     // (W2 to W4a) Windows' folder for fonts of one user with a line in the registry
     const QString dir = dataDir() + QStringLiteral("/fonts");
-#else
-    QString base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-    if (base.isEmpty())
-        base = QDir::homePath() + QStringLiteral("/.local/share");
-    const QString dir = base + QStringLiteral("/fonts");
-#endif
     QDir().mkpath(dir);
     return dir;
 }
@@ -184,14 +177,10 @@ Result install(const QStringList &files, const QString &targetDir)
 QStringList reload()
 {
     QStringList fresh;
-#ifdef Q_OS_WIN
     // Windows 0.106.0 (item 300): the program's own text font first, Noto Serif in fonts\ beside the program (the program
     // folder, or data\core\<version> for an installed program update, whose package carries them too), for this
     // program only; then the writer's fonts in data\fonts
     const QStringList dirs = {QCoreApplication::applicationDirPath() + QStringLiteral("/fonts"), userFontDir()};
-#else
-    const QStringList dirs = {userFontDir(), QDir::homePath() + QStringLiteral("/.fonts")};
-#endif
     for (const QString &d : dirs) {
         if (!QDir(d).exists())
             continue;
@@ -213,9 +202,7 @@ QStringList fontManagerCommand()
 {
     // KDE Plasma 6 / 5 first (the user's desktop), then others
     const QList<QStringList> candidates = {
-#ifdef Q_OS_WIN
         {QStringLiteral("control"), QStringLiteral("fonts")}, // Windows' fonts folder
-#endif
         {QStringLiteral("kcmshell6"), QStringLiteral("kcm_fontinst")},
         {QStringLiteral("systemsettings"), QStringLiteral("kcm_fontinst")},
         {QStringLiteral("kcmshell5"), QStringLiteral("fontinst")},
@@ -248,15 +235,9 @@ bool openFontManager(QString *which)
 
 void refreshCache(const QString &dir)
 {
-#ifdef Q_OS_WIN
     // W4b (portable): nothing to tell Windows; the files in data\fonts are this program's only (registered with Qt
     // by install() and, at each start, by reload())
     Q_UNUSED(dir)
-#else
-    const QString exe = QStandardPaths::findExecutable(QStringLiteral("fc-cache"));
-    if (!exe.isEmpty())
-        startClean(exe, {QStringLiteral("-f"), dir});
-#endif
 }
 
 } // namespace fontinstall

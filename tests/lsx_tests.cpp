@@ -330,13 +330,8 @@ static QJsonObject obey(Device &d, const QString &tmp, const QJsonObject &o, boo
             return fail(QStringLiteral("the tool's data was not written: ") + w->error);
     } else if (cmd == QLatin1String("wan")) {
         // 1.0 (card N3): over the internet through the conductor's relay (its line), with a new internet key
-#if defined(Q_OS_ANDROID)
-        if (!qEnvironmentVariableIsSet("QB_WAN_LIB"))
-            qputenv("QB_WAN_LIB", "qbwan");
-#else
         if (!qEnvironmentVariableIsSet("QB_WAN_LIB"))
             qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/libqbwan.so");
-#endif
         QString err;
         if (!wan::Engine::instance().ensureLoaded(&err))
             return fail(QStringLiteral("libqbwan: ") + err);
@@ -649,7 +644,6 @@ static int runConductor(const QString &tmp, bool local)
     std::printf("== over the internet\n");
     QByteArray relayLine = qgetenv("QB_WAN_TEST_RELAY");
     std::unique_ptr<QProcess> relayProc;
-#if !defined(Q_OS_ANDROID)
     if (!qEnvironmentVariableIsSet("QB_WAN_LIB"))
         qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/libqbwan.so");
     if (relayLine.isEmpty() && local) {
@@ -659,7 +653,6 @@ static int runConductor(const QString &tmp, bool local)
         if (relayProc->waitForStarted(10000) && waitFor([&] { relayProc->waitForReadyRead(50); return relayProc->canReadLine(); }, 20000))
             relayLine = relayProc->readLine().trimmed();
     }
-#endif
     const QJsonObject rl = QJsonDocument::fromJson(relayLine).object();
     check(!rl.value(QStringLiteral("url")).toString().isEmpty(), QStringLiteral("a test relay runs (%1)").arg(rl.value(QStringLiteral("url")).toString()),
           QStringLiteral("QB_WAN_TEST_RELAY or the build's relay (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1)"));
@@ -785,13 +778,11 @@ int main(int argc, char **argv)
     qputenv("QB_LS_STRICT", "0");
     qputenv("QB_LS_SWITCH_ON", "1");
     qputenv("QB_TEST_KEYSTORE", "memory");
-#ifndef Q_OS_ANDROID
     qputenv("HOME", home.path().toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_RUNTIME_DIR", (home.path() + QLatin1String("/run")).toUtf8());
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-#endif
     QGuiApplication app(argc, argv);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
@@ -803,13 +794,6 @@ int main(int argc, char **argv)
         std::printf("\n%d failure(s)\n", failures);
         return failures;
     }
-#ifdef Q_OS_ANDROID
-    if (role != QLatin1String("conductor")) { // an app cannot start a second process of itself: the tablet is the far device
-        check(true, QStringLiteral("(on a tablet this suite runs as the far device of packaging/android/android-lsx.sh)"));
-        std::printf("\n%d failure(s)\n", failures);
-        return 0;
-    }
-#endif
     runConductor(tmp, role != QLatin1String("conductor"));
     std::printf("\n%d failure(s)\n", failures);
     return failures;

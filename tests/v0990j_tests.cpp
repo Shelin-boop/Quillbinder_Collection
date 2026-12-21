@@ -422,14 +422,8 @@ int main(int argc, char **argv)
     QToolButton *button = w.findChild<QToolButton *>(QStringLiteral("handwritingButton"));
     check(button != nullptr, QStringLiteral("the button exists on the toolbar"));
     QAction *show = w.findChild<QAction *>(QStringLiteral("showHandwritingButton"));
-#ifdef Q_OS_ANDROID
-    // (Android 0.100.0) on by default on a tablet (HandwritingSettings: buttonShown = android)
-    check(button && button->isVisible() && hw->buttonShown(), QStringLiteral("on by default on Android: the button shows"));
-    check(show && show->isChecked(), QStringLiteral("View > Toolbars > Handwriting Button is there and checked"));
-#else
     check(button && !button->isVisible() && !hw->buttonShown(), QStringLiteral("off by default on Linux: the button is hidden"));
     check(show && !show->isChecked(), QStringLiteral("View > Toolbars > Handwriting Button is there and unchecked"));
-#endif
     {
         QMenu *barsMenu = nullptr;
         for (QAction *top : w.menuBar()->actions())
@@ -516,7 +510,8 @@ int main(int argc, char **argv)
     }
     // the real window: File > Options > Handwriting, with the install slot
     {
-        bool shownPage = false, slot = false, installEnabled = false, supportedChoices = false;
+        bool shownPage = false, slot = false, installEnabled = false, ruGrey = false;
+        QString ruText;
         QTimer::singleShot(400, [&] {
             auto *d = qobject_cast<OptionsDialog *>(QApplication::activeModalWidget());
             if (!d)

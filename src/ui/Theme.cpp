@@ -911,14 +911,12 @@ void apply()
             && i.role != Role::TargetSession && i.role != Role::TargetDraft && i.role != Role::TargetReached
             && i.role != Role::InspectorFields) // the inspector's own, not the window palette's (0.60.3)
             generalChanged = true;
-#ifdef Q_OS_WIN
     // W4b: Qt is told the theme's color scheme (before the palette is set, so the theme's colors stay on top); a theme
     // that follows the desktop follows Windows. (Windows 0.106.0, item 299: the style is Fusion now, as on Linux; the
     // scheme still sets the windows' own title bars and the parts Windows draws itself light or dark with the theme.)
     if (QStyleHints *hints = QGuiApplication::styleHints())
         hints->setColorScheme(t.followDesktop ? Qt::ColorScheme::Unknown
                                               : (darkColor(s_colors[Role::Window]) ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light));
-#endif
     const QPalette pal = generalChanged ? paletteFor(s_colors) : s_systemPalette;
     if ((generalChanged || s_ownPalette) && pal != QApplication::palette())
         QApplication::setPalette(pal);

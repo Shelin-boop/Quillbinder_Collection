@@ -767,12 +767,10 @@ MainWindow::MainWindow()
         bool maximize = false;
         if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().width() < 1600)
             maximize = true;
-#ifdef Q_OS_WIN
         // Windows 0.94.0: not on Qt's offscreen platform (the program checks of the Windows build; its screen is 800 px
         // wide), where showing the maximized window ended the program inside Qt's toolbar layout
         if (QGuiApplication::platformName() == QLatin1String("offscreen"))
             maximize = false;
-#endif
         if (maximize)
             setWindowState(windowState() | Qt::WindowMaximized);
     }
@@ -796,18 +794,8 @@ MainWindow::MainWindow()
     // 0.99.0 (item 122): the small interface: Linux and Windows only what the writer switched on (a profile keeps it); Android
     // the choice (Full, Small, Automatic: below 1920 x 1080 physical pixels)
     {
-#ifdef Q_OS_ANDROID
-        m_smallChoice = smallui::choiceFromKey(s.value(QLatin1String(smallui::kKeyChoice)).toString());
-        for (auto [key, c] : {std::pair<const char *, smallui::Choice>{"smallChoiceFull", smallui::Choice::Full},
-                              {"smallChoiceSmall", smallui::Choice::Small},
-                              {"smallChoiceAuto", smallui::Choice::Automatic}})
-            if (QAction *ac = a.value(QLatin1String(key)))
-                ac->setChecked(c == m_smallChoice);
-        applySmallRule(smallui::physicalSize(QGuiApplication::primaryScreen()));
-#else
         if (s.value(QLatin1String(smallui::kKeyOn), false).toBool())
             setSmallInterface(true);
-#endif
         placeSmallBar(); // (a window state of a run in the small interface may have put the bar in the layout)
     }
     // 0.70.0 (audit A S-01, B S-1): a sign of the save state that is always there. Since 0.93.0 it sits in the empty
@@ -2369,11 +2357,9 @@ void MainWindow::createActions()
             addToApplicationMenu(false, false);
         }
     });
-#ifdef Q_OS_WIN
     // Linux desktop files mean nothing on Windows; the installer registers the program there (port, W4)
     integrate->setVisible(false);
     integrate->setEnabled(false);
-#endif
     // W4b: the portable program's guide again (where it keeps its files, backups, notes, Start menu, file types)
     QAction *thisComputer = act(QStringLiteral("thisComputer"), tr("&This Computer…"), QStringLiteral("computer"));
     thisComputer->setToolTip(tr("Where the program keeps its files, the backup folder, the place of notes and transcriptions, "
@@ -2398,12 +2384,10 @@ void MainWindow::createActions()
             &QAction::triggered, this, &MainWindow::showAddonManager);
     connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
             &QAction::triggered, this, [this] { showAbout(); });
-#ifndef Q_OS_ANDROID
     // 0.104.0 (item 235): removes the program and everything it put on this computer; the projects and the backups stay
     connect(act(QStringLiteral("uninstall"), tr("U&ninstall…"), QStringLiteral("edit-delete")),
             &QAction::triggered, this, [this] { uninstallProgram(); });
     a[QStringLiteral("uninstall")]->setToolTip(tr("Removes the program, its settings, add-ons and models; your projects and backups stay"));
-#endif
     connect(act(QStringLiteral("systemInfo"), tr("&System Information"), QStringLiteral("dialog-information")),
             &QAction::triggered, this, [this] {
                 SystemInfoDialog dlg(m_project.get(), this);
@@ -2666,12 +2650,7 @@ QString MainWindow::aboutText()
 {
     QString version = QLatin1String(QB_APP_VERSION_SHOWN);   // "0.40.0 alpha"
     if (launcher::isOverlay())
-#ifdef Q_OS_WIN
         version += tr(" (program update; installed version %1)").arg(launcher::builtInVersion());
-#else
-        version += tr(" (program update; AppImage %1)").arg(launcher::builtInVersion());
-#endif
-#ifdef Q_OS_WIN
     // Windows (port, W3): what the Windows program and its add-ons ship differs from the AppImage
     return tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
               "combined text, snapshots, mind maps, objects and compile.</p>"
@@ -2704,36 +2683,6 @@ QString MainWindow::aboutText()
               "by or connected with Literature &amp; Latte; it reads and writes their file formats so that your "
               "projects can move between the programs.</p>")
         .arg(QLatin1String(QB_APP_NAME), version, QLatin1String(qVersion()), QLatin1String(QB_APP_HOMEPAGE));
-#endif
-#ifdef Q_OS_ANDROID
-    // Android (2026-11-14): what the APK ships differs from the AppImage and from the Windows program.
-    const QString android = tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
-              "combined text, snapshots, mind maps, objects and compile.</p>"
-              "<p>Built with Qt %3.</p>"
-              "<p><b>Credits</b><br>Main Developer: Claude.AI w. Opus 5.5 Extra</p>"
-              "<p><b>License</b><br>%1 is free software under the GNU General Public License, version 3 or any later "
-              "version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the "
-              "same license and come with their source code. Versions before 0.100.0 were under the Apache License "
-              "2.0. The license text and the NOTICE file, which names the project and its source, are the first entry "
-              "of <b>Third-Party Licenses…</b>. Without warranty.</p>"
-              "<p>The program uses parts of other projects, each under its own license; <b>Third-Party "
-              "Licenses…</b> below (also in the Help menu) lists them with their full texts:</p>"
-              "<ul><li>Qt, The Qt Company's own build for Android, under the GNU LGPL version 3. Its libraries are "
-              "separate files inside the APK; each can be replaced by another build of the same version, or the APK "
-              "built anew from the source.</li>"
-              "<li>Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.</li>"
-              "<li>OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.</li>"
-              "<li>The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under "
-              "the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL "
-              "license.</li>"
-              "<li>The C++ runtime of Android's NDK (LLVM) and the AndroidX and Kotlin libraries of the app's Java "
-              "part, under the Apache License 2.0.</li></ul>"
-              "<p>The source code of these parts, as used, is in the release \"Third-party source code\" of %4.</p>"
-              "<p>Scrivener and Scapple are products of Literature &amp; Latte. %1 is an independent program, not made "
-              "by or connected with Literature &amp; Latte; it reads and writes their file formats so that your "
-              "projects can move between the programs.</p>");
-    return android.arg(QLatin1String(QB_APP_NAME), version, QLatin1String(qVersion()), QLatin1String(QB_APP_HOMEPAGE));
-#endif
     return tr("<h2>%1 %2</h2><p>A writing studio for long texts: binder, corkboard, outliner, "
               "combined text, snapshots, mind maps, objects and compile.</p>"
               "<p>Built with Qt %3.</p>"
@@ -4515,11 +4464,9 @@ void MainWindow::saveForTermination()
     }
     toolhost::host().shutdownTools(); // the writing tools save their work (scratch pad notes)
     QLocalServer::removeServer(toolhost::host().linkPath());
-#ifdef Q_OS_WIN
     // Windows 0.106.0 (item 316, found by v019's Windows form): the link is a named pipe there and its marker file is what the
     // writing tools find; the end of a Windows session ends the process at once, so the marker goes here (it stayed behind)
     QFile::remove(toolhost::host().linkPath());
-#endif
 }
 
 void MainWindow::writeEmergencyNotice(const QString &what, const EmergencyReport &rep)

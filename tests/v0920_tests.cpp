@@ -71,9 +71,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
-#ifdef Q_OS_WIN
 #include <QThread>
-#endif
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
@@ -766,7 +764,6 @@ int main(int argc, char **argv)
             settle(100);
             QTest::mouseMove(tree->viewport(), tree->visualRect(otherRow).center());
             settle(200);
-#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
             // Windows: QTest's move also sets the real pointer, and on the build machine's desktop the binder is then
             // told that the mouse left (run of f7bb321: the click fixed the item, but no row counted as under the
             // mouse). The move is handed to the binder itself once more and looked at before the desktop answers.
@@ -776,7 +773,6 @@ int main(int argc, char **argv)
                 QMouseEvent move(QEvent::MouseMove, at, tree->viewport()->mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
                 QApplication::sendEvent(tree->viewport(), &move);
             }
-#endif
             const bool hovered = tree->hoverIndex() == otherRow;
             shot(binder, QStringLiteral("v0920-binder-pin-hover"));
             QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, tree->pinRectOf(otherRow).center());
@@ -1084,12 +1080,6 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the check for updates (to-do item 7)
-#ifdef Q_OS_ANDROID
-    // F1 (item 158): the part signs its update files with openssl and writes them with tools/update-feed.py (python3), and an
-    // app cannot start such programs (on the tablet each try waited until the suite's time ran out); the same code is checked
-    // on Linux and Windows
-    std::printf("SKIP  the check for updates: its test needs the programs openssl and python3, which an app cannot start\n");
-#else
     {
         using namespace updates;
         const QString src = QStringLiteral(QB_TEST_SOURCE_DIR "/..");
@@ -1137,19 +1127,11 @@ int main(int argc, char **argv)
             program.insert(QStringLiteral("security"), QJsonArray{QStringLiteral("9.0.5")});
             program.insert(QStringLiteral("whatsNew"), QJsonArray{QStringLiteral("Something new.")});
             program.insert(QStringLiteral("update"), fileEntry(QStringLiteral("https://example.org/u.qbpkg"), "update", QStringLiteral("u.qbpkg")));
-#ifdef Q_OS_WIN
             const QString wholeName = QStringLiteral("Quillbinder-9.1.0-full-windows-x64-setup.exe");
             const auto sameRuntimeKind = Offer::Kind::NewSetup;
             const QString sameRuntimeName = wholeName;
             const QString kPlain = QStringLiteral("setup"), kFull = QStringLiteral("setupFull");
             const Offer::Kind kWhole = Offer::Kind::NewSetup;
-#else
-            const QString wholeName = QStringLiteral("f.AppImage");
-            const auto sameRuntimeKind = Offer::Kind::ProgramUpdate;
-            const QString sameRuntimeName = QStringLiteral("u.qbpkg");
-            const QString kPlain = QStringLiteral("appimage"), kFull = QStringLiteral("appimageFull");
-            const Offer::Kind kWhole = Offer::Kind::NewAppImage;
-#endif
             program.insert(kPlain, fileEntry(QStringLiteral("https://example.org/a.AppImage"), "plain", QStringLiteral("a.AppImage")));
             program.insert(kFull, fileEntry(QStringLiteral("https://example.org/f.AppImage"), "full", wholeName));
             QJsonObject addonA, addonB, addonC;
@@ -1337,10 +1319,8 @@ int main(int argc, char **argv)
                                  QStringLiteral("--tag"), QStringLiteral("v%1-beta").arg(version), QStringLiteral("--repo"),
                                  QStringLiteral("Some-One/Some_Repo"), QStringLiteral("--previous"), W + QStringLiteral("/previous.json"),
                                  QStringLiteral("--date"), QStringLiteral("2026-11-20T10:00:00Z"), QStringLiteral("--out"), out};
-#ifdef Q_OS_WIN
             // (the tool's own runtime is the Linux one of CMakeLists.txt; this check compares with the program's)
             toolArgs << QStringLiteral("--runtime") << QStringLiteral(QB_RUNTIME_ID);
-#endif
             const QByteArray said = runTool(QStringLiteral("python3"), toolArgs);
             const QByteArray made = readAll(out);
             Feed feed;
@@ -1527,13 +1507,9 @@ int main(int argc, char **argv)
                 upd->checkNow();
             else
                 upd->startAutomatic();
-#ifdef Q_OS_WIN
             // (Windows takes about two seconds to report a refused connection, four with the second try; the look of
             // the unreachable address took 8.2 s in the run of f7bb321)
             waitFor([&] { return looks > before; }, 30000);
-#else
-            waitFor([&] { return looks > before; }, 8000);
-#endif
             settle(200);
             return looks > before;
         };
@@ -1767,18 +1743,13 @@ int main(int argc, char **argv)
         requestsNow = upd->requests();
         lookAndWait(false);
         const int notes = int(w.findChildren<QLabel *>(QStringLiteral("fadingNote")).size());
-#ifdef Q_OS_WIN
         // (Windows needs seconds to refuse each connection, so the first note can be gone before the second look
         // has ended: then there is no note, and never a second one)
         const bool once = notes <= 1;
-#else
-        const bool once = notes == 1;
-#endif
         waitFor([&] { return fading.isNull(); }, 12000);
         check(upd->requests() == requestsNow + 2 && once && fading.isNull(),
               QStringLiteral("the note comes at most once a day, and it is gone after its two rounds"));
 
-#ifdef Q_OS_WIN
         // Windows: a new version that needs the whole program anew comes as its setup program. It is downloaded into
         // <data>/update-setup, checked, and started for the program's folder when the writer says so
         server.start();
@@ -1839,54 +1810,11 @@ int main(int argc, char **argv)
         updates::clearSetupDownload();
         check(!QDir(updates::setupDownloadDir()).exists(), QStringLiteral("Windows: a setup program downloaded before is removed at the next start"));
         qunsetenv("QB_TEST_SETUP_LOG");
-#else
-        // a new AppImage: it takes the place of the AppImage that runs, and the one before is kept beside it
-        server.start();
-        const QString baseNow = server.base();
-        qputenv("QB_TEST_UPDATE_URL", (baseNow + QStringLiteral("/updates-1.json")).toUtf8());
-        const QString own = W + QStringLiteral("/somewhere/Quillbinder-test-x86_64.AppImage");
-        writeAll(own, "the AppImage that runs");
-        qputenv("QB_TEST_APPIMAGE", own.toUtf8());
-        const QByteArray image = QByteArray("the new AppImage ") + QByteArray(5000, 'n');
-        server.files.insert(QStringLiteral("/files/new.AppImage"), image);
-        QJsonObject program;
-        program.insert(QStringLiteral("version"), QStringLiteral("99.0.0"));
-        program.insert(QStringLiteral("runtime"), QStringLiteral("a-later-runtime"));
-        program.insert(QStringLiteral("whatsNew"), QJsonArray{QStringLiteral("New libraries.")});
-        program.insert(QStringLiteral("appimage"), fileEntry(baseNow + QStringLiteral("/files/new.AppImage"), image, QStringLiteral("Quillbinder-99.0.0-x86_64.AppImage")));
-        publish(program, QJsonArray(), QStringLiteral("2027-02-01T09:00:00Z"));
-        qputenv("QB_TEST_UPDATE_NOW", start.addDays(80).toString(Qt::ISODate).toUtf8());
-        lookAndWait(false);
-        win = upd->window();
-        const QString imageNote = win ? win->findChild<QLabel *>(QStringLiteral("updateNotes"))->text() : QString();
-        resultText.clear();
-        answerResult("updateRestart", &resultText);
-        if (QPushButton *b = buttonOf("updateInstall"))
-            b->click();
-        waitFor([&] { return installs == 3; }, 15000);
-        settle(300);
-        check(installs == 3 && imageNote.contains(QDir::toNativeSeparators(own)) && imageNote.contains(QLatin1String(".before-update"))
-                  && readAll(own) == image && (QFileInfo(own).permissions() & QFileDevice::ExeOwner)
-                  && readAll(own + QStringLiteral(".before-update")) == "the AppImage that runs"
-                  && QDir(QFileInfo(own).absolutePath()).entryList(QDir::Files | QDir::Hidden).size() == 2
-                  && resultText.contains(QLatin1String("in the place of your AppImage")) && resultText.contains(QLatin1String("after a restart")),
-              QStringLiteral("a new AppImage is downloaded, checked and put in the place of the AppImage that runs, wherever that is; "
-                             "the one before is kept beside it, and the program offers to start again"),
-              resultText + QStringLiteral(" || ") + QDir(QFileInfo(own).absolutePath()).entryList(QDir::Files | QDir::Hidden).join(QLatin1String(", ")));
-        // the way back when the new file cannot take the place
-        QString backup, whyNot;
-        writeAll(W + QStringLiteral("/somewhere/own2"), "own");
-        const bool refused = !UpdateChecker::replaceOwnFile(W + QStringLiteral("/somewhere/own2"), W + QStringLiteral("/somewhere/not-there"), &backup, &whyNot);
-        check(refused && readAll(W + QStringLiteral("/somewhere/own2")) == "own" && !QFile::exists(W + QStringLiteral("/somewhere/own2.before-update"))
-                  && whyNot.contains(QLatin1String("Nothing was changed")),
-              QStringLiteral("when the new file cannot take the place, the AppImage that runs is put back and the message says so"), whyNot);
-#endif
         qunsetenv("QB_TEST_APPIMAGE");
         qunsetenv("QB_TEST_UPDATE_URL");
         qunsetenv("QB_TEST_UPDATE_NOW");
         setState(false, true);
     }
-#endif
 
     // ================================================================ the translator as one of the project's own add-ons (item 6)
     {
@@ -1918,7 +1846,6 @@ int main(int argc, char **argv)
                   QStringLiteral("the pinned entry and docs/official-addons.md describe the add-on's version (or the last published one) in this repository; "
                                  "no link leads to the former repositories"));
         }
-#ifdef Q_OS_WIN
         // Windows: the add-on is staged by packaging/windows/win-addons.sh, not by stage.sh (a Linux script): left out
         // without its engine libraries, which win-ci.sh builds with the add-on's own script; a release build fails without it
         const QByteArray winAddons = readAll(src + QStringLiteral("/packaging/windows/win-addons.sh"));
@@ -1932,27 +1859,6 @@ int main(int argc, char **argv)
                   && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
               QStringLiteral("Windows: the Windows build stages the add-on with its own scripts and leaves it out when its engine "
                              "libraries are not built; a release build fails without the add-on; a workflow checks the model files here"));
-#elif defined(Q_OS_ANDROID)
-        // (F1, item 158) the Linux build's packing script is a bash script, which an app cannot start; the workflows are checked
-        // on Linux and Windows
-        std::printf("SKIP  stage.sh: the Linux build's packing script (bash), which an app cannot start\n");
-#else
-        // without its engine libraries it is left out of a local build (exit code 3), as the packing script expects
-        QProcess stage;
-        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("QB_TRANSLATOR_DEPS"), W + QStringLiteral("/no-deps-here"));
-        stage.setProcessEnvironment(env);
-        QDir().mkpath(W + QStringLiteral("/stage-build"));
-        stage.start(QStringLiteral("bash"), {addon + QStringLiteral("/stage.sh"), W + QStringLiteral("/stage-build"), W + QStringLiteral("/stage-out")});
-        stage.waitForFinished(60000);
-        const QByteArray release = readAll(src + QStringLiteral("/.github/workflows/release.yml"));
-        check(stage.exitStatus() == QProcess::NormalExit && stage.exitCode() == 3
-                  && release.contains("tools/get-translator-deps.sh") && release.contains("for must in speech-transcription translation-proofreading")
-                  && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
-              QStringLiteral("stage.sh leaves the add-on out when its engine libraries are not built; the release workflow builds "
-                             "them and fails without the add-on; a workflow checks the model files here"),
-              QString::fromUtf8(stage.readAllStandardError()) + QStringLiteral(" exit %1").arg(stage.exitCode()));
-#endif
     }
 
     // ================================================================ the reason of a failed save, by its kind (item 10)
@@ -1978,12 +1884,8 @@ int main(int argc, char **argv)
         QCoreApplication::installTranslator(&qtDe);
         const QString full = QCoreApplication::translate("qb::MainWindow", "The disk is full.");
         const QString unknown = QCoreApplication::translate("qb::MainWindow", "The files could not be written.");
-#ifdef Q_OS_WIN
         // (Windows takes qputenv's bytes in the system's code page, and the program reads the variable as text)
         qputenv("QB_TEST_WRITE_FAILS", QByteArray::number(ENOSPC) + '|' + german.toLocal8Bit() + '|' + QFileInfo(p->docs()->textPath(other->id)).absolutePath().section(QLatin1Char('/'), -1).toLocal8Bit());
-#else
-        qputenv("QB_TEST_WRITE_FAILS", QByteArray::number(ENOSPC) + '|' + german.toUtf8() + '|' + QFileInfo(p->docs()->textPath(other->id)).absolutePath().section(QLatin1Char('/'), -1).toUtf8());
-#endif
         typeInto(p, other, QStringLiteral(" Typed while the disk is full."));
         waitFor([&] { return w.saveFailedSince().isValid(); }, 20000);
         settle(400);
@@ -2033,7 +1935,6 @@ int main(int argc, char **argv)
         w.releaseMindMap();
     }
 
-#ifdef Q_OS_WIN
     // ================================================================ Windows: a new version's folder that is still held for a moment
     // (the release run of aa9f73a: a program update was started for its self-test from its temporary folder, and the
     // move of that folder into its place, tried once, was refused: "Cannot create ...\data\core\<version>")
@@ -2092,7 +1993,6 @@ int main(int argc, char **argv)
         }
         std::fflush(stdout);
     }
-#endif
 
     w.closeProject();
     settle(300);

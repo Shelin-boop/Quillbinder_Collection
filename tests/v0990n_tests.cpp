@@ -1045,9 +1045,9 @@ int main(int argc, char **argv)
         check(lang && device && speed && !page->findChild<QComboBox *>(QStringLiteral("raModel")) && page->findChild<QWidget *>(QStringLiteral("aiModelForm"))
                   && page->findChild<AiEngineBar *>(),
               QStringLiteral("the page has language, the short model form with the engine line (no model menu of its own), device and the speed (0.100.0)"));
-        QStringList offered;
+        QStringList greyed;
         for (int i = 0; i < lang->count(); ++i)
-            if (!lm->item(i)->isEnabled())
+            if (!(lang->model()->flags(lang->model()->index(i, 0)) & Qt::ItemIsEnabled))
                 greyed << lang->itemData(i).toString();
         greyed.sort();
         bool says = true;

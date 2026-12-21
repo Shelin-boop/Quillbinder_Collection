@@ -612,11 +612,7 @@ static void keptElements(const QString &tmp)
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     setvbuf(stdout, nullptr, _IONBF, 0);
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir tmp;
     const QString home = tmp.path() + QLatin1String("/h");
     QDir().mkpath(home);

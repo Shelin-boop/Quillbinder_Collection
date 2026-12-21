@@ -15,15 +15,12 @@
 #include <QUrl>
 #include <QUuid>
 
-#ifdef Q_OS_WIN
 #include <qt_windows.h>
-#endif
 
 namespace qb::webarchive {
 
 namespace {
 
-#ifdef Q_OS_WIN
 // 0.90.4 (Windows requirement W-06): Qt's build for Windows carries no ICU, so QStringDecoder may know only the
 // Unicode encodings and Latin-1 there, and a page saved in windows-1252 would show its curved quotes and dashes as
 // control characters. Windows itself converts its code pages: the number for a character set's name, 0 = not known.
@@ -65,7 +62,6 @@ bool decodeWithWindows(const QByteArray &bytes, int page, QString *text)
     text->resize(n);
     return MultiByteToWideChar(UINT(page), 0, bytes.constData(), int(bytes.size()), reinterpret_cast<wchar_t *>(text->data()), n) == n;
 }
-#endif
 
 QByteArray base64Lines(const QByteArray &data)
 {
@@ -364,11 +360,9 @@ bool unpack(const QByteArray &archive, const QString &outDir, QString *page, QSt
                                                                                                              : QStringDecoder::Utf8);
     }
     QString html;
-#ifdef Q_OS_WIN
     // (W-06: without ICU, Windows' own conversion of the page's character set; Latin-1 or UTF-8 only as the last resort)
     const int codePage = QStringDecoder(charset.isEmpty() ? "UTF-8" : charset.constData()).isValid() ? 0 : windowsCodePage(charset);
     if (!codePage || !decodeWithWindows(list.at(main).body, codePage, &html))
-#endif
     {
         // (Android 0.100.0) Qt for Android carries no ICU either: windows-1252 and ISO 8859-15, the two Western character sets
         // that differ from Latin-1, through the importer's own tables (FileImporter.cpp) rather than as Latin-1

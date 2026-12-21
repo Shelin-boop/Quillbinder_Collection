@@ -209,19 +209,6 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-Z04"), QStringLiteral("Encryption: the recovery key alone opens the project"), 45, 45, QString(), caseSZ04, false},
         {QStringLiteral("S-Z05"), QStringLiteral("Encryption: a wrong passphrase, a wrong key, keys of the wrong kind"), 60, 60, QString(), caseSZ05, false},
         // Windows 0.100.0: Windows' own (SKIP on Linux)
-        // Android's own cases (cs_android.cpp; a case of Android's own elsewhere, plat::notOnThisPlatform)
-        {QStringLiteral("A-F01"), QStringLiteral("The tablet's folders for projects, backups and add-ons"), 90, 90, QString(), caseAF01, true},
-        {QStringLiteral("A-A01"), QStringLiteral("Add-ons on Android: the translation add-on installed, loaded, translating"), 240, 360, QStringLiteral("T"), caseAA01, false},
-        {QStringLiteral("A-K01"), QStringLiteral("Killed while typing"), 90, 120, QStringLiteral("K"), caseAK01, true},
-        {QStringLiteral("A-H01"), QStringLiteral("Put away while typing, then ended by Android"), 90, 120, QStringLiteral("H"), caseAH01, true},
-        // F1 (item 159, cs_android2.cpp)
-        {QStringLiteral("A-U01"), QStringLiteral("The small interface: Full, Small, Automatic, kept at a new start"), 60, 60, QString(), caseAU01, false},
-        {QStringLiteral("A-E01"), QStringLiteral("Encryption: a passphrase in the Android Keystore, read after a new start"), 30, 30, QString(), caseAE01, false},
-        {QStringLiteral("A-M01"), QStringLiteral("Media: a sound file played, paused and stopped on the tablet"), 60, 60, QString(), caseAM01, false},
-        {QStringLiteral("A-R01"), QStringLiteral("Read Aloud on a tablet without the AI engine: the way to the engine, the processor offered"), 45, 45, QString(), caseAR01, false},
-        {QStringLiteral("A-S01"), QStringLiteral("Record only with the screen off"), 90, 90, QStringLiteral("O"), caseAS01, false},
-        {QStringLiteral("A-H02"), QStringLiteral("Handwriting with the tablet's pen (Android's stylus events)"), 75, 75, QStringLiteral("O"), caseAH02, false},
-        {QStringLiteral("A-C01"), QStringLiteral("A crash, and its report at the next start"), 60, 60, QStringLiteral("CO"), caseAC01, false},
         {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
         {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)

@@ -35,10 +35,6 @@
 #include <QTextDocument>
 #include <QUuid>
 #include <cstdio>
-#ifndef Q_OS_WIN
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 #include <QtEndian>
 
 #include <cmath>
@@ -684,13 +680,7 @@ void caseSR02()
     }
     // 0.100.0 (STF4): the program's timing lines (QB_TIMING, set by main for this case) go to a file; the speech lines become facts
     const QString timingFile = ctx().dir + QStringLiteral("/timing.txt");
-#ifdef Q_OS_WIN
     std::freopen(timingFile.toLocal8Bit().constData(), "w", stderr);
-#else
-    const int timingFd = ::open(timingFile.toLocal8Bit().constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (timingFd >= 0)
-        ::dup2(timingFd, 2);
-#endif
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w->project())
         return;

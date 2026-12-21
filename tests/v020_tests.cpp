@@ -71,7 +71,6 @@
 #include <cstring>
 #include <cstdio>
 #include <functional>
-#ifdef Q_OS_WIN
 // (Windows 0.106.0, item 301) Windows' forms: a file closed by its access list (icacls) in place of a socket or a file without
 // read permission, the mind map's time limit in a thread in place of a child process
 #include <QProcess>
@@ -79,12 +78,6 @@
 #include <atomic>
 #include <memory>
 #include <thread>
-#else
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#endif
 
 #include "windows_drag.h"
 
@@ -747,21 +740,7 @@ static void uiChecks()
         QWidget *vp = panel->tree()->viewport();
         const QPoint from = panel->tree()->visualItemRect(bi).center();
         const QPoint to = panel->tree()->visualItemRect(ai->parent()).center();
-#ifdef Q_OS_WIN
         check(windowsDrag(vp, from, vp, to), QStringLiteral("native list drag completed"));
-#else
-        QTimer::singleShot(300, qApp, [vp, from, to] {
-            for (int i = 1; i <= 6; ++i) {
-                QTest::mouseMove(vp, from + (to - from) * i / 6);
-                QTest::qWait(40);
-            }
-            QTest::mouseRelease(vp, Qt::LeftButton, {}, to);
-        });
-        QTest::mousePress(vp, Qt::LeftButton, {}, from);
-        QTest::mouseMove(vp, from + QPoint(0, -12));
-        QTest::mouseMove(vp, from + QPoint(0, -24));
-        settle(1500);
-#endif
         QTreeWidgetItem *moved = treeItem(panel->tree(), QStringLiteral("Brookmere"));
         const Object *bo = nullptr;
         for (const Object *o : st->objects(QStringLiteral("locations")))
@@ -1125,7 +1104,6 @@ static void unreadableFileChecks()
     // (a local socket: even root cannot read it; a file without read permission does the
     // same for a normal user)
     QFile::remove(path);
-#ifdef Q_OS_WIN
     // a file whose access list lets nobody read it (Everyone denied reading): the program cannot open it, as a writer meets a file
     // of another account or one a backup program keeps closed
     bool made = false;
@@ -1141,29 +1119,6 @@ static void unreadableFileChecks()
     made = made && icacls({QDir::toNativeSeparators(path), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(R)")});
     const bool byPermissions = true;
     const bool unreadable = made && QFileInfo::exists(path) && !QFile(path).open(QIODevice::ReadOnly);
-#else
-    const int sock = ::socket(AF_UNIX, SOCK_STREAM, 0);
-    sockaddr_un addr{};
-    addr.sun_family = AF_UNIX;
-    const QByteArray pb = QFile::encodeName(path);
-    bool made = pb.size() < int(sizeof(addr.sun_path));
-    if (made) {
-        std::memcpy(addr.sun_path, pb.constData(), size_t(pb.size()));
-        made = ::bind(sock, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
-    }
-    bool unreadable = made && QFileInfo::exists(path) && !QFileInfo(path).isFile();
-    bool byPermissions = false;   // (the file without read permission, below)
-    if (!made && ::getuid() != 0) {
-        byPermissions = true;
-        // (a socket's address holds 108 bytes: a longer path, as a tablet's app folder gives, cannot be bound) a file without
-        // read permission, which a normal user cannot read either
-        QFile f(path);
-        made = f.open(QIODevice::WriteOnly) && f.write("A text that cannot be read.") > 0;
-        f.close();
-        made = made && QFile::setPermissions(path, QFileDevice::WriteOwner);
-        unreadable = made && QFileInfo::exists(path) && !QFile(path).open(QIODevice::ReadOnly);
-    }
-#endif
     check(unreadable, QStringLiteral("(the text file was replaced by one that cannot be read)"), path);
 
     auto *w = new MainWindow;
@@ -1216,11 +1171,7 @@ static void unreadableFileChecks()
     }
     w->closeProject();
     delete w;
-#ifdef Q_OS_WIN
     icacls({QDir::toNativeSeparators(path), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
-#else
-    ::close(sock);
-#endif
     // after the file is back, the next opening shows the text normally
     QFile::remove(path);
     {
@@ -1266,10 +1217,6 @@ static void backupChecks()
         info(QStringLiteral("(backup of 4.3 GB: %1 s, %2 MB)").arg(t.elapsed() / 1000.0, 0, 'f', 1).arg(QFileInfo(out).size() / 1e6, 0, 'f', 1));
         check(ok && QFile::exists(out) && ZipWriter::verify(out, &err) >= 0,
               QStringLiteral("a backup with a file over 4 GiB is written and checked (Zip64)"), err);
-#ifdef Q_OS_ANDROID
-        // (F1, item 158) a second, independent reader of the Zip64 file is Python's, which an app cannot start
-        std::printf("SKIP  Python's zipfile cannot be started by an app (the program's own check above read the file)\n");
-#else
         QProcess py;
         py.start(QStringLiteral("python3"),
                  {QStringLiteral("-I"), QStringLiteral("-c"),
@@ -1283,7 +1230,6 @@ static void backupChecks()
         check(res == QLatin1String("4300000000 start end None"),
               QStringLiteral("... Python's zipfile reads it: size 4,300,000,000 bytes, first and last bytes right, no CRC error"),
               res + QLatin1Char(' ') + QString::fromUtf8(py.readAllStandardError()).right(400));
-#endif
         QFile::remove(big);
         QFile::remove(out);
     }
@@ -1297,7 +1243,6 @@ static void backupChecks()
         f.open(QIODevice::WriteOnly);
         f.write("x");
     }
-#ifdef Q_OS_WIN
     // (Windows 0.106.0) a file nobody may read, by its access list (setPermissions only sets the read-only mark there)
     auto icaclsDeny = [](const QString &f, bool on) {
         QProcess pr;
@@ -1307,10 +1252,6 @@ static void backupChecks()
     };
     icaclsDeny(unreadable, true);
     const bool asRoot = false;
-#else
-    QFile::setPermissions(unreadable, QFileDevice::Permissions());
-    const bool asRoot = ::geteuid() == 0;
-#endif
     err.clear();
     const bool ok2 = backup::backupProject(p, bdir, 0, &out, &err);
     if (asRoot) {
@@ -1319,9 +1260,7 @@ static void backupChecks()
         check(ok2 && err.contains(QLatin1String("unreadable.txt")),
               QStringLiteral("a file that cannot be read is left out and named; the backup is still made"), err);
     }
-#ifdef Q_OS_WIN
     icaclsDeny(unreadable, false);
-#endif
     QFile::setPermissions(unreadable, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     Q_UNUSED(sockPath);
 }
@@ -1415,16 +1354,11 @@ static void scrivenerChecks()
     // the backup holds the working copy (objects, keywords ...) next to the .scriv
     QString out;
     const bool bok = backup::backupProject(p, dir.path() + QLatin1String("/bak"), 0, &out, &err);
-#ifdef Q_OS_ANDROID
-    // (F1, item 158: an app cannot start Python; the program's own reader lists the entries there)
-    const QString listing = ZipReader(out).fileNames().join(QLatin1Char('\n'));
-#else
     QProcess py;
     py.start(QStringLiteral("python3"), {QStringLiteral("-I"), QStringLiteral("-c"),
                                          QStringLiteral("import sys,zipfile\nfor n in zipfile.ZipFile(sys.argv[1]).namelist(): print(n)"), out});
     py.waitForFinished(60000);
     const QString listing = QString::fromUtf8(py.readAllStandardOutput());
-#endif
     check(bok && listing.contains(QLatin1String("Harbor.scriv/")) && listing.contains(QLatin1String(" - working copy of Quillbinder/"))
               && listing.contains(QLatin1String("/objects/characters/")),
           QStringLiteral("a backup of a Scrivener-format project has the .scriv and the working copy (with its objects)"),
@@ -1527,7 +1461,6 @@ static void mindMapRangeChecks()
     QByteArray xml = b.toXml();
     const bool replaced = xml.contains("<ConnectedNoteIDs>2</ConnectedNoteIDs>");
     xml.replace("<ConnectedNoteIDs>2</ConnectedNoteIDs>", "<ConnectedNoteIDs>2, 2147483600-2147483647, -2147483648-2147483647</ConnectedNoteIDs>");
-#ifdef Q_OS_WIN
     // in a thread with a time limit: a hang is a failed check, not the end of the run (the thread is left behind then)
     auto state = std::make_shared<std::atomic<int>>(-1);
     std::thread([xml, state] {
@@ -1542,24 +1475,6 @@ static void mindMapRangeChecks()
     const int got = state->load();
     check(replaced && got == 0, QStringLiteral("a mind map file with the ranges 2147483600-2147483647 and -2147483648-2147483647 opens at once"),
           got < 0 ? QStringLiteral("still reading after 20 s (a hang)") : QStringLiteral("result %1").arg(got));
-#else
-    // in a child process with a time limit: a hang is a failed check, not the end of the run
-    std::fflush(stdout);
-    const pid_t pid = ::fork();
-    if (pid == 0) {
-        ::alarm(20);
-        mindmap::Board r;
-        QString e;
-        const bool ok = r.fromXml(xml, &e) && r.notes.size() == 2;
-        ::_exit(ok ? 0 : 3);
-    }
-    int status = 0;
-    ::waitpid(pid, &status, 0);
-    check(replaced && WIFEXITED(status) && WEXITSTATUS(status) == 0,
-          QStringLiteral("a mind map file with the ranges 2147483600-2147483647 and -2147483648-2147483647 opens at once"),
-          WIFSIGNALED(status) ? QStringLiteral("ended by signal %1 (a hang: the time limit)").arg(WTERMSIG(status))
-                              : QStringLiteral("exit %1").arg(WEXITSTATUS(status)));
-#endif
 }
 
 // For packaging/linux/e2e-old-version.sh: a project with objects for an older version to open and save

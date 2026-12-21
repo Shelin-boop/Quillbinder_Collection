@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#ifdef Q_OS_WIN
 #include <QApplication>
 #include <QTest>
 #include <cstdio>
@@ -79,4 +78,3 @@ inline bool windowsDrag(QWidget *source, QPoint from, QWidget *target, QPoint to
         std::puts("Drag native input failed");
     return ok;
 }
-#endif

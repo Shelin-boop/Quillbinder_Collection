@@ -7,9 +7,6 @@
 #include "core/SafeSave.h"
 
 #include <QActionGroup>
-#if defined(Q_OS_ANDROID)
-#include <QPermissions>
-#endif
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -51,11 +48,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-#ifdef Q_OS_WIN
 #include <windows.h>
-#else
-#include <dlfcn.h>
-#endif
 #include <memory>
 
 using namespace qb::tools;
@@ -64,7 +57,6 @@ namespace {
 
 // The engine and the Qt Multimedia of the add-on are loaded by their full path (Windows: W4a, 2026-11-11; the
 // libraries they need are looked for beside them first, as MediaEngineWin.cpp does).
-#ifdef Q_OS_WIN
 const QString kImplFile = QStringLiteral("/qb-speech-impl.dll");
 const QString kMultimediaFile = QStringLiteral("/Qt6Multimedia.dll");
 void *openLibrary(const QString &path, bool /*global*/)
@@ -87,16 +79,6 @@ QString libraryError()
         ::LocalFree(msg);
     return QStringLiteral("%1 (%2)").arg(text).arg(code);
 }
-#else
-const QString kImplFile = QStringLiteral("/libqb-speech-impl.so");
-const QString kMultimediaFile = QStringLiteral("/lib/libQt6Multimedia.so.6");
-void *openLibrary(const QString &path, bool global)
-{
-    return dlopen(QFile::encodeName(path).constData(), RTLD_NOW | (global ? RTLD_GLOBAL : RTLD_LOCAL));
-}
-void *librarySymbol(void *h, const char *name) { return dlsym(h, name); }
-QString libraryError() { return QString::fromLocal8Bit(dlerror()); }
-#endif
 
 const QString kRecord = QStringLiteral("speech-transcription.record");
 const QString kRecordOnly = QStringLiteral("speech-transcription.record-only");
@@ -529,31 +511,6 @@ bool SpeechTool::startRecording(const QString &wavFile)
 bool SpeechTool::startRecordOnly(const QString &wavFile)
 {
     QWidget *parent = m_host ? m_host->window() : nullptr;
-#if defined(Q_OS_ANDROID) && QT_CONFIG(permissions)
-    // Android 0.100.0 (item 119): the microphone needs the writer's permission, asked once by Android's own question at the
-    // first recording; the recording starts when it is given
-    const QMicrophonePermission microphone;
-    switch (qApp->checkPermission(microphone)) {
-    case Qt::PermissionStatus::Granted:
-        break;
-    case Qt::PermissionStatus::Undetermined:
-        qApp->requestPermission(microphone, this, [this, wavFile](const QPermission &p) {
-            if (p.status() == Qt::PermissionStatus::Granted)
-                startRecordOnly(wavFile);
-            else
-                updateCommand();
-        });
-        return false;
-    case Qt::PermissionStatus::Denied:
-        m_lastError = tr("Quillbinder may not use the microphone. Allow it in Android's settings: Apps, Quillbinder, Permissions.");
-        if (m_host && m_host->apiVersion() >= 110)
-            m_host->showMessage(m_lastError, 8000);
-        if (!quiet())
-            QMessageBox::information(parent, tr("Speech Transcription"), m_lastError);
-        updateCommand();
-        return false;
-    }
-#endif
     QString error;
     speech::EngineInterface *e = engine(&error);
     if (!e) {

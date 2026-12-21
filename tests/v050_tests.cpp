@@ -467,7 +467,6 @@ int main(int argc, char **argv)
     // ================================================================ the license list names the source files
     const QJsonObject index = licenseIndex();
     const QJsonArray comps = index.value(QStringLiteral("components")).toArray();
-#ifdef Q_OS_WIN
     // (Windows 0.106.0, item 301) Windows' list (resources/licenses-windows): no Ubuntu libraries and no AppImage runtime; every entry
     // names where its source is, or is a part Windows brings (Microsoft's C++ runtime)
     {
@@ -485,55 +484,6 @@ int main(int argc, char **argv)
               QStringLiteral("Windows' license list: every entry says where its source is (Microsoft's C++ runtime aside)"),
               QStringLiteral("%1 entries, %2 with a source file in the release, without a source: %3").arg(comps.size()).arg(withFile).arg(bad.join(QLatin1String(", "))));
     }
-#else
-    {
-        int ubuntu = 0, runtimeParts = 0;
-        QStringList bad;
-        const QString runtimeFile = index.value(QStringLiteral("runtime")).toObject().value(QStringLiteral("sourceFile")).toString();
-        for (const QJsonValue &v : comps) {
-            const QJsonObject c = v.toObject();
-            const QString src = c.value(QStringLiteral("source")).toString();
-            if (c.contains(QStringLiteral("package"))) {
-                ++ubuntu;
-                const QString want = safeName(c.value(QStringLiteral("package")).toString()) + QLatin1Char('_')
-                                     + safeName(c.value(QStringLiteral("version")).toString()) + QStringLiteral(".src.tar");
-                if (c.value(QStringLiteral("sourceFile")).toString() != want || !src.startsWith(QLatin1String(QB_SOURCES_URL))
-                    || !src.contains(want) || c.value(QStringLiteral("files")).toArray().isEmpty())
-                    bad << c.value(QStringLiteral("name")).toString();
-            } else if (c.value(QStringLiteral("runtimePart")).toBool()) {
-                ++runtimeParts;
-                if (runtimeFile.isEmpty() || c.value(QStringLiteral("sourceFile")).toString() != runtimeFile || !src.contains(runtimeFile))
-                    bad << c.value(QStringLiteral("name")).toString();
-            }
-        }
-        check(ubuntu >= 10 && runtimeParts == 6 && bad.isEmpty() && runtimeFile.startsWith(QLatin1String("appimage-type2-runtime-")),
-              QStringLiteral("every Ubuntu library and every part of the AppImage runtime names its file in the release of the "
-                             "third-party source code"),
-              QStringLiteral("%1 Ubuntu, %2 runtime parts, wrong: %3").arg(ubuntu).arg(runtimeParts).arg(bad.join(QLatin1String(", "))));
-    }
-#endif
-#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
-    {
-        // (0.101.0 rc1) every part of tools/licenses-extra.json is in Linux's list with its text: the parts compiled into
-        // the program after the list was last made (the built-in encryption's libraries, ZXing-C++) were missing from it
-        const QJsonArray extra = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/tools/licenses-extra.json"))).array();
-        QStringList listed, missing;
-        for (const QJsonValue &v : comps)
-            listed << v.toObject().value(QStringLiteral("name")).toString();
-        for (const QJsonValue &v : extra) {
-            const QJsonObject x = v.toObject();
-            const QString name = x.value(QStringLiteral("name")).toString();
-            if (!x.value(QStringLiteral("runtime")).toBool()
-                && (!listed.contains(name)
-                    || readAll(QStringLiteral(":/licenses/texts/") + x.value(QStringLiteral("file")).toString()).isEmpty()))
-                missing << name;
-        }
-        check(extra.size() >= 7 && missing.isEmpty(),
-              QStringLiteral("Linux's license list names every part of tools/licenses-extra.json with its text "
-                             "(ZXing-C++, the built-in encryption's libraries)"),
-              missing.join(QLatin1String(", ")));
-    }
-#endif
     {
         showThirdPartyLicenses(nullptr);
         settle(300);
@@ -573,48 +523,8 @@ int main(int argc, char **argv)
 
     // ================================================================ the scripts behind it
     const QString tools = kSource + QStringLiteral("/tools/");
-#ifndef Q_OS_WIN // (the AppImage's sources and this Ubuntu system's versions: Linux's; Windows' list is made by collect-licenses-windows.py)
-    {
-        int rc = 0;
-        const QString list = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("collect-sources.py"), QStringLiteral("--list")}, &rc);
-        const QStringList names = list.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        QStringList missing;
-        for (const QJsonValue &v : comps) {
-            const QString sf = v.toObject().value(QStringLiteral("sourceFile")).toString();
-            if (!sf.isEmpty() && !names.contains(sf))
-                missing << sf;
-        }
-        const QString ff = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("collect-sources.py"),
-                                                           QStringLiteral("--name"), QStringLiteral("ffmpeg")}).trimmed();
-        check(rc == 0 && missing.isEmpty() && names.contains(ff) && ff.startsWith(QLatin1String("ffmpeg-9.1-quillbinder-")),
-              QStringLiteral("collect-sources.py lists a source file for every entry of the license list and for FFmpeg"),
-              QStringLiteral("rc %1, missing %2, ffmpeg %3").arg(rc).arg(missing.join(QLatin1Char(' ')), ff));
-        // 0.80.0: the add-ons' Qt parts (Qt Multimedia, the TLS plugin) come from Qt's own build: its source release
-        const QString qtsrc = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("collect-sources.py"),
-                                                              QStringLiteral("--name"), QStringLiteral("qt")}).trimmed();
-        check(qtsrc == QLatin1String("qt-everywhere-src-") + QLatin1String(QT_VERSION_STR) + QLatin1String(".tar.xz") && names.contains(qtsrc),
-              QStringLiteral("... and for Qt's own build, which the AppImage and the add-ons carry (the Qt Project's source release)"),
-              list.left(600));
-    }
-    {
-        // --refresh on a copy of the list: this system's versions are those the list names
-        QTemporaryDir tmp;
-        run(QStringLiteral("cp"), {QStringLiteral("-r"), kSource + QStringLiteral("/resources/licenses"), tmp.path() + QStringLiteral("/licenses")});
-        const QString rt = kSource + QStringLiteral("/packaging/tools/runtime-x86_64");
-        QStringList args = {QStringLiteral("-I"), tools + QStringLiteral("collect-licenses.py"), QStringLiteral("--refresh"),
-                            tmp.path() + QStringLiteral("/licenses")};
-        if (QFileInfo::exists(rt))
-            args << rt;
-        int rc = 0;
-        const QString out = run(QStringLiteral("python3"), args, &rc);
-        check(rc == 0 && out.contains(QLatin1String("no changes"))
-                  && readAll(tmp.path() + QStringLiteral("/licenses/index.json")) == readAll(kSource + QStringLiteral("/resources/licenses/index.json")),
-              QStringLiteral("collect-licenses.py --refresh finds the versions of this system in the list (nothing to change)"), out);
-    }
-#endif
 
     // ================================================================ the two media add-ons
-#ifdef Q_OS_WIN
     // (Windows 0.106.0, item 301) Windows' packages (packaging/windows/win-addons.sh): Media Playback decodes with Windows' own codecs
     // and carries no FFmpeg; the extra formats bring FFmpeg's five DLLs and Qt's FFmpeg backend
     const QString addonsDir = qEnvironmentVariable("QB_TEST_ADDONS_DIR");
@@ -687,164 +597,14 @@ int main(int argc, char **argv)
               QStringLiteral("the extra formats can be removed in the Add-on Manager"), err);
         qputenv("QB_DATA_DIR", old);
     }
-#else
-    const QString base = kBuild + QStringLiteral("/addons-dist/media-playback.qbpkg");
-    const QString extra = kBuild + QStringLiteral("/addons-dist/media-extra-formats.qbpkg");
-    {
-        const addons::PackageInfo b = addons::inspect(base);
-        const addons::PackageInfo x = addons::inspect(extra);
-        check(b.isValid() && b.manifest.version == QLatin1String("2.1") && x.isValid() && x.manifest.id == kExtraId
-                  && x.manifest.name == QLatin1String("Extra Video and Audio Formats") && x.manifest.version == QLatin1String("2.1")
-                  && QFileInfo(base).size() < 30LL * 1024 * 1024 && QFileInfo(extra).size() < 30LL * 1024 * 1024,
-              QStringLiteral("Media Playback 2.1 and Extra Video and Audio Formats 2.1 are valid packages below the 30 MiB delivery limit"),
-              QStringLiteral("%1 %2 / %3 %4, %5 and %6 bytes").arg(b.manifest.version, b.error, x.manifest.version, x.error)
-                  .arg(QFileInfo(base).size()).arg(QFileInfo(extra).size()));
-        QStringList xf;
-        for (const addons::FileEntry &fe : x.manifest.files)
-            xf << fe.path;
-        bool noCode = true;
-        for (const QString &p : xf)
-            noCode = noCode && (p.startsWith(QLatin1String("media-extra/lib/")) || p.startsWith(QLatin1String("media-extra/licenses/")));
-        check(xf.contains(QStringLiteral("media-extra/lib/libavcodec.so.63")) && xf.contains(QStringLiteral("media-extra/lib/libavformat.so.63"))
-                  && xf.contains(QStringLiteral("media-extra/lib/libavutil.so.61")) && xf.contains(QStringLiteral("media-extra/lib/libswresample.so.7"))
-                  && xf.contains(QStringLiteral("media-extra/lib/libswscale.so.10")) && noCode,
-              QStringLiteral("the extra formats are the five FFmpeg libraries and their licence notes, nothing else"), xf.join(QLatin1String(", ")));
-        const QString baseDec = zipEntry(base, QStringLiteral("payload/media/licenses/ffmpeg-decoders.txt"));
-        const QString extraDec = zipEntry(extra, QStringLiteral("payload/media-extra/licenses/ffmpeg-decoders.txt"));
-        const QStringList bd = baseDec.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        const QStringList xd = extraDec.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        QStringList patented;
-        for (const QString &n : {QStringLiteral("h264"), QStringLiteral("hevc"), QStringLiteral("aac"), QStringLiteral("aac_latm"),
-                                 QStringLiteral("ac3"), QStringLiteral("eac3"), QStringLiteral("dca"), QStringLiteral("mpeg4"),
-                                 QStringLiteral("mpeg2video"), QStringLiteral("mpeg1video"), QStringLiteral("vc1"), QStringLiteral("wmav2"),
-                                 QStringLiteral("amrnb"), QStringLiteral("h263"), QStringLiteral("prores")})
-            if (bd.contains(n))
-                patented << n;
-        bool freeOnes = true;
-        for (const QString &n : {QStringLiteral("mp3"), QStringLiteral("vorbis"), QStringLiteral("opus"), QStringLiteral("flac"),
-                                 QStringLiteral("pcm_s16le"), QStringLiteral("vp8"), QStringLiteral("vp9"), QStringLiteral("theora"),
-                                 QStringLiteral("mjpeg"), QStringLiteral("png")})
-            freeOnes = freeOnes && bd.contains(n);
-        check(bd.size() > 50 && bd.size() < 120 && patented.isEmpty() && freeOnes,
-              QStringLiteral("Media Playback's FFmpeg has the decoders of free formats and none of the formats licensed under patents"),
-              QStringLiteral("%1 decoders, patented: %2").arg(bd.size()).arg(patented.join(QLatin1Char(' '))));
-        check(xd.size() > 400 && xd.contains(QStringLiteral("h264")) && xd.contains(QStringLiteral("hevc")) && xd.contains(QStringLiteral("aac"))
-                  && !xd.contains(QStringLiteral("wmapro")) && !xd.contains(QStringLiteral("wmv3")),
-              QStringLiteral("the extra formats' FFmpeg has every decoder but the two that crash Qt Multimedia"),
-              QStringLiteral("%1 decoders").arg(xd.size()));
-        const QString ff = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("collect-sources.py"),
-                                                           QStringLiteral("--name"), QStringLiteral("ffmpeg")}).trimmed();
-        const QString bReadme = zipEntry(base, QStringLiteral("payload/media/licenses/README.txt"));
-        const QString xReadme = zipEntry(extra, QStringLiteral("payload/media-extra/licenses/README.txt"));
-        check(bReadme.contains(QLatin1String(QB_SOURCES_URL)) && bReadme.contains(ff) && bReadme.contains(QLatin1String("qt-everywhere-src-"))
-                  && !bReadme.contains(QLatin1String("libva")) && bReadme.contains(QLatin1String("\"Media Playback\" 2.1"))
-                  && xReadme.contains(QLatin1String(QB_SOURCES_URL)) && xReadme.contains(ff) && xReadme.contains(QLatin1String("patents")),
-              QStringLiteral("both add-ons' licence notes name the source files of their libraries"), bReadme.left(400) + QLatin1String(" | ") + xReadme.left(400));
-        const QString web = kBuild + QStringLiteral("/addons-dist/import-web.qbpkg");
-        const QString wReadme = zipEntry(web, QStringLiteral("payload/licenses/README.txt"));
-        check(wReadme.contains(QLatin1String(QB_SOURCES_URL)) && wReadme.contains(QLatin1String("qt-everywhere-src-")),
-              QStringLiteral("the web import add-on's licence note names the source file of Qt's TLS plugin"), wReadme.left(500));
-    }
-
-    // ================================================================ playing: four child runs in one home
-    {
-        QTemporaryDir mediaHome;
-        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("HOME"), mediaHome.path());
-        env.insert(QStringLiteral("XDG_CONFIG_HOME"), mediaHome.path() + QStringLiteral("/config"));
-        env.insert(QStringLiteral("XDG_DATA_HOME"), mediaHome.path() + QStringLiteral("/data"));
-        env.insert(QStringLiteral("XDG_RUNTIME_DIR"), mediaHome.path() + QStringLiteral("/run"));
-        QDir().mkpath(mediaHome.path() + QStringLiteral("/run"));
-        QFile::setPermissions(mediaHome.path() + QStringLiteral("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-        failures += runChild(QStringLiteral("--base"), env);
-        failures += runChild(QStringLiteral("--extra"), env);
-        // switched off in the Add-on Manager (state.json of the add-ons folder)
-        {
-            const QByteArray old = qgetenv("XDG_DATA_HOME");
-            qputenv("XDG_DATA_HOME", (mediaHome.path() + QStringLiteral("/data")).toUtf8());
-            addons::setEnabled(kExtraId, false);
-            QString err;
-            failures += runChild(QStringLiteral("--extra-off"), env);
-            addons::setEnabled(kExtraId, true);
-            const bool removed = addons::removeAddon(kExtraId, &err);
-            check(removed && !QFileInfo::exists(addons::addonsRoot() + QLatin1Char('/') + kExtraId),
-                  QStringLiteral("the extra formats can be removed in the Add-on Manager"), err);
-            failures += runChild(QStringLiteral("--extra-removed"), env);
-            qputenv("XDG_DATA_HOME", old);
-        }
-    }
-
-#endif
 
     // ================================================================ release text, workflow, descriptions
-#ifdef Q_OS_WIN
     {
         const QString isolation = windowsDistributionFailure(QStringLiteral("Isolation"));
         check(isolation.isEmpty(), QStringLiteral("Windows development workflows cannot publish"), isolation);
         const QString preview = windowsDistributionFailure(QStringLiteral("Preview"));
         check(preview.isEmpty(), QStringLiteral("Windows download and legal source links"), preview);
     }
-#else
-    {
-        QTemporaryDir dist;
-        const QString v = QStringLiteral(QB_APP_VERSION);
-        const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
-        // 0.99.0: without a label (1.0.0 and later) the names have no dash and word, and the label's notes are gone
-        const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
-        const QString shownVersion = label.isEmpty() ? v : v + QLatin1Char(' ') + label;
-        for (const QString &n : {QStringLiteral("Quillbinder-%1%2-x86_64.AppImage").arg(v, dashLabel), QStringLiteral("quillbinder-%1-update.qbpkg").arg(v),
-                                 QStringLiteral("quillbinder-%1-symbols.xz").arg(v), QStringLiteral("SHA256SUMS.txt"),
-                                 QStringLiteral("THIRD-PARTY-SOURCES.txt")}) {
-            QFile f(dist.path() + QLatin1Char('/') + n);
-            f.open(QIODevice::WriteOnly);
-        }
-        QFile::copy(base, dist.path() + QStringLiteral("/media-playback.qbpkg"));
-        QFile::copy(extra, dist.path() + QStringLiteral("/media-extra-formats.qbpkg"));
-        int rc = 0;
-        const QString notes = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), dist.path()}, &rc);
-        QFile out(outDir + QStringLiteral("/v050_release_notes.md"));
-        if (out.open(QIODevice::WriteOnly))
-            out.write(notes.toUtf8());
-        const QString article = QStringLiteral("aeiou").contains(label.left(1)) ? QStringLiteral("an") : QStringLiteral("a");
-        check(rc == 0 && (label.isEmpty() ? !notes.contains(QLatin1String("**This is a"))
-                                                                   : notes.contains(QStringLiteral("**This is %1 %2 version.**").arg(article, label)))
-                  && (label.isEmpty() || notes.contains(QLatin1String("Back Up Now")))
-                  && notes.contains(QStringLiteral("Quillbinder-%1%2-x86_64.AppImage").arg(v, dashLabel))
-                  && notes.contains(QLatin1String("Add-on \"Extra Video and Audio Formats\" 2.1"))
-                  && !notes.contains(QLatin1String("Add-on \"Media Playback\" 2.1")) // (0.100.0: a part of the program, no release file)
-                  && notes.contains(QLatin1String("not made by or connected with Literature & Latte"))
-                  && notes.contains(QLatin1String("releases/tag/third-party-sources")) && notes.contains(QStringLiteral("What is new in %1").arg(shownVersion)),
-              QStringLiteral("the release text: the label's note with backups, every file with what it is, non-affiliation, source code, what is new"),
-              notes.left(1500));
-        const QString news = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), QStringLiteral("--whats-new")}, &rc);
-        check(rc == 0 && news.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() >= 3,
-              QStringLiteral("the short what's-new lines of the program update come from the list of changes"), news);
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-        check(wf.contains(QLatin1String("tags: ['v*']")) && wf.contains(QLatin1String("container: ubuntu:24.04"))
-                  && wf.contains(QLatin1String("tools/get-ffmpeg.sh")) && wf.contains(QLatin1String("packaging/linux/build-appimage.sh"))
-                  && wf.contains(QLatin1String("packaging/linux/e2e-appimage.sh")) && wf.contains(QLatin1String("tools/collect-sources.py"))
-                  && wf.contains(QLatin1String("tools/publish-release.sh")) && wf.contains(QLatin1String("contents: write")),
-              QStringLiteral("the release workflow builds, checks, collects the sources and publishes on a version tag"));
-        const QString meta = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/quillbinder.metainfo.xml")));
-        const QString desktop = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/quillbinder.desktop")));
-        check(meta.contains(QLatin1String("Scrivener 3 format")) && meta.contains(QLatin1String("not made by or connected"))
-                  && (label.isEmpty() ? !meta.contains(QLatin1String("version: keep backups"))
-                                            : meta.contains(QStringLiteral("%1 version: keep backups").arg(label))) && !desktop.contains(QLatin1String("Scrivener")),
-              QStringLiteral("the AppStream description names Scrivener only as a file format, with the non-affiliation and the label's notes; "
-                             "the desktop file does not name it"));
-        if (!run(QStringLiteral("sh"), {QStringLiteral("-c"), QStringLiteral("command -v appstreamcli")}).trimmed().isEmpty()) {
-            const QString v = run(QStringLiteral("appstreamcli"), {QStringLiteral("validate"), QStringLiteral("--no-net"),
-                                                                    kSource + QStringLiteral("/packaging/linux/quillbinder.metainfo.xml")}, &rc);
-            check(rc == 0, QStringLiteral("appstreamcli accepts the AppStream description"), v);
-        }
-        const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
-        const QString third = QString::fromUtf8(readAll(kSource + QStringLiteral("/THIRD-PARTY.md")));
-        check(readme.contains(QLatin1String("## Download")) && (label.isEmpty() || readme.contains(QStringLiteral("is %1 software").arg(label)))
-                  && readme.contains(QLatin1String("releases/tag/third-party-sources")) && third.contains(QLatin1String("releases/tag/third-party-sources"))
-                  && third.contains(QLatin1String("Extra Video and Audio Formats")),
-              QStringLiteral("README and THIRD-PARTY.md say where to download, that it is %1 software, and where the sources are").arg(label));
-    }
-#endif
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }

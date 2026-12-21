@@ -385,7 +385,6 @@ void caseU05()
             continue;
         if (e.name == QLatin1String("newProject") || e.name == QLatin1String("openProject") || e.name == QLatin1String("installPackage") || e.name.startsWith(QLatin1String("import")))
             continue;
-#ifdef Q_OS_WIN
         // (Windows 0.106.0, item 305) File > Print opens Windows' own print window (Qt's print dialog on Windows is always the
         // system's): its size read and Cancel pressed through UI Automation (until 0.104.0 left out: the case could not close it)
         if (e.name == QLatin1String("print")) {
@@ -399,7 +398,6 @@ void caseU05()
             check(closed, QStringLiteral("item 305: Windows' own print window shows and closes with Cancel"), why + QStringLiteral(" ") + seen.join(QLatin1String(" | ")));
             continue;
         }
-#endif
         QString row;
         ScopedWaiter waiter(QDialog::staticMetaObject.className());
         withModal<QDialog>(500, [&row, screen, e](QDialog *d) {

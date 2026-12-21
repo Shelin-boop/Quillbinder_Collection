@@ -143,7 +143,6 @@ static void searchTests()
     check(has(ids[0]) && !has(ids[1]), QStringLiteral("any of the words: the 70th counts too"));
 }
 
-#ifdef Q_OS_WIN
 #include <windows.h>
 #include <aclapi.h>
 
@@ -182,7 +181,6 @@ static bool privateAccess(const QString &path)
     LocalFree(sd);
     return ok && user;
 }
-#endif
 
 static void learningTests()
 {
@@ -196,21 +194,11 @@ static void learningTests()
     check(QDir(folder).entryList(QDir::Files).size() == 2, QStringLiteral("... as two files"));
     // 0.109.0 (the audit of 2026-12-18, item 384): the writer's ink and words are readable by their owner only, the folder too
     {
-#ifdef Q_OS_WIN
         bool closed = privateAccess(folder);
         QStringList open;
         for (const QFileInfo &i : QDir(folder).entryInfoList(QDir::Files))
             if (!privateAccess(i.absoluteFilePath()))
                 open << i.fileName();
-#else
-        const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
-                                                | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
-        bool closed = !(QFile::permissions(folder) & others);
-        QStringList open;
-        for (const QFileInfo &i : QDir(folder).entryInfoList(QDir::Files))
-            if (i.permissions() & others)
-                open << i.fileName();
-#endif
         closed = closed && open.isEmpty();
         check(closed, QStringLiteral("384: the lines and their folder are readable by their owner only"), open.join(QLatin1Char(' ')));
     }
@@ -219,7 +207,6 @@ static void learningTests()
     writeFile(stuck + QStringLiteral(".png"), "x");
     writeFile(stuck + QStringLiteral(".txt"), "x");
     QStringList left;
-#ifdef Q_OS_WIN
     // Directory read-only attributes do not prevent Windows file deletion.
     // Hold each file without FILE_SHARE_DELETE, even on an elevated runner.
     QList<HANDLE> locks;
@@ -240,16 +227,6 @@ static void learningTests()
     check(locks.size() == 4 && removed == 0 && left == expected && LearningStore::count() == 2,
           QStringLiteral("locked handwriting files are retained and each undeleted path is reported"));
     left.clear();
-#else
-    QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
-    const int removed = LearningStore::removeAll(&left);
-    const bool canWriteAnyway = QFileInfo(folder).isWritable();   // (a run as root)
-    QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    if (canWriteAnyway)
-        std::printf("SKIP  a folder that cannot be written: these checks run with rights that write everywhere\n");
-    else
-        check(removed == 0 && left.size() == 4, QStringLiteral("files that cannot be deleted do not count as deleted, and they are named"), QStringLiteral("%1, %2").arg(removed).arg(left.join(QLatin1Char(' '))));
-#endif
     LearningStore::removeAll(&left);
     check(LearningStore::count() == 0 && QDir(folder).entryList(QDir::Files).isEmpty(), QStringLiteral("then all of it goes"));
     check(LearningStore::add(img, QStringLiteral("a")), QStringLiteral("(one line)"));
@@ -347,10 +324,6 @@ static void backupTests()
     check(QFile::exists(sub + QStringLiteral("/running.zip.part")), QStringLiteral("the file of a backup that still runs stays"));
     check(QFile::exists(sub + QStringLiteral("/young.zip.part")), QStringLiteral("a file without a lock stays for an hour (an older version may be making it)"));
     check(told.isEmpty(), QStringLiteral("nothing is told when everything could be deleted"), told.join(QLatin1Char(' ')));
-#ifdef Q_OS_UNIX
-    const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
-    check(!(QFile::permissions(work) & others), QStringLiteral("the work folder is the writer's alone"));
-#endif
     running.unlock();
     backup::setPlainLeftHandler({});
     QDir(work).removeRecursively();
@@ -424,10 +397,6 @@ static void peerStoreTests()
     b.pin = QByteArray(32, 'b');
     a.name = QStringLiteral("A");
     check(s.add(a) && s.peers().size() == 1, QStringLiteral("(a paired device)"));
-#ifdef Q_OS_UNIX
-    const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
-    check(!(QFile::permissions(s.filePath()) & others), QStringLiteral("the file with the pairings' secrets is the writer's alone"));
-#endif
     QFile::rename(s.filePath(), s.filePath() + QStringLiteral(".aside"));
     QDir().mkpath(s.filePath());
     s.reload();
@@ -465,11 +434,7 @@ static void registryTests()
 
 int main(int argc, char **argv)
 {
-#ifdef Q_OS_WIN
     setvbuf(stdout, nullptr, _IONBF, 0);
-#else
-    setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
     QTemporaryDir home;
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());

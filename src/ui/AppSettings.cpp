@@ -36,7 +36,6 @@
 
 namespace qb {
 
-#ifdef Q_OS_WIN
 // Windows (W3): the settings in a file (%APPDATA%\Quillbinder\Quillbinder.ini), as on Linux, not in
 // the registry: System Information names its folder, it can be backed up or copied like any file.
 // Set before main() (this file is in every program that uses the settings); main.cpp sets it as well.
@@ -44,7 +43,6 @@ namespace qb {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     return true;
 }();
-#endif
 
 QStringList &AppSettings::toolbarList(int bar)
 {

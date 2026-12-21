@@ -10,9 +10,7 @@
 
 #include <atomic>
 
-#ifdef Q_OS_WIN
 #include <windows.h>
-#endif
 
 namespace qb {
 namespace power {
@@ -70,28 +68,16 @@ Source readSource()
     if (test.startsWith(QLatin1String("sysfs:")))
         return readSysfs(test.mid(6));
 #endif
-#if defined(Q_OS_WIN)
     SYSTEM_POWER_STATUS st;
     if (!GetSystemPowerStatus(&st))
         return Source::Unknown;
     if (st.BatteryFlag == 128 || st.BatteryFlag == 255)   // no system battery, or unknown
         return Source::Mains;
     return st.ACLineStatus == 0 ? Source::Battery : Source::Mains;
-#elif defined(Q_OS_ANDROID)
-    return Source::Unknown;   // (the Android phase: BatteryManager)
-#elif defined(Q_OS_LINUX)
-    return readSysfs(QStringLiteral("/sys/class/power_supply"));
-#else
-    return Source::Unknown;
-#endif
 }
 
 bool savingActive()
 {
-#ifdef Q_OS_ANDROID
-    if (s_battery.load())
-        return true;
-#endif
     return s_saving.load();
 }
 

@@ -592,7 +592,6 @@ void caseSC05()
     settle(1500);
     BinderItem *it = textItems(p).value(4);
     TextEditor *printEditor = showDoc(w, it);
-#ifdef Q_OS_WIN
     if (printEditor) {
         QTextCursor cursor = printEditor->textCursor();
         for (const bool selected : {true, false}) {
@@ -639,7 +638,6 @@ void caseSC05()
         dropWindow(w);
         return;
     }
-#endif
     const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
     withModal<QDialog>(500, [pdf](QDialog *d) {
         for (QComboBox *cb : d->findChildren<QComboBox *>())

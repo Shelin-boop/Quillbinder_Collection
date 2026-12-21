@@ -17,9 +17,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#ifdef Q_OS_UNIX
-#include <sys/resource.h>
-#endif
 
 namespace qb {
 namespace ai {
@@ -140,15 +137,6 @@ QString asrCheckServiceWork(const QString &dir, int *code)
 
 int runAsrCheckService()
 {
-#ifdef Q_OS_UNIX
-    // low priority, and the first to be stopped when memory runs out, as the check's process on Linux
-    ::setpriority(PRIO_PROCESS, 0, 19);
-    {
-        QFile adj(QStringLiteral("/proc/self/oom_score_adj"));
-        if (adj.open(QIODevice::WriteOnly))
-            adj.write("1000");
-    }
-#endif
     int code = 1;
     asrCheckServiceWork(asrCheckFolder(), &code);
     std::fflush(nullptr);

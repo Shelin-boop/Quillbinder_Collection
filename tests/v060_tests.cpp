@@ -78,11 +78,7 @@ static QString run(const QString &program, const QStringList &args, int *rc = nu
     p.waitForFinished(600000);
     if (rc)
         *rc = p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
-#ifdef Q_OS_WIN
     return QString::fromUtf8(p.readAll()).remove(QLatin1Char('\r'));   // (Windows 0.100.0: Python writes CR LF there)
-#else
-    return QString::fromUtf8(p.readAll());
-#endif
 }
 
 static QString runIn(const QString &program, const QStringList &args, const QProcessEnvironment &env, int *rc)
@@ -326,12 +322,10 @@ int main(int argc, char **argv)
         const QString tag = QStringLiteral("v%1%2").arg(QStringLiteral(QB_APP_VERSION), dashLabel);
         const QString dl = QStringLiteral("https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/") + tag + QLatin1Char('/');
         const int download = readme.indexOf(QLatin1String("## Download"));
-#ifdef Q_OS_WIN
         // (Windows 0.100.0) the links at the top are Linux's version and label; Windows' download part is v0930e's check
         Q_UNUSED(dl);
         Q_UNUSED(download);
         if (false)
-#endif
         check(download > 0 && download < 1500
                   // (0.108.0: one file per system, the full version; the program alone is no longer released)
                   && !readme.contains(QStringLiteral("(%1Quillbinder-%2-x86_64.AppImage)").arg(dl, tag.mid(1)))
@@ -340,19 +334,10 @@ int main(int argc, char **argv)
                   && readme.contains(QLatin1String("(https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest)")),
               QStringLiteral("README: near the top, a direct link to this version's full AppImage, and to the newest release"),
               readme.mid(download, 900));
-#ifdef Q_OS_WIN
     {
         const QString failure = windowsDistributionFailure(QStringLiteral("Isolation"));
         check(failure.isEmpty(), QStringLiteral("Windows distribution: Isolation"), failure);
     }
-#else
-        const QString pubRel = QString::fromUtf8(readAll(kSource + QStringLiteral("/tools/publish-release.sh")));
-        check(pubRel.contains(QLatin1String("PRE=(--prerelease=false --latest)")) && !pubRel.contains(QLatin1String("PRE=(--prerelease)")),
-              QStringLiteral("program releases are published as full releases marked Latest, so .../releases/latest leads to the program"));
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-        check(wf.contains(QLatin1String("if: github.repository == 'Shelin-boop/Quillbinder_Collection'")),
-              QStringLiteral("the release workflow runs in the project's own repository only"));
-#endif
         check(QFileInfo::exists(kSource + QStringLiteral("/tests/media/README.txt")),
               QStringLiteral("the test media say where they come from"));
     }
@@ -389,56 +374,10 @@ int main(int argc, char **argv)
         check(rc == 0 && test.contains(QLatin1String("\n## Windows\n")) && !test.contains(QLatin1String("## Source code"))
                   && !test.contains(QLatin1String("## What is new")),
               QStringLiteral("a test build's text has the files only (tools/test-release.sh)"));
-#ifdef Q_OS_WIN
     {
         const QString failure = windowsDistributionFailure(QStringLiteral("Preview"));
         check(failure.isEmpty(), QStringLiteral("Windows distribution: Preview"), failure);
     }
-#else
-        // the download page: one button per system for the full version, "comes later" for the others
-        QTemporaryDir site;
-        run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("download-page.py"), dist.path(), QStringLiteral("v1.2.3-test"), site.path()}, &rc);
-        const QString page = QString::fromUtf8(readAll(site.path() + QStringLiteral("/index.html")));
-        check(rc == 0 && page.contains(QStringLiteral("releases/download/v1.2.3-test/Quillbinder-%1-full%2-x86_64.AppImage").arg(v, label))
-                  && page.contains(QStringLiteral("releases/download/v1.2.3-test/Quillbinder-%1-full-windows-x64.zip").arg(v))
-                  && page.count(QLatin1String("class=\"button\"")) == 2 && page.count(QLatin1String("Comes later.")) == 1
-                  && page.contains(QLatin1String("not made by or connected with Literature &amp; Latte"))
-                  && page.contains(QLatin1String("data-system=\"android\"")),
-              QStringLiteral("the download page: a button for each system's full version in the release, \"Comes later\" for the others"),
-              page.left(1500));
-        // 0.93.0: the page lists the official add-ons (from official-addons/*.json); since Android 0.94.0 (to-do item 105)
-        // on the add-ons page (the site's folder addons/), which the download page links to
-        const QString addonsPage = QString::fromUtf8(readAll(site.path() + QStringLiteral("/addons/index.html")));
-        check(page.contains(QLatin1String("href=\"addons/\"")) && !page.contains(QLatin1String("id=\"official-addons\""))
-                  && addonsPage.contains(QLatin1String("id=\"official-addons\"")) && addonsPage.contains(QLatin1String("data-addon=\"translation-proofreading\""))
-                  && addonsPage.contains(QLatin1String("<b>Translation Helper</b>")) && addonsPage.contains(QLatin1String("for Linux, Windows, Android"))
-                  && addonsPage.contains(QLatin1String("must not be sold")) && addonsPage.contains(QLatin1String("CC BY-NC 4.0"))
-                  && addonsPage.contains(QLatin1String("blob/main/official-addons/translation-proofreading.json")),
-              QStringLiteral("the add-ons page lists the official add-ons: name, one line, the systems, the license note for data, a link to the entry"),
-              addonsPage.mid(addonsPage.indexOf(QLatin1String("official-addons")), 800));
-        QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
-#ifdef Q_OS_WIN
-        wf.remove(QLatin1Char('\r'));   // (Windows 0.100.0: the checkout there has CR LF)
-#endif
-        const qsizetype job = wf.indexOf(QLatin1String("\n  download-page:\n"));
-        const QString pageJob = job > 0 ? wf.mid(job) : QString();
-        check(pageJob.contains(QLatin1String("needs: [version, publish]")) && pageJob.contains(QLatin1String("pages: write"))
-                  && pageJob.contains(QLatin1String("tools/download-page.py")) && pageJob.contains(QLatin1String("actions/deploy-pages@"))
-                  && !pageJob.contains(QLatin1String("contents: write")) && !pageJob.contains(QLatin1String("QB_SIGNING_KEY")),
-              QStringLiteral("the release workflow puts the download page on GitHub Pages after publishing, without write access to the release"));
-        check(QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/test-release.yml"))
-#ifdef Q_OS_WIN
-                  && QFileInfo::exists(kSource + QStringLiteral("/tools/test-release.sh")),   // (Windows 0.100.0: no execute bit there)
-#else
-                  && QFileInfo(kSource + QStringLiteral("/tools/test-release.sh")).isExecutable(),
-#endif
-              QStringLiteral("test releases: the workflow and its script are there"));
-        // the build scripts sorted by system (2026-11-12)
-        check(QFileInfo::exists(kSource + QStringLiteral("/packaging/linux/build-appimage.sh")) && QFileInfo::exists(kSource + QStringLiteral("/packaging/windows/win-ci.sh"))
-                  && QFileInfo::exists(kSource + QStringLiteral("/packaging/android/README.md")) && QFileInfo::exists(kSource + QStringLiteral("/packaging/README.md"))
-                  && !QFileInfo::exists(kSource + QStringLiteral("/packaging/build-appimage.sh")) && !QFileInfo::exists(kSource + QStringLiteral("/tools/win-ci.sh")),
-              QStringLiteral("the build scripts are in one folder per system (packaging/linux, packaging/windows, packaging/android)"));
-#endif
     }
 
     std::printf("\n%d failure(s)\n", failures);
