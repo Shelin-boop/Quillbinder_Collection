@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## Released 21 December 2026 10:32 UTC
+
+[Windows 0.109.0](https://github.com/Shelin-boop/Quillbinder_Windows/releases/tag/v0.109.0) is published as the latest stable release. Main fast-forwarded to ebe1863. [Anonymous download verification](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50781181875) passed for the installer, signed checksum and committed signed feed. Main readiness, model and read-only reference jobs passed. Stop release automation. No additional signing or publication.
+
+GitHub Pages was disabled at verification. Owner notified to enable main /docs. Verify hosted updates-1.json and updates-1.json.sig against docs after activation. Direct GitHub downloads work independently.
+
 ## 2026-12-21 10:32 UTC verified release files
 
 All three draft assets verified against the signed Windows feed and checksum for v0.109.0. Release ID 491037946. See WINDOWS_RC10_INTEGRATION.md. No further production signing needed. Publish this draft only, verify anonymous asset downloads, and check Pages deployment separately. GitHub Pages creation denied by integration, owner notified.
