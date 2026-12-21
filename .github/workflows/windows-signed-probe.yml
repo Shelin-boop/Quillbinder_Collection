@@ -1,0 +1,176 @@
+name: Windows signed feed verification
+on:
+  push:
+    branches: [windows/rc9-integration-installer-check]
+    paths: [.github/workflows/windows-signed-probe.yml]
+permissions: {}
+env:
+  FIXTURE: '{"format":1,"date":"2026-01-01T00:00:00Z","systems":{"windows-x64":{"program":{"version":"0.109.0","runtime":"win64-qt6.12-msvc-r2","setupFull":{"url":"https://verification.invalid/setup.exe","name":"Quillbinder-0.109.0-full-windows-x64-setup.exe","size":1,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}}}}'
+jobs:
+  fixture:
+    if: github.repository == 'Shelin-boop/Quillbinder_Windows'
+    runs-on: windows-2025
+    timeout-minutes: 3
+    outputs:
+      signature: ${{ steps.sign.outputs.signature }}
+    steps:
+      - id: sign
+        name: Sign only the fixed offline fixture
+        shell: bash
+        env:
+          PRIVATE_PEM: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          pem=$PRIVATE_PEM
+          unset PRIVATE_PEM
+          printf '%s' "$FIXTURE" > probe.json
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$pem" > "$key"
+          sig=$(openssl pkeyutl -sign -rawin -inkey "$key" -passin pass: -in probe.json 2>/dev/null | openssl base64 -A)
+          unset pem
+          test "${#sig}" = 88
+          echo "signature=$sig" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: fixture
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      SCCACHE_GHA_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
+        with:
+          persist-credentials: false
+
+      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
+      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
+      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
+      # cannot be patched, so the step installs and caches Qt itself.
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+          echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+          ls /c/Qt/6.12.1/msvc2022_64/plugins
+
+      - name: Compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      # (before vcpkg since 0.91.3: the packs' recipes name the compiler's version)
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: vcpkg cache
+        id: vcpkgcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
+
+      # 0.91.3 (D1): the pinned pack of this recipe (vcpkg's installed/<triplet> folder) first; otherwise vcpkg as before,
+      # and a recipe without a pack gets one
+      - name: Hunspell and zlib (pack or vcpkg)
+        id: vcpkg
+        shell: bash
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
+          bash packaging/windows/win-deps-pack.sh recipe hunspell
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"   # (Windows 0.93.0)
+          rm -rf hunspell-pack
+          if bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack > vcpkg.log 2>&1; then
+            mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET"
+            cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET" && rm -rf hunspell-pack
+            echo "pack=yes" >> "$GITHUB_OUTPUT"
+            cat vcpkg.log
+            ls "$VR/installed/$VCPKG_TRIPLET/lib"
+            exit 0
+          fi
+          cat vcpkg.log
+          echo "pack=no" >> "$GITHUB_OUTPUT"
+          bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
+          mkdir -p .vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+            || { tail -60 vcpkg.log; exit 1; }
+          tail -5 vcpkg.log
+          # (Windows 0.100.0, audit WINwinflow-5) packs are published only by windows-packs.yml
+
+      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
+      # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
+      - name: Speech model cache (tests)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.models
+          key: speech-models-ggml-tiny-v1
+
+      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading", built with
+      # MSVC by the add-on's own script (packaging/windows/win-ci.sh calls it when the folder is empty)
+      - name: Translator libraries cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.translator-deps
+          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
+
+      # MSVC's environment only inside this step: exported to all later steps (first run), its
+      # search path broke Git Bash there (exit code 127).
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-about) and compiled files (tools/build-qbwan.sh, called by
+      # packaging/windows/win-ci.sh; rustup is on the runner and installs the toolchain of rust-toolchain.toml)
+      - name: WAN library cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin
+            engines/qbwan/target
+          key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
+      - name: Configure isolated production verifier
+        shell: bash
+        run: |
+          printf '\nadd_executable(feed_probe EXCLUDE_FROM_ALL tests/windows_signed_feed.cpp)\ntarget_link_libraries(feed_probe PRIVATE qbcore)\n' >> CMakeLists.txt
+      - name: Build production code and run signed feed checks
+        env:
+          FEED_SIGNATURE: ${{ needs.fixture.outputs.signature }}
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" tools/windows-production-check.sh || exit /b 1
+          cmake --build build --target feed_probe || exit /b 1
+          build\feed_probe.exe || exit /b 1
