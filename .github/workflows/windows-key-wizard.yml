@@ -38,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'rc9-results.zip'
-          gh api repos/{owner}/{repo}/actions/artifacts/17223253458/zip > $zip
+          gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/17223253458/zip" > $zip
           if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne '147e7a21842a8c06671e9455a6f71e9d064e85ba26bd7de6b285be7427463ccd') { throw 'Archive digest mismatch' }
           $archive = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
