@@ -1,5 +1,11 @@
 # Windows RC10 verification
 
+## First start, update preferences and independent backup reopening
+
+[Run 50716567821](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50716567821) and [run 50716882283](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50716882283) exercised the archived development installer without suppressing startup dialogs or update checks. The English privacy notice named GitHub and the internet address. The test disabled automatic checks, chose a Unicode backup path and selected German. File and Edit changed to Datei and Bearbeiten on the next launch. The app recorded the opt-out and no check or feed timestamp. This is a settings check without packet capture.
+
+Both automatic ZIP backups passed integrity checks and contained all three original Markdown documents. The second run extracted the latest backup with Windows Expand-Archive, moved the synthetic original out of its expected location and opened the recovered root index with session restore disabled. The installed app acquired and released the recovered project lock, exited cleanly and preserved all three document hashes. This covers independent extraction. The in-app restore command and human translation review are separate.
+
 ## Visible setup and offline update feed
 
 [Windows run 50709848517](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50709848517) used the archived 4bee0cc development installer. With each language selected by command line, UI Automation matched localized text and an enabled navigation button on the welcome, destination and completion pages. Keyboard navigation completed both installations into separate Unicode paths and both contained quillbinder.exe. Human language, typography and layout acceptance remain open.

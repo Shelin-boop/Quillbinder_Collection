@@ -1,5 +1,10 @@
 # Windows release execution plan
 
+## 2026-12-21 02:51 UTC Windows checkpoint
+
+- Native run 50716882283 passed normal first-start privacy disclosure, update opt-out persistence, English to German menu change, two automatic ZIP comparisons and reopening with the original path unavailable. See WINDOWS_RC10_INTEGRATION.md. Local Windows tooling tests passed 33/33. No active build.
+- Next exercise the installed Restore From Backup command on disposable data (src/ui/MainWindow.cpp restoreBackupGo) and verify separation from the original. Leave physical playback, human EN/DE review, authorized peers, online voice and signed update acceptance open. Signing, publication and merging require explicit acceptance.
+
 ## 2026-12-21 01:49 UTC Windows checkpoint
 
 - Run 50709848517 passed visible English and German setup and offline full-only feed checks against the archived development installer. The 33 local tooling tests and win-release.sh syntax check passed. No active build. See WINDOWS_RC10_INTEGRATION.md.
