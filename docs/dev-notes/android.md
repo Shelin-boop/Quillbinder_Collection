@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)
+
+- A start by hand takes the input `cases` (one tablet). Runs of the same kind cancel each other (concurrency group android-st or
+  android-suites): name all cases of a round in one run. Each start of a system run makes the pre-release android-st anew, so an
+  earlier run's files are gone from it; its summary stays in the job's log.
+- S-F14, C-34 and S-Y04 clean. **S-E04**: underline made off by hand inside an underlining style (a script's Act Heading) came
+  back on reading the Markdown form; props::NotUnderline as NotBold (writer: text-decoration:none). v0403 checks it (54 checks).
+- **A-I01**: Qt's own drag (QTest on the viewport) selected nothing either, with the press and both moves arriving in place
+  (trail "2@33,14 b1 c0/0 | 5@67,14 b1 c4/4 | 5@100,14 b1 c4/4"): Qt turns off TextSelectableByMouse in text edits on Android
+  (qtbase, 2014: "Android: Do not enable text selection in QTextEdits by default"). The touch filter turns it on when a text edit
+  that can be typed in or selected by keyboard is shown (MobileTouch.cpp). The earlier guess (the input method's composed text)
+  was wrong and is gone.
+
 ## Android 0.109.0: the run of 2026-12-21 on 1cd9c7b (system 50732420631: 5 not clean, tablets 0, 2 and 4 clean; suites 50732429312: 140 of 140)
 
 - S-F02, S-F13 and the other moved Live Sync cases are clean; S-E04's check afterwards runs now (the browser in front ended).
