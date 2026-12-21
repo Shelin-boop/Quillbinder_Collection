@@ -4,7 +4,9 @@
 
 ## Download for Windows
 
-**The first independent Windows release is not yet available.** When approved, one complete setup.exe will be linked here and on the [releases page](https://github.com/Shelin-boop/Quillbinder_Windows/releases). No developer knowledge is required.
+**[Download Quillbinder 0.109.0 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/Quillbinder-0.109.0-full-windows-x64-setup.exe)**
+
+Run the full installer to install or upgrade. If you have a test build numbered 0.109.0, use this installer to switch to the final version. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Windows/releases)
 
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
@@ -17,11 +19,11 @@
 
 Linux Quillbinder is the master version. Matching main and sub-version numbers require complete functional, look-and-feel and interoperability parity. Windows bugfix numbers are independent. See the [project mandate](PROJECT.md).
 
-Independent Windows development repository, integrating the approved Quillbinder Collection 0.109.1 RC10 baseline. The Windows build has its own version number, 0.109.0 RC10. This snapshot is not a verified Windows release. Existing public releases remain at [Quillbinder Collection](https://github.com/Shelin-boop/Quillbinder_Collection/releases). Keep backups. See [migration notes](MIGRATION.md) for known limitations.
+The Windows 0.109.0 release uses the Quillbinder Collection 0.109.1 RC10 baseline. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
 
 ## What it can do
 
-The complete author-oriented feature overview is being prepared in the [English download page source](docs/index.html) and [German download page source](docs/de/index.html). These are target descriptions pending release verification.
+See the complete feature overview in [English](docs/index.html) or [Deutsch](docs/de/index.html).
 
 **Plan**
 - **Binder, corkboard, and outliner**: your book in as many pieces as you like, moved around with the mouse

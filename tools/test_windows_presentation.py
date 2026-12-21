@@ -1,4 +1,4 @@
-"""Offline checks for the two author-facing Windows previews before approval."""
+"""Offline checks for the two author-facing Windows release pages."""
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -20,7 +20,7 @@ class Page(HTMLParser):
 
 
 class Distribution(unittest.TestCase):
-    def test_preview_in_both_languages(self):
+    def test_download_in_both_languages(self):
         for lang, folder, switch, help_folder in (
             ("en", "docs", ("de", "de/"), "docs"),
             ("de", "docs/de", ("en", "../"), "docs/i18n/de"),
@@ -42,11 +42,16 @@ class Distribution(unittest.TestCase):
                     target = f"{help_folder}/{doc}"
                     self.assertIn(f"{base}/blob/main/{target}", hrefs)
                     self.assertTrue(Path(target).is_file())
+                setup = "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/Quillbinder-0.109.0-full-windows-x64-setup.exe"
+                checksum = "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/full-setup.sha256"
+                self.assertEqual([x for x in hrefs if "/download/" in x], [setup, checksum])
                 for href in hrefs:
+                    if href in (setup, checksum):
+                        continue
                     self.assertTrue(href == switch[1] or href == base or href.startswith(base + "/"))
                     self.assertNotRegex(href.lower(), r"/download/|/latest|\.(exe|zip|qbpkg|apk|appimage)")
-                buttons = [(tag, a.get("aria-disabled")) for tag, a in page.tags if a.get("class") == "download-button"]
-                self.assertEqual(buttons, [("span", "true")])
+                buttons = [(tag, a.get("aria-disabled"), a.get("href")) for tag, a in page.tags if a.get("class") == "download-button"]
+                self.assertEqual(buttons, [("a", None, setup)])
 
     def test_release_template(self):
         text = Path("docs/release-notes-template.md").read_text(encoding="utf-8")

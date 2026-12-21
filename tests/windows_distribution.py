@@ -19,13 +19,16 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
+INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Windows/releases/download/v0.109.0/Quillbinder-0.109.0-full-windows-x64-setup.exe"
+
+
 class Preview(unittest.TestCase):
     def test_readme(self):
         text = read("README.md")
         self.assertIn("## Download for Windows", text[:1500])
-        self.assertIn("first independent Windows release is not yet available", text[:1500])
+        self.assertIn(INSTALLER_URL, text[:1500])
         self.assertIn(f"https://github.com/{REPO}/releases)", text[:1500])
-        self.assertNotRegex(text, r"(?i)\]\([^)]*(?:/releases/download/|\.exe\b)")
+        self.assertEqual(text.count("/releases/download/"), 1)
         for file in ("README.md", "THIRD-PARTY.md"):
             self.assertIn("releases/tag/third-party-sources", read(file))
             self.assertIn("Windows", read(file))
@@ -39,8 +42,10 @@ class Preview(unittest.TestCase):
                 self.assertIn(f'href="{link}" hreflang="{other}"', page)
                 self.assertIn("Windows 11", page)
                 self.assertEqual(page.count('class="download-button"'), 1)
-                self.assertIn('<span class="download-button" aria-disabled="true">', page)
-                self.assertNotRegex(page, r"(?i)<script|/releases/(download|latest)|href\s*=\s*[^>]*\.(exe|zip|apk|appimage|qbpkg)")
+                self.assertIn(f'<a class="download-button" href="{INSTALLER_URL}">', page)
+                self.assertIn(INSTALLER_URL.rsplit("/", 1)[0] + "/full-setup.sha256", page)
+                self.assertEqual(page.count("/releases/download/"), 2)
+                self.assertNotRegex(page.replace(INSTALLER_URL, ""), r"(?i)<script|/releases/latest|href\s*=\s*[^>]*\.(exe|zip|apk|appimage|qbpkg)")
                 manual = "docs/manual.md" if lang == "en" else "docs/i18n/de/manual.md"
                 self.assertIn(f"{REPO}/blob/main/{manual}", page)
                 self.assertTrue((ROOT / manual).is_file())

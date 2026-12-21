@@ -3,6 +3,12 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.109.0
+
+- **Quick Search keeps individual matches available as you navigate.**
+- **Read Aloud responds to volume changes during playback.**
+- **One full Windows installer includes the writing tools and engines.** Download additional models and voices in the program as needed.
+
 ## 0.108.0 rc9
 
 One version for Linux, Windows and Android, built from one commit; one file per system, the full version.
