@@ -1,5 +1,9 @@
 # Windows RC10 verification
 
+## Windows Live Sync, 21 December 2026 07:16 UTC
+
+[Diagnostic run](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50745486930/job/156591771873) at 3a8231b passed all 49 peer checks in five phases from 07:06:31 to 07:06:36 UTC, exit 0. Two processes on one hosted Windows machine paired, exchanged edits in both directions, used the local test relay, stopped sharing and shut down cleanly. The WAN suites passed 31, 60 and 80 checks respectively with zero failures on both this run and 50741445905. The latter timed out in the separate peer step after 12 minutes. The rerun changed the test environment and diagnostics. It does not establish the cause of the timeout or verify physical devices, public internet connectivity or simultaneous Read Aloud.
+
 ## Playback kit verification, 21 December 2026 05:45 UTC
 
 [Run 50733777662](https://github.com/Shelin-boop/Quillbinder_Windows/actions/runs/50733777662/job/156553541625) at bc76381 passed checksum validation and isolated startup after the manifest fix. Exit 0, 62 passes including child output, 18 sound-dependent skips on the hosted runner. The earlier regression audit counted only 44 direct PASS lines for m11. These counts overlap. Device results are recorded separately below.

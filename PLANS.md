@@ -1,5 +1,11 @@
 # Windows release execution plan
 
+## 2026-12-21 07:16 UTC Windows checkpoint
+
+- Both WAN suite logs verified. Peer diagnostic 50745486930 passed 49/49. Earlier timeout remains unexplained. See WINDOWS_RC10_INTEGRATION.md.
+- Follow gh run view 50749723482 --json jobs,conclusion at 5d223e0. Verify ten independent sessions, each with five phases, 49 or more checks, clean exit and no failures. On a stall, locate the last phase and check number in the build log and trace tests/lsx_tests.cpp. No duplicate build. Local tooling 33/33 and YAML parsing passed.
+- Physical S-F11 through S-F14 coverage remains provisional. Signed update verification and owner acceptance pending. No signing, publishing or merge.
+
 ## 2026-12-21 06:45 UTC Windows checkpoint
 
 - Run 50741445905 job 156577572194 built the candidate and peer executable successfully. The Live Sync step timed out at 06:42:12 after 12 minutes before its local log was summarized. Root cause unknown. Printing was still running at 06:45. Inspect the finished job for wan1/2/3 audit and remaining results.
