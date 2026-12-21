@@ -16,7 +16,9 @@ class Evidence(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.setup = self.root / "Quillbinder-0.109.0-full-windows-x64-setup.exe"
+        var = runpy.run_path("tools/update-feed.py")["cmake_var"]
+        label = var("APP_VERSION_LABEL_WINDOWS")
+        self.setup = self.root / f"Quillbinder-{var('APP_VERSION_WINDOWS')}-full{'-' + label if label else ''}-windows-x64-setup.exe"
         self.setup.write_bytes(b"fixture")
         digest = hashlib.sha256(b"fixture").hexdigest()
         (self.root / "full-setup.sha256").write_text(f"{digest}  {self.setup.name}\n")
