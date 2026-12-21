@@ -603,7 +603,7 @@ QList<Run> parseInline(const QString &content, const QTextCharFormat &base, cons
     QList<Span> spans;
     QList<direct::CharSpec> fonts; // open <span style> tags, innermost last
     QStringList classes;           // character style of each open <span>
-    QList<int> plain;              // per open <span>: 1 not bold, 2 not italic (0.40.3)
+    QList<int> plain;              // per open <span>: 1 not bold, 2 not italic (0.40.3), 4 not underlined (Android 0.109.0)
 
     auto current = [&]() {
         QTextCharFormat f = base;
@@ -661,6 +661,10 @@ QList<Run> parseInline(const QString &content, const QTextCharFormat &base, cons
         if (!plain.isEmpty() && (plain.last() & 2) && italic <= 0) {
             f.setFontItalic(false);
             f.setProperty(props::NotItalic, true);
+        }
+        if (!plain.isEmpty() && (plain.last() & 4) && underline <= 0) {
+            f.setFontUnderline(false);
+            f.setProperty(props::NotUnderline, true);
         }
         return f;
     };
@@ -734,11 +738,14 @@ QList<Run> parseInline(const QString &content, const QTextCharFormat &base, cons
                     fonts.append(sp);
                     static const QRegularExpression normalWeight(QStringLiteral("font-weight\\s*:\\s*(normal|400)\\b"));
                     static const QRegularExpression normalStyle(QStringLiteral("font-style\\s*:\\s*normal\\b"));
+                    static const QRegularExpression noDecoration(QStringLiteral("text-decoration\\s*:\\s*none\\b"));
                     int pl = plain.isEmpty() ? 0 : plain.last();
                     if (normalWeight.match(t.css).hasMatch())
                         pl |= 1;
                     if (normalStyle.match(t.css).hasMatch())
                         pl |= 2;
+                    if (noDecoration.match(t.css).hasMatch())
+                        pl |= 4;
                     plain.append(pl);
                 }
             } else if (t.tag == QLatin1String("u"))
@@ -992,8 +999,10 @@ private:
             // text that is not bold (not italic) although its style is: a span says so (0.40.3)
             const bool styleBold = (ps && ps->bold) || (cs && cs->bold);
             const bool styleItalic = (ps && ps->italic) || (cs && cs->italic);
+            const bool styleUnderline = (ps && ps->underline) || (cs && cs->underline);
             const bool notBold = styleBold && pieceFormat.fontWeight() < QFont::DemiBold;
             const bool notItalic = styleItalic && !pieceFormat.fontItalic();
+            const bool notUnderline = styleUnderline && !pieceFormat.fontUnderline() && !pieceFormat.isAnchor();
             if (cf.fontWeight() >= QFont::DemiBold)
                 base.attrs |= A_B;
             if (cf.fontItalic())
@@ -1030,6 +1039,8 @@ private:
                     css << QStringLiteral("font-weight:normal");
                 if (notItalic)
                     css << QStringLiteral("font-style:normal");
+                if (notUnderline)   // (Android 0.109.0, S-E04)
+                    css << QStringLiteral("text-decoration:none");
                 base.css = css.join(QLatin1String("; "));
             }
 

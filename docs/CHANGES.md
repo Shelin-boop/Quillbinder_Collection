@@ -77,6 +77,8 @@ computer with 0.109 share a project.
   its recording after one question, and the option that deletes a recording once its text is written works there (before,
   both tried the trash, and every recording was kept).
 - **Mind maps zoom around the pointer near the board's edge too.**
+- **Not underlined stays not underlined.** Text made not underlined by hand inside a style that underlines (such as a
+  script's Act Heading) stays so after the project is saved and opened again, as text made not bold or not italic does.
 - **Selecting with a mouse on the tablet.** A mouse drag in the text selects it; before, a drag that began in the word at the
   cursor selected nothing.
 - **A part switched off stays off.** A part switched off in **Help > Add-on Manager** (such as Scratch Pad) is no longer
