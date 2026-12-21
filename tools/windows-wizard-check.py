@@ -59,3 +59,34 @@ for name, password in zip(('my', 'recovery'), passwords):
                     raise ValueError('Wizard backup mismatch')
         print(f'Verified {name} wizard recovery for all three installed manuscripts and {len(backups)} backups')
         print(f'Verified {name} wizard export in independent GnuPG store')
+
+if os.environ.get('QB_VERIFY_RESTORED'):
+    import secrets
+    targets = [restored / d.relative_to(source) for d in docs] + backups
+    if len(backups) < 2:
+        raise ValueError('Missing upgrade backup')
+    snapshots = {path: path.read_bytes() for path in targets}
+    with isolated() as gpg:
+        unrelated = secrets.token_hex().encode()
+        identity = 'unrelated@example.invalid'
+        gpg('--quick-generate-key', identity, 'ed25519', 'sign', '0', password=unrelated)
+        rows = gpg('--with-colons', '--list-keys', identity).splitlines()
+        fp = next(row.split(b':')[9].decode() for row in rows if row.startswith(b'fpr:'))
+        gpg('--quick-add-key', fp, 'cv25519', 'encr', '0', password=unrelated)
+        for payload in snapshots.values():
+            gpg('--decrypt', data=payload, password=unrelated, reject=True)
+    print('Verified unrelated key rejection across restored manuscripts and backups')
+    for name, password in zip(('my', 'recovery'), passwords):
+        key = next(directory.rglob(name + '-key-secret.asc')).read_bytes()
+        with isolated() as gpg:
+            gpg('--import', data=key)
+            for payload in snapshots.values():
+                gpg('--decrypt', data=payload, password=secrets.token_hex().encode(), reject=True)
+        with isolated() as gpg:
+            gpg('--import', data=key)
+            for payload in snapshots.values():
+                gpg('--decrypt', data=payload[:-10], password=password, reject=True)
+        print(f'Verified {name} incorrect passphrase and damaged copy rejection in fresh stores')
+    if any(path.read_bytes() != payload for path, payload in snapshots.items()):
+        raise ValueError('Recovery checks changed the input files')
+    print('Verified all encrypted inputs remained byte-identical')
