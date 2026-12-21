@@ -5,6 +5,7 @@ if ((Get-FileHash $setup).Hash -ne $digest) { throw 'Installer mismatch' }
 foreach ($flag in 'QB_NO_DIALOGS','QB_SKIP_FIRST_START','QB_NO_UPDATE_CHECK','QB_DATA_DIR') {
     if (Test-Path "Env:$flag") { throw 'Unexpected startup override' }
 }
+Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $desktop = [System.Windows.Automation.AutomationElement]::RootElement
@@ -55,6 +56,10 @@ foreach ($attempt in 1,2) {
         $entry = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstBackupFolder') })
         if ($entry.Count -ne 1) { throw 'No backup field' }
         $entry[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($backup)
+        $language = @($items | Where-Object { $_.Current.AutomationId.EndsWith('firstLanguage') })
+        if ($language.Count -ne 1) { throw 'Missing language control' }
+        $language[0].SetFocus()
+        [System.Windows.Forms.SendKeys]::SendWait('{HOME}{DOWN}')
         Press-OK $items
         $answered = $true
         Write-Host 'Confirmed privacy disclosure, opted out and selected backup destination'
@@ -62,10 +67,33 @@ foreach ($attempt in 1,2) {
     if ($attempt -eq 1 -and !$answered) { throw 'First start skipped' }
     Start-Sleep -Seconds 8
     Confirm-OptOut
+    $menus = @(Get-Controls | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::MenuItem } | ForEach-Object { $_.Current.Name.Replace('&','') })
+    $expected = if ($attempt -eq 1) { 'File','Edit' } else { 'Datei','Bearbeiten' }
+    foreach ($label in $expected) {
+        if ($menus -cnotcontains $label) { throw "Missing menu $label on launch $attempt, menu count $($menus.Count)" }
+    }
+    Write-Host "Verified menus $expected"
     $proc.Refresh()
     if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(30000) -or $proc.ExitCode -or (Test-Path $lock)) { throw 'Unclean close' }
     Confirm-OptOut
     Write-Host "Verified launch $attempt with no recorded update check and clean shutdown"
 }
 if (!(Get-ChildItem -LiteralPath $backup -Filter '*.zip' -Recurse)) { throw 'No automatic backup' }
-Write-Host 'Verified automatic backup creation'
+$env:QB_FIXTURE_BACKUPS = $backup
+@'
+import os
+from pathlib import Path
+from zipfile import ZipFile
+source = Path('tests/interop/Harbor Test.quillbinder/content')
+expected = {p.parent.name: p.read_bytes() for p in source.rglob('text.md')}
+archives = list(Path(os.environ['QB_FIXTURE_BACKUPS']).rglob('*.zip'))
+if len(expected) != 3 or not archives:
+    raise ValueError('Missing test documents or backups')
+for path in archives:
+    with ZipFile(path) as archive:
+        docs = [n for n in archive.namelist() if n.endswith('/text.md')]
+        if archive.testzip() or len(docs) != 3 or {Path(n).parent.name: archive.read(n) for n in docs} != expected:
+            raise ValueError('Automatic backup differs from original documents')
+print(f'Verified {len(archives)} automatic backups with all three original documents')
+'@ | python -I -
+if ($LASTEXITCODE) { throw 'Backup verification failed' }
