@@ -2,6 +2,7 @@
 
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
+#include "core/ModelMemory.h"
 #include "core/Paths.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
@@ -185,6 +186,11 @@ void startTablet(QMainWindow *window)
         away = true;
         const bool saved = saveAllNow(window);
         qCInfo(lcStart, "tablet: put away by Android, the open project %s", saved ? "is saved" : "COULD NOT BE SAVED");
+        // (Android 0.109.1, item 347) Android 17 allows an app that is not visible about half the memory of a visible one: the
+        // models not in use go when the app is above that
+        const QStringList gone = modelmem::ModelMemory::instance().onPutAway();
+        if (!gone.isEmpty())
+            qCInfo(lcStart, "tablet: put away above the memory Android allows an app it does not show: unloading %s", qPrintable(gone.join(QStringLiteral(", "))));
     });
     for (const QString &line : compile::PluginManager::instance().messages())
         qCInfo(lcStart, "tablet: plug-ins: %s", qPrintable(line));

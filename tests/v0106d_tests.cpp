@@ -9,6 +9,7 @@
 //   - 347: Android 17's memory limit of an app (core/SystemMemory.h): the limit of the process's cgroup (memory.high, memory.current),
 //     the limit of the Memory Limiter's configuration by the device's MemTotal, and the figures the model rule then counts with
 #include "core/AiEngine.h"
+#include "core/ModelMemory.h"
 #include "core/Power.h"
 #include "core/SystemMemory.h"
 #include "ui/AppSettings.h"
@@ -20,6 +21,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QListWidget>
 #include <QStyleFactory>
@@ -28,6 +30,7 @@
 #include <QToolBar>
 #include <QToolButton>
 
+#include <atomic>
 #include <cstdio>
 #include <memory>
 
@@ -202,9 +205,12 @@ static void memoryLimit()
                            "<limitSet><!-- 8 GB --><minimumRequiredMemTotal>6144</minimumRequiredMemTotal>"
                            "<maximumAllowedMemTotal>9216</maximumAllowedMemTotal><memVisible>5120</memVisible><memNotVisible>2560</memNotVisible></limitSet>\n"
                            "</configList></MemoryLimiterConfig>";
-    check(sysmem::limitFromConfig(xml, 15000) == 10240LL * 1024 * 1024, QStringLiteral("347: a 16 GB tablet (MemTotal 15000 MiB): 10 GiB for the visible app"));
-    check(sysmem::limitFromConfig(xml, 11500) == 8192LL * 1024 * 1024, QStringLiteral("347: a 12 GB tablet (MemTotal 11500 MiB): 8 GiB"));
-    check(sysmem::limitFromConfig(xml, 7600) == 5120LL * 1024 * 1024, QStringLiteral("347: an 8 GB tablet (MemTotal 7600 MiB): 5 GiB"));
+    // (Android 0.109.1) 90 % of the file's figure: memory.high, where Android begins to slow the app down
+    check(sysmem::limitFromConfig(xml, 15000) == 10240LL * 1024 * 1024 / 10 * 9, QStringLiteral("347: a 16 GB tablet (MemTotal 15000 MiB): 90 % of 10 GiB for the visible app"));
+    check(sysmem::limitFromConfig(xml, 11500) == 8192LL * 1024 * 1024 / 10 * 9, QStringLiteral("347: a 12 GB tablet (MemTotal 11500 MiB): 90 % of 8 GiB"));
+    check(sysmem::limitFromConfig(xml, 7600) == 5120LL * 1024 * 1024 / 10 * 9, QStringLiteral("347: an 8 GB tablet (MemTotal 7600 MiB): 90 % of 5 GiB"));
+    check(sysmem::limitFromConfig(xml, 7600, false) == 2560LL * 1024 * 1024 / 10 * 9,
+          QStringLiteral("347 (0.109.1): the same tablet while the app is not visible: 90 % of memNotVisible (2.5 GiB)"));
     check(sysmem::limitFromConfig(xml, 3000) == 0, QStringLiteral("347: a tablet below every set: no limit from the file"));
     check(sysmem::limitFromConfig("<nothing/>", 8000) == 0, QStringLiteral("347: a file without limit sets: no limit"));
 
@@ -224,6 +230,86 @@ static void memoryLimit()
     app.limit = 0;
     const sysmem::Figures h = sysmem::withinLimit(sys, app);
     check(h.total == sys.total && h.available == sys.available, QStringLiteral("347: no limit: the system's figures unchanged"));
+
+    // ---- Android 0.109.1: Android 17 sets the limit on the app's UID cgroup (AOSP's page "Memory Limiter"), above the process's own
+    const qint64 GiB = 1LL << 30;
+    files.clear();
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/memory.max"), QByteArray::number(5 * GiB) + "\n");
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/memory.high"), QByteArray::number(5 * GiB / 10 * 9) + "\n");
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/memory.current"), QByteArray::number(2 * GiB) + "\n");
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/pid_4567/memory.high"), "max\n");
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/pid_4567/memory.current"), QByteArray::number(GiB + GiB / 2) + "\n");
+    a = sysmem::limitFromCgroup("0::/apps/uid_10123/pid_4567\n", QStringLiteral("/sys/fs/cgroup"), read);
+    check(a.limit == 5 * GiB / 10 * 9 && a.used == 2 * GiB,
+          QStringLiteral("347 (0.109.1): the process's memory.high is \"max\": the UID cgroup above it gives the limit (4.5 GiB) and its use (2 GiB, every process of the app)"),
+          QStringLiteral("%1 / %2").arg(a.limit).arg(a.used));
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/memory.high"), "max\n");
+    a = sysmem::limitFromCgroup("0::/apps/uid_10123/pid_4567\n", QStringLiteral("/sys/fs/cgroup"), read);
+    check(a.limit == 5 * GiB / 10 * 9, QStringLiteral("347 (0.109.1): only memory.max set (5 GiB): 90 % of it, where memory.high would be"),
+          QString::number(a.limit));
+    files.insert(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/pid_4567/memory.high"), QByteArray::number(3 * GiB) + "\n");
+    a = sysmem::limitFromCgroup("0::/apps/uid_10123/pid_4567\n", QStringLiteral("/sys/fs/cgroup"), read);
+    check(a.limit == 3 * GiB && a.used == GiB + GiB / 2,
+          QStringLiteral("347 (0.109.1): a lower limit on the process's own level wins, with that level's use"),
+          QStringLiteral("%1 / %2").arg(a.limit).arg(a.used));
+    files.remove(QStringLiteral("/sys/fs/cgroup/apps/uid_10123/pid_4567/memory.high"));
+    a = sysmem::limitFromCgroup("0::/system/uid_10123/pid_4567\n", QStringLiteral("/sys/fs/cgroup"), read);
+    check(a.limit == 0, QStringLiteral("347 (0.109.1): a process's path without a limit and no UID: none"), QString::number(a.limit));
+    a = sysmem::limitFromCgroup("0::/system/uid_10123/pid_4567\n", QStringLiteral("/sys/fs/cgroup"), read, 10123);
+    check(a.limit == 5 * GiB / 10 * 9 && a.used == 2 * GiB,
+          QStringLiteral("347 (0.109.1): ... with the app's UID: its cgroup apps/uid_10123 is read"), QStringLiteral("%1 / %2").arg(a.limit).arg(a.used));
+
+    // the limit while the app is not visible
+    sysmem::AppLimit vis;
+    vis.limit = 5 * GiB / 10 * 9;
+    check(sysmem::backgroundLimit(vis, 0) == vis.limit / 2, QStringLiteral("347 (0.109.1): no configuration: half the visible limit while not visible"));
+    check(sysmem::backgroundLimit(vis, 3 * GiB / 10 * 9) == 3 * GiB / 10 * 9, QStringLiteral("347 (0.109.1): the configuration's memNotVisible when known"));
+    check(sysmem::backgroundLimit(vis, 8 * GiB) == vis.limit, QStringLiteral("347 (0.109.1): never above the visible limit"));
+    vis.background = 2 * GiB;
+    vis.used = 3 * GiB;
+    check(vis.overBackground(), QStringLiteral("347 (0.109.1): 3 GiB used, 2 GiB allowed while not visible: over"));
+    vis.used = -1;
+    check(!vis.overBackground(), QStringLiteral("347 (0.109.1): the use not known: not over"));
+
+    // the models when Android puts the app away
+    {
+        sysmem::Figures plenty;
+        plenty.total = 16 * GiB;
+        plenty.available = 14 * GiB;
+        sysmem::setFakeRam(plenty);
+        modelmem::ModelMemory mm;
+        qint64 clock = 1000000;
+        mm.setClock([&clock] { return clock; });
+        std::atomic<int> asked{0};
+        auto unloader = [&asked](const QString &) { ++asked; return true; };
+        mm.requestLoad(QStringLiteral("idle"), QStringLiteral("Idle"), GiB, QStringLiteral("ram"), unloader);
+        mm.modelLoaded(QStringLiteral("idle"));
+        clock += 60000;
+        mm.requestLoad(QStringLiteral("reading"), QStringLiteral("Reading"), GiB / 2, QStringLiteral("ram"), unloader);
+        mm.modelLoaded(QStringLiteral("reading"));
+        sysmem::AppLimit fake;
+        fake.limit = 4 * GiB;
+        fake.background = 2 * GiB;
+        fake.used = GiB + GiB / 2;
+        sysmem::setFakeAppLimit(fake);
+        check(mm.onPutAway().isEmpty() && mm.isLoaded(QStringLiteral("idle")),
+              QStringLiteral("347 (0.109.1): put away under the limit of an app that is not visible: the models stay"));
+        fake.used = 3 * GiB;
+        sysmem::setFakeAppLimit(fake);
+        const QStringList gone = mm.onPutAway();
+        QElapsedTimer t;
+        t.start();
+        while (mm.isLoaded(QStringLiteral("idle")) && t.elapsed() < 5000)
+            QTest::qWait(20);
+        check(gone == QStringList{QStringLiteral("idle")} && !mm.isLoaded(QStringLiteral("idle")) && mm.isLoaded(QStringLiteral("reading")),
+              QStringLiteral("347 (0.109.1): put away above it: the idle model goes, the one in use (the last 30 s) stays"),
+              gone.join(QLatin1Char(',')));
+        sysmem::setFakeAppLimit(sysmem::AppLimit());
+        check(mm.onPutAway().isEmpty() && mm.isLoaded(QStringLiteral("reading")), QStringLiteral("347 (0.109.1): no limit known: nothing goes"));
+        sysmem::clearFakeAppLimit();
+        mm.shutdown();
+        sysmem::clearFakeRam();
+    }
 }
 
 int main(int argc, char **argv)
