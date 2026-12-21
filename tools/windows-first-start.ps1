@@ -159,12 +159,17 @@ Start-Sleep -Seconds 2
 if (!(New-Object -ComObject WScript.Shell).AppActivate($proc.Id)) { throw 'Window focus failed' }
 foreach ($key in '%f','b','r') {
     [System.Windows.Forms.SendKeys]::SendWait($key)
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 600
+    $visible = @(Get-Controls)
+    foreach ($hint in 'File','Datei','Back Up','Restore From Backup…','Restore and Open','Open Restored Project') {
+        if ($visible | Where-Object { $_.Current.Name.Replace('&','') -eq $hint }) { Write-Host "Visible after $key $hint" }
+    }
+    $visible | Group-Object { $_.Current.ClassName } | Where-Object { $_.Name -in 'QDialog','QMenu','QMessageBox','QTreeWidget' } | ForEach-Object { Write-Host "Visible widget $($_.Name)" }
 }
 function Invoke-RestoreButton($name) {
     for ($i = 0; $i -lt 15; $i++) {
         $controls = @(Get-Controls)
-        $buttons = @($controls | Where-Object { $_.Current.Name.Replace('&','') -eq $name -and $_.Current.IsEnabled -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
+        $buttons = @($controls | Where-Object { ($_.Current.Name.Replace('&','') -eq $name -or ($name -eq 'Restore and Open' -and $_.Current.AutomationId.EndsWith('restoreBackupGo'))) -and $_.Current.IsEnabled -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
         if ($buttons.Count -eq 1) {
             if ($name -eq 'Open Restored Project' -and !($controls | Where-Object { $_.Current.Name -match '^The backup was restored into:' })) { throw 'Full restore confirmation missing' }
             $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
