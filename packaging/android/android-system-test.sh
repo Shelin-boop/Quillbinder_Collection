@@ -622,6 +622,7 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   fi
   local t=0 seen=0 acted=0 planned=0 onext=1 misses=0
   local invite=""
+  invite_on_branch=${invite_on_branch:-0}
   # (Android 0.106.0, the Android phase) on Android 16 "am start -W" answers only when the activity is drawn: a short run (the
   # check after a case, the list) could end before the first look at the app, and counted as "no start" though its log ended
   # with "END verify" (~5 cases a shard in the full run of 2026-12-16). Android's "Status: ok" counts as the start; the app
@@ -631,14 +632,18 @@ run_app() { # <seconds> <log file on the device> <arguments...>
     if [ -n "$(alive)" ]; then seen=1; misses=0
     elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
     # (Android 0.106.0, item 341) S-F12's host: its join code goes onto the pre-release wan-peer as invite-<word>.txt while the case
-    # runs, as wan-peer.yml does on Linux; the guest (the Linux program on a computer elsewhere) reads it there
+    # runs, as wan-peer.yml does on Linux; the guest (the Linux program on a computer elsewhere) reads it there. Android 0.109.1 (item
+    # 386): on the branch ci/wan-peer (tools/ci-branch.sh), where the Linux line's guest has read it since Linux 0.109.0
     if [ -n "${QB_ST_WAN_NONCE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ "$(basename "$WATCH_DIR")" = S-F12 ]; then
       local now; now=$("$ADB" shell cat "$WATCH_DIR/invite.txt" 2>/dev/null | tr -d '\r')
       if [ -n "$now" ] && [ "$now" != "$invite" ]; then
         invite=$now
         printf '%s' "$now" > "/tmp/invite-$QB_ST_WAN_NONCE.txt"
-        gh release view wan-peer > /dev/null 2>&1 || gh release create wan-peer --prerelease --title "Over the internet: the host's join code (S-F12)" --notes "test only" > /dev/null 2>&1
-        gh release upload wan-peer "/tmp/invite-$QB_ST_WAN_NONCE.txt" --clobber > /dev/null 2>&1 && echo "S-F12: the code is on the pre-release ($(date -u +%H:%M:%S))" >> "$OUT/st-wan.log"
+        # (the branch is made anew by the first code of the run, as wan-peer.yml's host does at its start)
+        if [ "$invite_on_branch" != 1 ]; then
+          tools/ci-branch.sh reset wan-peer "nonce=$QB_ST_WAN_NONCE status=running host=android run=${GITHUB_RUN_ID:-}" > /dev/null 2>&1 && invite_on_branch=1
+        fi
+        tools/ci-branch.sh put wan-peer "/tmp/invite-$QB_ST_WAN_NONCE.txt" > /dev/null 2>&1 && echo "S-F12: the code is on the branch ci/wan-peer ($(date -u +%H:%M:%S))" >> "$OUT/st-wan.log"
       fi
     fi
     # (Android 0.106.0, item 346: every case may ask for a step from outside, plat::turnScreen too, not only those with "O")
@@ -799,19 +804,19 @@ run_case() {
   local outside=0
   case "$needs" in *K*|*H*|*C*) outside=1 ;; esac
   if [ "$r" = timeout ]; then
-    hung=$((hung + 1)); say "HUNG  $name  $title  (stopped after $secs s; passed ${pass:-0}, failed ${fail:-0} so far; last line: $(tail -1 "$log" 2>/dev/null | cut -c1-140))"
+    hung=$((hung + 1)); badids="$badids $id"; say "HUNG  $name  $title  (stopped after $secs s; passed ${pass:-0}, failed ${fail:-0} so far; last line: $(tail -1 "$log" 2>/dev/null | cut -c1-140))"
   elif [ $outside -eq 1 ] && [ "$r" = ended ]; then
-    failed=$((failed + 1)); say "FAILED  $name  $title  (the app was not ended from outside or by its planned crash: no kill-now/home-now/crash-now came; passed ${pass:-0}, failed ${fail:-0}; $secs s)"
+    failed=$((failed + 1)); badids="$badids $id"; say "FAILED  $name  $title  (the app was not ended from outside or by its planned crash: no kill-now/home-now/crash-now came; passed ${pass:-0}, failed ${fail:-0}; $secs s)"
   elif { [ "$r" = killed ] || [ "$r" = ended ]; } && { [ "${vend:-0}" -eq 0 ] || [ "$v" != ended ]; }; then
     # (audit ANDROIDFLOW-3) the check afterwards must end by itself with its END line for every case that got one, not only
     # for a case the script killed: a crash or a hang there is the kind of damage the test exists for
-    broke=$((broke + 1)); say "ENDED EARLY  $name  $title  (the case $r after $secs s, but the check afterwards did not end: $v; last line: $(tail -1 "$vlog" 2>/dev/null | cut -c1-140))"
+    broke=$((broke + 1)); badids="$badids $id"; say "ENDED EARLY  $name  $title  (the case $r after $secs s, but the check afterwards did not end: $v; last line: $(tail -1 "$vlog" 2>/dev/null | cut -c1-140))"
   elif [ "$r" != killed ] && [ "${end:-0}" -eq 0 ]; then
-    broke=$((broke + 1))
+    broke=$((broke + 1)); badids="$badids $id"
     "$ADB" logcat -d -v time 2>/dev/null | grep -E "Fatal signal|Abort message|FATAL EXCEPTION|backtrace:|#0[0-9] pc" | head -14 | cut -c1-260 > "$OUT/st-logs/$name/crash.txt"
     say "ENDED EARLY  $name  $title  ($r after $secs s; passed ${pass:-0}, failed ${fail:-0}; last line: $(tail -1 "$log" 2>/dev/null | cut -c1-140); $(head -1 "$OUT/st-logs/$name/crash.txt" 2>/dev/null | cut -c1-120))"
   elif [ "${fail:-0}" -gt 0 ] || [ "${vfail:-0}" -gt 0 ]; then
-    failed=$((failed + 1)); say "FAILED  $name  $title  (passed ${pass:-0}, failed ${fail:-0}, in the check afterwards $v: failed ${vfail:-0}; $secs s)"
+    failed=$((failed + 1)); badids="$badids $id"; say "FAILED  $name  $title  (passed ${pass:-0}, failed ${fail:-0}, in the check afterwards $v: failed ${vfail:-0}; $secs s)"
   elif grep -q '^SKIP' "$log" 2>/dev/null && [ "${pass:-0}" -eq 0 ]; then
     # (audit ANDROIDFLOW-6) a case that only said SKIP is no clean case
     skipped=$((skipped + 1)); say "SKIP  $name  $title  ($(grep -m1 '^SKIP' "$log" | cut -c1-160))"
@@ -920,6 +925,9 @@ say "fixtures: $r, $(tail -1 "$OUT/st-fixtures.log" 2>/dev/null | tr -d '\r') ($
 # ---- the cases
 skipfile=packaging/android/system-test-skip.txt
 n=0; ran=0; clean=0; failed=0; hung=0; broke=0; skipped=0; left=0
+# (Android 0.109.1, item 403) the cases that did not come out clean, by their ids (a case with its sub-runs once): the run's FULL
+# names them, and the release's gate counts them passed when they pass again alone (tools/release-gate.py)
+badids=""
 # (the list is read through its own channel: "adb shell" inside the loop would swallow the rest of it, as the first
 # shakedown showed, which ran one case of six)
 while read -r id quick full needs title <&3; do
@@ -935,7 +943,7 @@ while read -r id quick full needs title <&3; do
     skipped=$((skipped + 1)); say "SKIP  $id  $title  ($why)"; continue
   fi
   if [ $(( ($(date +%s) - t0) / 60 )) -ge "$MAXMIN" ]; then
-    left=$((left + 1)); say "LEFT  $id  $title  (the run's time was over)"; continue
+    left=$((left + 1)); badids="$badids $id"; say "LEFT  $id  $title  (the run's time was over)"; continue
   fi
   est=$quick; [ "$PROFILE" = full ] && est=$full
   limit=$(awk -v e="$est" -v f="$FACTOR" 'BEGIN { printf "%d", e * f + 120 }')
@@ -955,7 +963,7 @@ while read -r id quick full needs title <&3; do
   "$ADB" shell "rm -rf '$DEV/results/$id' '$DEV/results/$id@'*" > /dev/null 2>&1
 done 3< "$OUT/st-list-run.txt"
 say "cases of this run: $ran run, $clean clean, $failed with failed checks, $hung stopped at their time limit, $broke ended early, $skipped skipped, $left left over ($(mins))"
-[ -n "${QB_ST_WAN_NONCE:-}" ] && [ -n "${GH_TOKEN:-}" ] && gh release delete-asset wan-peer "invite-$QB_ST_WAN_NONCE.txt" -y > /dev/null 2>&1
+[ -n "${QB_ST_WAN_NONCE:-}" ] && [ -n "${GH_TOKEN:-}" ] && tools/ci-branch.sh remove wan-peer "invite-$QB_ST_WAN_NONCE.txt" > /dev/null 2>&1
 if [ -n "$EMU2" ]; then
   mkdir -p "$OUT/st-logs/agent"
   "$ADBB" pull "$DEV/agent/agent.log" "$OUT/st-logs/agent/" > /dev/null 2>&1
@@ -968,6 +976,7 @@ sleep 3
 kill $EMU 2>/dev/null
 [ -n "$EMU2" ] && kill "$EMU2" 2>/dev/null
 nf=$((failed + hung + broke + left))
+say "cases failed: $(echo $badids | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' ' | sed 's/ $//; s/^$/none/')"
 say "failed=$nf"
 # (Android 0.106.0, item 349) the cases that ran to their end here, which the join adds up for the gate
 say "ended=$ran"

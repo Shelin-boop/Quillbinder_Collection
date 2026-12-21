@@ -1,5 +1,6 @@
 #!/bin/bash
-# The raw output of a test workflow on a branch of its own, "ci/<name>" (0.109.0, the audit of 2026-12-18, item 386): no longer a
+# The raw output of a test workflow on a branch of its own, "ci/<name>" (0.109.0, the audit of 2026-12-18, item 386; the Android line
+# since Android 0.109.1: android-ci, android-suites, android-st, android-wan and the tablet's join code on wan-peer): no longer a
 # pre-release on the Releases page, where writers look for downloads. A branch is not shown there, anyone can read it (git, or
 # https://github.com/<repo>/tree/ci/<name>), and a Claude Code session reads it as it read the pre-release. Each run starts the
 # branch anew (one commit, force-pushed); the files of the run are added in commits on top of it (several machines at once: up to
@@ -15,7 +16,7 @@
 # reset, notes, put and remove need GH_TOKEN (contents: write); all need GH_REPO (owner/name).
 set -euo pipefail
 cmd=${1:?"reset, notes, put, remove, get or show"}
-name=${2:?"the name: linux-st or wan-peer"}
+name=${2:?"the name: android-ci, android-suites, android-st, android-wan or wan-peer"}
 case "$name" in *[!a-z0-9-]*|'') echo "ci-branch: a name of small letters, digits and dashes" >&2; exit 2 ;; esac
 BR=ci/$name
 : "${GH_REPO:?}"
@@ -51,7 +52,13 @@ notes | put | remove)
             done
         else
             for f in "$@"; do
-                [ -f "$f" ] && cp "$f" "$W/$(basename "$f")"
+                [ -f "$f" ] || continue
+                # (Android 0.109.1) GitHub refuses a push with a file over 100 MB: such a file stays out, with a line in its place
+                if [ "$(stat -c %s "$f")" -gt $((95 * 1024 * 1024)) ]; then
+                    echo "ci-branch: $(basename "$f") is too large for the branch ($(stat -c %s "$f") bytes): left out" >&2
+                    continue
+                fi
+                cp "$f" "$W/$(basename "$f")"
             done
         fi
         git -C "$W" add -A
