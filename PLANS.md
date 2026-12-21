@@ -1,14 +1,19 @@
 # Windows release execution plan
 
-## 2026-12-21 03:51 UTC Windows checkpoint
+## 2026-12-21 04:48 UTC Windows checkpoint
 
-- Encrypted in-app restore after upgrade passed 50723462700 and 50723723583. Independent wrong passphrase, unrelated key and truncated copy checks passed on all five encrypted inputs. See WINDOWS_RC10_INTEGRATION.md. All 33 local tooling tests passed. No active build or matching physical device results in the most recent 100 artifact names.
-- Next verify installed restore failure handling on a disposable damaged backup and preserve the source project. Maintain physical audio, EN/DE human checks, authorized network peers, online voice and signed updater gates. No signing, publication or merge without explicit owner acceptance.
+- Active focused Windows build 50730429152, job 156542991837, commit 7c4db37. Do not duplicate. The exchange kit lacked the m11 executable. This build stages a separate windows-device-playback-test artifact with both media packages, five samples, Qt runtime, checksums and an isolated launcher. Local tooling 33/33, distribution tests 7/7 and shell syntax passed. No product feature changes.
+- Inspect the build, staging, isolated smoke and upload steps. Verify artifact digest, expiry and smoke counts before linking. If a packaging dependency fails, inspect the failing step and correct the kit. Updated tests/interop/DEVICE_CHECKS.md in the branch supplements the older instructions embedded at build time. Hosted checks cannot close physical audio or listening. Check both installed decoders independently. Human EN/DE, authorized network and signed updater checks remain open. No signing, publication or merge without explicit acceptance.
 
 ## 2026-12-21 04:19 UTC Windows checkpoint
 
 - Installed damaged backup handling passed both 50726908200 (plain) and 50726908216 (encrypted). See WINDOWS_RC10_INTEGRATION.md. All 33 local tooling tests passed. No active build. The runner listing returned HTTP 403 and no device, playback or acceptance artifact names matched in the latest 100 entries. Device availability is unverified.
 - Next inspect whether the device kit contains a runnable m11 suite, required media fixtures and both backends. Prepare missing test materials where authorized. See tests/interop/DEVICE_CHECKS.md. Keep real playback, authorized peers, online voice, human EN/DE and signed updater acceptance open. Do not sign, publish or merge without explicit acceptance.
+
+## 2026-12-21 03:51 UTC Windows checkpoint
+
+- Encrypted in-app restore after upgrade passed 50723462700 and 50723723583. Independent wrong passphrase, unrelated key and truncated copy checks passed on all five encrypted inputs. See WINDOWS_RC10_INTEGRATION.md. All 33 local tooling tests passed. No active build or matching physical device results in the most recent 100 artifact names.
+- Next verify installed restore failure handling on a disposable damaged backup and preserve the source project. Maintain physical audio, EN/DE human checks, authorized network peers, online voice and signed updater gates. No signing, publication or merge without explicit owner acceptance.
 
 ## 2026-12-21 03:22 UTC Windows checkpoint
 

@@ -2,6 +2,21 @@
 
 Use disposable standard accounts and synthetic material. Keep every original intact. Record the Windows run, commit, full installer SHA-256 and exact Linux build. Verify the installer digest before running it. Use private test machines. Never share credentials, key material, screenshots, manifests containing paths, audio samples, or project settings. Record each result separately as PASS, FAIL or PENDING. Include only a short sanitized symptom and the step number for any failure. A development run provides evidence for that build only.
 
+## Running the Windows playback kit
+
+Use the separate windows-device-playback-test artifact from a successful device-audio run of the Windows integration branch. Match revision.txt to the run commit before use. Extract to a new local directory, outside any installation and project folders. Use an isolated standard Windows test account with a working output device. Turn the speakers down before starting. Do not install the test packages in an author profile.
+
+Run `powershell.exe -NoProfile -File .\windows-playback.ps1` from the extracted folder. The launcher checks the file hashes, uses a fresh temporary data directory and reports only revision, exit status and counts. Allow up to 15 minutes. Keep temporary test output private. Any skipped assertion, nonzero exit or missing sound output leaves playback unverified. A hosted smoke run never counts as physical device evidence.
+
+The suite checks that both decoding options are listed and exercises FFmpeg. Record its counts separately from listening observations. In the installed test application choose each available decoder under File > Options > Behaviors > Playback, restart after changing it and confirm which decoder actually started. Use the included tone.mp3, tone.ogg, red.mp4, green.mkv and blue.webm samples. Record unsupported formats and any fallback separately. Do not credit a fallback as a successful test of the requested decoder.
+
+| Check | Result | Evidence to record without private data |
+| --- | --- | --- |
+| Automated m11 | PENDING | Revision, exit code, pass and skip counts |
+| Windows decoder | PENDING | Active decoder, sample, audible output and controls |
+| FFmpeg decoder | PENDING | Active decoder, sample, audible output and controls |
+| Read Aloud | PENDING | Voice family, transport, volume and clipping observations |
+
 ## Audio and media
 
 1. On a Windows desktop with a working output device, run the matching m11 suite with its media packages, sample files and both backends. Record the PASS, FAIL and SKIP counts for each backend. Require a clean exit and final zero-failure line. A machine without audio cannot verify the 18 skipped assertions.
