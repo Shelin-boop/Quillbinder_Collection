@@ -676,7 +676,8 @@ jobs:
           mkdir -p release-names site
           # (0.109.0, item 403, as release.yml: published releases only, no pre-release such as an untested build)
           newest=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft | not) | select(.prerelease | not) | .tag_name | select(startswith("v"))
-                     | select(contains("-windows-") | not) | select(contains("-android-") | not)] | .[0] // empty')
+                     | select(test("-(windows|android)(-|$)") | not)] | .[0] // empty')
+          # (Android 0.109.1: a tag of another system with no label, such as Windows' v0.109.1-windows, is no master release either)
           # (the shared download page is built around the master line's newest release, item 371; the Android release itself
           # needs none since 2026-12-19)
           [ -n "$newest" ] || { echo "::error title=No release of the master line::the download page is built around the newest release of the Linux line; none is published"; exit 1; }

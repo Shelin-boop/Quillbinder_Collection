@@ -137,5 +137,15 @@ check("the release's page job passes the published add-on releases (no draft, no
       and 'also+=(--addon "addon-$j" "$t")' in job
       and 'python3 -I tools/download-page.py release-names "$main" site "${also[@]}"' in job, job[:400])
 
+# (Android 0.109.1) the master line's release the page is built around: never another system's, with a label or without one
+# (Windows 0.109.1 is tagged v0.109.1-windows); jq's test() is Oniguruma, whose (-|$) Python's re reads the same way
+m = re.search(r'select\(test\("([^"]+)"\) \| not\)\] \| \.\[0\]', job)
+rx = re.compile(m.group(1).replace("\\\\", "\\")) if m else None
+tags = {"v0.109.1-rc10": True, "v1.0.0": True, "v0.109.1-windows": False, "v0.106.0-windows-experimental": False,
+        "v0.109.1-android": False, "v0.109.1-android-rc3": False}
+check("the page job's master release is Linux's: no tag of Windows or Android, labeled or not",
+      rx is not None and all((rx.search(t) is None) == want for t, want in tags.items())
+      and 'contains("-windows-")' not in job, m.group(1) if m else job[:300])
+
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)
