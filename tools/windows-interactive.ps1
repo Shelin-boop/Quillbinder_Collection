@@ -27,7 +27,7 @@ function Wait-Page($hint,$button) {
         $names = @($controls | ForEach-Object { $_.Current.Name -replace '&','' })
         $buttons = @($controls | Where-Object { ($_.Current.Name -replace '[&> ]','') -eq $button -and $_.Current.IsEnabled })
         if (($names -match $hint) -and $buttons.Count -eq 1) {
-            Write-Host "Verified $lang $button page"
+            Write-Host "Verified $lang $button page ($hint)"
             if (!(New-Object -ComObject WScript.Shell).AppActivate($windows[0].Current.ProcessId)) { throw "Focus failed" }
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
             return
@@ -40,11 +40,11 @@ foreach ($lang in 'english','german') {
     $proc = Start-Process $setup -ArgumentList "/LANG=$lang /DIR=`"$dir`" /NORESTART" -PassThru
     if ($lang -eq 'english') {
         Wait-Page 'This unpacks' 'Next'
-        Wait-Page 'Quillbinder will be unpacked' 'Install'
+        Wait-Page 'Quillbinder will be unpacked' 'Next'
         Wait-Page 'Quillbinder was unpacked' 'Finish'
     } else {
         Wait-Page 'Dies entpackt' 'Weiter'
-        Wait-Page 'Quillbinder wird in den folgenden Ordner' 'Installieren'
+        Wait-Page 'Quillbinder wird in den folgenden Ordner' 'Weiter'
         Wait-Page 'Quillbinder wurde entpackt' 'Fertigstellen'
     }
     if (!$proc.WaitForExit(30000) -or $proc.ExitCode -or !(Test-Path (Join-Path $dir 'quillbinder.exe'))) { throw 'Interactive installation failed' }
