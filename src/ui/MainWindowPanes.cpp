@@ -3,8 +3,8 @@
 // A wide window (width not less than height; a square window counts as wide) shows three columns in an order the
 // writer chooses (six orders). An upright window shows two rows below the toolbars: the editor's row and a row with
 // the binder and the inspector beside each other; the writer chooses whether the editor's row is the upper or the lower
-// one and whether the binder is on the left or the right. The window follows its shape by itself; each shape keeps its
-// own places and sizes. Everything is kept per device in the program's settings (never in a project).
+// one and whether the binder is on the left or the right. The window follows its shape by itself (its shape without the on-screen
+// keyboard, 0.109.2); each shape keeps its own places and sizes. Everything is kept per device in the program's settings (never in a project).
 //
 // Parts: m_mainSplit is the one splitter below the toolbars (three columns when wide, two rows when upright);
 // m_sideSplit is the row of the binder and the inspector (upright only; when the window is wide it hangs hidden under the
@@ -23,6 +23,7 @@
 #include <QInputMethod>
 #include <QLayout>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QSettings>
 #include <QSplitter>
 #include <QTimer>
@@ -34,6 +35,10 @@ const char *const kOrders[] = {"BEI", "BIE", "EBI", "EIB", "IBE", "IEB"};
 constexpr int kStartWide[3] = {260, 800, 300};
 constexpr double kStartEditorShare = 0.62;
 constexpr double kStartBinderShare = 0.46;
+// 0.109.2: a window that only got lower or higher may have given its height to the on-screen keyboard, or have it back: the system
+// tells the two apart a moment later. A window that got another width (turned) is looked at at once.
+constexpr int kHeightOnlyMs = 80;
+constexpr int kStandsStillMs = 500;
 
 int paneIndex(QChar c)
 {
@@ -78,15 +83,64 @@ void MainWindow::initPaneSplitters()
     m_mainSplit->setObjectName(QStringLiteral("mainSplit"));
     connect(m_mainSplit, &QSplitter::splitterMoved, this, [this] { capturePaneSizes(); });
     connect(m_sideSplit, &QSplitter::splitterMoved, this, [this] { capturePaneSizes(); });
+    // 0.109.2: the keyboard opens and closes without a change of the window's size, or tells it after the change: the shape is
+    // looked at again each time (Android tells it from a thread of its own: Qt hands it over to the window's thread)
+    m_shapeSettle = new QTimer(this);
+    m_shapeSettle->setSingleShot(true);
+    m_shapeSettle->setInterval(kStandsStillMs);
+    connect(m_shapeSettle, &QTimer::timeout, this, [this] {
+        if (keyboardHeight() <= 0)
+            m_sizeNoKeyboard = size();
+        followWindowShape();
+        if (m_small)
+            refitSmallPanels(); // (its bar and panels go by the shape too)
+    });
+    if (QInputMethod *im = QGuiApplication::inputMethod()) {
+        connect(im, &QInputMethod::visibleChanged, this, [this] { shapeMayHaveChanged(kHeightOnlyMs); });
+        connect(im, &QInputMethod::keyboardRectangleChanged, this, [this] { shapeMayHaveChanged(kHeightOnlyMs); });
+    }
 }
 
+// The height of the on-screen keyboard in the window's units, 0 when none shows. Android tells the keyboard's place in the screen's
+// pixels; a tablet has about two of them in each unit of the window. (Taken as units, the keyboard counted twice its height, and
+// a wide window became an upright one while the keyboard was open.)
+int MainWindow::keyboardHeight() const
+{
+    const QInputMethod *im = QGuiApplication::inputMethod();
+    if (!im || !im->isVisible())
+        return 0;
+    return qRound(im->keyboardRectangle().height() / qMax(1.0, devicePixelRatioF()));
+}
+
+// Upright or wide goes by the window as it is without the on-screen keyboard, which takes height from it or lies over it, and never
+// changes its width: a window as wide as it was before the keyboard opened has the shape it had then. One turned while the
+// keyboard is open gets the keyboard's height added, up to the height of the screen (the keyboard may lie over the window).
 bool MainWindow::wantsUpright() const
 {
-    int h = height();
-    // the on-screen keyboard takes height from the window; it must not turn a tablet held upright into a wide window
-    if (QInputMethod *im = QGuiApplication::inputMethod(); im && im->isVisible())
-        h += im->keyboardRectangle().toRect().height();
+    const int keyboard = keyboardHeight();
+    if (keyboard <= 0)
+        return height() > width();
+    if (m_sizeNoKeyboard.isValid() && m_sizeNoKeyboard.width() == width())
+        return m_sizeNoKeyboard.height() > m_sizeNoKeyboard.width();
+    int h = height() + keyboard;
+    if (const QScreen *s = screen())
+        h = qMin(h, qMax(height(), s->geometry().height()));
     return h > width();
+}
+
+// The window's size or the keyboard changed: the panes follow after `afterMs` when the shape differs, and once more when all has
+// stood still (the last word: an arrangement taken from a passing state does not stay)
+void MainWindow::shapeMayHaveChanged(int afterMs)
+{
+    if (m_shapeSettle)
+        m_shapeSettle->start();
+    if (m_shapeCheckQueued || wantsUpright() == m_upright)
+        return;
+    m_shapeCheckQueued = true;
+    QTimer::singleShot(afterMs, this, [this] {
+        m_shapeCheckQueued = false;
+        followWindowShape();
+    });
 }
 
 void MainWindow::loadPaneSettings(QSettings &s)
@@ -270,19 +324,14 @@ void MainWindow::resizeEvent(QResizeEvent *e)
     placeFullScreenButton(); // (0.106.0, item 258)
     if (m_small)
         QTimer::singleShot(0, this, [this] { refitSmallPanels(); });
-    if (wantsUpright() != m_upright && !m_shapeCheckQueued) {
-        m_shapeCheckQueued = true;
-        QTimer::singleShot(0, this, [this] {
-            m_shapeCheckQueued = false;
-            followWindowShape();
-        });
-    }
+    shapeMayHaveChanged(e->oldSize().width() != e->size().width() ? 0 : kHeightOnlyMs);
 }
 
 void MainWindow::setWideOrder(const QString &order)
 {
     if (!validOrder(order))
         return;
+    followWindowShape(); // (0.109.2: a choice of View > Layout goes by the window's shape as it is now)
     capturePaneSizes();
     m_wideOrder = order;
     if (!m_upright)
@@ -293,6 +342,7 @@ void MainWindow::setWideOrder(const QString &order)
 
 void MainWindow::setUprightEditorFirst(bool first)
 {
+    followWindowShape();
     capturePaneSizes();
     m_uprightEditorFirst = first;
     if (m_upright)
@@ -303,6 +353,7 @@ void MainWindow::setUprightEditorFirst(bool first)
 
 void MainWindow::setUprightBinderLeft(bool left)
 {
+    followWindowShape();
     capturePaneSizes();
     m_uprightBinderLeft = left;
     if (m_upright)
@@ -313,6 +364,7 @@ void MainWindow::setUprightBinderLeft(bool left)
 
 void MainWindow::resetPaneLayout()
 {
+    followWindowShape();
     if (m_upright) {
         m_uprightEditorFirst = true;
         m_uprightBinderLeft = true;

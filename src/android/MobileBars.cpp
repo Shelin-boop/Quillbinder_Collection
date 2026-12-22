@@ -7,6 +7,7 @@
 
 #include <QAction>
 #include <QEvent>
+#include <QLayout>
 #include <QMainWindow>
 #include <QSettings>
 #include <QTimer>
@@ -186,6 +187,13 @@ void fitToolbars(QMainWindow *window)
 {
     if (!window || window->findChild<QObject *>(QStringLiteral("mobileBarFit"), Qt::FindDirectChildrenOnly))
         return;
+    // Android gives the window its size, and Qt for Android takes a larger one without a question: a window whose panes and
+    // toolbars asked for more room than the screen has (for the moment between turning the tablet and the panes' new
+    // places) grew beyond the screen and stayed that large. The parts get what there is instead (0.109.2).
+    if (QLayout *layout = window->layout()) {
+        layout->setSizeConstraint(QLayout::SetNoConstraint);
+        window->setMinimumSize(0, 0);
+    }
     if (BarDock *dock = window->findChild<BarDock *>())
         (new BarFit(window, dock))->setObjectName(QStringLiteral("mobileBarFit"));
 }
