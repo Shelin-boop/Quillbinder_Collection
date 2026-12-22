@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A-T01 to A-X24, A-F02, A-W02 to A-W05: a hand on the tablet (Android 0.109.2)
+
+- `tests/crashsafe/cs_hands.cpp` goes through every menu of the menu bar, the right-click menus and the windows they open, and uses
+  every button, box, list, field and slider in them: `A-T..` a finger, `A-P..` a pen, `A-X..` a mouse, 24 parts each. `Hand` aims
+  beside the middle, trembles, rolls as it lifts, taps for 45 to 330 ms, slides through a menu and lifts on an entry, scrolls,
+  taps twice, changes its mind. The events come from Android's own input (`TestInput.java`: `tap`, `stroke`), not from Qt.
+- The same hand again: `QB_CS_SEED` (the seed stands in the case's log); one entry or window alone: `QB_CS_ONLY`, a pattern on
+  "Menu > Submenu > Entry" (in A-F02: finger, pen or mouse).
+- What does not answer is a failure; what answers but is smaller than 4 mm is listed with its size, not judged.
+- An emulator does not show: how far away a pen is felt, a palm on the glass, a digitizer's faults at the edges, a wet finger.
+- A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
+- Needs: `O` steps from outside, `W` 2560 x 1600 at 2 pixels a unit, `D` 2944 x 1840 at 2 pixels a unit (Lenovo Idea Tab Pro 12.7).
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);

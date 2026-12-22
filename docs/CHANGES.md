@@ -3,6 +3,25 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.2 rc4 (Android)
+
+Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.109.1.
+
+- **A finger works in every menu.** A tap on an entry of a submenu (**View > Layout**, **Themes**, **Toolbar Size** and all
+  the others) closed the menus and did nothing; only a pen or a mouse reached them. Each entry now runs with a finger, a
+  second tap on an open submenu no longer closes it, a list stays open after a longer tap, and a tap at the edge of a small
+  button counts for the button.
+- **Focus mode fills the screen**, with no menu bar at the top, as on a computer. A tap at the bottom edge, with a finger or
+  a pen, shows its control bar; the bar stays while you use it and takes every tap (before, it showed only while a pen
+  pointed at it and went when the pen touched it).
+- **The layout stays as it is.** The window could change to the upright layout by itself while the tablet was held
+  wide, and **View > Layout** did not bring the other one back.
+- **The menu bar and the toolbars stay in view when the tablet is turned.** The window could grow beyond the screen, and its
+  top, with the menu bar, was cut off until the next start.
+- **A pen is where it points** in windows and menus that do not start at the corner of the screen. A menu opened with the
+  pen's side button stays open, and the colors of a menu take a pen's tap.
+- **A slow tap on selected text** opens the text's menu; a tap of about a third of a second did nothing before.
+
 ## 0.109.1 rc3 (Android)
 
 Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before. The first three

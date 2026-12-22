@@ -1178,6 +1178,8 @@ A snapshot is a saved copy of a document at a certain moment. Take one before a 
 
 **F11** fills the screen with nothing but your text on a sheet of paper. Move the mouse to the bottom edge to show the control bar: zoom, paper width, background fade, typewriter scrolling, word count, and a small inspector with synopsis and notes. **Alt+Shift+Up / Down** moves to the previous or next document, **Ctrl+[** and **Ctrl+]** go back and forward through the documents you have looked at. The shortcuts of the Format and Insert menus (bold, styles, comments ...) work here as well. **Esc** or **F11** returns to the main window.
 
+On a tablet a tap at the bottom edge, with a finger or a pen, shows the control bar (0.109.2). It stays while you use it and goes with a tap in the text; **Exit** at its end, or Android's **Back**, returns to the main window.
+
 **File > Options > Behaviors > Focus Mode** chooses the screen it opens on (the current one, the primary one, or one by name), whether the main window gets out of the way (minimized while focus mode is open), and whether **Esc** closes it (**F11** always does).
 
 The control bar is dark in every theme, so its buttons, the zoom list and their texts stay readable in light themes too (0.94.0). The colors of text, paper, and background come from the theme. To change them, for example to black on white or green on black, go to **File > Options > Appearance > Focus Mode**; the change shows at once, even while focus mode is open. A background picture can be set per project under **Project Settings > Special Folders**.

@@ -2,6 +2,31 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.2 rc4: fingers and pens (2026-12-22, the user's Lenovo TB373FU, Android 16, no keyboard, no mouse)
+
+- **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of
+  `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The
+  finger's filter gives the press to the menu that is under it (`inMenus()`, `keepOrder()`). All 79 submenu entries of View were
+  dead, the first level worked. Without a finger the order is right, so mouse, pen and triggered commands never showed it.
+- **A pen's place** (`PenPlace`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
+  (tabletEvent) has `mapFromGlobalF` where `mapToGlobalF` is meant: the global position is wrong in each window that is not at
+  the screen's top left. Put right before Qt handles the event; a second event sent instead leaves Qt's own state of the pen
+  (`pointData.state`) stale when a dialog's loop runs inside. To be taken out when Qt has the fix.
+- **Focus mode.** `care()` fitted the full-screen window like a dialog with a title bar, so the main window's menu bar showed over
+  it (`fillScreen()`). The control bar followed `QCursor::pos()`, which a finger does not move and a pen's touch ends: on a
+  tablet a tap at the bottom edge holds it (`CompositionWindow::eventFilter`, `m_barHeld`). It also stays while its zoom list is
+  open. The user: no menu bar at the top, as on Linux.
+- **The window larger than the screen** (`fitToolbars()`, `fillMain()`). A maximized window's Android view always fills the screen,
+  but the QWindow keeps its own size: `QLayout`'s least size made it grow (an upright arrangement in a wide window), and the
+  larger picture was drawn from the bottom up, without its top (menu bar, the first toolbars), until the next turn or start.
+  `SetNoConstraint` on the main window's layout, and `fillMain()` after each change of size or state.
+- **The shape of the window** (`MainWindowPanes.cpp`): the keyboard's rectangle is in pixels, not in units; the panes go by the
+  window's size without the keyboard.
+- **Taps**: Qt's lists close on a press held longer than the double-click interval; Android's own long press in a text comes at
+  about 400 ms (from memory of Android's sources, not looked up); a menu opened by a press closes on the release after more than
+  6 moves with a button held (`stillAsking()`).
+- **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
+
 ## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)
 
 - **347, Android 17's Memory Limiter** (AOSP's page, read 2026-12-21): the limit is on the UID's cgroup
