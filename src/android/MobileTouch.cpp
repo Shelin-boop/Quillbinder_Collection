@@ -198,11 +198,12 @@ QMenu *openerOf(const QMenu *menu, const QWidgetList &windows)
     return nullptr;
 }
 
-// The box with a list to choose from that this is a part of. (Not one that can be typed in: there a tap is for its text.)
+// The box with a list to choose from that was touched. (One that can be typed in has a field for its text, which takes its own taps:
+// what falls on the box itself is meant for its arrow.)
 QComboBox *choiceOf(QWidget *w)
 {
     auto *box = qobject_cast<QComboBox *>(w);
-    return box && box->isEnabled() && !box->isEditable() ? box : nullptr;
+    return box && box->isEnabled() ? box : nullptr;
 }
 
 // The open menu at this place of the screen; where two lie over each other, the one that was opened from the other.
