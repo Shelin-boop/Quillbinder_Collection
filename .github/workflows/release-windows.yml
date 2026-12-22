@@ -35,6 +35,10 @@ on:
         description: 'Only make the download page again (after its job failed); nothing is built or published'
         type: boolean
         default: false
+      update_run:
+        description: 'With page_only: the release run whose signed update file (win-update-file) the page carries; empty: none'
+        type: string
+        default: ''
   push:
     branches: ['claude/project-thread-qdfosz']
     paths: ['.github/workflows/release-windows.yml']
@@ -670,6 +674,15 @@ jobs:
           name: win-update-file
           path: updates
 
+      # a page-only run after a failed page job: the update file that release run signed (checked below like this run's)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.page_only && inputs.update_run != '' }}
+        with:
+          name: win-update-file
+          path: updates
+          run-id: ${{ inputs.update_run }}
+          github-token: ${{ github.token }}
+
       - name: The page
         env:
           GH_TOKEN: ${{ github.token }}
@@ -710,7 +723,8 @@ jobs:
           tools/keep-update-feed.sh site $new
           grep -o 'releases/download/[^/]*/[^"]*' site/index.html | sort -u
           echo "the add-ons page:"
-          grep -o 'releases/download/[^/]*/[^"]*' site/addons/index.html | sort -u
+          # (Windows 0.109.1: with one full package per system the add-ons page may link no file; grep then finds nothing)
+          grep -o 'releases/download/[^/]*/[^"]*' site/addons/index.html | sort -u || echo "(no files)"
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

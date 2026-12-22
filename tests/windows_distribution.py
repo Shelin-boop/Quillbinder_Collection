@@ -108,6 +108,11 @@ class Isolation(unittest.TestCase):
                 self.assertEqual(name == "download-page", "deploy-pages@" in body)
         self.assertIn("--latest=false", jobs["publish"])
         self.assertNotIn("Quillbinder_Windows", text)
+        # release run 51050413816: an add-ons page without file links must not fail the page, and a page-only run carries
+        # the update file its release run signed
+        self.assertIn("site/addons/index.html | sort -u || echo", jobs["download-page"])
+        self.assertIn("if: ${{ inputs.page_only && inputs.update_run != '' }}", jobs["download-page"])
+        self.assertIn("run-id: ${{ inputs.update_run }}", jobs["download-page"])
 
 
 class Addon(unittest.TestCase):
