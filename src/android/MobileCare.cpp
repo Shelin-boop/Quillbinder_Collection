@@ -188,15 +188,21 @@ bool ownDialog(const QDialog *d)
     return cls == "QDialog" || cls.startsWith("qb::");
 }
 
-// (Android 0.109.2) A window that is no dialog (Quick Reference, an add-on's window) and a small one that floats (Styles) have buttons
-// that do something else, so only a row of buttons or one with the word Close counts there: they had none that closes them, and the
-// Styles panel did not go with Android's Back either.
+// (Android 0.109.2) A window that is no dialog (Quick Reference, a mind map, an add-on's window) and a small one that floats (Styles)
+// have buttons that do something else, so only a row of buttons or one with the word Close counts there: they had none that closes
+// them, and the Styles panel did not go with Android's Back either. What belongs to a window of its own (the help of a mind map, which
+// is the board's child) is not asked.
 bool hasClosingButton(const QWidget *w)
 {
-    if (!w->findChildren<QDialogButtonBox *>().isEmpty())
+    const auto own = [w](const auto &all) {
+        auto l = all;
+        l.removeIf([w](const QWidget *x) { return x->window() != w; });
+        return l;
+    };
+    if (!own(w->findChildren<QDialogButtonBox *>()).isEmpty())
         return true;
-    const QList<QPushButton *> buttons = w->findChildren<QPushButton *>();
-    if (w->windowType() != Qt::Tool && (qobject_cast<const QDialog *>(w) || qobject_cast<const QMainWindow *>(w)))
+    const QList<QPushButton *> buttons = own(w->findChildren<QPushButton *>());
+    if (w->windowType() != Qt::Tool && qobject_cast<const QDialog *>(w))
         return !buttons.isEmpty();
     const auto word = [](const QPushButton *b) { return b->text().remove(QLatin1Char('&')); };
     const QDialogButtonBox standard(QDialogButtonBox::Close);

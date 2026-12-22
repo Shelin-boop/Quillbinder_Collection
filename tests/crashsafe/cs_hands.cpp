@@ -978,7 +978,9 @@ private:
         for (QWidget *w : all) {
             if (!w->isVisible() || !w->isEnabled() || !within(w, d) || w->width() < 4 || w->height() < 4)
                 continue;
-            if (qobject_cast<QScrollBar *>(w) || qobject_cast<QHeaderView *>(w) || w->objectName().startsWith(QLatin1String("qt_")))
+            // (Qt's own parts of something bigger have such names; the buttons of an assistant, Next and Cancel, have them as well)
+            const bool assistants = w->objectName().startsWith(QLatin1String("qt_wizard_"));
+            if (qobject_cast<QScrollBar *>(w) || qobject_cast<QHeaderView *>(w) || (w->objectName().startsWith(QLatin1String("qt_")) && !assistants))
                 continue;
             QWidget *up = w->parentWidget();
             // (a part of something bigger: a box's list, a number's field)
@@ -989,7 +991,7 @@ private:
                 const bool closing = box && box->buttonRole(b) != QDialogButtonBox::ActionRole && box->buttonRole(b) != QDialogButtonBox::ResetRole
                                      && box->buttonRole(b) != QDialogButtonBox::ApplyRole && box->buttonRole(b) != QDialogButtonBox::HelpRole;
                 static const QRegularExpression ends(QStringLiteral("^(OK|Cancel|Close|Done|Yes|No|Apply and Close)$"));
-                l << Control{w, QStringLiteral("button"), labelOf(w), -1, closing || ends.match(plain(b->text())).hasMatch(), false};
+                l << Control{w, QStringLiteral("button"), labelOf(w), -1, closing || ends.match(plain(b->text())).hasMatch(), assistants};
             } else if (qobject_cast<QComboBox *>(w))
                 l << Control{w, QStringLiteral("choice"), labelOf(w), -1, false, false};
             else if (qobject_cast<QAbstractSpinBox *>(w))

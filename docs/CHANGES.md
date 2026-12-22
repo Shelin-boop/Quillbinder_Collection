@@ -25,9 +25,9 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **Windows take a tap where they show their buttons.** In windows such as **Text Statistics**, **Name Generator**,
   **Objects**, the mind map, the **Styles** panel and **Quick Reference** a tap could land about 5 mm beside the finger,
   and the buttons did not answer.
-- **Every window has a button that closes it.** **Quick Reference**, the **Styles** panel, **Scratch Pad**, **Text
-  Statistics**, **Name Generator** and **Story Arc Analyzer** had none on a tablet, which has no title bars; the **Styles**
-  panel did not close with Android's Back either.
+- **Every window has a button that closes it.** **Quick Reference**, the **Styles** panel, a mind map in a
+  window of its own, **Scratch Pad**, **Text Statistics**, **Name Generator** and **Story Arc Analyzer** had none on a
+  tablet, which has no title bars; the **Styles** panel did not close with Android's Back either.
 - **A finger opens the text's menu on an empty page.** Hold the finger still for half a second where there is no word; the
   menu, with **Appearance** and the color of the paper, could only be reached through selected text before.
 - **A slow tap on selected text** opens the text's menu; a tap of about a third of a second did nothing before.
