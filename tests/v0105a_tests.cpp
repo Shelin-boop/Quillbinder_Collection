@@ -4,6 +4,7 @@
 //     marks in the watcher's editor, and one window as writer and as watcher (ui/CoOpWindow.h) against a stand-in for the service
 //   - 248: the default red of an inline annotation is made readable on the editor's paper, not on the window's colors
 //   - 249: toolbars at the left and right edges (ui/BarPlaces.h, ui/BarDock.h), their places kept per computer
+//   - (Android 0.109.2) a change of this window that the host repeats after a broken connection does not set the text back
 // (244, Uninstall and the invitation links: qb_v0104a_tests; 250's stream through the host: qb_ls4_tests; with real programs: the system
 // test's S-F09 and S-F10)
 #include "core/BinderModel.h"
@@ -22,6 +23,8 @@
 #include "ui/BarPlaces.h"
 #include "ui/CoOpWindow.h"
 #include "ui/GripBar.h"
+#include "ui/MainWindow.h"
+#include "ui/MainWindowLiveSync.h"
 #include "ui/Profiles.h"
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
@@ -424,6 +427,102 @@ static void coopWindow(const QString &tmp)
     delete pair.a;
 }
 
+// ------------------------------------------------------------------ 0.109.2: a change the host repeats
+// The connection breaks after the host took a change and before its answer came; the writer goes on, and the program saves. When the
+// connection is back the host tells the change again ("replayed", which the service hands on as one that is not the window's own). The
+// file then holds the host's text, which lacks what the writer typed since: the window read it, and the words were gone (S-F01 on two
+// emulated tablets, 2026-12-22).
+static void ownChangeRepeated(const QString &tmp)
+{
+    std::printf("== 0.109.2: the window's own change, told again after a broken connection\n");
+    QString id;
+    QString folder;
+    {
+        auto p = makeProject(tmp + QStringLiteral("/repeated"), &id);
+        if (!p)
+            return;
+        folder = p->folderPath();
+    }
+    const QString uuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
+    const QString path = QStringLiteral("content/") + id + QStringLiteral("/text.md");
+    collab::net::MemLink::Pair pair = collab::net::MemLink::createPair(QByteArray(32, 's'), QByteArray(32, 'w'), nullptr);
+    auto tell = [end = pair.a](const char *type, const QJsonObject &body) { end->send(collab::net::Frame::json(collab::local::msg(type, body))); };
+    const QJsonObject state{{"uuid", uuid}, {"ready", true}, {"state", 1}, {"mine", QJsonArray{QStringLiteral("doc:") + id}}};
+    int submitted = 0;
+    QObject::connect(pair.a, &collab::net::Link::frameReceived, pair.a, [&](const collab::net::Frame &f) {
+        bool ok = false;
+        const QJsonObject o = f.kind == collab::net::Frame::Json ? f.object(&ok) : QJsonObject();
+        if (!ok)
+            return;
+        if (collab::local::typeOf(o) == QLatin1String(collab::local::ATTACH)) {
+            QJsonObject a = state;
+            a.insert(QStringLiteral("re"), o.value(QStringLiteral("id")));
+            a.insert(QStringLiteral("ok"), true);
+            tell(collab::local::ATTACHED, a);
+        } else if (collab::local::typeOf(o) == QLatin1String(collab::local::SUBMIT)) {
+            ++submitted;
+            tell(collab::local::SUBMITTED, {{"re", o.value(QStringLiteral("id"))}, {"ok", true}, {"opId", QStringLiteral("op-%1").arg(submitted)}});
+        }
+    });
+    auto *client = new collab::ServiceClient(pair.b);
+    const bool attached = client->attach(folder, false).ok;
+    QString err;
+    auto p = Project::open(folder, &err, client->follower());
+    check(attached && p, QStringLiteral("(a window takes a shared project)"), err);
+    if (!attached || !p)
+        return;
+    {
+        MainWindow w;
+        LiveSyncGlue glue(&w, client);
+        glue.begin(p.get());
+        QTextDocument *doc = p->docs()->text(id);
+        auto type = [&](const QString &words) {
+            QTextCursor c(doc);
+            c.movePosition(QTextCursor::End);
+            c.insertText(words);
+            const int before = submitted;
+            p->save(&err);
+            return waitFor([&] { return submitted > before; }, 3000);
+        };
+        auto fileHas = [&](const QByteArray &text) {
+            QFile f(folder + QLatin1Char('/') + path);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(text);
+        };
+        auto event = [&](int seq, const QString &op, const QString &actor, bool own) {
+            tell(collab::local::EVENT, {{"uuid", uuid}, {"seq", seq}, {"opId", op}, {"actor", actor}, {"own", own}, {"ops", QJsonArray()},
+                                        {"paths", QJsonArray{path}}, {"revs", QJsonObject()}});
+            settle(150);
+        };
+        check(type(QStringLiteral(" Before the break.")) && type(QStringLiteral(" After the break.")),
+              QStringLiteral("(two saves are two changes on their way to the host)"), QString::number(submitted));
+        check(!p->docs()->hasDirty(), QStringLiteral("(everything is saved: nothing unsaved protects the text)"));
+        const QString typed = doc->toPlainText();
+        fileHas("First line.\n\nSecond line. Before the break.\n");
+        event(1, QStringLiteral("op-1"), QStringLiteral("me"), false);
+        check(doc->toPlainText() == typed, QStringLiteral("the window's own first change, told again: the words typed after it stay"), doc->toPlainText());
+        fileHas("First line.\n\nSecond line. Before the break. After the break.\n");
+        event(2, QStringLiteral("op-2"), QStringLiteral("me"), true);
+        check(doc->toPlainText() == typed, QStringLiteral("... and its second one arrives as usual"), doc->toPlainText());
+        fileHas("Another device wrote this.\n");
+        event(3, QStringLiteral("op-other"), QStringLiteral("dev-other"), false);
+        check(doc->toPlainText() == QLatin1String("Another device wrote this."), QStringLiteral("a change of another device is read as before"), doc->toPlainText());
+        fileHas("This device wrote this before it was started again.\n");
+        event(4, QStringLiteral("op-earlier"), QStringLiteral("me"), false);
+        check(doc->toPlainText() == QLatin1String("This device wrote this before it was started again."),
+              QStringLiteral("... and so is one of this device that this window did not write"), doc->toPlainText());
+        fileHas("This waited since before the program was started again.\n");
+        event(5, QStringLiteral("op-waited"), QStringLiteral("me"), true);
+        check(doc->toPlainText() == QLatin1String("This waited since before the program was started again."),
+              QStringLiteral("... also when it waited to be sent and comes as a new one"), doc->toPlainText());
+        tell(collab::local::STATE, {{"uuid", uuid}, {"ready", true}, {"state", 1}, {"mine", QJsonArray()}}); // (the locks are given up)
+        settle(100);
+        glue.end();
+        p.reset();
+    }
+    delete pair.a;
+}
+
 // ------------------------------------------------------------------ 248
 static void annotationOnPaper()
 {
@@ -585,6 +684,7 @@ int main(int argc, char **argv)
     coopDocument(tmp.path());
     coopMarks(tmp.path());
     coopWindow(tmp.path());
+    ownChangeRepeated(tmp.path());
     annotationOnPaper();
     toolbarEdges();
     std::printf("%d failure(s)\n", failures);

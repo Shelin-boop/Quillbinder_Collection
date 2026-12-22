@@ -5,6 +5,22 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.109.4: a window's own change, told again after a broken connection, set its text back (lost words; from Android 0.109.2)
+
+A replica's files hold the host's newest text only; what a window saved since waits in the outbox. When the connection breaks after the
+host took a change and before its answer came, the change is sent again after the reconnect and the host answers with the same commit,
+`"replayed": true`. `ClientSession::applyEvent` hands that on with `own` false (right for a window opened since), and
+`LiveSyncGlue::onEvent` had the document read again (`DocumentStore::reload`): autosave had run, so the words typed since the break were
+gone from the editor, and with the next save (a whole-file put) from the project. Android's S-F01 on two emulated tablets found it.
+
+`ServiceClient` now remembers the operations this window asked for (`m_wrote`, from SUBMITTED to the commit): `own` in `eventApplied`
+means "this window wrote it"; the service's own word counts for the host's windows alone. A change of this device that waited since
+before the program was started again is now read into the open window (before, it came with `own` true and the window kept the older
+text). Same code as Android's 779ce7e. Check: `v0105a` (`ownChangeRepeated()`): three of its checks fail on Linux 0.109.3's code.
+The workaround for 0.109.3 (do not type, close and open the project again) was tried on that code with the same stand-in for the service:
+the file holds the words once the outbox has delivered them, closing writes nothing back, and the reopened document has them; a
+key typed before closing sends the whole older text (a put of the file).
+
 ## 0.109.3: each message leaves at once (TCP_NODELAY; found by S-F09 on Android's emulated tablets)
 
 Co-Op sends a small message about every 80 ms while someone writes. With Nagle's rule a TCP socket holds a small message

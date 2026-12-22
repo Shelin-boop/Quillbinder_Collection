@@ -3,6 +3,20 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.4 beta
+
+A fix of Live Sync that keeps every word, found by the system test of the Android version, and the end of the release
+candidates: versions are now called beta, and 1.0.0 will be the first stable one.
+
+- **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after the
+  sharing device had taken your last change, but before its answer came, the words you typed in the meantime could
+  disappear from the open document as soon as the connection was back, and with the next save from the project. This
+  concerned the devices that had joined a project, not the one that shares it.
+- **A change that waited to be sent when the program was closed shows at once after the next start.** When it reached the
+  sharing device later, the open document went on showing the older text until the project was opened again.
+- **The version is called beta.** The versions since 0.101.0 were release candidates (rc1 to rc10); the label is now
+  beta, and 1.0.0 will be the first stable version. The program, the download page and the release files say so.
+
 ## 0.109.3 rc10
 
 Two improvements of Live Sync, found by the system test of the Android version, and the release handover's list of fixes.

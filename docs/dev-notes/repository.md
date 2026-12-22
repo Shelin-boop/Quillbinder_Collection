@@ -56,7 +56,8 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
   the runtime in their manifest (`tools/make-package.py` adds it, and `minApp` = `APP_RUNTIME_SINCE`); the program
   refuses to install or load one of another runtime (`addons::fitsRuntime`).
 - **Version**: `APP_VERSION` in CMakeLists.txt (numbers only: it is compared by the loader and
-  the packages; a word such as "alpha" goes into `APP_VERSION_LABEL`, which is only shown);
+  the packages; a word such as "alpha" goes into `APP_VERSION_LABEL`, which is only shown; the writer, 2026-12-22: no rc
+  labels after Android 0.109.2 rc4, only "beta" and "stable", and 1.0.0 is stable; Linux says beta from 0.109.4 on);
   raise it for every delivery: a real new function raises the second number, fixes and tiny changes the third,
   which each system (Linux, Windows, Android) counts on its own; the details are in the project's rules card.
 - **Checks**: every change gets checks in a test program under `tests/` (scripted UI
