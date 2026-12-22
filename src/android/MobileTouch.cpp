@@ -20,18 +20,23 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPointingDevice>
+#include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QSplitter>
 #include <QStyle>
 #include <QTabletEvent>
 #include <QTextCursor>
 #include <QTextEdit>
+#include <QThread>
 #include <QTimer>
 #include <QTouchEvent>
 #include <QWheelEvent>
 #include <QWindow>
 #include <cmath>
+#include <deque>
+#include <memory>
 #include <private/qguiapplication_p.h>
+#include <private/qmenu_p.h>
 #include <qpa/qwindowsysteminterface.h>
 #include <qpa/qwindowsysteminterface_p.h>
 
@@ -71,7 +76,7 @@
 //  - A pen's place (Android 0.109.2): Qt 6.12.1 for Android takes a window's own place away from the pen's place on the screen
 //    instead of adding it (androidjniinput.cpp, tabletEvent: mapFromGlobalF where mapToGlobalF is meant), so that in every
 //    window that does not begin at the screen's top left corner (a menu, a dialog) the program looked for the pen in the wrong
-//    spot. PenEvents puts it right before Qt itself looks at the event (and makes the pen's side button the right one).
+//    spot. PointerEvents puts it right before Qt itself looks at the event (and makes the pen's side button the right one).
 // Android's own long press (a word selected, with the handles) does not come through here and works as before.
 
 namespace qb {
@@ -95,7 +100,7 @@ constexpr int kDividerReach = 18;    // px on either side of the line between tw
 constexpr int kWordMs = 400;         // a finger that rests this long in a text that can be typed in is Android's own long press
 constexpr int kNoWordMs = 200;       // Android's own long press has done its work this long after such a finger went up
 constexpr int kMenuMs = 500;         // a finger that rested this long without moving asks for the menu when it goes up
-constexpr int kPenSilence = 400;     // ms
+constexpr int kNewMenu = 700;       // ms after a menu has come: its window may not have its place yet
 constexpr int kPenLift = 14;         // a pen that has just tapped in a menu moves this far before it points at something else there
 constexpr int kMenuMoves = 8;        // Qt's menus take no click before the mouse has moved more than six times in them
 
@@ -117,47 +122,145 @@ bool fromPen(const QMouseEvent *me)
 // of old (2, the right button). Since Android 6 the button is a number of its own (32, a second one 64): the program heard of
 // a button that no menu and no text knows, and the pen's side button did nothing at all.
 constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMARY, BUTTON_STYLUS_SECONDARY
-// And its way up, which can get lost: Qt throws it away when a dialog has come before the window the pen went down in, and a touch that
-// Android takes back never ends. Qt then took the next tap for a pen that was still down, and in a window that had just opened the
-// first tap or two did nothing. The way up that Qt did not hear of is made up for, far beside everything, where it does nothing.
-class PenEvents : public QWindowSystemEventHandler
+// A submenu that has just opened under the resting pointer: its window fills the whole screen for Android until it is laid out, so a
+// press at that very moment, on the entry it was opened from, was reckoned to be beside all menus, and everything closed (and a pen
+// that was just being lifted seemed to have gone far away, and then pointed at the next entry).
+// And the pen's way up, which can get lost: Qt throws it away when the window the pen went down in is gone or a dialog has come
+// before it, and a touch that Android takes back never ends. Qt then took the next tap for a pen that was still down, and that one
+// did nothing, too. The way up that Qt did not hear of is made up for, far beside everything, where it does nothing.
+// And a press or a way there that is not through yet: whenever a window goes or comes, Qt for Android hands out all that waits, in the
+// middle of what it is doing. The help text goes away at a press, so on a busy tablet the way up reached the program before the
+// press: the button went down and stayed down. What comes in between waits here until the press has arrived.
+class PointerEvents : public QWindowSystemEventHandler
 {
 public:
     bool sendEvent(QWindowSystemInterfacePrivate::WindowSystemEvent *event) override
     {
-        if (event->type == QWindowSystemInterfacePrivate::Tablet) {
-            auto *pen = static_cast<QWindowSystemInterfacePrivate::TabletEvent *>(event);
-            if (pen->window)
-                pen->global = pen->window->mapToGlobal(pen->local);
-            if (pen->buttons.toInt() & kPenSideButtons)
-                pen->buttons = Qt::RightButton;
-            const bool down = pen->buttons != Qt::NoButton;
-            // (a pen on the glass tells where it is many times a second: a long silence and another place are another touch)
-            const bool again = down && m_down && pen->timestamp > m_when + kPenSilence && QLineF(pen->global, m_where).length() > kDoubleTap;
-            if (down != m_down || again) {
-                const bool heldForQt = down && heldFor(pen), waiting = waits(pen->window);
-                const QString line = QStringLiteral("fingers: the pen goes %1 at %2,%3 in %4%5%6")
-                                         .arg(down ? QStringLiteral("down") : QStringLiteral("up")).arg(qRound(pen->global.x())).arg(qRound(pen->global.y()))
-                                         .arg(pen->window ? pen->window->objectName() : QStringLiteral("no window"),
-                                              waiting ? QStringLiteral(", which waits for a dialog") : QString(),
-                                              heldForQt ? QStringLiteral(" (Qt did not hear of the last way up)") : QString());
-                // (every stroke of a handwriting pen comes by here: only what is out of the ordinary goes into the log)
-                if (heldForQt || waiting || !pen->window)
-                    qCInfo(lcFingers).noquote() << line;
-                else
-                    qCDebug(lcFingers).noquote() << line;
-                if (heldForQt)
-                    up(pen);
-            }
-            m_down = down;
-            m_when = pen->timestamp;
-            m_where = pen->global;
+        using P = QWindowSystemInterfacePrivate;
+        if (event->type != P::Tablet && event->type != P::Mouse && event->type != P::Touch)
+            return QWindowSystemEventHandler::sendEvent(event);
+        // (a menu or a dialog opened by the press has an event loop of its own: there everything goes on)
+        const int level = QThread::currentThread()->loopLevel();
+        if (level == m_busy) {
+            hold(event);
+            return true;
         }
+        waiting();
+        const bool through = pass(event, level);
+        waiting();
+        return through;
+    }
+
+    // the menu that came last, and when
+    QPointer<QWindow> newest;
+    QElapsedTimer since;
+
+private:
+    using Event = QWindowSystemInterfacePrivate::WindowSystemEvent;
+
+    bool pass(Event *event, int level)
+    {
+        using P = QWindowSystemInterfacePrivate;
+        bool ends = false; // (what lets go starts things, long ones, too: nothing waits for that)
+        if (event->type == P::Tablet) {
+            auto *pen = static_cast<P::TabletEvent *>(event);
+            ends = pen->buttons == Qt::NoButton;
+            const QScopedValueRollback busy(m_busy, level);
+            put(pen);
+        } else if (event->type == P::Mouse) {
+            auto *mouse = static_cast<P::MouseEvent *>(event);
+            ends = mouse->buttonType == QEvent::MouseButtonRelease;
+            meant(mouse->window, mouse->localPos, mouse->globalPos,
+                  mouse->buttonType == QEvent::MouseButtonPress ? Way::Press : ends ? Way::Up : mouse->buttons ? Way::On : Way::Hover);
+        } else {
+            const QEvent::Type t = static_cast<P::TouchEvent *>(event)->touchType;
+            ends = t == QEvent::TouchEnd || t == QEvent::TouchCancel;
+        }
+        const QScopedValueRollback busy(m_busy, ends ? m_busy : level);
         return QWindowSystemEventHandler::sendEvent(event);
     }
 
-private:
-    static bool waits(QWindow *w) { return w && QGuiApplicationPrivate::instance()->isWindowBlocked(w); }
+    void hold(const Event *event)
+    {
+        using P = QWindowSystemInterfacePrivate;
+        if (event->type == P::Tablet)
+            m_waiting.push_back(std::make_unique<P::TabletEvent>(*static_cast<const P::TabletEvent *>(event)));
+        else if (event->type == P::Mouse)
+            m_waiting.push_back(std::make_unique<P::MouseEvent>(*static_cast<const P::MouseEvent *>(event)));
+        else
+            m_waiting.push_back(std::make_unique<P::TouchEvent>(*static_cast<const P::TouchEvent *>(event)));
+        // (the press may open a menu with an event loop of its own, in which nothing else happens)
+        QMetaObject::invokeMethod(qApp, [this] { waiting(); }, Qt::QueuedConnection);
+    }
+    void waiting()
+    {
+        const int level = QThread::currentThread()->loopLevel();
+        while (!m_waiting.empty() && level != m_busy) {
+            const std::unique_ptr<Event> next = std::move(m_waiting.front());
+            m_waiting.pop_front();
+            pass(next.get(), level);
+        }
+    }
+
+    // the pen's place, its side button, and the way up that Qt did not hear of
+    void put(QWindowSystemInterfacePrivate::TabletEvent *pen)
+    {
+        if (pen->window)
+            pen->global = pen->window->mapToGlobal(pen->local);
+        const bool down = pen->buttons != Qt::NoButton;
+        // (Android says when the pen came down: another time than the last one is another touch, also when nobody heard of its way up)
+        const bool again = down && m_down && pen->timestamp != m_downSince && pen->timestamp == penCameDown();
+        meant(pen->window, pen->local, pen->global, down ? (!m_down || again ? Way::Press : Way::On) : m_down ? Way::Up : Way::Hover);
+        if (pen->buttons.toInt() & kPenSideButtons)
+            pen->buttons = Qt::RightButton;
+        if (down != m_down || again) {
+            const bool heldForQt = down && heldFor(pen), waits = blocked(pen->window);
+            const QString line = QStringLiteral("fingers: the pen goes %1 at %2,%3 in %4%5%6")
+                                     .arg(down ? QStringLiteral("down") : QStringLiteral("up")).arg(qRound(pen->global.x())).arg(qRound(pen->global.y()))
+                                     .arg(pen->window ? pen->window->objectName() : QStringLiteral("no window"),
+                                          waits ? QStringLiteral(", which waits for a dialog") : QString(),
+                                          heldForQt ? QStringLiteral(" (Qt did not hear of the last way up)") : QString());
+            // (every stroke of a handwriting pen comes by here: only what is out of the ordinary goes into the log)
+            if (heldForQt || waits || !pen->window)
+                qCInfo(lcFingers).noquote() << line;
+            else
+                qCDebug(lcFingers).noquote() << line;
+            if (heldForQt)
+                up(pen);
+            m_downSince = pen->timestamp;
+        }
+        m_down = down;
+    }
+
+    enum class Way { Hover, Press, On, Up };
+    // The window that a press (or a pointer above it) is meant for, and its place there; the rest of a touch goes to the same one.
+    void meant(QPointer<QWindow> &window, QPointF &local, QPointF &global, Way way)
+    {
+        const bool first = way == Way::Press || way == Way::Hover;
+        if (first) {
+            // (what is beside a menu is in another window; here the menu's window still began at the screen's corner. The same when the
+            // pointer seems to have jumped into a menu that came a moment ago, and stands still if the corner is the screen's)
+            const auto still = [](const QPointF &at) { return QLineF(at, QGuiApplicationPrivate::lastCursorPosition).length() < kSlop; };
+            const bool corner = window && window == newest && since.isValid()
+                                && ((since.elapsed() < 3 * kNewMenu && !QRectF(QPointF(), window->size()).contains(local))
+                                    || (since.elapsed() < kNewMenu && still(local) && !still(global)));
+            m_below = corner ? QGuiApplication::topLevelAt(local.toPoint()) : nullptr;
+            if (m_below && way == Way::Press)
+                qCInfo(lcFingers, "fingers: a press on a menu that has only just opened goes to %s", qPrintable(m_below->objectName()));
+        }
+        if (m_below) {
+            // (the menu's window may have come to its own place in the meantime: the place nearer to the last one is the right one)
+            if (first || QLineF(local, m_at).length() < QLineF(global, m_at).length())
+                global = local;
+            window = m_below;
+            local = m_below->mapFromGlobal(global);
+            m_at = global;
+        }
+        if (way == Way::Up || way == Way::Hover)
+            m_below = nullptr;
+    }
+
+    static bool blocked(QWindow *w) { return w && QGuiApplicationPrivate::instance()->isWindowBlocked(w); }
     // what Qt believes of this pen
     static bool heldFor(const QWindowSystemInterfacePrivate::TabletEvent *pen)
     {
@@ -166,7 +269,7 @@ private:
     }
     void up(const QWindowSystemInterfacePrivate::TabletEvent *pen)
     {
-        QWindow *front = !waits(pen->window) ? pen->window.data() : QGuiApplication::modalWindow();
+        QWindow *front = !blocked(pen->window) ? pen->window.data() : QGuiApplication::modalWindow();
         if (!front)
             return;
         QWindowSystemInterfacePrivate::TabletEvent gone(front, pen->timestamp, QPointF(-20000, -20000), QPointF(-20000, -20000),
@@ -175,8 +278,11 @@ private:
     }
 
     bool m_down = false;
-    ulong m_when = 0;
-    QPointF m_where;
+    ulong m_downSince = 0;
+    int m_busy = -1; // the level of the event loop in which a press (or a way) is on its way to the program
+    std::deque<std::unique_ptr<Event>> m_waiting;
+    QPointer<QWindow> m_below; // the window a press was meant for, until it goes up, when that is another one than Android's
+    QPointF m_at;
 };
 
 bool hasRange(const QScrollBar *bar) { return bar && bar->maximum() > bar->minimum(); }
@@ -283,6 +389,18 @@ QMenu *menuAt(const QPoint &global)
     return best;
 }
 
+// Was this menu opened from the other one, or from one that was?
+bool isBelow(const QMenu *menu, const QMenu *top)
+{
+    const QWidgetList windows = QApplication::topLevelWidgets();
+    for (int i = 0; menu && i < 20; ++i) {
+        menu = openerOf(menu, windows);
+        if (menu && menu == top)
+            return true;
+    }
+    return false;
+}
+
 // Does a part of this menu lie beyond its edge? (then Qt shows an arrow there and scrolls)
 bool moreAbove(const QMenu *menu)
 {
@@ -351,8 +469,7 @@ public:
             deliverPress();
         });
         connect(qApp, &QGuiApplication::focusWindowChanged, this, [](QWindow *now) { keepOrder(now); });
-        static PenEvents penEvents;
-        QWindowSystemInterfacePrivate::installWindowSystemEventHandler(&penEvents);
+        QWindowSystemInterfacePrivate::installWindowSystemEventHandler(&m_pointer);
         m_fling.setInterval(16);
         connect(&m_fling, &QTimer::timeout, this, [this] { flingStep(); });
         m_clock.start();
@@ -385,7 +502,28 @@ protected:
             }
             return fromFinger(me) && mouse(static_cast<QWidget *>(o), me);
         }
+        case QEvent::Timer:
+            // (a menu whose submenu the pointer has left closes it after a second. It hears of the pointer being in a menu of that
+            // submenu only when a mouse comes in from one to the other, not when a pen or a finger comes down there: the menus
+            // from the second one on went away under the hand)
+            if (auto *menu = qobject_cast<QMenu *>(o); menu && menu->isVisible()) {
+                auto &sloppy = QMenuPrivate::get(menu)->sloppyState;
+                if (sloppy.isTimerId(static_cast<QTimerEvent *>(e)->timerId()) && isBelow(menuAt(QGuiApplicationPrivate::lastCursorPosition.toPoint()), menu)) {
+                    sloppy.stopTimer();
+                    return true;
+                }
+            }
+            return false;
         case QEvent::Show:
+            // The small help text that comes while a pen or a mouse rests over a button is a window of its own for Android, close
+            // beside the pointer: a tap that came down on it went to the text and did nothing (on a computer it goes through).
+            // PenActivity.java takes it away before a tap looks for what lies below.
+            if (o->inherits("QTipLabel"))
+                helpTextShows(static_cast<QWidget *>(o));
+            if (o->isWidgetType() && static_cast<QWidget *>(o)->windowType() == Qt::Popup) {
+                m_pointer.newest = static_cast<QWidget *>(o)->windowHandle();
+                m_pointer.since.start();
+            }
             // (Android 0.109.0, A-I01) Qt leaves selecting with the mouse off in the text edits of an Android program (so
             // that a finger scrolls rather than selects); here this filter takes the fingers, and a mouse drag selects, as on
             // a computer (before, a drag with a mouse in the text selected nothing)
@@ -1222,6 +1360,7 @@ private:
         QEvent::Type type = QEvent::None;
         QPointF at;
     };
+    PointerEvents m_pointer;
     Own m_own; // the event of this filter's own that is on its way
     bool m_choice = false;    // the finger is on a box with a list to choose from
     QPointer<QComboBox> m_penChoice;

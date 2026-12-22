@@ -42,7 +42,7 @@ qt_add_executable(${QB_ST_APP}
   ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp
   ${QB_RESOURCES_QRC} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(${QB_ST_APP} PRIVATE ${CS} ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(${QB_ST_APP} PRIVATE qbui Qt6::Test Qt6::Network Qt6::GuiPrivate)
+target_link_libraries(${QB_ST_APP} PRIVATE qbui Qt6::Test Qt6::Network Qt6::GuiPrivate Qt6::WidgetsPrivate)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/src/main.cpp PROPERTIES COMPILE_DEFINITIONS "main=qb_program_main")
 set_source_files_properties(${CS}/driver.cpp PROPERTIES SKIP_AUTOMOC ON)
 # (item 342) faultinject.cpp: without _FORTIFY_SOURCE (its inline forms of open clash with the wrappers' declarations)

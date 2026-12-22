@@ -382,7 +382,12 @@ class Given : public QObject
 {
 public:
     Given() { qApp->installEventFilter(this); }
-    void clear() { m_lines.clear(); }
+    void clear()
+    {
+        m_lines.clear();
+        m_longest = 0;
+    }
+    qint64 longest() const { return m_longest; } // the longest press since then, in ms, as the program had it
     QString text() const { return m_lines.isEmpty() ? QStringLiteral("nothing") : m_lines.join(QLatin1String(", ")); }
 
 protected:
@@ -430,8 +435,10 @@ protected:
         // (how long the button was down for the program: a slow machine makes a long press of a short tap)
         if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick)
             m_down.start();
-        else if (e->type() == QEvent::MouseButtonRelease && m_down.isValid())
+        else if (e->type() == QEvent::MouseButtonRelease && m_down.isValid()) {
+            m_longest = qMax(m_longest, m_down.elapsed());
             what += QStringLiteral(" after %1 ms").arg(m_down.elapsed());
+        }
         add(what);
         return false;
     }
@@ -446,6 +453,7 @@ private:
     static QString lastWord(const QStringList &l) { return l.isEmpty() ? QStringLiteral("-") : l.last().section(QLatin1Char(' '), 0, 0) + QLatin1Char(' '); }
     QStringList m_lines;
     QElapsedTimer m_clock, m_down;
+    qint64 m_longest = 0;
 };
 
 // ---------------------------------------------------------------- the walk
@@ -704,6 +712,20 @@ private:
     // Opens the menu of a place and does `then` with it. Some of these menus hold the program until they are closed (their own loop):
     // what follows is done from a timer.
     bool at(const QString &place, const std::function<void(QMenu *)> &then)
+    {
+        m_given.clear();
+        if (openedAt(place, then))
+            return true;
+        // (a tap is over after a third of a second. On an emulated tablet that is busy it became half a second and more: Android's long
+        // press, which has an answer of its own on a text, its handles and its small menu. Such a tap is made once more)
+        if (m_hand.tool() != Tool::Finger || m_given.longest() < 400)
+            return false;
+        note(QStringLiteral("  %1: the tap took %2 ms on this machine, a long press for Android; once more").arg(place).arg(m_given.longest()));
+        prepare();
+        return openedAt(place, then);
+    }
+
+    bool openedAt(const QString &place, const std::function<void(QMenu *)> &then)
     {
         QPointer<QWidget> on;
         QRect where;
@@ -1109,8 +1131,13 @@ private:
         // the screen shows it where the program has it (a window that is drawn elsewhere takes its taps beside its buttons)
         if (m_done[kind].isEmpty()) {
             settle(300);
-            const QImage screen = screenPicture(QStringLiteral("window"));
-            const int percent = d && !screen.isNull() ? shownAsDrawn(d, screen) : 100;
+            int percent = 0;
+            for (int i = 0; i < 3 && percent < 60; ++i) { // (a busy tablet draws a new window a little later)
+                if (i > 0)
+                    settle(2000);
+                const QImage screen = screenPicture(QStringLiteral("window"));
+                percent = d && !screen.isNull() ? shownAsDrawn(d, screen) : 100;
+            }
             if (percent < 60)
                 fault(kind, QStringLiteral("the screen shows it elsewhere, or not at all (%1 percent as drawn; its place %2,%3 %4x%5)").arg(percent)
                                 .arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height()));

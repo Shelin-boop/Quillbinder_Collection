@@ -8,11 +8,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The
   finger's filter gives the press to the menu that is under it (`inMenus()`, `keepOrder()`). All 79 submenu entries of View were
   dead, the first level worked. Without a finger the order is right, so mouse, pen and triggered commands never showed it.
-- **A pen's place** (`PenEvents`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
+- **A pen's place** (`PointerEvents`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
   (tabletEvent) has `mapFromGlobalF` where `mapToGlobalF` is meant: the global position is wrong in each window that is not at
   the screen's top left. Put right before Qt handles the event; a second event sent instead leaves Qt's own state of the pen
   (`pointData.state`) stale when a dialog's loop runs inside. To be taken out when Qt has the fix.
-- **A pen's side button** (`PenEvents` too): the same function casts Android's `getButtonState()` to `Qt::MouseButtons`. That fits
+- **A pen's side button** (`PointerEvents` too): the same function casts Android's `getButtonState()` to `Qt::MouseButtons`. That fits
   the old number 2; since API 23 a pen says 32 or 64 (`BUTTON_STYLUS_PRIMARY`, `_SECONDARY`), which are Qt's extra buttons:
   no right-click menu, no selecting in Handwriting. Found by A-P02, A-P09, A-P16 on the emulator (the pen's menus did not open).
 - **Windows of type `Qt::Window`** (add-on windows, Styles, Quick Reference, mind map, Objects): Qt for Android opens them
@@ -41,15 +41,31 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Floating windows** (`Qt::Tool`: Styles, Find by Formatting; `floatersInFront()` in `MobileCare.cpp`). `activateWindow()` on the
   main window is `raise()` in Qt for Android, and nothing keeps a tool window before its owner: after the first button it was behind.
   Raising it again gives it no keys (`QAndroidPlatformScreen::topVisibleWindow()` looks at windows, dialogs and popups only); a touch does.
-- **A pen's lost way up** (`PenEvents::up()`): `QGuiApplicationPrivate::processTabletEvent()` returns before it notes the buttons when the
-  window is blocked by a modal one or gone, and `ACTION_CANCEL` arrives as a press; the next way down is then a move for Qt, and the tap
-  is lost. Bench: with every ninth way up dropped, one more tap was lost each time before, none now. Which of the two it was on the
-  emulator (about 4 windows of 100, run 51081007657) is not known; `hand-log.txt` of a case tells it now.
+- **The help text** (`QTipLabel`) is an Android view of its own beside the pointer: a press that came down on it went to it, Qt hid it, and
+  with the view the way up was gone (the next tap was a move for Qt, and lost as well). `helpTextShows()` (`MobilePen.cpp`) tags the view
+  when it comes, `PenActivity.helpTextAside()` makes it invisible before Android looks for the view under a press: too late in C++,
+  the rest of a touch goes to the view that took its beginning. This was the cause of the lost pen taps of the runs 51081007657 and
+  51098562602 (52 of the pen's 94 faults of the first 14 tablets, and most of the others in their wake), not a dialog that came before the window.
+- **A pen's lost way up** (`PointerEvents::up()`) can still happen: `QGuiApplicationPrivate::processTabletEvent()` returns before it notes the
+  buttons when the window is blocked by a modal one or gone, and `ACTION_CANCEL` arrives as a press. `penCameDown()` is the time of
+  Android's own ACTION_DOWN: the event with this time is a new touch, whatever Qt still believes.
+- **Events in the wrong order**: `QPlatformWindow::setVisible()` (and so each window that comes or goes on Android) calls
+  `flushWindowSystemEvents()`: what waits is handled in the middle of the event that is on its way. The help text goes at a press, so on a
+  busy tablet the way up came before the press ("goes down and does nothing"). `PointerEvents` holds back what comes in at the same level of
+  the event loops until the press or move is through; a menu or dialog with a loop of its own gets everything. A release does not hold
+  anything back (commands run there, some with `processEvents()` for their Cancel button). Bench, busy and with help texts: 7 faults in 2
+  runs before, none after.
+- **A popup that has only just come** fills the whole screen for Android, from 0,0, until its first layout: a press or a hovering pointer
+  arrives there with local = global (`PointerEvents::meant()`). The press closed all menus, or hit an entry of the new menu.
+- **Submenus from the second one on closed after a second under a pen**: `QMenuSloppyState`'s timer of a menu further up is stopped only by a
+  mouse that enters the submenu; here the filter stops it while the pointer is in a menu below (needs `Qt6::WidgetsPrivate`).
 - **A pen's slip after a tap in a menu** (`justLifted()`): the hover events after the way up lit the next entry and changed the submenu.
 - **A slow mouse click on a list** (`stillAsking()`): Qt lets the release pass for the first 0.3 s of the list only.
 - **Beside a hardware keyboard** (the emulator has one, "qwerty") the program does not ask for the on-screen keyboard: A-W02 and A-W04
   tell it that there is none (`noKeyboardAttached()`); without that the Back key in them put the program away.
 - **Android's notice "Viewing full screen"** lay over the first full-screen window: `immersive_mode_confirmations` is set at the start.
+- **Android's "System UI isn't responding"** lay over everything on one of 16 emulators, and all its cases failed: `close_notice()` in the script.
+- **A tap on an emulator** can take half a second and more: with a finger on a text that is Android's own long press; the test repeats it once.
 - **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
 
 ## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)

@@ -34,7 +34,12 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **The Styles panel and Find by Formatting stay in front.** After the first button in them they went behind the main window
   and could not be seen or used any more.
 - **A pen gets the submenu it taps.** When the pen slipped a little as it was lifted, the submenu of the next line opened
-  instead. And the first tap with the pen in a window that had just opened is no longer lost now and then.
+  instead, and a tap at the very moment a submenu opened closed all menus.
+- **A pen's tap is no longer lost now and then.** The small help text that comes while the pen or the mouse rests over a button
+  lay in the way: the tap went to the help text and did nothing, and often the next one, too. A tap now goes through it, as on
+  a computer.
+- **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
+- **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
 
 ## 0.109.1 rc3 (Android)

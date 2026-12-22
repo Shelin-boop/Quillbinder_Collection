@@ -133,6 +133,10 @@ bool saveAllNow(QMainWindow *window);
 void tabletBeforeWindow();
 // Android 0.100.0 (item 112): the pen's barrel button, eraser and hovering from Android into PenInput (MobilePen.cpp)
 void registerPen();
+// When Android's pen last came down: the time that the event itself carries (0: never yet).
+ulong penCameDown();
+// A help text (QToolTip) is about to show: its window lets every tap through to what lies below (PenActivity.java).
+void helpTextShows(QWidget *text);
 
 // Call once after the main window is shown (main.cpp): the question about the shared folders, the save when
 // Android puts the app away, the commands a tablet cannot have taken out of the menus.

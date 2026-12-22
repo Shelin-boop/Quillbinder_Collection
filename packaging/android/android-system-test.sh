@@ -748,6 +748,21 @@ provide_addon() {
     say "add-on: $pkg is not there (QB_ST_ADDON_FILE '${QB_ST_ADDON_FILE:-}', QB_ST_ADDON_URL '$ADDON_BASE')"
   fi
 }
+# (Android 0.109.2) Android's own notice that a part of it "isn't responding" (System UI, on a slow machine, while the tablet
+# starts) lies over everything until somebody answers it, and took every tap of the eleven cases of one tablet: "Wait".
+close_notice() {
+  local i b
+  for i in 1 2 3; do
+    "$ADB" shell dumpsys window windows 2> /dev/null | grep -q "Application Not Responding" || return 0
+    say "Android's own notice that something isn't responding is open: Wait ($(mins))"
+    "$ADB" shell uiautomator dump /data/local/tmp/qb-notice.xml > /dev/null 2>&1
+    b=$("$ADB" shell cat /data/local/tmp/qb-notice.xml 2> /dev/null | tr '>' '\n' | grep 'android:id/aerr_wait' \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
+    # shellcheck disable=SC2086
+    [ -n "$b" ] && set -- $b && "$ADB" shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null 2>&1
+    sleep 3
+  done
+}
 # Runs one case, or a sub-run of it, and writes its line into the summary.
 # run_case <id> <title> <time limit s> <needs> <variant or ""> <keep data 0|1> [NAME=VALUE...]
 run_case() {
@@ -780,6 +795,7 @@ run_case() {
   # for another reason, so that no crash was recorded) a planned crash's case without Android's crash messages
   # (Android 0.109.2) nor a case of taps from outside: Android's "System UI isn't responding" took every tap of A-W03
   case "$needs" in *C*|*O*) "$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 ;; esac
+  close_notice
   # (Android 0.109.2) the tablet's screen, before the app starts: a program that runs keeps the size of a pixel it started with
   # (W: 2560 x 1600 with 2 pixels a unit; D: the Lenovo Idea Tab Pro 12.7, 2944 x 1840 with 2 pixels a unit)
   local screen=""

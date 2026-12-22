@@ -80,8 +80,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Xml Widgets Svg PrintSupport Pdf P
 # Page view sets the page margins of a text layout through a private Qt class
 # (src/text/PageLayout.cpp) and FontFaces.cpp: the private headers of the same Qt.
 set(QT_NO_PRIVATE_MODULE_WARNING ON) # (Qt 6.10 and later warn about private modules; used knowingly)
-find_package(Qt6 QUIET COMPONENTS GuiPrivate)
-if(NOT TARGET Qt6::GuiPrivate)
+find_package(Qt6 QUIET COMPONENTS GuiPrivate WidgetsPrivate)
+if(NOT TARGET Qt6::GuiPrivate OR NOT TARGET Qt6::WidgetsPrivate)
   message(FATAL_ERROR "The private Qt GUI headers are missing (Qt ${QB_QT_VERSION}: packaging/android/android-qt.sh).")
 endif()
 if(NOT Qt6_VERSION VERSION_EQUAL QB_QT_VERSION)
@@ -295,7 +295,7 @@ set_target_properties(${APP_ID} PROPERTIES
   QT_ANDROID_MIN_SDK_VERSION 28      # Android 9, the oldest Qt ${QB_QT_VERSION} supports
   QT_ANDROID_TARGET_SDK_VERSION 36   # Android 16 (Qt ${QB_QT_VERSION} supports Android 9 to 17, API 28 to 37; the target stays 36: item 348)
   QT_ANDROID_COMPILE_SDK_VERSION 36) # built against the same SDK platform, not the newest one on the machine
-target_link_libraries(${APP_ID} PRIVATE qbui Qt6::GuiPrivate)
+target_link_libraries(${APP_ID} PRIVATE qbui Qt6::GuiPrivate Qt6::WidgetsPrivate) # (MobileTouch.cpp: the pen, the menus)
 if(QB_HUNSPELL_TARGET)
   target_link_libraries(qbcore PUBLIC ${QB_HUNSPELL_TARGET})
   target_compile_definitions(qbcore PUBLIC QB_HAVE_HUNSPELL=1)

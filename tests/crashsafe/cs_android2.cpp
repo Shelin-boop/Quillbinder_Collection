@@ -1272,7 +1272,8 @@ void caseAW03()
 // hidden when it was held wide (right when held upright), and the menu bar and the toolbars were gone until the next start.
 namespace {
 // what is wrong with the window's upper part (nothing: ""): the window's place, the menu bar, the rows of toolbars
-QStringList upperPart(MainWindow *w, bool keyboardOpen)
+// lowerCovered: the lowest rows are not looked at (the keyboard lies over them, or the window's parts ask for more than there is)
+QStringList upperPart(MainWindow *w, bool keyboardOpen, bool lowerCovered)
 {
     QStringList bad;
     const WinFacts f = windowFacts();
@@ -1290,7 +1291,7 @@ QStringList upperPart(MainWindow *w, bool keyboardOpen)
         bad << QStringLiteral("the menu bar is hidden");
     const QStringList out = outsideOf(w, f.qt, safe);
     for (const QString &o : out)
-        if (!keyboardOpen || o.contains(QLatin1String("Bar")) || o.contains(QLatin1String("Toolbar")))
+        if (!lowerCovered || o.contains(QLatin1String("Bar")) || o.contains(QLatin1String("Toolbar")))
             bad << QStringLiteral("outside: %1").arg(o);
     QList<QToolBar *> bars;
     for (QToolBar *t : w->findChildren<QToolBar *>())
@@ -1336,7 +1337,7 @@ QStringList notOnScreen(MainWindow *w, const QImage &screen)
     return bad;
 }
 
-void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = false)
+void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = false, bool moreThanThereIs = false)
 {
     static int n = 0;
     ++n;
@@ -1347,7 +1348,7 @@ void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = fals
     note(QStringLiteral("%1, %2: %3; Android: %4; least size %5x%6; state %7").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"), paneFacts(w), f.raw)
              .arg(w->minimumSizeHint().width()).arg(w->minimumSizeHint().height()).arg(int(w->windowState())));
     const QString picture = QStringLiteral("%1-%2-%3").arg(n, 2, 10, QLatin1Char('0')).arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"));
-    const QStringList bad = upperPart(w, keyboardOpen) + notOnScreen(w, screenPicture(picture));
+    const QStringList bad = upperPart(w, keyboardOpen, keyboardOpen || moreThanThereIs) + notOnScreen(w, screenPicture(picture));
     check(bad.isEmpty(), QStringLiteral("%1, turned %2: the menu bar and every toolbar in full").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide")),
           bad.mid(0, 8).join(QLatin1String("; ")));
     if (!keyboardOpen)
@@ -1404,7 +1405,7 @@ void caseAW04()
         const int least = parts->minimumHeight();
         parts->setMinimumHeight(w->height() + 200);
         settle(800);
-        turned(w, QStringLiteral("more-room"), 0);
+        turned(w, QStringLiteral("more-room"), 0, false, true);
         parts->setMinimumHeight(least);
         settle(800);
         turned(w, QStringLiteral("less-again"), 0);
