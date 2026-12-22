@@ -23,12 +23,16 @@
 #include <QScrollBar>
 #include <QSplitter>
 #include <QStyle>
+#include <QTabletEvent>
 #include <QTextCursor>
 #include <QTextEdit>
 #include <QTimer>
 #include <QTouchEvent>
 #include <QWheelEvent>
+#include <QWindow>
 #include <cmath>
+#include <private/qguiapplication_p.h>
+#include <qpa/qwindowsysteminterface.h>
 
 // How a touch reaches the program (Qt 6.12, Widgets): Qt sends the touch to the window; no widget of the program takes
 // touches, so Qt then makes a mouse event of the first finger (press, moves, release with the left button; the event
@@ -55,7 +59,15 @@
 //    there would do it. Qt gives a press to the menu it takes for the front one. On Android each touch of a window moves
 //    that window to the front of Qt's list, so while the finger still rests on "Layout" in the View menu, View comes to
 //    stand before the submenu that has just opened; the next tap, on an entry of the submenu, was then a press beside
-//    View: all menus closed and nothing was done. A menu longer than the screen scrolls with the finger.
+//    View: all menus closed and nothing was done. A menu longer than the screen scrolls with the finger. A pen's press in a
+//    menu goes the same way. (Qt's order itself is put right again after each such touch, for a mouse and for the pointer of a pen
+//    that hovers.)
+//  - A choice (a box with a list): its list opens when the finger or the pen goes up again. Opened as it goes down, the list was
+//    closed at once by a finger that rested for half a second.
+//  - A pen's place (Android 0.109.2): Qt 6.12.1 for Android takes a window's own place away from the pen's place on the screen
+//    instead of adding it (androidjniinput.cpp, tabletEvent: mapFromGlobalF where mapToGlobalF is meant), so that in every
+//    window that does not begin at the screen's top left corner (a menu, a dialog) the program looked for the pen in the wrong
+//    spot. The pen's events are given to Qt once more with the right place, before anything else sees them.
 // Android's own long press (a word selected, with the handles) does not come through here and works as before.
 
 namespace qb {
@@ -83,6 +95,12 @@ bool fromFinger(const QMouseEvent *me)
 {
     const QPointingDevice *d = me->pointingDevice();
     return d && d->type() == QInputDevice::DeviceType::TouchScreen;
+}
+
+bool fromPen(const QMouseEvent *me)
+{
+    const QPointingDevice *d = me->pointingDevice();
+    return d && d->type() == QInputDevice::DeviceType::Stylus;
 }
 
 bool hasRange(const QScrollBar *bar) { return bar && bar->maximum() > bar->minimum(); }
@@ -158,6 +176,13 @@ QMenu *openerOf(const QMenu *menu, const QWidgetList &windows)
         if (auto *m = qobject_cast<QMenu *>(x); m && m != menu && m->isVisible() && m->actions().contains(menu->menuAction()))
             return m;
     return nullptr;
+}
+
+// The box with a list to choose from that this is a part of. (Not one that can be typed in: there a tap is for its text.)
+QComboBox *choiceOf(QWidget *w)
+{
+    auto *box = qobject_cast<QComboBox *>(w);
+    return box && box->isEnabled() && !box->isEditable() ? box : nullptr;
 }
 
 // The open menu at this place of the screen; where two lie over each other, the one that was opened from the other.
@@ -240,6 +265,7 @@ public:
             qCInfo(lcFingers, "fingers: rested %lld ms, pressed", static_cast<long long>(m_clock.elapsed() - m_pressWall));
             deliverPress();
         });
+        connect(qApp, &QGuiApplication::focusWindowChanged, this, [](QWindow *now) { keepOrder(now); });
         m_fling.setInterval(16);
         connect(&m_fling, &QTimer::timeout, this, [this] { flingStep(); });
         m_clock.start();
@@ -263,8 +289,17 @@ protected:
             if (m_delivering || !o->isWidgetType())
                 return false;
             auto *me = static_cast<QMouseEvent *>(e);
+            if (fromPen(me) && (m_mode == Mode::Idle || m_mode == Mode::Menu)) {
+                const bool press = e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick;
+                m_mods = me->modifiers();
+                return inMenus(static_cast<QWidget *>(o), me, press) || penOnChoice(static_cast<QWidget *>(o), me, press);
+            }
             return fromFinger(me) && mouse(static_cast<QWidget *>(o), me);
         }
+        case QEvent::TabletPress:
+        case QEvent::TabletMove:
+        case QEvent::TabletRelease:
+            return o->isWindowType() && putRight(static_cast<QWindow *>(o), static_cast<QTabletEvent *>(e));
         case QEvent::Show:
             // (Android 0.109.0, A-I01) Qt leaves selecting with the mouse off in the text edits of an Android program (so
             // that a finger scrolls rather than selects); here this filter takes the fingers, and a mouse drag selects, as on
@@ -309,6 +344,72 @@ private:
         double value = 0; // where the bar stands, with the part of a step
         double speed = 0; // steps of pixels per second while thrown
     };
+
+    // ---- the open menus in the order they were opened (Qt puts the menu that a touch falls on before the one opened from it)
+    static void keepOrder(QWindow *now)
+    {
+        if (!now || now->type() != Qt::Popup)
+            return;
+        QMenu *touched = nullptr;
+        for (QWidget *x : QApplication::topLevelWidgets())
+            if (auto *m = qobject_cast<QMenu *>(x); m && m->isVisible() && m->windowHandle() == now)
+                touched = m;
+        QMenu *front = touched;
+        for (int depth = 0; front && depth < 20; ++depth) {
+            QMenu *next = nullptr;
+            for (QAction *a : front->actions())
+                if (QMenu *sub = a->menu(); sub && sub != front && sub->isVisible() && sub->windowType() == Qt::Popup)
+                    next = sub;
+            if (!next)
+                break;
+            front = next;
+        }
+        if (front && front != touched && front->windowHandle())
+            QGuiApplicationPrivate::activatePopup(front->windowHandle());
+    }
+
+    // ---- a pen on a choice: the press waits until the pen goes up, then both go to it
+    bool penOnChoice(QWidget *w, QMouseEvent *me, bool press)
+    {
+        if (press) {
+            m_penChoice = me->button() == Qt::LeftButton ? choiceOf(w) : nullptr;
+            m_menuFrom = me->globalPosition();
+            return m_penChoice;
+        }
+        if (!m_penChoice)
+            return false;
+        if (me->type() == QEvent::MouseButtonRelease) {
+            const QPointer<QComboBox> box = m_penChoice;
+            m_penChoice = nullptr;
+            const QPointF way = me->globalPosition() - m_menuFrom;
+            if (qMax(qAbs(way.x()), qAbs(way.y())) < kSlop) {
+                sendMenu(box, QEvent::MouseButtonPress, m_menuFrom, Qt::LeftButton, Qt::LeftButton);
+                sendMenu(box, QEvent::MouseButtonRelease, m_menuFrom, Qt::LeftButton, Qt::NoButton);
+            }
+        }
+        return true;
+    }
+
+    // ---- the pen's place on the screen (Qt adds a window's place the wrong way round): the event once more, with the right one
+    bool putRight(QWindow *window, QTabletEvent *te)
+    {
+        if (m_replacing || te->type() == QEvent::TabletTrackingChange)
+            return false;
+        const QPointF right = window->mapToGlobal(te->position());
+        if ((right - te->globalPosition()).manhattanLength() < 1)
+            return false;
+        const qreal unit = window->devicePixelRatio();
+        m_replacing = true;
+        // (at once, inside this event: Qt then makes the mouse's press of it with the right place, and knows where the pen is)
+        QWindowSystemInterface::setSynchronousWindowSystemEvents(true);
+        QWindowSystemInterface::handleTabletEvent(window, ulong(te->timestamp()), te->pointingDevice(), te->position() * unit, right * unit,
+                                                  te->buttons(), te->pressure(), te->xTilt(), te->yTilt(), te->tangentialPressure(),
+                                                  te->rotation(), te->z(), te->modifiers());
+        QWindowSystemInterface::setSynchronousWindowSystemEvents(false);
+        m_replacing = false;
+        te->accept(); // (Qt makes no second press of the first one)
+        return true;
+    }
 
     // ---- one finger
 
@@ -365,7 +466,7 @@ private:
             const bool second = t == QEvent::MouseButtonDblClick && m_clicked && qMax(qAbs(away.x()), qAbs(away.y())) <= kDoubleTap;
             m_mode = Mode::Pass;
             m_downWidget = nullptr;
-            if (second)
+            if (second && !choiceOf(w))
                 return false;
             m_clickAt = me->globalPosition();
             if (me->button() != Qt::LeftButton)
@@ -380,7 +481,8 @@ private:
             m_divider = dividerNear(me->globalPosition().toPoint(), w);
             m_rested = false;
             m_plain = !waits(w); // (it waits only because of the line beside it)
-            if (!m_divider && m_plain) {
+            m_choice = choiceOf(w);
+            if (!m_divider && m_plain && !m_choice) {
                 m_clicked = true;
                 return false;
             }
@@ -395,7 +497,8 @@ private:
             m_pressWall = m_clock.elapsed();
             m_noTap = thrown; // (a finger put on a moving view stops it and chooses nothing)
             m_mode = Mode::Pending;
-            m_hold.start();
+            if (!m_choice)
+                m_hold.start();
             return true;
         }
         if (t == QEvent::MouseMove) {
@@ -415,6 +518,11 @@ private:
                     m_dividerFrom = dividerPlace();
                     toDivider(QEvent::MouseButtonPress, m_global, Qt::LeftButton, Qt::LeftButton);
                     toDivider(QEvent::MouseMove, me->globalPosition(), Qt::NoButton, Qt::LeftButton);
+                    return true;
+                }
+                if (m_choice) { // a swipe that began on a choice: the page under it scrolls, or nothing
+                    m_mode = !m_plain && beginScroll(d, me->globalPosition(), timeOf(me)) ? Mode::Scroll : Mode::Swallow;
+                    m_clicked = false;
                     return true;
                 }
                 if (m_plain) { // not across the line, and nothing here waits otherwise: as a mouse (a scroll bar, a button)
@@ -452,6 +560,9 @@ private:
                 return true;
             case Mode::Swallow:
                 return true;
+            case Mode::Pass:
+                // (a fingertip rolls a little as it lifts: a button hit near its edge stays pressed)
+                return !m_strayed && qobject_cast<QAbstractButton *>(m_downWidget.data());
             default:
                 return false;
             }
@@ -494,6 +605,10 @@ private:
         case Mode::Swallow:
             return true;
         case Mode::Pass:
+            if (!m_strayed && qobject_cast<QAbstractButton *>(m_downWidget.data()) && !m_downWidget->rect().contains(me->position().toPoint())) {
+                sendMenu(m_downWidget, QEvent::MouseButtonRelease, m_downGlobal, Qt::LeftButton, Qt::NoButton);
+                return true;
+            }
             if (held)
                 menuAfterHold(timeOf(me));
             return false;
@@ -588,6 +703,15 @@ private:
             if (!menu && type == QEvent::MouseButtonRelease)
                 return; // (lifted beside the menus after a way through them: nothing is chosen, they stay open)
             to = menu ? menu : m_menu.data();
+            if (menu && type == QEvent::MouseButtonRelease) {
+                const QAction *row = menu->actionAt(menu->mapFromGlobal(global.toPoint())), *lit = menu->activeAction();
+                qCInfo(lcFingers, "fingers: lifted in the menu %s, on %s%s%s", qPrintable(nameOf(menu)), row ? qPrintable(row->text()) : "no entry",
+                       row == lit ? "" : "; the entry lit is ", row == lit ? "" : lit ? qPrintable(lit->text()) : "none");
+                // (Qt takes only the entry that is lit, and may have put its light out while the finger rested: after a second tap
+                // on the entry that opened this menu)
+                if (row && row != lit)
+                    sendMenu(menu, QEvent::MouseMove, global, Qt::NoButton, Qt::LeftButton);
+            }
         }
         const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
         sendMenu(to, type, global, button, type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton);
@@ -945,6 +1069,9 @@ private:
 
     Mode m_mode = Mode::Idle;
     bool m_delivering = false;
+    bool m_choice = false;    // the finger is on a box with a list to choose from
+    QPointer<QComboBox> m_penChoice;
+    bool m_replacing = false; // a pen's event is on its way once more, with the right place
     bool m_clicked = false; // the last touch reached a widget as a click (so a double tap may follow)
     bool m_noTap = false;
     // the finger's press, whatever became of it (for the menu of a finger that rests and goes up)

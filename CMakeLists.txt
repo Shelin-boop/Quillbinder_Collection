@@ -257,7 +257,8 @@ target_sources(${APP_ID} PRIVATE src/android/Mobile.h src/android/MobileBars.cpp
   src/android/MobileHandles.cpp src/android/MobileFiles.cpp src/android/MobileStart.cpp
   src/android/MobileOpen.cpp src/android/MobileCare.cpp src/android/MobilePen.cpp)
 # (Android 0.93.0: MobileWindows.cpp, the guard for new windows while the keyboard program calls, a fault of
-# Qt 6.12.0 repaired in Qt 6.12.1, is gone, and with it the program's own use of Qt's private headers.)
+# Qt 6.12.0 repaired in Qt 6.12.1, is gone.) (Android 0.109.2: MobileTouch.cpp gives Qt a pen's events once more, with the right
+# place on the screen, through a private header of the same Qt.)
 string(REPLACE "." ";" QB_VERSION_PARTS "${APP_VERSION}")
 list(GET QB_VERSION_PARTS 0 QB_V_MAJOR)
 list(GET QB_VERSION_PARTS 1 QB_V_MINOR)
@@ -294,7 +295,7 @@ set_target_properties(${APP_ID} PROPERTIES
   QT_ANDROID_MIN_SDK_VERSION 28      # Android 9, the oldest Qt ${QB_QT_VERSION} supports
   QT_ANDROID_TARGET_SDK_VERSION 36   # Android 16 (Qt ${QB_QT_VERSION} supports Android 9 to 17, API 28 to 37; the target stays 36: item 348)
   QT_ANDROID_COMPILE_SDK_VERSION 36) # built against the same SDK platform, not the newest one on the machine
-target_link_libraries(${APP_ID} PRIVATE qbui)
+target_link_libraries(${APP_ID} PRIVATE qbui Qt6::GuiPrivate)
 if(QB_HUNSPELL_TARGET)
   target_link_libraries(qbcore PUBLIC ${QB_HUNSPELL_TARGET})
   target_compile_definitions(qbcore PUBLIC QB_HAVE_HUNSPELL=1)

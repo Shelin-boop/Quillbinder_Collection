@@ -37,6 +37,7 @@ signals:
     void historyRequested(bool back);
 
 protected:
+    bool eventFilter(QObject *o, QEvent *e) override; // (Android 0.109.2: a finger's or pen's tap for the control bar)
     void keyPressEvent(QKeyEvent *e) override;
     void paintEvent(QPaintEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
@@ -45,6 +46,7 @@ protected:
 private:
     void updateLayout();
     void updateInspector();
+    void showBar(bool on);
     QPointer<Project> m_project;
     TextColumnView *m_view;
     QWidget *m_bar;
@@ -54,6 +56,8 @@ private:
     QPlainTextEdit *m_sideSynopsis;
     TextEditor *m_sideNotes;
     QTimer m_hover;
+    bool m_barHeld = false;  // a tap brought the bar up or used it: it stays until a tap beside it
+    bool m_tapTaken = false; // the tap that brought it up, until it is lifted: not for the text under it
     QPixmap m_background;
     double m_oldZoom = 1.0;
     bool m_pagesSuspended = false;

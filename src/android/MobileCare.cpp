@@ -14,6 +14,7 @@
 #include <QFontDialog>
 #include <QGuiApplication>
 #include <QInputDialog>
+#include <QInputMethod>
 #include <QKeyEvent>
 #include <QLayout>
 #include <QLoggingCategory>
@@ -38,6 +39,7 @@
 #include <QToolBar>
 #include <QToolTip>
 #include <QWheelEvent>
+#include <QWindow>
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
@@ -279,6 +281,24 @@ bool fitsAt(QWidget *w, const QRect &area)
     return least.width() + 16 <= area.width() && least.height() + 34 <= area.height();
 }
 
+// (Android 0.109.2) a window that fills the screen (focus mode) keeps all of it, and with the on-screen keyboard open what is
+// above the keyboard. It was fitted as every other window, with room for a title bar: the main window's menu bar showed over
+// focus mode and answered no tap (reported on 2026-12-22 from a tablet). Asked of the QWindow, because a QWidget that is given
+// a size is no longer in full screen.
+void fillScreen(QWidget *w)
+{
+    const QScreen *s = w->screen();
+    QWindow *window = w->windowHandle();
+    if (!s || !window)
+        return;
+    QRect all = s->geometry();
+    const QRect usable = s->availableGeometry();
+    if (QGuiApplication::inputMethod()->isVisible() && usable.isValid() && usable.bottom() < all.bottom())
+        all.setBottom(usable.bottom());
+    if (all.isValid() && window->geometry() != all)
+        window->setGeometry(all);
+}
+
 void care(QWidget *w)
 {
     if (!w || !w->isWindow() || isMainWindow(w))
@@ -286,6 +306,10 @@ void care(QWidget *w)
     const Qt::WindowType t = w->windowType();
     if (t != Qt::Dialog && t != Qt::Window && t != Qt::Sheet)
         return;
+    if (w->isFullScreen()) {
+        fillScreen(w);
+        return;
+    }
     auto *d = qobject_cast<QDialog *>(w);
     if ((d && ownDialog(d)) || qobject_cast<QMainWindow *>(w))
         if (!hasClosingButton(w))
@@ -318,7 +342,9 @@ void bringForward(QWidget *w)
         if (!p || !p->isVisible() || isMainWindow(p))
             return;
         const QRect area = windowcare::usableArea(p);
-        if (!p->property(kPlaced).toBool() && area.isValid()) {
+        if (p->isFullScreen()) {
+            fillScreen(p);
+        } else if (!p->property(kPlaced).toBool() && area.isValid()) {
             p->setProperty(kPlaced, true);
             const QRect frame = p->frameGeometry();
             QRect wanted = frame;
