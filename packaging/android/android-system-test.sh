@@ -480,6 +480,8 @@ fresh() { # the app as never started: no data, the access to the shared folders 
   "$ADB" shell cmd window user-rotation lock 0 > /dev/null 2>&1
   [ "$API" -lt 30 ] && "$ADB" shell settings put system user_rotation 0 > /dev/null 2>&1
   "$ADB" shell wm size reset > /dev/null 2>&1
+  "$ADB" shell wm density reset > /dev/null 2>&1
+  "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
   # (Android 0.100.0) the app's own folder on the shared storage, where Android 11 and later keep the program's data folder
   # (crash reports, keys, the standard backups): pm clear leaves it, and the full run's one crash report failed the
@@ -543,6 +545,13 @@ outside_steps() {
       "size "*) if [[ "${step#size }" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || [ "${step#size }" = reset ]; then
                   "$ADB" shell wm size "${step#size }" < /dev/null > /dev/null 2>&1; sleep 3
                 fi ;;
+      # (Android 0.109.2, A-W02) the pixels a unit has (Android's density: 160 is 1, 320 is 2), and Android's on-screen keyboard also
+      # with the emulator's hardware keyboard attached
+      "density "*) if [[ "${step#density }" =~ ^[0-9]{3}$ ]] || [ "${step#density }" = reset ]; then
+                     "$ADB" shell wm density "${step#density }" < /dev/null > /dev/null 2>&1; sleep 3
+                   fi ;;
+      "ime on") "$ADB" shell settings put secure show_ime_with_hard_keyboard 1 < /dev/null > /dev/null 2>&1; sleep 1 ;;
+      "ime off") "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       # (S-W17's German half) every key of the plan through the AT keyboard in German (set up after the boot), then the text the
       # editor must show into the case's folder
       "evkeys de") if [ "$KBD_DE" = 1 ]; then

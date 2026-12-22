@@ -22,10 +22,12 @@
 #include "ui/AiEngineBar.h"
 #include "ui/BinderPanel.h"
 #include "ui/CrashDialogs.h"
+#include "ui/Inspector.h"
 #include "ui/MainWindow.h"
 #include "ui/MediaView.h"
 #include "ui/OptionsDialog.h"
 #include "ui/PenInput.h"
+#include "ui/Profiles.h"
 #include "ui/ReadAloudController.h"
 #include "ui/ReadAloudPage.h"
 #include "ui/SmallInterface.h"
@@ -46,6 +48,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QInputMethod>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMargins>
@@ -63,6 +66,7 @@
 #include <QTreeView>
 #include <QtEndian>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <csignal>   // (the planned crash of A-C01, a case of Android's own)
@@ -837,6 +841,162 @@ void caseAW01()
     settle(1000);
     check(f.ok && qAbs(f.decor.width() - wide) <= 4, QStringLiteral("the tablet's full width again (%1 px)").arg(f.decor.width()));
     if (automatic)
+        automatic->trigger();
+    settle(500);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W02 the on-screen keyboard and the panes (a tablet of 2 pixels a unit)
+// (Android 0.109.2) reported on 2026-12-22: binder, editor and inspector beside each other turned into the arrangement of an upright
+// window by itself, and View > Layout > Wide window changed nothing any more. The tablets of the tests had one pixel a unit and no
+// on-screen keyboard. Here the tablet has a real one's numbers (2,560 x 1,600 pixels, 1,280 x 800 units) and Android's own
+// on-screen keyboard opens and closes, by the program and by Android's Back key.
+namespace {
+QString paneFacts(MainWindow *w)
+{
+    QInputMethod *im = QGuiApplication::inputMethod();
+    const QRectF k = im->keyboardRectangle();
+    return QStringLiteral("window %1x%2, %3 pixels a unit, keyboard %4 (%5x%6 at %7), arranged %8")
+        .arg(w->width()).arg(w->height()).arg(w->devicePixelRatioF()).arg(im->isVisible() ? QStringLiteral("open") : QStringLiteral("closed"))
+        .arg(k.width()).arg(k.height()).arg(k.y()).arg(w->isUpright() ? QStringLiteral("upright") : QStringLiteral("wide"));
+}
+
+// the panes as the writer sees them: "BEI" (left to right) when all three stand beside each other, "rows" otherwise
+QString panesSeen(MainWindow *w)
+{
+    QWidget *panes[3] = {w->findChild<BinderPanel *>(), w->findChild<QWidget *>(QStringLiteral("editorArea")), w->findChild<Inspector *>()};
+    QList<QPair<int, QChar>> v;
+    int top = 0;
+    for (int i = 0; i < 3; ++i) {
+        if (!panes[i] || !panes[i]->isVisible())
+            return QStringLiteral("a pane is hidden");
+        const QPoint at = panes[i]->mapTo(w, QPoint(0, 0));
+        if (i == 0)
+            top = at.y();
+        else if (qAbs(at.y() - top) > 60)
+            return QStringLiteral("rows");
+        v << qMakePair(at.x(), QStringLiteral("BEI").at(i));
+    }
+    std::sort(v.begin(), v.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
+    return QString(v[0].second) + v[1].second + v[2].second;
+}
+
+// the on-screen keyboard opened for the text, as a tap into it does on a tablet without a keyboard; the changes of the window noted
+bool openKeyboard(MainWindow *w, TextEditor *e)
+{
+    e->setFocus();
+    QGuiApplication::inputMethod()->show();
+    const bool open = waitFor([] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; }, 15000);
+    settle(2500);
+    note(QStringLiteral("the keyboard opened: %1").arg(paneFacts(w)));
+    return open;
+}
+
+bool closedKeyboard(MainWindow *w, const char *how)
+{
+    const bool closed = waitFor([] { return !QGuiApplication::inputMethod()->isVisible(); }, 15000);
+    settle(2500);
+    note(QStringLiteral("the keyboard closed (%1): %2").arg(QLatin1String(how), paneFacts(w)));
+    return closed;
+}
+} // namespace
+
+void caseAW02()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("size 2560x1600"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    const bool dense = waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > w->height() && w->width() < 1400; }, 15000);
+    settle(1500);
+    note(QStringLiteral("at the start: %1").arg(paneFacts(w)));
+    check(dense, QStringLiteral("the tablet has 2 pixels a unit and is held wide"), paneFacts(w));
+    check(panesSeen(w) == QLatin1String("BEI"), QStringLiteral("binder, editor and inspector stand beside each other"), panesSeen(w));
+    TextEditor *e = showDoc(w, textItems(w->project()).value(0));
+    if (!dense || !e) {
+        outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+        dropWindow(w);
+        return;
+    }
+    settle(500);
+    shot(w, QStringLiteral("aw02-start"));
+
+    step(QStringLiteral("the on-screen keyboard opens in a wide window"));
+    check(openKeyboard(w, e), QStringLiteral("Android's on-screen keyboard is open"), paneFacts(w));
+    check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("the three panes stay beside each other"), paneFacts(w));
+    shot(w, QStringLiteral("aw02-keyboard"));
+
+    step(QStringLiteral("the profile Shelin's chosen while the keyboard is open"));
+    w->switchProfile(profiles::builtInName());
+    settle(2000);
+    note(QStringLiteral("after the profile: %1").arg(paneFacts(w)));
+    check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("the profile leaves the three panes beside each other"), paneFacts(w));
+    shot(w, QStringLiteral("aw02-profile-keyboard"));
+
+    step(QStringLiteral("View > Layout while the keyboard is open"));
+    if (QAction *o = action(w, QStringLiteral("layoutOrderIEB")))
+        o->trigger();
+    settle(800);
+    check(panesSeen(w) == QLatin1String("IEB"), QStringLiteral("Inspector, Editor, Binder moves the panes"), panesSeen(w) + QStringLiteral("; ") + paneFacts(w));
+    if (QAction *o = action(w, QStringLiteral("layoutOrderBEI")))
+        o->trigger();
+    settle(800);
+    check(panesSeen(w) == QLatin1String("BEI"), QStringLiteral("Binder, Editor, Inspector moves them back"), panesSeen(w) + QStringLiteral("; ") + paneFacts(w));
+
+    step(QStringLiteral("the keyboard closed with Android's Back key"));
+    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    check(closedKeyboard(w, "Back"), QStringLiteral("the keyboard is closed"), paneFacts(w));
+    check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("the three panes stand beside each other"), paneFacts(w));
+    shot(w, QStringLiteral("aw02-profile"));
+    if (QAction *o = action(w, QStringLiteral("layoutOrderEIB")))
+        o->trigger();
+    settle(800);
+    check(panesSeen(w) == QLatin1String("EIB"), QStringLiteral("View > Layout works after it"), panesSeen(w) + QStringLiteral("; ") + paneFacts(w));
+    if (QAction *o = action(w, QStringLiteral("layoutOrderBEI")))
+        o->trigger();
+    settle(800);
+
+    step(QStringLiteral("open and closed three times, by the program and by Back"));
+    for (int i = 0; i < 3; ++i) {
+        openKeyboard(w, e);
+        if (i == 1)
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+        else
+            QGuiApplication::inputMethod()->hide();
+        closedKeyboard(w, i == 1 ? "Back" : "the program");
+        check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("round %1: the panes as before").arg(i + 1), paneFacts(w));
+    }
+
+    step(QStringLiteral("the tablet held upright, the keyboard open and closed"));
+    outsideSteps({QStringLiteral("rotate 1")}, 30000);
+    waitFor([w] { return w->height() > w->width(); }, 10000);
+    settle(2000);
+    note(QStringLiteral("turned upright: %1").arg(paneFacts(w)));
+    check(w->isUpright() && panesSeen(w) == QLatin1String("rows"), QStringLiteral("held upright: the editor above, the binder and the inspector below"), paneFacts(w));
+    openKeyboard(w, e);
+    check(w->isUpright() && panesSeen(w) == QLatin1String("rows"), QStringLiteral("held upright with the keyboard: the same"), paneFacts(w));
+    shot(w, QStringLiteral("aw02-upright-keyboard"));
+
+    step(QStringLiteral("turned wide while the keyboard is open, then the keyboard closed"));
+    outsideSteps({QStringLiteral("rotate 0")}, 30000);
+    waitFor([w] { return w->width() > 1000; }, 10000);
+    settle(2500);
+    note(QStringLiteral("turned wide: %1").arg(paneFacts(w)));
+    check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("turned wide with the keyboard: beside each other again"), paneFacts(w));
+    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    QGuiApplication::inputMethod()->hide();
+    closedKeyboard(w, "Back");
+    check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("... and after the keyboard closed"), paneFacts(w));
+
+    answerBoxLater(300, QMessageBox::Yes); // (Default keeps fewer backups than Shelin's: the program asks first)
+    w->switchProfile(profiles::defaultName());
+    settle(800);
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    settle(1500);
+    if (QAction *automatic = action(w, QStringLiteral("smallChoiceAuto")))
         automatic->trigger();
     settle(500);
     finishProject(w);

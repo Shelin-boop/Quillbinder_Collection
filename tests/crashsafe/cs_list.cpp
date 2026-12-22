@@ -228,6 +228,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-R02"), QStringLiteral("Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS"), 420, 420, QString(), caseAR02, false},
         {QStringLiteral("A-R03"), QStringLiteral("Translation Helper with a real model on the tablet's processor: Qwen3 1.7B, a sentence and a word"), 600, 600, QStringLiteral("T"), caseAR03, false},
         {QStringLiteral("A-W01"), QStringLiteral("The window: clear of Android's bars, full screen hides them, half the tablet's width"), 60, 60, QStringLiteral("O"), caseAW01, false},
+        {QStringLiteral("A-W02"), QStringLiteral("The on-screen keyboard and the panes on a tablet of 2 pixels a unit"), 150, 150, QStringLiteral("O"), caseAW02, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},

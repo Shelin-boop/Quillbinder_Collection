@@ -5,7 +5,11 @@
 //    it was left; a hidden binder or inspector leaves the row to the other, both hidden: the editor alone;
 //  - (d) the choices and sizes of both shapes are kept per device after a restart, never in the project (its files are
 //    unchanged byte by byte); Reset Layout; the menu;
-//  - (e) the least widths of the binder and the inspector beside each other.
+//  - (e) the least widths of the binder and the inspector beside each other;
+//  - (f) (0.109.2) the on-screen keyboard takes height from the window or lies over it and never changes the arrangement: while it
+//    opens, while it is open (a size, a profile, a choice of View > Layout), when it closes, in whatever order the system
+//    tells the window's size and the keyboard. A stand-in tells the keyboard's place, in the screen's pixels as Android and
+//    Windows do.
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0930d_tests /tmp/shots
@@ -16,6 +20,8 @@
 #include "ui/BinderPanel.h"
 #include "ui/Inspector.h"
 #include "ui/MainWindow.h"
+#include "ui/ProfileDialogs.h"
+#include "ui/Profiles.h"
 
 #include <QAction>
 #include <QApplication>
@@ -35,6 +41,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextCursor>
+
+#include <private/qinputmethod_p.h>
+#include <qpa/qplatforminputcontext.h>
 
 #include <cstdio>
 
@@ -497,6 +506,116 @@ static void menuChecks(MainWindow &w)
     }
 }
 
+// ------------------------------------------------------------------ (f) the on-screen keyboard (0.109.2)
+
+namespace {
+// the system's on-screen keyboard: Qt asks this in place of the system's own
+class StandInKeyboard : public QPlatformInputContext
+{
+public:
+    bool isValid() const override { return true; }
+    QRectF keyboardRect() const override { return m_open ? m_rect : QRectF(); }
+    bool isInputPanelVisible() const override { return m_open; }
+    // height in the window's units; told in the screen's pixels
+    void open(MainWindow &w, int height)
+    {
+        const double r = w.devicePixelRatioF();
+        m_rect = QRectF(0, (w.height() - height) * r, w.width() * r, height * r);
+        m_open = true;
+        emitInputPanelVisibleChanged();
+        emitKeyboardRectChanged();
+    }
+    void close()
+    {
+        m_open = false;
+        emitInputPanelVisibleChanged();
+        emitKeyboardRectChanged();
+    }
+
+private:
+    bool m_open = false;
+    QRectF m_rect;
+};
+} // namespace
+
+static void keyboardChecks(MainWindow &w)
+{
+    std::printf("== the on-screen keyboard (f)\n");
+    StandInKeyboard keyboard;
+    QInputMethodPrivate *im = QInputMethodPrivate::get(QGuiApplication::inputMethod());
+    QPlatformInputContext *before = im->testContext;
+    im->testContext = &keyboard;
+    auto facts = [&w] {
+        return QStringLiteral("window %1x%2 (%3 pixels a unit), arranged %4, order %5").arg(w.width()).arg(w.height()).arg(w.devicePixelRatioF())
+            .arg(w.isUpright() ? QStringLiteral("upright") : QStringLiteral("wide"), orderOf(w));
+    };
+    auto wide = [&w](const char *order) { return !w.isUpright() && orderOf(w) == QLatin1String(order); };
+
+    resizeTo(w, 1300, 820);
+    trigger(w, "layoutOrderBEI");
+    settle(700);
+    check(wide("BEI"), QStringLiteral("(a wide window: binder, editor, inspector)"), facts());
+
+    // the keyboard lies over the window, which keeps its height (Windows, and Android's way for a field that stays in sight)
+    keyboard.open(w, 520);
+    settle(300);
+    resizeTo(w, 1300, 816);
+    check(wide("BEI"), QStringLiteral("the keyboard over the window and a small change of its height: still wide"), facts());
+    trigger(w, "layoutOrderIEB");
+    check(wide("IEB"), QStringLiteral("View > Layout moves the panes while the keyboard is open"), facts());
+    trigger(w, "layoutOrderBEI");
+    check(w.switchProfile(profiles::builtInName()), QStringLiteral("(a profile chosen while the keyboard is open)"));
+    settle(600);
+    check(wide("BEI"), QStringLiteral("a profile chosen while the keyboard is open leaves the window wide"), facts());
+    shot(&w, QStringLiteral("keyboard-profile"));
+    keyboard.close();
+    settle(700);
+    check(wide("BEI"), QStringLiteral("... and after the keyboard closed"), facts());
+    profileui::setKeepAnswerForTests(1); // (yes to the question about keeping fewer backups)
+    w.switchProfile(profiles::defaultName());
+    settle(600);
+    resizeTo(w, 1300, 820);
+    trigger(w, "layoutOrderBEI");
+    settle(700);
+
+    // the window gives the keyboard its height, and has it back before the keyboard says that it closed; no change of size after that
+    keyboard.open(w, 520);
+    resizeTo(w, 1300, 600);
+    check(wide("BEI"), QStringLiteral("the window made lower by the keyboard: still wide"), facts());
+    resizeTo(w, 1300, 820);
+    keyboard.close();
+    settle(700);
+    check(wide("BEI"), QStringLiteral("the height back before the keyboard is told as closed: still wide"), facts());
+    trigger(w, "layoutOrderEIB");
+    check(wide("EIB"), QStringLiteral("View > Layout moves the panes after it"), facts());
+    trigger(w, "layoutOrderBEI");
+
+    // a tablet held upright: the height goes before the keyboard is told as open
+    resizeTo(w, 850, 1050);
+    settle(700);
+    check(w.isUpright(), QStringLiteral("(an upright window)"), facts());
+    resizeTo(w, 850, 700);
+    keyboard.open(w, 350);
+    settle(700);
+    check(w.isUpright(), QStringLiteral("held upright, the height gone before the keyboard is told as open: still upright"), facts());
+    resizeTo(w, 850, 1050);
+    keyboard.close();
+    settle(700);
+    check(w.isUpright(), QStringLiteral("... and after the keyboard closed"), facts());
+
+    // turned while the keyboard is open
+    keyboard.open(w, 350);
+    settle(300);
+    resizeTo(w, 1300, 600);
+    settle(700);
+    check(wide("BEI"), QStringLiteral("turned wide while the keyboard is open: wide"), facts());
+    keyboard.close();
+    resizeTo(w, 1300, 820);
+    settle(700);
+    check(wide("BEI"), QStringLiteral("... and after the keyboard closed"), facts());
+    im->testContext = before;
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -528,6 +647,7 @@ int main(int argc, char **argv)
         uprightChecks(w);
         shapeChecks(w);
         menuChecks(w);
+        keyboardChecks(w);
         w.close();
         settle(100);
     }

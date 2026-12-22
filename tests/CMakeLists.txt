@@ -350,7 +350,7 @@ target_link_libraries(qb_v0930c_tests PRIVATE qbui Qt6::Test)
 # 0.93.0, fourth suite: to-do item 22 (the panes placed by the window's shape: the six orders when wide, the two rows when
 # upright, following the shape, kept per device) (xvfb-run -a ./qb_v0930d_tests /tmp/shots)
 add_executable(qb_v0930d_tests v0930d_tests.cpp ${QB_RESOURCES_OBJECTS})
-target_link_libraries(qb_v0930d_tests PRIVATE qbui Qt6::Test)
+target_link_libraries(qb_v0930d_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (0.109.2: the stand-in for the on-screen keyboard)
 
 # 0.93.0, fifth suite: items 11 (the save text in the first editor's footer bar), 17 (the label in the documents), 18 (the design
 # decisions), 30 (where to report a problem, the README's picture) (xvfb-run -a ./qb_v0930e_tests /tmp/shots;
