@@ -30,9 +30,11 @@
 #include <QAbstractSpinBox>
 #include <QAction>
 #include <QApplication>
+#include <QCalendarWidget>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDateTimeEdit>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -45,6 +47,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLineEdit>
+#include <QLineF>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -107,6 +110,10 @@ public:
         const bool rests = mayRest && m_tool != Tool::Mouse && chance(0.08);
         const int hold = m_tool == Tool::Mouse ? int(any(40, 160)) : rests ? int(any(380, 480)) : int(any(45, 330));
         const QPointF from = aim(target);
+        // (what is meant as two taps on two things is no double tap: a hand takes its time when it stays in the same place)
+        const QPointF place = w->mapToGlobal(from);
+        if (m_lastTap.isValid() && m_lastTap.elapsed() < m_pause && QLineF(place, m_at).length() < 130)
+            settle(int(m_pause - m_lastTap.elapsed()));
         const double roll = m_tool == Tool::Finger ? 1.5 : m_tool == Tool::Pen ? 0.5 : 0;
         const QPointF to = from + QPointF(gauss(roll), gauss(roll));
         const QPointF middle = (from + to) / 2 + QPointF(gauss(roll / 3), gauss(roll / 3));
@@ -118,7 +125,12 @@ public:
         if (m_tool == Tool::Pen)
             steps << stroke(w, QStringLiteral("h"), int(any(20, 90)), {to, to + QPointF(gauss(4), gauss(4))});
         m_at = w->mapToGlobal(to); // (before the tap: the widget may be gone after it)
+        // (counted from here on as well: a window that the tap opens is used before give() is back)
+        m_pause = hold + 800;
+        m_lastTap.start();
         give(steps);
+        m_pause = 480;
+        m_lastTap.start();
     }
 
     // goes down on something and slides away before it lifts (somebody who changes their mind)
@@ -267,6 +279,8 @@ private:
     quint32 m_seed;
     std::mt19937 m_rng;
     QPointF m_at;
+    QElapsedTimer m_lastTap;
+    qint64 m_pause = 0; // ms from there until the next tap in the same place is one of its own
     QString m_way;
 };
 
@@ -994,6 +1008,8 @@ private:
                 l << Control{w, QStringLiteral("button"), labelOf(w), -1, closing || ends.match(plain(b->text())).hasMatch(), assistants};
             } else if (qobject_cast<QComboBox *>(w))
                 l << Control{w, QStringLiteral("choice"), labelOf(w), -1, false, false};
+            else if (auto *when = qobject_cast<QDateTimeEdit *>(w); when && when->calendarPopup())
+                l << Control{w, QStringLiteral("date"), labelOf(w), -1, false, false};
             else if (qobject_cast<QAbstractSpinBox *>(w))
                 l << Control{w, QStringLiteral("number"), labelOf(w), -1, false, false};
             else if (qobject_cast<QAbstractSlider *>(w))
@@ -1135,6 +1151,14 @@ private:
             o.buttonSymbols = box->buttonSymbols();
             o.stepEnabled = QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled;
             target = w->style()->subControlRect(QStyle::CC_SpinBox, &o, QStyle::SC_SpinBoxUp, w);
+        } else if (c.kind == QLatin1String("date")) { // (its arrow, which opens the calendar)
+            auto *box = static_cast<QDateTimeEdit *>(w.data());
+            QStyleOptionComboBox o;
+            o.initFrom(w);
+            o.editable = true;
+            o.frame = box->hasFrame();
+            o.subControls = QStyle::SC_All;
+            target = w->style()->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxArrow, w);
         } else if (auto *box = qobject_cast<QComboBox *>(w.data()); box && box->isEditable()) {
             // (a box that can be typed in: its arrow opens the list)
             QStyleOptionComboBox o;
@@ -1179,6 +1203,8 @@ private:
                 if (box->text() != before)
                     answer = QStringLiteral("the arrow changes nothing (%1)").arg(before);
             }
+        } else if (c.kind == QLatin1String("date")) {
+            answer = date(static_cast<QDateTimeEdit *>(w.data()), seen);
         } else if (c.kind == QLatin1String("slider")) {
             // (taken by its handle and drawn along, as one does; a tap beside it moves it by a step on some, by nothing on others)
             auto *slider = static_cast<QAbstractSlider *>(w.data());
@@ -1255,14 +1281,50 @@ private:
         Watcher watch(this, name);
         m_hand.tap(b, seen);
         waitFor([&] { return clicked || menu || !b; }, 1800);
-        if (m_windowGone)
+        if (m_windowGone) {
+            waitFor([&] { return !b || b->window()->isActiveWindow(); }, 1500);
             settle(300);
+        }
         m_windowGone = false;
         if (menu)
             waitFor([&] { return !QApplication::activePopupWidget(); }, 1500);
         --m_level;
         settle(120);
         return clicked || menu || !b ? QString() : pressed ? QStringLiteral("goes down and does nothing") : QStringLiteral("nothing happens");
+    }
+
+    // a date: its calendar opens, goes on to the next month, and takes a day
+    QString date(QDateTimeEdit *box, const QRect &seen)
+    {
+        QPointer<QDateTimeEdit> d = box;
+        const QDateTime before = d->dateTime();
+        QPointer<QCalendarWidget> calendar;
+        m_hand.tap(d, seen);
+        if (!waitFor([&] { return (calendar = QApplication::activePopupWidget() ? QApplication::activePopupWidget()->findChild<QCalendarWidget *>() : nullptr) && calendar->isVisible(); }, 2000))
+            return QStringLiteral("its calendar does not open");
+        settle(250);
+        const int month = calendar->monthShown();
+        auto *next = calendar->findChild<QToolButton *>(QStringLiteral("qt_calendar_nextmonth"));
+        if (next && next->isEnabled()) {
+            m_hand.tap(next, next->rect());
+            if (!waitFor([&] { return !calendar || calendar->monthShown() != month; }, 1500))
+                return QStringLiteral("the calendar's arrow does not go to the next month");
+            settle(200);
+        }
+        auto *days = calendar ? calendar->findChild<QAbstractItemView *>(QStringLiteral("qt_calendar_calendarview")) : nullptr;
+        if (!days)
+            return QStringLiteral("the calendar closes before a day is chosen");
+        const QModelIndex day = days->model()->index(3, 3); // (a row below the first: always a day of this month)
+        const QRect cell = days->visualRect(day).intersected(days->viewport()->rect());
+        measured(QStringLiteral("day"), cell.size(), days->viewport(), QStringLiteral("a day of the calendar"));
+        m_hand.tap(days->viewport(), cell);
+        const bool taken = waitFor([&] { return !d || d->dateTime() != before; }, 1500);
+        settle(150);
+        if (QWidget *still = QApplication::activePopupWidget())
+            still->close();
+        if (d)
+            d->setDateTime(before);
+        return taken ? QString() : QStringLiteral("the day tapped in the calendar is not taken");
     }
 
     QString choice(QComboBox *box, const QRect &seen)
