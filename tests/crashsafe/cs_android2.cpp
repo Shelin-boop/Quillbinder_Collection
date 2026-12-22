@@ -10,6 +10,7 @@
 #include "cs.h"
 
 #include "../speech_test_model.h"
+#include "android/Mobile.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
@@ -929,6 +930,23 @@ QString panesSeen(MainWindow *w)
 // the on-screen keyboard opened for the text, as a tap into it does on a tablet without a keyboard; the changes of the window noted
 void fingerAt(QWidget *w, const QPoint &local, int restMs = 90); // (below)
 
+// The emulated tablet has a keyboard of its own (qwerty), and beside a real keyboard the program does not ask for the on-screen
+// one: here it is told what Android says on a tablet without a keyboard.
+void noKeyboardAttached(bool none)
+{
+    if (none)
+        mobile::setKeyboardStateSource([] {
+            mobile::KeyboardState k;
+            k.known = true;
+            k.keyboard = 1; // (no keys)
+            k.hidden = 2;
+            return k;
+        });
+    else
+        mobile::setKeyboardStateSource({});
+    mobile::followKeyboard();
+}
+
 bool openKeyboard(MainWindow *w, TextEditor *e)
 {
     // (a tap on the page, as everybody opens it)
@@ -943,6 +961,15 @@ bool openKeyboard(MainWindow *w, TextEditor *e)
     return open;
 }
 
+// Android's Back key closes the keyboard; with none open it would put the program away
+void backClosesKeyboard()
+{
+    if (QGuiApplication::inputMethod()->isVisible())
+        outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    else
+        note(QStringLiteral("(no on-screen keyboard is open: Back is not pressed)"));
+}
+
 bool closedKeyboard(MainWindow *w, const char *how)
 {
     const bool closed = waitFor([] { return !QGuiApplication::inputMethod()->isVisible(); }, 15000);
@@ -955,9 +982,12 @@ bool closedKeyboard(MainWindow *w, const char *how)
 void caseAW02()
 {
     outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    noKeyboardAttached(true);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w || !w->project())
+    if (!w || !w->project()) {
+        noKeyboardAttached(false);
         return;
+    }
     if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
         full->trigger();
     const bool dense = waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > w->height() && w->width() < 1400; }, 15000);
@@ -968,6 +998,7 @@ void caseAW02()
     TextEditor *e = showDoc(w, textItems(w->project()).value(0));
     if (!dense || !e) {
         outsideSteps({QStringLiteral("ime off")}, 60000);
+        noKeyboardAttached(false);
         dropWindow(w);
         return;
     }
@@ -997,7 +1028,7 @@ void caseAW02()
     check(panesSeen(w) == QLatin1String("BEI"), QStringLiteral("Binder, Editor, Inspector moves them back"), panesSeen(w) + QStringLiteral("; ") + paneFacts(w));
 
     step(QStringLiteral("the keyboard closed with Android's Back key"));
-    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    backClosesKeyboard();
     check(closedKeyboard(w, "Back"), QStringLiteral("the keyboard is closed"), paneFacts(w));
     check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("the three panes stand beside each other"), paneFacts(w));
     shot(w, QStringLiteral("aw02-profile"));
@@ -1013,7 +1044,7 @@ void caseAW02()
     for (int i = 0; i < 3; ++i) {
         openKeyboard(w, e);
         if (i == 1)
-            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            backClosesKeyboard();
         else
             QGuiApplication::inputMethod()->hide();
         closedKeyboard(w, i == 1 ? "Back" : "the program");
@@ -1036,7 +1067,7 @@ void caseAW02()
     settle(2500);
     note(QStringLiteral("turned wide: %1").arg(paneFacts(w)));
     check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("turned wide with the keyboard: beside each other again"), paneFacts(w));
-    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    backClosesKeyboard();
     QGuiApplication::inputMethod()->hide();
     closedKeyboard(w, "Back");
     check(!w->isUpright() && panesSeen(w) == QLatin1String("BEI"), QStringLiteral("... and after the keyboard closed"), paneFacts(w));
@@ -1045,6 +1076,7 @@ void caseAW02()
     w->switchProfile(profiles::defaultName());
     settle(800);
     outsideSteps({QStringLiteral("ime off")}, 60000);
+    noKeyboardAttached(false);
     settle(1500);
     if (QAction *automatic = action(w, QStringLiteral("smallChoiceAuto")))
         automatic->trigger();
@@ -1326,9 +1358,12 @@ void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = fals
 void caseAW04()
 {
     outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    noKeyboardAttached(true);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w || !w->project())
+    if (!w || !w->project()) {
+        noKeyboardAttached(false);
         return;
+    }
     if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
         full->trigger();
     waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > w->height(); }, 15000);
@@ -1340,14 +1375,14 @@ void caseAW04()
     step(QStringLiteral("the profile Shelin's chosen with the on-screen keyboard open, then turned"));
     if (e) {
         fingerAt(e->viewport(), QPoint(e->viewport()->width() / 2, e->viewport()->height() / 3));
-        openKeyboard(w, e);
+        check(openKeyboard(w, e), QStringLiteral("Android's on-screen keyboard is open"), paneFacts(w));
     }
     w->switchProfile(profiles::builtInName());
     settle(1500);
     turned(w, QStringLiteral("keyboard"), 0, true);
     turned(w, QStringLiteral("keyboard"), 1, true);
     turned(w, QStringLiteral("keyboard"), 0, true);
-    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    backClosesKeyboard();
     QGuiApplication::inputMethod()->hide();
     closedKeyboard(w, "Back");
     step(QStringLiteral("Shelin's without the keyboard, turned to and fro"));
@@ -1384,6 +1419,7 @@ void caseAW04()
     w->switchProfile(profiles::defaultName());
     settle(800);
     outsideSteps({QStringLiteral("ime off")}, 60000);
+    noKeyboardAttached(false);
     settle(1500);
     finishProject(w);
     dropWindow(w);

@@ -49,6 +49,7 @@
 #include <QLineEdit>
 #include <QLineF>
 #include <QListWidget>
+#include <QLoggingCategory>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -107,6 +108,8 @@ public:
     // a tap or a click on a target (in the widget's coordinates)
     void tap(QWidget *w, const QRect &target, bool mayRest = true)
     {
+        if (gone(w))
+            return;
         const bool rests = mayRest && m_tool != Tool::Mouse && chance(0.08);
         const int hold = m_tool == Tool::Mouse ? int(any(40, 160)) : rests ? int(any(380, 480)) : int(any(45, 330));
         const QPointF from = aim(target);
@@ -136,6 +139,8 @@ public:
     // goes down on something and slides away before it lifts (somebody who changes their mind)
     void tapAndLeave(QWidget *w, const QRect &target, const QPoint &awayTo, const std::function<void()> &whileDown = {})
     {
+        if (gone(w))
+            return;
         const QPointF from = aim(target);
         m_way += QStringLiteral("goes down at %1,%2 of %3x%4 and slides away; ").arg(from.x() - target.x(), 0, 'f', 1).arg(from.y() - target.y(), 0, 'f', 1)
                      .arg(target.width()).arg(target.height());
@@ -152,6 +157,8 @@ public:
     // goes down on a title or an entry and holds until its menu is open; then on to the next one, and lifts there
     void hold(QWidget *w, const QRect &target)
     {
+        if (gone(w))
+            return;
         const QPointF from = aim(target);
         m_way += QStringLiteral("holds at %1,%2 of %3x%4; ").arg(from.x() - target.x(), 0, 'f', 1).arg(from.y() - target.y(), 0, 'f', 1)
                      .arg(target.width()).arg(target.height());
@@ -162,6 +169,8 @@ public:
     }
     void slideTo(QWidget *w, const QRect &target, bool lift)
     {
+        if (gone(w))
+            return;
         const QPointF from = w->mapFromGlobal(m_at), to = aim(target);
         // (into a submenu a hand goes level first, then up or down: straight across it would pass over the entries between; from
         // the menu bar it goes down first, or it would pass over the other titles)
@@ -175,6 +184,8 @@ public:
     // takes the content along by so many pixels (a finger or a pen drags, a mouse turns its wheel)
     void scroll(QWidget *w, const QRect &inside, int by)
     {
+        if (gone(w))
+            return;
         const QPointF c = QRectF(inside).center() + QPointF(gauss(6), 0);
         if (m_tool == Tool::Mouse) {
             const QPoint p = plat::droid::onScreen(w, w->mapToGlobal(c.toPoint()));
@@ -199,6 +210,8 @@ public:
     // button
     void askMenu(QWidget *w, const QRect &target, bool selectedText = false)
     {
+        if (gone(w))
+            return;
         if (selectedText && m_tool == Tool::Finger)
             return tap(w, target, false); // (a finger that rests there is Android's own long press)
         const QPointF from = aim(target);
@@ -213,6 +226,8 @@ public:
     // comes near without touching (a pen above the glass, a mouse without a button)
     void comeNear(QWidget *w, const QRect &target)
     {
+        if (gone(w))
+            return;
         if (m_tool == Tool::Finger)
             return;
         const QPointF to = aim(target);
@@ -231,6 +246,14 @@ public:
     }
 
 private:
+    // (a window can close by itself between the look and the tap: the way says so, and the answer that is missing is the fault)
+    bool gone(const QWidget *w)
+    {
+        if (w)
+            return false;
+        m_way += QStringLiteral("finds nothing there any more; ");
+        return true;
+    }
     double gauss(double s) { return s > 0 ? qBound(-2.2 * s, std::normal_distribution<double>(0, s)(m_rng), 2.2 * s) : 0; }
 
     QPointF aim(const QRect &r)
@@ -254,8 +277,10 @@ private:
         if (m_tool == Tool::Pen)
             from = to + QPointF(any(-60, 60), any(-24, 24)); // (it was lifted in between)
         QPointF bend = (from + to) / 2 + QPointF(gauss(10), gauss(6));
-        if (m_tool == Tool::Pen && qobject_cast<QMenu *>(w))
-            from.setY(qMax(from.y(), 3.0)); // (it comes back within the menu, not over the menu bar's other titles)
+        if (m_tool == Tool::Pen && qobject_cast<QMenu *>(w)) { // (it comes back within the menu, not over the menu bar's other titles)
+            from.setY(qMax(from.y(), 3.0));
+            bend.setY(qMax(bend.y(), 3.0));
+        }
         if (from.y() < 0 && qobject_cast<QMenu *>(w)) // (from the menu bar down first: on the straight way lie the other titles)
             bend = QPointF(from.x() + gauss(3), qMin(to.y(), 10.0));
         return {stroke(w, QStringLiteral("h"), int(any(90, 260)), {from, bend, to, to})};
@@ -363,6 +388,8 @@ public:
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
+        if (o->isWindowType() && (e->type() == QEvent::TabletPress || e->type() == QEvent::TabletRelease))
+            add(QStringLiteral("window: pen %1 %2").arg(e->type() == QEvent::TabletPress ? QStringLiteral("down") : QStringLiteral("up"), o->objectName()));
         if (!o->isWidgetType())
             return false;
         const auto *w = static_cast<QWidget *>(o);
@@ -390,21 +417,35 @@ protected:
             what += QStringLiteral(" at %1,%2").arg(at.x(), 0, 'f', 0).arg(at.y(), 0, 'f', 0);
             if (e->isSinglePointEvent() && static_cast<QSinglePointEvent *>(e)->button() != Qt::LeftButton)
                 what += QStringLiteral(" (button %1)").arg(int(static_cast<QSinglePointEvent *>(e)->button()));
+            if (menu) { // (a press beside every menu closes them: where it was, and where the menu is)
+                const QPointF g = p->points().first().globalPosition();
+                const QRect r = menu->geometry();
+                what += QStringLiteral(" (%1,%2 of the screen; the menu %3,%4 %5x%6)").arg(g.x(), 0, 'f', 0).arg(g.y(), 0, 'f', 0).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+            }
         }
         // (what a widget leaves is offered to the one it stands in, at the same moment: the first one counts)
         if (what.startsWith(lastWord(m_lines)) && m_clock.isValid() && m_clock.elapsed() < 2)
             return false;
         m_clock.start();
-        m_lines << what;
-        if (m_lines.size() > 14)
-            m_lines.removeFirst();
+        // (how long the button was down for the program: a slow machine makes a long press of a short tap)
+        if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick)
+            m_down.start();
+        else if (e->type() == QEvent::MouseButtonRelease && m_down.isValid())
+            what += QStringLiteral(" after %1 ms").arg(m_down.elapsed());
+        add(what);
         return false;
     }
 
 private:
+    void add(const QString &line)
+    {
+        m_lines << line;
+        if (m_lines.size() > 18)
+            m_lines.removeFirst();
+    }
     static QString lastWord(const QStringList &l) { return l.isEmpty() ? QStringLiteral("-") : l.last().section(QLatin1Char(' '), 0, 0) + QLatin1Char(' '); }
     QStringList m_lines;
-    QElapsedTimer m_clock;
+    QElapsedTimer m_clock, m_down;
 };
 
 // ---------------------------------------------------------------- the walk
@@ -449,6 +490,16 @@ public:
                 *out << p;
         }
         emit m->aboutToHide();
+    }
+
+    void warmUp()
+    {
+        for (int i = 0; i < 2; ++i) {
+            m_hand.begin(QStringLiteral("the first touch %1").arg(i));
+            if (m_text)
+                m_hand.tap(m_text->viewport(), QRect(m_text->viewport()->rect().center() - QPoint(60, 30), QSize(120, 60)), false);
+            settle(1200);
+        }
     }
 
     // the project open, a text in the editor with a word selected, no window and no menu left over
@@ -1000,6 +1051,9 @@ private:
             // (a part of something bigger: a box's list, a number's field)
             if (qobject_cast<QComboBox *>(up) || qobject_cast<QAbstractSpinBox *>(up) || qobject_cast<QTabBar *>(up))
                 continue;
+            // (the button that empties a field belongs to the field: typeInto() uses it)
+            if (auto *field = qobject_cast<QLineEdit *>(up); field && field->isClearButtonEnabled())
+                continue;
             if (auto *b = qobject_cast<QAbstractButton *>(w)) {
                 auto *box = qobject_cast<QDialogButtonBox *>(up);
                 const bool closing = box && box->buttonRole(b) != QDialogButtonBox::ActionRole && box->buttonRole(b) != QDialogButtonBox::ResetRole
@@ -1236,6 +1290,8 @@ private:
             m_hand.tap(w, seen);
             if (!waitFor([&] { return !w || w->hasFocus(); }, 1500))
                 answer = QStringLiteral("the field does not take the cursor");
+            else if (auto *field = qobject_cast<QLineEdit *>(w); field && !field->isReadOnly())
+                answer = typeInto(field);
         }
         settle(60);
         if (answer.isEmpty())
@@ -1243,6 +1299,33 @@ private:
         else
             fault(name, answer);
         Q_UNUSED(window)
+    }
+
+    // what the writer types after the tap goes into this field (and not into the text behind the window)
+    QString typeInto(QLineEdit *line)
+    {
+        QPointer<QLineEdit> field = line;
+        const QString before = field->text();
+        const QString digit = before == QLatin1String("5") ? QStringLiteral("6") : QStringLiteral("5"); // (most fields take a digit)
+        const QString text = m_text ? m_text->toPlainText() : QString();
+        field->selectAll(); // (in a full field there is no room for one more)
+        plat::pressKey(digit);
+        const bool typed = waitFor([&] { return !field || field->text() != before; }, 1500);
+        const bool elsewhere = m_text && m_text->toPlainText() != text;
+        QString emptied;
+        if (QToolButton *empty = field && typed && field->isClearButtonEnabled() ? field->findChild<QToolButton *>() : nullptr) {
+            settle(300); // (it comes slowly)
+            m_hand.tap(empty, empty->rect());
+            if (!waitFor([&] { return !field || field->text().isEmpty(); }, 1500))
+                emptied = QStringLiteral("the button that empties the field does not");
+        }
+        if (QWidget *popup = QApplication::activePopupWidget(); popup && field && popup != field->window())
+            popup->close(); // (what the field offers for it)
+        if (field && field->text() != before)
+            field->setText(before);
+        return elsewhere ? QStringLiteral("what is typed goes into the text of the main window") 
+               : !typed  ? QStringLiteral("what is typed does not arrive in the field")
+                         : emptied;
     }
 
     QString button(QAbstractButton *button, const QRect &seen, const QString &name)
@@ -1611,6 +1694,7 @@ void focusRound(MainWindow *w, Hand &hand, const QString &who, int round)
 // taps Exit, as reported. A mouse finds the bar at the edge and loses it when it goes away, as on a computer.
 void focusCase()
 {
+    QLoggingCategory::setFilterRules(QStringLiteral("qb.fingers.debug=true")); // (hand-log.txt: every way down and up of the pen)
     outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w || !w->project())
@@ -1646,6 +1730,7 @@ void focusCase()
 void handsCase(int toolNumber, int part, int parts)
 {
     const Tool tool = Tool(toolNumber);
+    QLoggingCategory::setFilterRules(QStringLiteral("qb.fingers.debug=true"));
     outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
     leaveWindowsOpen(true); // (the walk answers each window itself, also one it stays in for longer)
     const QString project = fixtureCopy(QStringLiteral("fx1-qb"));
@@ -1662,6 +1747,10 @@ void handsCase(int toolNumber, int part, int parts)
     Report report;
     Walk walk(w, hand, report, projectPathOf(w->project()));
     walk.limit(1200000);
+    walk.prepare();
+    // (the hand's first touch of a run is a slow one, the parts of the program that send it are only being loaded: a tap became
+    // Android's long press. It goes into the text and counts for nothing)
+    walk.warmUp();
     walk.prepare();
     QList<QStringList> all, mine;
     for (QAction *a : w->menuBar()->actions())

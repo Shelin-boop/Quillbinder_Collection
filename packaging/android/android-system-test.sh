@@ -285,6 +285,10 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 # the screen stays on, and no screen lock (a long run)
 "$ADB" shell svc power stayon true > /dev/null 2>&1
 "$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
+# (Android 0.109.2) Android's notice "Viewing full screen" lies over the first window that fills the screen until somebody closes it;
+# a writer has closed it long ago. And room for the program's own lines of a case with a few hundred taps
+"$ADB" shell settings put secure immersive_mode_confirmations confirmed > /dev/null 2>&1
+"$ADB" logcat -G 8M > /dev/null 2>&1
 # (Android 0.109.0) Android's freezer of cached apps stops every thread of a process with no window in front, ten seconds after it
 # went behind: the case's own process, while a program it started was in front (the case's thread and its watch stood still for
 # thirteen minutes, until the time limit's stack dump woke the process: X-01, X-09, the run on 5f3d271), and a program behind
@@ -809,6 +813,8 @@ run_case() {
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
   [ -s "$OUT/st-logs/$name/program-log.txt" ] || rm -f "$OUT/st-logs/$name/program-log.txt"
+  # (Android 0.109.2) what the program heard of fingers, pen and windows, for the cases of a hand
+  case "$id" in A-[TPX]*|A-F02|A-W0*) "$ADB" logcat -d -v time 2>/dev/null | grep -E "fingers: |pen: |windows: |tablet: " | tail -4000 | cut -c1-260 > "$OUT/st-logs/$name/hand-log.txt" ;; esac
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-4]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \

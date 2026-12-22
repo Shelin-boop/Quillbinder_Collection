@@ -437,6 +437,24 @@ void bringForward(QWidget *w)
     });
 }
 
+// A window that floats beside the text (Styles, Find by Formatting) stays in front of the window it belongs to, as on a
+// computer. Qt for Android knows no such order: whenever the program gives the text the keys back (after every style, every
+// find), it puts the whole main window in front, and the floating window was behind it, unseen, after its first button.
+void floatersInFront()
+{
+    if (QApplication::activePopupWidget())
+        return;
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        const QWidget *owner = w->parentWidget() ? w->parentWidget()->window() : nullptr;
+        if (!owner || w->windowType() != Qt::Tool || !w->isVisible() || !owner->windowHandle())
+            continue;
+        if (QGuiApplication::topLevelAt(w->geometry().center()) != owner->windowHandle())
+            continue; // (it is in front, or another window, a dialog say, has a right to be before it)
+        qCInfo(lcCare, "windows: %s stays in front of %s", qPrintable(nameOf(w)), qPrintable(nameOf(owner)));
+        w->raise(); // (which gives it no keys: they stay where they are)
+    }
+}
+
 class Filter : public QObject
 {
 public:
@@ -452,6 +470,7 @@ public:
             return key(o, static_cast<QKeyEvent *>(e));
         case QEvent::MouseButtonRelease:
             followKeyboard();
+            floatersSoon();
             [[fallthrough]];
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonDblClick:
@@ -494,6 +513,18 @@ public:
         default: break;
         }
         return false;
+    }
+
+    // (once the program has done what the click or the key was for)
+    void floatersSoon()
+    {
+        if (m_floatersQueued)
+            return;
+        m_floatersQueued = true;
+        QTimer::singleShot(0, this, [this] {
+            m_floatersQueued = false;
+            floatersInFront();
+        });
     }
 
     // the usable area changed (the on-screen keyboard came or went, the tablet was turned)
@@ -670,6 +701,7 @@ private:
     }
 
     bool m_fillQueued = false;
+    bool m_floatersQueued = false;
     bool m_backTaken = false;
     quint64 m_loggedKey = 0;
     QPointer<QSplitterHandle> m_line;
@@ -771,6 +803,7 @@ void installCare()
     for (QScreen *s : QGuiApplication::screens())
         watch(s);
     QObject::connect(qApp, &QGuiApplication::screenAdded, filter, watch);
+    QObject::connect(qApp, &QGuiApplication::focusWindowChanged, filter, [filter] { filter->floatersSoon(); });
 }
 
 } // namespace mobile

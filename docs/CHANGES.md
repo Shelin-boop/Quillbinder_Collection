@@ -31,6 +31,11 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A finger opens the text's menu on an empty page.** Hold the finger still for half a second where there is no word; the
   menu, with **Appearance** and the color of the paper, could only be reached through selected text before.
 - **A slow tap on selected text** opens the text's menu; a tap of about a third of a second did nothing before.
+- **The Styles panel and Find by Formatting stay in front.** After the first button in them they went behind the main window
+  and could not be seen or used any more.
+- **A pen gets the submenu it taps.** When the pen slipped a little as it was lifted, the submenu of the next line opened
+  instead. And the first tap with the pen in a window that had just opened is no longer lost now and then.
+- **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
 
 ## 0.109.1 rc3 (Android)
 

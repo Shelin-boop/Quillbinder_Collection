@@ -38,6 +38,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Taps**: Qt's lists close on a press held longer than the double-click interval; Android's own long press in a text comes at
   about 400 ms (from memory of Android's sources, not looked up); a menu opened by a press closes on the release after more than
   6 moves with a button held (`stillAsking()`).
+- **Floating windows** (`Qt::Tool`: Styles, Find by Formatting; `floatersInFront()` in `MobileCare.cpp`). `activateWindow()` on the
+  main window is `raise()` in Qt for Android, and nothing keeps a tool window before its owner: after the first button it was behind.
+  Raising it again gives it no keys (`QAndroidPlatformScreen::topVisibleWindow()` looks at windows, dialogs and popups only); a touch does.
+- **A pen's lost way up** (`PenEvents::up()`): `QGuiApplicationPrivate::processTabletEvent()` returns before it notes the buttons when the
+  window is blocked by a modal one or gone, and `ACTION_CANCEL` arrives as a press; the next way down is then a move for Qt, and the tap
+  is lost. Bench: with every ninth way up dropped, one more tap was lost each time before, none now. Which of the two it was on the
+  emulator (about 4 windows of 100, run 51081007657) is not known; `hand-log.txt` of a case tells it now.
+- **A pen's slip after a tap in a menu** (`justLifted()`): the hover events after the way up lit the next entry and changed the submenu.
+- **A slow mouse click on a list** (`stillAsking()`): Qt lets the release pass for the first 0.3 s of the list only.
+- **Beside a hardware keyboard** (the emulator has one, "qwerty") the program does not ask for the on-screen keyboard: A-W02 and A-W04
+  tell it that there is none (`noKeyboardAttached()`); without that the Back key in them put the program away.
+- **Android's notice "Viewing full screen"** lay over the first full-screen window: `immersive_mode_confirmations` is set at the start.
 - **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
 
 ## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)
