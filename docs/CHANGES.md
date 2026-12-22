@@ -3,6 +3,15 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.3 rc10
+
+One fix of Live Sync, found by the system test of the Android version.
+
+- **Ask to Edit no longer offers Take Over at once.** In the moment right after you asked another device to let you edit
+  a document, the bar said that the other device had not answered and offered **Take Over**, which then did nothing (the
+  host refused it, as the waiting time had not run out). Until the other device answers, the bar now says that you asked
+  and offers only **Cancel**; **Take Over** comes when the 20 seconds of waiting are over. No text was lost by it.
+
 ## 0.109.2 rc10
 
 The quick search in its combined form, and two fixes that the Windows version 0.109.0 already had.
