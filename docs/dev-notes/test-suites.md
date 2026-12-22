@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v1000a (next version: Enter keeps the format)
+
+- `qb_v1000a_tests`: key presses in the real window, in a Markdown and in an RTF project: two Enters after a "No Style" paragraph
+  (two lines, the same spacing after them, also saved and opened again); a font, a size and an alignment set by hand; one undo step
+  per Enter; Enter over a selection whose cursor is on an empty line, selected down and up (text with bold, a comment, a linked
+  footnote and a Block Quote is replaced, one Undo brings all of it back); Block Quote, Heading 1 and lists over empty lines; a
+  selection in a list; a page break before the paragraph; a read-only text; Combined Text. Then an object's long text field
+  (`ObjectTextEdit`) and a mind map note (`NoteTextItem`), whose lists and headings stay with Qt. On 0.109.3, 35 checks fail.
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);
