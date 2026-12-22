@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Next version: the personal dictionary is shared by several processes (suite `v1000b`)
+
+- Every project window is a process of its own, and all of them share `personal-dictionary.txt`. `SpellChecker::savePersonal()` takes
+  the file's lock, reads the file again and applies only this window's own changes (`m_unsavedAdded`, `m_unsavedRemoved`), which
+  stay noted until a write worked. **A shared file in the data folder must never be written from what a process read at its start.**
+- `refreshPersonal()` takes over what others wrote: at `applicationStateChanged(ApplicationActive)` and before the list is shown. It
+  compares the file's bytes with the last ones and does nothing else when they are the same. No file watcher, on purpose: it would
+  wake every window, and a file replaced by a rename has to be watched anew each time.
+- Words are compared in `plainForm()` (NFC, straight apostrophe) and stored as they were added. The constructor must not color texts
+  again (`usePersonal`), because the highlighter asks for the instance.
+
 ## 0.103.0: the saved secrets under a PIN (item 212; suite `v0103a`)
 
 - `crypto::KeyStore::place()` (`secrets/place` in the settings): `System` or `Pin`. The program's one store (`KeyStore::system()`) asks
