@@ -974,7 +974,15 @@ void ClientSession::onLockTable(const QJsonObject &m)
     emit locksChanged();
 }
 
-void ClientSession::askToEdit(const QString &resource) { send(make(QLatin1String(T::EDIT_REQUEST), m_cfg.uuid, object({{QStringLiteral("resource"), resource}}))); }
+void ClientSession::askToEdit(const QString &resource)
+{
+    // (Android 0.109.1) until the host's answer comes, the whole waiting time is left: before, no time known counted as no time
+    // left, and the asking window's bar offered Take Over at once ("has not answered"), which the host then refused (S-F08 on
+    // the emulated tablets clicked it there)
+    if (m_cfg.clock)
+        m_waitUntil.insert(resource, m_cfg.clock->now() + kEditWaitMs);
+    send(make(QLatin1String(T::EDIT_REQUEST), m_cfg.uuid, object({{QStringLiteral("resource"), resource}})));
+}
 void ClientSession::cancelAsk(const QString &resource)
 {
     m_waitUntil.remove(resource);

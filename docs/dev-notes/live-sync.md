@@ -5,6 +5,23 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.109.3: each message leaves at once (TCP_NODELAY; found by S-F09 on Android's emulated tablets)
+
+Co-Op sends a small message about every 80 ms while someone writes. With Nagle's rule a TCP socket holds a small message
+back until the other side has acknowledged the one before, and a receiver that has nothing to send delays its
+acknowledgement (up to some 200 ms). S-F09 timed 0.55 to 0.8 s from Desk's key to Laptop's editor on two emulated tablets.
+`TcpStream` now sets `QAbstractSocket::LowDelayOption` on both ends (an accepted socket that is already open, and a
+connecting one when it connects). ls1 checks both ends; it fails without the change. From Android 0.109.1 (4362cb1).
+
+## 0.109.3: no Take Over before the host has answered an edit request (found by S-F08 on Android's emulated tablets)
+
+`ClientSession::editWaitMs` returned 0 for a resource that had no EDIT_STATUS from the host yet, while `Service::lockInfo`
+counts the request as open from the moment of asking. In between, the asker's bar (`LiveSyncBars`) and the inspector's
+Live Sync tab took "no time left" for "no answer" and offered Take Over; a click there sent EDIT_FORCE, which the host
+refused because its own 20 s had not run out, so nothing was taken over. On a computer the moment is short; on the
+emulated tablets S-F08 clicked into it. `askToEdit` now sets the whole waiting time (`kEditWaitMs`) at once; the host's
+EDIT_STATUS replaces it as before. ls4 checks it (it fails without the fix). The fix came from Android 0.109.1 (e61d174).
+
 ## Windows 0.106.0: a lock asked for again is answered (S-F12 with a Windows host)
 
 The service tells a window a lock is granted (LOCK_EVT) and sends its state with the window's locks a moment later
