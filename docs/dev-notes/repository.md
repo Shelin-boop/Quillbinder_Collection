@@ -31,7 +31,9 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
   tested release of an untested release's files, same commit, has the same range, now with the suite results of the
   run behind `linux/full`). The layout and its headings are fixed (`HEADINGS` in the script).
 - Entries: one file per change in `handover/`, format in `handover/README.md`. An entry is verified only when it names
-  suites and all of them passed in the release's own run. Changed program files that no entry covers are listed as
+  suites and all of them passed in the release's own run. Kinds (2026-12-22): added, changed, fixed and removed go under
+  1 Functionality; defect only for a defect the version still has (state unfinished, else `parse_entry` refuses it) and goes
+  under "Known defects" (the handovers of 0.109.0 rc10 and 0.109.2 rc10 had listed fixes there). Changed program files that no entry covers are listed as
   coverage gaps and under "Changes without description" with their commits; files only the Windows or Android programs
   used are left out (`other_system()`).
 - Dependencies: the pin files and patterns of `tools/security-watch.json` and every `Cargo.lock`, at both commits.

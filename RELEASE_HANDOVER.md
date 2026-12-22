@@ -18,6 +18,10 @@ None.
 - **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows. Files: `src/core/Search.*`, `src/ui/MainWindow.*`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowSearch.cpp`, `src/ui/QuickSearchKeys.*`, `src/ui/EditorPane.cpp`. Suites: v0109b, v0109a, v0106b, m8, fixes, qb_tests.
 - **version-0109-2** (verified): The version is 0.109.2 rc10, a fix release of the 0.109 line (the writer: the combined quick search should have been there all along, so the middle number stays); the README's download link names its full AppImage. Files: `CMakeLists.txt`, `README.md`. Suites: v050, v060, verlines.
 
+### Fixed
+- **split-no-empty-last** (verified): Import and Split makes no empty last document when the file ends with a separator followed only by empty lines (the fix of Windows 0.109.0). Files: `src/import/FileImporter.cpp`. Suites: v0109b, v0940a.
+- **writing-history-whole-day** (verified): The daily writing history counts the first change of a day, and a computer that starts the day on a project with today's totals from another computer goes on from them instead of setting them back to zero (the fix of Windows 0.109.0). Files: `src/core/Project.*`, `src/core/DocumentStore.cpp`. Suites: v0109b, v0940a.
+
 ### Removed
 None.
 
@@ -218,8 +222,7 @@ None.
 
 ## 7 Known defects
 
-- **split-no-empty-last** (verified): Import and Split makes no empty last document when the file ends with a separator followed only by empty lines (the fix of Windows 0.109.0). Files: `src/import/FileImporter.cpp`. Suites: v0109b, v0940a.
-- **writing-history-whole-day** (verified): The daily writing history counts the first change of a day, and a computer that starts the day on a project with today's totals from another computer goes on from them instead of setting them back to zero (the fix of Windows 0.109.0). Files: `src/core/Project.*`, `src/core/DocumentStore.cpp`. Suites: v0109b, v0940a.
+None. (Corrected 2026-12-22: the two entries listed here at publishing are fixed defects, not open ones; they are under 1 Functionality, Fixed.)
 
 ## 8 Changes without description
 
