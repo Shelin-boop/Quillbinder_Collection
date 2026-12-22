@@ -292,6 +292,36 @@ jobs:
             exit "$failed"
           fi
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
+      - name: Name the frames of crash and freeze reports
+        # (2026-12-22) a report names program file and offset; the .pdb of this build turns them into functions and lines. Only
+        # read, never a failure: the shard's result stays the cases' own.
+        if: always() && steps.plan.outcome == 'success'
+        shell: bash
+        run: |
+          set +e +o pipefail
+          sym="/c/Program Files/LLVM/bin/llvm-symbolizer.exe"
+          [ -x "$sym" ] || sym=$(command -v llvm-symbolizer 2> /dev/null || true)
+          for r in system-results/*/reports/*.txt offline-results/*/reports/*.txt; do
+            [ -f "$r" ] || continue
+            echo "::group::$r"
+            sed -n '1,/^== Program files in memory/p' "$r" | grep -E '^(Kind|Not responding|Seconds since start|Signal|#[0-9])' | head -40
+            if [ -n "$sym" ]; then
+              grep -E '^#[0-9]+ ' "$r" | head -40 | while read -r n addr where; do
+                exe=${where%+0x*}; off=${where##*+}
+                case "${exe##*[\\/]}" in
+                  quillbinder.exe) obj=build/quillbinder.exe ;;
+                  qb_crashsafe_tests.exe) obj=build/tests/qb_crashsafe_tests.exe ;;
+                  *) continue ;;
+                esac
+                [ -f "$obj" ] || continue
+                printf '%s %s: %s\n' "$n" "$off" "$("$sym" --relative-address --obj="$obj" "$off" 2> /dev/null | head -2 | tr '\n' ' ')"
+              done | tee "$r.names"
+            else
+              echo "(no llvm-symbolizer on this runner)"
+            fi
+            echo "::endgroup::"
+          done
+          exit 0
       - name: Offline author workflow with outbound traffic blocked for both executables
         if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 35

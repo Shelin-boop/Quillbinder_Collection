@@ -314,6 +314,16 @@ int main(int argc, char **argv)
     const bool selftest = app.arguments().contains(QStringLiteral("--selftest"));
     if (!selftest) {
         qb::crash::install();
+        // (Windows 0.109.1, test builds only) the system test's programs start the watchdog here, not only once the window is
+        // up, so that a start that stops answering before its window shows leaves a freeze report too (S-F06 and X-18 on
+        // Windows runners, 2026-12-22: the driver was reached, then no answer for minutes and no report). The start of the
+        // watchdog below sets the writer's own number of seconds again.
+        {
+            bool early = false;
+            const int seconds = QB_TEST_ENV_INT("QB_CS_EARLY_WATCHDOG", &early);
+            if (early && seconds > 0)
+                qb::crash::startWatchdog(seconds);
+        }
         qb::crash::prune(qBound(1, qb::AppSettings::instance().keepReports, 200)); // File > Options > Extras (0.21)
         qb::sysinfo::installActivityRecorder();
     }

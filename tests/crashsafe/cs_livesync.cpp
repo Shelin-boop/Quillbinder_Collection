@@ -352,6 +352,9 @@ public:
             e.insert(QStringLiteral("QB_SKIP_FIRST_START"), QStringLiteral("1"));
             e.insert(QStringLiteral("QB_NO_WELCOME"), QStringLiteral("1"));
             e.insert(QStringLiteral("QB_CS_DRIVER"), QStringLiteral("1"));
+            // (Windows 0.109.1) the program's watchdog from its start on (main.cpp): a start that stops answering leaves a
+            // freeze report in the device's data folder, which start() keeps and shows
+            e.insert(QStringLiteral("QB_CS_EARLY_WATCHDOG"), QStringLiteral("30"));
             const QMap<QString, QString> pre = plat::preloadEnv(plat::preloadLibrary(ctx().buildDir, QStringLiteral("qbdriver")));
             for (auto i = pre.begin(); i != pre.end(); ++i)
                 e.insert(i.key(), i.value());
@@ -608,6 +611,33 @@ bool spawn(Fleet &f, Dev &d, const QString &open)
     return true;
 }
 
+// (Windows 0.109.1: S-F06 and X-18 on Windows runners, a program that stopped answering at its start and left no trace) the crash
+// and freeze reports in a device's data folder are kept beside the case's results (reports/, which the runner keeps), and the
+// lines of the newest that say where the main thread stood are shown
+static void keepReports(const Dev &d)
+{
+    const QDir from(d.data + QStringLiteral("/Quillbinder/CrashReports"));
+    const QFileInfoList reports = from.entryInfoList({QStringLiteral("crash-*.txt"), QStringLiteral("freeze-*.txt")}, QDir::Files, QDir::Time);
+    if (reports.isEmpty()) {
+        note(QStringLiteral("(%1 left no crash or freeze report in %2)").arg(d.name, QDir::toNativeSeparators(from.path())));
+        return;
+    }
+    QDir().mkpath(ctx().dir + QStringLiteral("/reports"));
+    for (const QFileInfo &r : reports)
+        QFile::copy(r.filePath(), ctx().dir + QStringLiteral("/reports/") + d.name + QLatin1Char('-') + r.fileName());
+    note(QStringLiteral("%1's newest report: %2").arg(d.name, reports.first().fileName()));
+    bool where = false;
+    int shown = 0;
+    for (const QString &line : readText(reports.first().filePath()).split(QLatin1Char('\n'))) {
+        if (line.startsWith(QLatin1String("Not responding for:")) || line.startsWith(QLatin1String("Seconds since start:")))
+            note(QStringLiteral("  ") + line.trimmed());
+        if (line.startsWith(QLatin1String("== ")))
+            where = line.startsWith(QLatin1String("== Where the main thread is")) || line.startsWith(QLatin1String("== Backtrace"));
+        else if (where && line.startsWith(QLatin1Char('#')) && shown++ < 12)
+            note(QStringLiteral("  ") + line.trimmed());
+    }
+}
+
 // the program of a device starts (with a project, or with the device's own); true once its main window shows the project
 bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString())
 {
@@ -637,7 +667,13 @@ bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString
             shown << QStringLiteral("it shows: %1").arg(last.value(QStringLiteral("title")).toString());
         if (!d.agent)
             shown << QStringLiteral("log: ") + readText(d.log).right(600);
+        // (Windows 0.109.1) a program that still runs: its windows as the system lists them (also when its driver does not answer)
+        const bool running = !d.agent && d.proc && d.proc->state() != QProcess::NotRunning;
+        if (running)
+            shown << QStringLiteral("its windows: ") + plat::windowNames(d.pid).join(QLatin1String(", "));
         check(false, QStringLiteral("%1: the program shows \"%2\"").arg(d.name, want), shown.join(QLatin1String(" | ")));
+        if (!d.agent)
+            keepReports(d);
         grabOn(d, d.name.toLower() + QStringLiteral("-not-up"));
     }
     settle(1500);
