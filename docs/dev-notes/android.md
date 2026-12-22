@@ -84,6 +84,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   replaced the text area that the test asked for its place afterwards. The place is now taken before the steps are given.
 - **U-32** turns the tablet: the main window goes back to the screen's size when it is given another one.
 - **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
+- **Lost words in a joined project** (S-F01 of run 51127147146): a fault of the program on every system, see live-sync.md. The check now names
+  the place where the text first differs.
 
 ## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)
 

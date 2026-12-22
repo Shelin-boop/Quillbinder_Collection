@@ -135,9 +135,10 @@ void ServiceClient::onFrame(const Frame &f)
     const QString uuid = m.value(QStringLiteral("uuid")).toString();
     if (t == QLatin1String(local::SUBMITTED)) {
         m_submitIds.remove(m.value(QStringLiteral("re")).toString());
-        if (m.value(QStringLiteral("ok")).toBool())
+        if (m.value(QStringLiteral("ok")).toBool()) {
             m_open << m.value(QStringLiteral("opId")).toString();
-        else {
+            m_wrote.insert(m.value(QStringLiteral("opId")).toString());
+        } else {
             m_error = m.value(QStringLiteral("error")).toString();
             emit problem(QString(), m_error);
         }
@@ -169,8 +170,15 @@ void ServiceClient::onFrame(const Frame &f)
         QStringList paths;
         for (const QJsonValue &v : m.value(QStringLiteral("paths")).toArray())
             paths << v.toString();
-        emit eventApplied(qint64(m.value(QStringLiteral("seq")).toDouble()), m.value(QStringLiteral("opId")).toString(),
-                          m.value(QStringLiteral("actor")).toString(), m.value(QStringLiteral("own")).toBool(),
+        // (Android 0.109.2, S-F01) A commit whose answer was lost with the connection is told again when it is back, and the service
+        // hands it on as one that is not the window's own: a window opened since does not have it. The window that asked for it has it,
+        // and what was typed and saved after it, too, which still waits for the host: read from the file, those words were gone.
+        // The other way round, a change of this device that waited since before the program was started again is not in this window:
+        // it is read as another's. (The host's own window hears of its commit before it has the answer to its request.)
+        const QString opId = m.value(QStringLiteral("opId")).toString();
+        const bool own = m_wrote.remove(opId) || (m_host && m.value(QStringLiteral("own")).toBool());
+        emit eventApplied(qint64(m.value(QStringLiteral("seq")).toDouble()), opId,
+                          m.value(QStringLiteral("actor")).toString(), own,
                           m.value(QStringLiteral("ops")).toArray(), paths, m.value(QStringLiteral("revs")).toObject());
     } else if (t == QLatin1String(local::LIVE)) { // 0.105.0 (item 250)
         emit liveReceived(m.value(QStringLiteral("live")).toObject());
@@ -182,6 +190,8 @@ void ServiceClient::onFrame(const Frame &f)
         const QString opId = m.value(QStringLiteral("opId")).toString();
         m_open.removeAll(opId);
         const QString kind = m.value(QStringLiteral("kind")).toString();
+        if (kind == QLatin1String("rejected") || kind == QLatin1String("draft"))
+            m_wrote.remove(opId); // (it does not become a commit)
         if (kind == QLatin1String("committed"))
             emit committed(opId, qint64(m.value(QStringLiteral("seq")).toDouble()));
         else if (kind == QLatin1String("rejected"))

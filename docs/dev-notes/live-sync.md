@@ -5,6 +5,24 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## Android 0.109.2: a window's own change, told again after a broken connection, set its text back (lost words, S-F01)
+
+A replica's files hold the host's newest text only; what a window saved since waits in the outbox. The connection breaks after the host
+took a change and before its answer came; the change is sent again after the reconnect, and the host answers with the same commit,
+`"replayed": true`. `ClientSession::applyEvent` hands that on with `own` false (right for a window opened since), and
+`LiveSyncGlue::onEvent` then had the document read again (`DocumentStore::reload`). That protects unsaved text only: autosave had run, and
+the words typed since the break were gone from the editor, and with the next save from the project. Run 51127147146, tablet 7: one burst
+of 37 letters missing in "Laptop's editor holds every key typed there".
+
+`ServiceClient` now remembers the operations this window asked for (`m_wrote`, from SUBMITTED to the commit): `own` in `eventApplied` means
+"this window wrote it". The service's own word counts for the host's windows alone, whose commit comes before the answer to the request. In
+a window of a replica that did not write the change (it waited since before the program was started again) the text is now read; before,
+such a commit came with `own` true and the window went on showing the older text.
+
+Check: `v0105a` (`ownChangeRepeated()`; three of its checks fail without this). Tried with S-F01 between two programs on a computer, with
+the programs stopped for up to 7 s again and again: words missing in 2 of 12 runs before, in none of 12 after. Without stops it did not show in the five runs tried.
+The same code is in Linux 0.109.3 and Windows 0.109.1 (read, the four files are identical; not changed there).
+
 ## Android 0.109.1: Live Sync's TCP connections send at once (S-F09 on two tablets)
 
 `TcpStream` sets `LowDelayOption` (TCP_NODELAY) on both ends of a connection (the accepted socket at once, the connecting one when it

@@ -46,6 +46,10 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
 - **A mouse click beside the line between two panes** reaches the button it is on. With the editor split, a click on the upper
   third of the lower header, on its icon, its title or a button, took hold of the line and did nothing else.
+- **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after another
+  device's program had taken your last change, but before its answer came, the words you typed in the meantime could disappear
+  from the open document as soon as the connection was back. This concerned the devices that had joined a project, not the one
+  that shares it. A change that waited to be sent when the program was closed is also shown at once after the next start.
 
 ## 0.109.1 rc3 (Android)
 
