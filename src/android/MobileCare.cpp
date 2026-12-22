@@ -44,6 +44,8 @@
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
 
+#include <algorithm>
+
 Q_LOGGING_CATEGORY(lcCare, "qb.tablet")
 
 namespace qb {
@@ -186,9 +188,27 @@ bool ownDialog(const QDialog *d)
     return cls == "QDialog" || cls.startsWith("qb::");
 }
 
+// (Android 0.109.2) A window that is no dialog (Quick Reference, an add-on's window) and a small one that floats (Styles) have buttons
+// that do something else, so only a row of buttons or one with the word Close counts there: they had none that closes them, and the
+// Styles panel did not go with Android's Back either.
 bool hasClosingButton(const QWidget *w)
 {
-    return !w->findChildren<QDialogButtonBox *>().isEmpty() || !w->findChildren<QPushButton *>().isEmpty();
+    if (!w->findChildren<QDialogButtonBox *>().isEmpty())
+        return true;
+    const QList<QPushButton *> buttons = w->findChildren<QPushButton *>();
+    if (w->windowType() != Qt::Tool && (qobject_cast<const QDialog *>(w) || qobject_cast<const QMainWindow *>(w)))
+        return !buttons.isEmpty();
+    const auto word = [](const QPushButton *b) { return b->text().remove(QLatin1Char('&')); };
+    const QDialogButtonBox standard(QDialogButtonBox::Close);
+    const QString close = word(standard.button(QDialogButtonBox::Close));
+    return std::any_of(buttons.cbegin(), buttons.cend(), [&](const QPushButton *b) { return word(b) == close; });
+}
+
+// the windows this file looks after, the main window aside (a toolbar or a pane that floats is none)
+bool isOurs(const QWidget *w)
+{
+    const Qt::WindowType t = w->windowType();
+    return t == Qt::Dialog || t == Qt::Window || t == Qt::Sheet || (t == Qt::Tool && qobject_cast<const QDialog *>(w));
 }
 
 // the layout (inside `in`) that holds `w` directly
@@ -219,6 +239,19 @@ void addClosing(QWidget *w)
             qCInfo(lcCare, "tablet: a Close row for %s", qPrintable(w->objectName()));
         return;
     }
+    const auto closeBox = [w](QWidget *in) {
+        auto *box = new QDialogButtonBox(QDialogButtonBox::Close, in);
+        box->setObjectName(QStringLiteral("windowClose"));
+        QObject::connect(box, &QDialogButtonBox::rejected, w, &QWidget::close);
+        qCInfo(lcCare, "tablet: a Close row for %s", qPrintable(w->objectName()));
+        return box;
+    };
+    if (auto *rows = qobject_cast<QBoxLayout *>(w->layout()); rows && rows->direction() == QBoxLayout::TopToBottom && !qobject_cast<QMainWindow *>(w)) {
+        QDialogButtonBox *box = closeBox(w);
+        box->setContentsMargins(8, 4, 8, 8);
+        rows->addWidget(box);
+        return;
+    }
     if (auto *mw = qobject_cast<QMainWindow *>(w)) {
         auto *bar = new QToolBar(mw);
         bar->setObjectName(QStringLiteral("windowCloseBar"));
@@ -227,12 +260,8 @@ void addClosing(QWidget *w)
         auto *spacer = new QWidget(bar);
         spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         bar->addWidget(spacer);
-        auto *box = new QDialogButtonBox(QDialogButtonBox::Close, bar);
-        box->setObjectName(QStringLiteral("windowClose"));
-        QObject::connect(box, &QDialogButtonBox::rejected, mw, &QWidget::close);
-        bar->addWidget(box);
+        bar->addWidget(closeBox(bar));
         mw->addToolBar(Qt::BottomToolBarArea, bar);
-        qCInfo(lcCare, "tablet: a Close row for %s", qPrintable(w->objectName()));
     }
 }
 
@@ -343,17 +372,14 @@ bool keepsFilling(QWidget *w, const QRect &area)
 
 void care(QWidget *w)
 {
-    if (!w || !w->isWindow() || isMainWindow(w))
-        return;
-    const Qt::WindowType t = w->windowType();
-    if (t != Qt::Dialog && t != Qt::Window && t != Qt::Sheet)
+    if (!w || !w->isWindow() || isMainWindow(w) || !isOurs(w))
         return;
     if (w->isFullScreen()) {
         fillScreen(w);
         return;
     }
     auto *d = qobject_cast<QDialog *>(w);
-    if ((d && ownDialog(d)) || qobject_cast<QMainWindow *>(w))
+    if (!d || ownDialog(d))
         if (!hasClosingButton(w))
             addClosing(w);
     const QRect area = windowcare::usableArea(w);
@@ -452,10 +478,10 @@ public:
             if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow()) {
                 auto *w = static_cast<QWidget *>(o);
                 care(w);
-                const Qt::WindowType t = w->windowType();
-                if (!isMainWindow(w) && (t == Qt::Dialog || t == Qt::Window || t == Qt::Sheet)) {
+                if (!isMainWindow(w) && isOurs(w)) {
                     noteShown(w);
-                    bringForward(w);
+                    if (w->windowType() != Qt::Tool) // (it stands beside the text and leaves the keys to it)
+                        bringForward(w);
                 }
             }
             break;
@@ -547,7 +573,7 @@ private:
         QWidget *front = QApplication::activeModalWidget();
         if (!front) {
             QWidget *a = QApplication::activeWindow();
-            if (a && a->isVisible() && !isMainWindow(a) && (a->windowType() == Qt::Dialog || a->windowType() == Qt::Window))
+            if (a && a->isVisible() && !isMainWindow(a) && isOurs(a))
                 front = a;
         }
         // a window in front of the main window that did not get the keyboard (a window that is not modal: Targets,

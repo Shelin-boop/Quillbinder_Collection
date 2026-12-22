@@ -20,6 +20,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   keeps it, and a maximized window's Android view fills the screen whatever its geometry says: drawn at 0,0, its taps looked for
   8 x 26 units further. `keepsFilling()`: still maximized, it gets the whole area; given a size of its own by the program, the
   QWindow's state is taken back first. Dialogs (`Qt::Dialog`) were never maximized and had no fault.
+- **A Close row** also for windows that are no dialogs and for `Qt::Tool` dialogs (Styles) when they have no
+  `QDialogButtonBox` (`hasClosingButton()`, `isOurs()`); any push button counted as one that closes before. `Qt::Tool` dialogs are now
+  fitted and go with Android's Back; they are not brought forward (the text keeps the keys).
 - **The text's menu with a finger**: a tap on selected text, or (`menuWithoutWord()`) a rest of half a second where Android's own
   long press selects nothing, looked at 200 ms after the finger went up.
 - **Focus mode.** `care()` fitted the full-screen window like a dialog with a title bar, so the main window's menu bar showed over

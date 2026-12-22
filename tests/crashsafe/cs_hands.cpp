@@ -369,7 +369,7 @@ protected:
             return false;
         const auto *menu = qobject_cast<const QMenu *>(w);
         const QString name = menu && !menu->title().isEmpty() ? plain(menu->title()) : w->objectName();
-        what += QStringLiteral(" %1 %2").arg(QLatin1String(w->metaObject()->className()), name).trimmed();
+        what += QLatin1Char(' ') + QStringLiteral("%1 %2").arg(QLatin1String(w->metaObject()->className()), name).trimmed();
         if (e->isPointerEvent() && !static_cast<QPointerEvent *>(e)->points().isEmpty()) {
             const auto *p = static_cast<QPointerEvent *>(e);
             const QPointF at = p->points().first().position();
@@ -1054,6 +1054,12 @@ private:
         for (int round = 0; round < 400 && d && d->isVisible(); ++round) {
             // what is shown now and not done yet: the things of a page first, then what changes the page, at the end what closes it
             QList<Control> all = controlsOf(d);
+            if (round == 0 && !qobject_cast<CompositionWindow *>(d.data())) { // (focus mode has its Exit in the bar at its bottom: A-F02)
+                const auto closing = std::count_if(all.cbegin(), all.cend(), [](const Control &c) { return c.closing; });
+                const auto close = std::count_if(all.cbegin(), all.cend(), [](const Control &c) { return c.closing && c.name == QLatin1String("Close"); });
+                if (closing == 0 || close > 1)
+                    fault(kind, closing == 0 ? QStringLiteral("no button closes it (a tablet has no title bars)") : QStringLiteral("two buttons Close"));
+            }
             Control next;
             for (int order = 0; order < 3 && !next.widget; ++order)
                 for (const Control &c : std::as_const(all))
