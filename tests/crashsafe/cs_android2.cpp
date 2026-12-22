@@ -232,6 +232,42 @@ QStringList filesHolding(const QByteArray &secret)
 // (Android 0.106.0, item 346) the same for the platform layer (plat::turnScreen turns the tablet from outside)
 bool outsideSteps(const QStringList &steps, int waitMs) { return outside(steps, waitMs); }
 
+// Android's own picture of the whole screen (kept among the run's pictures; an empty one when none came)
+QImage screenPicture(const QString &name)
+{
+    outside({QStringLiteral("screen %1").arg(name)}, 60000);
+    const QString file = ctx().dir + QStringLiteral("/screen-%1.png").arg(name);
+    const QImage all(file);
+    QFile::remove(file);
+    return all.convertToFormat(QImage::Format_RGB32);
+}
+
+// how much of a part of the window the screen shows as the program draws it (percent): its signs only (letters, pictures, lines), a
+// background alone says nothing about the place
+int shownAsDrawn(QWidget *part, const QImage &screen)
+{
+    const QImage own = part->grab().toImage().convertToFormat(QImage::Format_RGB32);
+    const QPoint at = plat::droid::onScreen(part, part->mapToGlobal(QPoint(0, 0)));
+    QHash<QRgb, int> colors;
+    QRgb ground = 0;
+    for (int y = 0; y < own.height(); y += 2)
+        for (int x = 0; x < own.width(); x += 2)
+            if (const QRgb c = own.pixel(x, y); ++colors[c] > colors.value(ground))
+                ground = c;
+    const auto near = [](QRgb a, QRgb b) { return qAbs(qRed(a) - qRed(b)) < 40 && qAbs(qGreen(a) - qGreen(b)) < 40 && qAbs(qBlue(a) - qBlue(b)) < 40; };
+    int signs = 0, same = 0;
+    for (int y = 0; y < own.height(); ++y)
+        for (int x = 0; x < own.width(); ++x) {
+            const QRgb c = own.pixel(x, y);
+            if (near(c, ground))
+                continue;
+            ++signs;
+            const QPoint p = at + QPoint(x, y);
+            same += screen.rect().contains(p) && near(screen.pixel(p), c) ? 1 : 0;
+        }
+    return signs ? 100 * same / signs : 0;
+}
+
 // ================================================================ A-U01 the small interface's three choices
 void caseAU01()
 {
@@ -891,11 +927,17 @@ QString panesSeen(MainWindow *w)
 }
 
 // the on-screen keyboard opened for the text, as a tap into it does on a tablet without a keyboard; the changes of the window noted
+void fingerAt(QWidget *w, const QPoint &local, int restMs = 90); // (below)
+
 bool openKeyboard(MainWindow *w, TextEditor *e)
 {
-    e->setFocus();
-    QGuiApplication::inputMethod()->show();
-    const bool open = waitFor([] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; }, 15000);
+    // (a tap on the page, as everybody opens it)
+    const auto there = [] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; };
+    bool open = false;
+    for (int i = 0; i < 3 && !open; ++i) {
+        fingerAt(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(60, e->viewport()->height() / 2)));
+        open = waitFor(there, 6000);
+    }
     settle(2500);
     note(QStringLiteral("the keyboard opened: %1").arg(paneFacts(w)));
     return open;
@@ -1058,7 +1100,7 @@ QString menusSeen()
 }
 
 // a finger's tap at a point of a widget, or a finger that rests there (ms)
-void fingerAt(QWidget *w, const QPoint &local, int restMs = 90)
+void fingerAt(QWidget *w, const QPoint &local, int restMs)
 {
     // (90 ms: a hand's tap; Android's own "input tap" goes down and up at once)
     const QPoint p = plat::droid::onScreen(w, w->mapToGlobal(local));
@@ -1244,38 +1286,11 @@ QStringList upperPart(MainWindow *w, bool keyboardOpen)
     return bad;
 }
 
-// how much of a part of the window the screen shows as the program draws it (percent): its signs only (letters, pictures, lines), a
-// background alone says nothing about the place
-int shownAsDrawn(QWidget *part, const QImage &screen)
-{
-    const QImage own = part->grab().toImage().convertToFormat(QImage::Format_RGB32);
-    const QPoint at = plat::droid::onScreen(part, part->mapToGlobal(QPoint(0, 0)));
-    QHash<QRgb, int> colors;
-    QRgb ground = 0;
-    for (int y = 0; y < own.height(); y += 2)
-        for (int x = 0; x < own.width(); x += 2)
-            if (const QRgb c = own.pixel(x, y); ++colors[c] > colors.value(ground))
-                ground = c;
-    const auto near = [](QRgb a, QRgb b) { return qAbs(qRed(a) - qRed(b)) < 40 && qAbs(qGreen(a) - qGreen(b)) < 40 && qAbs(qBlue(a) - qBlue(b)) < 40; };
-    int signs = 0, same = 0;
-    for (int y = 0; y < own.height(); ++y)
-        for (int x = 0; x < own.width(); ++x) {
-            const QRgb c = own.pixel(x, y);
-            if (near(c, ground))
-                continue;
-            ++signs;
-            const QPoint p = at + QPoint(x, y);
-            same += screen.rect().contains(p) && near(screen.pixel(p), c) ? 1 : 0;
-        }
-    return signs ? 100 * same / signs : 0;
-}
-
 // The menu bar and the first toolbar as the screen shows them (Android's own picture of the screen; the program's own numbers are
 // right also when the screen shows something else: a window larger than the screen lost its top, the report of 2026-12-22)
-QStringList notOnScreen(MainWindow *w, const QString &picture)
+QStringList notOnScreen(MainWindow *w, const QImage &screen)
 {
     QStringList bad;
-    const QImage screen = QImage(ctx().dir + QStringLiteral("/screen-%1.png").arg(picture)).convertToFormat(QImage::Format_RGB32);
     if (screen.isNull())
         return {QStringLiteral("no picture of the screen")};
     for (QWidget *part : {static_cast<QWidget *>(w->menuBar()), w->findChild<QWidget *>(QStringLiteral("mainToolbar"))}) {
@@ -1300,8 +1315,7 @@ void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = fals
     note(QStringLiteral("%1, %2: %3; Android: %4; least size %5x%6; state %7").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"), paneFacts(w), f.raw)
              .arg(w->minimumSizeHint().width()).arg(w->minimumSizeHint().height()).arg(int(w->windowState())));
     const QString picture = QStringLiteral("%1-%2-%3").arg(n, 2, 10, QLatin1Char('0')).arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"));
-    outsideSteps({QStringLiteral("screen %1").arg(picture)}, 30000);
-    const QStringList bad = upperPart(w, keyboardOpen) + notOnScreen(w, picture);
+    const QStringList bad = upperPart(w, keyboardOpen) + notOnScreen(w, screenPicture(picture));
     check(bad.isEmpty(), QStringLiteral("%1, turned %2: the menu bar and every toolbar in full").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide")),
           bad.mid(0, 8).join(QLatin1String("; ")));
     if (!keyboardOpen)
@@ -1391,15 +1405,6 @@ void handTap(QWidget *w, const QPoint &local, int ms = kTapMs)
     settle(ms > 400 ? 700 : 350);
 }
 
-// what the screen shows, below Android's status bar (its clock changes by itself)
-QImage screenNow(const QString &name)
-{
-    outsideSteps({QStringLiteral("screen %1").arg(name)}, 60000);
-    const QImage all(ctx().dir + QStringLiteral("/screen-%1.png").arg(name));
-    QFile::remove(ctx().dir + QStringLiteral("/screen-%1.png").arg(name));
-    return all.convertToFormat(QImage::Format_RGB32);
-}
-
 // how many pixels of the program's part of the screen differ (a blinking cursor is a few dozen)
 int changedPixels(const QImage &a, const QImage &b, const QRect &part)
 {
@@ -1469,7 +1474,7 @@ Tapped handTapRow(MainWindow *w, const QString &text, const QString &pictureOfWi
         t.window = QStringLiteral("%1 \"%2\" %3,%4 %5x%6").arg(QString::fromLatin1(d->metaObject()->className()), d->windowTitle())
                        .arg(at.x()).arg(at.y()).arg(at.width()).arg(at.height());
         if (!pictureOfWindow.isEmpty())
-            screenNow(pictureOfWindow);
+            screenPicture(pictureOfWindow);
         if (auto *dlg = qobject_cast<QDialog *>(d))
             dlg->reject();
         else
@@ -1570,7 +1575,7 @@ void paperByHand(MainWindow *w, const QString &tag)
     if (!e)
         return;
     settle(800);
-    QImage was = screenNow(QStringLiteral("paper-%1-0").arg(tag));
+    QImage was = screenPicture(QStringLiteral("paper-%1-0").arg(tag));
     const QColor before = theme::color(theme::Role::EditorPaper);
     check(alike(paperOnScreen(e, was), before), QStringLiteral("%1: the screen shows the project's paper").arg(tag),
           QStringLiteral("the project's %1, the screen's %2").arg(before.name(), paperOnScreen(e, was).name()));
@@ -1588,7 +1593,7 @@ void paperByHand(MainWindow *w, const QString &tag)
         const Tapped t = a2 ? handTapRow(w, name) : Tapped();
         settle(700);
         const QColor now = theme::color(theme::Role::EditorPaper);
-        const QImage is = screenNow(QStringLiteral("paper-%1-%2").arg(tag).arg(++n));
+        const QImage is = screenPicture(QStringLiteral("paper-%1-%2").arg(tag).arg(++n));
         check(t.acted && now != before && alike(paperOnScreen(e, is), now), QStringLiteral("%1: the screen shows the paper in %2").arg(tag, name),
               QStringLiteral("Appearance %1, Paper %2, %3 ran %4; the project's %5, the screen's %6").arg(a1).arg(a2).arg(name).arg(t.acted)
                   .arg(now.name(), paperOnScreen(e, is).name()));
@@ -1638,7 +1643,7 @@ void caseAW05()
     // (Import Theme opens Android's own file window, another app; Full Screen and Focus Mode have cases of their own: A-W01, S-V09)
     const QStringList away = {QStringLiteral("Import Theme…"), QStringLiteral("Full Screen"), QStringLiteral("Focus Mode")};
     const QRect part = programPart();
-    QImage before = screenNow(QStringLiteral("view-000"));
+    QImage before = screenPicture(QStringLiteral("view-000"));
     QStringList dead, still, unreached;
     int n = 0;
     for (const QStringList &path : std::as_const(all)) {
@@ -1658,7 +1663,7 @@ void caseAW05()
         const bool menuLeft = QApplication::activePopupWidget() != nullptr;
         const QString left = menuLeft ? menusSeen() : QString();
         closeMenus();
-        const QImage after = screenNow(QStringLiteral("view-%1").arg(n, 3, 10, QLatin1Char('0')));
+        const QImage after = screenPicture(QStringLiteral("view-%1").arg(n, 3, 10, QLatin1Char('0')));
         const int px = changedPixels(before, after, part);
         before = after;
         note(QStringLiteral("%1. %2: %3, %4 pixels changed%5%6").arg(n).arg(name, !open ? QStringLiteral("not reached (stuck at %1)").arg(stuck)

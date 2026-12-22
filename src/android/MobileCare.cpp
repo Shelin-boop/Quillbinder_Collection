@@ -323,6 +323,24 @@ void fillMain(QWidget *w)
     }
 }
 
+// (Android 0.109.2) Qt for Android opens each window that is no dialog maximized (Objects, a mind map, a Quick Reference window), and
+// the view of a maximized window always fills the screen. Made a little smaller, as a window with a frame is, it was drawn in one
+// place and took its taps in another, some 5 mm beside: no button answered a finger. It keeps the whole screen instead (true); one
+// that the program gave a size of its own (the mind map's help) is no longer maximized for Android either (false).
+bool keepsFilling(QWidget *w, const QRect &area)
+{
+    QWindow *window = w->windowHandle();
+    if (!window || !(window->windowStates() & Qt::WindowMaximized))
+        return false;
+    if (!w->isMaximized()) {
+        window->setWindowStates(window->windowStates() & ~Qt::WindowMaximized);
+        return false;
+    }
+    if (window->geometry() != area)
+        window->setGeometry(area);
+    return true;
+}
+
 void care(QWidget *w)
 {
     if (!w || !w->isWindow() || isMainWindow(w))
@@ -343,6 +361,8 @@ void care(QWidget *w)
         return;
     if (d && !fitsAt(d, area))
         scrollContents(d);
+    if (keepsFilling(w, area))
+        return;
     windowcare::fitInto(w, area);
 }
 
@@ -368,6 +388,8 @@ void bringForward(QWidget *w)
         const QRect area = windowcare::usableArea(p);
         if (p->isFullScreen()) {
             fillScreen(p);
+        } else if (area.isValid() && keepsFilling(p, area)) {
+            p->setProperty(kPlaced, true);
         } else if (!p->property(kPlaced).toBool() && area.isValid()) {
             p->setProperty(kPlaced, true);
             const QRect frame = p->frameGeometry();

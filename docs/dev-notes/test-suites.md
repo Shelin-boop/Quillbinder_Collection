@@ -10,6 +10,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   taps twice, changes its mind. The events come from Android's own input (`TestInput.java`: `tap`, `stroke`), not from Qt.
 - The same hand again: `QB_CS_SEED` (the seed stands in the case's log); one entry or window alone: `QB_CS_ONLY`, a pattern on
   "Menu > Submenu > Entry" (in A-F02: finger, pen or mouse).
+- A fault says the hand's way and what the program was given meanwhile (presses, releases, windows shown and hidden, each with its
+  widget and place); the first three faults of a part have Android's picture of the screen. Each window is compared once with
+  that picture: a window drawn elsewhere than the program thinks takes its taps beside its buttons (rc4's fault with the
+  windows Qt for Android opens maximized).
 - What does not answer is a failure; what answers but is smaller than 4 mm is listed with its size, not judged.
 - An emulator does not show: how far away a pen is felt, a palm on the glass, a digitizer's faults at the edges, a wet finger.
 - A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.

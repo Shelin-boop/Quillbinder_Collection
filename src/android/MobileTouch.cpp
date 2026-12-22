@@ -54,7 +54,8 @@
 //  - The right mouse button (a tablet has none): a finger that rests half a second without moving and then goes up
 //    asks for the menu of what is under it, as a right click does (a document in the binder, a card, a toolbar).
 //    Not in a text that can be typed in: there Android's own long press selects the word (with the handles), and
-//    a tap on selected text opens the text's menu (the spelling's suggestions, the ways to paste, the styles).
+//    a tap on selected text opens the text's menu (the spelling's suggestions, the ways to paste, the styles). Where there is
+//    no word to select (an empty page, a blank line), the finger that rested opens that menu itself (Android 0.109.2).
 //    Buttons, sliders and the like keep their own press.
 //  - Menus (Android 0.109.2): what a finger does in a menu is given to the menu under the finger, as a mouse that moved
 //    there would do it. Qt gives a press to the menu it takes for the front one. On Android each touch of a window moves
@@ -70,7 +71,7 @@
 //  - A pen's place (Android 0.109.2): Qt 6.12.1 for Android takes a window's own place away from the pen's place on the screen
 //    instead of adding it (androidjniinput.cpp, tabletEvent: mapFromGlobalF where mapToGlobalF is meant), so that in every
 //    window that does not begin at the screen's top left corner (a menu, a dialog) the program looked for the pen in the wrong
-//    spot. PenPlace puts it right before Qt itself looks at the event.
+//    spot. PenEvents puts it right before Qt itself looks at the event (and makes the pen's side button the right one).
 // Android's own long press (a word selected, with the handles) does not come through here and works as before.
 
 namespace qb {
@@ -92,6 +93,7 @@ constexpr int kDoubleTap = 30;       // px between the two taps of a double tap,
 constexpr int kRestMs = 40;          // a finger that stood still this long before it went up throws nothing
 constexpr int kDividerReach = 18;    // px on either side of the line between two panes where a finger still takes it
 constexpr int kWordMs = 400;         // a finger that rests this long in a text that can be typed in is Android's own long press
+constexpr int kNoWordMs = 200;       // Android's own long press has done its work this long after such a finger went up
 constexpr int kMenuMs = 500;         // a finger that rested this long without moving asks for the menu when it goes up
 constexpr int kMenuMoves = 8;        // Qt's menus take no click before the mouse has moved more than six times in them
 
@@ -109,7 +111,11 @@ bool fromPen(const QMouseEvent *me)
 
 // The pen's place on the screen, put right as the event leaves Android's part of Qt for Qt's own (before Qt looks at it for the first
 // time: what it does with a menu that is open, the mouse's press it makes of it and where it thinks the pointer is go by it).
-class PenPlace : public QWindowSystemEventHandler
+// And its side button: Qt 6.12.1 for Android hands the number Android gives it on as the button of a mouse, which was right for the pens
+// of old (2, the right button). Since Android 6 the button is a number of its own (32, a second one 64): the program heard of
+// a button that no menu and no text knows, and the pen's side button did nothing at all.
+constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMARY, BUTTON_STYLUS_SECONDARY
+class PenEvents : public QWindowSystemEventHandler
 {
 public:
     bool sendEvent(QWindowSystemInterfacePrivate::WindowSystemEvent *event) override
@@ -118,6 +124,8 @@ public:
             auto *pen = static_cast<QWindowSystemInterfacePrivate::TabletEvent *>(event);
             if (pen->window)
                 pen->global = pen->window->mapToGlobal(pen->local);
+            if (pen->buttons.toInt() & kPenSideButtons)
+                pen->buttons = Qt::RightButton;
         }
         return QWindowSystemEventHandler::sendEvent(event);
     }
@@ -260,6 +268,12 @@ template <class Edit> bool onSelectionOf(const Edit *edit, const QWidget *viewpo
     return edit->cursorRect(at).adjusted(-24, -6, 24, 6).contains(p);
 }
 
+// a text's viewport, and nothing selected in that text
+template <class Edit> bool nothingSelectedIn(const Edit *edit, const QWidget *viewport)
+{
+    return edit && edit->viewport() == viewport && !edit->textCursor().hasSelection();
+}
+
 class Fingers : public QObject
 {
 public:
@@ -289,8 +303,8 @@ public:
             deliverPress();
         });
         connect(qApp, &QGuiApplication::focusWindowChanged, this, [](QWindow *now) { keepOrder(now); });
-        static PenPlace penPlace;
-        QWindowSystemInterfacePrivate::installWindowSystemEventHandler(&penPlace);
+        static PenEvents penEvents;
+        QWindowSystemInterfacePrivate::installWindowSystemEventHandler(&penEvents);
         m_fling.setInterval(16);
         connect(&m_fling, &QTimer::timeout, this, [this] { flingStep(); });
         m_clock.start();
@@ -574,7 +588,9 @@ private:
         m_mode = Mode::Idle;
         stopHold();
         // rested without moving, then up: the menu of what is under the finger (a right click)
-        const bool held = m_downWidget && !m_strayed && timeOf(me) - m_downAt >= kMenuMs && takesMenu(m_downWidget);
+        const bool rested = m_downWidget && !m_strayed && timeOf(me) - m_downAt >= kMenuMs;
+        const bool held = rested && takesMenu(m_downWidget);
+        const bool inPage = rested && !held && typedInto(m_downWidget);
         switch (was) {
         case Mode::Pending:
             if (m_noTap) {
@@ -597,6 +613,8 @@ private:
             deliverPress(); // a tap: the press that waited, then this release
             if (held) // (it rested beside a line between panes and never moved)
                 menuAfterHold(timeOf(me));
+            else if (inPage)
+                menuWithoutWord();
             return false;
         case Mode::Scroll:
             if (me->globalPosition() != m_last)
@@ -617,6 +635,8 @@ private:
             }
             if (held)
                 menuAfterHold(timeOf(me));
+            else if (inPage)
+                menuWithoutWord();
             return false;
         default:
             return false;
@@ -825,6 +845,25 @@ private:
         qCInfo(lcFingers, "fingers: rested %lld ms without moving, then up: the menu of what is under the finger",
                static_cast<long long>(now - m_downAt));
         menuLater(m_downWidget, m_downLocal, m_downGlobal);
+    }
+
+    // A finger rested in a text and went up. Android's own long press (it comes from Android's own thread) selects the word there;
+    // when it found none, the text's menu opens: on an empty page there was no other way to it with a finger.
+    void menuWithoutWord()
+    {
+        const QPointer<QWidget> w = m_downWidget;
+        const QPointF local = m_downLocal, global = m_downGlobal;
+        const qint64 of = m_downAt;
+        QTimer::singleShot(kNoWordMs, this, [this, w, local, global, of] {
+            if (!w || !w->isVisible() || m_down > 0 || m_downAt != of) // (the next touch is on its way)
+                return;
+            const QWidget *text = w->parentWidget();
+            if (!nothingSelectedIn(qobject_cast<const QTextEdit *>(text), w) && !nothingSelectedIn(qobject_cast<const QPlainTextEdit *>(text), w))
+                return;
+            qCInfo(lcFingers, "fingers: rested in a text where there is no word: its menu");
+            handlesAway();
+            menuLater(w, local, global);
+        });
     }
 
     // The menu a right click would open there. After this release has reached its widget, and not while another

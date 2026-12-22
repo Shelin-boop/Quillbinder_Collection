@@ -268,6 +268,9 @@ void watchCaseThread()
 }
 } // namespace
 
+static bool g_leaveOpen = false;
+void leaveWindowsOpen(bool on) { g_leaveOpen = on; }
+
 void settle(int ms)
 {
     if (QThread::currentThread() == qApp->thread()) {
@@ -1105,6 +1108,8 @@ void setUpProgram()
         // cases). A message box or file dialog is closed after 8 s, any other modal window (never a progress
         // window) after 30 s, with its Escape answer; its title and text go into the log as UNANSWERED, so
         // the run goes on and the gap in the case is visible.
+        if (g_leaveOpen)
+            return;
         static QHash<QWidget *, qint64> since;
         static QElapsedTimer clock;
         if (!clock.isValid())

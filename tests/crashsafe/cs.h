@@ -66,6 +66,7 @@ void step(const QString &s);                          // crash::note + a line in
 // loops of their own: G2's watchdog then reports one operation that holds the thread, not the harness's loop
 void heartbeat();
 void settle(int ms = 150);
+void leaveWindowsOpen(bool on);   // a window nobody answers is closed after a while (UNANSWERED); on: not now
 bool waitFor(const std::function<bool()> &cond, int ms);
 void shot(QWidget *w, const QString &name);
 QString readText(const QString &file);
@@ -262,6 +263,8 @@ void caseAK01();
 void caseAH01();
 // (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
 bool outsideSteps(const QStringList &steps, int waitMs);
+QImage screenPicture(const QString &name);                 // the whole screen, as Android shows it
+int shownAsDrawn(QWidget *part, const QImage &screen);     // how much of it the screen shows as the program draws it (percent)
 // F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
 void caseAU01();
 void caseAE01();

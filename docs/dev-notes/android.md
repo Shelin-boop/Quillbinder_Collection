@@ -8,10 +8,20 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The
   finger's filter gives the press to the menu that is under it (`inMenus()`, `keepOrder()`). All 79 submenu entries of View were
   dead, the first level worked. Without a finger the order is right, so mouse, pen and triggered commands never showed it.
-- **A pen's place** (`PenPlace`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
+- **A pen's place** (`PenEvents`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
   (tabletEvent) has `mapFromGlobalF` where `mapToGlobalF` is meant: the global position is wrong in each window that is not at
   the screen's top left. Put right before Qt handles the event; a second event sent instead leaves Qt's own state of the pen
   (`pointData.state`) stale when a dialog's loop runs inside. To be taken out when Qt has the fix.
+- **A pen's side button** (`PenEvents` too): the same function casts Android's `getButtonState()` to `Qt::MouseButtons`. That fits
+  the old number 2; since API 23 a pen says 32 or 64 (`BUTTON_STYLUS_PRIMARY`, `_SECONDARY`), which are Qt's extra buttons:
+  no right-click menu, no selecting in Handwriting. Found by A-P02, A-P09, A-P16 on the emulator (the pen's menus did not open).
+- **Windows of type `Qt::Window`** (add-on windows, Styles, Quick Reference, mind map, Objects): Qt for Android opens them
+  maximized (`defaultWindowState`). `care()` made them smaller; QWidget then drops its own maximized state, the QWindow
+  keeps it, and a maximized window's Android view fills the screen whatever its geometry says: drawn at 0,0, its taps looked for
+  8 x 26 units further. `keepsFilling()`: still maximized, it gets the whole area; given a size of its own by the program, the
+  QWindow's state is taken back first. Dialogs (`Qt::Dialog`) were never maximized and had no fault.
+- **The text's menu with a finger**: a tap on selected text, or (`menuWithoutWord()`) a rest of half a second where Android's own
+  long press selects nothing, looked at 200 ms after the finger went up.
 - **Focus mode.** `care()` fitted the full-screen window like a dialog with a title bar, so the main window's menu bar showed over
   it (`fillScreen()`). The control bar followed `QCursor::pos()`, which a finger does not move and a pen's touch ends: on a
   tablet a tap at the bottom edge holds it (`CompositionWindow::eventFilter`, `m_barHeld`). It also stays while its zoom list is

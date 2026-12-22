@@ -338,6 +338,61 @@ public slots:
     void open(const QUrl &) { ++opened; }
 };
 
+// What the program was given lately: a fault says it beside the hand's way (a press that landed elsewhere, or none at all)
+class Given : public QObject
+{
+public:
+    Given() { qApp->installEventFilter(this); }
+    void clear() { m_lines.clear(); }
+    QString text() const { return m_lines.isEmpty() ? QStringLiteral("nothing") : m_lines.join(QLatin1String(", ")); }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (!o->isWidgetType())
+            return false;
+        const auto *w = static_cast<QWidget *>(o);
+        QString what;
+        switch (e->type()) {
+        case QEvent::MouseButtonPress: what = QStringLiteral("press"); break;
+        case QEvent::MouseButtonDblClick: what = QStringLiteral("double press"); break;
+        case QEvent::MouseButtonRelease: what = QStringLiteral("release"); break;
+        case QEvent::TabletPress: what = QStringLiteral("pen down"); break;
+        case QEvent::TabletRelease: what = QStringLiteral("pen up"); break;
+        case QEvent::TouchCancel: what = QStringLiteral("touch taken away"); break;
+        case QEvent::ContextMenu: what = QStringLiteral("menu asked"); break;
+        case QEvent::Show: what = w->isWindow() ? QStringLiteral("shows") : QString(); break;
+        case QEvent::Hide: what = w->isWindow() ? QStringLiteral("hides") : QString(); break;
+        default: break;
+        }
+        if (what.isEmpty() || w->windowType() == Qt::ToolTip)
+            return false;
+        const auto *menu = qobject_cast<const QMenu *>(w);
+        const QString name = menu && !menu->title().isEmpty() ? plain(menu->title()) : w->objectName();
+        what += QStringLiteral(" %1 %2").arg(QLatin1String(w->metaObject()->className()), name).trimmed();
+        if (e->isPointerEvent() && !static_cast<QPointerEvent *>(e)->points().isEmpty()) {
+            const auto *p = static_cast<QPointerEvent *>(e);
+            const QPointF at = p->points().first().position();
+            what += QStringLiteral(" at %1,%2").arg(at.x(), 0, 'f', 0).arg(at.y(), 0, 'f', 0);
+            if (e->isSinglePointEvent() && static_cast<QSinglePointEvent *>(e)->button() != Qt::LeftButton)
+                what += QStringLiteral(" (button %1)").arg(int(static_cast<QSinglePointEvent *>(e)->button()));
+        }
+        // (what a widget leaves is offered to the one it stands in, at the same moment: the first one counts)
+        if (what.startsWith(lastWord(m_lines)) && m_clock.isValid() && m_clock.elapsed() < 2)
+            return false;
+        m_clock.start();
+        m_lines << what;
+        if (m_lines.size() > 14)
+            m_lines.removeFirst();
+        return false;
+    }
+
+private:
+    static QString lastWord(const QStringList &l) { return l.isEmpty() ? QStringLiteral("-") : l.last().section(QLatin1Char(' '), 0, 0) + QLatin1Char(' '); }
+    QStringList m_lines;
+    QElapsedTimer m_clock;
+};
+
 // ---------------------------------------------------------------- the walk
 struct Report {
     int entries = 0, entriesOff = 0, right = 0;
@@ -392,6 +447,9 @@ public:
                 t->close();
         if (m_w->isFullScreen())
             m_w->showNormal();
+        if (m_w->menuBar()->isHidden()) // (View > Small Interface > Small)
+            if (QAction *full = action(m_w, QStringLiteral("smallChoiceFull")))
+                full->trigger();
         if (!m_w->project() || projectPathOf(m_w->project()) != m_path) {
             m_w->openProject(m_project);
             settle(500);
@@ -405,7 +463,7 @@ public:
                 text = x;
         if (!text)
             text = m_w->project()->model()->createItem(m_w->project()->draft(), -1, ItemType::Text, QStringLiteral("Page for the hand"));
-        if (TextEditor *e = showDoc(m_w, text)) {
+        if (TextEditor *e = m_text = showDoc(m_w, text)) {
             if (e->document()->characterCount() < 40)
                 e->setPlainText(QStringLiteral("The bell rang in the fog. The fog stayed over the harbor until noon."));
             QTextCursor c = e->textCursor();
@@ -423,6 +481,7 @@ public:
         const QString name = path.join(QLatin1String(" > "));
         ++m_r.entries;
         m_hand.begin(name);
+        m_given.clear();
         if (!m_ready)
             prepare();
         m_ready = false;
@@ -444,7 +503,7 @@ public:
                 fault(name, QStringLiteral("the menus are gone before %1").arg(path[i]));
                 return;
             }
-            QPointer<QAction> a = rowOf(m, path[i]);
+            QPointer<QAction> a = rowOf(m, path[i], !last);
             if (!a) {
                 m_r.notReached << QStringLiteral("%1 (not in the menu now)").arg(name);
                 release(m);
@@ -489,6 +548,12 @@ public:
                 }
                 settle(120);
                 m_firstHeld = hold;
+                if (QAction *next = hold ? rowOf(sub, path[i + 1], false) : nullptr;
+                    next && sub && !inSight(sub).contains(sub->actionGeometry(next).adjusted(2, 2, -2, -2))) {
+                    m_hand.slideTo(m, row, true); // (further down a long menu: the hand lifts here, and scrolls to it)
+                    m_firstHeld = false;
+                    settle(80);
+                }
                 m = sub;
                 continue;
             }
@@ -506,10 +571,20 @@ public:
         }
     }
 
+    // a folder with something in it (its cards, its lines in the outliner)
+    BinderItem *folder() const
+    {
+        BinderItem *draft = m_w->project()->draft();
+        for (BinderItem *x : draft ? draft->children : QList<BinderItem *>())
+            if (!x->children.isEmpty())
+                return x;
+        return draft;
+    }
+
     // the menus that are asked for on the spot (a right click), and the one of full screen
     static QStringList places()
     {
-        return {QStringLiteral("(selected text)"), QStringLiteral("(document in the binder)"), QStringLiteral("(card)"), QStringLiteral("(row of the outliner)"),
+        return {QStringLiteral("(selected text)"), QStringLiteral("(empty page)"), QStringLiteral("(beside the page)"), QStringLiteral("(document in the binder)"), QStringLiteral("(card)"), QStringLiteral("(row of the outliner)"),
                 QStringLiteral("(header bar)"), QStringLiteral("(toolbar)"), QStringLiteral("(full screen)")};
     }
 
@@ -518,6 +593,7 @@ public:
     {
         QList<QStringList> l;
         m_hand.begin(place);
+        m_given.clear();
         prepare();
         const bool came = at(place, [&](QMenu *m) { entriesOf(m, {place}, &l); });
         if (!came)
@@ -536,7 +612,7 @@ public:
         for (int i = l.size() - 1; i >= 0; --i)
             if (out.contains(i))
                 l.removeAt(i);
-        if (place == QLatin1String("(full screen)")) { // (the menu bar's menus once more: one entry of each is enough)
+        if (place == QLatin1String("(full screen)") || place == QLatin1String("(empty page)")) { // (the same menus once more: one entry of each is enough)
             QSet<QString> seen;
             l.removeIf([&](const QStringList &p) { const bool again = seen.contains(p.value(1)); seen.insert(p.value(1)); return again; });
         }
@@ -568,7 +644,7 @@ private:
         QRect where;
         const auto shownOne = [](const auto &list) { for (auto *x : list) if (x->isVisible()) return x; return decltype(list.first())(nullptr); };
         if (place == QLatin1String("(selected text)")) {
-            if (TextEditor *e = shownOne(m_w->findChildren<TextEditor *>())) {
+            if (TextEditor *e = m_text; e && e->isVisible()) { // (not the notes' editor beside it)
                 QTextCursor c = e->textCursor();
                 const int from = c.selectionStart(), to = c.selectionEnd();
                 c.setPosition(from);
@@ -578,13 +654,39 @@ private:
                 const QRect b = e->cursorRect(c);
                 where = b.top() == a.top() ? a | b : QRect(a.topLeft(), QSize(24, a.height())); // (over more than one line: its beginning)
             }
+        } else if (place == QLatin1String("(empty page)")) {
+            // (a new document: nothing there that could be selected first)
+            const QString name = QStringLiteral("Empty page for the hand");
+            BinderItem *empty = nullptr;
+            for (BinderItem *x : textItems(m_w->project()))
+                if (x->title == name)
+                    empty = x;
+            if (!empty)
+                empty = m_w->project()->model()->createItem(m_w->project()->draft(), -1, ItemType::Text, name);
+            if (TextEditor *e = showDoc(m_w, empty)) {
+                settle(200);
+                on = e->viewport();
+                where = QRect(QPoint(on->width() / 4, 20), QSize(on->width() / 2, qMin(140, on->height() - 40)));
+            }
+        } else if (place == QLatin1String("(beside the page)")) {
+            for (QWidget *up = m_text ? m_text->parentWidget() : nullptr; up && !on; up = up->parentWidget())
+                if (auto *column = qobject_cast<TextColumnView *>(up)) {
+                    on = column->viewport();
+                    where = QRect(6, 40, m_text->mapTo(on, QPoint(0, 0)).x() - 16, qMin(240, on->height() - 80));
+                    if (where.width() < 16) // (the page is as wide as the pane)
+                        where = QRect();
+                }
         } else if (place == QLatin1String("(document in the binder)")) {
             if (BinderPanel *b = binderOf(m_w)) {
                 on = b->tree()->viewport();
-                where = b->tree()->visualRect(b->tree()->currentIndex()) & on->rect();
+                QModelIndex row = b->tree()->currentIndex();
+                if ((b->tree()->visualRect(row) & on->rect()).isEmpty()) // (inside a folder that is closed: the row under the first one)
+                    row = b->tree()->indexBelow(b->tree()->indexAt(QPoint(on->width() / 2, 4)));
+                where = b->tree()->visualRect(row) & on->rect();
             }
         } else if (place == QLatin1String("(card)")) {
-            if (QAction *a = action(m_w, QStringLiteral("viewCork")))
+            selectItems(m_w, {folder()});
+            if (QAction *a = action(m_w, QStringLiteral("viewCork")); a && !a->isChecked()) // (chosen once more it goes back to the text)
                 a->trigger();
             settle(300);
             if (Corkboard *k = shownOne(m_w->findChildren<Corkboard *>())) {
@@ -595,7 +697,8 @@ private:
                             where = r;
             }
         } else if (place == QLatin1String("(row of the outliner)")) {
-            if (QAction *a = action(m_w, QStringLiteral("viewOutline")))
+            selectItems(m_w, {folder()});
+            if (QAction *a = action(m_w, QStringLiteral("viewOutline")); a && !a->isChecked()) // (chosen once more it goes back to the text)
                 a->trigger();
             settle(300);
             if (Outliner *o = shownOne(m_w->findChildren<Outliner *>())) {
@@ -605,7 +708,7 @@ private:
         } else if (place == QLatin1String("(header bar)")) {
             if (QWidget *header = shownOne(m_w->findChildren<QWidget *>(QStringLiteral("editorHeader"))))
                 for (QToolButton *b : header->findChildren<QToolButton *>())
-                    if (b->toolTip() == QLatin1String("Document options")) // (its icon opens the bar's menu)
+                    if (b->toolTip().startsWith(QLatin1String("Document options"))) // (its icon opens the bar's menu)
                         on = b;
             if (on)
                 where = on->rect();
@@ -666,10 +769,11 @@ private:
         return re.match(path.last()).hasMatch() || path.contains(QStringLiteral("Open Recent"));
     }
 
-    static QAction *rowOf(QMenu *m, const QString &text)
+    // (an icon used lately may have the name of a group of icons)
+    static QAction *rowOf(QMenu *m, const QString &text, bool opens)
     {
         for (QAction *a : m ? m->actions() : QList<QAction *>())
-            if (a->isVisible() && !a->isSeparator() && plain(a->text()) == text)
+            if (a->isVisible() && !a->isSeparator() && plain(a->text()) == text && opens == (a->menu() != nullptr))
                 return a;
         return nullptr;
     }
@@ -928,6 +1032,19 @@ private:
         note(QStringLiteral("window: %1 from %2, %3x%4").arg(kind, from).arg(d->width()).arg(d->height()));
         if (!m_w->screen()->availableGeometry().adjusted(-1, -1, 1, 1).contains(d->frameGeometry()))
             m_r.faults << QStringLiteral("%1: larger than the screen or partly beside it (%2,%3 %4x%5)").arg(kind).arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height());
+        // the screen shows it where the program has it (a window that is drawn elsewhere takes its taps beside its buttons)
+        if (m_done[kind].isEmpty()) {
+            settle(300);
+            const QImage screen = screenPicture(QStringLiteral("window"));
+            const int percent = d && !screen.isNull() ? shownAsDrawn(d, screen) : 100;
+            if (percent < 60)
+                fault(kind, QStringLiteral("the screen shows it elsewhere, or not at all (%1 percent as drawn; its place %2,%3 %4x%5)").arg(percent)
+                                .arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height()));
+            if (!d) {
+                --m_depth;
+                return;
+            }
+        }
         QElapsedTimer t;
         t.start();
         QSet<QString> &done = m_done[kind]; // (what was tried when it was open before: a button had closed it)
@@ -982,6 +1099,7 @@ private:
         const QString name = QStringLiteral("%1 / %2 \"%3\"").arg(windowName, c.kind, c.name);
         ++m_r.controls;
         m_hand.begin(name);
+        m_given.clear();
         QPointer<QWidget> w = c.widget;
         // brought into sight (a page longer than the window)
         for (QWidget *up = w->parentWidget(); up; up = up->parentWidget())
@@ -1195,8 +1313,10 @@ private:
         const QString line = QStringLiteral("%1: %2 [the hand: %3]").arg(what, how, way.isEmpty() ? m_hand.way() : way);
         m_r.faults << line;
         note(QStringLiteral("  FAULT ") + line);
-        if (m_pictures < 12)
-            shot(m_w, QStringLiteral("fault-%1").arg(++m_pictures, 2, 10, QLatin1Char('0')));
+        note(QStringLiteral("        the program was given: ") + m_given.text());
+        // (the screen itself: a window may be drawn in one place and take its taps in another)
+        if (m_pictures < 3)
+            screenPicture(QStringLiteral("fault-%1").arg(++m_pictures, 2, 10, QLatin1Char('0')));
     }
 
     // the size of a target on a 12.7-inch tablet of 2,944 x 1,840 pixels (273 to the inch) with 2 pixels a unit
@@ -1230,6 +1350,8 @@ private:
     QList<QObject *> m_watchers;
     bool m_windowGone = false; // a window closed: a hand takes a moment before it goes on in the one below
     int m_level = 0; // the buttons whose windows are open, one from the other
+    QPointer<TextEditor> m_text; // the page the hand works on
+    Given m_given;
     int m_windowsSeen = 0, m_depth = 0, m_pictures = 0;
 };
 
@@ -1455,6 +1577,7 @@ void handsCase(int toolNumber, int part, int parts)
 {
     const Tool tool = Tool(toolNumber);
     outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true); // (the walk answers each window itself, also one it stays in for longer)
     const QString project = fixtureCopy(QStringLiteral("fx1-qb"));
     MainWindow *w = openWindow(project);
     if (!w || !w->project())
@@ -1514,6 +1637,7 @@ void handsCase(int toolNumber, int part, int parts)
     }
     hand.leave();
     walk.prepare();
+    leaveWindowsOpen(false);
     finish(QStringLiteral("hands %1 %2").arg(nameOf(tool)).arg(part + 1), report, tool, seed, left);
     dropWindow(w);
 }

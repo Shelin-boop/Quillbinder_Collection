@@ -20,6 +20,13 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
   top, with the menu bar, was cut off until the next start.
 - **A pen is where it points** in windows and menus that do not start at the corner of the screen. A menu opened with the
   pen's side button stays open, and the colors of a menu take a pen's tap.
+- **The pen's side button opens the right-click menu**, and in Handwriting it selects text, as the manual says; on today's
+  tablets it did nothing.
+- **Windows take a tap where they show their buttons.** In windows such as **Text Statistics**, **Name Generator**,
+  **Objects**, the mind map, the **Styles** panel and **Quick Reference** a tap could land about 5 mm beside the finger,
+  and the buttons did not answer.
+- **A finger opens the text's menu on an empty page.** Hold the finger still for half a second where there is no word; the
+  menu, with **Appearance** and the color of the paper, could only be reached through selected text before.
 - **A slow tap on selected text** opens the text's menu; a tap of about a third of a second did nothing before.
 
 ## 0.109.1 rc3 (Android)
