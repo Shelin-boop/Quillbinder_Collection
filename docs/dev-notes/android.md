@@ -2,6 +2,74 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)
+
+- **347, Android 17's Memory Limiter** (AOSP's page, read 2026-12-21): the limit is on the UID's cgroup
+  (`/sys/fs/cgroup/apps/uid_<uid>/`, `memory.max`; `memory.high` defaults to 90 % of it), the pid cgroups below it; tiers by
+  MemTotal in `/system/etc/memory-limiter-config.xml` (shown / not shown, MiB: 16 GB 10240/5120, 12 GB 8192/4096, 8 GB 5120/3072,
+  6 GB 4096/2048, 4 GB 2048/1024). `sysmem::limitFromCgroup` walks every level from the process's cgroup up and takes the lowest
+  "slows at" (min of `memory.high` and 90 % of `memory.max`), with `apps/uid_<getuid()>` when the process's own path holds none;
+  `limitFromConfig` takes 90 % of the tier; `AppLimit::background` (the not-shown tier, else half). `MobileStart.cpp` calls
+  `ModelMemory::onPutAway()` after the save when the app goes to the background: above `background` the idle models go
+  (`onLowMemoryInBackground`, the one used in the last 30 s stays). Checks: v0106d (`memoryLimit()`). Not tried on an
+  Android 17 device or image.
+- **386 and 403**: `tools/ci-branch.sh` (Linux's since 0.109.0) writes the runs' output to `ci/android-ci`, `ci/android-suites`,
+  `ci/android-st`, `ci/wan-peer` (files over 95 MB are left out and named); the APK is the build run's artifact `android-apk`
+  (30 days; 139 MB is over GitHub's 100 MB for a file in git), which the release fetches by the `run=` of the branch's notes.
+  A full run writes `FULL` on its branch, a run of named cases adds a line to `RERUNS` (`failed=`, `cases=`, the tree);
+  `tools/release-gate.py` opens the release for a full run with no failure, or with each failed case passed again alone on the
+  same source tree (the system test's summary has a line "cases failed: ..." since this version). The `untested` input is gone.
+  The old pre-releases (android-ci, android-st, android-suites, android-wan, android-probe, v0.107.0-untested) are the user's to
+  delete (U4). Suite relgate.
+- **206, 207, 215, 220**: AI Engine 1.3 was in rc2 already (built from Linux's pins in every run, as the pin named a pack of an
+  older recipe); `QB_ANDROID_PACKS` now pins `aiengine-arm64-v8a` dfd2d641 (its SHA-256 checked, threads and Vulkan on). The
+  x86_64 pack (the emulated tablets) still has no pack of its recipe and is built each time. Suite packpins.
+- **401**: Dependabot reads `.github/dependabot.yml` on `main` (the Linux line); the Android line's watch asks OSV about each
+  action of its workflows ("GitHub Actions" ecosystem; osv.dev knows GHSA-mrrh-fwg8-r2c3 for tj-actions/changed-files, the
+  canary). Suite secwatch.
+- **371 (Android's part)**: the official add-ons' systems come from their published releases (`--addon` of `download-page.py`,
+  the release's page job lists `addon-*`) and `packaging/builtin-addons.txt` for the app. On 2026-12-21: Transcription Model
+  Linux and Windows, Translation Helper Linux and Android. The cards already took each line's newest published release.
+  Suite dlpage.
+- **291**: no log of v018's one failure was left (each run replaced the pre-release). Android's log is emptied before each
+  suite; a failed suite keeps its logcat and pictures in `st-logs.tar.gz` on `ci/android-suites`.
+- **34**: the emulated parts are cases of the system test since 0.106.0 (A-I01: Ctrl and Shift clicks, the menu bar under the
+  pointer, the pane line, a drag, Back as Escape; A-H02: the pen through Android's stylus events), clean in rc2's runs. The
+  German layout of a keyboard: no way to choose it for the emulator's keyboard from a test was found (the test's keys use
+  Android's virtual US map); it stays with the user's check on the tablet (U1).
+- **345**: done in rc2 (the suites on Android 16, run 50784504470).
+- **The combined quick search and two parity fixes** (the user's choice of 2026-12-21, spec
+  `/mnt/project-files/quick-search/quick-search-0.110.md`): Linux 0.109.2 rc10's commit af9f0b0 (branch linux/0.109.2) applied as
+  it is (src, tests v0109b/v0106b/v0940a, the German .ts, the manuals); the source files were the same as Linux's. The German
+  .qm is made with lrelease from this line's .ts (Qt 6.4's lrelease gave rc2's .qm byte for byte). The manuals keep Linux's
+  "since 0.109.2" (as rc2 kept Linux's numbers); CHANGES names Android's version. v0109b is in the tablet's suites.
+- The German manual's Options > General listed eleven program languages; the Read Aloud part named other languages.
+- **The system test on d0d7209** (full run 50886316357: 304 of 308 clean; alone again 50911139162): S-T03 (a right-click on a
+  picture, no menu) and S-D01 (the typing gate's p99 at 107 % of the fast limit) passed alone. **S-F08** failed the same 11
+  checks twice: Recovery Drafts... did not open on Laptop (the draft's text was in Laptop's folder); the case did not say whether
+  the command was offered. With the details of 84d3841 it passed (Laptop counted 1 draft right after the takeover); the step
+  now asks for the command for up to 20 s until it is offered and chooses it once. On 4f71b9f (full run 50920559931, tablet 1) it failed
+  again: the command was not offered; right after the takeover Laptop had "state Sending, pending 1, drafts 0", later
+  "pending 0, drafts 0". A request leaves the outbox without a draft only when the host answers ok (`Outbox::done`), so the
+  host seems to have taken a request of Laptop's after the takeover; the case now says whether Laptop's text is in chapter
+  one on the host and on Laptop. **Run 50948386603 on f340ae4: merged, not lost**: Laptop's text and Desk's later text are in
+  chapter one on the host and on Laptop. Laptop's log: lock granted 02:08:00.7, one save 02:08:06.9 answered ok (seq 1), then only
+  Desk's commits (seq 2, 3); no "lock revoked" reached Laptop, so nothing was unsaved there at the takeover and no draft was due.
+  The case's premise (Laptop still typing) was not met; the driver now logs its typing (start, end, why) to find out why.
+  **The cause** (run 50962192641 on a9ba50e): Desk asked at 03:37:50.0 and clicked Take Over 0.4 s later, with Laptop 9 keys into
+  its typing: the asker's bar offered Take Over before the host's answer had come (no waiting time known counted as none left,
+  `ClientSession::editWaitMs`), and the host refused it. A program fix (`askToEdit` sets the whole waiting time; live-sync.md). **S-F09** is timing on two emulators: the goal
+  "half within 0.5 s" failed in 2 of 3 runs (1 or 2 of 5 words under 0.5 s, all within 1.5 s); once Laptop's SOON got in before
+  5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held). On e61d174 (full
+  run 50965500786 and alone, 50984738223) the same two: the case timed both from its own side. Each arrival included the case's
+  questions to the other tablet, and its "Desk's last key" was when its question found Desk's typing over, which can be seconds
+  after the real last key: the steps before (the word count, a picture, NOPE and 2.5 s of waiting) run while Desk types its last
+  words. Laptop's SOON then came when Desk had been quiet for 4 s, and its keys were held for the token as `coop::askAgain` means
+  them to be. Now S-F09 is timed on the tablets: the driver notes each key's time and when a word first showed in the editor on
+  the program's own clock, and the case carries those times over the middle of its question's way there and back (the facts say
+  how far off that can be). Desk types " Still" while Laptop types NOPE and " Then" just before the 1 s step, so both steps
+  happen while Desk writes or right after; the limits are the same.
+
 ## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)
 
 - A start by hand takes the input `cases` (one tablet). Runs of the same kind cancel each other (concurrency group android-st or

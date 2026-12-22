@@ -1151,6 +1151,9 @@ static void testEditRequests()
     QString note;
     // B asks
     b->s->askToEdit("doc:docA");
+    // (Android 0.109.1) before the host answers, B waits the whole time: Take Over is not offered at once
+    check(b->s->editWaitMs("doc:docA") == 20000, QStringLiteral("until the host answers, B's time left is the whole 20 s (no Take Over at once)"),
+          QString::number(b->s->editWaitMs("doc:docA")));
     settle();
     check(a->editAsked.contains("doc:docA") && !b->statuses.isEmpty() && b->statuses.last().waitMs == 20000 && !b->statuses.last().declined && !b->statuses.last().mayForce,
           QStringLiteral("A is asked, B is told to wait 20 s"));

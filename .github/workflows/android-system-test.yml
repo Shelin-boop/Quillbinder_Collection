@@ -3,16 +3,23 @@
 # Runs on a push to a branch "android-st/..." (or by hand): builds the system test's program as an Android app
 # (tests/android; x86_64, the emulator's ABI), then runs its cases on emulated tablets, several side by side
 # (packaging/android/android-system-test.sh; what to run: packaging/android/system-test-run.txt). The results go
-# to the pre-release "android-st" of this repository (a Claude session cannot read the Actions API, but it can read
-# releases): st-build-summary.txt, then per tablet <n>-st-summary.txt (one line per case), <n>-st-logs.tar.gz and
-# pictures of cases that did not come out clean. The notes say "status=running" and at the end "status=done".
+# to the branch "ci/android-st" of this repository (tools/ci-branch.sh; Android 0.109.1, item 386: until then the pre-release
+# "android-st" among the downloads of the Releases page; a Claude session reads the branch with git): st-build-summary.txt,
+# then per tablet <run>-<n>-st-summary.txt (one line per case), <run>-<n>-st-logs.tar.gz and pictures of cases that did not
+# come out clean. NOTES say "status=running" and at the end "status=done".
+#
+# Android 0.109.1 (item 403, no untested releases; the user, 2026-12-21: only the failing cases run again, no full reruns): a run of
+# every case (or suite) starts its branch anew and, when it is done, writes FULL (its notes with failedcases=, the cases or suites
+# that failed, by commas); a run of named cases (the input "cases") keeps the branch and adds its line to RERUNS. The release's gate
+# (tools/release-gate.py) passes the full run when it passed, or when each case it names passed afterwards alone on the same source.
 # The system test only when the writer asks for one.
 #
 # S0 of the 1.0 process (2026-12-05): a push to a work branch (linux/..., win/..., android/..., all/...) runs the full
 # test's suites here on six tablets (kind: suites, whatever the run file says); the job "finish" sets the commit status
 # "android/suites" ("android/system-test" for a system test), read by the sessions' test command.
 # Android 0.106.0 (items 349, 350, 334): the suites of a work branch and the system test of an android-st/ branch have a queue and
-# a pre-release each ("android-suites", "android-st"), so that the proof runs both side by side on one commit and a push to a
+# a pre-release each ("android-suites", "android-st"; since Android 0.109.1 the branches ci/android-suites and ci/android-st), so
+# that the proof runs both side by side on one commit and a push to a
 # work branch no longer ends a running system test; the notes name the kind, the profile, whether every case ran ("all") and
 # how many ended, which release-android.yml's gate reads; each tablet's files carry the run's number, and the join counts only
 # this run's tablets (a tablet without its file counts as failed).
@@ -39,11 +46,13 @@ permissions:
   contents: write
   statuses: write   # (S0) the commit status "android/suites"
 
-# Android 0.106.0 (item 350): the pre-release of this run: a work branch's suites write "android-suites", a system test (an
+# Android 0.106.0 (item 350): the pre-release of this run (since Android 0.109.1 the branch ci/<name>): a work branch's suites write
+# "android-suites", a system test (an
 # android-st/ branch, or a start by hand) "android-st". Android 0.109.0 (the user, 2026-12-19): a start by hand whose run file says
 # "kind: suites" writes "android-suites", where release-android.yml's gate reads the suites (the workflows start by hand only
 # since 2026-12-17, so no suites run reached it); the build job's plan step decides it and hands it to the other jobs.
 env:
+  GH_REPO: ${{ github.repository }}
   REL: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
 
 # (Android 0.100.0, audit ANDROIDFLOW-10) one run at a time per pre-release (Android 0.106.0, item 350: the suites and the system
@@ -71,7 +80,7 @@ jobs:
       QB_ANDROID_PACKS: |
         hunspell-arm64-v8a b49610a44657fc59bfaa3cd8563a2e41c191be18cab3e249b05ed5b7d4ada6de hunspell-arm64-v8a-android-b49610a44657fc59.tar.xz e6c30ae1648e12151eb9879910d768512850f108521d1ba1add6d00e827f7ff0
         openssl-arm64-v8a ce4365a35e103b17b58e6a5327a721adece86a1508a3891de1072ebd4ebcb6fc openssl-arm64-v8a-android-ce4365a35e103b17.tar.xz b93e89ccc4a079c62896ca8e599990d6cb8a0a77ce619b20e22749bae672d22e
-        aiengine-arm64-v8a b8a10bd8ed1cee2613f788cd74daabe53b35eca2c01b70f67f10ee5e62dcd68d aiengine-arm64-v8a-android-b8a10bd8ed1cee26.tar.xz a0cd57e6a1fddd8712b5cd7fe4a74d060fc490372e1fbf4cb9d22b6ad535a909
+        aiengine-arm64-v8a dfd2d64160be69cd4857ac699eb5059ef04d5715cf71d91944c0c9bb9f1e0f05 aiengine-arm64-v8a-android-dfd2d64160be69cd.tar.xz 75ac9e21b908a030e6020f5a8e24b58440f31242c0df4c9ac7469da13aa9d1bd
         crypto-arm64-v8a e0419d108457556c1e119a4a73570c364c5fef00257eb34df416fdbe389cb5ef crypto-arm64-v8a-android-e0419d108457556c.tar.xz 46559373731cda5307a7eaf82ba3c790dc0953b49c2608a6fa1a9e9949b1a718
         hunspell-x86_64 9844f907a40390c5169af47325f01854f4dcbbbaf829c7581d6809094e3e78ec hunspell-x86_64-android-9844f907a40390c5.tar.xz 0273c45eab5339dbdf9a8de6e5a1969a7342cfd8719681347b7ba6e69cb37c86
         openssl-x86_64 a37b2ff0abbec7cdbe3b2d98755f60633ebec513d1e30d8a6ea8295aad612bfd openssl-x86_64-android-a37b2ff0abbec7cd.tar.xz 9714e15d81f1d7e418092a7725876784e1c079abe2af95e650b3b71dfe7c8124
@@ -112,7 +121,7 @@ jobs:
         run: |
           printf 'kind: system\nshards: 1\ncases: S-F12\nprofile: full\nminutes: 150\nfactor: 3\n' > packaging/android/system-test-run.txt
 
-      - name: Announce the run on its pre-release (android-suites or android-st), read what to run
+      - name: Announce the run on its branch (ci/android-suites or ci/android-st), read what to run
         env:
           GH_TOKEN: ${{ github.token }}
         id: plan
@@ -122,10 +131,14 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$kind" = suites ]; then REL=android-suites; fi
           echo "REL_RUN=$REL" >> "$GITHUB_ENV"   # (a name of its own: the later steps of this job read it, not the workflow's REL)
           echo "rel=$REL" >> "$GITHUB_OUTPUT"
-          gh release delete "$REL" --cleanup-tag -y || true
-          gh release create "$REL" --prerelease --target "$GITHUB_SHA" --title "Android ${kind:-system test}: raw output, not for downloading (running)" \
-            --notes "sha=$GITHUB_SHA status=running stage=build kind=${kind:-system} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-          gh release edit "$REL" --draft=false || true
+          # (Android 0.109.1, items 386 and 403) a run of named cases keeps the branch of the full run before it (its FULL and RERUNS,
+          # which the release's gate reads); a full run starts the branch anew
+          only=$(sed -n 's/^cases: *//p' packaging/android/system-test-run.txt | head -1 | tr -d ' ')
+          if [ -n "$only" ] && [ -n "$(tools/ci-branch.sh show "$REL")" ]; then
+            tools/ci-branch.sh notes "$REL" "sha=$GITHUB_SHA status=running stage=build kind=${kind:-system} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          else
+            tools/ci-branch.sh reset "$REL" "sha=$GITHUB_SHA status=running stage=build kind=${kind:-system} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          fi
           mkdir -p results
           shards=$(sed -n 's/^shards: *//p' packaging/android/system-test-run.txt | head -1)
           case "$shards" in ''|*[!0-9]*) shards=1 ;; esac
@@ -259,17 +272,15 @@ jobs:
           echo "built=$built" >> "$GITHUB_OUTPUT"
           for f in results/st-build.log results/st-configure.log results/st-apk.log; do [ -f "$f" ] && tail -c 3000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
           find results -type f -empty -delete
-          for f in $(find results -maxdepth 1 -type f ! -name '*.apk' | sort); do
-            gh release upload "$REL_RUN" "$f" --clobber || echo "upload failed: $f"
-          done
+          # (Android 0.109.1, item 386) onto the branch (the test programs go to the tablets as this run's file, below)
+          # shellcheck disable=SC2046
+          tools/ci-branch.sh put "$REL_RUN" $(find results -maxdepth 1 -type f ! -name '*.apk' | sort) || echo "upload failed"
           kind=$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)
           if [ $built = yes ]; then
-            gh release edit "$REL_RUN" --notes "sha=$GITHUB_SHA status=running stage=cases kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            tools/ci-branch.sh notes "$REL_RUN" "sha=$GITHUB_SHA status=running stage=cases kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           else
-            gh release edit "$REL_RUN" --title "Android ${kind:-system test}: raw output, not for downloading ($result)" \
-              --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            tools/ci-branch.sh notes "$REL_RUN" "sha=$GITHUB_SHA status=done kind=${kind:-system} build=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           fi
-          gh release edit "$REL_RUN" --draft=false || true
 
       - name: Hand the test program to the tablets
         if: steps.result.outputs.built == 'yes'
@@ -375,12 +386,12 @@ jobs:
             bash packaging/android/android-system-test.sh run results apk/qb-system-test.apk ${{ matrix.shard }} "$shards" $cases
           fi
 
-      - name: Put this tablet's results on the run's pre-release
+      - name: Put this tablet's results on the run's branch
         env:
           GH_TOKEN: ${{ github.token }}
         if: always()
         run: |
-          mkdir -p results
+          mkdir -p results out
           # (Android 0.106.0, item 334) the run's number in each file's name: the join counts only this run's tablets
           n=$GITHUB_RUN_ID-${{ matrix.n }}
           [ -f results/st-summary.txt ] || echo "result: stopped before the cases" > results/st-summary.txt
@@ -389,9 +400,11 @@ jobs:
           fi
           find results -maxdepth 1 -type f -empty -delete
           for f in $(find results -maxdepth 1 -type f ! -name '*.apk' | sort); do
-            cp "$f" "results/$n-$(basename "$f")"
-            gh release upload "$REL" "results/$n-$(basename "$f")" --clobber || echo "upload failed: $f"
+            cp "$f" "out/$n-$(basename "$f")"
           done
+          # (Android 0.109.1, item 386) onto the branch, by the run's number (six tablets at once: ci-branch.sh tries again)
+          tools/ci-branch.sh put "$REL" out/* || echo "upload failed: the tablet's files"
+
 
   finish:
     needs: [build, cases]
@@ -466,23 +479,42 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]] && apis=36
           apis=$(echo $apis)
           shards=$((shards * $(echo "$apis" | wc -w)))
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$REL" --jq ".assets[] | select(.name | test(\"^$GITHUB_RUN_ID-[0-9]+-st-summary.txt\$\")) | .id"); do
-            s=$(gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id")
-            f=$(echo "$s" | sed -n 's/^failed=//p' | tail -1)
+          # (Android 0.109.1, item 386) the tablets' summaries of this run from the branch
+          mkdir -p sums
+          tools/ci-branch.sh get "$REL" "$GITHUB_RUN_ID-*-st-summary.txt" sums
+          for f in sums/*-st-summary.txt; do
+            [ -f "$f" ] || continue
+            s=$(cat "$f")
+            fl=$(echo "$s" | sed -n 's/^failed=//p' | tail -1)
+            # the suites that failed ("suites: N run, M failed: a b"), or (Android 0.109.1) the cases ("cases failed: A B")
             names="$names $(echo "$s" | sed -n 's/^suites: .* failed: *//p' | tail -1 | sed 's/^none$//')"
+            names="$names $(echo "$s" | sed -n 's/^cases failed: *//p' | tail -1 | sed 's/^none$//')"
             c=$(echo "$s" | sed -n 's/^ended=//p' | tail -1)
             ended=$((ended + ${c:-0}))
             seen=$((seen + 1))
-            n=$((n + ${f:-1}))
+            n=$((n + ${fl:-1}))
           done
           [ "$seen" -gt 0 ] || n=1
           [ "$seen" -ge "$shards" ] || { n=$((n + shards - seen)); names="$names missing-tablets:$((shards - seen))"; }
           [ "$CASES" = success ] || [ "$n" -gt 0 ] || n=1
           profile=$(sed -n 's/^profile: *//p' packaging/android/system-test-run.txt | head -1)
-          only=$(sed -n 's/^cases: *//p' packaging/android/system-test-run.txt | head -1 | tr -d ' ')
+          only=$(sed -n 's/^cases: *//p' packaging/android/system-test-run.txt | head -1)
+          only=$(echo $only)
           all=no; [ -z "$only" ] && all=yes
-          gh release edit "$REL" --title "Android ${kind:-system}: raw output, not for downloading (done, $n failed)" \
-            --notes "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended cases=$CASES failed=$n tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-          gh release edit "$REL" --draft=false || true
+          failedcases=$(echo $names | tr ' ' '\n' | awk 'NF && !seen[$0]++' | paste -sd, -)
+          line="sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended cases=$CASES failed=$n failedcases=$failedcases tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          tools/ci-branch.sh notes "$REL" "$line" || echo "the notes could not be written"
+          # (Android 0.109.1, item 403) the record the release's gate reads (tools/release-gate.py): a full run's FULL, a run of named
+          # cases one line more in RERUNS (with the cases it ran)
+          mkdir -p gate
+          if [ "$all" = yes ]; then
+            printf '%s\n' "$line" > gate/FULL
+            tools/ci-branch.sh put "$REL" gate/FULL || echo "FULL could not be written"
+          else
+            tools/ci-branch.sh get "$REL" RERUNS gate
+            printf '%s cases=%s\n' "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=no apis=${apis// /,} failed=$n run=$GITHUB_RUN_ID" \
+              "$(echo "$only" | tr ' ' ',')" >> gate/RERUNS
+            tools/ci-branch.sh put "$REL" gate/RERUNS || echo "RERUNS could not be written"
+          fi
           names=$(echo $names)
           if [ "$n" -eq 0 ]; then status success "$seen tablets, 0 failed"; else status failure "$n failed${names:+: $names}"; fi

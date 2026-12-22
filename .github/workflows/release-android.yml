@@ -11,6 +11,8 @@
 #     "release": packaging/android/android-ci.sh with QB_ANDROID_RELEASE=1, the public app's permanent id
 #     io.github.shelin_boop.quillbinder.app, the writer's choice of 2026-11-16, unsigned), made on a commit with this source tree,
 #     with every check of the APK passed and the app started on the emulated tablet; its SHA-256 the one the build wrote down.
+#     (Android 0.109.1, item 386) The fast build's notes and summary are on the branch ci/android-ci, the APK is the file
+#     "android-apk" of its run (Actions), fetched by the run number of the notes.
 #     It is the full version: the parts of the program in assets/builtin-addons and the three engines in assets/full-addons,
 #     installed at a version's first start, as the AppImage carries Linux's; the release has no packages of its own.
 #  2. "sign-apk": the APK aligned to 16 KB and signed with the project's Android key (the secrets QB_ANDROID_KEYSTORE,
@@ -43,10 +45,6 @@ on:
         default: false
       replace:
         description: 'Replace the files of this version''s release that is out already (its tag moves to this commit)'
-        type: boolean
-        default: false
-      untested:
-        description: 'Publish although no passed Android test run of this commit''s source is on android-st (emergencies only)'
         type: boolean
         default: false
 
@@ -98,28 +96,19 @@ jobs:
             echo "replacing the files of $TAG with this commit's"
           fi
           # (audit ANDROIDFLOW-9) the source must have passed the Android tests. Android 0.106.0 (item 349): both of them, each on its
-          # own pre-release (item 350): the suites (android-suites: kind=suites, done, failed=0) and the full system test on the
-          # tablets (android-st: kind=system, done, the full profile, every case, failed=0), each run on a commit with the same
-          # source tree (a merge of the tested branch into main has it)
-          if [ "${{ inputs.page_only }}" != true ] && [ "${{ inputs.untested }}" != true ]; then
-            want=$(git rev-parse "HEAD^{tree}")
-            gate() { # <pre-release> <words the notes must hold ...>
-              local rel=$1; shift
-              local notes tested got need
-              notes=$(gh release view "$rel" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
-              tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
-              [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
-              got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
-              for need in status=done "$@" failed=0; do
-                echo " $notes " | grep -q " $need " \
-                  || { echo "::error title=Not tested::$rel's last run lacks \"$need\": $notes"; exit 1; }
-              done
-              [ -n "$got" ] && [ "$got" = "$want" ] \
-                || { echo "::error title=Not tested::$rel's last run tested ${tested:-no commit}, whose source is not this commit's"; exit 1; }
-              echo "$rel passed on $tested (the same source): $notes"
-            }
-            gate android-suites kind=suites
-            gate android-st kind=system profile=full all=yes apis=36
+          # own record (item 350): the suites and the full system test on the tablets, each a run of every suite or case on Android 16
+          # on a commit with the same source tree (a merge of the tested branch has it). Android 0.109.1 (items 386 and 403): the
+          # records are on the branches ci/android-suites and ci/android-st (FULL, RERUNS), there is no "untested" way around them, and
+          # a case (or suite) that failed in the full run counts when it passed again alone on the same source (tools/release-gate.py;
+          # the user, 2026-12-21: only the failing cases run again, no full reruns). The suites' run must have been a full one too.
+          if [ "${{ inputs.page_only }}" != true ]; then
+            for rel in android-suites android-st; do
+              mkdir -p "gate/$rel"
+              GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh get "$rel" FULL "gate/$rel"
+              GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh get "$rel" RERUNS "gate/$rel"
+            done
+            python3 -I tools/release-gate.py --full gate/android-suites/FULL --reruns gate/android-suites/RERUNS --kind suites --need profile=full --need apis=36
+            python3 -I tools/release-gate.py --full gate/android-st/FULL --reruns gate/android-st/RERUNS --kind system --need profile=full --need apis=36
           fi
 
   build:
@@ -131,6 +120,10 @@ jobs:
     if: ${{ !inputs.page_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # (Android 0.109.1, item 386) the APK is a file of the fast build's run: reading it needs the Actions permission
+    permissions:
+      contents: read
+      actions: read
     defaults:
       run:
         shell: bash
@@ -145,7 +138,8 @@ jobs:
           LABEL: ${{ needs.version.outputs.label }}
         run: |
           set -euo pipefail
-          notes=$(gh release view android-ci --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+          # (Android 0.109.1, item 386) the fast build's notes on the branch ci/android-ci, its APK a file of its run
+          notes=$(GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh show android-ci)
           echo "android-ci: $notes"
           for need in status=done result=ok release=yes; do
             echo " $notes " | grep -q " $need " \
@@ -160,8 +154,12 @@ jobs:
           [ -n "$tested" ] && [ "$(git rev-parse "$tested^{tree}" 2>/dev/null)" = "$(git rev-parse "HEAD^{tree}")" ] \
             || { echo "::error title=No tested APK::the fast build ran on $tested, whose source is not this commit's"; exit 1; }
           name="Quillbinder-$VERSION${LABEL:+-$LABEL}-android-arm64.apk"
+          run=$(echo "$notes" | sed -n 's/.* run=\([0-9]*\).*/\1/p' | head -1)
+          [ -n "$run" ] || { echo "::error title=No tested APK::the fast build's notes name no run: $notes"; exit 1; }
           mkdir -p unsigned dl
-          gh release download android-ci --repo "$GITHUB_REPOSITORY" -p "$name" -p summary.txt -D dl
+          GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh get android-ci summary.txt dl
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" -n android-apk -D dl \
+            || { echo "::error title=No tested APK::the file android-apk of run $run could not be fetched (kept 30 days: start android.yml with \"release\" again)"; exit 1; }
           want=$(sed -n "s/^apk file: $name [0-9]* bytes, sha256 \([0-9a-f]*\)$/\1/p" dl/summary.txt | tail -1)
           have=$(sha256sum "dl/$name" | cut -d' ' -f1)
           [ -n "$want" ] && [ "$want" = "$have" ] \
@@ -678,7 +676,8 @@ jobs:
           mkdir -p release-names site
           # (0.109.0, item 403, as release.yml: published releases only, no pre-release such as an untested build)
           newest=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.draft | not) | select(.prerelease | not) | .tag_name | select(startswith("v"))
-                     | select(contains("-windows-") | not) | select(contains("-android-") | not)] | .[0] // empty')
+                     | select(test("-(windows|android)(-|$)") | not)] | .[0] // empty')
+          # (Android 0.109.1: a tag of another system with no label, such as Windows' v0.109.1-windows, is no master release either)
           # (the shared download page is built around the master line's newest release, item 371; the Android release itself
           # needs none since 2026-12-19)
           [ -n "$newest" ] || { echo "::error title=No release of the master line::the download page is built around the newest release of the Linux line; none is published"; exit 1; }
@@ -694,6 +693,15 @@ jobs:
             gh release view "$t" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "older-$i/$n"; done
             also+=(--also "older-$i" "$t")
           done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
+          # (Android 0.109.1, item 371) the official add-ons' published releases: the add-ons page names the systems that
+          # have a package of each (and Android where the app carries it), whichever line's release writes the page
+          j=0
+          while IFS= read -r t; do
+            [ -n "$t" ] || continue
+            j=$((j + 1)); mkdir -p "addon-$j"
+            gh release view "$t" --json assets --jq '.assets[].name' | while IFS= read -r n; do : > "addon-$j/$n"; done
+            also+=(--addon "addon-$j" "$t")
+          done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("addon-")) | .tag_name')
           python3 -I tools/download-page.py release-names "$main" site "${also[@]}"
           # 0.92.0: the page is replaced as a whole; the update file the programs read is carried along. Android 0.92.0:
           # this run's file (Android's block made anew) takes its place, unless the published one is newer (a later release

@@ -556,6 +556,14 @@ QStringList ModelMemory::onLowMemoryInBackground()
     return out;
 }
 
+QStringList ModelMemory::onPutAway()
+{
+    // (Android 0.109.1, item 347) Android 17 ends an app that is not visible far below the visible app's limit (about half of it)
+    if (!sysmem::appLimit().overBackground())
+        return {};
+    return onLowMemoryInBackground();
+}
+
 QStringList ModelMemory::unloadIdle()
 {
     QStringList out;

@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
+
+- `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);
+  a project with a title finding ("The Old House"), a synopsis finding ("old housekeeper"), a text with three matches (Dusk),
+  one with "the house was old" (not listed) and one with one match (Sea): the list in its order; no arrows while the field is
+  empty, both shown with the list, inside the field in the order X, previous, next (Qt keeps the X leftmost); the list as tall
+  as its seven rows (the headings get the height of a finding); Down and Up keep the typed text in the
+  field; a click on Dusk (mouse on the completer's viewport) opens it at its first match with three marks; the arrows are
+  pressed as buttons (`QToolButton` whose `defaultAction` is `quickSearchPrev`/`quickSearchNext`): match by match, on to Sea,
+  around to "The Old House" (status note "first match"), Keeper, Dusk; back the same way, into Dusk at its last match; typing
+  more keeps the old list and the marks (checked at once, before the 0.2 s), then the new list; one document with one match
+  hides the arrows, with two shows them, one letter empties the list; the X empties field and list and removes marks and
+  arrows. The writing history: the first change of a day (baseline of yesterday) counts; a second computer (no baseline,
+  today's 5 words saved) goes on to 6. Import and Split: "***" at the end with empty lines after it gives two documents, also
+  with two empty lines as the separator; a last part with text and empty lines stays.
+- `qb_v0106b_tests` (259): the first Down now leaves "the" in the field (it showed the hit's title before 0.109.2).
+
 ## v0109a, storyarc and v0100c (Linux 0.109.1, items 363, 408, 409)
 
 - `qb_v0109a_tests`: the quick search (363): all findings listed (15, not ten of each kind); a finding clicked with the mouse on
@@ -605,7 +622,9 @@ inodes of `/proc/<pid>/fd` (the container `ubuntu:24.04` has no `ss`; the case s
 line: `ping`, `windows`, `texts`, `find`, `click`, `trigger` / `action` (a menu command by object name; its menus get `aboutToShow`
 first, as when they open), `input` (an input dialog), `msgbox`, `combo`, `items` / `pick` (a list or tree by object name; `last` takes
 the last match), `binder` (the rows and the tips on their right end: the lock marks), `show` (a click on a binder row), `editor`,
-`focusEditor`, `type` / `typing` (key events into the main editor at a rhythm, with pauses), `key`, `lineEdit`, `close`, `prop`,
+`focusEditor`, `type` / `typing` (key events into the main editor at a rhythm, with pauses; since Android 0.109.1 `typing` also
+says how long ago the first and the last key were typed, and the last key of a `word`, on the program's own clock), `watchWords` /
+`seen` (Android 0.109.1: when a word first showed in the main editor, looked for every 10 ms), `key`, `lineEdit`, `close`, `prop`,
 `grab`. Qt only: the program's own classes are not reachable from a library, so the driver sees what the writer sees. A click is
 made after the answer is sent, and the button is looked up again then (the bars are built anew at every change of state). On
 Windows the family is skipped (`plat::notOnThisPlatform`).
@@ -1120,10 +1139,22 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   Handwriting none of ru; the ten word lists), the licensed voices (never juergen), the pins, the workflow's rights (write only
   in `publish`, catalog.json last, no --clobber, pinned actions, the stub job `voices`), the scripts' small parts (word filter,
   the codec's decoding) and a made-up run of the catalog step with a pin that does not hold.
+- `relgate` (Android 0.109.1, items 386 and 403, `tests/release_gate_tests.py`, Python only, no build): the release's
+  gate (`tools/release-gate.py`) on a made-up git history: a full run with no failure, or with its failed cases passed
+  again alone on the same source tree, opens it; another tree, a missing case, a missing tablet or a run of another kind
+  keeps it shut; and the workflows' use of the ci/ branches (no untested input, the APK as a file of the run).
+- `packpins` (Android 0.109.1, items 206, 207, 215 and 220, `tests/pack_pins_tests.py`, Python only, no build): the
+  ready-made packs' pins in `android.yml` and `android-system-test.yml` against their recipes
+  (`packaging/android/android-deps-pack.sh`, with a made-up NDK), so a pack from before a change is not used.
+- `dlpage` (Android 0.109.1, item 371, `tests/download_page_tests.py`, Python only, no build): the official add-ons on
+  the shared add-ons page name the systems with a package on the add-on's published releases, and Android where the app
+  carries it; the command line's `--addon` and the release's page job that passes the releases.
 - `secwatch` (2026-11-21, `tests/security_watch_tests.py`, Python only, no build): the security watch
   (`tools/security-watch.py`) offline: versions and ranges, the CVE records' ratings and versions, Qt's list,
   GitHub's advisories, whole runs against made-up sources (what is reported, one issue per project, comments,
   failed sources, a part pinned by a commit), the watch list's versions against the build's files, and the workflow's rights.
+  Since Android 0.109.1 (item 401) also the workflows' GitHub actions (ecosystem GitHub Actions): each pinned to a commit
+  with its version, the list equal to the workflows' actions, a canary.
 - `deps` (0.93.0, `tests/deps_packs_tests.py`, Python only, no build; since S0 also the workflows of every push, see
   the section at the top): the dependency packs of the Linux build
   (`tools/deps-pack.sh`): the six recipes (0.99.0: crypto, onnxruntime, aiengine) and the texts of their pre-releases (what is inside, license, source), the

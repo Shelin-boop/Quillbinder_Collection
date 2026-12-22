@@ -8,10 +8,14 @@
 #include <QJniObject>
 #include <QtCore/qnativeinterface.h>
 
+#include <unistd.h>
+
 namespace qb {
 namespace sysmem {
 
-Figures platformRam()
+namespace {
+// the whole device's figures (ActivityManager.MemoryInfo)
+Figures systemFigures()
 {
     Figures f;
     QJniObject context = QNativeInterface::QAndroidApplication::context();
@@ -31,24 +35,53 @@ Figures platformRam()
         f.total = total;
         f.available = qMin(avail, total);
     }
-    // Android 0.106.0 (item 347): Android 17's limit of this app (SystemMemory.h): the process's own cgroup, else the visible
-    // process's limit of the device's Memory Limiter configuration (Android 17 and later only: earlier ones have no such file)
-    auto read = [](const QString &path) {
-        QFile file(path);
-        return file.open(QIODevice::ReadOnly) ? file.read(4096) : QByteArray();
-    };
-    AppLimit app = limitFromCgroup(read(QStringLiteral("/proc/self/cgroup")), QStringLiteral("/sys/fs/cgroup"), read);
-    if (app.limit <= 0 && f.total > 0)
+    return f;
+}
+
+QByteArray readFile(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.read(4096) : QByteArray();
+}
+
+// Android 0.106.0 (item 347): Android 17's limit of this app (SystemMemory.h): the cgroups from the process's own up (Android 0.109.1:
+// every level, and the app's UID cgroup), else the limit of the device's Memory Limiter configuration (Android 17 and later only:
+// earlier ones have no such file); the limit while the app is not visible from the configuration, else half the visible one
+AppLimit readLimit(const Figures &system)
+{
+    AppLimit app = limitFromCgroup(readFile(QStringLiteral("/proc/self/cgroup")), QStringLiteral("/sys/fs/cgroup"), readFile, qint64(::getuid()));
+    qint64 hidden = 0;
+    if (system.total > 0)
         for (const char *cfg : {"/vendor/etc/memory-limiter-config.xml", "/system/etc/memory-limiter-config.xml"}) {
             QFile file{QString::fromLatin1(cfg)};
-            if (file.open(QIODevice::ReadOnly)) {
-                // (the configuration compares the kernel's MemTotal in MiB; totalMem is that figure in bytes)
-                app.limit = limitFromConfig(file.readAll(), f.total / (1024 * 1024));
-                if (app.limit > 0)
-                    break;
-            }
+            if (!file.open(QIODevice::ReadOnly))
+                continue;
+            // (the configuration compares the kernel's MemTotal in MiB; totalMem is that figure in bytes)
+            const QByteArray xml = file.readAll();
+            const qint64 mib = system.total / (1024 * 1024);
+            const qint64 visible = limitFromConfig(xml, mib, true);
+            if (visible <= 0)
+                continue;
+            if (app.limit <= 0)
+                app.limit = visible;
+            hidden = limitFromConfig(xml, mib, false);
+            break;
         }
-    return withinLimit(f, app);
+    if (app.limit > 0)
+        app.background = backgroundLimit(app, hidden);
+    return app;
+}
+} // namespace
+
+Figures platformRam()
+{
+    const Figures f = systemFigures();
+    return withinLimit(f, readLimit(f));
+}
+
+AppLimit platformAppLimit()
+{
+    return readLimit(systemFigures());
 }
 
 bool LowMemoryMonitor::platformStart()

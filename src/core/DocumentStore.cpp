@@ -1832,10 +1832,9 @@ void DocumentStore::recount(const QString &id, bool typed)
     const bool hadText = it->charCount > 0;
     if (typed && changed && c.words - it->wordCount > 200 && m_project->m_sessionExcludeDepth == 0)
         m_project->excludeFromSession(it, c.words - it->wordCount, c.chars - it->charCount);
-    it->wordCount = c.words;
-    it->charCount = c.chars;
     if (changed) {
-        m_project->recordHistory();
+        // 0.109.2: the counts are set there, after the day's baseline (the first change of a day counts)
+        m_project->updateDocumentCounts(it, c.words, c.chars);
         m_project->notifyItemCounted(it); // the project file follows with the next full save or a minute later (0.60.5)
         if (hadText != (c.chars > 0))
             icons::clearCache();

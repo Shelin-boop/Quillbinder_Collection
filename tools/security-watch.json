@@ -565,6 +565,19 @@
       "zerovec": "0.11.9"
     }
   },
+  "actions": {
+    "ecosystem": "GitHub Actions",
+    "comment": "Android 0.109.1 (to-do item 401): the GitHub actions the Android line's workflows use (.github/workflows/*.yml, each pinned to a commit: 'uses: owner/name@<commit> # v<version>'), at the version of that commit's tag; an action's sub-folder (actions/cache/save) counts as its repository. OSV knows them from GitHub's advisory database. Dependabot's settings (.github/dependabot.yml) live on main, the Linux line, so this line's own watch follows its actions here. The suite secwatch fails when this list and the workflows differ.",
+    "packages": {
+      "actions/cache": "5.1.0",
+      "actions/checkout": "5.1.0",
+      "actions/deploy-pages": "5.0.1",
+      "actions/download-artifact": "8.0.2",
+      "actions/upload-artifact": "7.0.2",
+      "actions/upload-pages-artifact": "5.0.0",
+      "mozilla-actions/sccache-action": "0.0.11"
+    }
+  },
   "handled": [
     {"key": "CVE-2026-144690", "part": "RNP 0.18.1", "reason": "fixed in Quillbinder's own build: the patch from RNP's source is applied in the Android build since 0.102.0 (tools/crypto-patches); ends with RNP 0.19.0"},
     {"key": "CVE-2026-144689", "part": "RNP 0.18.1", "reason": "in RNP's OpenSSL backend, which Quillbinder does not build (it uses Botan); ends with RNP 0.19.0"},
@@ -573,6 +586,7 @@
   ],
   "osv_canaries": [
     {"commit_of": "FFmpeg", "tag": "n4.0"},
-    {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"}
+    {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"},
+    {"package": {"name": "tj-actions/changed-files", "ecosystem": "GitHub Actions"}, "version": "45.0.7"}
   ]
 }

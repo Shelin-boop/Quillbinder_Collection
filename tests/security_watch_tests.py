@@ -142,6 +142,8 @@ WL = {
          "maven": "com.microsoft.onnxruntime:onnxruntime", "uses": "AI engines"}],
     "ubuntu": {"ecosystem": "Ubuntu:24.04:LTS", "packages": {"libpng1.6": "1.6.43-5ubuntu0.7"}},
     "crates": {"ecosystem": "crates.io", "packages": {"ring": "0.17.13", "tokio": "1.50.0"}},
+    # (Android 0.109.1, item 401) the GitHub actions of the workflows
+    "actions": {"ecosystem": "GitHub Actions", "packages": {"actions/checkout": "5.1.0", "owner/bad-action": "1.2.0"}},
     "osv_canaries": [{"commit_of": "FFmpeg", "tag": "n4.0"},
                      {"package": {"name": "libpng1.6", "ecosystem": "Ubuntu:24.04:LTS"}, "version": "1.6.0-1"}]}
 
@@ -183,6 +185,11 @@ OSV_VULNS = {
     "RUSTSEC-2026-0101": {"id": "RUSTSEC-2026-0101", "summary": "ring: a flaw in a made-up function", "aliases": ["GHSA-aaaa-bbbb-cccc"],
                           "affected": [{"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.17.14"}]}]}]},
     "GHSA-aaaa-bbbb-cccc": {"id": "GHSA-aaaa-bbbb-cccc", "database_specific": {"severity": "HIGH"}},
+    # (Android 0.109.1, item 401) a GitHub advisory for an action, as OSV gives it (ecosystem "GitHub Actions")
+    "GHSA-dddd-eeee-ffff": {"id": "GHSA-dddd-eeee-ffff", "summary": "bad-action: a made-up flaw that leaks the token",
+                            "database_specific": {"severity": "HIGH"},
+                            "affected": [{"package": {"ecosystem": "GitHub Actions", "name": "owner/bad-action"},
+                                          "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.2.1"}]}]}]},
 }
 
 
@@ -210,6 +217,9 @@ class Net:
                         out.append({"vulns": [] if self.over.get("empty_canary") else [{"id": "CVE-2018-1"}]})
                     elif q.get("package", {}).get("ecosystem") == "Maven":
                         out.append({})
+                    elif q.get("package", {}).get("ecosystem") == "GitHub Actions":
+                        out.append({"vulns": [{"id": "GHSA-dddd-eeee-ffff"}]}
+                                   if q["package"]["name"] == "owner/bad-action" and self.over.get("action_finding") else {})
                     elif q.get("package", {}).get("ecosystem") == "crates.io":
                         out.append({"vulns": [{"id": "RUSTSEC-2026-0101"}]} if q["package"]["name"] == "ring" else {})
                     elif q.get("version") == "1.6.43-5ubuntu0.7":
@@ -296,6 +306,23 @@ check("libqbwan's crates: OSV is asked for each at its version (crates.io); Rust
       and {"package": {"name": "tokio", "ecosystem": "crates.io"}, "version": "1.50.0"} in net.queries
       and "Rust crates in libqbwan (crates.io): 2 asked, 1 known vulnerabilities, 1 rated High or Critical" in out
       and "RUSTSEC-2026-0101" in keys, out[-900:])
+# (Android 0.109.1, item 401) the GitHub actions the workflows use: OSV is asked for each at its version (GitHub's advisory database)
+check("the workflows' GitHub actions: OSV is asked for each at its version (ecosystem GitHub Actions), with a line in the report",
+      {"package": {"name": "actions/checkout", "ecosystem": "GitHub Actions"}, "version": "5.1.0"} in net.queries
+      and {"package": {"name": "owner/bad-action", "ecosystem": "GitHub Actions"}, "version": "1.2.0"} in net.queries
+      and "GitHub actions of the workflows (GitHub Actions): 2 asked, 0 known vulnerabilities, 0 rated High or Critical" in out,
+      out[-900:])
+rc, out, net = run(True, action_finding=True)
+lines = re.findall(r"^  ((?:Security|Release) watch: .*)", out, re.M)
+check("an action with a GitHub advisory rated High is reported, with the action in the report's line",
+      rc == 0 and "GitHub actions of the workflows (GitHub Actions): 2 asked, 1 known vulnerabilities, 1 rated High or Critical" in out
+      and any("GHSA-dddd-eeee-ffff" in l for l in lines), out[-900:])
+rc, out, net = run(False, action_finding=True)
+body = next((d["body"] for u, d in net.posts if u.endswith("/issues") and "GHSA-dddd-eeee-ffff" in d["body"]), "")
+check("an action's issue names the action, the advisory's rating and the fixed version",
+      all(x in body for x in ("owner/bad-action 1.2.0 (a GitHub action of the workflows)", "GHSA: high (advisory)", "1.2.1",
+                              "security-watch-group: action: owner/bad-action")), body)
+rc, out, net = run(True)
 # (Android 0.109.0, item 369 stage 3b) the Android line's list names no Ubuntu package: the run asks OSV for none and says
 # nothing about them
 _saved = json.loads(json.dumps(WL))
@@ -480,6 +507,37 @@ check("every crate of that list is in its Cargo.lock at that version, the librar
       not missing and all(k in voice.get("packages", {}) for k in ("ptts", "xn", "tokenizers", "rayon")), missing)
 check("a canary for crates.io (a crate version with a known advisory)",
       {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"} in real.get("osv_canaries", []))
+# (Android 0.109.1, item 401) the list's actions are those the workflows use, at the versions their pinned commits name
+wf_uses, unpinned = {}, []
+wf_dir = os.path.join(ROOT, ".github", "workflows")
+for fn in sorted(os.listdir(wf_dir)):
+    if not fn.endswith((".yml", ".yaml")):
+        continue
+    with open(os.path.join(wf_dir, fn), encoding="utf-8") as fh:
+        for ln in fh:
+            m = re.match(r"\s*(?:-\s+)?uses:\s*(\S+)(.*)$", ln)
+            if not m or m.group(1).startswith("./"):
+                continue
+            u = re.fullmatch(r"([\w.-]+/[\w.-]+)(?:/[\w./-]+)?@([0-9a-f]{40})", m.group(1))
+            v = re.match(r"\s*#\s*v?(\d+(?:\.\d+)*)(?![\d.])", m.group(2))
+            if not u or not v:
+                unpinned.append(f"{fn}: {ln.strip()}")
+                continue
+            wf_uses.setdefault(u.group(1), set()).add((u.group(2), v.group(1)))
+check("every action of the workflows is pinned to a commit and names its version ('uses: owner/name@<commit> # v<version>')",
+      not unpinned and wf_uses, unpinned)
+two = {k: sorted(v) for k, v in wf_uses.items() if len(v) > 1}
+check("each action is used at one commit and version in all workflows", not two, two)
+acts = real.get("actions") or {}
+listed = acts.get("packages") or {}
+used = {k: next(iter(v))[1] for k, v in wf_uses.items()}
+check("the watch list's GitHub actions are the workflows' actions at their versions (tools/security-watch.json \"actions\")",
+      acts.get("ecosystem") == "GitHub Actions" and listed == used,
+      {"only in the list": sorted(set(listed.items()) - set(used.items())),
+       "only in the workflows": sorted(set(used.items()) - set(listed.items()))})
+check("a canary for GitHub Actions (an action version with a known advisory)",
+      any((c.get("package") or {}).get("ecosystem") == "GitHub Actions" and c.get("version")
+          for c in real.get("osv_canaries", [])), real.get("osv_canaries"))
 names = [c["name"] for c in real["components"]]
 check("the parts inside Qt's own build are in the list with the versions of Qt 6.12.1's own files",
       {c["name"]: c["version"] for c in real["components"]}.items() >= {

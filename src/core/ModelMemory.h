@@ -143,6 +143,11 @@ public:
     // 0.100.0 (STF4b): the same in the registry's work thread (the timer and the signal use these); returns the ids that go.
     QStringList unloadIdleInBackground();
     QStringList onLowMemoryInBackground();
+    // Android 0.109.1 (item 347): Android puts the app away (it is no longer visible). When the app's memory is above what Android 17
+    // allows an app that is not visible (sysmem::appLimit().overBackground()), the idle models go as with the low-memory signal (in
+    // the registry's work thread, not those used in the last kBusyMs), so that Android does not end the app for a model it does not
+    // use; returns the ids that go (none without a limit).
+    QStringList onPutAway();
     void startWatching(int checkIntervalMs = 30000);   // the idle timer and the system's signal
     sysmem::LowMemoryMonitor *monitor() const { return m_monitor; }
 

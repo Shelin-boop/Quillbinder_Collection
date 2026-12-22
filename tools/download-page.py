@@ -11,7 +11,11 @@ Since Android 0.94.0 (to-do item 105) the page is two pages:
 (From 0.90.2 to 0.94.0 the cards listed all of it.)
 
     tools/download-page.py <folder with the release's files (their names are enough)> <tag> <out dir>
-        [--also <folder> <tag>]...
+        [--also <folder> <tag>]... [--addon <folder> <tag>]...
+
+"--addon" (Android 0.109.1, to-do item 371) names a published release of an official add-on (tag addon-<id>-<version>,
+or addon-<id>-<version>-<system>) and a folder with its files' names: the add-ons page says an official add-on is "for"
+the systems that have a package of it there, and for Android also when the app carries it (packaging/builtin-addons.txt).
 
 A file "full-addons-size" in the folder (the add-ons' installed size in bytes) adds the space to the Linux card.
 A file of the folder may hold its own size in bytes (the release workflow writes it so); the add-ons page names the
@@ -185,11 +189,39 @@ def size_text(n):
     return "%d MB" % max(1, int(round(n / 1e6)))
 
 
-def official_addons(root=ROOT):
-    """The official add-ons (0.93.0), read from official-addons/*.json: [{name, summary, systems, builtin, id, version,
-    nonCommercial}] sorted by name. "systems" is Android: since Android 0.109.0 the Android line's entries describe the
-    Android build alone (Linux and Windows keep theirs in their own lines; to-do item 371 joins the three on one page);
-    "builtin" is true for an add-on of the project's own (a folder in addons/): the full version carries it."""
+# the systems of an official add-on in the page's words, in this order (Linux, the master line, first)
+ADDON_SYSTEMS = [("linux", "Linux"), ("windows", "Windows"), ("android", "Android")]
+
+
+def addon_releases_of(entry_id, version, releases):
+    """The published releases of an official add-on's version (Android 0.109.1, item 371): [(tag, {system key: [package
+    files]})] of releases = [(files, tag)] whose tag is addon-<id>-<version> or addon-<id>-<version>-<anything>. A
+    package is a .qbpkg file; its name says the system (windows, android), else it is Linux's."""
+    base = "addon-%s-%s" % (entry_id, version)
+    out = []
+    for files, tag in releases:
+        if tag != base and not tag.startswith(base + "-"):
+            continue
+        by = {}
+        for f in sorted(files):
+            if not f.endswith(".qbpkg"):
+                continue
+            low = f.lower()
+            key = "windows" if "windows" in low else "android" if "android" in low else "linux"
+            by.setdefault(key, []).append(f)
+        out.append((tag, by))
+    return out
+
+
+def official_addons(root=ROOT, releases=()):
+    """The official add-ons (0.93.0), read from official-addons/*.json: [{name, summary, systems, builtin, inapp, id,
+    version, nonCommercial, releases}] sorted by name. Since Android 0.109.1 (to-do item 371) "systems" are the systems the
+    add-on is really there for, the same whichever line's release writes the shared page: those with a package of it on
+    its published releases (releases: [(files, tag)], see addon_releases_of), and Android also when the app carries it
+    ("inapp": the add-on is a part of the app, packaging/builtin-addons.txt). Before, the Android line wrote "Android" for
+    every entry and the Linux line "Linux" (the entries of each line describe its own build). "builtin" is true for an
+    add-on of the project's own (a folder in addons/)."""
+    inapp = builtin_ids(root)
     found = []
     folder = os.path.join(root, "official-addons")
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
@@ -202,25 +234,46 @@ def official_addons(root=ROOT):
             continue
         if not isinstance(e, dict) or not all(isinstance(e.get(k), str) and e[k] for k in ("id", "name", "version", "summary")):
             continue
-        systems = ["Android"]
+        rels = addon_releases_of(e["id"], e["version"], releases)
+        have = {key for _tag, by in rels for key in by}
+        if e["id"] in inapp:
+            have.add("android")
+        systems = [label for key, label in ADDON_SYSTEMS if key in have]
         nc = [d for d in e.get("nonCommercialData", []) if isinstance(d, dict) and d.get("name") and d.get("license")]
         found.append({"id": e["id"], "name": e["name"], "version": e["version"], "summary": e["summary"].strip(),
-                      "systems": systems, "nonCommercial": nc,
+                      "systems": systems, "nonCommercial": nc, "inapp": e["id"] in inapp,
+                      "releases": sorted(tag for tag, by in rels if by),
                       "builtin": os.path.isdir(os.path.join(root, "addons", e["id"]))})
     return sorted(found, key=lambda a: a["name"].lower())
 
 
+def words(items):
+    """"A", "A and B", "A, B, and C" (Chicago's serial comma)."""
+    items = list(items)
+    return items[0] if len(items) == 1 else " and ".join(items) if len(items) == 2 else ", ".join(items[:-1]) + ", and " + items[-1]
+
+
 def addons_section(addons, home):
     """The list of official add-ons for the add-ons page (empty when there are none): name and version, one line, the
-    systems it is for, where to get it, and the note for data that may be used non-commercially only."""
+    systems it is for, where to get it, and the note for data that may be used non-commercially only. An add-on that no
+    system has yet (no published package, not in the app) is left out (Android 0.109.1, item 371)."""
+    addons = [a for a in addons if a["systems"]]
     if not addons:
         return ""
     items = []
     for a in addons:
         entry = "%s/blob/main/official-addons/%s.json" % (home, a["id"])
-        where = ("Included in the full version of each system it is for; also a package of its own on the program's releases."
-                 if a["builtin"] else
-                 'A package of its own on its release <code>addon-%s-%s</code> (one per system).' % (html.escape(a["id"]), html.escape(a["version"])))
+        # where to get it: in the app (Android), and the releases with a package of it, each linked (item 371)
+        rels = ", ".join('<a href="%s/releases/tag/%s"><code>%s</code></a>' % (html.escape(home), html.escape(t), html.escape(t))
+                         for t in a.get("releases", []))
+        pkg_systems = [s for s in a["systems"] if s != "Android" or not a.get("inapp")]
+        where = []
+        if a.get("inapp"):
+            where.append("Part of the Android app; nothing to install there.")
+        if rels:
+            where.append("A package of its own for %s on %s %s." % (words(pkg_systems),
+                                                                   "its releases" if len(a["releases"]) > 1 else "its release", rels))
+        where = " ".join(where)
         note = ""
         if a["nonCommercial"]:
             note = ('\n        <p class="small">Free; it must not be sold. It can download %s, whose license allows non-commercial use only.</p>'
@@ -496,9 +549,9 @@ def page(files, tag, also=(), addon_bytes=0):
     return document("Quillbinder Download", body)
 
 
-def addons_page(files, tag, also=()):
+def addons_page(files, tag, also=(), addon_releases=()):
     """The add-ons page (addons/index.html, item 105): per system each add-on on its own and the other files, then the
-    official add-ons."""
+    official add-ons (addon_releases: [(files, tag)] of their published releases, item 371)."""
     home = cmake_var("APP_HOMEPAGE") or "https://github.com/Shelin-boop/Quillbinder_Collection"
     shown = shown_of(tag)
     full, more, extra, addon_of, tag_of = gather(files, tag, also)
@@ -535,14 +588,14 @@ def addons_page(files, tag, also=()):
 %(official)s  <p class="more"><a href="../">Back to the downloads</a> &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a></p>
-""" % {"shown": html.escape(shown), "sections": "\n".join(sections), "official": addons_section(official_addons(), home),
+""" % {"shown": html.escape(shown), "sections": "\n".join(sections), "official": addons_section(official_addons(ROOT, addon_releases), home),
        "release": html.escape("%s/releases/tag/%s" % (home, tag)), "home": html.escape(home)}) + note()
     return document("Quillbinder Add-ons", body)
 
 
 def main(argv):
     rest = argv[4:]
-    if len(argv) < 4 or len(rest) % 3 or any(rest[i] != "--also" for i in range(0, len(rest), 3)):
+    if len(argv) < 4 or len(rest) % 3 or any(rest[i] not in ("--also", "--addon") for i in range(0, len(rest), 3)):
         print(__doc__, file=sys.stderr)
         return 2
     files = sorted(os.listdir(argv[1]))
@@ -567,16 +620,19 @@ def main(argv):
                 addon_bytes = int(f.read().strip() or 0)
         except (OSError, ValueError):
             addon_bytes = 0
-    also = [(sorted(os.listdir(rest[i + 1])), rest[i + 2]) for i in range(0, len(rest), 3)]
-    for i, (names, _tag) in enumerate(also):
+    also_dirs = [(rest[i + 1], rest[i + 2]) for i in range(0, len(rest), 3) if rest[i] == "--also"]
+    also = [(sorted(os.listdir(d)), t) for d, t in also_dirs]
+    for (d, _tag), (names, _t) in zip(also_dirs, also):
         for n in names:
             if n.endswith(".qbpkg") and n not in SIZES:
-                read_sizes(rest[3 * i + 1], [n])
+                read_sizes(d, [n])
+    # (Android 0.109.1, item 371) the official add-ons' published releases
+    addon_releases = [(sorted(os.listdir(rest[i + 1])), rest[i + 2]) for i in range(0, len(rest), 3) if rest[i] == "--addon"]
     os.makedirs(os.path.join(argv[3], "addons"), exist_ok=True)
     with open(os.path.join(argv[3], "index.html"), "w", encoding="utf-8") as f:
         f.write(page(files, argv[2], also, addon_bytes))
     with open(os.path.join(argv[3], "addons", "index.html"), "w", encoding="utf-8") as f:
-        f.write(addons_page(files, argv[2], also))
+        f.write(addons_page(files, argv[2], also, addon_releases))
     return 0
 
 

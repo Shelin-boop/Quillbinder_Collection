@@ -5,6 +5,25 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## Android 0.109.1: Live Sync's TCP connections send at once (S-F09 on two tablets)
+
+`TcpStream` sets `LowDelayOption` (TCP_NODELAY) on both ends of a connection (the accepted socket at once, the connecting one when it
+is connected). Co-Op sends a small message every 80 ms while someone writes (`coop::kSendEveryMs`); with Nagle's rule a message
+waits while the one before is not acknowledged, and a receiver that has nothing to answer delays its acknowledgement (up to
+200 ms on Linux). S-F09, timed on the tablets (4454852, run 50988013764), measured 546 to 787 ms from Desk's key to Laptop's
+editor (Desk hosts; each off by 177 ms at most) and 329 ms the other way; between two programs on one tablet it had been 33 to
+95 ms. Whether Nagle's rule was the cause is shown by S-F09's arrival times after this change (see android.md). Check: `ls1`
+(`testSendAtOnce`: both ends have the option; fails without it).
+
+## Android 0.109.1: no Take Over before the host has answered an edit request (S-F08 on the tablets)
+
+`ClientSession::editWaitMs` gave 0 for a resource with no EDIT_STATUS yet, and `Service`'s `lockInfo` marks the request open from the
+moment of asking: in that moment the asker's bar was "has not answered ... Take Over" (`LiveSyncTab`, `askWaitMs <= 0`). A click
+there sent EDIT_FORCE, which the host refused (the waiting time had not run out), and nothing was taken over. On the emulated
+tablets the host's answer took long enough for S-F08 to click it 0.4 s after asking: Laptop kept its lock, saved, and no recovery
+draft was made (4 of 7 runs). `askToEdit` now sets the whole waiting time (`kEditWaitMs`) until the host's answer replaces it.
+ls4 checks it. The same code is in Linux 0.109.2 and Windows 0.109.1 (the moment is shorter on a computer).
+
 ## Windows 0.106.0: a lock asked for again is answered (S-F12 with a Windows host)
 
 The service tells a window a lock is granted (LOCK_EVT) and sends its state with the window's locks a moment later

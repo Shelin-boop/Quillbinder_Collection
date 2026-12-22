@@ -3,8 +3,8 @@
 # Builds the program for one Android ABI with The Qt Company's Qt for Android, packs it with Qt's libraries into
 # an APK signed with the key for trial builds (packaging/android/android-trial-key.sh), and looks at the APK.
 # As packaging/windows/win-ci.sh does: never stops at the first failure; every step writes its result into the
-# results folder, which the workflow puts on the pre-release "android-ci", where a Claude session can read it (the
-# session cannot read the Actions API).
+# results folder, which the workflow puts on the branch "ci/android-ci" (Android 0.109.1, item 386: until then the pre-release
+# "android-ci"), where a Claude session can read it with git; the APK is a file of the workflow's run.
 #
 #   packaging/android/android-ci.sh <results dir> [abi: arm64-v8a (default) | x86_64]
 #

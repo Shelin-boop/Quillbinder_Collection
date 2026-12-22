@@ -3,6 +3,47 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.1 rc3 (Android)
+
+Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before. The first three
+came with Linux 0.109.2 rc10.
+
+- **The quick search searches one phrase and has arrows.** What you type is searched as one phrase: "old house" finds
+  "old house" (in any case, also in "old housekeeper"), no longer "the house was old"; the list now finds exactly what the
+  text marks. Each document is listed once, from two letters on. **Down** and **Up** leave what you typed in the field
+  (before, the field showed the chosen title). While the findings have more than one place, two arrows inside the field go
+  from match to match in the open document and then on to the next document of the list at its first match, around from
+  the last to the first; the arrow back goes into the document before at its last match. A document found by its title or
+  synopsis alone is opened by one press and left by the next. The **X** also takes the marks and the arrows away. The list
+  is as tall as its findings, up to 22 rows (it showed about five and scrolled).
+- **The writing history keeps the whole day.** The first change of a day was not counted, and opening the project on a
+  second device on the same day started that day's numbers again at zero. Both are fixed: the first change counts, and
+  the second device goes on from the day's saved numbers.
+- **Import and Split makes no empty last document** when the file ends with a separator followed only by empty lines.
+- **Android 17's memory limit.** Android 17 gives each app a share of the tablet's memory and slows an app above it, more so
+  while the app is not shown. The app now reads that limit where Android 17 sets it (the app's own group of processes,
+  before only its single process) and keeps the AI models below it; when you put the app away above the limit for apps
+  that are not shown, the models not used in the last 30 seconds are unloaded, so that Android does not end the app.
+  Before Android 17 nothing changes.
+- **Ask to Edit no longer offers Take Over at once.** Right after you asked another device to let you edit a document, the
+  bar said for a moment that the other device had not answered and offered **Take Over**, which then did nothing. Until
+  the other device answers, the bar now says that you asked and offers only **Cancel**; **Take Over** comes after the
+  20 seconds of waiting, as described in the manual.
+- **Live Sync sends each change at once.** While someone writes in a shared document, each small change now leaves the
+  device as soon as it is ready instead of waiting until the other device has confirmed the one before, so the words
+  show sooner on the other devices of the network.
+- **The German manual names the two languages.** Its **Options > General** part still listed eleven languages for the
+  program, and the Read Aloud part spoke of more languages than English and German.
+- **The add-ons page names the right systems.** It said "for Android" for each official add-on; it now names the systems
+  that have it: Transcription Model for Linux and Windows (no Android package is published yet), Translation Helper for
+  Linux, and for Android where it is part of the app.
+- **Behind the scenes.** The test runs no longer put their output on the Releases page as pre-releases (it goes to
+  branches of their own, and the APK of a build stays a file of its run for 30 days); a release needs a full run of the
+  suites and of the system test on Android 16, where failed cases may pass again in a run of their own on the same
+  source, and can no longer be made untested; the build takes the ready AI Engine 1.3 libraries instead of building them
+  again each time; the security watch also follows the GitHub actions the workflows use; and a suite that fails on a
+  tablet keeps Android's log and its pictures.
+
 ## 0.109.0 rc2 (Android)
 
 The Android app takes over the functions and fixes of Linux 0.107.0 to 0.109.1 rc10, so that a tablet with 0.109 and a

@@ -12,6 +12,7 @@
 //
 // One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
 // after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
+#include "core/collab/ServiceClient.h"
 #include "ui/LiveSyncControl.h"
 
 #include <QAbstractButton>
@@ -36,7 +37,10 @@
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QToolBar>
+#include <QElapsedTimer>
+#include <QFileInfo>
 #include <QFontInfo>
+#include <QHash>
 #include <QImage>
 #include <QMenu>
 #include <QMessageBox>
@@ -46,6 +50,7 @@
 #include <QAbstractScrollArea>
 #include <QTest>
 #include <QTextEdit>
+#include <QTime>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -87,6 +92,70 @@ QList<QWidget *> within(const QString &w)
         if (w.isEmpty() || t->objectName() == w || cls(t) == w || t->windowTitle() == w)
             l << t;
     return l;
+}
+
+// (Android 0.109.1) what the windows' Live Sync clients were told, newest last (60 lines): commits of this device and the others,
+// refused requests, recovery drafts kept, locks. S-F08's draft went missing on the second tablet in the runs of 2026-12-21 (a
+// request of that device left its outbox without a draft after a takeover): this says what the host answered and when
+QStringList &liveLog()
+{
+    static QStringList log;
+    return log;
+}
+
+void liveNote(const QString &line)
+{
+    QStringList &log = liveLog();
+    log << QTime::currentTime().toString(QStringLiteral("HH:mm:ss.zzz")) + QLatin1Char(' ') + line;
+    while (log.size() > 60)
+        log.removeFirst();
+}
+
+// (each client once, as soon as an answer finds it: a window's client comes with its shared project)
+void watchLiveClients()
+{
+    using qb::collab::ServiceClient;
+    for (QWidget *t : QApplication::topLevelWidgets())
+        for (ServiceClient *c : t->findChildren<ServiceClient *>()) {
+            if (c->property("qbDriverWatched").toBool())
+                continue;
+            c->setProperty("qbDriverWatched", true);
+            liveNote(QStringLiteral("watching the client of %1").arg(QFileInfo(c->folder()).fileName()));
+            QObject::connect(c, &ServiceClient::eventApplied, c,
+                             [](qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &, const QStringList &paths) {
+                                 liveNote(QStringLiteral("%1 seq %2 op %3: %4").arg(own ? QStringLiteral("own commit") : QStringLiteral("commit of ") + actor.left(8))
+                                              .arg(seq).arg(opId.left(8), paths.join(QLatin1Char(','))));
+                             });
+            QObject::connect(c, &ServiceClient::committed, c, [](const QString &opId, qint64 seq) {
+                liveNote(QStringLiteral("answer ok: op %1, seq %2").arg(opId.left(8)).arg(seq));
+            });
+            QObject::connect(c, &ServiceClient::rejected, c, [](const QString &opId, const QJsonArray &rejects) {
+                liveNote(QStringLiteral("refused: op %1 %2").arg(opId.left(8), QString::fromUtf8(QJsonDocument(rejects).toJson(QJsonDocument::Compact)).left(200)));
+            });
+            QObject::connect(c, &ServiceClient::draftKept, c, [](const QString &opId, const QString &reason) {
+                liveNote(QStringLiteral("draft kept: op %1 (%2)").arg(opId.left(8), reason));
+            });
+            QObject::connect(c, &ServiceClient::problem, c, [](const QString &opId, const QString &code) {
+                liveNote(QStringLiteral("problem: op %1 %2").arg(opId.left(8), code));
+            });
+            QObject::connect(c, &ServiceClient::lockGranted, c, [](const QString &r) { liveNote(QStringLiteral("lock granted: ") + r); });
+            QObject::connect(c, &ServiceClient::lockRevoked, c, [](const QString &r, const QString &reason) {
+                liveNote(QStringLiteral("lock revoked: %1 (%2)").arg(r, reason));
+            });
+            QObject::connect(c, &ServiceClient::replicaReplaced, c, [] { liveNote(QStringLiteral("the copy was made again from the host")); });
+            QObject::connect(c, &ServiceClient::lockDenied, c, [](const QString &r, const QString &holder, const QString &reason) {
+                liveNote(QStringLiteral("lock denied: %1 (%2 %3)").arg(r, holder, reason));
+            });
+            QObject::connect(c, &ServiceClient::editAsked, c, [](const QString &r, const QString &asker, qint64 waitMs) {
+                liveNote(QStringLiteral("%1 asks to edit %2 (wait %3 ms)").arg(asker, r).arg(waitMs));
+            });
+            QObject::connect(c, &ServiceClient::editStatus, c, [](const QString &r, bool declined, qint64 waitMs, bool mayForce, const QString &holder) {
+                liveNote(QStringLiteral("asked %1 for %2: declined %3, wait %4 ms, may take over %5").arg(holder, r).arg(declined).arg(waitMs).arg(mayForce));
+            });
+            QObject::connect(c, &ServiceClient::stateChanged, c, [c] {
+                liveNote(QStringLiteral("state %1, pending %2, drafts %3").arg(c->stateCode()).arg(c->pendingCount()).arg(c->draftCount()));
+            });
+        }
 }
 
 QMainWindow *mainWindow()
@@ -317,6 +386,9 @@ public:
         });
         m_typer.setInterval(100);
         connect(&m_typer, &QTimer::timeout, this, [this] { typeOne(); });
+        m_clock.start();
+        m_watcher.setInterval(10);
+        connect(&m_watcher, &QTimer::timeout, this, [this] { lookForWords(); });
         qApp->installEventFilter(new MouseWatch(this));
     }
 
@@ -352,6 +424,7 @@ private:
         const QString op = q.value("op").toString();
         const QString name = q.value("name").toString();
         const QString in = q.value("in").toString();
+        watchLiveClients(); // (Android 0.109.1)
         if (op == QLatin1String("ping")) {
             QMainWindow *mw = mainWindow();
             QWidget *modal = QApplication::activeModalWidget();
@@ -642,6 +715,7 @@ private:
         if (op == QLatin1String("type")) {
             m_toType = q.value("text").toString();
             m_typed = 0;
+            m_keyAt.clear();
             m_typer.setInterval(qMax(5, q.value("ms").toInt(100)));
             m_pauseEvery = q.value("pauseEvery").toInt(0);
             m_pauseMs = q.value("pauseMs").toInt(0);
@@ -651,16 +725,59 @@ private:
             m_target->setFocus(Qt::OtherFocusReason);
             m_target->moveCursor(QTextCursor::End);
             m_active = true;
+            m_targetReadOnly = m_target->isReadOnly();
+            liveNote(QStringLiteral("typing starts: %1 keys, one every %2 ms%3").arg(m_toType.size()).arg(m_typer.interval())
+                         .arg(m_targetReadOnly ? QStringLiteral(", the editor is read-only") : QString()));
             m_typer.start();
             return {{"ok", true}};
         }
         if (op == QLatin1String("typing")) {
             if (q.value("stop").toBool()) {
+                if (m_active)
+                    liveNote(QStringLiteral("typing stopped by the case after %1 keys").arg(m_typed));
                 m_typer.stop();
                 m_active = false;
             }
-            return {{"ok", true}, {"typed", m_typed}, {"left", int(m_toType.size()) - m_typed}, {"running", m_active},
-                    {"text", m_toType.left(m_typed)}};
+            // (Android 0.109.1, S-F09) how long ago keys were typed, on this program's own clock: the last key, the first, and the
+            // last key of a word of the text ("word"; -1: not typed yet). The case counts from the real keys, not from when its
+            // question found the typing over.
+            const qint64 now = m_clock.elapsed();
+            QJsonObject ans{{"ok", true}, {"typed", m_typed}, {"left", int(m_toType.size()) - m_typed}, {"running", m_active},
+                          {"text", m_toType.left(m_typed)}, {"sinceLastKey", m_lastKeyAt < 0 ? -1 : now - m_lastKeyAt},
+                          {"sinceFirstKey", m_keyAt.isEmpty() ? -1 : now - m_keyAt.first()}};
+            const QString word = q.value("word").toString();
+            if (!word.isEmpty()) {
+                const qsizetype at = m_toType.indexOf(word);
+                const qsizetype end = at < 0 ? -1 : at + word.size() - 1;
+                ans.insert(QStringLiteral("sinceWord"), end >= 0 && end < m_keyAt.size() ? now - m_keyAt.at(end) : -1);
+            }
+            return ans;
+        }
+        // (Android 0.109.1, S-F09) words to look for in the editor: when each first shows there, on this program's own clock (looked
+        // for every 10 ms, until each has shown or 60 s have passed); "seen" answers how long ago ("since", -1: not yet; "watched"
+        // false: not asked for). A word that is in the text already when asked for counts as shown then ("early").
+        if (op == QLatin1String("watchWords")) {
+            const QString text = mainEditor() ? mainEditor()->toPlainText() : QString();
+            for (const QJsonValue &v : q.value("words").toArray()) {
+                const QString w = v.toString();
+                if (w.isEmpty())
+                    continue;
+                m_seenAt.insert(w, text.contains(w) ? m_clock.elapsed() : -1);
+                if (text.contains(w))
+                    m_early.insert(w, true);
+                else
+                    m_early.remove(w);
+            }
+            m_watchUntil = m_clock.elapsed() + 60000;
+            m_watcher.start();
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("seen")) {
+            const QString w = q.value("word").toString();
+            lookForWords();
+            const qint64 at = m_seenAt.value(w, -1);
+            return {{"ok", true}, {"watched", m_seenAt.contains(w)}, {"since", at < 0 ? -1 : m_clock.elapsed() - at},
+                    {"early", m_early.value(w, false)}};
         }
         if (op == QLatin1String("key")) {
             const QKeySequence seq(q.value("keys").toString());
@@ -817,9 +934,17 @@ private:
                            reached ? QStringLiteral("connects") : probe.errorString());
                 probe.abort();
             }
+            // (Android 0.109.1) and the shared projects as the menu counts them: role, state, requests not yet confirmed, recovery
+            // drafts (S-F08's Recovery Drafts... stayed closed on Laptop in the runs of 2026-12-21 on d0d7209, with no clue why)
+            QJsonArray shared;
+            for (const qb::collab::ProjectStatus &p : qb::livesync::liveSyncControl().model()->projects())
+                shared.append(QStringLiteral("%1: role %2, state %3, pending %4, drafts %5%6")
+                                  .arg(p.title).arg(int(p.role)).arg(int(p.state)).arg(p.pendingChanges).arg(p.draftCount)
+                                  .arg(p.readOnly ? QStringLiteral(", read-only (") + p.readOnlyReason + QLatin1Char(')') : QString()));
             return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
                     {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
-                    {"switches", sw}, {"fingerprint", c.fingerprint()}, {"tcp", tcp}};
+                    {"shared", shared}, {"log", QJsonArray::fromStringList(liveLog())}, {"switches", sw}, {"fingerprint", c.fingerprint()},
+                    {"tcp", tcp}};
         }
         if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
@@ -881,9 +1006,17 @@ private:
     void typeOne()
     {
         if (!m_active || m_typed >= m_toType.size() || !m_target) {
+            // (Android 0.109.1) why the typing ended, in the Live Sync log (S-F08: the second tablet's typing seemed to stop early)
+            if (m_active)
+                liveNote(!m_target ? QStringLiteral("typing stopped after %1 keys: the editor it typed into is gone").arg(m_typed)
+                                   : QStringLiteral("typing done: %1 keys").arg(m_typed));
             m_typer.stop();
             m_active = false;
             return;
+        }
+        if (m_target->isReadOnly() != m_targetReadOnly) {
+            m_targetReadOnly = m_target->isReadOnly();
+            liveNote(QStringLiteral("the editor is %1 at key %2").arg(m_targetReadOnly ? QStringLiteral("read-only") : QStringLiteral("writable")).arg(m_typed));
         }
         if (m_pauseEvery > 0 && m_typed > 0 && m_typed % m_pauseEvery == 0 && !m_paused) {
             m_paused = true;
@@ -901,6 +1034,25 @@ private:
         else
             QTest::keyClicks(m_target, QString(c));
         ++m_typed;
+        m_lastKeyAt = m_clock.elapsed();
+        m_keyAt << m_lastKeyAt;
+    }
+
+    void lookForWords()
+    {
+        bool waiting = false;
+        QTextEdit *e = mainEditor();
+        const QString text = e ? e->toPlainText() : QString();
+        for (auto it = m_seenAt.begin(); it != m_seenAt.end(); ++it) {
+            if (it.value() >= 0)
+                continue;
+            if (text.contains(it.key()))
+                it.value() = m_clock.elapsed();
+            else
+                waiting = true;
+        }
+        if (!waiting || m_clock.elapsed() > m_watchUntil)
+            m_watcher.stop();
     }
 
     QLocalServer *m_server = nullptr;
@@ -909,6 +1061,16 @@ private:
     int m_typed = 0, m_pauseEvery = 0, m_pauseMs = 0;
     bool m_paused = false;
     bool m_active = false; // typing (also during a pause), until the text is typed or the typing is stopped
+    bool m_targetReadOnly = false; // (Android 0.109.1) the editor's state at the last key, for the log
+    // (Android 0.109.1, S-F09) this program's own clock (ms); when each key of the text was typed, and the last key of any typing
+    QElapsedTimer m_clock;
+    QList<qint64> m_keyAt;
+    qint64 m_lastKeyAt = -1;
+    // the words looked for in the editor and when each first showed there (-1: not yet); those that were there before they were asked for
+    QHash<QString, qint64> m_seenAt;
+    QHash<QString, bool> m_early;
+    QTimer m_watcher;
+    qint64 m_watchUntil = 0;
     QPointer<QTextEdit> m_target;
 };
 

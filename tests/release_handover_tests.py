@@ -297,7 +297,7 @@ for name in os.listdir(os.path.join(ROOT, "handover")):
     if name.endswith(".md") and name != "README.md":
         e, _ = rh.parse_entry(read("handover/" + name))
         named |= set(e["suites"])
-python_checks = {"secwatch", "deps", "verlines", "addonentry", "stshard", "models5", "models6", "v0100q", "syncserver", "handover"}
+python_checks = {"secwatch", "deps", "verlines", "addonentry", "stshard", "models5", "models6", "v0100q", "syncserver", "handover", "relgate", "packpins", "dlpage"}
 check("the suites the entries name are suites of the tablet's runner (or the repository's Python checks)",
       named <= suites | python_checks, sorted(named - suites - python_checks))
 qrc_docs = set(re.findall(r">\.\./(docs/[^<]+)<", read("resources/resources.qrc")))
