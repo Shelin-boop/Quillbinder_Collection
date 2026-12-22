@@ -4,11 +4,36 @@
 // claude/quillbinder-test-procedure-crashsafe.md.
 #include "cs.h"
 
+#include <algorithm>
+
 namespace cs {
+
+// (Android 0.109.2, cs_hands.cpp) every menu and what the menus open: A-T01 to A-T24 with a finger, A-P01 to A-P24 with a pen, A-X01 to
+// A-X24 with a mouse; each takes its own share of the entries
+static std::vector<Case> withHands(std::vector<Case> list)
+{
+    constexpr int kParts = 24;
+    const struct { QChar id; QString title; } tools[] = {
+        {QLatin1Char('T'), QStringLiteral("Every menu and what it opens, with a finger")},
+        {QLatin1Char('P'), QStringLiteral("Every menu and what it opens, with a pen")},
+        {QLatin1Char('X'), QStringLiteral("Every menu and what it opens, with a mouse")},
+    };
+    auto at = std::find_if(list.begin(), list.end(), [](const Case &c) { return c.id == QLatin1String("A-F02"); });
+    if (at == list.end())
+        return list; // (Android's own list alone has them)
+    std::vector<Case> hands;
+    for (int part = 1; part <= kParts; ++part) // (the three kinds in turn, so that the tablets of a run share them evenly)
+        for (int tool = 0; tool < 3; ++tool)
+            hands.push_back({QStringLiteral("A-%1%2").arg(tools[tool].id).arg(part, 2, 10, QLatin1Char('0')),
+                             QStringLiteral("%1, part %2 of %3").arg(tools[tool].title).arg(part).arg(kParts), 480, 480, QStringLiteral("OD"),
+                             [tool, part] { handsCase(tool, part - 1, kParts); }, false});
+    list.insert(at + 1, hands.begin(), hands.end());
+    return list;
+}
 
 const std::vector<Case> &cases()
 {
-    static const std::vector<Case> list = {
+    static const std::vector<Case> list = withHands({
         // ---- component (6.1)
         {QStringLiteral("C-01"), QStringLiteral("Project round trip, every built-in template"), 60, 60, QString(), caseC01, false},
         {QStringLiteral("C-02"), QStringLiteral("Scrivener quick and full write"), 60, 60, QString(), caseC02, false},
@@ -228,10 +253,11 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-R02"), QStringLiteral("Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS"), 420, 420, QString(), caseAR02, false},
         {QStringLiteral("A-R03"), QStringLiteral("Translation Helper with a real model on the tablet's processor: Qwen3 1.7B, a sentence and a word"), 600, 600, QStringLiteral("T"), caseAR03, false},
         {QStringLiteral("A-W01"), QStringLiteral("The window: clear of Android's bars, full screen hides them, half the tablet's width"), 60, 60, QStringLiteral("O"), caseAW01, false},
-        {QStringLiteral("A-W02"), QStringLiteral("The on-screen keyboard and the panes on a tablet of 2 pixels a unit"), 150, 150, QStringLiteral("O"), caseAW02, false},
-        {QStringLiteral("A-W03"), QStringLiteral("Menus three levels deep with a finger: Toolbar Size, the paper's color, Other..."), 330, 330, QStringLiteral("O"), caseAW03, false},
-        {QStringLiteral("A-W04"), QStringLiteral("The tablet turned: the menu bar and the toolbars in full, with Shelin's profile too"), 330, 330, QStringLiteral("O"), caseAW04, false},
-        {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("O"), caseAW05, false},
+        {QStringLiteral("A-W02"), QStringLiteral("The on-screen keyboard and the panes on a tablet of 2 pixels a unit"), 150, 150, QStringLiteral("OW"), caseAW02, false},
+        {QStringLiteral("A-W03"), QStringLiteral("Menus three levels deep with a finger: Toolbar Size, the paper's color, Other..."), 330, 330, QStringLiteral("OW"), caseAW03, false},
+        {QStringLiteral("A-W04"), QStringLiteral("The tablet turned: the menu bar and the toolbars in full, with Shelin's profile too"), 330, 330, QStringLiteral("OW"), caseAW04, false},
+        {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("OD"), caseAW05, false},
+        {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},
@@ -354,7 +380,7 @@ const std::vector<Case> &cases()
         // ---- read the results of the other cases of the run: last
         {QStringLiteral("U-06"), QStringLiteral("Messages"), 60, 60, QString(), caseU06, false},
         {QStringLiteral("U-17"), QStringLiteral("Undo and Redo follow the writer"), 90, 90, QString(), caseU17, false},
-    };
+    });
     return list;
 }
 

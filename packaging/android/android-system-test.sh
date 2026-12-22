@@ -603,6 +603,7 @@ run_app() { # <seconds> <log file on the device> <arguments...>
     echo "--env"; echo "QB_CS_BUILD=$DEV/build"
     echo "--env"; echo "QB_SKIP_FIRST_START=1"
     [ -n "${QB_CS_SEED:-}" ] && { echo "--env"; echo "QB_CS_SEED=$QB_CS_SEED"; }
+    [ -n "${QB_CS_ONLY:-}" ] && { echo "--env"; echo "QB_CS_ONLY=$QB_CS_ONLY"; }
     # a sub-run's variables come last ("NAME=" takes one away: tests/android/st_android.cpp)
     for e in "${EXTRA_ENV[@]}"; do echo "--env"; echo "$e"; done
     for a in "$@"; do echo "$a"; done
@@ -772,7 +773,17 @@ run_case() {
   [ "$keep" = 1 ] || fresh
   # (F1, A-C01@java: twice the app was not ended by Android's own crash of it, but held about 15 s more, and then ended
   # for another reason, so that no crash was recorded) a planned crash's case without Android's crash messages
-  case "$needs" in *C*) "$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 ;; esac
+  # (Android 0.109.2) nor a case of taps from outside: Android's "System UI isn't responding" took every tap of A-W03
+  case "$needs" in *C*|*O*) "$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 ;; esac
+  # (Android 0.109.2) the tablet's screen, before the app starts: a program that runs keeps the size of a pixel it started with
+  # (W: 2560 x 1600 with 2 pixels a unit; D: the Lenovo Idea Tab Pro 12.7, 2944 x 1840 with 2 pixels a unit)
+  local screen=""
+  case "$needs" in *W*) screen=2560x1600 ;; *D*) screen=2944x1840 ;; esac
+  if [ -n "$screen" ]; then
+    "$ADB" shell wm size "$screen" > /dev/null 2>&1
+    "$ADB" shell wm density 320 > /dev/null 2>&1
+    sleep 8
+  fi
   local c0 r secs v=""
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
@@ -786,7 +797,12 @@ run_case() {
     v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
   fi
   EXTRA_ENV=()
-  case "$needs" in *C*) "$ADB" shell settings delete global hide_error_dialogs > /dev/null 2>&1 ;; esac
+  case "$needs" in *C*|*O*) "$ADB" shell settings delete global hide_error_dialogs > /dev/null 2>&1 ;; esac
+  if [ -n "$screen" ]; then
+    "$ADB" shell wm size reset > /dev/null 2>&1
+    "$ADB" shell wm density reset > /dev/null 2>&1
+    sleep 4
+  fi
   mkdir -p "$OUT/st-logs/$name"
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the

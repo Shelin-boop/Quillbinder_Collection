@@ -912,7 +912,7 @@ bool closedKeyboard(MainWindow *w, const char *how)
 
 void caseAW02()
 {
-    outsideSteps({QStringLiteral("ime on"), QStringLiteral("size 2560x1600"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w || !w->project())
         return;
@@ -925,7 +925,7 @@ void caseAW02()
     check(panesSeen(w) == QLatin1String("BEI"), QStringLiteral("binder, editor and inspector stand beside each other"), panesSeen(w));
     TextEditor *e = showDoc(w, textItems(w->project()).value(0));
     if (!dense || !e) {
-        outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+        outsideSteps({QStringLiteral("ime off")}, 60000);
         dropWindow(w);
         return;
     }
@@ -1002,7 +1002,7 @@ void caseAW02()
     answerBoxLater(300, QMessageBox::Yes); // (Default keeps fewer backups than Shelin's: the program asks first)
     w->switchProfile(profiles::defaultName());
     settle(800);
-    outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    outsideSteps({QStringLiteral("ime off")}, 60000);
     settle(1500);
     if (QAction *automatic = action(w, QStringLiteral("smallChoiceAuto")))
         automatic->trigger();
@@ -1018,18 +1018,29 @@ void caseAW02()
 // on tablets with the numbers of real ones (2 and 2.125 pixels a unit), with the standard profile and with Shelin's.
 namespace {
 // the open menus, the first one first: "title x,y wxh"
+// (as they stand on the screen, from the first one on; Qt's own front menu may be another one than the one that opened last, which
+// was the fault of 2026-12-22)
 QList<QMenu *> openMenus()
 {
-    QList<QMenu *> l;
-    auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
-    while (m && !l.contains(m)) {
-        l.prepend(m);
-        // the menu this one opened from
-        QMenu *from = nullptr;
-        for (QWidget *w : QApplication::topLevelWidgets())
-            if (auto *o = qobject_cast<QMenu *>(w); o && o->isVisible() && !l.contains(o) && o->actions().contains(m->menuAction()))
-                from = o;
-        m = from;
+    QList<QMenu *> shown, l;
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *m = qobject_cast<QMenu *>(w); m && m->isVisible())
+            shown << m;
+    for (QMenu *m : std::as_const(shown)) { // the one that no other open menu opened
+        bool first = true;
+        for (QMenu *o : std::as_const(shown))
+            first = first && !o->actions().contains(m->menuAction());
+        if (first && l.isEmpty())
+            l << m;
+    }
+    for (bool more = !l.isEmpty(); more;) {
+        more = false;
+        for (QMenu *m : std::as_const(shown))
+            if (!l.contains(m) && l.last()->actions().contains(m->menuAction())) {
+                l << m;
+                more = true;
+                break;
+            }
     }
     return l;
 }
@@ -1161,7 +1172,7 @@ void menusByFinger(MainWindow *w, const QString &tag)
 
 void caseAW03()
 {
-    outsideSteps({QStringLiteral("ime on"), QStringLiteral("size 2560x1600"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w || !w->project())
         return;
@@ -1173,14 +1184,10 @@ void caseAW03()
     w->switchProfile(profiles::builtInName());
     settle(1500);
     menusByFinger(w, QStringLiteral("shelins"));
-    outsideSteps({QStringLiteral("size 2800x1752"), QStringLiteral("density 340")}, 60000);
-    waitFor([w] { return w->devicePixelRatioF() > 2.1; }, 15000);
-    settle(1500);
-    menusByFinger(w, QStringLiteral("shelins-340"));
     answerBoxLater(300, QMessageBox::Yes); // (Default keeps fewer backups than Shelin's: the program asks first)
     w->switchProfile(profiles::defaultName());
     settle(800);
-    outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    outsideSteps({QStringLiteral("ime off")}, 60000);
     settle(1500);
     finishProject(w);
     dropWindow(w);
@@ -1253,7 +1260,7 @@ void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = fals
 
 void caseAW04()
 {
-    outsideSteps({QStringLiteral("ime on"), QStringLiteral("size 2560x1600"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w || !w->project())
         return;
@@ -1293,7 +1300,7 @@ void caseAW04()
     answerBoxLater(300, QMessageBox::Yes);
     w->switchProfile(profiles::defaultName());
     settle(800);
-    outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    outsideSteps({QStringLiteral("ime off")}, 60000);
     settle(1500);
     finishProject(w);
     dropWindow(w);
@@ -1370,7 +1377,7 @@ Tapped handTapRow(MainWindow *w, const QString &text, const QString &pictureOfWi
     QPointer<QAction> a = rowOf(m, text);
     if (!a)
         return t;
-    for (int i = 0; m && a && i < 8 && !m->rect().adjusted(0, 24, 0, -24).contains(m->actionGeometry(a).center()); ++i) {
+    for (int i = 0; m && a && i < 8 && !m->rect().adjusted(0, 8, 0, -8).contains(m->actionGeometry(a).center()); ++i) {
         const bool below = m->actionGeometry(a).center().y() > m->height() / 2;
         handTap(m, QPoint(m->width() / 2, below ? m->height() - 6 : 6), 700);
     }
@@ -1444,12 +1451,23 @@ void entriesOf(QMenu *m, const QStringList &path, QList<QStringList> *out)
     }
 }
 
-// the paper as the screen shows it: a point of the page beside the text
+// the paper as the screen shows it: the color that most of the text's part of the screen has
 QColor paperOnScreen(TextEditor *e, const QImage &screen)
 {
     QWidget *vp = e->viewport();
-    const QPoint p = plat::droid::onScreen(vp, vp->mapToGlobal(QPoint(3, 3)));
-    return screen.rect().contains(p) ? screen.pixelColor(p) : QColor();
+    const QRect part = vp->visibleRegion().boundingRect().adjusted(4, 4, -4, -4);
+    QHash<QRgb, int> seen;
+    QRgb most = 0;
+    for (int i = 0; i < 40; ++i)
+        for (int k = 0; k < 40; ++k) {
+            const QPoint p = plat::droid::onScreen(vp, vp->mapToGlobal(part.topLeft() + QPoint(part.width() * i / 40, part.height() * k / 40)));
+            if (!screen.rect().contains(p))
+                continue;
+            const QRgb c = screen.pixel(p);
+            if (++seen[c] > seen.value(most))
+                most = c;
+        }
+    return seen.isEmpty() ? QColor() : QColor(most);
 }
 
 bool alike(const QColor &a, const QColor &b)
@@ -1457,7 +1475,26 @@ bool alike(const QColor &a, const QColor &b)
     return a.isValid() && b.isValid() && qAbs(a.red() - b.red()) < 6 && qAbs(a.green() - b.green()) < 6 && qAbs(a.blue() - b.blue()) < 6;
 }
 
-// the paper's color by a finger that rests in the text, and by File > Options > Appearance; what the screen shows then
+// the text's menu, as a finger opens it: a word selected, and a tap on it
+void textMenu(TextEditor *e)
+{
+    closeMenus();
+    QTextCursor c = e->textCursor();
+    c.setPosition(0);
+    c.movePosition(QTextCursor::NextWord, QTextCursor::KeepAnchor);
+    e->setTextCursor(c);
+    settle(300);
+    const int end = c.selectionEnd();
+    c.setPosition(c.selectionStart());
+    const QRect from = e->cursorRect(c);
+    c.setPosition(qMax(1, end - 1));
+    const QRect to = e->cursorRect(c);
+    handTap(e->viewport(), QPoint((from.left() + to.left()) / 2, from.center().y()));
+    waitFor([] { return !openMenus().isEmpty(); }, 2000);
+    note(QStringLiteral("a tap on the selected word: %1").arg(menusSeen()));
+}
+
+// the paper's color from the text's menu; what the screen shows then
 void paperByHand(MainWindow *w, const QString &tag)
 {
     TextEditor *e = showDoc(w, textItems(w->project()).value(0));
@@ -1470,10 +1507,8 @@ void paperByHand(MainWindow *w, const QString &tag)
           QStringLiteral("the project's %1, the screen's %2").arg(before.name(), paperOnScreen(e, was).name()));
     int n = 0;
     for (const QString &name : {QStringLiteral("Green"), QStringLiteral("Yellow")}) {
-        step(QStringLiteral("%1: press long in the text > Appearance > Paper > %2").arg(tag, name));
-        closeMenus();
-        handTap(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(60, e->viewport()->height() / 2)), 1300);
-        note(QStringLiteral("a finger rested in the text: %1").arg(menusSeen()));
+        step(QStringLiteral("%1: a tap on selected text > Appearance > Paper > %2").arg(tag, name));
+        textMenu(e);
         const bool a1 = handTapRow(w, QStringLiteral("Appearance")).opened;
         QMenu *front = openMenus().isEmpty() ? nullptr : openMenus().last();
         QString paper;
@@ -1490,8 +1525,7 @@ void paperByHand(MainWindow *w, const QString &tag)
                   .arg(now.name(), paperOnScreen(e, is).name()));
     }
     step(QStringLiteral("%1: ... > Other...").arg(tag));
-    closeMenus();
-    handTap(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(60, e->viewport()->height() / 2)), 1300);
+    textMenu(e);
     handTapRow(w, QStringLiteral("Appearance"));
     QMenu *front = openMenus().isEmpty() ? nullptr : openMenus().last();
     QString paper;
@@ -1508,11 +1542,12 @@ void paperByHand(MainWindow *w, const QString &tag)
 
 void caseAW05()
 {
-    outsideSteps({QStringLiteral("ime off"), QStringLiteral("size 2944x1840"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
     // the project has a paper of its own from the start, as a project made on a computer has
     const QString project = fixtureCopy(QStringLiteral("fx1-qb"));
-    QDir().mkpath(project + QStringLiteral("/settings"));
-    writeText(project + QStringLiteral("/settings/look.json"),
+    const QString settings = QFileInfo(project).absolutePath() + QStringLiteral("/settings"); // (beside the project's file)
+    QDir().mkpath(settings);
+    writeText(settings + QStringLiteral("/look.json"),
               "{ \"version\": 1, \"theme\": \"light\", \"colors\": { \"editorPaper\": \"#c8e0f0\", \"binderBackground\": \"#f0d8c0\" } }\n");
     MainWindow *w = openWindow(project);
     if (!w || !w->project())
@@ -1586,8 +1621,6 @@ void caseAW05()
     answerBoxLater(300, QMessageBox::Yes);
     w->switchProfile(profiles::defaultName());
     settle(800);
-    outsideSteps({QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
-    settle(1500);
     finishProject(w);
     dropWindow(w);
 }

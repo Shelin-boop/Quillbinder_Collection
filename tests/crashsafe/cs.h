@@ -275,6 +275,10 @@ void caseAW02();
 void caseAW03();
 void caseAW04();   // (Android 0.109.2) the on-screen keyboard and the panes
 void caseAW05();   // (Android 0.109.2) every entry of the View menu, with a finger
+// (Android 0.109.2, cs_hands.cpp) every menu and what the menus open, with a finger (0), a pen (1) or a mouse (2), in `parts` parts;
+// and focus mode with all three
+void handsCase(int tool, int part, int parts);
+void focusCase();
 void caseAR02();   // (Android 0.106.0, item 162)
 void caseAI01();   // (Android 0.106.0, item 34)
 void caseAR03();   // (Android 0.106.0, item 162)
@@ -416,7 +420,8 @@ struct Case {
     int estFullSec;
     QString needs;   // "", "S" (whisper + add-on), "L" (LibreOffice), "A" (add-ons); Android: "T" (the translation
                      // add-on and a model, fetched by the script), "K" (killed from outside), "H" (Home, then killed),
-                     // "O" (steps from outside, cs_android2.cpp), "C" (a planned crash)
+                     // "O" (steps from outside, cs_android2.cpp), "C" (a planned crash), "W" (2560 x 1600 pixels, 2 a unit)
+                     // or "D" (the screen of a Lenovo Idea Tab Pro: 2944 x 1840, 2 a unit), set before the app starts
     std::function<void()> run;
     bool verify;     // a project is left for the verify step
 };
