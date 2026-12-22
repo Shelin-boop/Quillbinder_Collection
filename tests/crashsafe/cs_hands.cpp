@@ -69,7 +69,9 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QToolTip>
 #include <QTreeView>
+#include <QVBoxLayout>
 #include <cmath>
 #include <functional>
 #include <random>
@@ -133,6 +135,21 @@ public:
         m_lastTap.start();
         give(steps);
         m_pause = 480;
+        m_lastTap.start();
+    }
+
+    // a slow tap at an exact place: nobody holds quite still
+    void slowTap(QWidget *w, const QPointF &at, int hold)
+    {
+        if (gone(w))
+            return;
+        const double slip = m_tool == Tool::Pen ? 0.5 : 1;
+        const QPointF to = at - QPointF(slip, slip);
+        m_way += QStringLiteral("lies %1 ms at %2,%3, slips by %4; ").arg(hold).arg(at.x(), 0, 'f', 1).arg(at.y(), 0, 'f', 1).arg(slip);
+        QStringList steps = approach(w, at);
+        steps << stroke(w, QStringLiteral("du"), hold, {at, to, to, to});
+        m_at = w->mapToGlobal(to);
+        give(steps);
         m_lastTap.start();
     }
 
@@ -728,11 +745,12 @@ private:
             return true;
         // (a tap is over after a third of a second. On an emulated tablet that is busy it became half a second and more: Android's long
         // press, which has an answer of its own on a text, its handles and its small menu. Such a tap is made once more, when the machine
-        // has come to rest)
-        for (int again = 0; again < 4 && m_hand.tool() == Tool::Finger && m_given.longest() >= 400; ++again) {
+        // has come to rest. The program's clock and Android's differ a little: one of 388 ms here was Android's long press, A-T18)
+        for (int again = 0; again < 4 && m_hand.tool() == Tool::Finger && m_given.longest() >= 350; ++again) {
             note(QStringLiteral("  %1: the tap took %2 ms on this machine, a long press for Android; once more").arg(place).arg(m_given.longest()));
             settle(1500);
             prepare();
+            settle(1500); // (selecting the word brings Android's handles and its small menu, which keep the machine busy: A-T05)
             m_given.clear();
             if (openedAt(place, then))
                 return true;
@@ -1733,6 +1751,155 @@ void focusRound(MainWindow *w, Hand &hand, const QString &who, int round)
 }
 } // namespace
 
+// A pen comes back to the glass from the side, over the first of three open menus: the third one stays open, and the pen's tap reaches its
+// entry (A-P06 of 2026-12-22: "Folder (Cyan)" of Change Icon > More Icons made a duplicate, the first menu's entry below it).
+void passOverRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("over the first menu"));
+    QMenuBar *bar = w->menuBar();
+    const auto entry = [](const QList<QAction *> &actions, const char *name) -> QAction * {
+        for (QAction *a : actions)
+            if (a->menu() && a->isVisible() && plain(a->text()) == QLatin1String(name))
+                return a;
+        return nullptr;
+    };
+    QAction *view = entry(bar->actions(), "View"), *bars = view ? entry(view->menu()->actions(), "Toolbars") : nullptr,
+            *size = bars ? entry(bars->menu()->actions(), "Toolbar Size") : nullptr;
+    check(size, QStringLiteral("(View > Toolbars > Toolbar Size is there)"));
+    if (!size)
+        return;
+    QPointer<QMenu> first = view->menu(), second = bars->menu(), third = size->menu();
+    const auto open = [&](QWidget *in, const QRect &at, const QPointer<QMenu> &menu) {
+        hand.tap(in, at);
+        waitFor([&] { return menu && menu->isVisible(); }, 2500);
+        settle(150);
+    };
+    open(bar, bar->actionGeometry(view), first);
+    open(first, first->actionGeometry(bars), second);
+    open(second, second->actionGeometry(size), third);
+    const bool all = first->isVisible() && second->isVisible() && third->isVisible();
+    check(all, QStringLiteral("(three menus are open)"), hand.way());
+    QRect free; // (an entry of the first menu that the others do not cover)
+    for (QAction *a : first->actions()) {
+        const QRect r = first->actionGeometry(a), g(first->mapToGlobal(r.topLeft()), r.size());
+        if (!a->isSeparator() && a != bars && first->rect().contains(r) && !g.intersects(second->geometry()) && !g.intersects(third->geometry()))
+            free = r;
+    }
+    QAction *now = nullptr; // (the size there is now: nothing changes)
+    for (QAction *a : third->actions())
+        if (a->isChecked())
+            now = a;
+    check(free.isValid() && now, QStringLiteral("(a place on the first menu, and the size that is set)"));
+    if (all && free.isValid() && now) {
+        hand.comeNear(first, free);
+        check(third->isVisible(), QStringLiteral("the pen passes over the first menu: the third one stays open"), hand.way());
+        bool ran = false;
+        const QObject guard;
+        QObject::connect(now, &QAction::triggered, &guard, [&] { ran = true; });
+        if (third->isVisible())
+            hand.tap(third, third->actionGeometry(now));
+        check(waitFor([&] { return ran; }, 2500), QStringLiteral("... and its tap there reaches the entry"), hand.way());
+    }
+    settle(300);
+}
+
+// A style chosen in the Styles window stays chosen when its help text comes and goes (A-P11 of 2026-12-22: the main window had the keys
+// after that, the list went back to the style at the cursor, and Delete, Edit and Apply meant that one).
+void stylesRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the Styles window"));
+    if (QAction *a = action(w, QStringLiteral("stylesPanel")))
+        a->trigger();
+    QPointer<QWidget> panel;
+    waitFor([&] {
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (t->objectName() == QLatin1String("stylesPanel") && t->isVisible())
+                panel = t;
+        return !panel.isNull();
+    }, 2500);
+    settle(400);
+    auto *list = panel ? panel->findChild<QListWidget *>() : nullptr;
+    check(list && list->count() > 6, QStringLiteral("(the Styles window is open)"));
+    if (list && list->count() > 6) {
+        const int row = 5;
+        const QRect at = list->visualItemRect(list->item(row));
+        hand.tap(list->viewport(), at);
+        check(waitFor([&] { return panel && list->currentRow() == row; }, 1500), QStringLiteral("a tap chooses a style in the Styles window"), hand.way());
+        hand.comeNear(list->viewport(), at);
+        const bool came = panel && waitFor([] { return QToolTip::isVisible(); }, 2500);
+        note(came ? QStringLiteral("(its help text comes)") : QStringLiteral("(no help text came)"));
+        if (panel)
+            hand.comeNear(panel, QRect(panel->width() / 2 - 10, panel->height() - 12, 20, 8));
+        waitFor([] { return !QToolTip::isVisible(); }, 2500);
+        QToolTip::hideText();
+        settle(600);
+        check(panel && list->currentRow() == row, QStringLiteral("... and it stays chosen when its help text comes and goes"),
+              QStringLiteral("row %1, not %2; the active window: %3; %4").arg(panel ? list->currentRow() : -1).arg(row)
+                  .arg(QApplication::activeWindow() ? QApplication::activeWindow()->objectName() : QStringLiteral("none"), hand.way()));
+    }
+    if (panel)
+        panel->close();
+    settle(300);
+}
+
+// A slow tap on the first line in sight of a long list takes that line (A-P01 of 2026-12-22: the pen's smallest move was a drag for Qt,
+// the list scrolled below it, and the font above the one meant was chosen; after half a second it was one six lines up).
+void firstLineRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the first line in sight"));
+    QDialog window(w);
+    window.setObjectName(QStringLiteral("firstLine"));
+    window.setWindowTitle(QStringLiteral("Lines"));
+    auto *rows = new QVBoxLayout(&window);
+    auto *choice = new QComboBox(&window);
+    auto *list = new QListWidget(&window);
+    for (int i = 0; i < 300; ++i) {
+        choice->addItem(QStringLiteral("Line %1").arg(i));
+        list->addItem(QStringLiteral("Line %1").arg(i));
+    }
+    choice->setCurrentIndex(200);
+    rows->addWidget(choice);
+    rows->addWidget(list);
+    window.resize(400, 300);
+    window.show();
+    settle(800);
+    list->scrollToItem(list->item(200), QAbstractItemView::PositionAtTop);
+    settle(300);
+    const auto first = [](const QAbstractItemView *v, int count, QRect *at) {
+        for (int i = 0; i < count; ++i) {
+            const QRect r = v->visualRect(v->model()->index(i, 0));
+            if (r.height() > 0 && r.top() >= 0 && r.bottom() < v->viewport()->height()) {
+                *at = r;
+                return i;
+            }
+        }
+        return -1;
+    };
+    const int hold = hand.tool() == Tool::Finger ? 450 : 500; // (a finger that rests for half a second asks for a menu)
+    QRect at;
+    int want = first(list, list->count(), &at);
+    check(want > 100, QStringLiteral("(a list of 300 lines, somewhere in the middle)"), QString::number(want));
+    hand.slowTap(list->viewport(), QPointF(at.left() + 40, at.top() + 5), hold);
+    settle(300);
+    check(list->currentRow() == want && first(list, list->count(), &at) == want, QStringLiteral("a slow tap on the first line in sight of a list takes that line, and the list stays"),
+          QStringLiteral("line %1 is taken, not %2; the first in sight is now %3; %4").arg(list->currentRow()).arg(want).arg(first(list, list->count(), &at)).arg(hand.way()));
+    hand.tap(choice, choice->rect());
+    waitFor([&] { return choice->view()->isVisible(); }, 2500);
+    settle(400);
+    want = first(choice->view(), choice->count(), &at);
+    check(choice->view()->isVisible() && want > 100, QStringLiteral("(the list of a choice with 300 lines)"), QString::number(want));
+    int got = -1;
+    const QObject guard;
+    QObject::connect(choice, &QComboBox::activated, &guard, [&](int i) { got = i; });
+    if (choice->view()->isVisible())
+        hand.slowTap(choice->view()->viewport(), QPointF(at.left() + 60, at.top() + 5), hold);
+    waitFor([&] { return got >= 0; }, 1500);
+    check(got == want, QStringLiteral("a slow tap on the first line in sight of a choice takes that line"), QStringLiteral("line %1 is taken, not %2; %3").arg(got).arg(want).arg(hand.way()));
+    choice->hidePopup();
+    window.close();
+    settle(300);
+}
+
 // Focus mode (reported on 2026-12-22): the menu bar of the window behind it stood at its top and did nothing; its control bar came
 // neither with a finger nor with a pen's tap, and went when the pen tapped, so that Exit could not be used. Here: it fills the screen;
 // a tap at the lower edge brings the bar up, and it is still there four seconds later; each of its buttons, lists and sliders takes a
@@ -1797,6 +1964,14 @@ void handsCase(int toolNumber, int part, int parts)
     // (the hand's first touch of a run is a slow one, the parts of the program that send it are only being loaded: a tap became
     // Android's long press. It goes into the text and counts for nothing)
     walk.warmUp();
+    walk.prepare();
+    if (tool == Tool::Pen) {
+        passOverRound(w, hand);
+        walk.prepare();
+        stylesRound(w, hand);
+        walk.prepare();
+    }
+    firstLineRound(w, hand);
     walk.prepare();
     QList<QStringList> all, mine;
     for (QAction *a : w->menuBar()->actions())

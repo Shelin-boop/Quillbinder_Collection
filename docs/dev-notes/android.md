@@ -84,6 +84,32 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   replaced the text area that the test asked for its place afterwards. The place is now taken before the steps are given.
 - **U-32** turns the tablet: the main window goes back to the screen's size when it is given another one.
 - **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
+- **A pen over the first of three menus** (`passesOver()`; A-P06 of run 51167148684, seed 974788): Qt's `QMenu::mouseMoveEvent` calls
+  `setCurrentAction(nullptr)` on the submenu of the menu the pointer is in, which hides that one's own submenu at once. A mouse comes into a
+  submenu from the menu beside it, a pen from any side: "Folder (Cyan)" of Change Icon > More Icons made a duplicate, the first menu's entry
+  below it. A pen's move there is not told to the menu; its tap is. Android tells a pen above the glass as a mouse's, so it counts as a pen until a
+  mouse presses (`m_pen`). Check: `passOverRound()` in each pen case (fails without this on the bench).
+- **The keys of a floating window** (`PointerEvents::keysTo()`; A-P11 of the same run). `QAndroidPlatformScreen::topVisibleWindowChanged()` gives the
+  keys to the front window of the types Window, Popup and Dialog whenever a window comes or goes: a `Qt::Tool` window (Styles, Find by
+  Formatting) lost them to the main window with every help text. The Styles window follows the cursor while it is not in use
+  (`StylesPanel::setCurrent`), so the chosen row was gone. Qt's own event (reason `ActiveWindowFocusReason`) is turned back to the floating
+  window while that is in front of its owner; a tap has another reason, and a window the program activates is in front. Check:
+  `stylesRound()` in each pen case (fails without this on the bench, which gives the keys as Android does; not tried without it on a tablet).
+- **The first line in sight of a list** (`slipsOnLine()`; A-P01 of the same run, seed 974312: the font above the one meant). For
+  `QAbstractItemView::mouseMoveEvent` every move with the button down selects by dragging, and within 16 px of the edge it starts the scrolling
+  timer: half a pixel is enough (a pen gives parts of a pixel), after 260 ms the list stood one line further, after 500 ms four to six, and the box
+  takes the line below the pen. A pen's or a mouse's move of less than `kLineSlip` (8 px, below Qt's 10 for a drag) is not told to a list; a finger's
+  not either once it has pressed. The titles of columns are left out (their edges go by the pixel). Check: `firstLineRound()` in every hand case
+  (fails without this on the bench with the pen and the mouse; a finger was never affected). Qt does the same on a computer with a mouse that moves
+  a whole pixel; Linux and Windows are not changed.
+- **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
+  about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
+- **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out
+  when the place was brought into sight: `rightClickChoose()` now goes on until it is in sight. A-T05 and A-T18: a finger's tap of a quarter of a second on
+  a selected word became 0.4 to 1.6 s, Android's long press, while the machine drew the word's handles and Android's small menu; the repeat waits
+  for that and begins at 350 ms. A-W05: Yellow was compared with the paper of the round's start, which was Yellow already.
+- **The script** tries a damaged download of Android's image again (tablet 12 of the same run had no Android), and asks the check after a case
+  once more when it ended by itself, without a crash and without its result (A-P19; the cause of the missing text is not known).
 - **Lost words in a joined project** (S-F01 of run 51127147146): a fault of the program on every system, see live-sync.md. The check now names
   the place where the text first differs.
 

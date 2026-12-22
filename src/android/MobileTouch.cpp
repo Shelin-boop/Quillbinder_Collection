@@ -91,6 +91,7 @@ Q_LOGGING_CATEGORY(lcFingers, "qb.fingers", QtInfoMsg)
 
 constexpr int kHoldMs = 300;         // a finger that rests this long has pressed
 constexpr int kSlop = 12;            // a finger that moved this far before that swipes (the window's pixels)
+constexpr int kLineSlip = 8;         // a pen or a mouse that moved less than this on a line of a list is still on that line
 constexpr double kFlingFrom = 250;   // px/s at the release: slower, and the view stops with the finger
 constexpr double kFlingMost = 7000;  // px/s
 constexpr double kFlingEnd = 40;     // px/s: the throw is over
@@ -103,6 +104,7 @@ constexpr int kWordMs = 400;         // a finger that rests this long in a text 
 constexpr int kNoWordMs = 200;       // Android's own long press has done its work this long after such a finger went up
 constexpr int kMenuMs = 500;         // a finger that rested this long without moving asks for the menu when it goes up
 constexpr int kNewMenu = 700;       // ms after a menu has come: its window may not have its place yet
+constexpr int kShowing = 50;         // ms until it is asked again whether a window has been shown
 constexpr int kPenLift = 14;         // a pen that has just tapped in a menu moves this far before it points at something else there
 constexpr int kMenuMoves = 8;        // Qt's menus take no click before the mouse has moved more than six times in them
 
@@ -136,6 +138,10 @@ constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMAR
 // And a window that is closed while it is still being shown: Qt for Android 6.12.1 hands out what waits in the middle of showing a
 // window, too, and goes on with that window afterwards. When a press that waited there closed it (the help text goes at every press),
 // the window was gone, and the program ended on the spot. It is closed a moment later instead, when it is through.
+// And the keys of a window that floats beside the text (Styles, Find by Formatting): whenever a window comes or goes, a help text, too,
+// Qt for Android gives the keys to the front one of its windows, and a floating one does not count for it: they went to the main window
+// behind it. What was typed went into the text, and the Styles window, no longer in use, went back to the style at the cursor: the style
+// that was chosen in it was not chosen any more. They stay where they are, unless the main window is put in front or is tapped.
 class PointerEvents : public QWindowSystemEventHandler
 {
 public:
@@ -146,6 +152,8 @@ public:
             event->eventAccepted = false;
             return true;
         }
+        if (event->type == P::FocusWindow)
+            keysTo(static_cast<P::FocusWindowEvent *>(event));
         const QScopedValueRollback depth(m_depth, m_depth + 1);
         if (event->type != P::Tablet && event->type != P::Mouse && event->type != P::Touch)
             return QWindowSystemEventHandler::sendEvent(event);
@@ -164,7 +172,7 @@ public:
     // A window is being shown; the program gets back to its events when that is through.
     void shows(QWindow *window)
     {
-        m_shown.push_back({window, m_depth});
+        m_shown.push_back({window, m_depth, false});
         QMetaObject::invokeMethod(qApp, [this] { shown(); }, Qt::QueuedConnection);
     }
 
@@ -178,24 +186,48 @@ private:
     {
         QPointer<QWindow> window;
         int depth; // so many events were on their way when it was shown: one more, and it came in the middle of that
+        bool closes; // it is to be closed when that is through
     };
 
     // (an event loop that began in the middle of showing a window is no sign that this is through)
     void shown()
     {
-        m_shown.erase(std::remove_if(m_shown.begin(), m_shown.end(), [this](const Shown &s) { return !s.window || m_depth <= s.depth; }), m_shown.end());
+        std::vector<QPointer<QWindow>> close;
+        m_shown.erase(std::remove_if(m_shown.begin(), m_shown.end(), [&](const Shown &s) {
+            const bool through = !s.window || m_depth <= s.depth;
+            if (through && s.window && s.closes)
+                close.push_back(s.window);
+            return through;
+        }), m_shown.end());
         if (!m_shown.empty())
-            QTimer::singleShot(200, qApp, [this] { shown(); });
+            QTimer::singleShot(kShowing, qApp, [this] { shown(); });
+        for (const QPointer<QWindow> &window : close)
+            if (window)
+                window->close();
     }
 
     bool closesTooSoon(QWindow *window)
     {
-        const bool soon = window && std::any_of(m_shown.cbegin(), m_shown.cend(), [&](const Shown &s) { return s.window == window && m_depth > s.depth; });
-        if (soon) {
+        const auto it = window ? std::find_if(m_shown.begin(), m_shown.end(), [&](const Shown &s) { return s.window == window && m_depth > s.depth; }) : m_shown.end();
+        if (it == m_shown.end())
+            return false;
+        if (!it->closes)
             qCInfo(lcFingers, "fingers: %s is closed when it has been shown", qPrintable(window->objectName()));
-            QMetaObject::invokeMethod(window, [window] { window->close(); }, Qt::QueuedConnection);
-        }
-        return soon;
+        it->closes = true;
+        return true;
+    }
+
+    // (what Qt for Android says itself has this reason; a tap on a window has another one. A window that the program puts in front is in front)
+    void keysTo(QWindowSystemInterfacePrivate::FocusWindowEvent *event)
+    {
+        const QWindow *owner = m_floating ? m_floating->transientParent() : nullptr;
+        if (owner && event->focused == owner && event->reason == Qt::ActiveWindowFocusReason && m_floating->isVisible()
+            && QGuiApplication::topLevelAt(m_floating->geometry().center()) != owner)
+            event->focused = m_floating;
+        if (event->focused && event->focused->type() == Qt::Tool)
+            m_floating = event->focused;
+        else if (event->focused && event->focused == owner)
+            m_floating = nullptr;
     }
 
     bool pass(Event *event, int level)
@@ -321,6 +353,7 @@ private:
     bool m_down = false;
     ulong m_downSince = 0;
     std::vector<Shown> m_shown;
+    QPointer<QWindow> m_floating; // the floating window that has the keys, also while a menu or a dialog has them for a moment
     int m_depth = 0; // the events that are on their way to the program at this moment, one within the other
     int m_busy = -1; // the level of the event loop in which a press (or a way) is on its way to the program
     std::deque<std::unique_ptr<Event>> m_waiting;
@@ -536,7 +569,9 @@ protected:
             auto *me = static_cast<QMouseEvent *>(e);
             if (!o->isWidgetType() || isOwn(me))
                 return false;
-            if (stillAsking(static_cast<QWidget *>(o), me) || justLifted(me))
+            if (e->type() != QEvent::MouseMove && me->buttons() && !fromFinger(me))
+                m_pen = fromPen(me);
+            if (stillAsking(static_cast<QWidget *>(o), me) || justLifted(me) || passesOver(me) || slipsOnLine(static_cast<QWidget *>(o), me))
                 return true;
             if (fromPen(me) && (m_mode == Mode::Idle || m_mode == Mode::Menu)) {
                 const bool press = e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick;
@@ -811,7 +846,8 @@ private:
                 return true;
             case Mode::Pass:
                 // (a fingertip rolls a little as it lifts: a button hit near its edge stays pressed)
-                return !m_strayed && qobject_cast<QAbstractButton *>(m_downWidget.data());
+                // (and on a line of a list it is no drag yet: slipsOnLine())
+                return !m_strayed && (qobject_cast<QAbstractButton *>(m_downWidget.data()) || hasLines(m_downWidget));
             default:
                 return false;
             }
@@ -888,10 +924,54 @@ private:
         return m_penLifted;
     }
 
+    // the menu that was opened from this one
+    static QMenu *openedFrom(const QMenu *menu)
+    {
+        for (const QAction *a : menu->actions())
+            if (QMenu *sub = a->menu(); sub && sub != menu && sub->isVisible() && sub->windowType() == Qt::Popup)
+                return sub;
+        return nullptr;
+    }
+
+    // A pen comes back to the glass from any side. (A mouse goes into a submenu from the menu beside it.) When it passed over the first menu
+    // on its way to an entry of the third one, Qt closed the third at once, and the tap went to what lay below it: "Folder (Cyan)" of More
+    // Icons made a duplicate. Above a menu whose submenu has one open, too, the pen only passes by; a tap there counts as ever.
+    bool passesOver(const QMouseEvent *me) const
+    {
+        if (!m_pen || me->type() != QEvent::MouseMove || me->buttons() || !qobject_cast<const QMenu *>(QApplication::activePopupWidget()))
+            return false;
+        const QMenu *menu = menuAt(me->globalPosition().toPoint()), *next = menu ? openedFrom(menu) : nullptr;
+        return next && openedFrom(next);
+    }
+
     // the list of a box, or a menu
     static bool isList(const QWidget *popup)
     {
         return popup && (qobject_cast<const QMenu *>(popup) || qobject_cast<const QComboBox *>(popup->parentWidget()));
+    }
+
+    // the lines of a list or a tree, also those of a choice (not the title of a column: its edge is drawn along by the pixel)
+    static bool hasLines(const QWidget *w)
+    {
+        const auto *view = w ? qobject_cast<const QAbstractItemView *>(w->parentWidget()) : nullptr;
+        return view && view->viewport() == w && !qobject_cast<const QHeaderView *>(view);
+    }
+
+    // A pen or a mouse that is down on a line of a list and has not gone far: a click, and a pen is never quite still. For Qt the
+    // smallest move was a drag, and on the first line in sight a drag makes the list scroll: a pen that lay there for a quarter of a
+    // second chose the line above, after half a second one six lines up (fonts in Print Settings, A-P01).
+    bool slipsOnLine(const QWidget *w, const QMouseEvent *me)
+    {
+        if (me->type() == QEvent::MouseButtonPress || me->type() == QEvent::MouseButtonDblClick) {
+            m_onLine = me->button() == Qt::LeftButton && !fromFinger(me) && hasLines(w);
+            m_onLineAt = me->globalPosition();
+            return false;
+        }
+        if (me->type() != QEvent::MouseMove || !me->buttons())
+            m_onLine = false;
+        const QPointF moved = me->globalPosition() - m_onLineAt;
+        m_onLine = m_onLine && qMax(qAbs(moved.x()), qAbs(moved.y())) < kLineSlip;
+        return m_onLine;
     }
 
     // A right click (a mouse, a pen with its side button), or a pen on a button that opens a menu as it goes down (a color's
@@ -1411,8 +1491,11 @@ private:
     Own m_own; // the event of this filter's own that is on its way
     bool m_choice = false;    // the finger is on a box with a list to choose from
     QPointer<QComboBox> m_penChoice;
+    bool m_onLine = false; // a pen or a mouse is down on a line of a list and has not gone far
+    QPointF m_onLineAt;
     bool m_asking = false;    // the right button is down since before its menu opened
     QPointF m_askedAt;
+    bool m_pen = true;        // the pointer above the glass is a pen's (Android tells it as a mouse's): until a mouse presses
     bool m_penLifted = false; // the pen has just gone up in a menu
     QPointF m_penLiftedAt;
     bool m_clicked = false; // the last touch reached a widget as a click (so a double tap may follow)

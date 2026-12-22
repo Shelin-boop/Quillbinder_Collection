@@ -229,8 +229,17 @@ if [ ! -x "$SDKM" ]; then say "result: no sdkmanager in $SDK/cmdline-tools"; exi
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
-yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/st-sdk.log" 2>&1
-say "system image: rc=$?, $IMAGE ($(mins))"
+# (Android 0.109.2) up to three times: a damaged download ("Error on ZipFile unknown archive") left tablet 12 of the run 51167148684
+# without Android, and none of its cases ran
+: > "$OUT/st-sdk.log"
+for try in 1 2 3; do
+  yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
+  say "system image: rc=$?, $IMAGE ($(mins))"
+  [ -n "$(ls "$SDK/${IMAGE//;//}"/*.img 2>/dev/null)" ] && [ -x "$SDK/emulator/emulator" ] && break
+  say "  (not whole after try $try)"
+  rm -rf "$SDK/${IMAGE//;//}" "$SDK/.temp"
+  sleep 20
+done
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$AVDM" create avd --force -n qbtablet -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
@@ -816,6 +825,13 @@ run_case() {
     # starts without the app's data, so the program takes Android's record of earlier cases' ends for new; G1)
     EXTRA_ENV+=("QB_CS_CASE_START=$c0")
     v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
+    # (Android 0.109.2, A-P19 of the run 51167148684) the check ended by itself (Android's record: reason 1, no crash) and nothing of
+    # what it printed was in its log. It only reads, so it is asked once more, and the summary says so; after a crash it is not
+    if [ "$v" = ended ] && ! "$ADB" shell grep -q "'^END verify'" "$DEV/results/$name/verify.log" 2>/dev/null \
+       && [ "$("$ADB" logcat -d -b crash -v time 2>/dev/null | grep -c "$PKG")" -eq 0 ]; then
+      say "  ($name: the check afterwards ended without its result and without a crash; asked once more)"
+      v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
+    fi
   fi
   EXTRA_ENV=()
   case "$needs" in *C*|*O*) "$ADB" shell settings delete global hide_error_dialogs > /dev/null 2>&1 ;; esac

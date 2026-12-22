@@ -1656,6 +1656,7 @@ void paperByHand(MainWindow *w, const QString &tag)
             e->setPlainText(QStringLiteral("Harbor bells rang in the fog."));
         step(QStringLiteral("%1: %2 > Appearance > Paper > %3").arg(tag, e->document()->isEmpty() ? QStringLiteral("a finger rests on the empty page")
                                                                                                   : QStringLiteral("a tap on selected text"), name));
+        const QColor had = theme::color(theme::Role::EditorPaper); // (the round before this one ended with Yellow)
         textMenu(e);
         const bool a1 = handTapRow(w, QStringLiteral("Appearance")).opened;
         QMenu *front = openMenus().isEmpty() ? nullptr : openMenus().last();
@@ -1668,7 +1669,7 @@ void paperByHand(MainWindow *w, const QString &tag)
         settle(700);
         const QColor now = theme::color(theme::Role::EditorPaper);
         const QImage is = screenPicture(QStringLiteral("paper-%1-%2").arg(tag).arg(++n));
-        check(t.acted && now != before && alike(paperOnScreen(e, is), now), QStringLiteral("%1: the screen shows the paper in %2").arg(tag, name),
+        check(t.acted && now != had && alike(paperOnScreen(e, is), now), QStringLiteral("%1: the screen shows the paper in %2").arg(tag, name),
               QStringLiteral("Appearance %1, Paper %2, %3 ran %4; the project's %5, the screen's %6").arg(a1).arg(a2).arg(name).arg(t.acted)
                   .arg(now.name(), paperOnScreen(e, is).name()));
     }

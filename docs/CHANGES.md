@@ -41,6 +41,12 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **Quillbinder no longer ends when a help text comes at the wrong moment.** A press with a pen or a mouse at the very instant
   a help text appeared could end the program. Qt, the toolkit it is built with, went on working with the help text after the
   press had closed it; such a window is now closed a moment later.
+- **A pen that comes back from the side** leaves a third menu open. When it passed over the first menu on its way to an entry of the third
+  (**Documents > Change Icon > More Icons**, for example), the third one closed, and the tap reached the menu below it.
+- **A style chosen in the Styles window stays chosen.** When its help text came and went, the list jumped back to the style at the
+  cursor, and **Apply**, **Edit** and **Delete** meant that one. **Find by Formatting** keeps the keys in the same way.
+- **A slow tap on the first line in sight of a long list takes that line.** With a pen or a mouse that lay there for a quarter of a second,
+  the list scrolled below it, and a line above was chosen (the fonts in **Print Settings**, for example).
 - **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
 - **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
