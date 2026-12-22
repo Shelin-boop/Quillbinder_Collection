@@ -48,7 +48,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   picture, no menu) and S-D01 (the typing gate's p99 at 107 % of the fast limit) passed alone. **S-F08** failed the same 11
   checks twice: Recovery Drafts... did not open on Laptop (the draft's text was in Laptop's folder); the case did not say whether
   the command was offered. With the details of 84d3841 it passed (Laptop counted 1 draft right after the takeover); the step
-  now asks for the command for up to 20 s until it is offered and chooses it once. **S-F09** is timing on two emulators: the goal
+  now asks for the command for up to 20 s until it is offered and chooses it once. On 4f71b9f (full run 50920559931, tablet 1) it failed
+  again: the command was not offered; right after the takeover Laptop had "state Sending, pending 1, drafts 0", later
+  "pending 0, drafts 0". A request leaves the outbox without a draft only when the host answers ok (`Outbox::done`), so the
+  host seems to have taken a request of Laptop's after the takeover; the case now says whether Laptop's text is in chapter
+  one on the host and on Laptop (not known yet). **S-F09** is timing on two emulators: the goal
   "half within 0.5 s" failed in 2 of 3 runs (1 or 2 of 5 words under 0.5 s, all within 1.5 s); once Laptop's SOON got in before
   5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held).
 

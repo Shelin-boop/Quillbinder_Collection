@@ -2008,12 +2008,23 @@ void caseSF08()
             QStringList wins;
             for (const QJsonValue &v : op(b, "windows").value(QStringLiteral("windows")).toArray())
                 wins << v.toObject().value(QStringLiteral("name")).toString() + QLatin1Char('/') + v.toObject().value(QStringLiteral("title")).toString();
-            const QJsonArray shared = op(b, "liveSync").value(QStringLiteral("shared")).toArray();
-            why = QStringLiteral("the command: found %1, enabled %2; the windows: %3; Laptop's Live Sync: %4")
+            const QJsonObject ls = op(b, "liveSync");
+            const QJsonArray shared = ls.value(QStringLiteral("shared")).toArray();
+            // (and where Laptop's text went: no draft and no request waiting, so the host took it or it is gone. The run on 4f71b9f
+            // showed "pending 1, drafts 0" after the takeover and "pending 0, drafts 0" here)
+            const QString hostCh1 = rawDoc(m.folder, m.ch1), copyCh1 = rawDoc(rb, m.ch1);
+            why = QStringLiteral("the command: found %1, enabled %2; the windows: %3; Laptop's Live Sync: %4; Laptop's text that was not "
+                                 "saved is in chapter one on the host: %5, in Laptop's copy: %6; Desk's later text on the host: %7, "
+                                 "in Laptop's copy: %8; on the host it ends: %9")
                       .arg(cmd.value(QStringLiteral("found")).toBool()).arg(cmd.value(QStringLiteral("enabled")).toBool())
-                      .arg(wins.join(QStringLiteral(", ")), QString::fromUtf8(QJsonDocument(shared).toJson(QJsonDocument::Compact)));
+                      .arg(wins.join(QStringLiteral(", ")), QString::fromUtf8(QJsonDocument(shared).toJson(QJsonDocument::Compact)))
+                      .arg(hostCh1.contains(draftTail)).arg(copyCh1.contains(draftTail))
+                      .arg(hostCh1.contains(tailA)).arg(copyCh1.contains(tailA))
+                      .arg(hostCh1.right(80));
         }
         check(opened, QStringLiteral("Recovery Drafts... opens on Laptop"), why);
+        // (what Laptop's window was told up to here: the host's answers, drafts kept, locks; the driver's log, in passing runs too)
+        fact(QStringLiteral("S-F08 Laptop's Live Sync log"), op(b, "liveSync").value(QStringLiteral("log")).toArray());
     }
     // (the newest draft of chapter one: the list is in the order of time)
     auto pick = [&] { return ok(op(b, "pick", {{"name", "draftsTree"}, {"text", "Chapter One"}, {"column", 1}, {"in", "draftsDialog"}, {"last", true}})); };

@@ -12,6 +12,7 @@
 //
 // One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
 // after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
+#include "core/collab/ServiceClient.h"
 #include "ui/LiveSyncControl.h"
 
 #include <QAbstractButton>
@@ -36,6 +37,7 @@
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QToolBar>
+#include <QFileInfo>
 #include <QFontInfo>
 #include <QImage>
 #include <QMenu>
@@ -46,6 +48,7 @@
 #include <QAbstractScrollArea>
 #include <QTest>
 #include <QTextEdit>
+#include <QTime>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -87,6 +90,61 @@ QList<QWidget *> within(const QString &w)
         if (w.isEmpty() || t->objectName() == w || cls(t) == w || t->windowTitle() == w)
             l << t;
     return l;
+}
+
+// (Android 0.109.1) what the windows' Live Sync clients were told, newest last (60 lines): commits of this device and the others,
+// refused requests, recovery drafts kept, locks. S-F08's draft went missing on the second tablet in the runs of 2026-12-21 (a
+// request of that device left its outbox without a draft after a takeover): this says what the host answered and when
+QStringList &liveLog()
+{
+    static QStringList log;
+    return log;
+}
+
+void liveNote(const QString &line)
+{
+    QStringList &log = liveLog();
+    log << QTime::currentTime().toString(QStringLiteral("HH:mm:ss.zzz")) + QLatin1Char(' ') + line;
+    while (log.size() > 60)
+        log.removeFirst();
+}
+
+// (each client once, as soon as an answer finds it: a window's client comes with its shared project)
+void watchLiveClients()
+{
+    using qb::collab::ServiceClient;
+    for (QWidget *t : QApplication::topLevelWidgets())
+        for (ServiceClient *c : t->findChildren<ServiceClient *>()) {
+            if (c->property("qbDriverWatched").toBool())
+                continue;
+            c->setProperty("qbDriverWatched", true);
+            liveNote(QStringLiteral("watching the client of %1").arg(QFileInfo(c->folder()).fileName()));
+            QObject::connect(c, &ServiceClient::eventApplied, c,
+                             [](qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &, const QStringList &paths) {
+                                 liveNote(QStringLiteral("%1 seq %2 op %3: %4").arg(own ? QStringLiteral("own commit") : QStringLiteral("commit of ") + actor.left(8))
+                                              .arg(seq).arg(opId.left(8), paths.join(QLatin1Char(','))));
+                             });
+            QObject::connect(c, &ServiceClient::committed, c, [](const QString &opId, qint64 seq) {
+                liveNote(QStringLiteral("answer ok: op %1, seq %2").arg(opId.left(8)).arg(seq));
+            });
+            QObject::connect(c, &ServiceClient::rejected, c, [](const QString &opId, const QJsonArray &rejects) {
+                liveNote(QStringLiteral("refused: op %1 %2").arg(opId.left(8), QString::fromUtf8(QJsonDocument(rejects).toJson(QJsonDocument::Compact)).left(200)));
+            });
+            QObject::connect(c, &ServiceClient::draftKept, c, [](const QString &opId, const QString &reason) {
+                liveNote(QStringLiteral("draft kept: op %1 (%2)").arg(opId.left(8), reason));
+            });
+            QObject::connect(c, &ServiceClient::problem, c, [](const QString &opId, const QString &code) {
+                liveNote(QStringLiteral("problem: op %1 %2").arg(opId.left(8), code));
+            });
+            QObject::connect(c, &ServiceClient::lockGranted, c, [](const QString &r) { liveNote(QStringLiteral("lock granted: ") + r); });
+            QObject::connect(c, &ServiceClient::lockRevoked, c, [](const QString &r, const QString &reason) {
+                liveNote(QStringLiteral("lock revoked: %1 (%2)").arg(r, reason));
+            });
+            QObject::connect(c, &ServiceClient::replicaReplaced, c, [] { liveNote(QStringLiteral("the copy was made again from the host")); });
+            QObject::connect(c, &ServiceClient::stateChanged, c, [c] {
+                liveNote(QStringLiteral("state %1, pending %2, drafts %3").arg(c->stateCode()).arg(c->pendingCount()).arg(c->draftCount()));
+            });
+        }
 }
 
 QMainWindow *mainWindow()
@@ -352,6 +410,7 @@ private:
         const QString op = q.value("op").toString();
         const QString name = q.value("name").toString();
         const QString in = q.value("in").toString();
+        watchLiveClients(); // (Android 0.109.1)
         if (op == QLatin1String("ping")) {
             QMainWindow *mw = mainWindow();
             QWidget *modal = QApplication::activeModalWidget();
@@ -826,7 +885,8 @@ private:
                                   .arg(p.readOnly ? QStringLiteral(", read-only (") + p.readOnlyReason + QLatin1Char(')') : QString()));
             return {{"ok", true}, {"enabled", c.enabled()}, {"waiting", c.waiting()}, {"unavailable", c.unavailableReason()}, {"port", c.port()},
                     {"addresses", QJsonArray::fromStringList(c.addresses())}, {"found", found}, {"reachable", hosts}, {"projects", projects},
-                    {"shared", shared}, {"switches", sw}, {"fingerprint", c.fingerprint()}, {"tcp", tcp}};
+                    {"shared", shared}, {"log", QJsonArray::fromStringList(liveLog())}, {"switches", sw}, {"fingerprint", c.fingerprint()},
+                    {"tcp", tcp}};
         }
         if (op == QLatin1String("inFront")) {
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
