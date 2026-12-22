@@ -397,6 +397,8 @@ Das Anwenden einer Absatzformatvorlage ersetzt die von Hand gesetzte Formatierun
 
 **Format > Formatierung kopieren** (**Ctrl+Alt+C**) merkt sich die Schrift- und Absatzformatierung am Cursor; **Kopierte Formatierung anwenden** (**Ctrl+Alt+V**) wendet sie auf die Auswahl an oder, wenn nichts ausgewählt ist, auf den ganzen Absatz.
 
+Die **Eingabetaste** beginnt einen neuen Absatz mit derselben Formatierung, auch in einer leeren Zeile und so oft Sie sie drücken; ist Text ausgewählt, ersetzt sie die Auswahl. Drei Fälle sind anders: am Ende eines Absatzes, dessen Formatvorlage eine andere für den nächsten Absatz nennt (nach einer Überschrift folgt Fließtext), in einem leeren Listenpunkt, der die Liste beendet, und in einem Drehbuch (siehe „Drehbuchschreiben“). **Shift+Enter** ist ein Zeilenumbruch innerhalb des Absatzes.
+
 ### Unsichtbare Zeichen
 
 **Ansicht > Textbearbeitung > Unsichtbare Zeichen anzeigen** (auch die Schaltfläche ¶ der Symbolleiste) zeigt die Zeichen, die Sie nicht sehen: einen Punkt für jedes Leerzeichen, einen Pfeil für einen Tabulator, einen kleinen Kreis für ein geschütztes Leerzeichen, einen geknickten Pfeil für einen Zeilenumbruch (**Shift+Enter**) und ¶ am Ende jedes Absatzes. Sie werden nur auf dem Bildschirm gezeichnet, im Haupttext jedes Editors; sie sind nie Teil des Textes, eines Ausdrucks oder des Kompilierens. Die Wahl bleibt erhalten. Ihre Farbe ist die des Textes, ins Papier verblasst; eine eigene Farbe legen Sie unter **Datei > Einstellungen > Erscheinungsbild > Textmarken** fest (oder Rechtsklick auf den Text > **Erscheinungsbild**), und sie gehört wie das Papier und der Text zum Aussehen des Projekts (der Fokusmodus behält die verblasste Textfarbe).

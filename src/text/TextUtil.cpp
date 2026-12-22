@@ -511,5 +511,28 @@ QByteArray xmlSafeBytes(const QByteArray &utf8, int *removed)
     return n ? out : utf8;
 }
 
+void insertParagraph(QTextCursor &c)
+{
+    QTextBlockFormat bf = c.blockFormat();
+    const QTextCharFormat cf = c.charFormat();
+    bf.clearProperty(QTextFormat::PageBreakPolicy);
+    bf.clearProperty(props::PageBreak);
+    bf.clearProperty(QTextFormat::BlockTrailingHorizontalRulerWidth);
+    c.beginEditBlock();
+    c.insertBlock(bf, cf); // (takes the selection out first)
+    c.endEditBlock();
+}
+
+bool enterClearsFormat(const QTextCursor &c)
+{
+    if (!c.block().text().isEmpty())
+        return false;
+    if (c.hasSelection())
+        return true;
+    const QTextBlockFormat bf = c.blockFormat();
+    return !c.currentList() && bf.headingLevel() == 0 && !bf.hasProperty(QTextFormat::BlockQuoteLevel)
+           && !bf.hasProperty(QTextFormat::BlockCodeFence) && !bf.hasProperty(QTextFormat::BlockCodeLanguage);
+}
+
 } // namespace text
 } // namespace qb
