@@ -1549,10 +1549,16 @@ bool alike(const QColor &a, const QColor &b)
     return a.isValid() && b.isValid() && qAbs(a.red() - b.red()) < 6 && qAbs(a.green() - b.green()) < 6 && qAbs(a.blue() - b.blue()) < 6;
 }
 
-// the text's menu, as a finger opens it: a word selected, and a tap on it
+// the text's menu, as a finger opens it: a word selected, and a tap on it; on an empty page the finger rests
 void textMenu(TextEditor *e)
 {
     closeMenus();
+    if (e->document()->isEmpty()) {
+        fingerAt(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(80, e->viewport()->height() / 2)), 700);
+        waitFor([] { return !openMenus().isEmpty(); }, 2000);
+        note(QStringLiteral("a finger rested on the empty page: %1").arg(menusSeen()));
+        return;
+    }
     QTextCursor c = e->textCursor();
     c.setPosition(0);
     c.movePosition(QTextCursor::NextWord, QTextCursor::KeepAnchor);
@@ -1581,7 +1587,11 @@ void paperByHand(MainWindow *w, const QString &tag)
           QStringLiteral("the project's %1, the screen's %2").arg(before.name(), paperOnScreen(e, was).name()));
     int n = 0;
     for (const QString &name : {QStringLiteral("Green"), QStringLiteral("Yellow")}) {
-        step(QStringLiteral("%1: a tap on selected text > Appearance > Paper > %2").arg(tag, name));
+        // (first on the page as it is, an empty one in this project; then with a text)
+        if (n > 0 && e->document()->isEmpty())
+            e->setPlainText(QStringLiteral("Harbor bells rang in the fog."));
+        step(QStringLiteral("%1: %2 > Appearance > Paper > %3").arg(tag, e->document()->isEmpty() ? QStringLiteral("a finger rests on the empty page")
+                                                                                                  : QStringLiteral("a tap on selected text"), name));
         textMenu(e);
         const bool a1 = handTapRow(w, QStringLiteral("Appearance")).opened;
         QMenu *front = openMenus().isEmpty() ? nullptr : openMenus().last();
