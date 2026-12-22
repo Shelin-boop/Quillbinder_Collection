@@ -385,6 +385,8 @@ Applying a paragraph style replaces the formatting set by hand in the paragraphs
 
 **Format > Copy Formatting** (**Ctrl+Alt+C**) remembers the font and paragraph formatting at the cursor; **Apply Copied Formatting** (**Ctrl+Alt+V**) applies it to the selection, or to the whole paragraph when nothing is selected.
 
+**Enter** starts a new paragraph with the same formatting, also on an empty line and as often as you press it; with text selected, it replaces the selection. Three cases differ: at the end of a paragraph whose style names another style for the next paragraph (after a heading comes body text), on an empty item of a list, which ends the list, and in a script (see "Scriptwriting"). **Shift+Enter** is a line break inside the paragraph.
+
 ### Invisible characters
 
 **View > Text Editing > Show Invisibles** (also the ¶ button of the toolbar) shows the characters you do not see: a dot for each space, an arrow for a tab, a small circle for a no-break space, a bent arrow for a line break (**Shift+Enter**) and ¶ at the end of each paragraph. They are drawn on the screen only, in the main text of every editor; they are never part of the text, a print or the compile. The choice is kept. Their color is the text's, faded into the paper; a color of their own is set under **File > Options > Appearance > Textual Marks** (or right-click the text > **Appearance**), and it belongs to the project's look like the paper and the text (focus mode keeps the faded text color).

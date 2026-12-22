@@ -5,8 +5,8 @@ Manual in the program) describes every function.
 
 ## 0.109.4 beta
 
-A fix of Live Sync that keeps every word, found by the system test of the Android version, and the end of the release
-candidates: versions are now called beta, and 1.0.0 will be the first stable one.
+Fixes for every fault found so far: Live Sync keeps every word after a broken connection, Enter keeps the format of the
+text, and the end of the release candidates: versions are now called beta, and 1.0.0 will be the first stable one.
 
 - **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after the
   sharing device had taken your last change, but before its answer came, the words you typed in the meantime could
@@ -14,6 +14,16 @@ candidates: versions are now called beta, and 1.0.0 will be the first stable one
   concerned the devices that had joined a project, not the one that shares it.
 - **A change that waited to be sent when the program was closed shows at once after the next start.** When it reached the
   sharing device later, the open document went on showing the older text until the project was opened again.
+- **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
+  the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
+  and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
+- **Enter over a selection that ends on an empty line replaces it.** The selected text stayed and lost its bold and italics, its
+  styles, and its comments and footnotes with their words (Undo brought them back).
+- **Enter in lists, headings, and after a page break.** Over a selection in a list, the item left behind keeps its spacing; in the
+  middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
+- **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
+- **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
+  centered.
 - **The version is called beta.** The versions since 0.101.0 were release candidates (rc1 to rc10); the label is now
   beta, and 1.0.0 will be the first stable version. The program, the download page and the release files say so.
 
