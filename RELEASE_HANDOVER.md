@@ -1,22 +1,22 @@
-# Quillbinder 0.109.1 rc10 (Linux)
+# Quillbinder 0.109.2 rc10 (Linux)
 
 | | |
 |---|---|
-| Version | 0.109.1 rc10 |
+| Version | 0.109.2 rc10 |
 | Release | tested |
-| Tag | v0.109.1-rc10 |
-| Source commit | 3db4394f1d17fc91aebef319b328b80e3aa38207, 2026-12-18 21:35 UTC |
-| Previous release | v0.109.0-rc10, 3ec6b3813086114c890f142419c44af14f9137a4 |
-| Commits | 4 |
+| Tag | v0.109.2-rc10 |
+| Source commit | 21036cfe5b28e8e1ceeb2dc4f21b8d3873728e2f, 2026-12-21 19:26 UTC |
+| Previous release | v0.109.1-rc10, 3db4394f1d17fc91aebef319b328b80e3aa38207 |
+| Commits | 3 |
 
 ## 1 Functionality
 
 ### Added
-- **read-aloud-volume** (verified): The Read Aloud toolbar has a volume button that drops down a slider from 0 to 200 %, 100 % at first and kept between starts. A change is heard at once: what is queued and not yet played is queued again at the new volume; above 100 % a limiter holds the peaks at -1 dBFS. Files: `src/core/ReadAloud.*`, `src/core/ReadAloudAudio.*`, `src/ui/ReadAloudController.*`, `tests/fakeqbai/`. Suites: v0109a, v0100c, v0990n.
+None.
 
 ### Changed
-- **quick-search-keeps-text** (verified): A click on a finding of the quick search opens the document at the found word, marked and selected, and folds the list up; the field keeps the searched text instead of being emptied. A click into the field drops the findings down again, made anew from the project; the list holds all findings and follows the text, and the X empties the field and the list. Files: `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowSearch.cpp`, `src/ui/QuickSearchKeys.*`, `src/ui/TargetLineEdit.h`. Suites: v0109a, m8, fixes, v0106b.
-- **story-arc-zoom** (verified): The Story Arc Analyzer's graph opens with the whole Draft across the window, and the zoom's left end is the whole Draft. The mouse wheel zooms around the mouse, the graph can be dragged left and right, and the document numbers are thinned out so that they stay readable. Files: `plugins/tools/story-arc/ArcPlot.*`, `plugins/tools/story-arc/ArcWindow.*`. Suites: storyarc.
+- **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows. Files: `src/core/Search.*`, `src/ui/MainWindow.*`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowSearch.cpp`, `src/ui/QuickSearchKeys.*`, `src/ui/EditorPane.cpp`. Suites: v0109b, v0109a, v0106b, m8, fixes, qb_tests.
+- **version-0109-2** (verified): The version is 0.109.2 rc10, a fix release of the 0.109 line (the writer: the combined quick search should have been there all along, so the middle number stays); the README's download link names its full AppImage. Files: `CMakeLists.txt`, `README.md`. Suites: v050, v060, verlines.
 
 ### Removed
 None.
@@ -24,13 +24,12 @@ None.
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **quick-search-keeps-text** (verified): A click on a finding of the quick search opens the document at the found word, marked and selected, and folds the list up; the field keeps the searched text instead of being emptied. A click into the field drops the findings down again, made anew from the project; the list holds all findings and follows the text, and the X empties the field and the list.
-- **read-aloud-volume** (verified): The Read Aloud toolbar has a volume button that drops down a slider from 0 to 200 %, 100 % at first and kept between starts. A change is heard at once: what is queued and not yet played is queued again at the new volume; above 100 % a limiter holds the peaks at -1 dBFS.
-- **story-arc-zoom** (verified): The Story Arc Analyzer's graph opens with the whole Draft across the window, and the zoom's left end is the whole Draft. The mouse wheel zooms around the mouse, the graph can be dragged left and right, and the document numbers are thinned out so that they stay readable.
+- **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows.
 
 ### Behavior
-- **quick-search-keeps-text** (verified): A click on a finding of the quick search opens the document at the found word, marked and selected, and folds the list up; the field keeps the searched text instead of being emptied. A click into the field drops the findings down again, made anew from the project; the list holds all findings and follows the text, and the X empties the field and the list.
-- **read-aloud-volume** (verified): The Read Aloud toolbar has a volume button that drops down a slider from 0 to 200 %, 100 % at first and kept between starts. A change is heard at once: what is queued and not yet played is queued again at the new volume; above 100 % a limiter holds the peaks at -1 dBFS.
+- **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows.
+- **split-no-empty-last** (verified): Import and Split makes no empty last document when the file ends with a separator followed only by empty lines (the fix of Windows 0.109.0).
+- **writing-history-whole-day** (verified): The daily writing history counts the first change of a day, and a computer that starts the day on a project with today's totals from another computer goes on from them instead of setting them back to zero (the fix of Windows 0.109.0).
 
 ### File formats
 None.
@@ -47,10 +46,10 @@ None.
 
 ## 4 Test cases
 
-- Added: v0109a
-- Changed: storyarc, v0100c
+- Added: v0109b
+- Changed: v0106b, v0940a
 - Removed: none
-- Other test files changed: `tests/CMakeLists.txt`, `tests/fakeqbai/FakeQbAi.cpp`
+- Other test files changed: `tests/CMakeLists.txt`
 
 ## 5 Test results
 
@@ -130,6 +129,7 @@ None.
 | v0108a | passed | 71 checks |
 | v0108b | passed | 42 checks |
 | v0109a | passed | 30 checks |
+| v0109b | passed | 34 checks |
 | v017 | passed | 131 checks |
 | v018 | passed | 56 checks |
 | v019 | passed | 61 checks |
@@ -211,7 +211,6 @@ None.
 
 ## 6 Coverage gaps
 
-- File without an entry: `CMakeLists.txt`
 - File without an entry: `docs/i18n/de/manual.md`
 - File without an entry: `docs/manual.md`
 - File without an entry: `translations/quillbinder_de.qm`
@@ -219,12 +218,12 @@ None.
 
 ## 7 Known defects
 
-None.
+- **split-no-empty-last** (verified): Import and Split makes no empty last document when the file ends with a separator followed only by empty lines (the fix of Windows 0.109.0). Files: `src/import/FileImporter.cpp`. Suites: v0109b, v0940a.
+- **writing-history-whole-day** (verified): The daily writing history counts the first change of a day, and a computer that starts the day on a project with today's totals from another computer goes on from them instead of setting them back to zero (the fix of Windows 0.109.0). Files: `src/core/Project.*`, `src/core/DocumentStore.cpp`. Suites: v0109b, v0940a.
 
 ## 8 Changes without description
 
-- `CMakeLists.txt` (changed): 4991e476 0.109.1 rc10: the quick search keeps its text, Read Aloud's volume, the Story Arc Analyzer's whole Draft (Linux)
-- `docs/i18n/de/manual.md` (changed): 4991e476 0.109.1 rc10: the quick search keeps its text, Read Aloud's volume, the Story Arc Analyzer's whole Draft (Linux)
-- `docs/manual.md` (changed): 4991e476 0.109.1 rc10: the quick search keeps its text, Read Aloud's volume, the Story Arc Analyzer's whole Draft (Linux)
-- `translations/quillbinder_de.qm` (changed): 4991e476 0.109.1 rc10: the quick search keeps its text, Read Aloud's volume, the Story Arc Analyzer's whole Draft (Linux)
-- `translations/quillbinder_de.ts` (changed): 4991e476 0.109.1 rc10: the quick search keeps its text, Read Aloud's volume, the Story Arc Analyzer's whole Draft (Linux)
+- `docs/i18n/de/manual.md` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
+- `docs/manual.md` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
+- `translations/quillbinder_de.qm` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
+- `translations/quillbinder_de.ts` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
