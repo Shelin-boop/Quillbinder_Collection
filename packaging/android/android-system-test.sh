@@ -252,9 +252,10 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
 GPU=${QB_EMU_GPU:-swiftshader_indirect}
 ADBBIN="$SDK/platform-tools/adb"
 "$ADBBIN" start-server > /dev/null 2>&1
+# (Android 0.109.2) ten minutes at the most for one call: a call that never came back held a tablet of the run 51081007657 for an hour
 # (Android 0.106.0, item 341) this tablet by its serial: a second one joins for the cases of two computers in one network
-printf '#!/bin/sh\nexec "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a; chmod +x /tmp/qb-adb-a
-printf '#!/bin/sh\nexec "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
+printf '#!/bin/sh\nexec timeout -k 5 600 "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a; chmod +x /tmp/qb-adb-a
+printf '#!/bin/sh\nexec timeout -k 5 600 "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
 ADB=/tmp/qb-adb-a
 ADBB=/tmp/qb-adb-b
 booted=0
