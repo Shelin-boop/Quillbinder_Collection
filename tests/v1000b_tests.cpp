@@ -75,21 +75,18 @@ static int runAsWindow(const QStringList &args)
     SpellChecker &c = SpellChecker::instance();
     c.setLanguage(QStringLiteral("en_US"));
     const QStringList words = args.mid(3);
-    if (args.value(2) == QLatin1String("remove")) {
+    if (args.value(2) == QLatin1String("remove"))
         c.removePersonalWords(words);
-        return 0;
-    }
     const bool late = args.value(2) == QLatin1String("add-late"); // (nothing can be written until just before it is closed)
     if (late)
         qputenv("QB_TEST_WRITE_FAILS", "28|No space left on device|personal-dictionary.txt");
-    for (const QString &w : words)
-        c.addToPersonal(w);
-    if (late) {
+    if (args.value(2).startsWith(QLatin1String("add")))
+        for (const QString &w : words)
+            c.addToPersonal(w);
+    if (late)
         qunsetenv("QB_TEST_WRITE_FAILS");
-        QTimer::singleShot(0, qApp, &QCoreApplication::quit);
-        return QCoreApplication::exec();
-    }
-    return 0;
+    QTimer::singleShot(0, qApp, &QCoreApplication::quit); // (closed as the program is: what is not saved yet is saved then)
+    return QCoreApplication::exec();
 }
 // the writer comes back to this window from another one
 static void activate() { emit qGuiApp->applicationStateChanged(Qt::ApplicationActive); }
@@ -212,6 +209,14 @@ static void notWritableTests()
     emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive); // (the writer leaves the window)
     check(listed().contains(QLatin1String("Laterqx")) && listed().contains(QLatin1String("Betweenqx")), QStringLiteral("it is saved as soon as that works again, beside the other window's"));
     check(c.isCorrect(QStringLiteral("Laterqx")) && c.isCorrect(QStringLiteral("Betweenqx")), QStringLiteral("... and both count here"));
+    {
+        QLockFile busy(listFile() + QLatin1String(".lock"));
+        check(busy.tryLock(5000), QStringLiteral("(another window is writing the list, and does not end)"));
+        c.addToPersonal(QStringLiteral("Waitingqx"));
+        check(c.isCorrect(QStringLiteral("Waitingqx")) && !listed().contains(QLatin1String("Waitingqx")), QStringLiteral("while another window writes, a name counts here and nothing is written between"));
+    }
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive);
+    check(listed().contains(QLatin1String("Waitingqx")), QStringLiteral("... and it is saved once the other one is done"));
     check(otherWindow(QStringLiteral("add-late"), {QStringLiteral("Closingqx")}) && listed().contains(QLatin1String("Closingqx")),
           QStringLiteral("... at the latest when the program is closed"));
     // the file is gone (removed by hand): the names in use come back with the next one

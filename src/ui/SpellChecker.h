@@ -59,7 +59,7 @@ private:
     enum class PersonalFile { Read, Missing, Unreadable };
     PersonalFile readPersonalFile(QSet<QString> *words, QByteArray *raw) const;
     bool changePersonal(const QSet<QString> &add, const QSet<QString> &remove);
-    bool savePersonal();
+    bool savePersonal(bool lastTry = false);
     void usePersonal(const QSet<QString> &words);
     void forgetMistakes();
     SpellChecker();

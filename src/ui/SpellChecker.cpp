@@ -184,7 +184,7 @@ SpellChecker::SpellChecker()
     QObject::connect(qGuiApp, &QCoreApplication::aboutToQuit, qGuiApp, [] {
         SpellChecker &s = instance();
         if (!s.m_unsavedAdded.isEmpty() || !s.m_unsavedRemoved.isEmpty())
-            s.savePersonal();
+            s.savePersonal(true);
     });
 }
 
@@ -422,12 +422,15 @@ bool SpellChecker::changePersonal(const QSet<QString> &add, const QSet<QString> 
 // 1.0.0: only this window's own changes go into the file, on top of what is in it now. Before, each window wrote the list it had
 // read at its start with its own words added, so that the words added in another window since then were lost.
 // 0.70.0 (audit A F-09): the whole list into a new file that takes the old one's place only when it is complete.
-bool SpellChecker::savePersonal()
+// lastTry: the program is being closed.
+bool SpellChecker::savePersonal(bool lastTry)
 {
     QDir().mkpath(QFileInfo(personalFile()).absolutePath());
-    // one window at a time; without the lock (a file system that has none) it is written all the same: better than not saved
+    // one window at a time: while another one writes, the change stays noted for the next try; where no lock can be made (a file
+    // system without them), and at the last try, it is written all the same: better than not saved
     QLockFile lock(personalFile() + QLatin1String(".lock"));
-    lock.tryLock(2000);
+    if (!lock.tryLock(lastTry ? 10000 : 2000) && lock.error() == QLockFile::LockFailedError && !lastTry)
+        return false;
     QSet<QString> onDisk;
     QByteArray raw;
     const PersonalFile state = readPersonalFile(&onDisk, &raw);

@@ -6,7 +6,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 - Every project window is a process of its own, and all of them share `personal-dictionary.txt`. `SpellChecker::savePersonal()` takes
   the file's lock, reads the file again and applies only this window's own changes (`m_unsavedAdded`, `m_unsavedRemoved`), which
-  stay noted until a write worked. **A shared file in the data folder must never be written from what a process read at its start.**
+  stay noted until a write worked (also while another window holds the lock). **A shared file in the data folder must never be written from what a process read at its start.**
 - `refreshPersonal()` takes over what others wrote: at `applicationStateChanged(ApplicationActive)` and before the list is shown. It
   compares the file's bytes with the last ones and does nothing else when they are the same. No file watcher, on purpose: it would
   wake every window, and a file replaced by a rename has to be watched anew each time.
