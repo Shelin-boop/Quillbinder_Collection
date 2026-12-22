@@ -78,7 +78,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Android's "System UI isn't responding"** lay over everything on one of 16 emulators, and all its cases failed: `close_notice()` in the script.
 - **Two hangs of the tests themselves**: the first touch of a slow emulator opened the text's menu, the second ran "Split with Selection as
   Title", whose question nobody answered (`warmUp()`); after View > Small Interface > Small there is no menu bar (`wayTo()` takes the round button).
-- **A tap on an emulator** can take half a second and more: with a finger on a text that is Android's own long press; the test repeats it once.
+- **A tap on an emulator** can take half a second and more: with a finger on a text that is Android's own long press; the test repeats it up to
+  four times (cs_hands.cpp, and `textMenu()` of A-W05), and only when the tap really lasted 0.4 s and more.
+- **Four crashes in the test's own code** (A-P18, A-P19, A-X18, A-X19 of run 51127147146): a chosen command ("Link to Document...") had
+  replaced the text area that the test asked for its place afterwards. The place is now taken before the steps are given.
+- **U-32** turns the tablet: the main window goes back to the screen's size when it is given another one.
 - **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
 
 ## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)

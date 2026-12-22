@@ -1439,11 +1439,16 @@ void caseAW04()
 namespace {
 constexpr int kTapMs = 90;
 
-void handTap(QWidget *w, const QPoint &local, int ms = kTapMs)
+// (how long the finger really stayed down comes back: a slow emulator can make it several times as long)
+qint64 handTap(QWidget *w, const QPoint &local, int ms = kTapMs)
 {
     const QPoint p = plat::droid::onScreen(w, w->mapToGlobal(local));
+    QElapsedTimer took;
+    took.start();
     plat::droid::mouse({QStringLiteral("tap %1 %2 %3").arg(p.x()).arg(p.y()).arg(ms)});
+    const qint64 down = took.elapsed() - 250;   // (what plat::droid::mouse() waits after the last step)
     settle(ms > 400 ? 700 : 350);
+    return down;
 }
 
 // how many pixels of the program's part of the screen differ (a blinking cursor is a few dozen)
@@ -1613,14 +1618,24 @@ void textMenu(TextEditor *e)
     c.movePosition(QTextCursor::NextWord, QTextCursor::KeepAnchor);
     e->setTextCursor(c);
     settle(300);
+    const QTextCursor word = c;
     const int end = c.selectionEnd();
     c.setPosition(c.selectionStart());
     const QRect from = e->cursorRect(c);
     c.setPosition(qMax(1, end - 1));
     const QRect to = e->cursorRect(c);
-    handTap(e->viewport(), QPoint((from.left() + to.left()) / 2, from.center().y()));
-    waitFor([] { return !openMenus().isEmpty(); }, 2000);
-    note(QStringLiteral("a tap on the selected word: %1").arg(menusSeen()));
+    // (a tap that a slow emulator makes last 0.4 s and more is Android's own long press, which opens no menu: tapped again, as in
+    // cs_hands.cpp; a short tap without a menu is not repeated)
+    for (int i = 0; i < 4; ++i) {
+        const qint64 ms = handTap(e->viewport(), QPoint((from.left() + to.left()) / 2, from.center().y()));
+        waitFor([] { return !openMenus().isEmpty(); }, 2000);
+        note(QStringLiteral("a tap on the selected word, %1 ms: %2").arg(ms).arg(menusSeen()));
+        if (!openMenus().isEmpty() || ms < 400)
+            break;
+        settle(1500);
+        e->setTextCursor(word);
+        settle(300);
+    }
 }
 
 // the paper's color from the text's menu; what the screen shows then

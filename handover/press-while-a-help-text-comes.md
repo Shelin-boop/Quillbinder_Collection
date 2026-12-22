@@ -1,5 +1,5 @@
 kind: defect
-areas: stability, ui
+areas: behavior, ui
 files: src/android/MobileTouch.cpp
 suites: 
 state: finished
