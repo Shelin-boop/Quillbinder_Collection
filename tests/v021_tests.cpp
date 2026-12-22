@@ -877,12 +877,9 @@ static void editingOptionChecks()
     // Spelling: the personal word list, words with numbers, the underline
     {
         SpellChecker &sc = SpellChecker::instance();
-        const QStringList before = sc.personalWords();
         sc.addToPersonal(QStringLiteral("Quillwort"));
         const bool added = sc.personalWords().contains(QStringLiteral("Quillwort"));
-        QStringList without = sc.personalWords();
-        without.removeAll(QStringLiteral("Quillwort"));
-        sc.setPersonalWords(without);
+        sc.removePersonalWords({QStringLiteral("Quillwort")});
         check(added && !sc.personalWords().contains(QStringLiteral("Quillwort")), QStringLiteral("Spelling: the personal word list can be shown and words removed from it"));
         if (sc.isAvailable() || sc.setLanguage(QStringLiteral("en_US"))) {
             QTextDocument d;

@@ -3,6 +3,22 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Next version
+
+"Add to Dictionary" no longer forgets names (reported by the writer on 2026-12-22, planned for 1.0.0).
+
+- **A name added in one project window stays when another window adds one.** With two projects open, each window wrote the word
+  list it had read at its start, so the next word added in one window removed the words added in the other from the list for
+  good. Now a window adds and removes only its own words, and it knows the words of the others as soon as you go to it.
+- **Names that look alike are one word.** A name added with a curly apostrophe (Kayel’s) was still marked with a straight one
+  (Kayel's), and an umlaut can be stored in two ways that look the same (texts from a Mac often have the other one): both
+  count now, also for the words of the dictionary itself. **Ignore** covers both apostrophes too.
+- **A name in capitals** (KAYEL) is known as soon as you add the name, not only after the next start.
+- **A word that cannot be saved** (a full disk, for example) is saved as soon as that works again, at the latest when the program
+  is closed. Before, it was tried again only with the next word you added.
+- File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
+  Dictionary"), and a word that another window adds while the list is open stays.
+
 ## Windows 0.109.1
 
 - **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.

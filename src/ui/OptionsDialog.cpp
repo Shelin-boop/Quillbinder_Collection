@@ -2483,8 +2483,9 @@ QWidget *OptionsDialog::correctionsSection()
         dlg.setWindowTitle(tr("Personal Word List"));
         dlg.resize(360, 420);
         auto *l = new QVBoxLayout(&dlg);
-        l->addWidget(hint(tr("Words added with \"Learn Spelling\" in the right-click menu of the text."), &dlg));
+        l->addWidget(hint(tr("Words added with \"Add to Dictionary\" in the right-click menu of the text."), &dlg));
         auto *list = new QListWidget(&dlg);
+        SpellChecker::instance().refreshPersonal(); // (1.0.0: with the words added in other windows)
         list->addItems(SpellChecker::instance().personalWords());
         list->setSelectionMode(QAbstractItemView::ExtendedSelection);
         l->addWidget(list, 1);
@@ -2492,15 +2493,20 @@ QWidget *OptionsDialog::correctionsSection()
         l->addWidget(rem, 0, Qt::AlignLeft);
         auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
         l->addWidget(bb);
-        connect(rem, &QPushButton::clicked, &dlg, [list] { qDeleteAll(list->selectedItems()); });
+        QStringList removed;
+        connect(rem, &QPushButton::clicked, &dlg, [list, &removed] {
+            const QList<QListWidgetItem *> chosen = list->selectedItems();
+            for (QListWidgetItem *it : chosen)
+                removed << it->text();
+            qDeleteAll(chosen);
+        });
         connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
         connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
         if (dlg.exec() != QDialog::Accepted)
             return;
-        QStringList keep;
-        for (int i = 0; i < list->count(); ++i)
-            keep << list->item(i)->text();
-        SpellChecker::instance().setPersonalWords(keep);
+        // (1.0.0: only what was removed here: a word another window adds meanwhile is not in this list and stays)
+        if (!removed.isEmpty())
+            SpellChecker::instance().removePersonalWords(removed);
     });
     return subPages(SCorrections, {{tr("Corrections"), corr}, {tr("Spelling"), spell}}, QStringLiteral("optCorrectionPages"));
 }
