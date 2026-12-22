@@ -5,12 +5,16 @@ reads the files added or changed since the previous release into RELEASE_HANDOVE
 
 The format: five lines, a blank line, then one to three sentences in plain words (no abbreviations with periods).
 
-    kind: added | changed | removed | defect
+    kind: added | changed | fixed | removed | defect
     areas: one or more of ui, behavior, file-format, interface, protocol, other
     files: the program files it covers, separated by commas (a pattern with * is allowed, a folder ends with /)
     suites: the suite IDs of tools/run-all-tests.sh that test it, separated by commas (empty when none does)
     state: finished | unfinished
 
     What changed, as the program shows or does it.
+
+A defect that the change fixes has the kind fixed (listed under 1 Functionality, Fixed). The kind defect is for a defect the
+version still has, with the state unfinished, and is listed under "Known defects"; the check refuses a defect with the state
+finished (the handovers of 0.109.0 rc10 and 0.109.2 rc10 listed fixes there).
 
 Check them with `python3 -I tools/release-handover.py --check-entries`.
