@@ -3,6 +3,20 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Next version
+
+"Add to Dictionary" knows a name in every way it is written (reported by the writer on 2026-12-22, planned for 1.0.0; the Linux
+version also keeps the words of several project windows, of which the app has only one).
+
+- **Names that look alike are one word.** A name added with a curly apostrophe (Kayel’s) was still marked with a straight one
+  (Kayel's), and an umlaut can be stored in two ways that look the same (texts from a Mac often have the other one): both
+  count now, also for the words of the dictionary itself. **Ignore** covers both apostrophes too.
+- **A name in capitals** (KAYEL) is known as soon as you add the name, not only after the next start.
+- **A word that cannot be saved** (a full disk, for example) is saved as soon as that works again, at the latest when the program
+  is closed. Before, it was tried again only with the next word you added.
+- File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
+  Dictionary").
+
 ## 0.109.1 rc3 (Android)
 
 Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before. The first three

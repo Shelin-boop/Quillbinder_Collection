@@ -1,0 +1,297 @@
+// The personal dictionary ("Add to Dictionary") of several project windows, and names that look alike
+// (xvfb-run -a ./qb_v1000b_tests /tmp/shots; exit code = number of failed checks):
+//   - a word that came into the list from outside stays when the app adds one of its own, and both are known
+//   - a list that cannot be written now is written later
+//   - the apostrophe straight or curly, an umlaut stored in two ways, capitals: one word
+// (Android) the app has one window; what another one would do is done in the file itself here, as Live Sync's or a file manager's
+// change would arrive. The parts with several processes are in Linux's and Windows' suite of the same name.
+#include "core/Paths.h"
+#include "ui/AppSettings.h"
+#include "ui/OptionsDialog.h"
+#include "ui/SpellChecker.h"
+#include "ui/TextEditor.h"
+#include "ui/Theme.h"
+
+#include <QApplication>
+#include <QContextMenuEvent>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QListWidget>
+#include <QLockFile>
+#include <QMenu>
+#include <QPushButton>
+#include <QStyleFactory>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QTextBlock>
+#include <QTextLayout>
+#include <QTimer>
+#include <cstdio>
+
+using namespace qb;
+
+static int failures = 0;
+static QString outDir;
+static void check(bool ok, const QString &what, const QString &detail = QString())
+{
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
+    if (!ok) {
+        ++failures;
+        if (!detail.isEmpty())
+            std::printf("      %s\n", qPrintable(detail.left(1500)));
+    }
+    std::fflush(stdout);
+}
+
+static QString listFile() { return dataDir() + QStringLiteral("/personal-dictionary.txt"); }
+static QStringList listed()
+{
+    QFile f(listFile());
+    if (!f.open(QIODevice::ReadOnly))
+        return {QStringLiteral("(not readable)")};
+    return QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+}
+static void writeFile(const QString &path, const QByteArray &data)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    if (f.open(QIODevice::WriteOnly))
+        f.write(data);
+}
+
+// the list changed outside of this window
+static bool otherWindow(const QString &what, const QStringList &words)
+{
+    QStringList now = QFile::exists(listFile()) ? listed() : QStringList();
+    for (const QString &w : words) {
+        now.removeAll(w);
+        if (what == QLatin1String("add"))
+            now << w;
+    }
+    writeFile(listFile(), now.isEmpty() ? QByteArray() : now.join(QLatin1Char('\n')).toUtf8() + '\n');
+    return true;
+}
+// the writer comes back to this window from another one
+static void activate() { emit qGuiApp->applicationStateChanged(Qt::ApplicationActive); }
+
+static bool marked(const QTextDocument &d, int line)
+{
+    for (const QTextLayout::FormatRange &r : d.findBlockByNumber(line).layout()->formats())
+        if (r.format.underlineStyle() != QTextCharFormat::NoUnderline)
+            return true;
+    return false;
+}
+
+static void windowsTests()
+{
+    std::printf("== two project windows\n");
+    SpellChecker &c = SpellChecker::instance();
+    QTextDocument d;
+    d.setPlainText(QStringLiteral("Kayelqx\nMirabethqx\nTorvaldqx"));
+    SpellChecker::attach(&d);
+    SpellChecker::setEnabled(true);
+    SpellChecker::rehighlightAll();
+    check(marked(d, 0) && marked(d, 1) && marked(d, 2), QStringLiteral("three names that no dictionary has are marked"));
+
+    c.addToPersonal(QStringLiteral("Kayelqx"));
+    check(!marked(d, 0) && marked(d, 1) && listed() == QStringList{QStringLiteral("Kayelqx")}, QStringLiteral("a name added here is no longer marked here, and is in the list"));
+    check(otherWindow(QStringLiteral("add"), {QStringLiteral("Mirabethqx")}), QStringLiteral("(another window adds a name)"));
+    activate();
+    check(!marked(d, 1) && marked(d, 2), QStringLiteral("back in this window, the name added in the other one is no longer marked"));
+    // the fault as it was reported: the other window's name, then one of this window's own
+    otherWindow(QStringLiteral("add"), {QStringLiteral("Sefarinqx")});
+    c.addToPersonal(QStringLiteral("Torvaldqx"));
+    const QStringList all = listed();
+    check(all.contains(QLatin1String("Kayelqx")) && all.contains(QLatin1String("Mirabethqx")) && all.contains(QLatin1String("Sefarinqx")) && all.contains(QLatin1String("Torvaldqx")),
+          QStringLiteral("a name added in another window stays in the list when this window adds one"), all.join(QLatin1Char(' ')));
+    check(c.isCorrect(QStringLiteral("Sefarinqx")), QStringLiteral("... and this window knows it at once"));
+
+    otherWindow(QStringLiteral("remove"), {QStringLiteral("Mirabethqx")});
+    activate();
+    check(marked(d, 1) && !marked(d, 0) && !c.personalWords().contains(QLatin1String("Mirabethqx")), QStringLiteral("a name removed in another window is marked here again, the others are not"));
+    c.addToPersonal(QStringLiteral("Ysoldeqx"));
+    check(!listed().contains(QLatin1String("Mirabethqx")), QStringLiteral("... and does not come back when this window adds one"), listed().join(QLatin1Char(' ')));
+}
+
+static void dialogTests()
+{
+    std::printf("== File > Options > Corrections > Spelling > View Personal Word List...\n");
+    SpellChecker &c = SpellChecker::instance();
+    c.addToPersonal(QStringLiteral("Quillwortqx"));
+    otherWindow(QStringLiteral("add"), {QStringLiteral("Earlierqx")});
+    OptionsDialog od(nullptr, 0);
+    auto *open = od.findChild<QPushButton *>(QStringLiteral("optPersonalWords"));
+    check(open, QStringLiteral("(the button is there)"));
+    if (!open)
+        return;
+    bool showed = false, removed = false;
+    QTimer::singleShot(0, &od, [&] {
+        auto *dlg = od.findChild<QDialog *>(QStringLiteral("personalWordsDialog"));
+        auto *list = dlg ? dlg->findChild<QListWidget *>() : nullptr;
+        if (!list)
+            return;
+        showed = !list->findItems(QStringLiteral("Earlierqx"), Qt::MatchExactly).isEmpty();
+        dlg->grab().save(outDir + QStringLiteral("/personal-word-list.png"));
+        // while the window is open, another one adds a name, and this program becomes active again
+        otherWindow(QStringLiteral("add"), {QStringLiteral("Meanwhileqx")});
+        activate();
+        const QList<QListWidgetItem *> own = list->findItems(QStringLiteral("Quillwortqx"), Qt::MatchExactly);
+        if (own.size() == 1) {
+            list->setCurrentItem(own.first());
+            for (QPushButton *b : dlg->findChildren<QPushButton *>())
+                if (b->text() == QLatin1String("Remove"))
+                    b->click();
+            removed = list->findItems(QStringLiteral("Quillwortqx"), Qt::MatchExactly).isEmpty();
+        }
+        dlg->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    });
+    open->click();
+    const QStringList now = listed();
+    check(showed, QStringLiteral("the list shows a name added in another window"));
+    check(removed && !now.contains(QLatin1String("Quillwortqx")) && !c.isCorrect(QStringLiteral("Quillwortqx")), QStringLiteral("a name removed there is gone and counts as a mistake again"));
+    check(now.contains(QLatin1String("Meanwhileqx")) && now.contains(QLatin1String("Earlierqx")) && now.contains(QLatin1String("Kayelqx")),
+          QStringLiteral("a name added in another window while the list was open stays"), now.join(QLatin1Char(' ')).left(400));
+}
+
+static void notWritableTests()
+{
+    std::printf("== a list that cannot be written now\n");
+    SpellChecker &c = SpellChecker::instance();
+    qputenv("QB_TEST_WRITE_FAILS", "28|No space left on device|personal-dictionary.txt");
+    c.addToPersonal(QStringLiteral("Laterqx"));
+    check(c.isCorrect(QStringLiteral("Laterqx")) && !listed().contains(QLatin1String("Laterqx")), QStringLiteral("the disk is full: the name counts in this window, the list is as it was"));
+    qunsetenv("QB_TEST_WRITE_FAILS");
+    otherWindow(QStringLiteral("add"), {QStringLiteral("Betweenqx")});
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive); // (the writer leaves the window)
+    check(listed().contains(QLatin1String("Laterqx")) && listed().contains(QLatin1String("Betweenqx")), QStringLiteral("it is saved as soon as that works again, beside the other window's"));
+    check(c.isCorrect(QStringLiteral("Laterqx")) && c.isCorrect(QStringLiteral("Betweenqx")), QStringLiteral("... and both count here"));
+    {
+        QLockFile busy(listFile() + QLatin1String(".lock"));
+        check(busy.tryLock(5000), QStringLiteral("(another window is writing the list, and does not end)"));
+        c.addToPersonal(QStringLiteral("Waitingqx"));
+        check(c.isCorrect(QStringLiteral("Waitingqx")) && !listed().contains(QLatin1String("Waitingqx")), QStringLiteral("while another window writes, a name counts here and nothing is written between"));
+    }
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive);
+    check(listed().contains(QLatin1String("Waitingqx")), QStringLiteral("... and it is saved once the other one is done"));
+    // the file is gone (removed by hand): the names in use come back with the next one
+    QFile::remove(listFile());
+    activate();
+    check(c.isCorrect(QStringLiteral("Laterqx")), QStringLiteral("the file is gone: the names still count in this window"));
+    c.addToPersonal(QStringLiteral("Afterqx"));
+    check(listed().contains(QLatin1String("Laterqx")) && listed().contains(QLatin1String("Afterqx")), QStringLiteral("... and are in the list again with the next one"));
+}
+
+// one word in the ways it can be stored, with this dictionary (`name`: another one for each, as Ignore lasts for the whole run)
+static void formsTests(const QString &dictionary, const QString &name)
+{
+    std::printf("== names that look alike (%s)\n", qPrintable(dictionary));
+    SpellChecker &c = SpellChecker::instance();
+    if (!c.setLanguage(dictionary)) {
+        check(false, QStringLiteral("(the dictionary %1 is there)").arg(dictionary));
+        return;
+    }
+    const QString curly = name + QStringLiteral("\u2019s"), straight = name + QStringLiteral("'s");
+    const QString one = QStringLiteral("J\u00F6rgundq"), two = QStringLiteral("Jo\u0308rgundq");
+    QTextDocument d;
+    d.setPlainText(QStringList{curly, straight, one, two, name.toUpper(), name, name.toLower()}.join(QLatin1Char('\n')));
+    SpellChecker::attach(&d);
+    SpellChecker::rehighlightAll();
+    bool all = true;
+    for (int i = 0; i < d.blockCount(); ++i)
+        all = all && marked(d, i);
+    check(all, QStringLiteral("all are marked at first"));
+    c.addToPersonal(curly);
+    check(!marked(d, 0) && !marked(d, 1), QStringLiteral("added with a curly apostrophe: known with a straight one too"));
+    check(marked(d, 5), QStringLiteral("... the name without its ending is a word of its own"));
+    c.removePersonalWords({curly});
+    check(marked(d, 0) && marked(d, 1), QStringLiteral("removed: both marked again"));
+    c.addToPersonal(straight);
+    check(!marked(d, 0) && !marked(d, 1), QStringLiteral("added with a straight apostrophe: known with a curly one too"));
+    c.addToPersonal(two);
+    check(!marked(d, 2) && !marked(d, 3), QStringLiteral("an umlaut stored as two characters: known stored as one too"));
+    c.removePersonalWords({two});
+    c.addToPersonal(one);
+    check(!marked(d, 2) && !marked(d, 3), QStringLiteral("an umlaut stored as one character: known stored as two too"));
+    c.addToPersonal(name);
+    check(!marked(d, 5) && !marked(d, 4), QStringLiteral("a name in capitals is known as soon as the name is added"));
+    check(marked(d, 6), QStringLiteral("... written small it is still a mistake"));
+    c.removePersonalWords({straight, one, name});
+    bool again = true;
+    for (int i = 0; i < d.blockCount(); ++i)
+        again = again && marked(d, i);
+    check(again, QStringLiteral("all removed: all marked again"));
+    c.ignore(curly);
+    check(!marked(d, 0) && !marked(d, 1) && marked(d, 2) && !listed().contains(curly), QStringLiteral("Ignore covers both apostrophes too and adds nothing to the list"));
+}
+
+static void menuTests()
+{
+    std::printf("== the right-click menu\n");
+    SpellChecker::instance().setLanguage(QStringLiteral("en_US"));
+    TextEditor e;
+    e.resize(500, 300);
+    QTextDocument *d = e.document();
+    d->setPlainText(QStringLiteral("Vanterqx walked home."));
+    SpellChecker::attach(d);
+    SpellChecker::rehighlightAll();
+    e.show();
+    QTest::qWait(100);
+    QTextCursor c(d);
+    c.setPosition(3);
+    e.setTextCursor(c);
+    const QPoint at = e.cursorRect(c).center();
+    QContextMenuEvent ev(QContextMenuEvent::Mouse, at, e.viewport()->mapToGlobal(at));
+    QApplication::sendEvent(e.viewport(), &ev);
+    QTest::qWait(100);
+    auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    QAction *add = nullptr;
+    if (menu)
+        for (QAction *a : menu->actions())
+            if (a->text() == QLatin1String("Add \"Vanterqx\" to Dictionary"))
+                add = a;
+    check(add && marked(*d, 0), QStringLiteral("a marked name offers Add to Dictionary"));
+    if (add)
+        add->trigger();
+    if (menu)
+        menu->close();
+    check(!marked(*d, 0) && listed().contains(QLatin1String("Vanterqx")), QStringLiteral("... which adds it"));
+}
+
+int main(int argc, char **argv)
+{
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    QTemporaryDir home;
+    qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
+    qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
+    qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+    qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data")).toUtf8());
+    qputenv("QB_KEYBOARD_LAYOUT", "us");
+    qputenv("QB_NO_DIALOGS", "1");
+    QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV1000bTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV1000bTest"));
+    QApplication app(argc, argv);
+    QLocale::setDefault(QLocale::c());
+    outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
+    QDir().mkpath(outDir);
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    AppSettings &as = AppSettings::instance();
+    as.load();
+    as.theme = QStringLiteral("light");
+    as.save();
+    theme::apply();
+    // a small German dictionary in the encoding the usual ones have (ISO 8859-1): the letters pass through it
+    writeFile(dataDir() + QStringLiteral("/dictionaries/de_QB.aff"), "SET ISO8859-1\nWORDCHARS '\n");
+    writeFile(dataDir() + QStringLiteral("/dictionaries/de_QB.dic"), "3\nHaus\nsch\xF6n\nM\xFChle\n");
+    check(SpellChecker::instance().setLanguage(QStringLiteral("en_US")), QStringLiteral("(the American English dictionary is there)"));
+    windowsTests();
+    dialogTests();
+    notWritableTests();
+    formsTests(QStringLiteral("en_US"), QStringLiteral("Zyrel"));
+    formsTests(QStringLiteral("de_QB"), QStringLiteral("Vyrel"));
+    check(SpellChecker::instance().isCorrect(QStringLiteral("scho\u0308n")) && !SpellChecker::instance().isCorrect(QStringLiteral("scho\u0308m")),
+          QStringLiteral("a word of the dictionary is known, too, when its umlaut is stored as two characters"));
+    menuTests();
+    std::printf("%d failure(s)\n", failures);
+    return failures;
+}
