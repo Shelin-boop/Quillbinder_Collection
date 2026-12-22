@@ -748,6 +748,8 @@ private:
                 if ((b->tree()->visualRect(row) & on->rect()).isEmpty()) // (inside a folder that is closed: the row under the first one)
                     row = b->tree()->indexBelow(b->tree()->indexAt(QPoint(on->width() / 2, 4)));
                 where = b->tree()->visualRect(row) & on->rect();
+                // (on its icon and title, as everybody does: at the row's far end a finger takes the line between the panes)
+                where.setWidth(qMin(where.width(), 28 + b->tree()->fontMetrics().horizontalAdvance(row.data().toString())));
             }
         } else if (place == QLatin1String("(card)")) {
             selectItems(m_w, {folder()});
