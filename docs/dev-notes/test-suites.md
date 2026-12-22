@@ -11,6 +11,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   selection in a list; a page break before the paragraph; a read-only text; Combined Text. Then an object's long text field
   (`ObjectTextEdit`) and a mind map note (`NoteTextItem`), whose lists and headings stay with Qt. On 0.109.3, 35 checks fail.
 
+## v1000b (next version: the personal dictionary of several windows)
+
+- `qb_v1000b_tests` starts itself again (`--window add|remove <words>`) as the other project windows, with the same data folder: a
+  word added in each window, both kept and known in both; a word removed in the other window; six windows with 15 words each at
+  the same time; the Personal Word List dialog while another window adds a word; a write that fails (`QB_TEST_WRITE_FAILS`) and
+  is made up for when the window is left; the file removed by hand; the apostrophes, the umlaut stored in two ways and capitals,
+  with en_US and with a small ISO 8859-1 dictionary (`de_QB`) of the suite's own; the right-click menu. Without the fix 21 of
+  its first 45 checks fail. Going to a window is `applicationStateChanged`, emitted by the suite.
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);

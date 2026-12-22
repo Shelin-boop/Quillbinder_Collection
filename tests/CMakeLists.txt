@@ -732,6 +732,11 @@ target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
 # notes of a mind map; a read-only text stays as it is (xvfb-run -a ./qb_v1000a_tests /tmp/shots)
 add_executable(qb_v1000a_tests v1000a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
+
+# 1.0.0: "Add to Dictionary" with several project windows, and names that look alike (starts itself again as the other windows;
+# xvfb-run -a ./qb_v1000b_tests /tmp/shots)
+add_executable(qb_v1000b_tests v1000b_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
