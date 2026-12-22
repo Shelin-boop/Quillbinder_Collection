@@ -5,12 +5,16 @@ Manual in the program) describes every function.
 
 ## 0.109.3 rc10
 
-One fix of Live Sync, found by the system test of the Android version.
+One fix of Live Sync, found by the system test of the Android version, and the release handover's list of fixes.
 
 - **Ask to Edit no longer offers Take Over at once.** In the moment right after you asked another device to let you edit
   a document, the bar said that the other device had not answered and offered **Take Over**, which then did nothing (the
   host refused it, as the waiting time had not run out). Until the other device answers, the bar now says that you asked
   and offers only **Cancel**; **Take Over** comes when the 20 seconds of waiting are over. No text was lost by it.
+- **The release handover lists fixes under Fixed.** RELEASE_HANDOVER.md, which every release carries, listed the
+  problems that 0.109.0 and 0.109.2 fixed under "Known defects"; a fix is now listed under **1 Functionality, Fixed**,
+  and "Known defects" names only problems that a version still has.
+- The user manual describes the waiting bar of Ask to Edit in English and German.
 
 ## 0.109.2 rc10
 
