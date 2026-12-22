@@ -55,6 +55,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the event loops until the press or move is through; a menu or dialog with a loop of its own gets everything. A release does not hold
   anything back (commands run there, some with `processEvents()` for their Cancel button). Bench, busy and with help texts: 7 faults in 2
   runs before, none after.
+- **A crash in `QAndroidPlatformWindow::setVisible()`** (A-P02, A-P07, A-P09, A-P11 of run 51127147146; SIGSEGV in the platform plugin
+  under `QWindowPrivate::setVisible`). In 6.12.1 it calls a function of its own after `QPlatformWindow::setVisible()` (seen in the
+  library's code; 6.11.2's source does not have it), and that one hands out the waiting events: a press closes the help text,
+  `QWindow::event(Close)` destroys the platform window, and the function goes on with it. `PointerEvents::closesTooSoon()` answers a
+  close event that comes in the middle of showing the same window with no and closes the window from the event loop. For every window, not
+  only the help text. A-I01 provokes it (a press that waits, then `QToolTip::showText()`). To be taken out when Qt has a fix.
 - **A popup that has only just come** fills the whole screen for Android, from 0,0, until its first layout: a press or a hovering pointer
   arrives there with local = global (`PointerEvents::meant()`). The press closed all menus, or hit an entry of the new menu.
   A pointer that seems to have jumped far into such a menu while it stands still by the other reckoning is taken the same way.

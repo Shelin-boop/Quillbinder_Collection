@@ -71,6 +71,7 @@
 #include <QTextCursor>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <QToolBar>
 #include <QTreeView>
 #include <QWindow>
@@ -81,6 +82,8 @@
 #include <cstdlib>
 #include <csignal>   // (the planned crash of A-C01, a case of Android's own)
 #include <random>
+
+#include <qpa/qwindowsysteminterface.h>
 
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
@@ -1966,6 +1969,31 @@ void caseAI01()
         check(qAbs(bp->width() - before - 120) <= 12, QStringLiteral("the binder is wider by as much as the line moved (%1 -> %2 px)").arg(before).arg(bp->width()));
     } else {
         check(false, QStringLiteral("(the line between the binder and the editor is found)"));
+    }
+
+    // (Android 0.109.2, found by A-P09) Qt for Android hands out what waits in the middle of showing a window, and goes on with the
+    // window afterwards. A press that waited while a help text came closed the text, and the program ended there
+    step(QStringLiteral("a press that waits at the very moment a help text comes"));
+    TextEditor *text = showDoc(w, textItems(w->project()).value(2));
+    if (QWindow *win = text ? w->windowHandle() : nullptr) {
+        const QPointF local = text->viewport()->mapTo(w, QPoint(text->viewport()->width() / 2, 12));
+        const QPointF at = local * win->devicePixelRatio(), global = win->mapToGlobal(local) * win->devicePixelRatio();
+        const auto wait = [&](QEvent::Type t) {
+            QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::AsynchronousDelivery>(win, at, global, t == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton,
+                                                                                                  Qt::LeftButton, t);
+        };
+        int left = 0;
+        for (int i = 0; i < 5; ++i) {
+            wait(QEvent::MouseButtonPress);
+            QToolTip::showText(w->mapToGlobal(QPoint(300, 200)), QStringLiteral("A help text, number %1").arg(i + 1), w);
+            wait(QEvent::MouseButtonRelease);
+            settle(500);
+            for (const QWidget *t : QApplication::topLevelWidgets())
+                left += t->inherits("QTipLabel") && t->isVisible();
+            closeMenus();
+        }
+        check(true, QStringLiteral("the program goes on after five of them"));
+        check(left == 0, QStringLiteral("and each help text has gone at its press"), QString::number(left));
     }
 
     // (Android 0.109.2) the line takes a mouse that is pressed close beside it. With the editor split it took the upper third of the

@@ -164,8 +164,8 @@ public:
                      .arg(target.width()).arg(target.height());
         QStringList steps = approach(w, from);
         steps << stroke(w, QStringLiteral("d"), int(any(150, 300)), {from, from + QPointF(gauss(0.7), gauss(0.7))});
+        m_at = w->mapToGlobal(from); // (before it, as in tap())
         give(steps);
-        m_at = w->mapToGlobal(from);
     }
     void slideTo(QWidget *w, const QRect &target, bool lift)
     {
@@ -193,8 +193,8 @@ public:
             for (int i = 0; i < qBound(1, qAbs(by) / 40, 12); ++i)
                 steps << QStringLiteral("scroll %1").arg(by < 0 ? -1 : 1) << QStringLiteral("sleep 40");
             m_way += QStringLiteral("turns the wheel; ");
-            give(steps);
             m_at = w->mapToGlobal(c);
+            give(steps);
             return;
         }
         const double half = qMin(qAbs(by) / 2.0, inside.height() / 2.0 - 12);
@@ -202,8 +202,8 @@ public:
         m_way += QStringLiteral("drags by %1; ").arg(qRound(b.y() - a.y()));
         QStringList steps = approach(w, a);
         steps << stroke(w, QStringLiteral("du"), int(any(220, 420)), {a, (a + b) / 2 + QPointF(gauss(2), 0), b, b});
-        give(steps);
         m_at = w->mapToGlobal(b);
+        give(steps);
     }
 
     // asks for the menu of what is there: a finger that rests (on selected text: a tap), a pen with its side button, a mouse's right
@@ -219,8 +219,8 @@ public:
         const int hold = m_tool == Tool::Finger ? int(any(700, 1100)) : int(any(60, 160));
         m_way += QStringLiteral("asks for the menu (%1 ms); ").arg(hold);
         steps << stroke(w, QStringLiteral("du"), hold, {from, from + QPointF(gauss(0.6), gauss(0.6)), from}, m_tool != Tool::Finger);
+        m_at = w->mapToGlobal(from); // (before it: some of these menus hold the program, and what is chosen there may close the text)
         give(steps);
-        m_at = w->mapToGlobal(from);
     }
 
     // comes near without touching (a pen above the glass, a mouse without a button)
@@ -727,12 +727,17 @@ private:
         if (openedAt(place, then))
             return true;
         // (a tap is over after a third of a second. On an emulated tablet that is busy it became half a second and more: Android's long
-        // press, which has an answer of its own on a text, its handles and its small menu. Such a tap is made once more)
-        if (m_hand.tool() != Tool::Finger || m_given.longest() < 400)
-            return false;
-        note(QStringLiteral("  %1: the tap took %2 ms on this machine, a long press for Android; once more").arg(place).arg(m_given.longest()));
-        prepare();
-        return openedAt(place, then);
+        // press, which has an answer of its own on a text, its handles and its small menu. Such a tap is made once more, when the machine
+        // has come to rest)
+        for (int again = 0; again < 4 && m_hand.tool() == Tool::Finger && m_given.longest() >= 400; ++again) {
+            note(QStringLiteral("  %1: the tap took %2 ms on this machine, a long press for Android; once more").arg(place).arg(m_given.longest()));
+            settle(1500);
+            prepare();
+            m_given.clear();
+            if (openedAt(place, then))
+                return true;
+        }
+        return false;
     }
 
     bool openedAt(const QString &place, const std::function<void(QMenu *)> &then)
@@ -1379,6 +1384,8 @@ private:
         if (risky.match(plain(b->text())).hasMatch()) {
             m_hand.tapAndLeave(b, seen, QPoint(seen.center().x(), seen.bottom() + 400), [&] { waitFor([&] { return pressed; }, 1000); });
             settle(150);
+            for (int i = 0; i < 8 && QApplication::activePopupWidget(); ++i) // (its menu opens as it goes down: "Send To")
+                QApplication::activePopupWidget()->close();
             return !pressed ? QStringLiteral("does not go down under the hand") : clicked ? QStringLiteral("runs although the hand left it") : QString();
         }
         QMenu *own = nullptr;

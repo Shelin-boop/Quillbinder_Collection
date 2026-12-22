@@ -38,6 +38,9 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A pen's tap is no longer lost now and then.** The small help text that comes while the pen or the mouse rests over a button
   lay in the way: the tap went to the help text and did nothing, and often the next one, too. A tap now goes through it, as on
   a computer.
+- **Quillbinder no longer ends when a help text comes at the wrong moment.** A press with a pen or a mouse at the very instant
+  a help text appeared could end the program. Qt, the toolkit it is built with, went on working with the help text after the
+  press had closed it; such a window is now closed a moment later.
 - **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
 - **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.

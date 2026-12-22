@@ -32,9 +32,11 @@
 #include <QTouchEvent>
 #include <QWheelEvent>
 #include <QWindow>
+#include <algorithm>
 #include <cmath>
 #include <deque>
 #include <memory>
+#include <vector>
 #include <private/qguiapplication_p.h>
 #include <private/qmenu_p.h>
 #include <qpa/qwindowsysteminterface.h>
@@ -131,12 +133,20 @@ constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMAR
 // And a press or a way there that is not through yet: whenever a window goes or comes, Qt for Android hands out all that waits, in the
 // middle of what it is doing. The help text goes away at a press, so on a busy tablet the way up reached the program before the
 // press: the button went down and stayed down. What comes in between waits here until the press has arrived.
+// And a window that is closed while it is still being shown: Qt for Android 6.12.1 hands out what waits in the middle of showing a
+// window, too, and goes on with that window afterwards. When a press that waited there closed it (the help text goes at every press),
+// the window was gone, and the program ended on the spot. It is closed a moment later instead, when it is through.
 class PointerEvents : public QWindowSystemEventHandler
 {
 public:
     bool sendEvent(QWindowSystemInterfacePrivate::WindowSystemEvent *event) override
     {
         using P = QWindowSystemInterfacePrivate;
+        if (event->type == P::Close && closesTooSoon(static_cast<P::CloseEvent *>(event)->window)) {
+            event->eventAccepted = false;
+            return true;
+        }
+        const QScopedValueRollback depth(m_depth, m_depth + 1);
         if (event->type != P::Tablet && event->type != P::Mouse && event->type != P::Touch)
             return QWindowSystemEventHandler::sendEvent(event);
         // (a menu or a dialog opened by the press has an event loop of its own: there everything goes on)
@@ -151,12 +161,42 @@ public:
         return through;
     }
 
+    // A window is being shown; the program gets back to its events when that is through.
+    void shows(QWindow *window)
+    {
+        m_shown.push_back({window, m_depth});
+        QMetaObject::invokeMethod(qApp, [this] { shown(); }, Qt::QueuedConnection);
+    }
+
     // the menu that came last, and when
     QPointer<QWindow> newest;
     QElapsedTimer since;
 
 private:
     using Event = QWindowSystemInterfacePrivate::WindowSystemEvent;
+    struct Shown
+    {
+        QPointer<QWindow> window;
+        int depth; // so many events were on their way when it was shown: one more, and it came in the middle of that
+    };
+
+    // (an event loop that began in the middle of showing a window is no sign that this is through)
+    void shown()
+    {
+        m_shown.erase(std::remove_if(m_shown.begin(), m_shown.end(), [this](const Shown &s) { return !s.window || m_depth <= s.depth; }), m_shown.end());
+        if (!m_shown.empty())
+            QTimer::singleShot(200, qApp, [this] { shown(); });
+    }
+
+    bool closesTooSoon(QWindow *window)
+    {
+        const bool soon = window && std::any_of(m_shown.cbegin(), m_shown.cend(), [&](const Shown &s) { return s.window == window && m_depth > s.depth; });
+        if (soon) {
+            qCInfo(lcFingers, "fingers: %s is closed when it has been shown", qPrintable(window->objectName()));
+            QMetaObject::invokeMethod(window, [window] { window->close(); }, Qt::QueuedConnection);
+        }
+        return soon;
+    }
 
     bool pass(Event *event, int level)
     {
@@ -280,6 +320,8 @@ private:
 
     bool m_down = false;
     ulong m_downSince = 0;
+    std::vector<Shown> m_shown;
+    int m_depth = 0; // the events that are on their way to the program at this moment, one within the other
     int m_busy = -1; // the level of the event loop in which a press (or a way) is on its way to the program
     std::deque<std::unique_ptr<Event>> m_waiting;
     QPointer<QWindow> m_below; // the window a press was meant for, until it goes up, when that is another one than Android's
@@ -516,6 +558,10 @@ protected:
             }
             return false;
         case QEvent::Show:
+            if (o->isWindowType()) {
+                m_pointer.shows(static_cast<QWindow *>(o));
+                return false;
+            }
             // The small help text that comes while a pen or a mouse rests over a button is a window of its own for Android, close
             // beside the pointer: a tap that came down on it went to the text and did nothing (on a computer it goes through).
             // PenActivity.java takes it away before a tap looks for what lies below.
