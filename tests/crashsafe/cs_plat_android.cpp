@@ -306,6 +306,12 @@ QPoint qtOriginOnScreen()
 }
 } // namespace
 
+QPoint onScreen(QWidget *of, const QPoint &global)
+{
+    const qreal r = of->devicePixelRatioF();
+    return qtOriginOnScreen() + QPoint(qRound(global.x() * r), qRound(global.y() * r));
+}
+
 bool dragMouse(const QPoint &a, const QPoint &b)
 {
     // the same movements as xdotool's on Linux; the screen's pixels are Qt's device-independent ones times the screen's ratio, from

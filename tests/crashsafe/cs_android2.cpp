@@ -45,12 +45,14 @@
 #include <QApplication>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QImage>
 #include <QInputMethod>
 #include <QLabel>
 #include <QLineEdit>
@@ -58,6 +60,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollBar>
@@ -1044,11 +1047,11 @@ QString menusSeen()
 }
 
 // a finger's tap at a point of a widget, or a finger that rests there (ms)
-void fingerAt(QWidget *w, const QPoint &local, int restMs = 0)
+void fingerAt(QWidget *w, const QPoint &local, int restMs = 90)
 {
-    const QPoint p = screenPixels(w, local);
-    outsideSteps({restMs > 0 ? QStringLiteral("input touchscreen swipe %1 %2 %1 %2 %3").arg(p.x()).arg(p.y()).arg(restMs)
-                             : QStringLiteral("input touchscreen tap %1 %2").arg(p.x()).arg(p.y())}, 30000);
+    // (90 ms: a hand's tap; Android's own "input tap" goes down and up at once)
+    const QPoint p = plat::droid::onScreen(w, w->mapToGlobal(local));
+    outsideSteps({QStringLiteral("input touchscreen swipe %1 %2 %1 %2 %3").arg(p.x()).arg(p.y()).arg(restMs)}, 30000);
     settle(900);
 }
 
@@ -1291,6 +1294,299 @@ void caseAW04()
     w->switchProfile(profiles::defaultName());
     settle(800);
     outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    settle(1500);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W05 every entry of the View menu, with a finger
+// (Android 0.109.2) reported on 2026-12-22 from a Lenovo Idea Tab Pro (TB373FU, 2,944 x 1,840 pixels, Android 16; no keyboard
+// attached, the on-screen keyboard closed): most entries of the View menu did nothing, no other layout, no other color, and the
+// colors of the project were not shown. The other cases chose the commands by triggering them and read the settings. Here every
+// entry is tapped as a hand taps (90 ms, trembling; TestInput.java "tap"), on a screen of that tablet's size, and what the whole
+// screen shows before and after is compared picture by picture (Android's own screencap, not the window's own drawing).
+namespace {
+constexpr int kTapMs = 90;
+
+void handTap(QWidget *w, const QPoint &local, int ms = kTapMs)
+{
+    const QPoint p = plat::droid::onScreen(w, w->mapToGlobal(local));
+    plat::droid::mouse({QStringLiteral("tap %1 %2 %3").arg(p.x()).arg(p.y()).arg(ms)});
+    settle(ms > 400 ? 700 : 350);
+}
+
+// what the screen shows, below Android's status bar (its clock changes by itself)
+QImage screenNow(const QString &name)
+{
+    outsideSteps({QStringLiteral("screen %1").arg(name)}, 60000);
+    const QImage all(ctx().dir + QStringLiteral("/screen-%1.png").arg(name));
+    QFile::remove(ctx().dir + QStringLiteral("/screen-%1.png").arg(name));
+    return all.convertToFormat(QImage::Format_RGB32);
+}
+
+// how many pixels of the program's part of the screen differ (a blinking cursor is a few dozen)
+int changedPixels(const QImage &a, const QImage &b, const QRect &part)
+{
+    if (a.isNull() || b.isNull())
+        return -1;
+    if (a.size() != b.size())
+        return a.width() * a.height();
+    const QRect r = part.intersected(a.rect());
+    int n = 0;
+    for (int y = r.top(); y <= r.bottom(); ++y) {
+        const QRgb *pa = reinterpret_cast<const QRgb *>(a.constScanLine(y)), *pb = reinterpret_cast<const QRgb *>(b.constScanLine(y));
+        for (int x = r.left(); x <= r.right(); ++x)
+            n += pa[x] != pb[x];
+    }
+    return n;
+}
+
+QRect programPart()
+{
+    const WinFacts f = windowFacts();
+    return f.qt.intersected(f.decor.marginsRemoved(f.shown));
+}
+
+QAction *rowOf(QMenu *m, const QString &text)
+{
+    for (QAction *a : m ? m->actions() : QList<QAction *>())
+        if (a->isVisible() && !a->isSeparator() && a->text().remove(QLatin1Char('&')) == text)
+            return a;
+    return nullptr;
+}
+
+struct Tapped {
+    bool found = false;     // the row is in the open menu and in sight
+    bool acted = false;     // its command ran
+    bool opened = false;    // its menu opened
+    QString window;         // a window it opened (closed again)
+};
+
+// a tap on a row of the menu in front. A row out of sight is brought in with the menu's own arrow, as a finger does
+Tapped handTapRow(MainWindow *w, const QString &text, const QString &pictureOfWindow = QString())
+{
+    Tapped t;
+    QPointer<QMenu> m = openMenus().isEmpty() ? nullptr : openMenus().last();
+    QPointer<QAction> a = rowOf(m, text);
+    if (!a)
+        return t;
+    for (int i = 0; m && a && i < 8 && !m->rect().adjusted(0, 24, 0, -24).contains(m->actionGeometry(a).center()); ++i) {
+        const bool below = m->actionGeometry(a).center().y() > m->height() / 2;
+        handTap(m, QPoint(m->width() / 2, below ? m->height() - 6 : 6), 700);
+    }
+    if (!m || !a || !m->rect().contains(m->actionGeometry(a).center())) {
+        note(QStringLiteral("%1 stays out of sight: %2").arg(text, menusSeen()));
+        return t;
+    }
+    t.found = true;
+    const QObject guard;
+    QObject::connect(a, &QAction::triggered, &guard, [&t] { t.acted = true; });
+    // a window that opens holds the case: looked at and closed from a timer
+    QTimer look;
+    int rounds = 0;
+    QObject::connect(&look, &QTimer::timeout, w, [&] {
+        QWidget *d = QApplication::activeModalWidget();
+        if (!d || !d->isVisible() || ++rounds < 3)
+            return;
+        look.stop();
+        const QRect at = d->frameGeometry();
+        t.window = QStringLiteral("%1 \"%2\" %3,%4 %5x%6").arg(QString::fromLatin1(d->metaObject()->className()), d->windowTitle())
+                       .arg(at.x()).arg(at.y()).arg(at.width()).arg(at.height());
+        if (!pictureOfWindow.isEmpty())
+            screenNow(pictureOfWindow);
+        if (auto *dlg = qobject_cast<QDialog *>(d))
+            dlg->reject();
+        else
+            d->close();
+    });
+    look.start(400);
+    QPointer<QMenu> sub = a->menu();
+    handTap(m, m->actionGeometry(a).center());
+    if (sub)
+        waitFor([&] { return !sub || sub->isVisible(); }, 1500);
+    else
+        waitFor([&] { return t.acted; }, 1500);
+    settle(500);
+    t.opened = sub && sub->isVisible();
+    return t;
+}
+
+// the menu bar's View menu and the rows on the way to an entry, tapped; the last menu is open then
+bool wayTo(MainWindow *w, const QStringList &path, QString *stuck)
+{
+    closeMenus();
+    QMenuBar *mb = w->menuBar();
+    for (QAction *a : mb->actions())
+        if (a->text().remove(QLatin1Char('&')) == path.first())
+            handTap(mb, mb->actionGeometry(a).center());
+    if (!waitFor([] { return qobject_cast<QMenu *>(QApplication::activePopupWidget()) != nullptr; }, 1500)) {
+        *stuck = path.first();
+        return false;
+    }
+    for (int i = 1; i < path.size() - 1; ++i)
+        if (!handTapRow(w, path.at(i)).opened) {
+            *stuck = path.mid(0, i + 1).join(QLatin1String(" > "));
+            return false;
+        }
+    return true;
+}
+
+void entriesOf(QMenu *m, const QStringList &path, QList<QStringList> *out)
+{
+    for (QAction *a : m->actions()) {
+        if (a->isSeparator() || !a->isVisible())
+            continue;
+        const QStringList p = path + QStringList(a->text().remove(QLatin1Char('&')));
+        if (a->menu())
+            entriesOf(a->menu(), p, out);
+        else
+            *out << p;
+    }
+}
+
+// the paper as the screen shows it: a point of the page beside the text
+QColor paperOnScreen(TextEditor *e, const QImage &screen)
+{
+    QWidget *vp = e->viewport();
+    const QPoint p = plat::droid::onScreen(vp, vp->mapToGlobal(QPoint(3, 3)));
+    return screen.rect().contains(p) ? screen.pixelColor(p) : QColor();
+}
+
+bool alike(const QColor &a, const QColor &b)
+{
+    return a.isValid() && b.isValid() && qAbs(a.red() - b.red()) < 6 && qAbs(a.green() - b.green()) < 6 && qAbs(a.blue() - b.blue()) < 6;
+}
+
+// the paper's color by a finger that rests in the text, and by File > Options > Appearance; what the screen shows then
+void paperByHand(MainWindow *w, const QString &tag)
+{
+    TextEditor *e = showDoc(w, textItems(w->project()).value(0));
+    if (!e)
+        return;
+    settle(800);
+    QImage was = screenNow(QStringLiteral("paper-%1-0").arg(tag));
+    const QColor before = theme::color(theme::Role::EditorPaper);
+    check(alike(paperOnScreen(e, was), before), QStringLiteral("%1: the screen shows the project's paper").arg(tag),
+          QStringLiteral("the project's %1, the screen's %2").arg(before.name(), paperOnScreen(e, was).name()));
+    int n = 0;
+    for (const QString &name : {QStringLiteral("Green"), QStringLiteral("Yellow")}) {
+        step(QStringLiteral("%1: press long in the text > Appearance > Paper > %2").arg(tag, name));
+        closeMenus();
+        handTap(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(60, e->viewport()->height() / 2)), 1300);
+        note(QStringLiteral("a finger rested in the text: %1").arg(menusSeen()));
+        const bool a1 = handTapRow(w, QStringLiteral("Appearance")).opened;
+        QMenu *front = openMenus().isEmpty() ? nullptr : openMenus().last();
+        QString paper;
+        for (QAction *a : front ? front->actions() : QList<QAction *>())
+            if (a->menu() && a->menu()->objectName() == QLatin1String("lookColor_editorPaper"))
+                paper = a->text().remove(QLatin1Char('&'));
+        const bool a2 = a1 && handTapRow(w, paper).opened;
+        const Tapped t = a2 ? handTapRow(w, name) : Tapped();
+        settle(700);
+        const QColor now = theme::color(theme::Role::EditorPaper);
+        const QImage is = screenNow(QStringLiteral("paper-%1-%2").arg(tag).arg(++n));
+        check(t.acted && now != before && alike(paperOnScreen(e, is), now), QStringLiteral("%1: the screen shows the paper in %2").arg(tag, name),
+              QStringLiteral("Appearance %1, Paper %2, %3 ran %4; the project's %5, the screen's %6").arg(a1).arg(a2).arg(name).arg(t.acted)
+                  .arg(now.name(), paperOnScreen(e, is).name()));
+    }
+    step(QStringLiteral("%1: ... > Other...").arg(tag));
+    closeMenus();
+    handTap(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(60, e->viewport()->height() / 2)), 1300);
+    handTapRow(w, QStringLiteral("Appearance"));
+    QMenu *front = openMenus().isEmpty() ? nullptr : openMenus().last();
+    QString paper;
+    for (QAction *a : front ? front->actions() : QList<QAction *>())
+        if (a->menu() && a->menu()->objectName() == QLatin1String("lookColor_editorPaper"))
+            paper = a->text().remove(QLatin1Char('&'));
+    handTapRow(w, paper);
+    const Tapped other = handTapRow(w, QStringLiteral("Other..."), QStringLiteral("other-%1").arg(tag));
+    check(other.window.contains(QLatin1String("Color")), QStringLiteral("%1: Other... opens the color window").arg(tag),
+          other.window.isEmpty() ? menusSeen() : other.window);
+    closeMenus();
+}
+} // namespace
+
+void caseAW05()
+{
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("size 2944x1840"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    // the project has a paper of its own from the start, as a project made on a computer has
+    const QString project = fixtureCopy(QStringLiteral("fx1-qb"));
+    QDir().mkpath(project + QStringLiteral("/settings"));
+    writeText(project + QStringLiteral("/settings/look.json"),
+              "{ \"version\": 1, \"theme\": \"light\", \"colors\": { \"editorPaper\": \"#c8e0f0\", \"binderBackground\": \"#f0d8c0\" } }\n");
+    MainWindow *w = openWindow(project);
+    if (!w || !w->project())
+        return;
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > 1400; }, 15000);
+    settle(1500);
+    note(QStringLiteral("%1; Android: %2").arg(paneFacts(w), windowFacts().raw));
+    check(theme::color(theme::Role::EditorPaper) == QColor(0xc8, 0xe0, 0xf0), QStringLiteral("the project's own paper is in use"),
+          theme::color(theme::Role::EditorPaper).name());
+    paperByHand(w, QStringLiteral("own"));
+
+    step(QStringLiteral("every entry of the View menu, tapped"));
+    QList<QStringList> all;
+    for (QAction *a : w->menuBar()->actions())
+        if (a->menu() && a->text().remove(QLatin1Char('&')) == QLatin1String("View"))
+            entriesOf(a->menu(), {QStringLiteral("View")}, &all);
+    // (Import Theme opens Android's own file window, another app; Full Screen and Focus Mode have cases of their own: A-W01, S-V09)
+    const QStringList away = {QStringLiteral("Import Theme…"), QStringLiteral("Full Screen"), QStringLiteral("Focus Mode")};
+    const QRect part = programPart();
+    QImage before = screenNow(QStringLiteral("view-000"));
+    QStringList dead, still, unreached;
+    int n = 0;
+    for (const QStringList &path : std::as_const(all)) {
+        const QString name = path.join(QLatin1String(" > "));
+        if (away.contains(path.last()))
+            continue;
+        ++n;
+        answerBoxLater(900, QMessageBox::Yes); // (a profile's question: which backups are kept)
+        QString stuck;
+        const bool open = wayTo(w, path, &stuck);
+        QAction *row = open ? rowOf(openMenus().last(), path.last()) : nullptr;
+        if (row && !row->isEnabled()) {
+            note(QStringLiteral("%1: off").arg(name));
+            continue;
+        }
+        const Tapped t = row ? handTapRow(w, path.last(), QStringLiteral("view-%1-window").arg(n, 3, 10, QLatin1Char('0'))) : Tapped();
+        const bool menuLeft = QApplication::activePopupWidget() != nullptr;
+        const QString left = menuLeft ? menusSeen() : QString();
+        closeMenus();
+        const QImage after = screenNow(QStringLiteral("view-%1").arg(n, 3, 10, QLatin1Char('0')));
+        const int px = changedPixels(before, after, part);
+        before = after;
+        note(QStringLiteral("%1. %2: %3, %4 pixels changed%5%6").arg(n).arg(name, !open ? QStringLiteral("not reached (stuck at %1)").arg(stuck)
+                                                                                     : !t.found ? QStringLiteral("not in the open menu") : t.acted ? QStringLiteral("ran") : QStringLiteral("DID NOT RUN"))
+                 .arg(px).arg(t.window.isEmpty() ? QString() : QStringLiteral(", window ") + t.window, left.isEmpty() ? QString() : QStringLiteral(", still open: ") + left));
+        if (!open || !t.found)
+            unreached << name;
+        else if (!t.acted)
+            dead << name;
+        else if (px < 400 && t.window.isEmpty())
+            still << name;
+    }
+    check(unreached.isEmpty(), QStringLiteral("every entry of the View menu can be reached with a finger"), unreached.join(QLatin1String("; ")));
+    check(dead.isEmpty(), QStringLiteral("every entry tapped runs"), dead.join(QLatin1String("; ")));
+    note(QStringLiteral("ran, and the screen stayed as it was: %1").arg(still.join(QLatin1String("; "))));
+
+    step(QStringLiteral("the profile Shelin's, chosen by hand, turned to and fro, and the paper again"));
+    answerBoxLater(900, QMessageBox::Yes);
+    QString stuck;
+    if (wayTo(w, {QStringLiteral("View"), QStringLiteral("Profiles"), profiles::builtInName()}, &stuck))
+        handTapRow(w, profiles::builtInName());
+    settle(2000);
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    paperByHand(w, QStringLiteral("shelins"));
+    turned(w, QStringLiteral("lenovo"), 1);
+    turned(w, QStringLiteral("lenovo"), 0);
+    paperByHand(w, QStringLiteral("turned"));
+    answerBoxLater(300, QMessageBox::Yes);
+    w->switchProfile(profiles::defaultName());
+    settle(800);
+    outsideSteps({QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
     settle(1500);
     finishProject(w);
     dropWindow(w);

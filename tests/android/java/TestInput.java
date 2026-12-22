@@ -450,7 +450,7 @@ public class TestInput {
 
     /**
      * A mouse (as the emulator's mouse is one): "move x y", "down b", "up b", "click b", "sleep ms", "scroll n" (b: 1 left, 2 middle,
-     * 3 right), "keydown ctrl|shift|alt", "keyup ..."; x and y in the screen's pixels. Started on the worker thread; the answer is a
+     * 3 right), "keydown ctrl|shift|alt", "keyup ...", "tap x y ms" (a finger); x and y in the screen's pixels. Started on the worker thread; the answer is a
      * ticket for pointerState.
      */
     public static int pointerStart(final Activity a, final String[] steps) {
@@ -499,6 +499,11 @@ public class TestInput {
                         break;
                     case "scroll":
                         ok &= scroll(a, x, y, Float.parseFloat(w[1]));
+                        break;
+                    case "tap":
+                        // (Android 0.109.2, A-W05) a finger's tap at x, y that lasts so many ms, as a hand gives it: it trembles
+                        // by a pixel or two all the while (Android's own "input tap" goes down and up at once and never moves)
+                        ok &= tap(a, Float.parseFloat(w[1]), Float.parseFloat(w[2]), Long.parseLong(w[3]));
                         break;
                     case "keydown": case "keyup": {
                         // a modifier key held over the pointer's steps (Ctrl or Shift with a click), into the same window
@@ -596,6 +601,29 @@ public class TestInput {
         // (the modifier keys held: Ctrl or Shift with a click, as a writer's mouse and keyboard give them)
         return give(a, MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0,
                                           InputDevice.SOURCE_MOUSE, 0));
+    }
+
+    private static boolean tap(Activity a, float x, float y, long ms) {
+        final long down = SystemClock.uptimeMillis();
+        boolean ok = finger(a, MotionEvent.ACTION_DOWN, x, y, down);
+        for (int i = 0; SystemClock.uptimeMillis() - down < ms; ++i) {
+            SystemClock.sleep(12);
+            ok &= finger(a, MotionEvent.ACTION_MOVE, x + (i % 3) - 1, y + (i % 2), down);
+        }
+        return finger(a, MotionEvent.ACTION_UP, x, y, down) && ok;
+    }
+
+    private static boolean finger(Activity a, int action, float x, float y, long down) {
+        MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()};
+        pp[0].id = 0;
+        pp[0].toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords[] pc = {new MotionEvent.PointerCoords()};
+        pc[0].x = x;
+        pc[0].y = y;
+        pc[0].pressure = 0.6f;
+        pc[0].size = 0.1f;
+        return give(a, MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, 0, 0, 1f, 1f, 0, 0,
+                                          InputDevice.SOURCE_TOUCHSCREEN, 0));
     }
 
     private static boolean scroll(Activity a, float x, float y, float amount) {

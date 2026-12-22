@@ -274,6 +274,7 @@ void caseAW01();   // (Android 0.106.0, item 346)
 void caseAW02();
 void caseAW03();
 void caseAW04();   // (Android 0.109.2) the on-screen keyboard and the panes
+void caseAW05();   // (Android 0.109.2) every entry of the View menu, with a finger
 void caseAR02();   // (Android 0.106.0, item 162)
 void caseAI01();   // (Android 0.106.0, item 34)
 void caseAR03();   // (Android 0.106.0, item 162)

@@ -553,7 +553,9 @@ outside_steps() {
       # (Android 0.109.2, A-W03, A-W04) a picture of the whole screen, as the writer sees it (a window's own picture does not show
       # what lies beyond the screen or under another window): st-shots/<case>-<name>.png
       "screen "*) if [[ "${step#screen }" =~ ^[a-z0-9-]{1,40}$ ]]; then
-                    "$ADB" exec-out screencap -p < /dev/null > "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" 2>/dev/null
+                    # (A-W05 compares the pictures itself: the file stands in the case's folder, too)
+                    "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#screen }.png; chmod 666 $WATCH_DIR/screen-${step#screen }.png" < /dev/null > /dev/null 2>&1
+                    "$ADB" pull "$WATCH_DIR/screen-${step#screen }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" < /dev/null > /dev/null 2>&1
                   fi ;;
       "ime on") "$ADB" shell settings put secure show_ime_with_hard_keyboard 1 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       "ime off") "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 < /dev/null > /dev/null 2>&1; sleep 1 ;;
