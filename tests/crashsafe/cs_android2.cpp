@@ -70,6 +70,7 @@
 #include <QStandardPaths>
 #include <QTextCursor>
 #include <QTimer>
+#include <QToolButton>
 #include <QToolBar>
 #include <QTreeView>
 #include <QWindow>
@@ -1534,7 +1535,15 @@ bool wayTo(MainWindow *w, const QStringList &path, QString *stuck)
 {
     closeMenus();
     QMenuBar *mb = w->menuBar();
-    for (QAction *a : mb->actions())
+    // (the small interface has no menu bar: its first round button opens a menu with all of them)
+    if (QWidget *round = mb->isVisible() ? nullptr : w->smallButton(QStringLiteral("menu"))) {
+        handTap(round, round->rect().center());
+        if (!waitFor([] { return qobject_cast<QMenu *>(QApplication::activePopupWidget()) != nullptr; }, 1500) || !handTapRow(w, path.first()).opened) {
+            *stuck = QStringLiteral("the small interface's menu, ") + path.first();
+            return false;
+        }
+    }
+    for (QAction *a : mb->isVisible() ? mb->actions() : QList<QAction *>())
         if (a->text().remove(QLatin1Char('&')) == path.first())
             handTap(mb, mb->actionGeometry(a).center());
     if (!waitFor([] { return qobject_cast<QMenu *>(QApplication::activePopupWidget()) != nullptr; }, 1500)) {
@@ -1958,6 +1967,40 @@ void caseAI01()
     } else {
         check(false, QStringLiteral("(the line between the binder and the editor is found)"));
     }
+
+    // (Android 0.109.2) the line takes a mouse that is pressed close beside it. With the editor split it took the upper third of the
+    // lower header, too: a click there on the icon, the title or a button did nothing
+    step(QStringLiteral("the lower header of a split editor, clicked at its upper edge"));
+    if (QAction *split = action(w, QStringLiteral("splitH")))
+        split->trigger();
+    settle(900);
+    QWidget *lower = nullptr;
+    for (QWidget *x : w->findChildren<QWidget *>(QStringLiteral("editorHeader")))
+        if (x->isVisible() && (!lower || x->mapToGlobal(QPoint()).y() > lower->mapToGlobal(QPoint()).y()))
+            lower = x;
+    QToolButton *icon = lower ? lower->findChild<QToolButton *>(QStringLiteral("headerIcon")) : nullptr;
+    check(icon && icon->isVisible(), QStringLiteral("(the lower header is shown)"));
+    if (icon && icon->isVisible()) {
+        const int lineAt = lower->mapTo(w, QPoint()).y();
+        QString menuThatCame;
+        QTimer look; // (the menu holds the program until it is closed)
+        QObject::connect(&look, &QTimer::timeout, w, [&] {
+            if (QWidget *m = QApplication::activePopupWidget()) {
+                menuThatCame = m->objectName();
+                m->close();
+            }
+        });
+        look.start(400);
+        plat::droid::mouse({moveTo(screenAt(icon, QPoint(icon->width() / 2, 2))), QStringLiteral("sleep 300"), QStringLiteral("click 1"), QStringLiteral("sleep 900")});
+        settle(900);
+        look.stop();
+        check(menuThatCame == QLatin1String("headerContextMenu"), QStringLiteral("a click at the upper edge of the lower header's icon opens its menu"),
+              menuThatCame.isEmpty() ? QStringLiteral("no menu") : menuThatCame);
+        check(lower->mapTo(w, QPoint()).y() == lineAt, QStringLiteral("the line above it stays where it is"));
+    }
+    if (QAction *one = action(w, QStringLiteral("noSplit")))
+        one->trigger();
+    settle(600);
 
     step(QStringLiteral("a text selected by a drag"));
     TextEditor *ed = showDoc(w, textItems(w->project()).value(2));

@@ -4,19 +4,25 @@
 #include "android/Mobile.h"
 #include "ui/WindowCare.h"
 
+#include <QAbstractButton>
 #include <QAbstractScrollArea>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QGuiApplication>
+#include <QHeaderView>
 #include <QInputDialog>
 #include <QInputMethod>
 #include <QKeyEvent>
 #include <QLayout>
+#include <QLineEdit>
 #include <QLoggingCategory>
 #include <QMainWindow>
 #include <QMenu>
@@ -35,6 +41,7 @@
 #include <QStackedWidget>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QTabBar>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolTip>
@@ -636,6 +643,15 @@ private:
                && m->pointingDevice()->type() == QInputDevice::DeviceType::Mouse;
     }
 
+    // What a click works itself keeps it, also at its very edge: with the editor split, the upper third of the lower header's icon,
+    // of its title and of its buttons lay within the line's reach, and a mouse that pressed there got the line and nothing else.
+    static bool takesClicks(const QWidget *w)
+    {
+        return qobject_cast<const QAbstractButton *>(w) || qobject_cast<const QAbstractSlider *>(w) || qobject_cast<const QLineEdit *>(w)
+               || qobject_cast<const QComboBox *>(w) || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QTabBar *>(w)
+               || (w && qobject_cast<const QHeaderView *>(w->parentWidget()));
+    }
+
     static QSplitterHandle *lineNear(const QPoint &global, const QWidget *under)
     {
         const QWidget *top = under->window();
@@ -690,7 +706,7 @@ private:
             return true;
         }
         if (m->type() != QEvent::MouseButtonPress || m->button() != Qt::LeftButton || !realMouse(m)
-            || qobject_cast<QSplitterHandle *>(w) || QApplication::activePopupWidget())
+            || qobject_cast<QSplitterHandle *>(w) || QApplication::activePopupWidget() || takesClicks(w))
             return false;
         QSplitterHandle *h = lineNear(m->globalPosition().toPoint(), w);
         if (!h)

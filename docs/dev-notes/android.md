@@ -57,6 +57,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   runs before, none after.
 - **A popup that has only just come** fills the whole screen for Android, from 0,0, until its first layout: a press or a hovering pointer
   arrives there with local = global (`PointerEvents::meant()`). The press closed all menus, or hit an entry of the new menu.
+  A pointer that seems to have jumped far into such a menu while it stands still by the other reckoning is taken the same way.
+- **A mouse beside a divider** (`MobileCare.cpp`, `lineNear()`, reach 9 px): a press within that reach went to the line whatever was there.
+  Under the divider of a split editor that is the upper third of the lower header. `takesClicks()`: buttons, fields, lists, scroll bars and
+  headings keep their press. Fingers were not concerned (they take the line only when they move across it). Checked by A-I01; two of the
+  mouse's faults of run 51098562602 (A-X08, A-X13).
 - **Submenus from the second one on closed after a second under a pen**: `QMenuSloppyState`'s timer of a menu further up is stopped only by a
   mouse that enters the submenu; here the filter stops it while the pointer is in a menu below (needs `Qt6::WidgetsPrivate`).
 - **A pen's slip after a tap in a menu** (`justLifted()`): the hover events after the way up lit the next entry and changed the submenu.
@@ -65,6 +70,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   tell it that there is none (`noKeyboardAttached()`); without that the Back key in them put the program away.
 - **Android's notice "Viewing full screen"** lay over the first full-screen window: `immersive_mode_confirmations` is set at the start.
 - **Android's "System UI isn't responding"** lay over everything on one of 16 emulators, and all its cases failed: `close_notice()` in the script.
+- **Two hangs of the tests themselves**: the first touch of a slow emulator opened the text's menu, the second ran "Split with Selection as
+  Title", whose question nobody answered (`warmUp()`); after View > Small Interface > Small there is no menu bar (`wayTo()` takes the round button).
 - **A tap on an emulator** can take half a second and more: with a finger on a text that is Android's own long press; the test repeats it once.
 - **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
 

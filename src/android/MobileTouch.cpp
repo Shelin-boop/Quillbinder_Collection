@@ -234,18 +234,19 @@ private:
 
     enum class Way { Hover, Press, On, Up };
     // The window that a press (or a pointer above it) is meant for, and its place there; the rest of a touch goes to the same one.
-    void meant(QPointer<QWindow> &window, QPointF &local, QPointF &global, Way way)
+    void meant(QPointer<QWindow> &window, QPointF &local, QPointF &global, Way what)
     {
-        const bool first = way == Way::Press || way == Way::Hover;
+        const bool first = what == Way::Press || what == Way::Hover;
         if (first) {
             // (what is beside a menu is in another window; here the menu's window still began at the screen's corner. The same when the
-            // pointer seems to have jumped into a menu that came a moment ago, and stands still if the corner is the screen's)
-            const auto still = [](const QPointF &at) { return QLineF(at, QGuiApplicationPrivate::lastCursorPosition).length() < kSlop; };
+            // pointer seems to have jumped far into a menu that came a moment ago, and has not moved at all if the corner is the
+            // screen's; a menu close to the corner, as File, is left out: there a quick hand looks the same)
+            const auto way = [](const QPointF &at) { return QLineF(at, QGuiApplicationPrivate::lastCursorPosition).length(); };
             const bool corner = window && window == newest && since.isValid()
-                                && ((since.elapsed() < 3 * kNewMenu && !QRectF(QPointF(), window->size()).contains(local))
-                                    || (since.elapsed() < kNewMenu && still(local) && !still(global)));
+                                && ((since.elapsed() < 3 * kNewMenu && !QRectF(QPointF(-2, -2), window->size() + QSize(4, 4)).contains(local))
+                                    || (since.elapsed() < kNewMenu && way(local) < 4 && way(global) > 60));
             m_below = corner ? QGuiApplication::topLevelAt(local.toPoint()) : nullptr;
-            if (m_below && way == Way::Press)
+            if (m_below && what == Way::Press)
                 qCInfo(lcFingers, "fingers: a press on a menu that has only just opened goes to %s", qPrintable(m_below->objectName()));
         }
         if (m_below) {
@@ -256,7 +257,7 @@ private:
             local = m_below->mapFromGlobal(global);
             m_at = global;
         }
-        if (way == Way::Up || way == Way::Hover)
+        if (what == Way::Up || what == Way::Hover)
             m_below = nullptr;
     }
 

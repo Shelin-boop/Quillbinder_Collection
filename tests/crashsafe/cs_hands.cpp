@@ -502,7 +502,17 @@ public:
 
     void warmUp()
     {
+        // (on a slow machine that first touch may be long enough for the text's menu, and the second one lands in it: what
+        // opens is closed again. A-T03 waited for half an hour in the question of a command chosen that way)
+        QTimer shut;
+        QObject::connect(&shut, &QTimer::timeout, m_w, [] {
+            if (QWidget *asks = QApplication::activeModalWidget())
+                asks->close();
+        });
+        shut.start(700);
         for (int i = 0; i < 2; ++i) {
+            for (int k = 0; k < 8 && QApplication::activePopupWidget(); ++k)
+                QApplication::activePopupWidget()->close();
             m_hand.begin(QStringLiteral("the first touch %1").arg(i));
             if (m_text)
                 m_hand.tap(m_text->viewport(), QRect(m_text->viewport()->rect().center() - QPoint(60, 30), QSize(120, 60)), false);

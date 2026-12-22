@@ -41,6 +41,8 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
 - **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
+- **A mouse click beside the line between two panes** reaches the button it is on. With the editor split, a click on the upper
+  third of the lower header, on its icon, its title or a button, took hold of the line and did nothing else.
 
 ## 0.109.1 rc3 (Android)
 
