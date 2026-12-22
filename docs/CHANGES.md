@@ -3,6 +3,14 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.109.2
+
+- **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after another
+  device's program had taken your last change, but before its answer came, the words you typed in the meantime could disappear
+  from the open document as soon as the connection was back. This concerned the devices that had joined a project, not the one
+  that shares it. A change that waited to be sent when the program was closed is also shown at once after the next start (as in
+  Android 0.109.2).
+
 ## Windows 0.109.1
 
 - **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.

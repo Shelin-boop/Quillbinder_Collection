@@ -21,7 +21,7 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.1-windows/Quillbinder-0.109.1-full-windows-x64-setup.exe"
+INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.2-windows/Quillbinder-0.109.2-full-windows-x64-setup.exe"
 
 
 class Preview(unittest.TestCase):
