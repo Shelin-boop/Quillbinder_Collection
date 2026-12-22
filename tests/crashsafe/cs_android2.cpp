@@ -1227,14 +1227,64 @@ QStringList upperPart(MainWindow *w, bool keyboardOpen)
     for (int i = 0; i < bars.size(); ++i) {
         QToolBar *t = bars[i];
         const QRect r(t->mapTo(w, QPoint(0, 0)), t->size());
-        if (auto *more = t->findChild<QWidget *>(QStringLiteral("qt_toolbar_ext_button")); more && more->isVisible())
-            bad << QStringLiteral("%1 has no room for all its buttons (%2 of %3)").arg(t->objectName()).arg(t->width()).arg(t->sizeHint().width());
+        // (Qt's "more" button alone says nothing: it stays on for a while when the bar has got all the room it needs)
+        QStringList away;
+        for (QAction *a : t->actions())
+            if (QWidget *b = t->widgetForAction(a); b && a->isVisible() && !b->isVisible())
+                away << (a->text().isEmpty() ? b->objectName() : a->text());
+        if (!away.isEmpty())
+            bad << QStringLiteral("%1 has no room for all its buttons (%2 of %3): %4").arg(t->objectName()).arg(t->width()).arg(t->sizeHint().width()).arg(away.join(QLatin1String(", ")));
         for (QWidget *b : t->findChildren<QWidget *>(Qt::FindDirectChildrenOnly))
             if (b->isVisible() && !t->rect().adjusted(-1, -1, 1, 1).contains(b->geometry()))
                 bad << QStringLiteral("%1 cuts %2").arg(t->objectName(), b->objectName().isEmpty() ? QString::fromLatin1(b->metaObject()->className()) : b->objectName());
         for (int j = i + 1; j < bars.size(); ++j)
             if (r.intersects(QRect(bars[j]->mapTo(w, QPoint(0, 0)), bars[j]->size())))
                 bad << QStringLiteral("%1 lies over %2").arg(t->objectName(), bars[j]->objectName());
+    }
+    return bad;
+}
+
+// how much of a part of the window the screen shows as the program draws it (percent): its signs only (letters, pictures, lines), a
+// background alone says nothing about the place
+int shownAsDrawn(QWidget *part, const QImage &screen)
+{
+    const QImage own = part->grab().toImage().convertToFormat(QImage::Format_RGB32);
+    const QPoint at = plat::droid::onScreen(part, part->mapToGlobal(QPoint(0, 0)));
+    QHash<QRgb, int> colors;
+    QRgb ground = 0;
+    for (int y = 0; y < own.height(); y += 2)
+        for (int x = 0; x < own.width(); x += 2)
+            if (const QRgb c = own.pixel(x, y); ++colors[c] > colors.value(ground))
+                ground = c;
+    const auto near = [](QRgb a, QRgb b) { return qAbs(qRed(a) - qRed(b)) < 40 && qAbs(qGreen(a) - qGreen(b)) < 40 && qAbs(qBlue(a) - qBlue(b)) < 40; };
+    int signs = 0, same = 0;
+    for (int y = 0; y < own.height(); ++y)
+        for (int x = 0; x < own.width(); ++x) {
+            const QRgb c = own.pixel(x, y);
+            if (near(c, ground))
+                continue;
+            ++signs;
+            const QPoint p = at + QPoint(x, y);
+            same += screen.rect().contains(p) && near(screen.pixel(p), c) ? 1 : 0;
+        }
+    return signs ? 100 * same / signs : 0;
+}
+
+// The menu bar and the first toolbar as the screen shows them (Android's own picture of the screen; the program's own numbers are
+// right also when the screen shows something else: a window larger than the screen lost its top, the report of 2026-12-22)
+QStringList notOnScreen(MainWindow *w, const QString &picture)
+{
+    QStringList bad;
+    const QImage screen = QImage(ctx().dir + QStringLiteral("/screen-%1.png").arg(picture)).convertToFormat(QImage::Format_RGB32);
+    if (screen.isNull())
+        return {QStringLiteral("no picture of the screen")};
+    for (QWidget *part : {static_cast<QWidget *>(w->menuBar()), w->findChild<QWidget *>(QStringLiteral("mainToolbar"))}) {
+        if (!part || !part->isVisible())
+            continue;
+        const int percent = shownAsDrawn(part, screen);
+        note(QStringLiteral("%1 on the screen: %2 percent as drawn").arg(part->objectName().isEmpty() ? QStringLiteral("menu bar") : part->objectName()).arg(percent));
+        if (percent < 75)
+            bad << QStringLiteral("%1 is not on the screen where it belongs (%2 percent)").arg(part->objectName().isEmpty() ? QStringLiteral("menu bar") : part->objectName()).arg(percent);
     }
     return bad;
 }
@@ -1249,8 +1299,9 @@ void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = fals
     const WinFacts f = windowFacts();
     note(QStringLiteral("%1, %2: %3; Android: %4; least size %5x%6; state %7").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"), paneFacts(w), f.raw)
              .arg(w->minimumSizeHint().width()).arg(w->minimumSizeHint().height()).arg(int(w->windowState())));
-    outsideSteps({QStringLiteral("screen %1-%2-%3").arg(n, 2, 10, QLatin1Char('0')).arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"))}, 30000);
-    const QStringList bad = upperPart(w, keyboardOpen);
+    const QString picture = QStringLiteral("%1-%2-%3").arg(n, 2, 10, QLatin1Char('0')).arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"));
+    outsideSteps({QStringLiteral("screen %1").arg(picture)}, 30000);
+    const QStringList bad = upperPart(w, keyboardOpen) + notOnScreen(w, picture);
     check(bad.isEmpty(), QStringLiteral("%1, turned %2: the menu bar and every toolbar in full").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide")),
           bad.mid(0, 8).join(QLatin1String("; ")));
     if (!keyboardOpen)
@@ -1297,6 +1348,24 @@ void caseAW04()
     settle(1500);
     turned(w, QStringLiteral("chosen-upright"), 1);
     turned(w, QStringLiteral("chosen-upright"), 0);
+    // what the tablet of the report did in the end: the window's parts ask for more room than the screen has, for a moment or for
+    // longer (the panes of an upright window in a wide one); the window grew and stayed as large, and its top was not shown
+    step(QStringLiteral("the window's parts ask for more room than the screen has"));
+    if (QWidget *parts = w->findChild<QWidget *>(QStringLiteral("editorArea"))) {
+        const int least = parts->minimumHeight();
+        parts->setMinimumHeight(w->height() + 200);
+        settle(800);
+        turned(w, QStringLiteral("more-room"), 0);
+        parts->setMinimumHeight(least);
+        settle(800);
+        turned(w, QStringLiteral("less-again"), 0);
+    }
+    step(QStringLiteral("a window with a size of its own (a saved layout with the window's size), then turned"));
+    w->showNormal();
+    w->resize(700, 500);
+    settle(1200);
+    turned(w, QStringLiteral("own-size"), 1);
+    turned(w, QStringLiteral("own-size"), 0);
     answerBoxLater(300, QMessageBox::Yes);
     w->switchProfile(profiles::defaultName());
     settle(800);

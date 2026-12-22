@@ -299,6 +299,30 @@ void fillScreen(QWidget *w)
         window->setGeometry(all);
 }
 
+// (Android 0.109.2) the main window fills the screen, whatever asked for another size. Qt for Android gives a maximized window's
+// view the screen's size, but not the window itself: one that had grown beyond the screen (its parts asked for more room for a
+// moment while the tablet was turned) was drawn from the bottom up and lost its top: no menu bar, the toolbars cut off, until the
+// tablet was turned back or the program started again (reported on 2026-12-22). One that is not maximized any more (a saved
+// layout with a window's size) stayed as it was when the tablet was turned.
+void fillMain(QWidget *w)
+{
+    QWindow *window = w->windowHandle();
+    const QScreen *s = w->screen();
+    if (!window || !s || !w->isVisible() || w->isMinimized())
+        return;
+    const bool full = w->isFullScreen();
+    const bool filling = full || w->isMaximized();
+    if (!filling)
+        w->setWindowState(w->windowState() | Qt::WindowMaximized);
+    const QRect all = full ? s->geometry() : s->availableGeometry();
+    const QRect now = window->geometry();
+    // (a pixel more or less comes from rounding on screens with, say, 1.75 pixels a unit)
+    if (all.isValid() && (!filling || now.width() > all.width() + 1 || now.height() > all.height() + 1)) {
+        qCInfo(lcCare, "windows: the main window was %d x %d on a screen with room for %d x %d", now.width(), now.height(), all.width(), all.height());
+        window->setGeometry(all);
+    }
+}
+
 void care(QWidget *w)
 {
     if (!w || !w->isWindow() || isMainWindow(w))
@@ -381,6 +405,11 @@ public:
             if (o->isWidgetType())
                 return mouse(static_cast<QWidget *>(o), static_cast<QMouseEvent *>(e));
             break;
+        case QEvent::Resize:
+        case QEvent::WindowStateChange:
+            if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow() && isMainWindow(static_cast<QWidget *>(o)))
+                fillSoon(static_cast<QWidget *>(o));
+            break;
         case QEvent::Show:
             if (auto *stack = qobject_cast<QStackedWidget *>(o))
                 slimStack(stack);
@@ -422,6 +451,20 @@ public:
     }
 
 private:
+    // (once the program has settled: a turn brings several sizes in a row)
+    void fillSoon(QWidget *w)
+    {
+        if (m_fillQueued)
+            return;
+        m_fillQueued = true;
+        QPointer<QWidget> p(w);
+        QTimer::singleShot(0, this, [this, p] {
+            m_fillQueued = false;
+            if (p)
+                fillMain(p);
+        });
+    }
+
     // ---- the keys (Android 0.93.0: Qt 6.12.1 for Android sends mouse and wheel events with Ctrl, Shift, Alt and Meta;
     // Qt 6.12.0 sent them without, and the program kept the keys for the mouse until then)
     bool key(QObject *o, QKeyEvent *k)
@@ -572,6 +615,7 @@ private:
         return true;
     }
 
+    bool m_fillQueued = false;
     bool m_backTaken = false;
     quint64 m_loggedKey = 0;
     QPointer<QSplitterHandle> m_line;
