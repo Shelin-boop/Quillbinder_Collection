@@ -5,6 +5,14 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.109.3: each message leaves at once (TCP_NODELAY; found by S-F09 on Android's emulated tablets)
+
+Co-Op sends a small message about every 80 ms while someone writes. With Nagle's rule a TCP socket holds a small message
+back until the other side has acknowledged the one before, and a receiver that has nothing to send delays its
+acknowledgement (up to some 200 ms). S-F09 timed 0.55 to 0.8 s from Desk's key to Laptop's editor on two emulated tablets.
+`TcpStream` now sets `QAbstractSocket::LowDelayOption` on both ends (an accepted socket that is already open, and a
+connecting one when it connects). ls1 checks both ends; it fails without the change. From Android 0.109.1 (4362cb1).
+
 ## 0.109.3: no Take Over before the host has answered an edit request (found by S-F08 on Android's emulated tablets)
 
 `ClientSession::editWaitMs` returned 0 for a resource that had no EDIT_STATUS from the host yet, while `Service::lockInfo`
