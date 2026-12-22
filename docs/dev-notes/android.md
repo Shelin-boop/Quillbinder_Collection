@@ -60,7 +60,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   its typing: the asker's bar offered Take Over before the host's answer had come (no waiting time known counted as none left,
   `ClientSession::editWaitMs`), and the host refused it. A program fix (`askToEdit` sets the whole waiting time; live-sync.md). **S-F09** is timing on two emulators: the goal
   "half within 0.5 s" failed in 2 of 3 runs (1 or 2 of 5 words under 0.5 s, all within 1.5 s); once Laptop's SOON got in before
-  5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held).
+  5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held). On e61d174 (full
+  run 50965500786 and alone, 50984738223) the same two: the case timed both from its own side. Each arrival included the case's
+  questions to the other tablet, and its "Desk's last key" was when its question found Desk's typing over, which can be seconds
+  after the real last key: the steps before (the word count, a picture, NOPE and 2.5 s of waiting) run while Desk types its last
+  words. Laptop's SOON then came when Desk had been quiet for 4 s, and its keys were held for the token as `coop::askAgain` means
+  them to be. Now S-F09 is timed on the tablets: the driver notes each key's time and when a word first showed in the editor on
+  the program's own clock, and the case carries those times over the middle of its question's way there and back (the facts say
+  how far off that can be). Desk types " Still" while Laptop types NOPE and " Then" just before the 1 s step, so both steps
+  happen while Desk writes or right after; the limits are the same.
 
 ## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)
 

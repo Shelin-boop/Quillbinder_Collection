@@ -622,7 +622,9 @@ inodes of `/proc/<pid>/fd` (the container `ubuntu:24.04` has no `ss`; the case s
 line: `ping`, `windows`, `texts`, `find`, `click`, `trigger` / `action` (a menu command by object name; its menus get `aboutToShow`
 first, as when they open), `input` (an input dialog), `msgbox`, `combo`, `items` / `pick` (a list or tree by object name; `last` takes
 the last match), `binder` (the rows and the tips on their right end: the lock marks), `show` (a click on a binder row), `editor`,
-`focusEditor`, `type` / `typing` (key events into the main editor at a rhythm, with pauses), `key`, `lineEdit`, `close`, `prop`,
+`focusEditor`, `type` / `typing` (key events into the main editor at a rhythm, with pauses; since Android 0.109.1 `typing` also
+says how long ago the first and the last key were typed, and the last key of a `word`, on the program's own clock), `watchWords` /
+`seen` (Android 0.109.1: when a word first showed in the main editor, looked for every 10 ms), `key`, `lineEdit`, `close`, `prop`,
 `grab`. Qt only: the program's own classes are not reachable from a library, so the driver sees what the writer sees. A click is
 made after the answer is sent, and the button is looked up again then (the bars are built anew at every change of state). On
 Windows the family is skipped (`plat::notOnThisPlatform`).

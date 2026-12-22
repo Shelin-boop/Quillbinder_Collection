@@ -2109,6 +2109,61 @@ qint64 arrivalOf(Dev &writer, Dev &watcher, const QString &word, int ms)
     return t.elapsed();
 }
 QJsonObject editorOf(Dev &d) { return op(d, "editor"); }
+
+// (Android 0.109.1) S-F09 timed on the tablets themselves. A question of the case to the program on the other tablet takes its own
+// time (tens to hundreds of ms on busy emulators): the measure above (ask both programs until the word shows) added that time to each
+// arrival, and S-F09 missed its 0.5 s goal by it in most runs; its "1 s after Desk's last key" was counted from when the case's
+// question found Desk's typing over, seconds late when the case was busy with the steps before, so that Laptop's keys came when
+// Desk had been quiet for 4 s and were held for the token (coop::askAgain), as they should be then. Now each program's driver notes on
+// its own clock when it typed each key and when a word first showed in its editor; the case carries those times to its own clock
+// over the middle of its question's way there and back, so each is off by at most half of that way (the facts show it).
+QElapsedTimer &caseClock()
+{
+    static QElapsedTimer t;
+    if (!t.isValid())
+        t.start();
+    return t;
+}
+
+struct Stamp {
+    qint64 at = -1;     // on the case's clock (ms); -1: not yet
+    qint64 way = 0;     // the question's way there and back (ms): `at` is off by at most half of it
+    bool early = false; // a word that was in the editor before it was looked for (its time says nothing)
+};
+
+Stamp stampOf(Dev &d, const char *name, const QJsonObject &args, const char *key)
+{
+    Stamp s;
+    const qint64 t0 = caseClock().elapsed();
+    const QJsonObject o = op(d, name, args);
+    const qint64 t1 = caseClock().elapsed();
+    s.way = t1 - t0;
+    const qint64 since = qint64(o.value(QLatin1String(key)).toDouble(-1));
+    s.at = since < 0 ? -1 : (t0 + t1) / 2 - since;
+    s.early = o.value(QStringLiteral("early")).toBool();
+    return s;
+}
+Stamp lastKeyOf(Dev &d) { return stampOf(d, "typing", {}, "sinceLastKey"); }
+Stamp firstKeyOf(Dev &d) { return stampOf(d, "typing", {}, "sinceFirstKey"); }
+// the writer's last key of a word of the text it types now; when a word first showed in the editor (watchFor first)
+Stamp wordTypedOn(Dev &d, const QString &word) { return stampOf(d, "typing", {{"word", word}}, "sinceWord"); }
+Stamp wordSeenOn(Dev &d, const QString &word) { return stampOf(d, "seen", {{"word", word}}, "since"); }
+void watchFor(Dev &d, const QStringList &words) { op(d, "watchWords", {{"words", QJsonArray::fromStringList(words)}}); }
+
+// ms from the writer's last key of `word` to the moment the watcher's editor showed it, timed on the tablets (see above; watchFor on the
+// watcher before the writer types); -1 when it did not show within `ms` (or was there before). *off: how far off the measure can be at
+// most (half of both questions' ways). A measure below 0 (within that) counts as 0.
+qint64 arrivalTimed(Dev &writer, Dev &watcher, const QString &word, int ms, qint64 *off)
+{
+    Stamp typed, seen;
+    if (!waitFor([&] { typed = wordTypedOn(writer, word); return typed.at >= 0; }, ms))
+        return -1;
+    if (!waitFor([&] { seen = wordSeenOn(watcher, word); return seen.at >= 0; }, ms) || seen.early)
+        return -1;
+    if (off)
+        *off = (typed.way + seen.way + 1) / 2;
+    return qMax<qint64>(0, seen.at - typed.at);
+}
 } // namespace
 
 void caseSF09()
@@ -2137,10 +2192,17 @@ void caseSF09()
     step(QStringLiteral("Desk types in chapter one; Laptop watches"));
     op(a, "focusEditor");
     const QString words = QStringLiteral(" Lanterns travel quietly between harbours while gulls circle, and the keeper writes everything down.");
+    const QStringList marks{QStringLiteral("Lanterns"), QStringLiteral("quietly"), QStringLiteral("harbours"), QStringLiteral("circle"),
+                            QStringLiteral("keeper")};
+    watchFor(b, marks);
     typeOn(a, words, 110);
     QList<qint64> delays;
-    for (const char *w : {"Lanterns", "quietly", "harbours", "circle", "keeper"})
-        delays << arrivalOf(a, b, QLatin1String(w), 20000);
+    qint64 off = 0;
+    for (const QString &w : marks) {
+        qint64 o = 0;
+        delays << arrivalTimed(a, b, w, 20000, &o);
+        off = qMax(off, o);
+    }
     QStringList shown;
     qint64 worst = 0;
     bool all = true;
@@ -2149,13 +2211,15 @@ void caseSF09()
         all = all && d >= 0;
         worst = qMax(worst, d);
     }
-    fact(QStringLiteral("S-F09 arrival (ms)"), shown.join(QStringLiteral(", ")));
+    fact(QStringLiteral("S-F09 arrival (ms, from Desk's key to Laptop's editor, timed on the tablets)"), shown.join(QStringLiteral(", ")));
+    fact(QStringLiteral("S-F09 arrival: how far off the measure can be at most (ms)"), QString::number(off));
     check(all && worst <= 1500, QStringLiteral("each word Desk types shows on Laptop live (within 1.5 s; a save would take 2 to 10 s)"),
           shown.join(QStringLiteral(", ")));
     QList<qint64> sorted = delays;
     std::sort(sorted.begin(), sorted.end());
-    check(all && sorted.at(sorted.size() / 2) <= 500, QStringLiteral("... half of them or more within 0.5 s (the goal; measured by asking both programs, which adds its own time)"),
-          shown.join(QStringLiteral(", ")));
+    check(all && sorted.at(sorted.size() / 2) <= 500,
+          QStringLiteral("... half of them or more within 0.5 s (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
+          QStringLiteral("%1 (each off by %2 ms at most)").arg(shown.join(QStringLiteral(", "))).arg(off));
     // 0.106.0 (item 253): Laptop's word count follows the live text it shows (at most once a second), with no save in between
     int liveWords = -1, shownWords = -2;
     waitFor([&] {
@@ -2175,43 +2239,58 @@ void caseSF09()
     grabOn(b, QStringLiteral("watching"));
 
     step(QStringLiteral("Laptop tries to type while Desk holds the token"));
+    // (Android 0.109.1) Desk goes on writing while Laptop types: its sentence may be done by now, and a watcher's keys are rightly held
+    // for the token once the writer has been quiet for 4 s (coop::askAgain)
+    waitTyped(a, 60000);
+    typeOn(a, QStringLiteral(" Still"), 250);
     op(b, "focusEditor");
     typeOn(b, QStringLiteral("NOPE"), 60);
     waitTyped(b, 10000);
+    const Stamp nopeLast = lastKeyOf(b);
+    waitTyped(a, 10000);
+    const Stamp stillLast = lastKeyOf(a);
+    fact(QStringLiteral("S-F09 Laptop's last key of NOPE, before Desk's last key (ms, timed on the tablets)"),
+         QString::number(stillLast.at - nopeLast.at));
     settle(2500);
     check(!editorText(b).contains(QLatin1String("NOPE")) && !editorText(a).contains(QLatin1String("NOPE")),
           QStringLiteral("a watcher cannot type: Laptop's keys are not taken while Desk writes"));
-    waitTyped(a, 60000);
-    QElapsedTimer quiet;
-    quiet.start();
-    const QString deskText = editorText(a);
-    check(norm(deskText).contains(norm(words)), QStringLiteral("Desk's editor holds every key it typed"), norm(deskText).right(80));
 
     step(QStringLiteral("1 s after Desk's last key Laptop types: still Desk's token"));
-    waitFor([] { return false; }, qMax<qint64>(0, 1000 - quiet.elapsed()));
+    // (Android 0.109.1) Desk types a last word; the seconds count from its last key as Desk's program typed it
+    typeOn(a, QStringLiteral(" Then"), 110);
+    waitTyped(a, 10000);
+    const Stamp deskLast = lastKeyOf(a);
+    const auto sinceDesk = [&] { return caseClock().elapsed() - deskLast.at; };
+    const QString deskText = editorText(a);
+    check(deskLast.at >= 0 && norm(deskText).contains(norm(words + QStringLiteral(" Still Then"))), QStringLiteral("Desk's editor holds every key it typed"),
+          norm(deskText).right(80));
+    waitFor([] { return false; }, int(qMax<qint64>(0, 1000 - sinceDesk())));
     op(b, "focusEditor");
-    // (Android 0.109.1) when Laptop's keys were handled, counted from Desk's last key (it failed once on two emulated tablets:
-    // whether the keys came in time is part of the answer)
-    const qint64 soonFrom = quiet.elapsed();
     typeOn(b, QStringLiteral("SOON"), 60);
     waitTyped(b, 10000);
-    const qint64 soonTo = quiet.elapsed();
+    const Stamp soonFirst = firstKeyOf(b), soonLast = lastKeyOf(b);
+    const qint64 soonFrom = soonFirst.at - deskLast.at, soonTo = soonLast.at - deskLast.at;
+    const qint64 soonOff = (deskLast.way + qMax(soonFirst.way, soonLast.way) + 1) / 2;
     settle(1500);
-    fact(QStringLiteral("S-F09 Laptop's keys 1 s after Desk's last key, handled (ms after it)"), QStringLiteral("%1 to %2").arg(soonFrom).arg(soonTo));
+    fact(QStringLiteral("S-F09 Laptop's keys 1 s after Desk's last key (ms after it, timed on the tablets)"),
+         QStringLiteral("%1 to %2 (each off by %3 ms at most)").arg(soonFrom).arg(soonTo).arg(soonOff));
     check(!editorText(b).contains(QLatin1String("SOON")), QStringLiteral("before 5 s have passed the token stays with Desk"),
           QStringLiteral("Laptop's keys went from %1 ms to %2 ms after Desk's last key").arg(soonFrom).arg(soonTo));
 
     step(QStringLiteral("7 s after Desk's last key Laptop types: the token is free"));
-    waitFor([] { return false; }, qMax<qint64>(0, 7000 - quiet.elapsed()));
+    waitFor([] { return false; }, int(qMax<qint64>(0, 7000 - sinceDesk())));
     const QJsonObject after = editorOf(b);
     check(norm(after.value(QStringLiteral("text")).toString()) == norm(deskText),
           QStringLiteral("Laptop has Desk's whole text when Desk stops"), norm(after.value(QStringLiteral("text")).toString()).right(80));
     op(b, "focusEditor");
     const QString mine = QStringLiteral(" Laptop takes the pen now.");
+    watchFor(a, {QStringLiteral("pen")});
     typeOn(b, mine, 110);
-    const qint64 back = arrivalOf(b, a, QStringLiteral("pen"), 20000);
+    qint64 offBack = 0;
+    const qint64 back = arrivalTimed(b, a, QStringLiteral("pen"), 20000, &offBack);
     waitTyped(b, 30000);
-    fact(QStringLiteral("S-F09 arrival on Desk after the handover (ms)"), QString::number(back));
+    fact(QStringLiteral("S-F09 arrival on Desk after the handover (ms, timed on the tablets)"),
+         QStringLiteral("%1 (off by %2 ms at most)").arg(back).arg(offBack));
     check(editorText(b).contains(QLatin1String("Laptop takes the pen")), QStringLiteral("Laptop took the token by typing: its keys are in its editor"));
     check(back >= 0 && back <= 1500, QStringLiteral("Laptop's words show on Desk live (host's window, through the host's own stream)"),
           QString::number(back));

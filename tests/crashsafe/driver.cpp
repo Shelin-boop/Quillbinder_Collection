@@ -37,8 +37,10 @@
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QToolBar>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFontInfo>
+#include <QHash>
 #include <QImage>
 #include <QMenu>
 #include <QMessageBox>
@@ -384,6 +386,9 @@ public:
         });
         m_typer.setInterval(100);
         connect(&m_typer, &QTimer::timeout, this, [this] { typeOne(); });
+        m_clock.start();
+        m_watcher.setInterval(10);
+        connect(&m_watcher, &QTimer::timeout, this, [this] { lookForWords(); });
         qApp->installEventFilter(new MouseWatch(this));
     }
 
@@ -710,6 +715,7 @@ private:
         if (op == QLatin1String("type")) {
             m_toType = q.value("text").toString();
             m_typed = 0;
+            m_keyAt.clear();
             m_typer.setInterval(qMax(5, q.value("ms").toInt(100)));
             m_pauseEvery = q.value("pauseEvery").toInt(0);
             m_pauseMs = q.value("pauseMs").toInt(0);
@@ -732,8 +738,46 @@ private:
                 m_typer.stop();
                 m_active = false;
             }
-            return {{"ok", true}, {"typed", m_typed}, {"left", int(m_toType.size()) - m_typed}, {"running", m_active},
-                    {"text", m_toType.left(m_typed)}};
+            // (Android 0.109.1, S-F09) how long ago keys were typed, on this program's own clock: the last key, the first, and the
+            // last key of a word of the text ("word"; -1: not typed yet). The case counts from the real keys, not from when its
+            // question found the typing over.
+            const qint64 now = m_clock.elapsed();
+            QJsonObject ans{{"ok", true}, {"typed", m_typed}, {"left", int(m_toType.size()) - m_typed}, {"running", m_active},
+                          {"text", m_toType.left(m_typed)}, {"sinceLastKey", m_lastKeyAt < 0 ? -1 : now - m_lastKeyAt},
+                          {"sinceFirstKey", m_keyAt.isEmpty() ? -1 : now - m_keyAt.first()}};
+            const QString word = q.value("word").toString();
+            if (!word.isEmpty()) {
+                const qsizetype at = m_toType.indexOf(word);
+                const qsizetype end = at < 0 ? -1 : at + word.size() - 1;
+                ans.insert(QStringLiteral("sinceWord"), end >= 0 && end < m_keyAt.size() ? now - m_keyAt.at(end) : -1);
+            }
+            return ans;
+        }
+        // (Android 0.109.1, S-F09) words to look for in the editor: when each first shows there, on this program's own clock (looked
+        // for every 10 ms, until each has shown or 60 s have passed); "seen" answers how long ago ("since", -1: not yet; "watched"
+        // false: not asked for). A word that is in the text already when asked for counts as shown then ("early").
+        if (op == QLatin1String("watchWords")) {
+            const QString text = mainEditor() ? mainEditor()->toPlainText() : QString();
+            for (const QJsonValue &v : q.value("words").toArray()) {
+                const QString w = v.toString();
+                if (w.isEmpty())
+                    continue;
+                m_seenAt.insert(w, text.contains(w) ? m_clock.elapsed() : -1);
+                if (text.contains(w))
+                    m_early.insert(w, true);
+                else
+                    m_early.remove(w);
+            }
+            m_watchUntil = m_clock.elapsed() + 60000;
+            m_watcher.start();
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("seen")) {
+            const QString w = q.value("word").toString();
+            lookForWords();
+            const qint64 at = m_seenAt.value(w, -1);
+            return {{"ok", true}, {"watched", m_seenAt.contains(w)}, {"since", at < 0 ? -1 : m_clock.elapsed() - at},
+                    {"early", m_early.value(w, false)}};
         }
         if (op == QLatin1String("key")) {
             const QKeySequence seq(q.value("keys").toString());
@@ -990,6 +1034,25 @@ private:
         else
             QTest::keyClicks(m_target, QString(c));
         ++m_typed;
+        m_lastKeyAt = m_clock.elapsed();
+        m_keyAt << m_lastKeyAt;
+    }
+
+    void lookForWords()
+    {
+        bool waiting = false;
+        QTextEdit *e = mainEditor();
+        const QString text = e ? e->toPlainText() : QString();
+        for (auto it = m_seenAt.begin(); it != m_seenAt.end(); ++it) {
+            if (it.value() >= 0)
+                continue;
+            if (text.contains(it.key()))
+                it.value() = m_clock.elapsed();
+            else
+                waiting = true;
+        }
+        if (!waiting || m_clock.elapsed() > m_watchUntil)
+            m_watcher.stop();
     }
 
     QLocalServer *m_server = nullptr;
@@ -999,6 +1062,15 @@ private:
     bool m_paused = false;
     bool m_active = false; // typing (also during a pause), until the text is typed or the typing is stopped
     bool m_targetReadOnly = false; // (Android 0.109.1) the editor's state at the last key, for the log
+    // (Android 0.109.1, S-F09) this program's own clock (ms); when each key of the text was typed, and the last key of any typing
+    QElapsedTimer m_clock;
+    QList<qint64> m_keyAt;
+    qint64 m_lastKeyAt = -1;
+    // the words looked for in the editor and when each first showed there (-1: not yet); those that were there before they were asked for
+    QHash<QString, qint64> m_seenAt;
+    QHash<QString, bool> m_early;
+    QTimer m_watcher;
+    qint64 m_watchUntil = 0;
     QPointer<QTextEdit> m_target;
 };
 
