@@ -20,6 +20,7 @@
 #include "core/crypto/KeyStore.h"
 #include "import/FileImporter.h"
 #include "ui/AiEngineBar.h"
+#include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/CrashDialogs.h"
 #include "ui/Inspector.h"
@@ -32,6 +33,7 @@
 #include "ui/ReadAloudPage.h"
 #include "ui/SmallInterface.h"
 #include "ui/TextEditor.h"
+#include "ui/Theme.h"
 #include "ui/ToolHost.h"
 #include "ui/handwriting/HandwritingController.h"
 #include "ui/handwriting/HandwritingSettings.h"
@@ -41,6 +43,7 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QDir>
 #include <QDirIterator>
@@ -54,6 +57,7 @@
 #include <QMargins>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollBar>
@@ -64,6 +68,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeView>
+#include <QWindow>
 #include <QtEndian>
 
 #include <algorithm>
@@ -999,6 +1004,294 @@ void caseAW02()
     if (QAction *automatic = action(w, QStringLiteral("smallChoiceAuto")))
         automatic->trigger();
     settle(500);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W03 menus three levels deep, with a finger
+// (Android 0.109.2) reported on 2026-12-22 from a tablet: View > Toolbars > Toolbar Size opened no further menu, a color chosen for
+// the paper (press long in the text > Appearance > Paper) changed nothing and "Other..." opened no window. The cases before chose
+// commands by triggering them (QAction) or with the emulator's mouse; here a finger taps every row, through Android's own input,
+// on tablets with the numbers of real ones (2 and 2.125 pixels a unit), with the standard profile and with Shelin's.
+namespace {
+// the open menus, the first one first: "title x,y wxh"
+QList<QMenu *> openMenus()
+{
+    QList<QMenu *> l;
+    auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    while (m && !l.contains(m)) {
+        l.prepend(m);
+        // the menu this one opened from
+        QMenu *from = nullptr;
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (auto *o = qobject_cast<QMenu *>(w); o && o->isVisible() && !l.contains(o) && o->actions().contains(m->menuAction()))
+                from = o;
+        m = from;
+    }
+    return l;
+}
+
+QString menusSeen()
+{
+    QStringList l;
+    for (QMenu *m : openMenus()) {
+        const QMargins safe = m->windowHandle() ? m->windowHandle()->safeAreaMargins() : QMargins();
+        l << QStringLiteral("%1 (%2,%3 %4x%5%6)").arg(m->title().remove(QLatin1Char('&')).isEmpty() ? QStringLiteral("menu") : m->title().remove(QLatin1Char('&')))
+                 .arg(m->x()).arg(m->y()).arg(m->width()).arg(m->height())
+                 .arg(safe.isNull() ? QString() : QStringLiteral(", margins %1 %2 %3 %4").arg(safe.left()).arg(safe.top()).arg(safe.right()).arg(safe.bottom()));
+    }
+    return l.isEmpty() ? QStringLiteral("no menu is open") : l.join(QLatin1String(" > "));
+}
+
+// a finger's tap at a point of a widget, or a finger that rests there (ms)
+void fingerAt(QWidget *w, const QPoint &local, int restMs = 0)
+{
+    const QPoint p = screenPixels(w, local);
+    outsideSteps({restMs > 0 ? QStringLiteral("input touchscreen swipe %1 %2 %1 %2 %3").arg(p.x()).arg(p.y()).arg(restMs)
+                             : QStringLiteral("input touchscreen tap %1 %2").arg(p.x()).arg(p.y())}, 30000);
+    settle(900);
+}
+
+// a tap on a row of the menu in front (its text begins with `text`, or its command name is `name`)
+bool tapRow(const QString &text)
+{
+    const QList<QMenu *> menus = openMenus();
+    QMenu *m = menus.isEmpty() ? nullptr : menus.last();
+    for (QAction *a : m ? m->actions() : QList<QAction *>()) {
+        if (!a->isVisible() || a->isSeparator() || !a->text().remove(QLatin1Char('&')).startsWith(text))
+            continue;
+        const QRect r = m->actionGeometry(a);
+        const bool shown = m->rect().contains(r.center());
+        note(QStringLiteral("tap on %1 (row %2,%3 %4x%5%6)").arg(text).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())
+                 .arg(shown ? QString() : QStringLiteral(", out of sight")));
+        fingerAt(m, r.center());
+        note(QStringLiteral("then: %1").arg(menusSeen()));
+        return shown;
+    }
+    note(QStringLiteral("no row %1: %2").arg(text, menusSeen()));
+    return false;
+}
+
+void closeMenus()
+{
+    for (int i = 0; i < 6 && QApplication::activePopupWidget(); ++i)
+        QApplication::activePopupWidget()->close();
+    settle(300);
+}
+
+void menusByFinger(MainWindow *w, const QString &tag)
+{
+    TextEditor *e = showDoc(w, textItems(w->project()).value(0));
+    settle(500);
+    step(QStringLiteral("%1: View > Toolbars > Toolbar Size, tapped").arg(tag));
+    AppSettings &s = AppSettings::instance();
+    const int before = s.toolbarIconSize;
+    QMenuBar *mb = w->menuBar();
+    const auto openSize = [&] {
+        for (QAction *a : mb->actions())
+            if (a->text().remove(QLatin1Char('&')) == QLatin1String("View"))
+                fingerAt(mb, mb->actionGeometry(a).center());
+        note(QStringLiteral("View tapped: %1").arg(menusSeen()));
+        return tapRow(QStringLiteral("Toolbars")) && tapRow(QStringLiteral("Toolbar Size"));
+    };
+    const bool rows = openSize();
+    auto *size = w->findChild<QMenu *>(QStringLiteral("toolbarSizeMenu"));
+    check(rows && size && size->isVisible(), QStringLiteral("%1: Toolbar Size opens its menu").arg(tag), menusSeen());
+    outsideSteps({QStringLiteral("screen size-%1").arg(tag)}, 30000);
+    const QString other = before == 32 ? QStringLiteral("Small") : QStringLiteral("Large");
+    if (size && size->isVisible())
+        tapRow(other);
+    check(s.toolbarIconSize != before, QStringLiteral("%1: %2 changes the toolbars' size").arg(tag, other), QString::number(s.toolbarIconSize));
+    closeMenus();
+    if (QAction *back = action(w, before == 16 ? QStringLiteral("toolbarSizeSmall") : before == 32 ? QStringLiteral("toolbarSizeLarge") : QStringLiteral("toolbarSizeNormal")))
+        back->trigger();
+    settle(500);
+
+    if (!e)
+        return;
+    for (const bool otherColor : {false, true}) {
+        step(QStringLiteral("%1: Appearance > Paper > %2, tapped").arg(tag, otherColor ? QStringLiteral("Other...") : QStringLiteral("Green")));
+        const QColor was = theme::color(theme::Role::EditorPaper);
+        fingerAt(e->viewport(), QPoint(e->viewport()->width() / 2, qMin(60, e->viewport()->height() / 2)), 1300);
+        note(QStringLiteral("a finger rested in the text: %1").arg(menusSeen()));
+        bool on = tapRow(QStringLiteral("Appearance")) && tapRow(QStringLiteral("Paper"));
+        const QList<QMenu *> menus = openMenus();
+        on = on && !menus.isEmpty() && menus.last()->objectName() == QLatin1String("lookColor_editorPaper");
+        check(on, QStringLiteral("%1: the colors for the paper are listed").arg(tag), menusSeen());
+        outsideSteps({QStringLiteral("screen paper-%1-%2").arg(tag).arg(otherColor ? 2 : 1)}, 30000);
+        if (!otherColor) {
+            if (on)
+                tapRow(QStringLiteral("Green"));
+            settle(500);
+            const QColor now = theme::color(theme::Role::EditorPaper);
+            const QColor seen = e->viewport()->grab().toImage().pixelColor(4, 4);
+            check(now != was && e->palette().color(QPalette::Base) == now, QStringLiteral("%1: the paper has the color chosen").arg(tag),
+                  QStringLiteral("%1 -> %2, the page shows %3").arg(was.name(), now.name(), seen.name()));
+        } else {
+            // (the color window holds the case until it is closed: looked at and closed from a timer)
+            bool came = false, front = false;
+            QRect at;
+            QTimer look;
+            QObject::connect(&look, &QTimer::timeout, w, [&] {
+                auto *d = qobject_cast<QColorDialog *>(QApplication::activeModalWidget());
+                if (!d || came)
+                    return;
+                came = true;
+                at = d->frameGeometry();
+                front = d->isVisible() && QGuiApplication::focusWindow() == d->windowHandle();
+                outsideSteps({QStringLiteral("screen color-%1").arg(tag)}, 30000);
+                d->reject();
+            });
+            look.start(1500);
+            if (on)
+                tapRow(QStringLiteral("Other"));
+            waitFor([&] { return came; }, 6000);
+            settle(500);
+            check(came, QStringLiteral("%1: Other... opens the color window").arg(tag), menusSeen());
+            check(!came || (front && w->screen()->availableGeometry().contains(at)), QStringLiteral("%1: ... in front, inside the screen").arg(tag),
+                  QStringLiteral("%1,%2 %3x%4").arg(at.x()).arg(at.y()).arg(at.width()).arg(at.height()));
+        }
+        closeMenus();
+    }
+}
+} // namespace
+
+void caseAW03()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("size 2560x1600"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > w->height(); }, 15000);
+    settle(1500);
+    menusByFinger(w, QStringLiteral("default"));
+    w->switchProfile(profiles::builtInName());
+    settle(1500);
+    menusByFinger(w, QStringLiteral("shelins"));
+    outsideSteps({QStringLiteral("size 2800x1752"), QStringLiteral("density 340")}, 60000);
+    waitFor([w] { return w->devicePixelRatioF() > 2.1; }, 15000);
+    settle(1500);
+    menusByFinger(w, QStringLiteral("shelins-340"));
+    answerBoxLater(300, QMessageBox::Yes); // (Default keeps fewer backups than Shelin's: the program asks first)
+    w->switchProfile(profiles::defaultName());
+    settle(800);
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    settle(1500);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W04 the tablet turned: the menu bar and the toolbars
+// (Android 0.109.2) reported on 2026-12-22: after the profile Shelin's was chosen and the tablet turned, the toolbars were partly
+// hidden when it was held wide (right when held upright), and the menu bar and the toolbars were gone until the next start.
+namespace {
+// what is wrong with the window's upper part (nothing: ""): the window's place, the menu bar, the rows of toolbars
+QStringList upperPart(MainWindow *w, bool keyboardOpen)
+{
+    QStringList bad;
+    const WinFacts f = windowFacts();
+    const qreal dpr = w->devicePixelRatioF();
+    const QRect safe = f.decor.marginsRemoved(f.shown);
+    if (!f.ok)
+        return {QStringLiteral("Android named no numbers: %1").arg(f.raw)};
+    if (f.qt.top() < f.decor.top() - 1 || f.qt.left() < f.decor.left() - 1)
+        bad << QStringLiteral("the program stands at %1,%2").arg(f.qt.x()).arg(f.qt.y());
+    if (f.qt.width() > f.decor.width() + 2 || f.qt.height() > f.decor.height() + 2)
+        bad << QStringLiteral("the program is larger than the screen: %1x%2 of %3x%4").arg(f.qt.width()).arg(f.qt.height()).arg(f.decor.width()).arg(f.decor.height());
+    if (!keyboardOpen && (qAbs(w->width() * dpr - f.qt.width()) > 3 || qAbs(w->height() * dpr - f.qt.height()) > 3))
+        bad << QStringLiteral("the window counts on %1x%2, its place is %3x%4").arg(qRound(w->width() * dpr)).arg(qRound(w->height() * dpr)).arg(f.qt.width()).arg(f.qt.height());
+    if (!w->menuBar()->isVisible())
+        bad << QStringLiteral("the menu bar is hidden");
+    const QStringList out = outsideOf(w, f.qt, safe);
+    for (const QString &o : out)
+        if (!keyboardOpen || o.contains(QLatin1String("Bar")) || o.contains(QLatin1String("Toolbar")))
+            bad << QStringLiteral("outside: %1").arg(o);
+    QList<QToolBar *> bars;
+    for (QToolBar *t : w->findChildren<QToolBar *>())
+        if (t->window() == w && t->isVisible())
+            bars << t;
+    if (bars.size() < 3)
+        bad << QStringLiteral("only %1 toolbars are shown").arg(bars.size());
+    for (int i = 0; i < bars.size(); ++i) {
+        QToolBar *t = bars[i];
+        const QRect r(t->mapTo(w, QPoint(0, 0)), t->size());
+        if (auto *more = t->findChild<QWidget *>(QStringLiteral("qt_toolbar_ext_button")); more && more->isVisible())
+            bad << QStringLiteral("%1 has no room for all its buttons (%2 of %3)").arg(t->objectName()).arg(t->width()).arg(t->sizeHint().width());
+        for (QWidget *b : t->findChildren<QWidget *>(Qt::FindDirectChildrenOnly))
+            if (b->isVisible() && !t->rect().adjusted(-1, -1, 1, 1).contains(b->geometry()))
+                bad << QStringLiteral("%1 cuts %2").arg(t->objectName(), b->objectName().isEmpty() ? QString::fromLatin1(b->metaObject()->className()) : b->objectName());
+        for (int j = i + 1; j < bars.size(); ++j)
+            if (r.intersects(QRect(bars[j]->mapTo(w, QPoint(0, 0)), bars[j]->size())))
+                bad << QStringLiteral("%1 lies over %2").arg(t->objectName(), bars[j]->objectName());
+    }
+    return bad;
+}
+
+void turned(MainWindow *w, const QString &tag, int way, bool keyboardOpen = false)
+{
+    static int n = 0;
+    ++n;
+    outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+    waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+    settle(2000);
+    const WinFacts f = windowFacts();
+    note(QStringLiteral("%1, %2: %3; Android: %4; least size %5x%6; state %7").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"), paneFacts(w), f.raw)
+             .arg(w->minimumSizeHint().width()).arg(w->minimumSizeHint().height()).arg(int(w->windowState())));
+    outsideSteps({QStringLiteral("screen %1-%2-%3").arg(n, 2, 10, QLatin1Char('0')).arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide"))}, 30000);
+    const QStringList bad = upperPart(w, keyboardOpen);
+    check(bad.isEmpty(), QStringLiteral("%1, turned %2: the menu bar and every toolbar in full").arg(tag, way ? QStringLiteral("upright") : QStringLiteral("wide")),
+          bad.mid(0, 8).join(QLatin1String("; ")));
+    if (!keyboardOpen)
+        check(w->isUpright() == (way == 1), QStringLiteral("... and the panes follow"), paneFacts(w));
+}
+} // namespace
+
+void caseAW04()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("size 2560x1600"), QStringLiteral("density 320"), QStringLiteral("rotate 0")}, 60000);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > w->height(); }, 15000);
+    settle(1500);
+    TextEditor *e = showDoc(w, textItems(w->project()).value(0));
+    step(QStringLiteral("the standard toolbars, turned to and fro"));
+    for (int way : {0, 1, 0, 1, 0})
+        turned(w, QStringLiteral("default"), way);
+    step(QStringLiteral("the profile Shelin's chosen with the on-screen keyboard open, then turned"));
+    if (e) {
+        fingerAt(e->viewport(), QPoint(e->viewport()->width() / 2, e->viewport()->height() / 3));
+        openKeyboard(w, e);
+    }
+    w->switchProfile(profiles::builtInName());
+    settle(1500);
+    turned(w, QStringLiteral("keyboard"), 0, true);
+    turned(w, QStringLiteral("keyboard"), 1, true);
+    turned(w, QStringLiteral("keyboard"), 0, true);
+    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+    QGuiApplication::inputMethod()->hide();
+    closedKeyboard(w, "Back");
+    step(QStringLiteral("Shelin's without the keyboard, turned to and fro"));
+    for (int way : {0, 1, 0, 1, 0})
+        turned(w, QStringLiteral("shelins"), way);
+    step(QStringLiteral("the profile chosen while the tablet is held upright, then turned"));
+    answerBoxLater(300, QMessageBox::Yes); // (Default keeps fewer backups than Shelin's: the program asks first)
+    w->switchProfile(profiles::defaultName());
+    settle(800);
+    turned(w, QStringLiteral("back"), 1);
+    w->switchProfile(profiles::builtInName());
+    settle(1500);
+    turned(w, QStringLiteral("chosen-upright"), 1);
+    turned(w, QStringLiteral("chosen-upright"), 0);
+    answerBoxLater(300, QMessageBox::Yes);
+    w->switchProfile(profiles::defaultName());
+    settle(800);
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("density reset"), QStringLiteral("size reset")}, 60000);
+    settle(1500);
     finishProject(w);
     dropWindow(w);
 }

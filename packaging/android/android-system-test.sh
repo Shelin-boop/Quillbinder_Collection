@@ -550,6 +550,11 @@ outside_steps() {
       "density "*) if [[ "${step#density }" =~ ^[0-9]{3}$ ]] || [ "${step#density }" = reset ]; then
                      "$ADB" shell wm density "${step#density }" < /dev/null > /dev/null 2>&1; sleep 3
                    fi ;;
+      # (Android 0.109.2, A-W03, A-W04) a picture of the whole screen, as the writer sees it (a window's own picture does not show
+      # what lies beyond the screen or under another window): st-shots/<case>-<name>.png
+      "screen "*) if [[ "${step#screen }" =~ ^[a-z0-9-]{1,40}$ ]]; then
+                    "$ADB" exec-out screencap -p < /dev/null > "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" 2>/dev/null
+                  fi ;;
       "ime on") "$ADB" shell settings put secure show_ime_with_hard_keyboard 1 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       "ime off") "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       # (S-W17's German half) every key of the plan through the AT keyboard in German (set up after the boot), then the text the
