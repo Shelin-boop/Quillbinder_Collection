@@ -1057,26 +1057,18 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
         setTextCursor(c);
         return;
     }
-    if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && !(e->modifiers() & Qt::ShiftModifier)) {
+    // (1.0.0: not in a text that is read-only: Enter after a heading and in a list changed it)
+    if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && !(e->modifiers() & Qt::ShiftModifier) && !isReadOnly()) {
         const QString style = c.block().blockFormat().property(props::Style).toString();
         const Formatting f = m_project ? m_project->formatting : Formatting();
         const ParagraphStyle *ps = styles::find(f, style);
         // empty list item ends the list
         if (QTextList *list = c.block().textList()) {
-            if (c.block().text().isEmpty()) {
+            // (1.0.0: without a selection only, else all paragraphs selected got the plain format)
+            if (c.block().text().isEmpty() && !c.hasSelection()) {
                 list->remove(c.block());
                 QTextBlockFormat bf = plainNotes() ? QTextBlockFormat() : display::normalBlockFormat(f);
                 c.setBlockFormat(bf);
-                return;
-            }
-            // 0.64.2: the next item with the same paragraph format. Qt's own Enter set the spacing after the item left
-            // behind to 0 (not by hand, so it came back after the project was opened again: S-W03)
-            if (!c.hasSelection() && !(ps && !ps->next.isEmpty() && c.atBlockEnd())) {
-                c.beginEditBlock();
-                c.insertBlock(c.blockFormat(), c.charFormat());
-                c.endEditBlock();
-                setTextCursor(c);
-                ensureCursorVisible();
                 return;
             }
         }
@@ -1091,6 +1083,18 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
             c.endEditBlock();
             setTextCursor(c);
             ensureCursorVisible();
+            return;
+        }
+        // 1.0.0: every other Enter gives a paragraph with the same format, never Qt's own Enter: on an empty line it added
+        // none and took the line's format away (the "No Style" text after two Enters had other spacing), over a selection
+        // that ended on an empty line it took bold, comments and footnotes away, and in a list (0.64.2, S-W03) the spacing
+        // after the item left behind
+        if (noMods) {
+            text::insertParagraph(c);
+            setTextCursor(c);
+            ensureCursorVisible();
+            if (script)
+                scriptAfterKey(e);
             return;
         }
     }

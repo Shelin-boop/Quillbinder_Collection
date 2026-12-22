@@ -3,6 +3,21 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Next version
+
+Enter keeps the format of the text (reported by the writer on 2026-12-22, planned for 1.0.0).
+
+- **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
+  the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
+  and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
+- **Enter over a selection that ends on an empty line replaces it.** The selected text stayed and lost its bold and italics, its
+  styles, and its comments and footnotes with their words (Undo brought them back).
+- **Enter in lists, headings, and after a page break.** Over a selection in a list, the item left behind keeps its spacing; in the
+  middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
+- **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
+- **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
+  centered.
+
 ## Windows 0.109.1
 
 - **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.
