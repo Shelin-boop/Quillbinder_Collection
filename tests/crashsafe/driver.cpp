@@ -275,25 +275,17 @@ public:
         const bool service = QCoreApplication::arguments().contains(QStringLiteral("--live-sync-service"));
         const QString fixed = qEnvironmentVariable(service ? "QB_CS_DRIVER_SERVICE_NAME" : "QB_CS_DRIVER_NAME");
         const QString name = fixed.isEmpty() ? QStringLiteral("qbdrv-%1").arg(QCoreApplication::applicationPid()) : fixed;
+        // (Windows 0.109.1) the handler first, then listen. On Windows, listen() itself hands over a client that connected
+        // while its pipes were being made (QLocalServer's _q_onNewConnection() at the end of listen) and emits newConnection
+        // there. Connected after listen, that signal went to nobody and the case's first connection was never served: S-F06
+        // and X-18 failed with "the driver: no answer" while the program's window was up and its main thread answered.
+        connect(m_server, &QLocalServer::newConnection, this, [this] { serve(); });
         QLocalServer::removeServer(name);
+        m_inListen = true;
         m_server->listen(name);
-        connect(m_server, &QLocalServer::newConnection, this, [this] {
-            while (QLocalSocket *s = m_server->nextPendingConnection()) {
-                connect(s, &QLocalSocket::readyRead, this, [this, s] {
-                    while (s->canReadLine()) {
-                        const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
-                        QJsonObject a;
-                        std::function<void()> later;
-                        a = handle(q, &later);
-                        s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
-                        s->flush();
-                        if (later)
-                            QTimer::singleShot(0, this, later);
-                    }
-                });
-                connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
-            }
-        });
+        m_inListen = false;
+        if (m_server->hasPendingConnections())
+            serve();
         m_typer.setInterval(100);
         connect(&m_typer, &QTimer::timeout, this, [this] { typeOne(); });
         qApp->installEventFilter(new MouseWatch(this));
@@ -309,7 +301,7 @@ private:
             QMainWindow *mw = mainWindow();
             QWidget *modal = QApplication::activeModalWidget();
             return {{"ok", true}, {"main", mw != nullptr}, {"title", mw ? mw->windowTitle() : QString()}, {"platform", QGuiApplication::platformName()},
-                    {"modal", modal ? modal->objectName() + QLatin1Char('|') + modal->windowTitle() : QString()}};
+                    {"modal", modal ? modal->objectName() + QLatin1Char('|') + modal->windowTitle() : QString()}, {"late", m_late}};
         }
         if (op == QLatin1String("windows")) {
             QJsonArray l;
@@ -736,7 +728,32 @@ private:
         ++m_typed;
     }
 
+    // the connections that were waiting: each is served from its first line on (also one that listen() handed over; see above)
+    void serve()
+    {
+        if (m_inListen)
+            ++m_late;
+        while (QLocalSocket *s = m_server->nextPendingConnection()) {
+            auto readLines = [this, s] {
+                while (s->canReadLine()) {
+                    const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
+                    QJsonObject a;
+                    std::function<void()> later;
+                    a = handle(q, &later);
+                    s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
+                    s->flush();
+                    if (later)
+                        QTimer::singleShot(0, this, later);
+                }
+            };
+            connect(s, &QLocalSocket::readyRead, this, readLines);
+            connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
+            QTimer::singleShot(0, s, readLines); // (a line that came before the connection above)
+        }
+    }
     QLocalServer *m_server = nullptr;
+    bool m_inListen = false;
+    int m_late = 0; // connections that came while the server began to listen (served since 0.109.1)
     QTimer m_typer;
     QString m_toType;
     int m_typed = 0, m_pauseEvery = 0, m_pauseMs = 0;

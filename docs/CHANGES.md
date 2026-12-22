@@ -8,6 +8,14 @@ Manual in the program) describes every function.
 - **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.
 - **English and German, as on Linux.** The program, its manual and the spelling check speak English and German (the dictionaries for American and British English and for German of Germany, Austria and Switzerland come with the program); texts in other languages stay as they are.
 - **The Story Arc Analyzer numbers its documents as on Linux.**
+- **Ask to Edit no longer offers Take Over at once.** Right after you asked another device to let you edit a document, the
+  bar said for a moment that the other device had not answered and offered **Take Over**, which then did nothing. Until
+  the other device answers, the bar now says that you asked and offers only **Cancel**; **Take Over** comes after the
+  20 seconds of waiting, as described in the manual (the same fix as in Android 0.109.1).
+- **Live Sync sends each change at once.** While someone writes in a shared document, each small change now leaves the
+  device as soon as it is ready, instead of waiting until the other device has confirmed the one before, so the words
+  show sooner on the other devices (on two emulated tablets a word had taken 0.55 to 0.8 seconds; as in Android 0.109.1
+  and Linux 0.109.3).
 - **The manual describes the Windows version**, with the Story Arc Analyzer and the volume of Read Aloud.
 - **Windows releases come from the Quillbinder Collection again.** The check for updates reads the collection's update file; Quillbinder 0.109.0 for Windows does not find this version by itself: run the new setup program once.
 

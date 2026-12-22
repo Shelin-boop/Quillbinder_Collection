@@ -14,10 +14,22 @@ on:
         description: "Case ids separated by spaces: only these, on one machine (a failed case again; no campaign accounting)"
         required: false
         type: string
+      rounds:
+        description: "With cases: run them this many times in a row on each machine (a rare failure such as a start that stops answering)"
+        required: false
+        type: string
+      machines:
+        description: "With rounds: on 1 to 6 machines at once"
+        required: false
+        type: string
+      program_ref:
+        description: "With rounds: the program's sources (src/, but src/main.cpp of this commit) of this older commit, to compare"
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: ${{ inputs.suites == 'U-16' && 'windows-focus-test' || startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
+  group: ${{ inputs.rounds != '' && format('windows-start-rounds-{0}', github.run_id) || inputs.suites == 'U-16' && 'windows-focus-test' || startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   test-fonts:
@@ -76,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || inputs.cases != '' && '["cases"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
+        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || inputs.cases != '' && inputs.machines == '6' && '["cases-1","cases-2","cases-3","cases-4","cases-5","cases-6"]' || inputs.cases != '' && inputs.machines == '5' && '["cases-1","cases-2","cases-3","cases-4","cases-5"]' || inputs.cases != '' && inputs.machines == '4' && '["cases-1","cases-2","cases-3","cases-4"]' || inputs.cases != '' && inputs.machines == '3' && '["cases-1","cases-2","cases-3"]' || inputs.cases != '' && inputs.machines == '2' && '["cases-1","cases-2"]' || inputs.cases != '' && '["cases"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -85,6 +97,21 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (0.64.1: pinned, audit X-5)
         with:
           persist-credentials: false
+
+      # (2026-12-22) rounds of named cases with the program of an older commit, to compare (its main.cpp stays this
+      # commit's: the test switches for diagnostics)
+      - name: Program sources of an older commit
+        if: inputs.rounds != '' && inputs.program_ref != ''
+        shell: bash
+        env:
+          PROGRAM_REF: ${{ inputs.program_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$PROGRAM_REF" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::program_ref: a commit id"; exit 1; }
+          git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY" "$PROGRAM_REF"
+          git checkout FETCH_HEAD -- src
+          git checkout HEAD -- src/main.cpp
+          git status --short | head -20
 
       # rc8: GitHub's artifact download once hung 87 min in a system test shard: 15 min at most, then once more
       - id: dl1
@@ -242,7 +269,7 @@ jobs:
           build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' > results/cases.txt
           if [[ "$SHARD" == focus ]]; then
             args=(--shards 1 --index 0 --cases U-16)
-          elif [[ "$SHARD" == cases ]]; then
+          elif [[ "$SHARD" == cases* ]]; then
             # (2026-12-21) cases named by hand: a failed case once more, without the whole campaign
             [[ "$CASES" =~ ^[A-Z]-[A-Z]*[0-9]+e?( [A-Z]-[A-Z]*[0-9]+e?)*$ ]] || { echo "::error::cases: ids separated by spaces"; exit 1; }
             args=(--shards 1 --index 0 --cases "$CASES")
@@ -269,6 +296,7 @@ jobs:
           QB_CS_PROFILE: full
           QB_CS_BUDGET_MIN: '240'
           SHARD: ${{ matrix.shard }}
+          ROUNDS: ${{ inputs.rounds }}
         run: |
           set -euo pipefail
           export PATH="$PWD/build:$PWD/build/tests:$PATH"
@@ -279,6 +307,19 @@ jobs:
           if [[ "$SHARD" == dialogs ]]; then test "${#cases[@]}" -eq 16; fi
           if [[ "$SHARD" == focus ]]; then
             test "${#cases[@]}" -eq 1 && test "${cases[0]}" = U-16 || exit 1
+          fi
+          if [[ "$SHARD" == cases* && -n "$ROUNDS" ]]; then
+            # (2026-12-22) the named cases in rounds, each round with fresh results (a rare failure: how often, and where)
+            [[ "$ROUNDS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::rounds: 1 to 99"; exit 1; }
+            for k in $(seq 1 "$ROUNDS"); do
+              echo "round $k"
+              bash packaging/windows/win-run-crashsafe.sh build "rounds/$k" "${cases[@]}" || true
+            done
+            cat rounds/*/summary.txt > rounds/all.txt 2> /dev/null || true
+            echo "rounds: $ROUNDS, case runs: $(grep -c ' rc=' rounds/all.txt), with failures: $(grep -E ' rc=' rounds/all.txt | grep -vc ' fail=0 ')"
+            echo "driver connections that came while it began to listen: $(cat rounds/*/*/case.log 2> /dev/null | grep -c 'came while it began to listen')"
+            grep -Ev '^[A-Z]-[A-Z0-9e]+ rc=0 verify=0 pass=[0-9]+ fail=0 time=[0-9]+s *$' rounds/all.txt | head -300 || true
+            exit 0
           fi
           if [[ "$SHARD" == focus ]]; then
             # Use one build with independent fixtures and processes for each attempt.
@@ -292,6 +333,36 @@ jobs:
             exit "$failed"
           fi
           bash packaging/windows/win-run-crashsafe.sh build system-results "${cases[@]}"
+      - name: Name the frames of crash and freeze reports
+        # (2026-12-22) a report names program file and offset; the .pdb of this build turns them into functions and lines. Only
+        # read, never a failure: the shard's result stays the cases' own.
+        if: always() && steps.plan.outcome == 'success'
+        shell: bash
+        run: |
+          set +e +o pipefail
+          sym="/c/Program Files/LLVM/bin/llvm-symbolizer.exe"
+          [ -x "$sym" ] || sym=$(command -v llvm-symbolizer 2> /dev/null || true)
+          for r in system-results/*/reports/*.txt offline-results/*/reports/*.txt rounds/*/*/reports/*.txt; do
+            [ -f "$r" ] || continue
+            echo "::group::$r"
+            sed -n '1,/^== Program files in memory/p' "$r" | grep -E '^(Kind|Not responding|Seconds since start|Signal|#[0-9])' | head -40
+            if [ -n "$sym" ]; then
+              grep -E '^#[0-9]+ ' "$r" | head -40 | while read -r n addr where; do
+                exe=${where%+0x*}; off=${where##*+}
+                case "${exe##*[\\/]}" in
+                  quillbinder.exe) obj=build/quillbinder.exe ;;
+                  qb_crashsafe_tests.exe) obj=build/tests/qb_crashsafe_tests.exe ;;
+                  *) continue ;;
+                esac
+                [ -f "$obj" ] || continue
+                printf '%s %s: %s\n' "$n" "$off" "$("$sym" --relative-address --obj="$obj" "$off" 2> /dev/null | head -2 | tr '\n' ' ')"
+              done | tee "$r.names"
+            else
+              echo "(no llvm-symbolizer on this runner)"
+            fi
+            echo "::endgroup::"
+          done
+          exit 0
       - name: Offline author workflow with outbound traffic blocked for both executables
         if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 35
@@ -323,12 +394,15 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-system-results-${{ matrix.shard }}
+          # (2026-12-22) also the crash and freeze reports a case left (where the program stood): C-33's freeze report of
+          # run 50978609389 was named in the log but not kept
           path: |
             results/
             offline-results/summary.txt
             offline-results/*/result.line
             offline-results/*/case.log
             offline-results/*/verify.log
+            offline-results/*/reports/*
             focus-*/U-16/result.line
             focus-*/U-16/case.log
             focus-*/U-16/verify.log
@@ -338,7 +412,12 @@ jobs:
             system-results/*/case.log
             system-results/*/verify.log
             system-results/*/facts.json
+            system-results/*/reports/*
             system-results/fixtures.log
+            rounds/all.txt
+            rounds/*/*/result.line
+            rounds/*/*/case.log
+            rounds/*/*/reports/*
           retention-days: 7
           compression-level: 1
 

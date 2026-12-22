@@ -272,7 +272,12 @@ jobs:
           cd production-check/stage
           test "$(tr -d '\r\n' < version.txt)" = "$VERSION"
           ls packages/*.qbpkg > /dev/null
-          sha256sum program-folder.zip version.txt packages/*.qbpkg > inventory.sha256
+          # the debug symbols stay on this runner; their digest goes along (packaging/windows/win-release.sh takes
+          # the symbols archive or its digest, and the job "assemble" has only what is uploaded here)
+          symbols="Quillbinder-$(tr -d '\r\n' < version.txt)-windows-x64-symbols.zip"
+          test -s "$symbols"
+          sha256sum "$symbols" > symbols.sha256
+          sha256sum program-folder.zip version.txt symbols.sha256 packages/*.qbpkg > inventory.sha256
           sha256sum inventory.sha256
           echo "packages: $(ls packages/*.qbpkg | wc -l)"
 
@@ -286,6 +291,7 @@ jobs:
             production-check/stage/program-folder.zip
             production-check/stage/packages/*.qbpkg
             production-check/stage/version.txt
+            production-check/stage/symbols.sha256
             production-check/stage/inventory.sha256
 
   sign-packages:
