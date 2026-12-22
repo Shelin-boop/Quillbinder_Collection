@@ -12,6 +12,7 @@
 #include "ui/TextEditor.h"
 #include "ui/WindowCare.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QGuiApplication>
 #include <QScrollBar>
@@ -228,7 +229,8 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     connect(&m_hover, &QTimer::timeout, this, [this] {
         const QPoint pos = mapFromGlobal(QCursor::pos());
         const bool near = rect().contains(pos) && pos.y() > height() - 70;
-        showBar(near || m_barHeld);
+        // (Android 0.109.2: it stays while its zoom list is open. The list reaches up beyond the edge, and it closed with the bar)
+        showBar(near || m_barHeld || m_zoom->view()->isVisible());
     });
     m_hover.start();
     // (Android 0.109.2) a finger has no pointer that could rest at the bottom edge, and a pen's is gone when it taps: there a

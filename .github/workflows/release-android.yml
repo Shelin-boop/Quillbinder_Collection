@@ -725,7 +725,8 @@ jobs:
           # Android 0.94.0 (to-do item 105): the download page and its add-ons page (the site's folder addons/)
           grep -o 'releases/download/[^/]*/[^"]*' site/index.html | sort -u
           echo "the add-ons page:"
-          grep -o 'releases/download/[^/]*/[^"]*' site/addons/index.html | sort -u
+          # (none while no released version has add-ons of its own to download: that is no failure)
+          grep -o 'releases/download/[^/]*/[^"]*' site/addons/index.html | sort -u || echo "(no files)"
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
