@@ -22,6 +22,7 @@
 #include <QPointingDevice>
 #include <QScrollBar>
 #include <QSplitter>
+#include <QStyle>
 #include <QTextCursor>
 #include <QTextEdit>
 #include <QTimer>
@@ -50,6 +51,11 @@
 //    Not in a text that can be typed in: there Android's own long press selects the word (with the handles), and
 //    a tap on selected text opens the text's menu (the spelling's suggestions, the ways to paste, the styles).
 //    Buttons, sliders and the like keep their own press.
+//  - Menus (Android 0.109.2): what a finger does in a menu is given to the menu under the finger, as a mouse that moved
+//    there would do it. Qt gives a press to the menu it takes for the front one. On Android each touch of a window moves
+//    that window to the front of Qt's list, so while the finger still rests on "Layout" in the View menu, View comes to
+//    stand before the submenu that has just opened; the next tap, on an entry of the submenu, was then a press beside
+//    View: all menus closed and nothing was done. A menu longer than the screen scrolls with the finger.
 // Android's own long press (a word selected, with the handles) does not come through here and works as before.
 
 namespace qb {
@@ -71,6 +77,7 @@ constexpr int kDoubleTap = 30;       // px between the two taps of a double tap,
 constexpr int kRestMs = 40;          // a finger that stood still this long before it went up throws nothing
 constexpr int kDividerReach = 18;    // px on either side of the line between two panes where a finger still takes it
 constexpr int kMenuMs = 500;         // a finger that rested this long without moving asks for the menu when it goes up
+constexpr int kMenuMoves = 8;        // Qt's menus take no click before the mouse has moved more than six times in them
 
 bool fromFinger(const QMouseEvent *me)
 {
@@ -142,6 +149,54 @@ bool takesMenu(const QWidget *w)
             break;
     }
     return true;
+}
+
+// The open menu whose entry opened this one.
+QMenu *openerOf(const QMenu *menu, const QWidgetList &windows)
+{
+    for (QWidget *x : windows)
+        if (auto *m = qobject_cast<QMenu *>(x); m && m != menu && m->isVisible() && m->actions().contains(menu->menuAction()))
+            return m;
+    return nullptr;
+}
+
+// The open menu at this place of the screen; where two lie over each other, the one that was opened from the other.
+QMenu *menuAt(const QPoint &global)
+{
+    const QWidgetList windows = QApplication::topLevelWidgets();
+    QMenu *best = nullptr;
+    int bestDepth = -1;
+    for (QWidget *x : windows) {
+        auto *menu = qobject_cast<QMenu *>(x);
+        if (!menu || !menu->isVisible() || menu->windowType() != Qt::Popup || !menu->geometry().contains(global))
+            continue;
+        int depth = 0;
+        for (const QMenu *m = openerOf(menu, windows); m && depth < 20; m = openerOf(m, windows))
+            ++depth;
+        if (depth > bestDepth) {
+            best = menu;
+            bestDepth = depth;
+        }
+    }
+    return best;
+}
+
+// Does a part of this menu lie beyond its edge? (then Qt shows an arrow there and scrolls)
+bool moreAbove(const QMenu *menu)
+{
+    for (QAction *a : menu->actions())
+        if (a->isVisible())
+            return menu->actionGeometry(a).top() < 0;
+    return false;
+}
+
+bool moreBelow(const QMenu *menu)
+{
+    const QList<QAction *> all = menu->actions();
+    for (auto it = all.crbegin(); it != all.crend(); ++it)
+        if ((*it)->isVisible())
+            return menu->actionGeometry(*it).bottom() > menu->height();
+    return false;
 }
 
 // Is p (in the viewport's coordinates) on the selected part of the text edit whose viewport was touched?
@@ -244,7 +299,8 @@ private:
         Swallow, // a swipe over a text or list that cannot scroll that way: nothing
         Pass,    // as a mouse
         Divider, // the line between two panes follows the finger
-        Pinch    // two fingers
+        Pinch,   // two fingers
+        Menu     // in a menu
     };
     struct Axis
     {
@@ -297,6 +353,8 @@ private:
                 return true; // (two fingers: none of it is a click or a drag, also what Qt makes of the last finger)
             m_mode = Mode::Idle;
         }
+        if (inMenus(w, me, press))
+            return true;
         if (press) {
             stopHold();
             const bool thrown = stopFling();
@@ -442,6 +500,145 @@ private:
         default:
             return false;
         }
+    }
+
+    // ---- a finger in the program's menus
+
+    // Takes what a finger does in a menu, from its press in a menu until it goes up. False: not for a menu (also a press
+    // beside all menus, which closes them, and a finger that came down on a title of the menu bar: Qt's own).
+    bool inMenus(QWidget *w, QMouseEvent *me, bool press)
+    {
+        const QPoint global = me->globalPosition().toPoint();
+        if (press) {
+            if (m_mode == Mode::Menu)
+                m_mode = Mode::Idle;
+            const QWidget *front = QApplication::activePopupWidget();
+            QMenu *menu = qobject_cast<const QMenu *>(front) && me->button() == Qt::LeftButton ? menuAt(global) : nullptr;
+            if (!menu)
+                return false;
+            // something of its own in the menu (the volume's slider): the press is for that
+            QWidget *part = menu->childAt(menu->mapFromGlobal(global));
+            if (part && part == w)
+                return false;
+            stopHold();
+            stopFling();
+            m_mode = Mode::Menu;
+            m_clicked = false;
+            m_downWidget = nullptr;
+            m_menu = menu;
+            m_menuPart = part;
+            m_menuFrom = m_last = me->globalPosition();
+            m_menuStrayed = m_menuCancelled = m_menuScrolls = false;
+            m_menuWaits = !part && (moreAbove(menu) || moreBelow(menu));
+            m_menuRest = 0;
+            m_mods = me->modifiers();
+            QAction *row = menu->actionAt(menu->mapFromGlobal(global));
+            qCInfo(lcFingers, "fingers: pressed in the menu %s, on %s%s%s", qPrintable(nameOf(menu)),
+                   row ? qPrintable(row->text()) : "no entry", front == menu ? "" : "; Qt's front menu is another one: ",
+                   front == menu ? "" : qPrintable(nameOf(qobject_cast<const QMenu *>(front))));
+            if (!m_menuWaits)
+                pressMenu();
+            return true;
+        }
+        if (m_mode != Mode::Menu)
+            // (Qt lets the mouse move to a finger's place before it presses: not told to a menu, which may be the wrong one)
+            return me->type() == QEvent::MouseMove && !me->buttons() && qobject_cast<const QMenu *>(w);
+        const QPointF moved = me->globalPosition() - m_menuFrom;
+        if (!m_menuStrayed)
+            m_menuStrayed = qMax(qAbs(moved.x()), qAbs(moved.y())) >= kSlop;
+        if (me->type() == QEvent::MouseMove) {
+            if (m_menuCancelled || !m_menuStrayed)
+                return true; // (a finger is never quite still)
+            if (m_menuWaits)
+                scrollMenu(me->globalPosition());
+            else
+                toMenu(QEvent::MouseMove, me->globalPosition());
+            m_last = me->globalPosition();
+            return true;
+        }
+        // the finger goes up: on the entry it came down on, or, after a way through the menus, on the one under it
+        m_mode = Mode::Idle;
+        if (m_menuCancelled || m_menuScrolls || !m_menu)
+            return true;
+        if (m_menuWaits) {
+            if (m_menuStrayed || turnPage())
+                return true;
+            pressMenu();
+        }
+        toMenu(QEvent::MouseButtonRelease, m_menuStrayed ? me->globalPosition() : m_menuFrom);
+        return true;
+    }
+
+    static QString nameOf(const QMenu *menu) { return !menu ? QString() : menu->title().isEmpty() ? QStringLiteral("(no title)") : menu->title(); }
+
+    void pressMenu()
+    {
+        if (!m_menuPart)
+            for (int i = 0; i < kMenuMoves && m_menu; ++i)
+                sendMenu(m_menu, QEvent::MouseMove, m_menuFrom, Qt::NoButton, Qt::NoButton);
+        toMenu(QEvent::MouseButtonPress, m_menuFrom);
+    }
+
+    // to the menu (or the thing in it) that the finger is on; beside all of them, to the one it came down in
+    void toMenu(QEvent::Type type, const QPointF &global)
+    {
+        QWidget *to = m_menuPart;
+        if (!to) {
+            QMenu *menu = menuAt(global.toPoint());
+            if (!menu && type == QEvent::MouseButtonRelease)
+                return; // (lifted beside the menus after a way through them: nothing is chosen, they stay open)
+            to = menu ? menu : m_menu.data();
+        }
+        const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        sendMenu(to, type, global, button, type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton);
+    }
+
+    void sendMenu(QWidget *to, QEvent::Type type, const QPointF &global, Qt::MouseButton button, Qt::MouseButtons buttons)
+    {
+        if (!to)
+            return;
+        QMouseEvent event(type, to->mapFromGlobal(global), to->window()->mapFromGlobal(global), global, button, buttons, m_mods,
+                          QPointingDevice::primaryPointingDevice());
+        m_delivering = true;
+        QApplication::sendEvent(to, &event);
+        m_delivering = false;
+    }
+
+    // one entry on or back, as a notch of a wheel does
+    void menuStep(bool down)
+    {
+        if (!m_menu)
+            return;
+        const QPointF middle = QRectF(m_menu->rect()).center();
+        QWheelEvent wheel(middle, m_menu->mapToGlobal(middle), QPoint(), QPoint(0, down ? -120 : 120), Qt::NoButton, m_mods,
+                          Qt::NoScrollPhase, false);
+        QApplication::sendEvent(m_menu, &wheel);
+    }
+
+    // a menu longer than the room for it goes with the finger, an entry at a time
+    void scrollMenu(const QPointF &now)
+    {
+        m_menuScrolls = true;
+        m_menuRest += now.y() - m_last.y();
+        const int row = qMax(12, m_menu ? QFontMetrics(m_menu->font()).height() + 6 : 0);
+        while (qAbs(m_menuRest) >= row) {
+            menuStep(m_menuRest < 0);
+            m_menuRest += m_menuRest < 0 ? row : -row;
+        }
+    }
+
+    // a tap on the arrow at the menu's end: half a page
+    bool turnPage()
+    {
+        const int arrow = m_menu->style()->pixelMetric(QStyle::PM_MenuScrollerHeight, nullptr, m_menu) + 4;
+        const int y = m_menu->mapFromGlobal(m_menuFrom.toPoint()).y();
+        const bool up = moreAbove(m_menu) && y < arrow, down = moreBelow(m_menu) && y >= m_menu->height() - arrow;
+        if (!up && !down)
+            return false;
+        const int row = qMax(12, QFontMetrics(m_menu->font()).height() + 6);
+        for (int i = qMax(1, m_menu->height() / row / 2); i > 0; --i)
+            menuStep(down);
+        return true;
     }
 
     // ---- the menu of what is under the finger
@@ -671,6 +868,7 @@ private:
         if (te->type() == QEvent::TouchCancel) {
             m_down = 0;
             m_pinching = false;
+            m_menuCancelled = true; // (Android took the touch away: a finger in a menu chooses nothing)
             if (m_mode == Mode::Divider) { // (Android took the touch away: the line stays where it is now)
                 m_mode = Mode::Idle;
                 endDivider(m_last);
@@ -703,7 +901,7 @@ private:
             return;
         }
         // a second finger beside one that swipes or still waits; not beside one that drags as a mouse or moves a line
-        if (m_down >= 2 && m_mode != Mode::Pass && m_mode != Mode::Divider)
+        if (m_down >= 2 && m_mode != Mode::Pass && m_mode != Mode::Divider && m_mode != Mode::Menu)
             beginPinch(*down[0], *down[1]);
     }
 
@@ -754,6 +952,15 @@ private:
     QPointF m_downLocal, m_downGlobal;
     qint64 m_downAt = 0;
     bool m_strayed = false; // it moved away from where it came down
+    // a finger in a menu
+    QPointer<QMenu> m_menu;        // the one it came down in
+    QPointer<QWidget> m_menuPart;  // the thing in it that it came down on (a slider), if not an entry
+    QPointF m_menuFrom;            // where
+    double m_menuRest = 0;         // what the menu has not scrolled yet
+    bool m_menuStrayed = false;    // it moved away from there
+    bool m_menuWaits = false;      // the menu can scroll: the press waits for the finger to go up
+    bool m_menuScrolls = false;    // it scrolls the menu
+    bool m_menuCancelled = false;  // Android took the touch away
     QTimer m_hold, m_holdCheck;
     qint64 m_pressAt = 0;   // when the finger came down (the event's time)
     qint64 m_pressWall = 0; // when the program handled that (m_clock)
