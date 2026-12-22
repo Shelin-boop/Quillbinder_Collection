@@ -5,6 +5,15 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## Android 0.109.1: no Take Over before the host has answered an edit request (S-F08 on the tablets)
+
+`ClientSession::editWaitMs` gave 0 for a resource with no EDIT_STATUS yet, and `Service`'s `lockInfo` marks the request open from the
+moment of asking: in that moment the asker's bar was "has not answered ... Take Over" (`LiveSyncTab`, `askWaitMs <= 0`). A click
+there sent EDIT_FORCE, which the host refused (the waiting time had not run out), and nothing was taken over. On the emulated
+tablets the host's answer took long enough for S-F08 to click it 0.4 s after asking: Laptop kept its lock, saved, and no recovery
+draft was made (4 of 7 runs). `askToEdit` now sets the whole waiting time (`kEditWaitMs`) until the host's answer replaces it.
+ls4 checks it. The same code is in Linux 0.109.2 and Windows 0.109.1 (the moment is shorter on a computer).
+
 ## Windows 0.106.0: a lock asked for again is answered (S-F12 with a Windows host)
 
 The service tells a window a lock is granted (LOCK_EVT) and sends its state with the window's locks a moment later

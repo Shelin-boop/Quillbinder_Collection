@@ -55,7 +55,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   one on the host and on Laptop. **Run 50948386603 on f340ae4: merged, not lost**: Laptop's text and Desk's later text are in
   chapter one on the host and on Laptop. Laptop's log: lock granted 02:08:00.7, one save 02:08:06.9 answered ok (seq 1), then only
   Desk's commits (seq 2, 3); no "lock revoked" reached Laptop, so nothing was unsaved there at the takeover and no draft was due.
-  The case's premise (Laptop still typing) was not met; the driver now logs its typing (start, end, why) to find out why. **S-F09** is timing on two emulators: the goal
+  The case's premise (Laptop still typing) was not met; the driver now logs its typing (start, end, why) to find out why.
+  **The cause** (run 50962192641 on a9ba50e): Desk asked at 03:37:50.0 and clicked Take Over 0.4 s later, with Laptop 9 keys into
+  its typing: the asker's bar offered Take Over before the host's answer had come (no waiting time known counted as none left,
+  `ClientSession::editWaitMs`), and the host refused it. A program fix (`askToEdit` sets the whole waiting time; live-sync.md). **S-F09** is timing on two emulators: the goal
   "half within 0.5 s" failed in 2 of 3 runs (1 or 2 of 5 words under 0.5 s, all within 1.5 s); once Laptop's SOON got in before
   5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held).
 

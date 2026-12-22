@@ -25,6 +25,10 @@ came with Linux 0.109.2 rc10.
   before only its single process) and keeps the AI models below it; when you put the app away above the limit for apps
   that are not shown, the models not used in the last 30 seconds are unloaded, so that Android does not end the app.
   Before Android 17 nothing changes.
+- **Ask to Edit no longer offers Take Over at once.** Right after you asked another device to let you edit a document, the
+  bar said for a moment that the other device had not answered and offered **Take Over**, which then did nothing. Until
+  the other device answers, the bar now says that you asked and offers only **Cancel**; **Take Over** comes after the
+  20 seconds of waiting, as described in the manual.
 - **The German manual names the two languages.** Its **Options > General** part still listed eleven languages for the
   program, and the Read Aloud part spoke of more languages than English and German.
 - **The add-ons page names the right systems.** It said "for Android" for each official add-on; it now names the systems
