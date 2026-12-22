@@ -4,6 +4,7 @@
 //
 //   QB_SAMPLE=0 QB_SUITES=ls1 tools/run-all-tests.sh build/test-results-x11 x11      (or ./qb_ls1_tests /tmp/shots)
 // Exit code = number of failed checks.
+#include "core/collab/net/ByteStream.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Frames.h"
 #include "core/collab/net/MemLink.h"
@@ -24,6 +25,8 @@
 #include <QJsonObject>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <cstdio>
@@ -500,6 +503,28 @@ static void testPeerStore(const QString &tmp)
         QString err;
         check(!s.add(r, &err) && !s.contains(pinA) && !err.isEmpty(), QStringLiteral("a list that cannot be written is not changed"), err);
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (Android 0.109.1) a Live Sync connection over TCP sends each message at once, on both of its ends (no waiting for the other side's
+// acknowledgement of the one before: S-F09 on two emulated tablets)
+static void testSendAtOnce()
+{
+    QTcpServer server;
+    check(server.listen(QHostAddress::LocalHost), QStringLiteral("a TCP server on this device listens"), server.errorString());
+    auto *client = new QTcpSocket;
+    TcpStream out(client);
+    client->connectToHost(QHostAddress::LocalHost, server.serverPort());
+    const bool up = waitFor([&] { return out.state() == ByteStream::State::Open && server.hasPendingConnections(); }, 5000);
+    check(up, QStringLiteral("the connection is made"), client->errorString());
+    QTcpSocket *accepted = server.nextPendingConnection();
+    std::unique_ptr<TcpStream> in(accepted ? new TcpStream(accepted) : nullptr);
+    check(client->socketOption(QAbstractSocket::LowDelayOption).toInt() == 1,
+          QStringLiteral("the end that connects sends each message at once"),
+          client->socketOption(QAbstractSocket::LowDelayOption).toString());
+    check(accepted && accepted->socketOption(QAbstractSocket::LowDelayOption).toInt() == 1,
+          QStringLiteral("the end that accepts the connection sends each message at once"),
+          accepted ? accepted->socketOption(QAbstractSocket::LowDelayOption).toString() : QStringLiteral("none accepted"));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1188,6 +1213,7 @@ int main(int argc, char **argv)
     testFrames();
     testPeerStore(tmp);
     testMemLink();
+    testSendAtOnce();
     if (DeviceIdentity::available()) {
         testTls(tmp);
         testListenerFrees(tmp);
