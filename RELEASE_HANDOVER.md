@@ -1,13 +1,13 @@
-# Quillbinder 0.109.2 rc10 (Linux)
+# Quillbinder 0.109.3 rc10 (Linux)
 
 | | |
 |---|---|
-| Version | 0.109.2 rc10 |
+| Version | 0.109.3 rc10 |
 | Release | tested |
-| Tag | v0.109.2-rc10 |
-| Source commit | 21036cfe5b28e8e1ceeb2dc4f21b8d3873728e2f, 2026-12-21 19:26 UTC |
-| Previous release | v0.109.1-rc10, 3db4394f1d17fc91aebef319b328b80e3aa38207 |
-| Commits | 3 |
+| Tag | v0.109.3-rc10 |
+| Source commit | e3c649107187726ee745d5b86da77d17c9c6c137, 2026-12-22 08:35 UTC |
+| Previous release | v0.109.2-rc10, 21036cfe5b28e8e1ceeb2dc4f21b8d3873728e2f |
+| Commits | 7 |
 
 ## 1 Functionality
 
@@ -15,12 +15,12 @@
 None.
 
 ### Changed
-- **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows. Files: `src/core/Search.*`, `src/ui/MainWindow.*`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowSearch.cpp`, `src/ui/QuickSearchKeys.*`, `src/ui/EditorPane.cpp`. Suites: v0109b, v0109a, v0106b, m8, fixes, qb_tests.
-- **version-0109-2** (verified): The version is 0.109.2 rc10, a fix release of the 0.109 line (the writer: the combined quick search should have been there all along, so the middle number stays); the README's download link names its full AppImage. Files: `CMakeLists.txt`, `README.md`. Suites: v050, v060, verlines.
+- **livesync-send-at-once** (verified): Live Sync's network connections send each message as soon as it is ready, instead of waiting until the other device has confirmed the one before, so that words written in a shared document show sooner on the other devices. Files: `src/core/collab/net/ByteStream.cpp`. Suites: ls1.
+- **version-0109-3** (verified): The version is 0.109.3 rc10, a fix release of the 0.109 line (the writer wants no open point left before 1.0); the README's download link names its full AppImage. Files: `CMakeLists.txt`, `README.md`. Suites: v050, v060, verlines.
 
 ### Fixed
-- **split-no-empty-last** (verified): Import and Split makes no empty last document when the file ends with a separator followed only by empty lines (the fix of Windows 0.109.0). Files: `src/import/FileImporter.cpp`. Suites: v0109b, v0940a.
-- **writing-history-whole-day** (verified): The daily writing history counts the first change of a day, and a computer that starts the day on a project with today's totals from another computer goes on from them instead of setting them back to zero (the fix of Windows 0.109.0). Files: `src/core/Project.*`, `src/core/DocumentStore.cpp`. Suites: v0109b, v0940a.
+- **ask-to-edit-no-early-takeover** (verified): Right after a device asked to edit a document another device was writing in, its bar said for a moment that the other device had not answered and offered Take Over, which the host then refused. Until the other device answers, the asking device now counts the whole 20 seconds of waiting, so its bar offers only Cancel, and Take Over comes when the waiting time is over. Files: `src/core/collab/ClientSession.cpp`. Suites: ls4.
+- **handover-fixed-kind** (verified): The release notes list fixed defects under their own heading, Fixed, instead of under Known defects: an entry of a fix has the new kind fixed. An entry of the kind defect, which is for a defect the version still has, is refused unless its state is unfinished. Files: `tools/release-handover.py`, `handover/README.md`. Suites: handover.
 
 ### Removed
 None.
@@ -28,12 +28,11 @@ None.
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows.
+- **ask-to-edit-no-early-takeover** (verified): Right after a device asked to edit a document another device was writing in, its bar said for a moment that the other device had not answered and offered Take Over, which the host then refused. Until the other device answers, the asking device now counts the whole 20 seconds of waiting, so its bar offers only Cancel, and Take Over comes when the waiting time is over.
 
 ### Behavior
-- **quick-search-phrase-arrows** (verified): The quick search, as the writer chose it on 2026-12-21: the typed text is searched as one phrase (one entry per document, from two letters), Down and Up leave the typed text in the field, and two arrows inside the field go from match to match in the open document, then on to the next document of the list, around from the end to the start. The X also removes the marks and the arrows.
-- **split-no-empty-last** (verified): Import and Split makes no empty last document when the file ends with a separator followed only by empty lines (the fix of Windows 0.109.0).
-- **writing-history-whole-day** (verified): The daily writing history counts the first change of a day, and a computer that starts the day on a project with today's totals from another computer goes on from them instead of setting them back to zero (the fix of Windows 0.109.0).
+- **ask-to-edit-no-early-takeover** (verified): Right after a device asked to edit a document another device was writing in, its bar said for a moment that the other device had not answered and offered Take Over, which the host then refused. Until the other device answers, the asking device now counts the whole 20 seconds of waiting, so its bar offers only Cancel, and Take Over comes when the waiting time is over.
+- **livesync-send-at-once** (verified): Live Sync's network connections send each message as soon as it is ready, instead of waiting until the other device has confirmed the one before, so that words written in a shared document show sooner on the other devices.
 
 ### File formats
 None.
@@ -50,10 +49,10 @@ None.
 
 ## 4 Test cases
 
-- Added: v0109b
-- Changed: v0106b, v0940a
+- Added: none
+- Changed: handover, ls1, ls4
 - Removed: none
-- Other test files changed: `tests/CMakeLists.txt`
+- Other test files changed: none
 
 ## 5 Test results
 
@@ -65,12 +64,12 @@ None.
 | deps | passed | 79 checks |
 | fixes | passed | 35 checks |
 | fuzz | passed | 15 checks |
-| handover | passed | 43 checks |
-| ls1 | passed | 165 checks |
+| handover | passed | 47 checks |
+| ls1 | passed | 169 checks |
 | ls10 | passed | 143 checks |
 | ls2 | passed | 90 checks |
 | ls3 | passed | 139 checks |
-| ls4 | passed | 270 checks |
+| ls4 | passed | 271 checks |
 | ls5 | passed | 276 checks |
 | ls6 | passed | 217 checks |
 | ls7 | passed | 200 checks |
@@ -217,16 +216,12 @@ None.
 
 - File without an entry: `docs/i18n/de/manual.md`
 - File without an entry: `docs/manual.md`
-- File without an entry: `translations/quillbinder_de.qm`
-- File without an entry: `translations/quillbinder_de.ts`
 
 ## 7 Known defects
 
-None. (Corrected 2026-12-22: the two entries listed here at publishing are fixed defects, not open ones; they are under 1 Functionality, Fixed.)
+None.
 
 ## 8 Changes without description
 
-- `docs/i18n/de/manual.md` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
-- `docs/manual.md` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
-- `translations/quillbinder_de.qm` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
-- `translations/quillbinder_de.ts` (changed): af9f0b05 0.109.2 rc10: the combined quick search, the whole writing day, no empty last part (Linux)
+- `docs/i18n/de/manual.md` (changed): 2c6a19a6 0.109.3 rc10: Ask to Edit offers Take Over only after the waiting time (Linux)
+- `docs/manual.md` (changed): 2c6a19a6 0.109.3 rc10: Ask to Edit offers Take Over only after the waiting time (Linux)
