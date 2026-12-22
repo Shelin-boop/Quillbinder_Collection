@@ -141,6 +141,15 @@ void watchLiveClients()
                 liveNote(QStringLiteral("lock revoked: %1 (%2)").arg(r, reason));
             });
             QObject::connect(c, &ServiceClient::replicaReplaced, c, [] { liveNote(QStringLiteral("the copy was made again from the host")); });
+            QObject::connect(c, &ServiceClient::lockDenied, c, [](const QString &r, const QString &holder, const QString &reason) {
+                liveNote(QStringLiteral("lock denied: %1 (%2 %3)").arg(r, holder, reason));
+            });
+            QObject::connect(c, &ServiceClient::editAsked, c, [](const QString &r, const QString &asker, qint64 waitMs) {
+                liveNote(QStringLiteral("%1 asks to edit %2 (wait %3 ms)").arg(asker, r).arg(waitMs));
+            });
+            QObject::connect(c, &ServiceClient::editStatus, c, [](const QString &r, bool declined, qint64 waitMs, bool mayForce, const QString &holder) {
+                liveNote(QStringLiteral("asked %1 for %2: declined %3, wait %4 ms, may take over %5").arg(holder, r).arg(declined).arg(waitMs).arg(mayForce));
+            });
             QObject::connect(c, &ServiceClient::stateChanged, c, [c] {
                 liveNote(QStringLiteral("state %1, pending %2, drafts %3").arg(c->stateCode()).arg(c->pendingCount()).arg(c->draftCount()));
             });
@@ -710,11 +719,16 @@ private:
             m_target->setFocus(Qt::OtherFocusReason);
             m_target->moveCursor(QTextCursor::End);
             m_active = true;
+            m_targetReadOnly = m_target->isReadOnly();
+            liveNote(QStringLiteral("typing starts: %1 keys, one every %2 ms%3").arg(m_toType.size()).arg(m_typer.interval())
+                         .arg(m_targetReadOnly ? QStringLiteral(", the editor is read-only") : QString()));
             m_typer.start();
             return {{"ok", true}};
         }
         if (op == QLatin1String("typing")) {
             if (q.value("stop").toBool()) {
+                if (m_active)
+                    liveNote(QStringLiteral("typing stopped by the case after %1 keys").arg(m_typed));
                 m_typer.stop();
                 m_active = false;
             }
@@ -948,9 +962,17 @@ private:
     void typeOne()
     {
         if (!m_active || m_typed >= m_toType.size() || !m_target) {
+            // (Android 0.109.1) why the typing ended, in the Live Sync log (S-F08: the second tablet's typing seemed to stop early)
+            if (m_active)
+                liveNote(!m_target ? QStringLiteral("typing stopped after %1 keys: the editor it typed into is gone").arg(m_typed)
+                                   : QStringLiteral("typing done: %1 keys").arg(m_typed));
             m_typer.stop();
             m_active = false;
             return;
+        }
+        if (m_target->isReadOnly() != m_targetReadOnly) {
+            m_targetReadOnly = m_target->isReadOnly();
+            liveNote(QStringLiteral("the editor is %1 at key %2").arg(m_targetReadOnly ? QStringLiteral("read-only") : QStringLiteral("writable")).arg(m_typed));
         }
         if (m_pauseEvery > 0 && m_typed > 0 && m_typed % m_pauseEvery == 0 && !m_paused) {
             m_paused = true;
@@ -976,6 +998,7 @@ private:
     int m_typed = 0, m_pauseEvery = 0, m_pauseMs = 0;
     bool m_paused = false;
     bool m_active = false; // typing (also during a pause), until the text is typed or the typing is stopped
+    bool m_targetReadOnly = false; // (Android 0.109.1) the editor's state at the last key, for the log
     QPointer<QTextEdit> m_target;
 };
 

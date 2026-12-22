@@ -52,7 +52,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   again: the command was not offered; right after the takeover Laptop had "state Sending, pending 1, drafts 0", later
   "pending 0, drafts 0". A request leaves the outbox without a draft only when the host answers ok (`Outbox::done`), so the
   host seems to have taken a request of Laptop's after the takeover; the case now says whether Laptop's text is in chapter
-  one on the host and on Laptop (not known yet). **S-F09** is timing on two emulators: the goal
+  one on the host and on Laptop. **Run 50948386603 on f340ae4: merged, not lost**: Laptop's text and Desk's later text are in
+  chapter one on the host and on Laptop. Laptop's log: lock granted 02:08:00.7, one save 02:08:06.9 answered ok (seq 1), then only
+  Desk's commits (seq 2, 3); no "lock revoked" reached Laptop, so nothing was unsaved there at the takeover and no draft was due.
+  The case's premise (Laptop still typing) was not met; the driver now logs its typing (start, end, why) to find out why. **S-F09** is timing on two emulators: the goal
   "half within 0.5 s" failed in 2 of 3 runs (1 or 2 of 5 words under 0.5 s, all within 1.5 s); once Laptop's SOON got in before
   5 s (no times then; on 84d3841 its keys were handled 1.1 to 1.6 s after Desk's last key, and the token held).
 

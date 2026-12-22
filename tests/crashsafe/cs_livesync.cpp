@@ -1963,6 +1963,10 @@ void caseSF08()
     }
     QString typedB;
     const int k0 = typedOn(b, &typedB);
+    // (Android 0.109.1) the case needs Laptop typing at this moment: whether it still was (run 50948386603: Laptop's last save came
+    // long before the takeover and no draft was needed; the driver's log says when and why the typing ended)
+    const bool stillTyping = op(b, "typing").value(QStringLiteral("running")).toBool();
+    fact(QStringLiteral("S-F08 Laptop's typing when Desk takes over"), QStringLiteral("%1 keys typed, %2").arg(k0).arg(stillTyping ? QStringLiteral("still typing") : QStringLiteral("not typing")));
     click(a, QStringLiteral("barWaiting:Take Over"));
     settle(2500);
     typedOn(b, nullptr, true);
