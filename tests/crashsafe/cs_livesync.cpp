@@ -644,11 +644,16 @@ bool start(Fleet &f, Dev &d, const QString &open, const QString &title = QString
     if (!spawn(f, d, open))
         return false;
     const QString want = title.isEmpty() ? QFileInfo(open.isEmpty() ? d.own : open).completeBaseName() : title;
+    int late = 0;
     const bool up = waitFor([&] {
         answerUnlock(d);
         const QJsonObject o = op(d, "ping");
+        late = o.value(QStringLiteral("late")).toInt();
         return o.value(QStringLiteral("main")).toBool() && o.value(QStringLiteral("title")).toString().contains(want);
     }, 60000);
+    // (Windows 0.109.1) how often the driver's listen race happens, now that it is served (tests/crashsafe/driver.cpp)
+    if (late > 0)
+        note(QStringLiteral("(%1's driver served the case's connection that came while it began to listen)").arg(d.name));
     if (!up) {
         QStringList shown;
         for (const QJsonValue &v : op(d, "windows").value(QStringLiteral("windows")).toArray())

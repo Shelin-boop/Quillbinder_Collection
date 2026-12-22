@@ -317,6 +317,7 @@ jobs:
             done
             cat rounds/*/summary.txt > rounds/all.txt 2> /dev/null || true
             echo "rounds: $ROUNDS, case runs: $(grep -c ' rc=' rounds/all.txt), with failures: $(grep -E ' rc=' rounds/all.txt | grep -vc ' fail=0 ')"
+            echo "driver connections that came while it began to listen: $(cat rounds/*/*/case.log 2> /dev/null | grep -c 'came while it began to listen')"
             grep -Ev '^[A-Z]-[A-Z0-9e]+ rc=0 verify=0 pass=[0-9]+ fail=0 time=[0-9]+s *$' rounds/all.txt | head -300 || true
             exit 0
           fi
