@@ -4,9 +4,11 @@
 
 ## Download for Windows
 
-**[Download Quillbinder 0.109.2 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.2-windows/Quillbinder-0.109.2-full-windows-x64-setup.exe)**
+**[Download Quillbinder 0.109.2 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.2-windows-beta/Quillbinder-0.109.2-full-beta-windows-x64-setup.exe)**
 
 Run the full installer to install or upgrade; your settings and add-ons stay. Quillbinder 0.109.0 for Windows does not find this version by itself: run this installer once. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Collection/releases)
+
+**Quillbinder is beta software**: 1.0.0 will be its first stable version. Keep backups of your projects, and a copy of your manuscripts outside the program.
 
 <!-- TRAILER: the address GitHub gives the uploaded video, on a line of its own; until then the picture: -->
 ![The main window of Quillbinder with its Welcome project](docs/images/main-window.png)
