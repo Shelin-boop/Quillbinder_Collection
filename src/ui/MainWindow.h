@@ -688,12 +688,7 @@ private:
     void updateSmallRecord();
     QRect smallArea() const;
     smallui::SlidePanel::Edge smallEdge(bool notes) const;
-    // 0.109.2: the window's shape is its shape without the on-screen keyboard (MainWindowPanes.cpp)
     bool m_shapeCheckQueued = false;
-    QTimer *m_shapeSettle = nullptr;                // the window and the keyboard have stood still for a moment
-    QSize m_sizeNoKeyboard;                         // the window's size when it last stood still without the keyboard
-    void shapeMayHaveChanged(int afterMs);
-    int keyboardHeight() const;                     // in the window's units; 0 when none shows
     QString m_wideOrder = QStringLiteral("BEI");
     bool m_uprightEditorFirst = true;               // "Editor in the Middle": the editor's row is the upper one
     bool m_uprightBinderLeft = true;
