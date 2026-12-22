@@ -13,7 +13,13 @@ TcpStream::TcpStream(QTcpSocket *socket, QObject *parent) : ByteStream(parent), 
     qRegisterMetaType<qb::collab::net::ByteStream::State>();
     sock->setParent(this);
     wasOpen = sock->state() == QAbstractSocket::ConnectedState;
+    // (Android 0.109.1) Live Sync's messages are small and, while someone writes, come every 80 ms: each goes out at once instead of
+    // waiting until the other side has acknowledged the one before (Nagle's rule; with the other side's delayed acknowledgement that
+    // can hold a message back for up to 200 ms). S-F09 on two emulated tablets: a word took 0.55 to 0.8 s from Desk to Laptop.
+    if (wasOpen)
+        sock->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     connect(sock, &QTcpSocket::connected, this, [this] {
+        sock->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         wasOpen = true;
         emit stateChanged(State::Open);
         emit opened();

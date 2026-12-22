@@ -29,6 +29,9 @@ came with Linux 0.109.2 rc10.
   bar said for a moment that the other device had not answered and offered **Take Over**, which then did nothing. Until
   the other device answers, the bar now says that you asked and offers only **Cancel**; **Take Over** comes after the
   20 seconds of waiting, as described in the manual.
+- **Live Sync sends each change at once.** While someone writes in a shared document, each small change now leaves the
+  device as soon as it is ready instead of waiting until the other device has confirmed the one before, so the words
+  show sooner on the other devices of the network.
 - **The German manual names the two languages.** Its **Options > General** part still listed eleven languages for the
   program, and the Read Aloud part spoke of more languages than English and German.
 - **The add-ons page names the right systems.** It said "for Android" for each official add-on; it now names the systems
