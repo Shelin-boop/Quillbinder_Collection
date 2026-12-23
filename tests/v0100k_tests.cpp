@@ -59,8 +59,9 @@ int main(int argc, char **argv)
     QStringList ids;
     for (const QJsonValue &v : models)
         ids << v.toObject().value(QStringLiteral("id")).toString();
-    check(ids.contains(QStringLiteral("qwen3-1.7b")) && ids.contains(QStringLiteral("qwen3-4b")) && ids.contains(QStringLiteral("hy-mt3-7b")),
-          QStringLiteral("the catalog has Qwen3 1.7B and 4B, and Hy-MT3 7B (2.1)"));
+    check(ids.contains(QStringLiteral("qwen3-1.7b")) && ids.contains(QStringLiteral("qwen3-4b")) && ids.contains(QStringLiteral("hy-mt3-7b"))
+              && ids.contains(QStringLiteral("hy-mt3-7b-small")),
+          QStringLiteral("the catalog has Qwen3 1.7B and 4B, and Hy-MT3 7B in two sizes (2.1)"));
     bool noOld = true;
     int dictionaries = 0;
     for (const QString &id : ids) {
@@ -69,7 +70,7 @@ int main(int argc, char **argv)
         if (id.startsWith(QLatin1String("wiktionary-")))
             ++dictionaries;
     }
-    check(noOld && ids.size() == 3 + dictionaries && dictionaries == 1 && ids.contains(QStringLiteral("wiktionary-de")),
+    check(noOld && ids.size() == 4 + dictionaries && dictionaries == 1 && ids.contains(QStringLiteral("wiktionary-de")),
           QStringLiteral("OPUS-MT and CoEdIT are out of the catalog; the German dictionary stays (0.108.0: English and German)"));
     bool qwenOk = true;
     for (const QJsonValue &v : models) {

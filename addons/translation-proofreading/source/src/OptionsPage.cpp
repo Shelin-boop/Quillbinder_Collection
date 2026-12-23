@@ -100,11 +100,11 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     computer->setVisible(machine.totalMB > 0);
     l->addWidget(computer);
     l->addWidget(modelGroup(QStringLiteral("model"), tr("Model"),
-                            tr("Hy-MT3 7B is the standard model: it translates best and does nothing else. A text to proofread goes to "
-                               "the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get the "
-                               "meaning wrong more often; Qwen3 1.7B is the standard model on a computer with too little memory for "
-                               "Hy-MT3. One model is loaded at a time."),
-                            {QStringLiteral("hy-mt3-7b"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")}, true));
+                            tr("Hy-MT3 7B is the standard model: it translates best and does nothing else. Hy-MT3 7B small is almost as "
+                               "good, needs less memory and is slower: the standard model on a computer with 8 GB. A text to proofread "
+                               "goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get "
+                               "the meaning wrong more often. One model is loaded at a time."),
+                            {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")}, true));
     // 2.1: Hy-MT3 runs in the program's AI engine, a package of its own: its line with the buttons that install it, shown while
     // Hy-MT3 is chosen and the engine is missing or older than the one that has llama.cpp (refresh)
     if (m_tool->hostHasRegistry() && m_tool->store()->model(QStringLiteral("hy-mt3-7b"))) {
@@ -441,8 +441,9 @@ void OptionsPage::refresh()
         r.folder->setEnabled(!installed && problem.isEmpty() && !store->busy());
     }
     if (m_engineBox) {
-        m_engineText->setText(tr("Hy-MT3 7B needs the AI engine 1.4 or later."));
-        m_engineBox->setVisible(chosenHere() == QLatin1String("hy-mt3-7b") && !m_tool->languageEngineInstalled());
+        const CatalogModel *here = store->model(chosenHere());
+        m_engineText->setText(tr("Hy-MT3 needs the AI engine 1.4 or later."));
+        m_engineBox->setVisible(here && here->type == QLatin1String("gguf") && !m_tool->languageEngineInstalled());
     }
     // the models of earlier versions that are still on the disk
     const auto removed = m_tool->removedModels();

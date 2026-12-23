@@ -251,8 +251,8 @@
         <translation>Die Anzahl der Prozessorkerne und die Zeit, nach der ein nicht benutztes Modell entladen wird, gelten für alle KI-Funktionen gemeinsam und werden unter Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle eingestellt.</translation>
     </message>
     <message>
-        <source>Hy-MT3 7B is the standard model: it translates best and does nothing else. A text to proofread goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get the meaning wrong more often; Qwen3 1.7B is the standard model on a computer with too little memory for Hy-MT3. One model is loaded at a time.</source>
-        <translation>Hy-MT3 7B ist das Standardmodell: Es übersetzt am besten und tut sonst nichts. Ein Text zum Korrekturlesen geht an das Qwen3-Modell, das Sie heruntergeladen haben. Qwen3 1.7B und Qwen3 4B übersetzen und lesen Korrektur und treffen den Sinn öfter nicht; Qwen3 1.7B ist das Standardmodell auf einem Computer mit zu wenig Speicher für Hy-MT3. Es ist immer nur ein Modell geladen.</translation>
+        <source>Hy-MT3 7B is the standard model: it translates best and does nothing else. Hy-MT3 7B small is almost as good, needs less memory and is slower: the standard model on a computer with 8 GB. A text to proofread goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get the meaning wrong more often. One model is loaded at a time.</source>
+        <translation>Hy-MT3 7B ist das Standardmodell: Es übersetzt am besten und tut sonst nichts. Hy-MT3 7B small ist fast so gut, braucht weniger Speicher und ist langsamer: das Standardmodell auf einem Computer mit 8 GB. Ein Text zum Korrekturlesen geht an das Qwen3-Modell, das Sie heruntergeladen haben. Qwen3 1.7B und Qwen3 4B übersetzen und lesen Korrektur und treffen den Sinn öfter nicht. Es ist immer nur ein Modell geladen.</translation>
     </message>
     <message>
         <source>Downloading: %1 of %2 MB</source>
@@ -418,8 +418,8 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): %1, von %2</translation>
     </message>
     <message>
-        <source>Hy-MT3 7B needs the AI engine 1.4 or later.</source>
-        <translation>Hy-MT3 7B braucht die KI-Engine 1.4 oder neuer.</translation>
+        <source>Hy-MT3 needs the AI engine 1.4 or later.</source>
+        <translation>Hy-MT3 braucht die KI-Engine 1.4 oder neuer.</translation>
     </message>
     <message>
         <source>The model&apos;s files are checked and copied...</source>
@@ -866,8 +866,12 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Übersetzt und liest Korrektur, besser und langsamer als Qwen3 1.7B. Braucht etwa 6 GB Speicher. Frei für jede Verwendung.</translation>
     </message>
     <message>
-        <source>The standard model, with the best translations; it only translates. Slower, needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.</source>
-        <translation>Das Standardmodell mit den besten Übersetzungen; es übersetzt nur. Langsamer, braucht etwa 6 GB Speicher. Ein heruntergeladenes Qwen3-Modell liest Korrektur. Braucht die KI-Engine. Frei für jede Verwendung.</translation>
+        <source>The standard model, with the best translations; it only translates. Needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.</source>
+        <translation>Das Standardmodell mit den besten Übersetzungen; es übersetzt nur. Braucht etwa 6 GB Speicher. Ein heruntergeladenes Qwen3-Modell liest Korrektur. Braucht die KI-Engine. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>Almost as good as Hy-MT3 7B with less memory, and slower; it only translates. Needs about 3.5 GB of memory. The standard model on a computer or tablet with 8 GB. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.</source>
+        <translation>Fast so gut wie Hy-MT3 7B, mit weniger Speicher und langsamer; es übersetzt nur. Braucht etwa 3,5 GB Speicher. Das Standardmodell auf einem Computer oder Tablet mit 8 GB. Ein heruntergeladenes Qwen3-Modell liest Korrektur. Braucht die KI-Engine. Frei für jede Verwendung.</translation>
     </message>
     <message>
         <source>Word classes, meanings and English words for German words; used first when you translate a single German word. Licensed under CC BY-SA 4.0: the license is shown before the download.</source>

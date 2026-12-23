@@ -1,6 +1,8 @@
 // See language.h. The answers are greedy (the likeliest piece at every step): the same text gives the same answer.
 #include "language.h"
 
+#include <gguf.h>
+
 #include <algorithm>
 #include <climits>
 #include <cstring>
@@ -38,6 +40,38 @@ void cutToCharacters(std::string *s)
     const int wanted = lead < 0x80 ? 0 : lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2 : lead >= 0xC0 ? 1 : 0;
     if (back != wanted)
         s->resize(i - 1);
+}
+
+// most of the file's weights have 1 to 3 bits: ggml works with these as they stand in the file, on every processor, while it
+// rearranges the ones with 4 bits and more in memory of its own (ggml-cpu/repack.cpp)
+bool staysAsItIs(const std::string &path)
+{
+    gguf_init_params ip{};
+    ip.no_alloc = true;
+    gguf_context *file = gguf_init_from_file(path.c_str(), ip);
+    if (!file)
+        return false;
+    size_t asItIs = 0, all = 0;
+    for (int64_t i = 0; i < gguf_get_n_tensors(file); ++i) {
+        const size_t size = gguf_get_tensor_size(file, i);
+        all += size;
+        switch (gguf_get_tensor_type(file, i)) {
+        case GGML_TYPE_Q3_K:
+        case GGML_TYPE_IQ1_S:
+        case GGML_TYPE_IQ1_M:
+        case GGML_TYPE_IQ2_XXS:
+        case GGML_TYPE_IQ2_XS:
+        case GGML_TYPE_IQ2_S:
+        case GGML_TYPE_IQ3_XXS:
+        case GGML_TYPE_IQ3_S:
+            asItIs += size;
+            break;
+        default:
+            break;
+        }
+    }
+    gguf_free(file);
+    return asItIs > all / 2;
 }
 
 // where the text's line number `lines` ends (empty lines are not counted), or npos: it is not that long yet
@@ -86,7 +120,9 @@ bool Model::load(const std::string &path, ggml_backend_dev_t device, std::string
     mp.n_gpu_layers = device ? 999 : 0;
     // Read, not mapped: for the processor most weights are rearranged into memory of their own, and a mapped file would stand in
     // the memory beside them (measured with Hy-MT3 7B: 5.3 GB instead of 9.7 GB while it works)
-    mp.load_mode = LLAMA_LOAD_MODE_NONE;
+    // A file with 2 or 3 bits a weight is worked with as it is: mapped, it takes 0.4 GB of memory of its own instead of 3.3 GB
+    // (Hy-MT3 7B IQ3_XXS), as fast, and the system can take the rest back at any time (a tablet with 8 GB)
+    mp.load_mode = !device && staysAsItIs(path) ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;
     m_gpu = device != nullptr;
     m_model = llama_model_load_from_file(path.c_str(), mp);
     if (!m_model) {

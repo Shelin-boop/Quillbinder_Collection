@@ -76,7 +76,7 @@ QString memoryProblem(const CatalogModel &m, const Machine &machine, bool loadin
         return QCoreApplication::translate("tp::ModelStore",
                                            "%1 needs about %2 GB of memory; this computer has %3 GB, too little for it.")
             .arg(m.title, gb(m.memoryMB), gb(machine.totalMB));
-    const qint64 margin = 1024;   // for the system and the program
+    const qint64 margin = m.mapped ? 0 : 1024;   // for the system and the program
     if (loadingNow && m.memoryMB + margin > machine.availableMB + loadedMB)
         return QCoreApplication::translate("tp::ModelStore",
                                            "%1 needs about %2 GB of free memory, and %3 GB are free now. Close other "
@@ -87,7 +87,7 @@ QString memoryProblem(const CatalogModel &m, const Machine &machine, bool loadin
 
 bool roomBesideOthers(const CatalogModel &m, const Machine &machine)
 {
-    return machine.totalMB <= 0 || m.memoryMB + 4096 <= machine.totalMB;
+    return machine.totalMB <= 0 || m.memoryMB + 3584 <= machine.totalMB;
 }
 
 // ---------------------------------------------------------------- the catalog
@@ -130,6 +130,7 @@ void ModelStore::loadCatalog()
         m.forWords = o.value(QStringLiteral("forWords")).toBool(true);
         m.memoryMB = o.value(QStringLiteral("memoryMB")).toInt();
         m.sizeMB = o.value(QStringLiteral("sizeMB")).toInt();
+        m.mapped = o.value(QStringLiteral("mapped")).toBool();
         m.sourceToken = o.value(QStringLiteral("sourceToken")).toString();
         m.from = o.value(QStringLiteral("from")).toString();
         m.to = o.value(QStringLiteral("to")).toString();

@@ -1352,7 +1352,7 @@ private slots:
 
     // ------------------------------------------------------------------ options, catalog, update
 
-    void theCatalogHasTheThreeModelsAndTheDictionaries()
+    void theCatalogHasTheFourModelsAndTheDictionaries()
     {
         QFile f(QStringLiteral(TP_SOURCE_DIR "/resources/catalog.json"));
         QVERIFY(f.open(QIODevice::ReadOnly));
@@ -1363,12 +1363,13 @@ private slots:
         QVERIFY(ids.contains(QStringLiteral("qwen3-1.7b")));
         QVERIFY(ids.contains(QStringLiteral("qwen3-4b")));
         QVERIFY(ids.contains(QStringLiteral("hy-mt3-7b")));   // (2.1; its checks: the suite translator of the program)
+        QVERIFY(ids.contains(QStringLiteral("hy-mt3-7b-small")));
         for (const Language &l : languages())
             if (l.code != QLatin1String("en"))
                 QVERIFY2(ids.contains(QStringLiteral("wiktionary-") + l.code), qPrintable(l.code));
         for (const QString &id : ids)
             QVERIFY2(!id.startsWith(QLatin1String("opus-mt")) && !id.startsWith(QLatin1String("coedit")), qPrintable(id));
-        QCOMPARE(ids.size(), 3 + int(languages().size()) - 1);
+        QCOMPARE(ids.size(), 4 + int(languages().size()) - 1);
     }
 
     void theOptionsPageHasTheModelsDictionariesRulesAndSpeed()

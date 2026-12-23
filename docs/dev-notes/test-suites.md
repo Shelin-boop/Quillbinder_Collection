@@ -9,7 +9,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (stop in the middle of an answer, other words, unloading, a missing or older engine), `EngineChoice` (one model in the memory), the
   lines around a line and the text around a passage of the editor, which model is the standard one, the update from 2.0, the panel
   with the box Context, the options page (shots `translator-hy-mt3`, `translator-options`), the German texts, the two copied interface headers.
-- With `QB_TRANSLATOR_REAL_LIB=<build>/qbai/libqbai.so.1` and `QB_TRANSLATOR_REAL_MODEL=<Hy-MT3-7B-Q4_K_M.gguf>` also the real model
+- With `QB_TRANSLATOR_REAL_LIB=<build>/qbai/libqbai.so.1` and `QB_TRANSLATOR_REAL_MODEL=<Hy-MT3-7B-Q4_K_M.gguf>`, or the small file, also the real model
   (about 6 GB of memory, a minute): eight texts whose meaning may not turn around, four of them only right with their context.
 - The add-on's own checks (`addons/translation-proofreading/source`, `ctest`) are not part of the runs on GitHub; run
   `tp_helper_tests` by hand after a change there. Six of them still expected eleven languages until this change.

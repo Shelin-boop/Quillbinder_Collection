@@ -8,8 +8,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the size and kind of the Qwen3 models, not the 8-bit weights or the prompt. Sentences with a wrong meaning on two lists of 60 and
   30 (German and English, many idioms; judged by hand): Qwen3 1.7B 24 + 17, Qwen3 4B 19 + 13, Hy-MT3 7B Q4_K_M 3 + 3, IQ2 5 + 4,
   TranslateGemma 4B 9 + 13. The writer made it the standard model (2026-12-23), for 0.110 on all three systems.
-- **Which model works** (`TranslateTool`): `chosenModel` is the setting `model`; empty means `standardModel`: Hy-MT3, or Qwen3 1.7B when
-  the computer has less than the model's memory and 4 GB (`roomBesideOthers`) or the program no AI engine. `helperModel` is the one
+- **Which model works** (`TranslateTool`): `chosenModel` is the setting `model`; empty means `standardModel`: Hy-MT3 7B, else Hy-MT3 7B
+  small, whichever leaves 3.5 GB of the computer's memory beside it (`roomBesideOthers`: about 9 and 7 GB), else Qwen3 1.7B, also when the
+  program has no AI engine. With no choice made and only the small one downloaded, that one stays. `helperModel` is the one
   that works now: another downloaded one while the chosen one's files or the AI engine are missing; `missingForChosen` is the line that
   says so. The add-on 2.0 wrote `qwen3-1.7b` into the settings without being asked, so the update (`settingsVersion` 3) empties exactly that
   value. Downloading a Qwen3 model beside a downloaded Hy-MT3 does not choose it: it is for the proofreading.
@@ -21,7 +22,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   interface has version 4 with the kind `QBAI_LANGUAGE` and the function `answer`. The add-on links nothing: `LanguageEngine` calls the
   table of `ToolHost::aiEngine(4)`, `EngineChoice` puts it beside CTranslate2's engine, one slot, one model in the memory.
 - **Memory**: `load_mode NONE`, not mmap: the processor modules rearrange most weights into memory of their own, and with a mapped
-  file both stand in it (9.7 GB measured, against 5.35 GB). The context starts at 2048 pieces and grows to 8192.
+  file both stand in it (9.7 GB measured, against 5.35 GB). A file with 1 to 3 bits a weight is not rearranged, so it is mapped
+  (`staysAsItIs`). The context starts at 2048 pieces and grows to 8192.
 - **Speed** (4 cores of a Xeon at 2.1 GHz): 0.28 s a piece, about 1.6 s for a prompt of 40 pieces, 2.5 s a short sentence, up to 8 s a long one. The part a
   prompt shares with the one before is not worked out again (sequence 0). Processor only: the interface takes a device, the add-on
   passes 0; a graphics card is a later step.
@@ -49,7 +51,16 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The AI engine's line** on the options page is `ToolHost::aiPanel({})`: with no kinds it gives the program's `AiEngineBar` alone.
   `languageEngineInstalled` looks for `*llama*` in the package's `lib`, so that an engine of before 1.4 counts as too old.
 - **Not done**: the pack `aiengine` of the new recipe (deps.yml) with its line in `tools/deps-packs.txt`; until then `get-ai-engine.sh`
-  builds from source. The smaller file IQ2 (3.9 GB, 4.2 GB of memory; 5 + 4 wrong) for devices with 8 GB.
+  builds from source. The small file comes from a third person's page: before a release decide whether the project hosts a copy
+  (Apache 2.0 allows it, with the license text and a note of who changed what). Its speed on a tablet is not known.
+- **Hy-MT3 7B small** (2026-12-23, for the writer's tablet: 8 GB, Android 16): the same lists without context, judged by the project,
+  file / memory / wrong of 90 / seconds a sentence of story text on 4 cores: Q4_K_M 5.1 GB / 5.4 / 6 / 2.5; Q3_K_M 3.8 / 4.0 / 5 / 2.7;
+  **IQ3_XXS 3.0 / 3.3 / 7 / 4.0**; Tencent's own IQ2 3.9 / 4.2 / 9; Hy-MT3 1.8B Q8 1.9 / 2.2 / about 26 (it turns meanings around: "Mir ist
+  nicht egal" became "It doesn't matter to me"). Story text with context: IQ3_XXS and Q3_K_M as good as Q4_K_M. Mapped, IQ3_XXS holds
+  0.4 GB of its own (3.2 GB read into memory), at the same speed; the rest are clean pages of the file, which the system may drop: Android
+  17's limit counts none of them ("AnonSwap"), Android 16 has no limit per app. With 3.6 GB allowed it ran at full speed, with 3.1 GB no
+  sentence was done in 40 s, so `memoryProblem` still asks for all of `memoryMB`, without the 1 GB beside it (`mapped` in the catalog).
+  For the Windows line: a mapped file cannot be deleted there, so **Remove** has to unload the model first.
 
 ## 0.106.2 rc8: a sentence without speech is made again (item 221); every voice's loudness (item 275)
 

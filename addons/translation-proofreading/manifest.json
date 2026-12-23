@@ -6,7 +6,7 @@
   "author": "Quillbinder",
   "minApp": "0.93.0",
   "whatsNew": [
-    "The standard model is Hy-MT3 7B (Tencent), made for translating alone, which keeps the meaning of a sentence far more often. A Qwen3 model you have goes on working until you download it, and a text to proofread goes to Qwen3. Hy-MT3 needs a download of 5.1 GB, about 5.5 GB of memory and the AI Engine 1.4; on a computer with less than about 10 GB of memory Qwen3 1.7B stays the standard",
+    "The standard model is Hy-MT3 7B (Tencent), made for translating alone, which keeps the meaning of a sentence far more often. A Qwen3 model you have goes on working until you download it, and a text to proofread goes to Qwen3. Hy-MT3 needs a download of 5.1 GB, about 5.5 GB of memory and the AI Engine 1.4; Hy-MT3 7B small, the standard with 8 GB of memory, needs 3.0 GB and about 3.5 GB and is almost as good; below about 7 GB of memory Qwen3 1.7B stays the standard",
     "Context: the sentences around your text, in the helper and in the editor, go along with it, so that the model sees who and what is meant (with Hy-MT3)",
     "2.0: rebuilt: four panes (input, settings, output, explanation), one job queue, and every job can be stopped (a model that is loading finishes loading first; it stays loaded for the next job)",
     "Fixes the status that stuck at \"Stopping...\" or \"Loading...\" after a few words or short sentences",

@@ -89,6 +89,7 @@ The models are not part of the add-on. You choose which ones to download:
 | Qwen3 1.7B (Qwen team, Alibaba Cloud) | proofreading and translation (1.1) | 1,739 MB | about 2.8 GB | Apache-2.0 |
 | Qwen3 4B (Qwen team, Alibaba Cloud) | proofreading and translation (1.1): better, slower | 4,043 MB | about 5.5 GB | Apache-2.0 |
 | Hy-MT3 7B (Tencent) | translation only (2.1, the standard model): keeps the meaning best, slower; needs the program's AI Engine 1.4 | 5,146 MB, from its maker's page | about 5.5 GB | Apache-2.0 |
+| Hy-MT3 7B small (Tencent; made smaller by mradermacher) | the same with about 3 bits a weight, for 8 GB of memory: almost as good, slower | 3,049 MB, from Hugging Face | about 3.4 GB | Apache-2.0 |
 | German dictionary (extract of the Wiktionary) | a single German word (1.3): classes, meanings, English words | set from the release models-3 | small | CC BY-SA 4.0 (shown before the download) |
 
 The Qwen models are general models told what to do: fix only real errors and leave your words, style and dialogue

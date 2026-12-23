@@ -142,33 +142,41 @@ static void theCatalog()
     const QJsonObject root = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/addons/translation-proofreading/source/resources/catalog.json"))).object();
     const QJsonArray models = root.value(QStringLiteral("models")).toArray();
     QStringList ids;
-    QJsonObject hy;
+    QJsonObject hy, small;
     for (const QJsonValue &v : models) {
         ids << v.toObject().value(QStringLiteral("id")).toString();
         if (ids.last() == QLatin1String("hy-mt3-7b"))
             hy = v.toObject();
+        else if (ids.last() == QLatin1String("hy-mt3-7b-small"))
+            small = v.toObject();
     }
-    check(ids.value(0) == QLatin1String("qwen3-1.7b") && ids.value(1) == QLatin1String("qwen3-4b") && ids.value(2) == QLatin1String("hy-mt3-7b"),
-          QStringLiteral("Qwen3 1.7B, Qwen3 4B, and Hy-MT3 7B after them"), ids.join(QLatin1Char(' ')));
-    check(hy.value(QStringLiteral("type")).toString() == QLatin1String("gguf")
-              && hy.value(QStringLiteral("kinds")).toArray() == QJsonArray{QStringLiteral("translator")}
-              && hy.value(QStringLiteral("license")).toString() == QLatin1String("Apache-2.0")
-              && !hy.value(QStringLiteral("nonCommercial")).toBool(true),
-          QStringLiteral("Hy-MT3 only translates; its license is Apache 2.0"));
-    static const QRegularExpression address(QStringLiteral("^https://huggingface\\.co/tencent/Hy-MT3-7B-GGUF/resolve/[0-9a-f]{40}/[A-Za-z0-9._-]+$"));
+    check(ids.value(0) == QLatin1String("qwen3-1.7b") && ids.value(1) == QLatin1String("qwen3-4b") && ids.value(2) == QLatin1String("hy-mt3-7b")
+              && ids.value(3) == QLatin1String("hy-mt3-7b-small"),
+          QStringLiteral("Qwen3 1.7B, Qwen3 4B, and Hy-MT3 7B in two sizes after them"), ids.join(QLatin1Char(' ')));
+    static const QRegularExpression address(QStringLiteral("^https://huggingface\\.co/(tencent/Hy-MT3-7B-GGUF|mradermacher/Hy-MT3-7B-i1-GGUF)/resolve/[0-9a-f]{40}/[A-Za-z0-9._-]+$"));
     static const QRegularExpression sum(QStringLiteral("^[0-9a-f]{64}$"));
-    bool fixed = true, weights = false, license = false;
-    double bytes = 0;
-    for (const QJsonValue &v : hy.value(QStringLiteral("files")).toArray()) {
-        const QJsonObject f = v.toObject();
-        fixed = fixed && address.match(f.value(QStringLiteral("url")).toString()).hasMatch() && sum.match(f.value(QStringLiteral("sha256")).toString()).hasMatch()
-                && f.value(QStringLiteral("size")).toDouble() > 0;
-        weights = weights || f.value(QStringLiteral("name")) == hy.value(QStringLiteral("weights"));
-        license = license || f.value(QStringLiteral("name")).toString() == QLatin1String("MODEL-LICENSE.txt");
-        bytes += f.value(QStringLiteral("size")).toDouble();
+    for (const QJsonObject &o : {hy, small}) {
+        const QString title = o.value(QStringLiteral("title")).toString();
+        check(o.value(QStringLiteral("type")).toString() == QLatin1String("gguf")
+                  && o.value(QStringLiteral("kinds")).toArray() == QJsonArray{QStringLiteral("translator")}
+                  && o.value(QStringLiteral("license")).toString() == QLatin1String("Apache-2.0")
+                  && !o.value(QStringLiteral("nonCommercial")).toBool(true),
+              title + QStringLiteral(" only translates; its license is Apache 2.0"));
+        bool fixed = true, weights = false, license = false;
+        double bytes = 0;
+        for (const QJsonValue &v : o.value(QStringLiteral("files")).toArray()) {
+            const QJsonObject f = v.toObject();
+            fixed = fixed && address.match(f.value(QStringLiteral("url")).toString()).hasMatch() && sum.match(f.value(QStringLiteral("sha256")).toString()).hasMatch()
+                    && f.value(QStringLiteral("size")).toDouble() > 0;
+            weights = weights || f.value(QStringLiteral("name")) == o.value(QStringLiteral("weights"));
+            license = license || f.value(QStringLiteral("name")).toString() == QLatin1String("MODEL-LICENSE.txt");
+            bytes += f.value(QStringLiteral("size")).toDouble();
+        }
+        check(fixed && weights && license && qRound(bytes / 1e6) == o.value(QStringLiteral("sizeMB")).toInt(),
+              title + QStringLiteral(": its files come from one fixed version, each with its size and SHA-256, the license among them"));
     }
-    check(fixed && weights && license && qRound(bytes / 1e6) == hy.value(QStringLiteral("sizeMB")).toInt(),
-          QStringLiteral("its files come from its maker at one fixed version, each with its size and SHA-256, the license among them"));
+    check(small.value(QStringLiteral("credit")).toString().contains(QLatin1String("changed by mradermacher")),
+          QStringLiteral("the small one says who changed Tencent's weights, as its license asks"));
     const QString all = QString::fromUtf8(QJsonDocument(models).toJson()).toLower();
     check(!all.contains(QLatin1String("hunyuan-mt")) && !all.contains(QLatin1String("hy-mt1")),
           QStringLiteral("none of the older Hunyuan models: their license leaves out the European Union"));
@@ -194,13 +202,22 @@ static void theCatalog()
               && store->files(QStringLiteral("qwen3-4b")).prompt.isEmpty(),
           QStringLiteral("its engine, its file and its way of being asked are in the list; Qwen3 is asked as before"));
     QStringList standard;
-    for (const char *memory : {"7700,6000", "11700,9000", "15800,14000"}) {   // sold as 8, 12 and 16 GB
+    for (const char *memory : {"5700,4000", "7300,3600", "7700,6000", "11700,9000", "15800,14000"}) {   // sold as 6, 8 (a tablet, a computer), 12 and 16 GB
         qputenv("TP_TEST_MEMINFO_MB", memory);
         standard << tool.standardModel();
     }
     qunsetenv("TP_TEST_MEMINFO_MB");
-    check(tool.helperModel().isEmpty() && standard == QStringList{QStringLiteral("qwen3-1.7b"), QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b")},
-          QStringLiteral("the standard model: Qwen3 1.7B with 8 GB of memory, Hy-MT3 7B with 12 and 16 GB"), standard.join(QLatin1Char(' ')));
+    check(tool.helperModel().isEmpty() && standard == QStringList{QStringLiteral("qwen3-1.7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("hy-mt3-7b-small"),
+                                                                       QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b")},
+          QStringLiteral("the standard model: Qwen3 1.7B with 6 GB of memory, Hy-MT3 7B small with 8 GB, Hy-MT3 7B with 12 and 16 GB"), standard.join(QLatin1Char(' ')));
+    const CatalogModel *smaller = store->model(QStringLiteral("hy-mt3-7b-small"));
+    const Machine tablet{7300, 3600};
+    CatalogModel fixedInMemory = smaller ? *smaller : CatalogModel();
+    fixedInMemory.mapped = false;
+    check(smaller && smaller->mapped && memoryProblem(*smaller, tablet, true).isEmpty() && !memoryProblem(fixedInMemory, tablet, true).isEmpty()
+              && !memoryProblem(*smaller, Machine{7300, 3000}, true).isEmpty(),
+          QStringLiteral("the small one works in its file, so it needs no room beside its own; with less than that it is not loaded"),
+          smaller ? memoryProblem(*smaller, tablet, true) : QString());
     tool.jobs()->shutdown(1000);
 }
 
@@ -393,7 +410,8 @@ static void thePanel(const qbai_api *api)
         QJsonDocument(QJsonObject{{"format", 2}, {"release", "models-2"},
                                   {"models", QJsonArray{model(QStringLiteral("qwen3-1.7b"), QStringLiteral("Qwen3 1.7B"), two, QStringLiteral("chat")),
                                                         model(QStringLiteral("qwen3-4b"), QStringLiteral("Qwen3 4B"), two, QStringLiteral("chat")),
-                                                        model(QStringLiteral("hy-mt3-7b"), QStringLiteral("Hy-MT3 7B"), one, QStringLiteral("gguf"))}}})
+                                                        model(QStringLiteral("hy-mt3-7b"), QStringLiteral("Hy-MT3 7B"), one, QStringLiteral("gguf")),
+                                                        model(QStringLiteral("hy-mt3-7b-small"), QStringLiteral("Hy-MT3 7B small"), one, QStringLiteral("gguf"))}}})
             .toJson());
     qputenv("TP_TEST_CATALOG", QFile::encodeName(files.filePath(QStringLiteral("catalog.json"))));
     put(files.filePath(QStringLiteral("answers.txt")), "Die Lampe war alt.\tThe lamp was old.\nSie flackerte leise.\tShe flickered softly.\n"
@@ -416,7 +434,7 @@ static void thePanel(const qbai_api *api)
     const QString engineDir = files.filePath(QStringLiteral("engine-of-now"));
     put(engineDir + QStringLiteral("/lib/libllama.so.1"), "x");
     host.engineDirs = {engineDir};
-    qputenv("TP_TEST_MEMINFO_MB", "4000,3000");
+    qputenv("TP_TEST_MEMINFO_MB", "3500,3000");
     check(tool.standardModel() == smallId && tool.chosenModel() == smallId, QStringLiteral("a computer without the memory for Hy-MT3: Qwen3 1.7B is the standard model"),
           tool.standardModel());
     qputenv("TP_TEST_MEMINFO_MB", "16000,14000");
@@ -430,6 +448,9 @@ static void thePanel(const qbai_api *api)
     check(tool.helperModel() == smallId && tool.missingForChosen().contains(QLatin1String("standard model now"))
               && tool.missingForChosen().contains(QLatin1String("Until then Qwen3 1.7B")) && !tool.store()->busy(),
           QStringLiteral("a writer who has Qwen3 1.7B goes on with it, is told of the new one, and nothing is downloaded by itself"), tool.missingForChosen());
+    install(&tool, QStringLiteral("hy-mt3-7b-small"));
+    check(tool.standardModel() == hyId && tool.helperModel() == QLatin1String("hy-mt3-7b-small") && tool.missingForChosen().isEmpty(),
+          QStringLiteral("who has the small Hy-MT3 is not told to download the large one"), tool.helperModel() + tool.missingForChosen());
     install(&tool, hyId);
     check(tool.helperModel() == hyId && tool.proofreadingModel() == smallId && tool.missingForChosen().isEmpty(),
           QStringLiteral("Hy-MT3 is downloaded too: it translates, Qwen3 1.7B proofreads"), tool.missingForChosen());
@@ -564,7 +585,7 @@ static void thePanel(const qbai_api *api)
     auto *small = w->findChild<QRadioButton *>(QStringLiteral("tpChoose:qwen3-1.7b")), *large = w->findChild<QRadioButton *>(QStringLiteral("tpChoose:qwen3-4b")),
          *hy = w->findChild<QRadioButton *>(QStringLiteral("tpChoose:hy-mt3-7b"));
     auto *engine = w->findChild<QWidget *>(QStringLiteral("tpEngine"));
-    check(small && large && hy && hy->isChecked(), QStringLiteral("three models to choose from; the standard one is chosen"));
+    check(small && large && hy && hy->isChecked(), QStringLiteral("the models to choose from; the standard one is chosen"));
     check(w->findChild<QLabel *>(QStringLiteral("tpState:hy-mt3-7b"))->text().endsWith(QLatin1String("It translates."))
               && w->findChild<QLabel *>(QStringLiteral("tpState:qwen3-1.7b"))->text().endsWith(QLatin1String("It proofreads.")),
           QStringLiteral("the page says what each downloaded model does"), w->findChild<QLabel *>(QStringLiteral("tpState:qwen3-1.7b"))->text());
@@ -721,7 +742,7 @@ static void theGermanTexts()
     QTranslator de;
     check(de.load(kSource + QStringLiteral("/addons/translation-proofreading/source/translations/tp_de.qm")), QStringLiteral("tp_de.qm"));
     const QList<QPair<const char *, const char *>> texts = {
-        {"tp::OptionsPage", "Hy-MT3 7B needs the AI engine 1.4 or later."},
+        {"tp::OptionsPage", "Hy-MT3 needs the AI engine 1.4 or later."},
         {"tp::OptionsPage", "Use the model's files from a folder (for a computer without internet): %1, from %2"},
         {"tp::TranslateTool", "This model needs the AI engine 1.4 or later: install it in File > Options > Translation Helper."},
         {"tp::TranslateTool", "- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT)."},

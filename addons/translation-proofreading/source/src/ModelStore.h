@@ -38,6 +38,7 @@ struct CatalogModel {
     bool askLicense = false;     // 1.3: the writer sees the license before the download (data such as the dictionary)
     bool forWords = true;        // 1.3: may translate single words and short texts (false: the large translation model)
     int memoryMB = 0, sizeMB = 0;
+    bool mapped = false;         // 2.1: the engine works in the file itself: most of memoryMB can be given back at any time
     QString tokenizer, spm, spmSource, spmTarget, sourceToken;
     QString from, to;            // 1.5: a translation model of a language pair ("es" to "en"); empty for the others
     QString language;            // 1.5: a dictionary: the language of its words ("de", "es" ...)
@@ -55,9 +56,9 @@ struct Machine {
     static Machine now();     // /proc/meminfo; TP_TEST_MEMINFO_MB="total,available" in the checks
 };
 // Why a model does not fit, or an empty text: never more than 75 % of the memory, and not more than is free now
-// beside 1 GB for the system (loadedMB: the memory of the models that would be freed first).
+// beside 1 GB for the system, a mapped model without that (loadedMB: the memory of the models that would be freed first).
 QString memoryProblem(const CatalogModel &m, const Machine &machine, bool loadingNow, qint64 loadedMB = 0);
-// The computer has 4 GB for the system, the program and the other programs beside the model: only then a model is the standard one
+// The computer has 3.5 GB for the system, the program and the other programs beside the model: only then a model is the standard one
 // without the writer's choice.
 bool roomBesideOthers(const CatalogModel &m, const Machine &machine);
 

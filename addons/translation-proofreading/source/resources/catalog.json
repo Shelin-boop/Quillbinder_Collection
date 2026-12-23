@@ -155,7 +155,7 @@
       ],
       "type": "gguf",
       "title": "Hy-MT3 7B (Tencent)",
-      "summary": "The standard model, with the best translations; it only translates. Slower, needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.",
+      "summary": "The standard model, with the best translations; it only translates. Needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.",
       "license": "Apache-2.0",
       "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "nonCommercial": false,
@@ -184,6 +184,44 @@
         }
       ],
       "sizeMB": 5146
+    },
+    {
+      "id": "hy-mt3-7b-small",
+      "kinds": [
+        "translator"
+      ],
+      "type": "gguf",
+      "title": "Hy-MT3 7B small (Tencent)",
+      "summary": "Almost as good as Hy-MT3 7B with less memory, and slower; it only translates. Needs about 3.5 GB of memory. The standard model on a computer or tablet with 8 GB. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "nonCommercial": false,
+      "credit": "Hy-MT3-7B by Tencent, https://huggingface.co/tencent/Hy-MT3-7B, licensed under Apache-2.0; changed by mradermacher: its weights made smaller, to about 3 bits (IQ3_XXS), https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF.",
+      "release": "",
+      "memoryMB": 3400,
+      "mapped": true,
+      "source": "https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF/tree/9426810141f5ab1052a4e623bb12f4f30879c83d",
+      "weights": "Hy-MT3-7B.i1-IQ3_XXS.gguf",
+      "chat": {
+        "prompt": "hy-mt"
+      },
+      "files": [
+        {
+          "name": "MODEL-LICENSE.txt",
+          "asset": "LICENSE.txt",
+          "size": 9673,
+          "sha256": "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc",
+          "url": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/resolve/4447cb3fa166b0a9b7219fe942a7fa979ac46423/LICENSE.txt"
+        },
+        {
+          "name": "Hy-MT3-7B.i1-IQ3_XXS.gguf",
+          "asset": "Hy-MT3-7B.i1-IQ3_XXS.gguf",
+          "size": 3048648576,
+          "sha256": "a79addb428cfc71e0bc9802d02225b7ec7a7e543a7b6dfeebe848d88e646d44f",
+          "url": "https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF/resolve/9426810141f5ab1052a4e623bb12f4f30879c83d/Hy-MT3-7B.i1-IQ3_XXS.gguf"
+        }
+      ],
+      "sizeMB": 3049
     },
     {
       "id": "wiktionary-de",

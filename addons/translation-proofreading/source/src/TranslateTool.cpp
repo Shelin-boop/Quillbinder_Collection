@@ -652,16 +652,24 @@ void TranslateTool::lowerPriority()
 
 QString TranslateTool::standardModel() const
 {
-    const CatalogModel *m = m_store.model(QStringLiteral("hy-mt3-7b"));
-    if (!m || !hostHasRegistry() || !roomBesideOthers(*m, Machine::now()))
-        return QStringLiteral("qwen3-1.7b");
-    return m->id;
+    // Hy-MT3 in the size that this computer has the memory for
+    const Machine machine = Machine::now();
+    for (const QString &id : {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small")}) {
+        const CatalogModel *m = m_store.model(id);
+        if (m && hostHasRegistry() && roomBesideOthers(*m, machine))
+            return id;
+    }
+    return QStringLiteral("qwen3-1.7b");
 }
 
 QString TranslateTool::chosenModel() const
 {
     const QString chosen = setting(QStringLiteral("model")).toString();
-    return m_store.model(chosen) ? chosen : standardModel();
+    if (m_store.model(chosen))
+        return chosen;
+    // (nothing chosen, and the small Hy-MT3 is there: it stays, the large one is no gain worth a second download)
+    const QString small = QStringLiteral("hy-mt3-7b-small"), standard = standardModel();
+    return standard == QLatin1String("hy-mt3-7b") && !m_store.isInstalled(standard) && m_store.model(small) && m_store.isInstalled(small) ? small : standard;
 }
 
 QString TranslateTool::helperModel() const
@@ -674,7 +682,7 @@ QString TranslateTool::helperModel() const
     if (usable(chosen))
         return chosen;
     // the chosen one is not there: another one that is; the better one first
-    for (const QString &id : {QStringLiteral("hy-mt3-7b"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")})
+    for (const QString &id : {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")})
         if (usable(id))
             return id;
     // (only its engine is missing, and there is no other one: the work says what to install)

@@ -9,8 +9,10 @@ Manual in the program) describes every function.
   a sentence around ("Wie kann es dir so egal sein?" became "How could it matter to you so much?"). **Hy-MT3 7B** by Tencent is
   made for translating alone: on the 90 test sentences of the project it got the meaning of 6 wrong, Qwen3 4B 32 and Qwen3 1.7B
   41. It needs a download of 5.1 GB (from its maker's page on Hugging Face, license Apache 2.0), about 5.5 GB of memory while it
-  works, and the AI Engine 1.4, which the page under **File > Options > Translation Helper** offers to install. It is slower than
-  Qwen3 1.7B, which stays the standard model on a computer with less than about 10 GB of memory.
+  works, and the AI Engine 1.4, which the page under **File > Options > Translation Helper** offers to install.
+- **Hy-MT3 7B small, for computers and tablets with 8 GB of memory.** The same model in a smaller file: a download of 3.0 GB, about
+  3.5 GB of memory, 7 of the 90 test sentences wrong instead of 6. It takes about half as long again for a sentence. It is the standard
+  model where the memory is less than about 9 GB; Qwen3 1.7B is it only below about 7 GB.
 - **Nothing is downloaded by itself.** A Qwen3 model you already have goes on working until you download Hy-MT3, and you can choose
   a Qwen3 model at any time. A chosen Qwen3 4B stays chosen.
 - **Context.** With the new box **Context** (on at the start) Hy-MT3 sees the sentences around the one it translates, those in the
