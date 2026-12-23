@@ -2,7 +2,7 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## Next version: the personal dictionary is shared by several processes (suite `v1000b`)
+## 0.109.4: the personal dictionary is shared by several processes (suite `v1000b`)
 
 - Every project window is a process of its own, and all of them share `personal-dictionary.txt`. `SpellChecker::savePersonal()` takes
   the file's lock, reads the file again and applies only this window's own changes (`m_unsavedAdded`, `m_unsavedRemoved`), which

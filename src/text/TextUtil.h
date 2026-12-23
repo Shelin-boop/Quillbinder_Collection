@@ -90,7 +90,7 @@ QString safeFileName(const QString &title);
 // project file unreadable.)
 QByteArray xmlSafeBytes(const QByteArray &utf8, int *removed = nullptr);
 
-// Enter (1.0.0). Qt's own Enter takes an empty paragraph for the end of a list or a quote: it gives the paragraph a blank
+// Enter (0.109.4). Qt's own Enter takes an empty paragraph for the end of a list or a quote: it gives the paragraph a blank
 // format instead of adding one (line spacing, indents, alignment, style and font are gone, and what is typed from there on
 // goes without them). With a selection whose cursor is in an empty paragraph it does so to everything selected: bold,
 // links, and the comments and footnotes, whose texts are kept in the character format.

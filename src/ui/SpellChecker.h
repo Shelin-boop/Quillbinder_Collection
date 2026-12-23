@@ -27,7 +27,7 @@ public:
     // The personal word list (File > Options > Corrections > Spelling, 0.21)
     QStringList personalWords() const;
     void removePersonalWords(const QStringList &words);
-    // 1.0.0: every project window is a process of its own and they share the file of the list: what another window changed is
+    // 0.109.4: every project window is a process of its own and they share the file of the list: what another window changed is
     // taken over (called when a window of this process becomes the active one, and before the list is shown)
     void refreshPersonal();
     void ignore(const QString &word);

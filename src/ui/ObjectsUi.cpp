@@ -607,7 +607,7 @@ void ObjectTextEdit::linkToDocument()
 
 void ObjectTextEdit::keyPressEvent(QKeyEvent *e)
 {
-    // 1.0.0: Enter on an empty line adds a line and keeps the format (text::insertParagraph)
+    // 0.109.4: Enter on an empty line adds a line and keeps the format (text::insertParagraph)
     if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && !(e->modifiers() & ~Qt::KeypadModifier) && !isReadOnly()
         && text::enterClearsFormat(textCursor())) {
         QTextCursor c = textCursor();
