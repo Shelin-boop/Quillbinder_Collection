@@ -1,0 +1,4 @@
+suites: syncserver 
+(sound server: qbnull)
+syncserver rc=0 pass=44 fail=0 time=0s 0 failure(s)
+all suites passed
