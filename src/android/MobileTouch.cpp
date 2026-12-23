@@ -882,6 +882,8 @@ private:
             qCInfo(lcFingers, "fingers: tap after %lld ms (handled %lld ms after the press)",
                    static_cast<long long>(timeOf(me) - m_pressAt), static_cast<long long>(m_clock.elapsed() - m_pressWall));
             deliverPress(); // a tap: the press that waited, then this release
+            if (rolledOff(me))
+                return true;
             if (held) // (it rested beside a line between panes and never moved)
                 menuAfterHold(timeOf(me));
             else if (inPage)
@@ -900,10 +902,8 @@ private:
         case Mode::Swallow:
             return true;
         case Mode::Pass:
-            if (!m_strayed && qobject_cast<QAbstractButton *>(m_downWidget.data()) && !m_downWidget->rect().contains(me->position().toPoint())) {
-                sendMenu(m_downWidget, QEvent::MouseButtonRelease, m_downGlobal, Qt::LeftButton, Qt::NoButton);
+            if (rolledOff(me))
                 return true;
-            }
             if (held)
                 menuAfterHold(timeOf(me));
             else if (inPage)
@@ -1281,6 +1281,15 @@ private:
         toDivider(QEvent::MouseButtonRelease, global, Qt::LeftButton, Qt::NoButton);
         qCInfo(lcFingers, "fingers: the line between two panes moved by %d px", dividerPlace() - m_dividerFrom);
         m_divider = nullptr;
+    }
+
+    // a fingertip that rolled over the edge of a button as it lifted: the button hears of a way up where it was pressed
+    bool rolledOff(const QMouseEvent *me)
+    {
+        if (m_strayed || !qobject_cast<QAbstractButton *>(m_downWidget.data()) || m_downWidget->rect().contains(me->position().toPoint()))
+            return false;
+        sendMenu(m_downWidget, QEvent::MouseButtonRelease, m_downGlobal, Qt::LeftButton, Qt::NoButton);
+        return true;
     }
 
     // The press that waited, to the widget it was for. Qt gave the keyboard focus already when the press came.

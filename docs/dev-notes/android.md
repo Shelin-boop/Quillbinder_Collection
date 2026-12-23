@@ -105,6 +105,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   not either once it has pressed. The titles of columns are left out (their edges go by the pixel). Check: `firstLineRound()` in every hand case
   (fails without this on the bench with the pen and the mouse; a finger was never affected). Qt does the same on a computer with a mouse that moves
   a whole pixel; Linux and Windows are not changed.
+- **A finger that rolls over the edge of a button** (`rolledOff()`; A-T11 of run 51195132367, **Paste Server Code...** in Options): a fingertip's lift lies
+  up to 4 px beside its press. Where a press goes straight to the button that was put right already; on a page that can be scrolled the press waits
+  (`Mode::Pending`), and the way up reached the button as it was, beside it. Check: `buttonEdgeRound()` in each finger case (fails without this on the bench).
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
   about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out

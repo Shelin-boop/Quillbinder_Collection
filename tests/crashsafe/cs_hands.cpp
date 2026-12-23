@@ -139,19 +139,22 @@ public:
         m_lastTap.start();
     }
 
-    // a slow tap at an exact place: nobody holds quite still
-    void slowTap(QWidget *w, const QPointF &at, int hold)
+    // a tap from one exact place to another close by: nobody holds quite still
+    void tapFromTo(QWidget *w, const QPointF &from, const QPointF &to, int hold)
     {
         if (gone(w))
             return;
-        const double slip = m_tool == Tool::Pen ? 0.5 : 1;
-        const QPointF to = at - QPointF(slip, slip);
-        m_way += QStringLiteral("lies %1 ms at %2,%3, slips by %4; ").arg(hold).arg(at.x(), 0, 'f', 1).arg(at.y(), 0, 'f', 1).arg(slip);
-        QStringList steps = approach(w, at);
-        steps << stroke(w, QStringLiteral("du"), hold, {at, to, to, to});
+        m_way += QStringLiteral("lies %1 ms at %2,%3, lifts at %4,%5; ").arg(hold).arg(from.x(), 0, 'f', 1).arg(from.y(), 0, 'f', 1).arg(to.x(), 0, 'f', 1).arg(to.y(), 0, 'f', 1);
+        QStringList steps = approach(w, from);
+        steps << stroke(w, QStringLiteral("du"), hold, {from, to, to, to});
         m_at = w->mapToGlobal(to);
         give(steps);
         m_lastTap.start();
+    }
+    void slowTap(QWidget *w, const QPointF &at, int hold)
+    {
+        const double slip = m_tool == Tool::Pen ? 0.5 : 1;
+        tapFromTo(w, at, at - QPointF(slip, slip), hold);
     }
 
     // goes down on something and slides away before it lifts (somebody who changes their mind)
@@ -1910,6 +1913,47 @@ void firstLineRound(MainWindow *w, Hand &hand)
     settle(300);
 }
 
+// A finger that comes down on the lower edge of a button and rolls over it as it lifts has tapped the button, also on a page that can be
+// scrolled, where a press waits until it is clear that it is no swipe (A-T11 of 2026-12-23: Paste Server Code... in Options)
+void buttonEdgeRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the edge of a button"));
+    QDialog window(w);
+    window.setObjectName(QStringLiteral("buttonEdge"));
+    window.setWindowTitle(QStringLiteral("Buttons"));
+    auto *rows = new QVBoxLayout(&window);
+    auto *fixed = new QPushButton(QStringLiteral("On the window"), &window);
+    auto *area = new QScrollArea(&window);
+    auto *page = new QWidget;
+    auto *lines = new QVBoxLayout(page);
+    QPushButton *moving = nullptr;
+    for (int i = 0; i < 30; ++i) {
+        auto *b = new QPushButton(QStringLiteral("On the page %1").arg(i), page);
+        lines->addWidget(b);
+        lines->addSpacing(14);
+        if (i == 2)
+            moving = b;
+    }
+    area->setWidget(page);
+    rows->addWidget(fixed);
+    rows->addSpacing(14);
+    rows->addWidget(area);
+    window.resize(400, 400);
+    window.show();
+    settle(900);
+    for (QPushButton *b : {fixed, moving}) {
+        int clicks = 0;
+        const QObject guard;
+        QObject::connect(b, &QPushButton::clicked, &guard, [&] { ++clicks; });
+        hand.tapFromTo(b, QPointF(b->width() / 2.0, b->height() - 2), QPointF(b->width() / 2.0 + 1, b->height() + 3), 130);
+        waitFor([&] { return clicks > 0; }, 1500);
+        check(clicks == 1 && !b->isDown(), QStringLiteral("a finger that rolls over the edge of a button taps it: %1").arg(b->text()), QStringLiteral("%1 clicks; %2").arg(clicks).arg(hand.way()));
+        settle(600);
+    }
+    window.close();
+    settle(300);
+}
+
 // Focus mode (reported on 2026-12-22): the menu bar of the window behind it stood at its top and did nothing; its control bar came
 // neither with a finger nor with a pen's tap, and went when the pen tapped, so that Exit could not be used. Here: it fills the screen;
 // a tap at the lower edge brings the bar up, and it is still there four seconds later; each of its buttons, lists and sliders takes a
@@ -1983,6 +2027,10 @@ void handsCase(int toolNumber, int part, int parts)
     }
     firstLineRound(w, hand);
     walk.prepare();
+    if (tool == Tool::Finger) {
+        buttonEdgeRound(w, hand);
+        walk.prepare();
+    }
     QList<QStringList> all, mine;
     for (QAction *a : w->menuBar()->actions())
         if (a->menu() && a->isVisible())
