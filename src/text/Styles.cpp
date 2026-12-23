@@ -402,7 +402,7 @@ void applyChars(QTextCharFormat &cf, const Style &s)
         cf.setFontWeight(QFont::Bold);
     if (s.italic && !cf.boolProperty(props::NotItalic))
         cf.setFontItalic(true);
-    if (s.underline && !cf.isAnchor())
+    if (s.underline && !cf.isAnchor() && !cf.boolProperty(props::NotUnderline))
         cf.setFontUnderline(true);
     if (s.strike)
         cf.setFontStrikeOut(true);

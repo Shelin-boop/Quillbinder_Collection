@@ -1874,6 +1874,9 @@ void TextEditor::setUnderline(bool on)
 {
     QTextCharFormat f;
     f.setFontUnderline(on);
+    // not underlined inside an underlining style is kept as set by hand, as not bold is (0.109.4, as Android 0.109.0, S-E04: a
+    // script's Act Heading made not underlined was underlined again after the project was saved and opened)
+    f.setProperty(props::NotUnderline, !on);
     mergeFormat(f);
 }
 
