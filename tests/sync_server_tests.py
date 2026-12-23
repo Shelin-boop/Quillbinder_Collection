@@ -221,7 +221,7 @@ lt = read(".github/workflows/linux.yml")
 check("linux.yml: the job server runs the script's test from the unpacked archive on Ubuntu and Debian",
       "system: [ubuntu, debian]" in lt and "tools/sync-server-archive.sh 0.0.0 /tmp/archive" in lt
       and "tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0" in lt)
-check("... and its result is part of the status linux/full", "needs: [tests, server]" in lt and "SERVER: ${{ needs.server.result }}" in lt)
+check("... and its result is part of the status linux/full", "needs: [plan, tests, server, record]" in lt and "SERVER: ${{ needs.server.result }}" in lt)
 r = subprocess.run(["bash", "-n", os.path.join(ROOT, "tests/server/relay-run.sh")], capture_output=True, text=True)
 try:
     compile(read("tests/server/relay_check.py"), "relay_check.py", "exec")

@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""Suite relgate (2026-12-23): tools/release-gate.py, which says what still has to be tested before a release: a complete run only
+when the software itself changed, otherwise the tests that failed or that were corrected since. On a small git history made here;
+the records of the runs on their ci/ branches (tools/ci-branch.sh, with a folder in place of GitHub); this line's list of the
+files that are not the software (tests/test-only-files.txt); and the workflows that write and read the records. Offline.
+
+  python3 -I tests/release_gate_tests.py
+"""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPT = os.path.join(ROOT, "tools", "release-gate.py")
+FAILS = 0
+
+
+def check(name, ok, detail=""):
+    global FAILS
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f": {detail}"))
+    if not ok:
+        FAILS += 1
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+        return fh.read()
+
+
+spec = importlib.util.spec_from_file_location("release_gate", SCRIPT)
+rg = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rg)
+
+# ================================================================ a small project with its history
+tmp = tempfile.mkdtemp(prefix="qb-relgate-")
+work = os.path.join(tmp, "work")
+os.mkdir(work)
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", work, *a], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def commit(message, **files):
+    """The files written (keys: "/" as "__", "." as "_dot_"; None removes one), a commit; its id."""
+    for key, text in files.items():
+        path = os.path.join(work, key.replace("__", "/").replace("_dot_", "."))
+        if text is None:
+            os.remove(path)
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    git("add", "-A")
+    git("commit", "-q", "--allow-empty", "-m", message)
+    return git("rev-parse", "HEAD")
+
+
+LIST = """# a comment
+tests/                own
+tests/shared.txt      -
+!tests/CMakeLists_not_here.txt
+notes.md              v001 pysuite
+tools/run-*.sh        -
+!tools/run-build.sh
+"""
+TARGETS = """add_executable(qb_tests main_tests.cpp)
+add_executable(qb_v001_tests v001_tests.cpp helper.cpp)
+add_executable(qb_v002_tests
+    v002_tests.cpp helper.cpp)
+"""
+CASES = """static const QList<Case> list = {
+    {QStringLiteral("S-A01"), QStringLiteral("One, with a word like cases (true)"), 3, firstCase, true},
+    {QStringLiteral("S-A02"), QStringLiteral("Two"), 3, secondCase, false},
+    {QStringLiteral("S-B01e"), QStringLiteral("Three"), 3, thirdCase, false},
+};
+"""
+FIRST = """// the cases of one file
+static int common(int a)
+{
+    return a;
+}
+
+static void onlySecond()
+{
+    press(1);
+}
+
+void firstCase(Ctx &c)
+{
+    c.check(common(1) == 1);
+}
+
+void secondCase(Ctx &c)
+{
+    onlySecond();
+    c.check(common(2) == 2);
+}
+"""
+THIRD = """void thirdCase(Ctx &c)
+{
+    c.check(true);
+}
+"""
+git("init", "-q", "-b", "work")
+git("config", "user.name", "t")
+git("config", "user.email", "t@example.invalid")
+base = commit("a", src__app_dot_cpp="int main() {}\n", notes_dot_md="one\n", tools__run_dot_sh="x\n", tests__shared_dot_txt="1\n",
+              tests__v001_tests_dot_cpp="1\n", tests__v002_tests_dot_cpp="1\n", tests__main_tests_dot_cpp="1\n", tests__helper_dot_cpp="1\n",
+              tests__CMakeLists_dot_txt=TARGETS, tests__crashsafe__cs_list_dot_cpp=CASES, tests__crashsafe__cs_a_dot_cpp=FIRST,
+              tests__crashsafe__cs_b_dot_cpp=THIRD, **{"tests__test-only-files_dot_txt": LIST, "tools__run-x_dot_sh": "x\n",
+                                                        "tools__run-build_dot_sh": "x\n"})
+
+here = os.getcwd()
+os.chdir(work)
+RAN = "ran=qb_tests,v001,v002,pysuite"
+RANST = "ran=S-A01,S-A02,S-B01e"
+
+
+def judge(full, reruns="", kind="suites", needs=(), running=""):
+    return rg.judge(full, reruns, kind, list(needs), rg.Source(fetch=False), running=running)
+
+
+def full(sha, failed="", run=11, kind="suites", ran=RAN):
+    n = len([f for f in failed.split(",") if f])
+    return f"sha={sha} status=done kind={kind} profile=full all=yes failed={n} failedcases={failed} {ran} run={run} branch=x"
+
+
+def some(sha, cases, failed="", run=12, kind="suites"):
+    n = len([f for f in failed.split(",") if f])
+    return f"sha={sha} status=done kind={kind} profile=full all=no failed={n} failedcases={failed} cases={cases} run={run} branch=x"
+
+
+def back():
+    git("reset", "-q", "--hard", base)
+
+
+# ================================================================ a complete run and what changed since
+print("== a complete run counts as long as the software is the same")
+r = judge(full(base))
+check("a complete run without a failure on this very commit: passed", r[0] == "passed" and r[1] == ["11"] and "run 11" in r[2], r)
+commit("the same files again")
+r = judge(full(base))
+check("... on another commit of the same source too", r[0] == "passed", r)
+for need, bad in (("all=yes", "all=no"), ("profile=full", "profile=quick"), ("status=done", "status=running"), ("kind=suites", "kind=system")):
+    r = judge(full(base).replace(need, bad), needs=["profile=full"])
+    check(f"a run without {need} is no complete one", r[0] == "all" and need in r[2], r)
+r = judge("")
+check("no complete run on record: everything has to run", r[0] == "all" and "no full" in r[2], r)
+r = judge(full("0123456789abcdef0123456789abcdef01234567"))
+check("a complete run of a commit that is not known: everything has to run", r[0] == "all" and "names no commit" in r[2], r)
+
+back()
+commit("the program", src__app_dot_cpp="int main() { return 1; }\n")
+r = judge(full(base))
+check("the software changed: everything has to run, the file named", r[0] == "all" and "src/app.cpp" in r[2], r)
+r = judge(full(base), some(git("rev-parse", "HEAD"), "v001"))
+check("... a run of some tests does not make up for it", r[0] == "all", r)
+commit("the program as it was", src__app_dot_cpp="int main() {}\n")
+r = judge(full(base))
+check("the change taken back: the run counts again (the files are compared, not the commits)", r[0] == "passed", r)
+for name, files in (("a file that no line of the list names", {"other_dot_txt": "x\n"}),
+                    ("a file a line with ! takes out again", {"tools__run-build_dot_sh": "y\n"}),
+                    ("a new file of the program", {"src__new_dot_cpp": "x\n"}),
+                    ("a file of the program taken away", {"src__app_dot_cpp": None})):
+    back()
+    commit("x", **files)
+    r = judge(full(base))
+    check(f"{name} belongs to the software", r[0] == "all", r)
+
+print("== a test case was wrong: only that test runs again")
+back()
+fixed = commit("a corrected test: v001", tests__v001_tests_dot_cpp="2\n")
+r = judge(full(base, "v001"))
+check("the failed suite was corrected: only that one is open", r[:2] == ("open", ["v001"]) and "software is unchanged" in r[2]
+      and "corrected: v001" in r[2], r)
+r = judge(full(base, "v001"), some(fixed, "v001"))
+check("... it passed alone: the source is tested, the runs that vouch for it are named", r[0] == "passed" and r[1] == ["11", "12"]
+      and "passed again alone" in r[2], r)
+r = judge(full(base, "v001"), some(fixed, "v001", run=10))
+check("... also when the complete run, started later on the old commit, ended last", r[0] == "passed", r)
+r = judge(full(base, "v001"), some(fixed, "v001", failed="v001"))
+check("... it failed again: still open", r[:2] == ("open", ["v001"]), r)
+r = judge(full(base, "v001"), some(fixed, "v001") + "\n" + some(fixed, "v001", failed="v001", run=13))
+check("... the newest of its runs decides", r[:2] == ("open", ["v001"]), r)
+r = judge(full(base, "v001"), some(base, "v001"))
+check("a run from before the correction does not count for the corrected test", r[:2] == ("open", ["v001"]), r)
+r = judge(full(base, "v001,v002"), some(fixed, "v001"))
+check("another failed suite stays open beside it", r[:2] == ("open", ["v002"]), r)
+r = judge(full(base))
+check("a suite that had passed and was changed since runs again, too", r[:2] == ("open", ["v001"]), r)
+r = judge(full(base, "v002", run=9) + "\n" + full(fixed))
+check("the newest complete run of the same software counts, not an older one", r[:2] == ("passed", ["11"]), r)
+back()
+r = judge(full(base, "v001"), some(base, "v001"))
+check("a test that failed once and passed alone on the same source: passed", r[0] == "passed", r)
+r = judge(full(base, "v001"), some(base, "v001", run=10))
+check("... a pass from before the complete run does not undo its failure", r[:2] == ("open", ["v001"]), r)
+r = judge(full(base, "v001,v002"), some(base, "v001") + "\n" + some(base, "v002", run=13))
+check("... also in two runs of one test each", r[0] == "passed" and r[1] == ["11", "12", "13"], r)
+
+print("== what belongs to which test")
+back()
+commit("x", tests__helper_dot_cpp="2\n")
+r = judge(full(base))
+check("a file of several suites: no complete run for it; it is named for the next one", r[0] == "passed" and "tests/helper.cpp" in r[2], r)
+back()
+commit("x", notes_dot_md="two\n")
+r = judge(full(base))
+check("a note that suites check: those suites run again", r[:2] == ("open", ["v001", "pysuite"]), r)
+r = judge(full(base, ran="ran=qb_tests,v001,v002"))
+check("... also one the runner's targets do not name", "pysuite" in r[1], r)
+r = judge(full(base, kind="system", ran=RANST), kind="system")
+check("... for the system test it is nothing", r[0] == "passed", r)
+back()
+commit("x", **{"tests__shared_dot_txt": "2\n", "tools__run-x_dot_sh": "y\n"})
+r = judge(full(base))
+check("files that no test checks (\"-\"): nothing runs", r[0] == "passed", r)
+back()
+new = commit("x", tests__CMakeLists_dot_txt=TARGETS + "add_executable(qb_v003_tests v003_tests.cpp)\n", tests__v003_tests_dot_cpp="1\n")
+r = judge(full(base))
+check("a new suite runs, the others do not", r[:2] == ("open", ["v003"]), r)
+r = judge(full(base, ran="ran=v001"))
+check("... a suite this system leaves out is not asked for, a new one is", r[1] == ["v003"], r)
+back()
+commit("x", tests__v002_tests_dot_cpp="2\n")
+r = judge(full(base, ran="ran=qb_tests,v001"))
+check("a changed suite that the complete run did not have (left out on this system) is not asked for", r[0] == "passed", r)
+
+print("== the system test: by case")
+back()
+one = commit("a corrected test: S-A02", tests__crashsafe__cs_a_dot_cpp=FIRST.replace("common(2) == 2", "common(2) == 3"))
+st = lambda f="", s="": judge(full(base, f, kind="system", ran=RANST), s, kind="system", needs=["profile=full"])
+r = st()
+check("a corrected case: only that case, not its file's others", r[:2] == ("open", ["S-A02"]), r)
+r = judge(full(base))
+check("... and no suite for it", r[0] == "passed", r)
+r = st("S-A02", some(one, "S-A02", kind="system"))
+check("... it passed alone: the source is tested", r[0] == "passed", r)
+r = st("S-A02", some(one, "S-A02", kind="system").replace("profile=full", "profile=quick"))
+check("... a run in another profile does not count", r[:2] == ("open", ["S-A02"]), r)
+back()
+commit("x", tests__crashsafe__cs_a_dot_cpp=FIRST.replace("press(1)", "press(2)"))
+r = st()
+check("a helper that one case alone uses is that case's", r[:2] == ("open", ["S-A02"]), r)
+back()
+commit("x", tests__crashsafe__cs_a_dot_cpp=FIRST.replace("return a;", "return a + 0;"))
+r = st()
+check("a helper of several cases: named for the next complete run", r[0] == "passed" and "cs_a.cpp" in r[2], r)
+back()
+commit("x", tests__crashsafe__cs_a_dot_cpp=FIRST.replace("// the cases of one file", "// the cases of this file"))
+r = st()
+check("a comment outside of the cases: nothing", r[0] == "passed" and "cs_a.cpp" not in r[2], r)
+back()
+commit("x", tests__crashsafe__cs_list_dot_cpp=CASES.replace('"Three"), 3', '"Three"), 5'))
+r = st()
+check("a case's line of the list: that case", r[:2] == ("open", ["S-B01e"]), r)
+back()
+commit("x", tests__crashsafe__cs_b_dot_cpp=THIRD + "\nvoid fourthCase(Ctx &c)\n{\n    c.check(true);\n}\n",
+       tests__crashsafe__cs_list_dot_cpp=CASES.replace("};", '    {QStringLiteral("S-C01"), QStringLiteral("Four"), 3, fourthCase, false},\n};'))
+r = st()
+check("a new case: only that one", r[:2] == ("open", ["S-C01"]), r)
+
+print("== no way around it")
+back()
+commit("x", src__app_dot_cpp="int main() { return 2; }\n", **{"tests__test-only-files_dot_txt": LIST + "src/   -\n"})
+r = judge(full(base))
+check("a file put on the list together with its change stays software (the tested commit's list counts, too)", r[0] == "all" and "src/app.cpp" in r[2], r)
+back()
+r = judge(full(base, "v001").replace("failedcases=v001", "failedcases="))
+check("failures without names: everything has to run", r[0] == "all" and "does not name" in r[2], r)
+r = judge(full(base, "v001,missing-machines:1"), some(base, "v001"))
+check("a run that lacks a machine whose tests are not known by name must run again", r[0] == "all" and "missing-machines:1" in r[2], r)
+r = judge(full(base, "v001"), some(base, "v001").replace("failed=0", "failed=1"))
+check("a rerun with a failure that it does not name does not count", r[:2] == ("open", ["v001"]), r)
+r = judge(full(base, "v001"), some(base, "v001").replace("status=done", "status=running"))
+check("a rerun that has not ended does not count", r[:2] == ("open", ["v001"]), r)
+other = commit("the program", src__app_dot_cpp="int main() { return 3; }\n")
+back()
+r = judge(full(base, "v001"), some(other, "v001"))
+check("a rerun on other software does not count", r[:2] == ("open", ["v001"]), r)
+
+print("== a complete run that is still going")
+commit("a corrected test: v002", tests__v002_tests_dot_cpp="3\n")
+r = judge("", running=base)
+check("the plan: the corrected suite only, beside the run that is still going", r[:2] == ("open", ["v002"]), r)
+r = judge(full(other), running=other + " " + base)
+check("... a run of other software that is still going counts for nothing", r[:2] == ("open", ["v002"]), r)
+
+print("== the command line")
+back()
+fixed = commit("a corrected test: v001", tests__v001_tests_dot_cpp="2\n")
+for name, text in (("FULL", full(base, "v001,v002") + "\n"), ("RERUNS", some(base, "v002") + "\n" + some(fixed, "v001", run=13) + "\n"), ("NONE", "")):
+    with open(os.path.join(tmp, name), "w") as fh:
+        fh.write(text)
+
+
+def command(*a):
+    return subprocess.run([sys.executable, "-I", SCRIPT, "--no-fetch", *a], capture_output=True, text=True)
+
+
+F, R, N = (os.path.join(tmp, n) for n in ("FULL", "RERUNS", "NONE"))
+r = command("--kind", "suites", "--full", F, "--reruns", R)
+check("passed: exit 0 and one line that says how", r.returncode == 0 and "passed again alone" in r.stdout and r.stdout.count("\n") == 1, r.stdout + r.stderr)
+r = command("--kind", "suites", "--full", F, "--reruns", R, "--runs")
+check("--runs: the runs that vouch for the source, the complete one first", r.returncode == 0 and r.stdout.split() == ["11", "13", "12"], r.stdout + r.stderr)
+r = command("--kind", "suites", "--full", F)
+check("not passed: exit 1 and an ::error line with the open tests", r.returncode == 1 and "::error title=Not tested::" in r.stdout
+      and "v001 v002" in r.stdout, r.stdout + r.stderr)
+r = command("--kind", "suites", "--full", F, "--plan")
+check("--plan: the open tests on the output, the reason beside it", r.returncode == 0 and r.stdout == "v001 v002\n" and "unchanged" in r.stderr, r.stdout + r.stderr)
+r = command("--kind", "suites", "--full", F, "--reruns", R, "--plan")
+check("--plan: \"none\" when nothing is open", r.stdout == "none\n", r.stdout + r.stderr)
+r = command("--kind", "suites", "--full", N, "--plan")
+check("--plan: \"all\" without a complete run", r.returncode == 0 and r.stdout == "all\n", r.stdout + r.stderr)
+r = command("--kind", "suites", "--full", os.path.join(tmp, "not-there"), "--reruns", os.path.join(tmp, "not-there"), "--plan")
+check("--plan: also when there is no record at all", r.returncode == 0 and r.stdout == "all\n", r.stdout + r.stderr)
+r = command("--same-software", base)
+check("--same-software: exit 0 for a commit that differs in tests only", r.returncode == 0, r.stdout + r.stderr)
+r = command("--same-software", other)
+check("--same-software: exit 1 and the files for one that differs in the program", r.returncode == 1 and "src/app.cpp" in r.stdout, r.stdout + r.stderr)
+
+# ================================================================ the records on the branches (tools/ci-branch.sh)
+print("== the records on the ci/ branches")
+os.chdir(here)
+bare = os.path.join(tmp, "github.git")
+subprocess.run(["git", "init", "-q", "--bare", bare], check=True)
+env = dict(os.environ, GH_REPO="someone/something", GH_TOKEN="T", GIT_CONFIG_COUNT="2",
+           GIT_CONFIG_KEY_0=f"url.file://{bare}.insteadOf", GIT_CONFIG_VALUE_0="https://x-access-token:T@github.com/someone/something.git",
+           GIT_CONFIG_KEY_1=f"url.file://{bare}.insteadOf", GIT_CONFIG_VALUE_1="https://github.com/someone/something.git")
+
+
+def ci(*a, extra=None):
+    return subprocess.run(["bash", os.path.join(ROOT, "tools", "ci-branch.sh"), *a], capture_output=True, text=True, env=dict(env, **(extra or {})))
+
+
+def on(name, file):
+    r = subprocess.run(["git", "-C", bare, "show", f"refs/heads/ci/{name}:{file}"], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+logs = []
+for n in range(1, 13):
+    logs.append(os.path.join(tmp, f"{n}-tests.log"))
+    with open(logs[-1], "w") as fh:
+        fh.write(f"v001 rc=0 pass={n} fail=0 time=1s 0 failure(s)\n")
+r = ci("record", "some-suites", full(base, run=1), logs[0])
+check("record makes the branch; a complete run goes into FULL, its log beside it", r.returncode == 0 and on("some-suites", "FULL") == full(base, run=1) + "\n"
+      and on("some-suites", "1-tests.log") and on("some-suites", "RERUNS") is None, r.stdout + r.stderr)
+r = ci("record", "some-suites", some(base, "v001", run=2), logs[1])
+check("a run of some tests goes into RERUNS", r.returncode == 0 and on("some-suites", "RERUNS") == some(base, "v001", run=2) + "\n"
+      and len(on("some-suites", "FULL").splitlines()) == 1, r.stdout + r.stderr)
+r = ci("reset", "some-suites", "sha=x status=running")
+check("reset (a new run begins) keeps both records", r.returncode == 0 and on("some-suites", "FULL") == full(base, run=1) + "\n"
+      and on("some-suites", "RERUNS") and on("some-suites", "NOTES") == "sha=x status=running\n" and on("some-suites", "1-tests.log") is None, r.stdout + r.stderr)
+bad = [r.stderr for r in (ci("record", "some-suites", full(base, run=n), logs[n - 1]) for n in range(3, 13)) if r.returncode]
+lines = on("some-suites", "FULL").splitlines()
+check("FULL keeps the last ten complete runs, newest last", not bad and len(lines) == 10 and "run=12 " in lines[-1] and "run=3 " in lines[0], (bad, lines))
+bad = ci("record", "some-suites", full(base, run=13), logs[0])
+check("the log of a run that no line names any more goes", on("some-suites", "3-tests.log") is None and on("some-suites", "4-tests.log"), bad.stderr)
+got = os.path.join(tmp, "got")
+r = ci("get", "some-suites", "FULL", got)
+check("get brings the record for the gate", r.returncode == 0 and os.path.isfile(os.path.join(got, "FULL")), r.stderr)
+r = ci("get", "not-there", "FULL", got + "2")
+check("... and nothing, without an error, when there is no such branch", r.returncode == 0 and not os.listdir(got + "2"), r.stderr)
+if shutil.which("jq"):
+    # the runs as GitHub's interface gives them, and a stand-in for gh that answers with them
+    runs = [(1, "a" * 40, "x", "in_progress", "The program"), (2, "b" * 40, "x/y", "queued", "Suites"),
+            (3, "c" * 40, "x", "queued", "The build: only v001"), (4, "d" * 40, "x", "completed", "The program"),
+            (5, "e" * 40, "main", "in_progress", "The build of main: only the build"), (7, "9" * 40, "x", "in_progress", "This run"),
+            (8, "8" * 40, "x", "queued", "The program, later")]
+    with open(os.path.join(tmp, "runs.json"), "w") as fh:
+        json.dump({"workflow_runs": [dict(id=i, head_sha=s, head_branch=b, status=t, display_title=d) for i, s, b, t, d in runs]}, fh)
+    os.mkdir(os.path.join(tmp, "bin"))
+    with open(os.path.join(tmp, "bin", "gh"), "w") as fh:
+        fh.write(f'#!/bin/bash\nif [[ "$*" == *" POST "* ]]; then echo "$*" >> {tmp}/posted; exit 0; fi\n'
+                 f'while [ "$1" != --jq ]; do shift; done\nexec jq -r "$2" {tmp}/runs.json\n')
+    os.chmod(os.path.join(tmp, "bin", "gh"), 0o755)
+    stand_in = {"PATH": os.path.join(tmp, "bin") + os.pathsep + os.environ["PATH"], "GITHUB_RUN_ID": "7"}
+    r = ci("going", "x.yml", extra=stand_in)
+    check("going: the runs that have not ended, not this one, none whose title names what it runs",
+          r.returncode == 0 and r.stdout.split() == ["8" * 40, "a" * 40, "b" * 40], r.stdout + r.stderr)
+    r = ci("going", "x.yml", "Suites", extra=stand_in)
+    check("... with a title, only the runs of that title", r.returncode == 0 and r.stdout.split() == ["b" * 40], r.stdout + r.stderr)
+
+    def ended(*a):
+        r = ci("replace", "x.yml", *a, extra=stand_in)
+        there = os.path.join(tmp, "posted")
+        text = open(there).read() if os.path.exists(there) else ""
+        if text:
+            os.remove(there)
+        return r.returncode, re.findall(r"runs/(\d+)/cancel", text)
+
+    check("replace: ends the older ones of its branch, never a later one or a run of named tests", ended("x") == (0, ["1"]), "")
+    check("... or of every branch, by their title", ended("", "Suites") == (0, ["2"]) and ended("z") == (0, []), "")
+else:
+    print("(no jq here: the check of \"going\" is left out)")
+
+# ================================================================ this line's list and its workflows
+print("== this line's list (tests/test-only-files.txt)")
+rules = rg.parse_list(read("tests/test-only-files.txt"))
+exact = [(p, again) for p, again in rules if not p.startswith("!") and not p.endswith("/") and "*" not in p]
+gone = [p for p, _ in exact if not os.path.exists(os.path.join(ROOT, p)) and p != "RELEASE_HANDOVER.md"]
+check("every file it names is there", not gone, gone)
+software = ("CMakeLists.txt", "src/main.cpp", "src/ui/MainWindow.cpp", "docs/manual.md", "resources/x.svg", "translations/quillbinder_de.ts",
+            "addons/x/y.cpp", "engines/x.rs", "plugins/x.cpp", "packaging/x", "tools/get-crypto.sh", "tools/deps-pack.sh")
+wrong = [f for f in software if rg.rule_of(f, rules) is not None]
+check("the program, its help, its packages and what builds them are not on it", not wrong, wrong)
+runner = read("tools/run-all-tests.sh")
+python = dict(re.findall(r"^run (\w+) python3 -I tests/(\w+)\.py", runner, re.M))
+wrong = [f"{f} -> {rg.rule_of('tests/' + f + '.py', rules)}" for s, f in python.items() if rg.rule_of("tests/" + f + ".py", rules) != [s]]
+check("each Python suite's file names its suite", python and not wrong, wrong)
+suites = set(re.findall(r"^runx? (\w+) ", runner, re.M))
+unknown = sorted({w for _, again in rules for w in again if w not in suites | {"own", "server"}})
+check("every suite it names is one of the runner's", not unknown, unknown)
+# a suite that reads a listed file of the source by its name must be on that file's line, or its change would go unchecked
+texts = {s: read(f"tests/{f}.py") for s, f in python.items() if s != "relgate"}
+for target, sources in re.findall(r"add_executable\(\s*(qb_\w*tests)\b([^)]*)\)", read("tests/CMakeLists.txt")):
+    if target != "qb_crashsafe_tests":
+        texts[rg.suite_name(target)] = "".join(read("tests/" + f) for f in sources.split() if os.path.isfile(os.path.join(ROOT, "tests", f)))
+wrong = []
+for path, again in exact:
+    if not path.startswith("tests/"):
+        names = re.escape(path).replace("/", '(?:/|", ")')
+        reads = re.compile(r'(?:\b(?:kSource|kRoot|ROOT) *[+,] *(?:QStringLiteral|QLatin1String)?\(?|\bread(?:Text)?\()"/?%s"' % names)
+        wrong += [f"{path}: {s}" for s, text in texts.items() if reads.search(text) and s not in again]
+check("a suite that reads a listed file is on that file's line", not wrong, wrong)
+src = rg.Source(fetch=False)
+listed = dict(re.findall(r'\{QStringLiteral\("([A-Z]+-[A-Za-z0-9]+)"\).*, (\w+), (?:true|false)\}', read(rg.CASE_LIST)))
+ids = re.findall(r'^\s*\{QStringLiteral\("([A-Z]+-[A-Za-z0-9]+)"\)', read(rg.CASE_LIST), re.M)
+folder = os.path.join(ROOT, rg.CASE_FOLDER)
+harness = "".join(read(rg.CASE_FOLDER + f) for f in sorted(os.listdir(folder)) if f.endswith(".cpp"))
+lost = [i for i in ids if i not in listed or not re.search(r"^\w[^\n;]*\b%s\s*\([^;{]*\n?\{" % listed[i], harness, re.M)]
+check("the system test's list: the function of every case is found", len(ids) > 200 and not lost, lost[:10])
+
+print("== the workflows")
+lin, st, rel = (read(".github/workflows/" + f) for f in ("linux.yml", "system-test.yml", "release.yml"))
+check("linux.yml and system-test.yml ask the gate what to run, and record how it ended",
+      "--kind suites --full gate/FULL --reruns gate/RERUNS --plan" in lin and "tools/ci-branch.sh record linux-suites" in lin
+      and "--kind system --full gate/FULL --reruns gate/RERUNS --need profile=full --plan" in st and "tools/ci-branch.sh record linux-st " in st)
+for name, text, key in (("linux.yml", lin, "suites"), ("system-test.yml", st, "cases")):
+    plan = text.split("\n  plan:\n", 1)[1].split("\n  build:\n" if key == "cases" else "\n  tests:\n", 1)[0]
+    before, _, after = plan.partition(f'tools/ci-branch.sh replace {name} "$GITHUB_REF_NAME"')
+    check(f"{name}: nothing ends a run that is still going, but a new complete run the older ones of its branch",
+          "cancel-in-progress" not in text and after and text.count("ci-branch.sh replace") == 1
+          and re.search(r'if \[ ("\$suites" = all|\$all = yes) \][^\n]*; then $', before), before[-200:])
+    check(f"{name}: a run of named tests says so in its title (tools/ci-branch.sh going)",
+          re.search(r'\nrun-name: "\$\{\{ (?:github\.ref == \'refs/heads/main\' && \'[\w ]+: only [^\']+\' \|\| )?github\.event\.inputs\.%s && github\.event\.inputs\.%s != \'open\' && github\.event\.inputs\.%s != \'all\' '
+                    r'&& format\(\'[\w ]+: only \{0\}\'' % (key, key, key), text) is not None)
+version = rel.split("\n  version:\n", 1)[1].split("\n  build:\n", 1)[0]
+check("release.yml: the gate of the system test is tools/release-gate.py, and it is not left out on any path to a build",
+      "python3 -I tools/release-gate.py --kind system --need profile=full --full gate/linux-st/FULL --reruns gate/linux-st/RERUNS\n" in version
+      and "--kind system" in version and "|| true" not in version.split("--kind system", 1)[1])
+tests = rel.split("\n  tests:\n", 1)[1].split("\n  code-check:\n", 1)[0]
+publish = rel.split("\n  publish:\n", 1)[1].split("\n  download-page:\n", 1)[0]
+check("release.yml: the job tests runs what is open, and is left out only when nothing is",
+      "if: needs.version.outputs.build == 'true' && needs.version.outputs.suites != 'none'\n" in tests
+      and 'if [ "$SUITES" != all ]; then export QB_SUITES="$SUITES"; fi' in tests)
+check("release.yml: published only when the tests of this run passed, or none was open",
+      "needs.sign-checksums.result == 'success' && needs.code-check.result == 'success' && (needs.tests.result == 'success' || "
+      "(needs.tests.result == 'skipped' && needs.version.outputs.suites == 'none'))" in publish)
+check("release.yml: \"Build fresh\" runs every suite", "if grep -qx 'fresh=true' \"$GITHUB_OUTPUT\"; then suites=all; fi" in version)
+handover = rel.split("\n  handover:\n", 1)[1]
+check("release.yml: RELEASE_HANDOVER.md gets the results of the runs before, too", "--runs)" in handover and "--results suite-results/before.log" in handover)
+
+shutil.rmtree(tmp, ignore_errors=True)
+print(f"\n{FAILS} failure(s)")
+sys.exit(1 if FAILS else 0)

@@ -12,7 +12,9 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
   its pinned sources in every release; the caches are still written on main for the job `tests` and the test builds.
 - **CI output on branches** (item 386): `system-test.yml` and `wan-peer.yml` write their raw output to `ci/linux-st` and
   `ci/wan-peer` with `tools/ci-branch.sh` (reset, notes, put, remove, get, show), not to pre-releases among the downloads.
-  Read a run with `git fetch --depth 1 origin ci/linux-st && git show FETCH_HEAD:NOTES`; `release.yml` reads its gate there.
+  Read a run with `git fetch --depth 1 origin ci/linux-st && git show FETCH_HEAD:NOTES`; `release.yml` reads its gate there
+  (since 2026-12-23 the records `FULL` and `RERUNS` of `ci/linux-st` and `ci/linux-suites`: a complete run only when the software
+  changed, a corrected test runs alone; `test-suites.md`, first section).
   Each job that writes has `contents: write` of its own; the workflows are read-only otherwise (item 398).
 - **Fuzzing** (item 389): `fuzz.yml` runs every libFuzzer harness of `tests/fuzz` (the HTML reader of the web importer
   included) once a week, 10 minutes each; findings are its artifact `fuzz-findings`. **Dependabot** (item 401,
@@ -64,7 +66,8 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
   runs with screenshots: see `tests/fixes_tests.cpp` for a small, current example).
   A reported problem gets a check that fails without the fix. Which suites run is set by the
   project's rules card (since S0: every push runs the full suites of all three systems on GitHub; before: the changed parts, their neighbors and a random 10 % sample, X11 only;
-  the full suite only when the user asks); every suite that runs must end with "0 failure(s)".
+  the full suite only when the user asks; since 2026-12-23 everything only when the software changed, a corrected test alone:
+  `test-suites.md`, first section); every suite that runs must end with "0 failure(s)".
 - **Menus**: every menu command must work and be enabled only when it can act; the
   menu audit in `tests/m13_tests.cpp` walks all of them.
 - Look at screenshots of what you changed (the tests save them); several bugs were

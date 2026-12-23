@@ -8,28 +8,70 @@
 #    names the suites that still fail, and those that passed only when run again.
 #  - main: the build only (the branch's run checked the same tree before the merge); it fills the test build's
 #    compiler cache that the branches start from.
+#  - 2026-12-23 (the user): the whole suite runs again only when the software itself changed. The end of each run is recorded on
+#    the branch "ci/linux-suites" (its files FULL and RERUNS; tools/release-gate.py). The job "plan" compares: when only tests
+#    or notes changed since the last complete run (tests/test-only-files.txt), only the suites that failed there or that were
+#    corrected since run; none, when there are none. A complete run that is still going goes on then; only a new complete run
+#    ends the older ones of its branch. By hand: the same choice, the suites named in the input, or "all".
 # The steps up to the build are a copy of release.yml's job "tests" (the same caches, read only here; release.yml's job
 # "build" writes the dependency packs' caches on main): change both together.
-# The job "tests" gets no token that writes; only the small job "status", which runs no code of the repository, writes
-# the commit status.
+# The job "tests" gets no token that writes; only two small jobs write: "record" the results on ci/linux-suites, "status", which
+# runs no code of the repository, the commit status.
 name: Linux build
+run-name: "${{ github.ref == 'refs/heads/main' && 'Linux build of main: only the build, for the compiler cache' || github.event.inputs.suites && github.event.inputs.suites != 'open' && github.event.inputs.suites != 'all' && format('Linux build: only {0}', github.event.inputs.suites) || '' }}"
 
 on:
   push:
     branches: ['linux/**', 'main']
   workflow_dispatch:
+    inputs:
+      suites:
+        description: '"open": what still has to run (all, when the software changed); or suites, e.g. "v040 m13"; or "all"'
+        required: false
+        default: 'open'
 
 permissions:
   contents: read
 
-# one run per branch: a newer push to the same branch ends the older run (main's runs are never ended)
-concurrency:
-  group: linux-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
 jobs:
-  tests:
+  # which suites run: all, none, or their names (2026-12-23; see above)
+  plan:
     if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write    # (tools/ci-branch.sh going, replace: a new complete run ends the older ones of its branch)
+    outputs:
+      suites: ${{ steps.plan.outputs.suites }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IN_SUITES: ${{ github.event.inputs.suites }}
+        run: |
+          # only names, spaces and commas are taken over
+          suites=$(printf '%s' "$IN_SUITES" | tr -c 'A-Za-z0-9_' ' ' | xargs)
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            suites=all
+          elif [ -z "$suites" ] || [ "$suites" = open ]; then
+            mkdir -p gate
+            tools/ci-branch.sh get linux-suites FULL gate
+            tools/ci-branch.sh get linux-suites RERUNS gate
+            going=$(tools/ci-branch.sh going linux.yml || true)
+            suites=$(python3 -I tools/release-gate.py --kind suites --full gate/FULL --reruns gate/RERUNS --plan --running "$going")
+          fi
+          echo "to run: ${suites:=all}"
+          echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          if [ "$suites" = all ] && [ "$GITHUB_REF" != refs/heads/main ]; then tools/ci-branch.sh replace linux.yml "$GITHUB_REF_NAME"; fi
+
+  tests:
+    needs: plan
+    if: needs.plan.outputs.suites != 'none' && needs.plan.outputs.suites != 'server'
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 330
@@ -161,8 +203,12 @@ jobs:
       - name: The full test suite
         id: suites
         if: github.ref != 'refs/heads/main'
+        env:
+          SUITES: ${{ needs.plan.outputs.suites }}
         run: |
           set +e
+          # (2026-12-23) only the suites that still have to run, when the software is unchanged; "server" is the job below
+          if [ "$SUITES" != all ]; then QB_SUITES=$(echo " $SUITES " | sed 's/ server / /' | xargs); export QB_SUITES; fi
           tools/run-all-tests.sh build/test-results x11 2>&1 | tee /tmp/tests.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" != 0 ]; then
@@ -200,9 +246,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The sync server's install script (item 165), run from the release archive as a download gives it: on the runner
-  # itself (Ubuntu 24.04, the address found by the script) and in a Debian 13 container with systemd as its first
-  # process (tests/server/relay-run.sh). Its result is part of the status "linux/full".
+      # the runner's lines of every suite, for the job "record"
+      - name: The suites' results
+        if: always() && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-results
+          path: |
+            /tmp/tests.log
+            /tmp/tests-again.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The sync server's install script (item 165), run from the release archive as a download gives it, in a container
+  # with systemd as its first process: Ubuntu 24.04 (the address found by the script) and Debian 13
+  # (tests/server/relay-run.sh). Its result is part of the status "linux/full".
   server:
     if: github.repository == 'Shelin-boop/Quillbinder_Collection' && github.ref != 'refs/heads/main'
     strategy:
@@ -230,8 +288,75 @@ jobs:
           QB_RELAY_GITHUB_TOKEN: ${{ github.token }}
         run: sudo -E bash tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0 /tmp/venv/bin/python3
 
+  # 2026-12-23: the run's record on the branch ci/linux-suites, which the job "plan" above and release.yml read, and what is still
+  # open for this source (its suites that failed or were corrected and have not passed since)
+  record:
+    needs: [plan, tests, server]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read     # (tools/ci-branch.sh going)
+    outputs:
+      state: ${{ steps.gate.outputs.state }}
+      why: ${{ steps.gate.outputs.why }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - if: needs.tests.result == 'success' || needs.tests.result == 'failure'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          name: suite-results
+          path: results
+      - name: The record
+        env:
+          SUITES: ${{ needs.plan.outputs.suites }}
+          RESULT: ${{ needs.tests.result }}
+          FAILED: ${{ needs.tests.outputs.failed }}
+          SERVER: ${{ needs.server.result }}
+        run: |
+          mkdir -p results
+          log=results/$GITHUB_RUN_ID-tests.log
+          cat results/tests.log results/tests-again.log > "$log" 2>/dev/null || true
+          ran=$(sed -n 's/^\([A-Za-z0-9_]*\) rc=.*/\1/p' "$log" | sort -u | xargs)
+          bad=$FAILED
+          case "$bad" in "not built:"* | *"?"*) bad=missing-suites ;; esac
+          case "$SERVER" in success) ran="$ran server" ;; failure) ran="$ran server"; bad="$bad server" ;; esac
+          bad=$(echo $bad | tr ' ' ','); ran=$(echo $ran | tr ' ' ',')
+          n=$(echo "$bad" | tr ',' '\n' | grep -c . || true)
+          line="sha=$GITHUB_SHA status=done kind=suites"
+          if [ "$RESULT" = cancelled ] || { [ "$RESULT" = failure ] && [ -z "$FAILED" ]; }; then
+            echo "no record: the build failed, or the run was ended before its suites were through"
+          elif [ "$SUITES" = all ]; then
+            tools/ci-branch.sh record linux-suites "$line all=yes failed=$n failedcases=$bad ran=$ran run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME" "$log"
+          elif [ "$SUITES" != none ] || [ "$SERVER" = failure ]; then
+            tools/ci-branch.sh record linux-suites "$line all=no failed=$n failedcases=$bad cases=$ran run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME" "$log"
+          fi
+      - name: What is still open for this source
+        id: gate
+        run: |
+          mkdir -p gate
+          tools/ci-branch.sh get linux-suites FULL gate
+          tools/ci-branch.sh get linux-suites RERUNS gate
+          state=open
+          why=$(python3 -I tools/release-gate.py --kind suites --full gate/FULL --reruns gate/RERUNS) && state=passed
+          echo "$why"
+          going=$(tools/ci-branch.sh going linux.yml || true)
+          if [ $state = open ] && [ "$(python3 -I tools/release-gate.py --kind suites --full gate/FULL --reruns gate/RERUNS --plan --running "$going")" = none ]; then
+            why="the complete run of the same software is still going"
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "why=$(echo "${why#*title=Not tested::}" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+
   status:
-    needs: [tests, server]
+    needs: [plan, tests, server, record]
     if: always() && github.ref != 'refs/heads/main' && github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -242,13 +367,27 @@ jobs:
     steps:
       - name: The status "linux/full"
         env:
+          PLAN: ${{ needs.plan.result }}
+          SUITES: ${{ needs.plan.outputs.suites }}
           RESULT: ${{ needs.tests.result }}
           FAILED: ${{ needs.tests.outputs.failed }}
           AGAIN: ${{ needs.tests.outputs.again }}
           SERVER: ${{ needs.server.result }}
+          STATE: ${{ needs.record.outputs.state }}
+          WHY: ${{ needs.record.outputs.why }}
         run: |
+          [ "$PLAN" = success ] || RESULT=$PLAN     # (without a plan nothing ran)
           case "$RESULT" in
-            success) state=success; text="full test passed${AGAIN:+ (passed when run again: $AGAIN)}" ;;
+            success | skipped)
+              if [ "$SUITES" = all ]; then
+                state=success; text="full test passed${AGAIN:+ (passed when run again: $AGAIN)}"
+              else
+                # 2026-12-23: only the open suites ran; the source counts as tested when no other one is open
+                some="only $SUITES ran again"
+                [ "$SUITES" != none ] || some="no test was open"
+                if [ "$STATE" = passed ]; then state=success; text="full test passed: $some, the software is unchanged"
+                else state=pending; text="$some; ${WHY:-the record was not read}"; fi
+              fi ;;
             cancelled) state=error; text="cancelled (a newer push or by hand)" ;;
             *) state=failure; text="failed: ${FAILED:-the build or a step before the suites (see the run)}" ;;
           esac
