@@ -54,7 +54,9 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QAbstractItemView>
 #include <QComboBox>
+#include <QCursor>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
@@ -70,6 +72,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QSlider>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QSettings>
@@ -93,6 +96,8 @@
 #include <cstdio>
 #include <functional>
 
+#include <qt_windows.h>
+
 using namespace qb;
 
 static int failures = 0;
@@ -111,6 +116,21 @@ static void info(const QString &s)
 {
     std::printf("      %s\n", qPrintable(s));
     std::fflush(stdout);
+}
+// (Windows 0.109.2) the display's own pointer, as a mouse moves and clicks it: Linux's suite uses xdotool, Windows has the
+// pointer of the system (SetCursorPos) and its input (SendInput). Only on the test desktop (QB_NATIVE_DRAG=1, as the drag
+// checks of m6 and v020): elsewhere the pointer of the person at the computer is left alone and the check says so.
+static bool nativePointer() { return qEnvironmentVariableIntValue("QB_NATIVE_DRAG") == 1; }
+static bool pointerTo(const QPoint &p) { return nativePointer() && SetCursorPos(p.x(), p.y()); }
+static bool pointerClick()
+{
+    if (!nativePointer())
+        return false;
+    INPUT ev[2] = {};
+    ev[0].type = ev[1].type = INPUT_MOUSE;
+    ev[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+    ev[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+    return SendInput(2, ev, sizeof(INPUT)) == 2;
 }
 static void section(const QString &s)
 {
@@ -1012,6 +1032,86 @@ static void behaviorOptionChecks()
     }
     as.compositionEscCloses = true;
     as.notifyChanged();
+
+    // (0.109.4) Focus mode: the bar at the bottom stays while its zoom list is open or one of its sliders is held. The list reaches
+    // up beyond the edge where the bar hides, and with the pointer there the bar went, and the open list with it: the zoom could not
+    // be chosen with the mouse (found by the Android version's hand tests)
+    std::printf("== focus mode: the zoom list and the sliders of the bar\n");
+    byKey(&w, QStringLiteral("composition"))->trigger();
+    settle(400);
+    comp = nullptr;
+    for (QWidget *t : QApplication::topLevelWidgets())
+        if (auto *cw = qobject_cast<CompositionWindow *>(t))
+            if (cw->isVisible())
+                comp = cw;
+    if (comp) {
+        comp->activateWindow();
+        QCursor::setPos(comp->mapToGlobal(QPoint(comp->width() / 2, comp->height() - 20)));
+        settle(500);
+        QComboBox *zoomBox = nullptr;
+        for (QComboBox *box : comp->findChildren<QComboBox *>())
+            if (box->isVisible())
+                zoomBox = box;
+        const QList<QSlider *> sliders = comp->findChildren<QSlider *>();
+        const int edge = comp->mapToGlobal(QPoint(0, comp->height() - 70)).y();   // above it the bar hides
+        if (zoomBox && sliders.size() == 2) {
+            const int before = zoomBox->currentIndex();
+            zoomBox->showPopup();
+            settle(300);
+            QWidget *list = zoomBox->view();
+            const QRect lr(list->mapToGlobal(QPoint(0, 0)), list->size());
+            const int want = before == 0 ? 1 : 0;   // the entry to choose, the first one or the second
+            const QRect entry = zoomBox->view()->visualRect(zoomBox->model()->index(want, 0));
+            // (the middle of the list's width: its entries are wider than the narrow list)
+            QWidget *lines = zoomBox->view()->viewport();
+            const QPoint up = lines->mapToGlobal(QPoint(lines->width() / 2, entry.center().y()));
+            // the display's own pointer (it moves as a mouse does; the bar follows the pointer, the list lights the entry)
+            const bool moved = pointerTo(QPoint(up.x(), up.y() + 6));
+            settle(150);
+            pointerTo(up);
+            settle(600);
+            if (!moved)
+                info(QStringLiteral("the pointer of the system could not be moved (QB_NATIVE_DRAG=%1)").arg(qEnvironmentVariable("QB_NATIVE_DRAG")));
+            const bool stays = list->isVisible() && zoomBox->isVisible();
+            check(lr.height() > 0 && up.y() < edge && stays,
+                  QStringLiteral("Focus mode: the zoom list stays open with the pointer on an entry above the bar's edge"),
+                  QStringLiteral("list %1,%2 %3 x %4, pointer at y %5, the bar hides above y %6, list %7, bar %8")
+                      .arg(lr.x()).arg(lr.y()).arg(lr.width()).arg(lr.height()).arg(up.y()).arg(edge)
+                      .arg(list->isVisible() ? QStringLiteral("open") : QStringLiteral("closed"))
+                      .arg(zoomBox->isVisible() ? QStringLiteral("shown") : QStringLiteral("gone")));
+            const int lit = zoomBox->view()->currentIndex().row();
+            if (stays) {
+                // a real click of the display's mouse where the pointer is (SendInput, as the system test's clicks): events made by
+                // the suite itself went to the list but were not taken by it as a click
+                if (!pointerClick())
+                    info(QStringLiteral("the click of the system's mouse was not sent"));
+                settle(300);
+            }
+            check(zoomBox->currentIndex() == want && !list->isVisible(), QStringLiteral("... and a click on it chooses that zoom"),
+                  QStringLiteral("entry %1, %2 wanted; the list %3, lit before the click: %4")
+                      .arg(zoomBox->currentIndex()).arg(want).arg(list->isVisible() ? QStringLiteral("open") : QStringLiteral("closed")).arg(lit));
+            if (list->isVisible())
+                zoomBox->hidePopup();
+            // a slider held and the pointer above the edge: the bar stays until the slider is let go
+            QCursor::setPos(comp->mapToGlobal(QPoint(comp->width() / 2, comp->height() - 20)));
+            settle(400);
+            QSlider *width = sliders.first();
+            width->setSliderDown(true);
+            QCursor::setPos(comp->mapToGlobal(QPoint(comp->width() / 2, comp->height() - 160)));
+            settle(600);
+            const bool held = width->isVisible();
+            width->setSliderDown(false);
+            settle(600);
+            check(held && !width->isVisible(), QStringLiteral("... a slider of the bar held above the edge keeps the bar; let go, the bar hides"),
+                  QStringLiteral("held: %1, after: %2").arg(held).arg(width->isVisible()));
+        } else {
+            check(false, QStringLiteral("(the zoom list and the two sliders of the bar found)"));
+        }
+        comp->close();
+        settle(300);
+    } else {
+        check(false, QStringLiteral("(focus mode opened for the zoom list)"));
+    }
 
     // Sharing > Import: comments and footnotes, encodings, web pages, styles
     {
