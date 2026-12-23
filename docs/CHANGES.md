@@ -5,6 +5,32 @@ Manual in the program) describes every function.
 
 ## 0.110.0 beta (Android)
 
+- **A better translator: Hy-MT3 7B is the standard model of the Translation Helper.** The Qwen3 models sometimes turn the meaning
+  of a sentence around ("Wie kann es dir so egal sein?" became "How could it matter to you so much?"). **Hy-MT3 7B** by Tencent is
+  made for translating alone: on the 90 test sentences of the project it got the meaning of 6 wrong, Qwen3 4B 32 and Qwen3 1.7B
+  41. It needs a download of 5.1 GB (from its maker's page on Hugging Face, license Apache 2.0), about 5.5 GB of memory while it
+  works, and the AI Engine 1.4, which comes inside the app.
+- **Hy-MT3 7B small, for computers and tablets with 8 GB of memory.** The same model in a smaller file: a download of 3.0 GB from
+  the project's own releases, about 3.5 GB of memory, 7 of the 90 test sentences wrong instead of 6. It takes about half as long
+  again for a sentence. It is the standard model where the memory is less than about 9 GB; Qwen3 1.7B is it only below about 7 GB.
+- **Nothing is downloaded by itself.** A Qwen3 model you already have goes on working until you download Hy-MT3, and you can
+  choose a Qwen3 model at any time. A chosen Qwen3 4B stays chosen.
+- **Context.** With the new box **Context** (on at the start) Hy-MT3 sees the sentences around the one it translates, those in the
+  helper and those in the editor when your text stands there. So "sie" becomes "it" for a lamp and "she" for a woman, and "Er trat
+  dagegen, bis sie nachgab" (a door) becomes "He kicked it until it gave way" and not "He argued against it until she gave in".
+- **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and
+  without one the helper says which one to download. The options page says which model does what.
+- **DeepL, if you want it (online, off at the start).** With a key of your own from a paid DeepL API plan the Translation Helper
+  can translate with that internet service instead of a model on your computer, which helps where the memory is too small for a
+  good model. A yellow strip **DeepL (online)** shows all the time that this is not on your computer, and nothing is sent before
+  you press **Translate with DeepL**. A key of the free plan is not accepted, because there DeepL may keep the texts and train
+  with them. The key is kept with this device's passwords. Proofreading stays on your computer.
+- **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
+  checked.
+- The Translation Helper's list of models describes them in German when the program is in German, and says how large a download is
+  before you start it. Two German texts of the helper were wrong and are right now ("die Modelle dürfen keinen schreiben" for the
+  rule against em-dashes; the style **Korrekt**), and its messages about the work ("Working...", "The text is in the output
+  language already") are in German in a German program; they were English before.
 - **The version is called beta.** There are no release candidates any more: from now on a version of Quillbinder is a beta or a stable
   one, on every system, and 1.0.0 will be the first stable version. The app, the download page and the release's files say so.
 

@@ -1,6 +1,6 @@
 #pragma once
-// Interface between the program and writing tools (version 1.3; 1.0 since 0.11, 1.1 since 0.61, 1.2 since 0.94.0,
-// 1.3 since 0.99.0).
+// Interface between the program and writing tools (version 1.7; 1.0 since 0.11, 1.1 since 0.61, 1.2 since 0.94.0,
+// 1.3 since 0.99.0; the later ones below).
 //
 // A writing tool is a Qt plugin (a MODULE library, *.so) that implements
 // qb::tools::ToolInterface. It is delivered as an add-on: the library goes
@@ -51,6 +51,8 @@
 // Version 1.6 (0.108.0, item 360: the Story Arc Analyzer) adds Scope::DraftAll (every text document of the Draft, marked for
 // compile or not) and two functions at the end of ToolHost: binder() (this window's binder, without asking other instances)
 // and document() (one text document by its id). A tool uses them only when host->apiVersion() >= 160.
+// Version 1.7 (0.110.0, the Translation Helper's DeepL key) adds two functions at the end of ToolHost: secret() and setSecret(), a
+// tool's password or key in the place where this device keeps its secrets. A tool calls them only when host->apiVersion() >= 170.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -251,7 +253,8 @@ public:
     // ("checking", "Checking ..."): ask again a moment later.
     virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
     // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
-    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal. Owned
+    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal (no
+    // kinds: the engine's line alone, for a tool that keeps its models itself; 0.110.0). Owned
     // by `parent` (main thread only). Its signal changed() (connect with SIGNAL()) says that the engine or a model was
     // installed or removed.
     virtual QWidget *aiPanel(const QStringList &kinds, QWidget *parent) = 0;
@@ -288,6 +291,16 @@ public:
     // One text document of this window's project by its binder id, filled as documents() fills it; its id is empty when there
     // is no such document, it has no text or it is in the Trash.
     virtual TextDocument document(const QString &id) const = 0;
+
+    // ---- 1.7 (0.110.0): only when apiVersion() >= 170
+    // A secret of the tool (a key for an online service), kept where the writer keeps this device's passwords and keys (File >
+    // Options > Encryption: the system's key store or a Quillbinder PIN), never as plain text in a file. `name`: letters, digits,
+    // "-" and "_", at most 40 characters. Main thread only: the key store may ask the writer for its password, and the call waits.
+    // secret(): "" when nothing is kept (then *error is empty) or it cannot be read (then *error says why).
+    virtual QString secret(const QString &toolId, const QString &name, QString *error) = 0;
+    // Keeps `value` (an empty one removes what is kept); false when it was not kept: *error says why, or is empty when the writer
+    // canceled. Nothing is written elsewhere then.
+    virtual bool setSecret(const QString &toolId, const QString &name, const QString &value, QString *error) = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).

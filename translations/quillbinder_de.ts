@@ -5869,6 +5869,13 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
 </context>
 <context>
+    <name>ToolHost</name>
+    <message>
+        <source>The place where this device keeps its passwords could not be opened.</source>
+        <translation>Der Ort, an dem dieses Gerät seine Passwörter aufbewahrt, konnte nicht geöffnet werden.</translation>
+    </message>
+</context>
+<context>
     <name>TranscriptPanel</name>
     <message>
         <source>Start or stop speech transcription</source>

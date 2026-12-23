@@ -44,9 +44,9 @@ int main(int argc, char **argv)
     const QJsonObject m2 = QJsonDocument::fromJson(read(tp + QStringLiteral("/packaging/manifest.json")).toUtf8()).object();
     check(m1.value(QStringLiteral("id")).toString() == QLatin1String("translation-proofreading") && m1 == m2,
           QStringLiteral("the add-on's two manifests are the same and keep the id"));
-    check(m1.value(QStringLiteral("version")).toString() == QLatin1String("2.0"), QStringLiteral("the add-on is version 2.0"));
-    check(read(tp + QStringLiteral("/CMakeLists.txt")).contains(QStringLiteral("set(TP_VERSION \"2.0\"")),
-          QStringLiteral("the add-on's CMake names version 2.0"));
+    check(m1.value(QStringLiteral("version")).toString() == QLatin1String("2.1"), QStringLiteral("the add-on is version 2.1"));
+    check(read(tp + QStringLiteral("/CMakeLists.txt")).contains(QStringLiteral("set(TP_VERSION \"2.1\"")),
+          QStringLiteral("the add-on's CMake names version 2.1"));
     const QString desc = m1.value(QStringLiteral("description")).toString();
     check(desc.startsWith(QStringLiteral("This tool gives suggestions only.")) && desc.contains(QStringLiteral("four panes"))
               && !desc.contains(QStringLiteral("OPUS")) && !desc.contains(QStringLiteral("CoEdIT")) && !desc.contains(QStringLiteral("Swap")),
@@ -59,8 +59,9 @@ int main(int argc, char **argv)
     QStringList ids;
     for (const QJsonValue &v : models)
         ids << v.toObject().value(QStringLiteral("id")).toString();
-    check(ids.contains(QStringLiteral("qwen3-1.7b")) && ids.contains(QStringLiteral("qwen3-4b")),
-          QStringLiteral("the catalog has Qwen3 1.7B and 4B"));
+    check(ids.contains(QStringLiteral("qwen3-1.7b")) && ids.contains(QStringLiteral("qwen3-4b")) && ids.contains(QStringLiteral("hy-mt3-7b"))
+              && ids.contains(QStringLiteral("hy-mt3-7b-small")),
+          QStringLiteral("the catalog has Qwen3 1.7B and 4B, and Hy-MT3 7B in two sizes (2.1)"));
     bool noOld = true;
     int dictionaries = 0;
     for (const QString &id : ids) {
@@ -69,7 +70,7 @@ int main(int argc, char **argv)
         if (id.startsWith(QLatin1String("wiktionary-")))
             ++dictionaries;
     }
-    check(noOld && ids.size() == 2 + dictionaries && dictionaries == 1 && ids.contains(QStringLiteral("wiktionary-de")),
+    check(noOld && ids.size() == 4 + dictionaries && dictionaries == 1 && ids.contains(QStringLiteral("wiktionary-de")),
           QStringLiteral("OPUS-MT and CoEdIT are out of the catalog; the German dictionary stays (0.108.0: English and German)"));
     bool qwenOk = true;
     for (const QJsonValue &v : models) {
@@ -109,7 +110,7 @@ int main(int argc, char **argv)
           QStringLiteral("the licenses are one text for Help > About"));
 
     // the documents and the run lines
-    check(read(QStringLiteral("docs/manual.md")).contains(QStringLiteral("(version 2.0;")), QStringLiteral("the manual describes version 2.0"));
+    check(read(QStringLiteral("docs/manual.md")).contains(QStringLiteral("(version 2.1;")), QStringLiteral("the manual describes version 2.1"));
     check(read(QStringLiteral("docs/CHANGES.md")).contains(QStringLiteral("**Translation Helper 2.0 (item 148;")),
           QStringLiteral("the changes name Translation Helper 2.0"));
     check(read(QStringLiteral("docs/dev-notes/test-suites.md")).contains(QStringLiteral("## v0100k")), QStringLiteral("the test note names v0100k"));

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The AI engine's libraries for Android (Android 0.100.0): ggml, whisper.cpp, qwentts.cpp and Sonic for one ABI, built
+# The AI engine's libraries for Android (Android 0.100.0): ggml, whisper.cpp, llama.cpp (libllama alone, 0.110.0: the
+# Translation Helper's Hy-MT3 7B), qwentts.cpp and Sonic for one ABI, built
 # with the NDK's clang from the sources and commits that tools/get-ai-engine.sh pins for Linux (it reads them from
 # there, so that the two cannot drift apart), as shared libraries in one prefix: the counterpart of
 # tools/get-ai-engine.sh. No OpenMP, no BLAS. ggml is built with GGML_BACKEND_DL and its
@@ -13,7 +14,7 @@
 #
 #   packaging/android/android-ai-engine.sh <ndk folder> <abi: arm64-v8a | x86_64> <prefix>
 #
-# Result: <prefix>/lib/{libggml-base,libggml,libggml-cpu*,libwhisper,libqwentts,libsonic}.so, <prefix>/include,
+# Result: <prefix>/lib/{libggml-base,libggml,libggml-cpu*,libwhisper,libllama,libqwentts,libsonic}.so, <prefix>/include,
 # <prefix>/licenses, <prefix>/version.txt (the parts, as on Linux, and the ABI), <prefix>/cpu.txt (how ggml's CPU
 # modules were built). Every library is aligned for 16 KB pages, has no versioned file name (Android's own way) and
 # uses the NDK's shared C++ library, the one Qt's libraries and the program use (libc++_shared.so in the APK).
@@ -35,7 +36,7 @@ CC="$BIN/clang"
 [ -x "$CC" ] || { echo "android-ai-engine.sh: no compiler: $CC" >&2; exit 2; }
 
 # the pins of the Linux recipe
-eval "$(grep -E '^(GGML|WHISPER)_(TAG|COMMIT)=|^(QWENTTS|SONIC)_COMMIT=' "$ROOT/tools/get-ai-engine.sh")"
+eval "$(grep -E '^(GGML|WHISPER|LLAMA)_(TAG|COMMIT)=|^(QWENTTS|SONIC)_COMMIT=' "$ROOT/tools/get-ai-engine.sh")"
 VULKAN=${QB_AI_ENGINE_VULKAN:-ON}
 GLSLC="$NDK/shader-tools/linux-x86_64/glslc"
 if [ "$VULKAN" = ON ] && { [ ! -f /usr/include/vulkan/vulkan.hpp ] || [ ! -d /usr/share/cmake/SPIRV-Headers ]; } && command -v sudo > /dev/null; then
@@ -46,7 +47,7 @@ if [ "$VULKAN" = ON ] && { [ ! -x "$GLSLC" ] || [ ! -f /usr/include/vulkan/vulka
   echo "the NDK's glslc ($GLSLC), Vulkan's C++ headers or the SPIR-V headers are missing (apt-get install libvulkan-dev spirv-headers): no Vulkan" >&2
   VULKAN=OFF
 fi
-STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT; vulkan $VULKAN; android $ABI"
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; llama.cpp $LLAMA_TAG $LLAMA_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT; vulkan $VULKAN; android $ABI"
 if [ "$(cat "$PREFIX/version.txt" 2>/dev/null)" = "$STAMP" ] && [ -f "$PREFIX/lib/libggml.so" ] && [ -f "$PREFIX/lib/libsonic.so" ]; then
   echo "the AI engine's libraries for $ABI are there: $PREFIX"
   exit 0
@@ -66,6 +67,8 @@ fetch_commit() {  # <dir> <url> <commit>
 }
 clone ggml https://github.com/ggml-org/ggml "$GGML_TAG" "$GGML_COMMIT"
 clone whisper.cpp https://github.com/ggml-org/whisper.cpp "$WHISPER_TAG" "$WHISPER_COMMIT"
+clone llama.cpp https://github.com/ggml-org/llama.cpp "$LLAMA_TAG" "$LLAMA_COMMIT"
+[ "$(cat "$WORK/llama.cpp/scripts/sync-ggml.last")" = "$GGML_COMMIT" ] || { echo "android-ai-engine: llama.cpp $LLAMA_TAG is not made for ggml $GGML_TAG" >&2; exit 1; }
 fetch_commit qwentts.cpp https://github.com/ServeurpersoCom/qwentts.cpp "$QWENTTS_COMMIT"
 fetch_commit sonic https://github.com/waywardgeek/sonic "$SONIC_COMMIT"
 
@@ -122,6 +125,15 @@ cmake -S "$WORK/whisper.cpp" -B "$WORK/b-whisper" "${TC[@]}" -DWHISPER_USE_SYSTE
 cmake --build "$WORK/b-whisper" -j"$JOBS"
 cmake --install "$WORK/b-whisper" > /dev/null
 
+step "llama.cpp"
+# (Android 0.110.0) libllama only, as on Linux: no common library, no multimedia library, no tools, no server (nothing that opens a connection)
+cmake -S "$WORK/llama.cpp" -B "$WORK/b-llama" "${TC[@]}" -DLLAMA_USE_SYSTEM_GGML=ON -Dggml_DIR="$PREFIX/lib/cmake/ggml" -DLLAMA_BUILD_COMMON=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_MTMD=OFF -DLLAMA_OPENSSL=OFF > "$WORK/llama-configure.log" 2>&1 \
+    || { tail -30 "$WORK/llama-configure.log" >&2; exit 4; }
+cmake --build "$WORK/b-llama" -j"$JOBS"
+cmake --install "$WORK/b-llama" > /dev/null
+
 step "qwentts.cpp"
 # (Android 0.106.0, item 220) the processor threads from QWENTTS_N_THREADS (libqbai sets it to the program's setting), as Linux's
 # tools/get-ai-engine.sh changes it
@@ -144,6 +156,7 @@ rm -rf "$PREFIX/lib/pkgconfig"
 
 cp "$WORK/ggml/LICENSE" "$PREFIX/licenses/LICENSE-ggml.txt"
 cp "$WORK/whisper.cpp/LICENSE" "$PREFIX/licenses/LICENSE-whisper.cpp.txt"
+cp "$WORK/llama.cpp/LICENSE" "$PREFIX/licenses/LICENSE-llama.cpp.txt"
 cp "$WORK/qwentts.cpp/LICENSE" "$PREFIX/licenses/LICENSE-qwentts.cpp.txt"
 cp "$WORK/sonic/LICENSE" "$PREFIX/licenses/LICENSE-sonic.txt"
 cp "$WORK/cpu.txt" "$PREFIX/cpu.txt"
@@ -166,7 +179,7 @@ for so in "$PREFIX"/lib/*.so; do
   for n in $needs; do
     case "$n" in
       libc.so | libm.so | libdl.so | liblog.so | libandroid.so | libc++_shared.so | libvulkan.so) ;;
-      libggml-base.so | libggml.so | libwhisper.so | libqwentts.so | libsonic.so) ;;
+      libggml-base.so | libggml.so | libwhisper.so | libllama.so | libqwentts.so | libsonic.so) ;;
       *) echo "  FAIL: $(basename "$so") needs $n"; bad=1 ;;
     esac
   done

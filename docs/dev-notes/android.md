@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.110.0 beta: Hy-MT3 7B, Context and DeepL in the Translation Helper (2026-12-23)
+
+- The function, the reasons and the figures: `runtime-and-addons.md`, the two sections at the top (Linux's, the same code here).
+- **Android's own**: `android-ai-engine.sh` builds `libllama.so` at Linux's pins (`tools/get-ai-engine.sh`: LLAMA_TAG, LLAMA_COMMIT; it stops
+  when llama.cpp's ggml is not the pack's), `android-engines.sh` puts it into the package "ai-engine" 1.4, which the APK carries. A new recipe:
+  the packs `aiengine-arm64-v8a` and `aiengine-x86_64` are pinned in `android.yml` and `android-system-test.yml`.
+- **Memory** (measured on a PC, not on a tablet): Hy-MT3 7B small works in 3.2 GB; with 2.2 to 2.5 GB free a short sentence took 41 s, because its
+  file was read again and again. So the helper asks for 3.4 GB of free memory. A tablet with 4 or 6 GB has no good model: DeepL there.
+- The suites `translator` and `deepl` run on the emulated tablet as on Linux.
+
 ## Android 0.110.0 beta: beta and stable in place of rc (the user, 2026-12-22)
 
 - **The label** (`APP_VERSION_LABEL_ANDROID`) is "beta": tag `v0.110.0-android-beta`, APK `Quillbinder-0.110.0-beta-android-arm64.apk`,

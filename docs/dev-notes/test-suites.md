@@ -2,6 +2,26 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## deepl (the Translation Helper with DeepL, add-on 2.1)
+
+- `qb_deepl_tests` is the add-on's own `tests/deepl_tests.cpp` (there `tp_deepl_tests`) with a small web server in DeepL's place: off at the start,
+  nothing sent before the button (nor the key read), what a request holds, context, long texts, proofreading on this computer, single words,
+  the messages for every kind of failure, Stop, a free key refused on every way, the options page with its question, a key that cannot be kept; after every check
+  no setting may hold the key. Pictures `deepl-*` in English and German. The key store's side of it is in `v0103a` (`toolSecretTests`).
+
+## translator (the Translation Helper's Hy-MT3 7B, add-on 2.1)
+
+- `qb_translator_tests` compiles the add-on's own sources (all but the CTranslate2 engine) with the add-on's `FakeHost.h` and
+  `LockingEngine.h`, and uses `<build>/tests/fake-ai-engine` as the AI engine: the catalog, what the model is asked, `LanguageEngine`
+  (stop in the middle of an answer, other words, unloading, a missing or older engine), `EngineChoice` (one model in the memory), the
+  lines around a line and the text around a passage of the editor, which model is the standard one, the update from 2.0, the panel
+  with the box Context, the options page (shots `translator-hy-mt3`, `translator-options`), the German texts, the two copied interface headers.
+- With `QB_TRANSLATOR_REAL_LIB=<build>/qbai/libqbai.so.1` and `QB_TRANSLATOR_REAL_MODEL=<Hy-MT3-7B-Q4_K_M.gguf>`, or the small file, also the real model
+  (about 6 GB of memory, a minute): eight texts whose meaning may not turn around, four of them only right with their context.
+- The add-on's own checks (`addons/translation-proofreading/source`, `ctest`) are not part of the runs on GitHub; run
+  `tp_helper_tests` by hand after a change there. Six of them still expected eleven languages until this change.
+- The fake libqbai has `answer` (version 4): `QBAI_FAKE_ANSWERS`, `QBAI_FAKE_ANSWER_MS`, `qbai_fake_last_answer`.
+
 ## A complete test only when the software changed (2026-12-23, the user's rule)
 
 - **The rule**: when a test case turns out wrong while the software is unchanged, the test case is corrected, that test runs again
@@ -341,7 +361,7 @@ their Windows forms pass (what each needed: `docs/dev-notes/windows.md`, "The ex
 
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
 of explore suites is empty). Not on Windows: the Python suites of the repository's files (secwatch, deps, verlines,
-addonentry, stshard, models5, models6, models7, v0100q: the same files on every system, checked by Linux's full test)
+addonentry, stshard, models5, models6, models7, models8, v0100q: the same files on every system, checked by Linux's full test)
 and v0100d (the key store's wait on the session bus). The Linux-only checks inside the suites have a Windows form under
 `Q_OS_WIN` (the list is in `win-tests.sh`'s header); `tests/test_links.h` makes a link to a folder on both systems.
 Races found on Windows and fixed for every system: ls1's HELLO with a wrong id (sent before the client had answered the
@@ -1230,6 +1250,8 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   and the translator add-on's place. Needs python3 and openssl; links Qt Network. The unreachable case waits for
   two tries and a fading note, so the suite takes about 50 s.)
 - `models5` also checks the designed voices (0.99.0): the voices job of the workflow, the voice-design pins, the clip check on made-up WAV files, `make-catalog.py voices`, a whole `design-voices.py make` with a fake tool (one bad clip designed again, a clip bad twice fails the run), and one check that **fails while a voice pack's size or SHA-256 is a placeholder** in `resources/ai/models.json`. `v0990n` (Read Aloud) has the voice-pack checks (a folder per language, the flat fallback, bad zips refused, the default language), `v0990h` the download of a pack after a Qwen model and its removal.
+- `models8` (0.110.0, `tests/models8_tests.py`, Python only, no build): the release models-8, the project's copy of Hy-MT3 7B small: the pins against
+  the Translation Helper's catalog (before and after the switch to the copy), `copy-model.py` with a made-up file, the workflow's rights.
 - `models6` (0.100.0, `tests/models6_tests.py`, Python only, no build): the release models-6: the workflow's structure (42 jobs, 20 at a time, write permission only in `publish`, pins, the whisper model's size and SHA-256), the 5 x 5 step wordings, the presets as points of the grid, the seed and best-try logic and a whole `style-clips.py make` with fake tools (a silent clip made again, three failed tries use the best one, a clip no try made is counted, no middle clip stops the run), the pack and its index, the summary, `make-catalog.py styles` / `styles-json`, the style entries of `resources/ai/models.json`, and that `style-clips.cpp` compiles when the engine headers are in the tree.
 - `models5` (0.99.0, `tests/models5_tests.py`, Python only, no build): the release models-5: the definitions, the program's built-in
   catalog and the workflow agree (ids, kinds, engines, files, license fields), languages (Read Aloud has none of id, tr, pl, nl;

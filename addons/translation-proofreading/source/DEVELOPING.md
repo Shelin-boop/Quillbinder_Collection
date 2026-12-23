@@ -6,13 +6,15 @@ is still a project of its own in this folder: its own `CMakeLists.txt`, its own 
 interface it was written against (`third_party/quillbinder`). Quillbinder's build packs it through
 `addons/translation-proofreading/stage.sh` (the folder above), with the engine libraries of
 `tools/get-translator-deps.sh`; the release workflow builds, signs and publishes it with the other add-ons, and it
-is part of the full version. The models are on the releases `models-1`, `models-2` and (1.3) `models-3` of Quillbinder's repository.
+is part of the full version. The models are on the releases `models-1`, `models-2` and (1.3) `models-3` of Quillbinder's repository; (2.1) Hy-MT3 7B
+comes from its maker's page (a catalog file with a `url`) and runs in the program's AI engine through `src/LanguageEngine.*` and
+`third_party/quillbinder/QbAi.h` (Quillbinder's `docs/dev-notes/runtime-and-addons.md`, section "Hy-MT3 7B").
 The Windows and Android packages of 1.1 were built from the former repository and are rebuilt here when those
 systems are released from this repository.
 
 ## Facts the add-on depends on (from the public Quillbinder source)
 
-- Tool interface 1.3 (since 0.99.0, add-on 1.6; 1.2 since 0.94.0, 1.1 before): `third_party/quillbinder/ToolApi.h` (copied unchanged; see its README). Never
+- Tool interface 1.6 (the functions of 1.3 are used; 1.2 since 0.94.0, 1.1 before): `third_party/quillbinder/ToolApi.h` (copied unchanged; see its README). Never
   change it; a new Quillbinder interface version would be copied in as a whole.
 - Package format and install: Quillbinder's `docs/developer-guide.md`, sections 2, 3, 5, 6 (`packaging/make-package.py`
   writes it). Add-ons with Linux libraries carry `runtime` = `u2404-qt6.12-r1` and `minApp` >= `0.80.0`.

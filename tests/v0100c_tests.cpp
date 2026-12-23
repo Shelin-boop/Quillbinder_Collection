@@ -417,14 +417,15 @@ static void catalogTests(const QString &sourceDir)
 
     // the interface of the engine: libqbai holds no Pocket TTS any more
     const QByteArray header = readAll(sourceDir + QStringLiteral("/src/tools/QbAi.h")), engine = readAll(sourceDir + QStringLiteral("/engines/qbai/qbai.cpp"));
-    check(header.contains("#define QBAI_API_VERSION 3") && header.contains("QBAI_TTS_POCKET = 5") && header.contains("float temperature;") && header.contains("stretch_pitch"),
-          QStringLiteral("the engine's interface version rises to 3 (temperature, pitch); the small voices' kinds are libqbvoice's"));
-    check(!engine.contains("mtmd") && !engine.contains("llama_") && !engine.contains("synthPocket") && !engine.contains("loadPocket"),
-          QStringLiteral("libqbai does not use llama.cpp or libmtmd any more"));
+    check(header.contains("#define QBAI_API_VERSION 4") && header.contains("QBAI_TTS_POCKET = 5") && header.contains("float temperature;") && header.contains("stretch_pitch"),
+          QStringLiteral("the engine's interface has temperature and pitch (version 3; 4 adds the language model); the small voices' kinds are libqbvoice's"));
+    // (llama.cpp's libllama is back since version 4, for the Translation Helper's Hy-MT3 alone: suite translator)
+    check(!engine.contains("mtmd") && !engine.contains("synthPocket") && !engine.contains("loadPocket"),
+          QStringLiteral("libqbai does not use libmtmd any more"));
     const QByteArray cmake = readAll(sourceDir + QStringLiteral("/engines/qbai/CMakeLists.txt")),
                      checker = readAll(sourceDir + QStringLiteral("/tools/check-engine-package.py"));
-    check(!cmake.contains("libllama") && !cmake.contains("libmtmd") && !checker.contains("\"libllama.so.1\"") && !checker.contains("\"libmtmd.so.1\""),
-          QStringLiteral("libllama.so.1 and libmtmd.so.1 are not linked or expected in the engine package"));
+    check(!cmake.contains("libmtmd") && !checker.contains("\"libmtmd.so.1\""),
+          QStringLiteral("libmtmd.so.1 is not linked or expected in the engine package"));
     check(!readAll(sourceDir + QStringLiteral("/tools/get-ai-engine.sh")).isEmpty() && !QFileInfo::exists(sourceDir + QStringLiteral("/addons/ai-engine/payload/engine/licenses/xxhash-BSD-2-Clause.txt")),
           QStringLiteral("(the pack's recipe is unchanged; the license texts of libmtmd's parts are no longer in the package)"));
 

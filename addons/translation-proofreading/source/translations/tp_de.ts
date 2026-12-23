@@ -75,12 +75,39 @@
         <source>Looking for other words...</source>
         <translation>Andere Wörter werden gesucht...</translation>
     </message>
+    <message>
+        <source>Proofreading needs Qwen3 1.7B or Qwen3 4B on this computer. Download one of them in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Zum Korrekturlesen wird Qwen3 1.7B oder Qwen3 4B auf diesem Computer benötigt. Laden Sie eines davon unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+    <message>
+        <source>The text is proofread, which is done on this computer: nothing was sent to DeepL.</source>
+        <translation>Der Text wird korrigiert, und das geschieht auf diesem Computer: An DeepL wurde nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>DeepL is translating...</source>
+        <translation>DeepL übersetzt...</translation>
+    </message>
+    <message>
+        <source>American spelling: %1 → %2</source>
+        <translation>Amerikanische Schreibweise: %1 → %2</translation>
+    </message>
+    <message>
+        <source>Your rule: %1 → %2</source>
+        <translation>Ihre Regel: %1 → %2</translation>
+    </message>
 </context>
 <context>
     <name>tp::InputEdit</name>
     <message>
         <source>Type or paste your text here. It is translated or proofread while you type: choose the languages and the style above. One word gets its meanings, similar and related words.</source>
         <translation>Geben Sie Ihren Text hier ein oder fügen Sie ihn ein. Er wird beim Tippen übersetzt oder korrigiert: Wählen Sie oben die Sprachen und den Stil. Ein einzelnes Wort zeigt seine Bedeutungen sowie ähnliche und verwandte Wörter.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::LanguageEngine</name>
+    <message>
+        <source>The AI engine is missing or too old for this model.</source>
+        <translation>Die KI-Engine fehlt oder ist zu alt für dieses Modell.</translation>
     </message>
 </context>
 <context>
@@ -92,42 +119,6 @@
     <message>
         <source>German</source>
         <translation>Deutsch</translation>
-    </message>
-    <message>
-        <source>Spanish</source>
-        <translation>Spanisch</translation>
-    </message>
-    <message>
-        <source>French</source>
-        <translation>Französisch</translation>
-    </message>
-    <message>
-        <source>Portuguese (Brazil)</source>
-        <translation>Portugiesisch (Brasilien)</translation>
-    </message>
-    <message>
-        <source>Italian</source>
-        <translation>Italienisch</translation>
-    </message>
-    <message>
-        <source>Russian</source>
-        <translation>Russisch</translation>
-    </message>
-    <message>
-        <source>Indonesian</source>
-        <translation>Indonesisch</translation>
-    </message>
-    <message>
-        <source>Turkish</source>
-        <translation>Türkisch</translation>
-    </message>
-    <message>
-        <source>Polish</source>
-        <translation>Polnisch</translation>
-    </message>
-    <message>
-        <source>Dutch</source>
-        <translation>Niederländisch</translation>
     </message>
 </context>
 <context>
@@ -225,7 +216,7 @@
     </message>
     <message>
         <source>No em-dashes (a dash between words becomes a comma; the models may not write one)</source>
-        <translation>Keine Geviertstriche (ein Strich zwischen Wörtern wird zu einem Komma; die Modelle schreiben vielleicht keinen)</translation>
+        <translation>Keine Geviertstriche (ein Strich zwischen Wörtern wird zu einem Komma; die Modelle dürfen keinen schreiben)</translation>
     </message>
     <message>
         <source>American spelling (colour → color, realise → realize, towards → toward ...)</source>
@@ -276,6 +267,10 @@
         <translation>Die Anzahl der Prozessorkerne und die Zeit, nach der ein nicht benutztes Modell entladen wird, gelten für alle KI-Funktionen gemeinsam und werden unter Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle eingestellt.</translation>
     </message>
     <message>
+        <source>Hy-MT3 7B is the standard model: it translates best and does nothing else. Hy-MT3 7B small is almost as good, needs less memory and is slower: the standard model on a computer with 8 GB. A text to proofread goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get the meaning wrong more often. One model is loaded at a time.</source>
+        <translation>Hy-MT3 7B ist das Standardmodell: Es übersetzt am besten und tut sonst nichts. Hy-MT3 7B small ist fast so gut, braucht weniger Speicher und ist langsamer: das Standardmodell auf einem Computer mit 8 GB. Ein Text zum Korrekturlesen geht an das Qwen3-Modell, das Sie heruntergeladen haben. Qwen3 1.7B und Qwen3 4B übersetzen und lesen Korrektur und treffen den Sinn öfter nicht. Es ist immer nur ein Modell geladen.</translation>
+    </message>
+    <message>
         <source>Downloading: %1 of %2 MB</source>
         <translation>Wird heruntergeladen: %1 von %2 MB</translation>
     </message>
@@ -308,6 +303,14 @@
         <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): die Dateien des Releases „%1“ im Repository von Quillbinder.</translation>
     </message>
     <message>
+        <source>It translates.</source>
+        <translation>Es übersetzt.</translation>
+    </message>
+    <message>
+        <source>It proofreads.</source>
+        <translation>Es liest Korrektur.</translation>
+    </message>
+    <message>
         <source>Downloading ...</source>
         <translation>Wird heruntergeladen ...</translation>
     </message>
@@ -316,8 +319,8 @@
         <translation>Heruntergeladen und geprüft.</translation>
     </message>
     <message>
-        <source>Not downloaded.</source>
-        <translation>Nicht heruntergeladen.</translation>
+        <source>Not downloaded (%1).</source>
+        <translation>Nicht heruntergeladen (%1).</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -354,10 +357,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Model</source>
         <translation>Modell</translation>
-    </message>
-    <message>
-        <source>One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one you choose is loaded.</source>
-        <translation>Ein Modell erledigt die ganze Arbeit: Qwen3 1.7B ist die Voreinstellung; Qwen3 4B ist besser und langsamer. Nur das gewählte wird geladen.</translation>
     </message>
     <message>
         <source>Dictionaries</source>
@@ -430,6 +429,114 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
     </message>
+    <message>
+        <source>Use the model&apos;s files from a folder (for a computer without internet): %1, from %2</source>
+        <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): %1, von %2</translation>
+    </message>
+    <message>
+        <source>Hy-MT3 needs the AI engine 1.4 or later.</source>
+        <translation>Hy-MT3 braucht die KI-Engine 1.4 oder neuer.</translation>
+    </message>
+    <message>
+        <source>The model&apos;s files are checked and copied...</source>
+        <translation>Die Dateien des Modells werden geprüft und kopiert...</translation>
+    </message>
+    <message>
+        <source>DeepL (online)</source>
+        <translation>DeepL (online)</translation>
+    </message>
+    <message>
+        <source>Translate with DeepL instead of a model on this computer</source>
+        <translation>Mit DeepL statt mit einem Modell auf diesem Computer übersetzen</translation>
+    </message>
+    <message>
+        <source>DeepL is a service on the internet: each text you send to it leaves this computer.</source>
+        <translation>DeepL ist ein Dienst im Internet: Jeder Text, den Sie dorthin senden, verlässt diesen Computer.</translation>
+    </message>
+    <message>
+        <source>Your text goes to DeepL when you press Translate with DeepL or Translate Back, and never while you type. With Context the sentences around it go along. Proofreading and the dictionaries stay on this computer.</source>
+        <translation>Ihr Text geht an DeepL, wenn Sie auf „Mit DeepL übersetzen“ oder „Zurückübersetzen“ klicken, und nie, während Sie schreiben. Mit „Kontext“ gehen die Sätze darum herum mit. Das Korrekturlesen und die Wörterbücher bleiben auf diesem Computer.</translation>
+    </message>
+    <message>
+        <source>Your DeepL API key:</source>
+        <translation>Ihr DeepL-API-Schlüssel:</translation>
+    </message>
+    <message>
+        <source>From your account at deepl.com (API keys). It is kept where this device keeps its passwords (File &gt; Options &gt; Encryption), not in a settings file.</source>
+        <translation>Aus Ihrem Konto bei deepl.com (API-Schlüssel). Er wird dort aufbewahrt, wo dieses Gerät seine Passwörter aufbewahrt (Datei &gt; Einstellungen &gt; Verschlüsselung), nicht in einer Einstellungsdatei.</translation>
+    </message>
+    <message>
+        <source>Check Key</source>
+        <translation>Schlüssel prüfen</translation>
+    </message>
+    <message>
+        <source>Asks DeepL how many characters of your plan are used. No text is sent.</source>
+        <translation>Fragt DeepL, wie viele Zeichen Ihres Tarifs verbraucht sind. Es wird kein Text gesendet.</translation>
+    </message>
+    <message>
+        <source>Remove Key</source>
+        <translation>Schlüssel entfernen</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer, or by DeepL (online).</source>
+        <translation>Von einem KI-Modell auf diesem Computer oder von DeepL (online) erstellt.</translation>
+    </message>
+    <message>
+        <source>A key is kept. Type another one to replace it.</source>
+        <translation>Ein Schlüssel ist hinterlegt. Geben Sie einen anderen ein, um ihn zu ersetzen.</translation>
+    </message>
+    <message>
+        <source>This is not a key of DeepL.</source>
+        <translation>Das ist kein Schlüssel von DeepL.</translation>
+    </message>
+    <message>
+        <source>Needs a key of your own from a paid DeepL API plan (deepl.com/pro-api). Free keys are not accepted.</source>
+        <translation>Braucht einen eigenen Schlüssel aus einem bezahlten DeepL-API-Tarif (deepl.com/pro-api). Kostenlose Schlüssel werden nicht angenommen.</translation>
+    </message>
+    <message>
+        <source>A key of the free plan.</source>
+        <translation>Ein Schlüssel des kostenlosen Tarifs.</translation>
+    </message>
+    <message>
+        <source>A key of a paid plan: DeepL says that it does not keep these texts.</source>
+        <translation>Ein Schlüssel eines bezahlten Tarifs: DeepL gibt an, diese Texte nicht aufzubewahren.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Free keys are not accepted.&lt;/b&gt; On the free plan DeepL may keep every text for good and use it to train its translation, and its terms connect translation programs to the paid plan only. Enter a key of a paid DeepL API plan.</source>
+        <translation>&lt;b&gt;Kostenlose Schlüssel werden nicht angenommen.&lt;/b&gt; Im kostenlosen Tarif darf DeepL jeden Text dauerhaft aufbewahren und zum Training seiner Übersetzung verwenden, und nach den Bedingungen von DeepL dürfen Übersetzungsprogramme nur mit dem bezahlten Tarif verbunden werden. Geben Sie einen Schlüssel aus einem bezahlten DeepL-API-Tarif ein.</translation>
+    </message>
+    <message>
+        <source>Translate with DeepL?</source>
+        <translation>Mit DeepL übersetzen?</translation>
+    </message>
+    <message>
+        <source>The texts you send leave this computer and go to DeepL over the internet, with Context the sentences around them too. Nothing is sent while you type: only when you press Translate with DeepL or Translate Back.</source>
+        <translation>Die Texte, die Sie senden, verlassen diesen Computer und gehen über das Internet an DeepL, mit „Kontext“ auch die Sätze darum herum. Während Sie schreiben, wird nichts gesendet: nur, wenn Sie auf „Mit DeepL übersetzen“ oder „Zurückübersetzen“ klicken.</translation>
+    </message>
+    <message>
+        <source>Your key is one of a paid plan: DeepL says that it does not keep these texts and does not train with them. It charges for the characters you send.</source>
+        <translation>Ihr Schlüssel gehört zu einem bezahlten Tarif: DeepL gibt an, diese Texte nicht aufzubewahren und nicht damit zu trainieren. Die gesendeten Zeichen werden Ihnen berechnet.</translation>
+    </message>
+    <message>
+        <source>Use DeepL</source>
+        <translation>DeepL verwenden</translation>
+    </message>
+    <message>
+        <source>Asking DeepL...</source>
+        <translation>DeepL wird gefragt...</translation>
+    </message>
+    <message>
+        <source>The key could not be removed: %1</source>
+        <translation>Der Schlüssel konnte nicht entfernt werden: %1</translation>
+    </message>
+    <message>
+        <source>The key could not be kept: %1
+
+It is used until you close the program.</source>
+        <translation>Der Schlüssel konnte nicht aufbewahrt werden: %1
+
+Er wird verwendet, bis Sie das Programm schließen.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -446,7 +553,7 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     </message>
     <message>
         <source>Correct</source>
-        <translation>Korrigieren</translation>
+        <translation>Korrekt</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -617,6 +724,14 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Übersetzung</translation>
     </message>
     <message>
+        <source>Context</source>
+        <translation>Kontext</translation>
+    </message>
+    <message>
+        <source>The sentences around your text go along, so that the model sees who and what is meant: those in the editor, when your text stands there, and those before it here. They are not translated. For translating with Hy-MT3.</source>
+        <translation>Die Sätze um Ihren Text herum gehen mit, damit das Modell sieht, wer und was gemeint ist: die im Editor, wenn Ihr Text dort steht, und die davor hier. Sie werden nicht übersetzt. Für das Übersetzen mit Hy-MT3.</translation>
+    </message>
+    <message>
         <source>Translate Back</source>
         <translation>Zurückübersetzen</translation>
     </message>
@@ -661,10 +776,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Angehalten.</translation>
     </message>
     <message>
-        <source>No model is downloaded yet. Download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
-        <translation>Es ist noch kein Modell heruntergeladen. Laden Sie Qwen3 1.7B unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
-    </message>
-    <message>
         <source>%1.</source>
         <translation>%1.</translation>
     </message>
@@ -675,6 +786,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>%1: %2 changes. Click a word for other words.</source>
         <translation>%1: %2 Änderungen. Klicken Sie auf ein Wort für andere Wörter.</translation>
+    </message>
+    <message>
+        <source>Translated with the text around it. %1. Click a word for other words.</source>
+        <translation>Mit dem Text ringsum übersetzt. %1. Klicken Sie auf ein Wort für andere Wörter.</translation>
     </message>
     <message>
         <source>Translated. %1. Click a word for other words.</source>
@@ -729,8 +844,56 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Kopiert.</translation>
     </message>
     <message>
-        <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
-        <translation>Es ist noch kein Modell heruntergeladen: Laden Sie Qwen3 1.7B unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+        <source>Not sent yet (1 character): press Translate with DeepL.</source>
+        <translation>Noch nicht gesendet (1 Zeichen): Klicken Sie auf „Mit DeepL übersetzen“.</translation>
+    </message>
+    <message>
+        <source>Not sent yet (%1 characters): press Translate with DeepL.</source>
+        <translation>Noch nicht gesendet (%1 Zeichen): Klicken Sie auf „Mit DeepL übersetzen“.</translation>
+    </message>
+    <message>
+        <source>DeepL (online)</source>
+        <translation>DeepL (online)</translation>
+    </message>
+    <message>
+        <source>Translate with DeepL</source>
+        <translation>Mit DeepL übersetzen</translation>
+    </message>
+    <message>
+        <source>Sends your text to DeepL over the internet, with Context also the text around it. Nothing is sent while you type.</source>
+        <translation>Sendet Ihren Text über das Internet an DeepL, mit „Kontext“ auch den Text darum herum. Während Sie schreiben, wird nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>Translates on this computer again. DeepL is switched on in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Übersetzt wieder auf diesem Computer. DeepL wird unter Datei &gt; Einstellungen &gt; Übersetzungshelfer eingeschaltet.</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL (online).</source>
+        <translation>Übersetzt von DeepL (online).</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL. %1. Nothing new had to be sent.</source>
+        <translation>Übersetzt von DeepL. %1. Es musste nichts Neues gesendet werden.</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL. %1. 1 character sent.</source>
+        <translation>Übersetzt von DeepL. %1. 1 Zeichen gesendet.</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL. %1. %2 characters sent.</source>
+        <translation>Übersetzt von DeepL. %1. %2 Zeichen gesendet.</translation>
+    </message>
+    <message>
+        <source>DeepL offers no other words.</source>
+        <translation>DeepL bietet keine anderen Wörter an.</translation>
+    </message>
+    <message>
+        <source>Not on this computer: your text goes to DeepL when you press the button.</source>
+        <translation>Nicht auf diesem Computer: Ihr Text geht an DeepL, wenn Sie auf den Knopf drücken.</translation>
     </message>
 </context>
 <context>
@@ -738,6 +901,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>&amp;Translation Helper...</source>
         <translation>&amp;Übersetzungshelfer...</translation>
+    </message>
+    <message>
+        <source>Suggestions for translating between English and German and for proofreading, in the inspector</source>
+        <translation>Vorschläge zum Übersetzen zwischen Englisch und Deutsch und zum Korrekturlesen, im Inspektor</translation>
     </message>
     <message>
         <source>Translation Helper</source>
@@ -764,16 +931,32 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Modell entladen, minimaler Speicherverbrauch</translation>
     </message>
     <message>
-        <source>Suggestions for translating between eleven languages and for proofreading, in the inspector</source>
-        <translation>Vorschläge zum Übersetzen zwischen elf Sprachen und zum Korrigieren, im Inspektor</translation>
-    </message>
-    <message>
         <source>Open in a Separate Window</source>
         <translation>In einem eigenen Fenster öffnen</translation>
     </message>
     <message>
         <source>Options...</source>
         <translation>Einstellungen...</translation>
+    </message>
+    <message>
+        <source>No model is downloaded yet: download %1 in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Noch kein Modell heruntergeladen: Laden Sie %1 unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+    <message>
+        <source>%1 is the standard model now: it gets the meaning right far more often. Download it (%2 GB) or choose %3 in File &gt; Options &gt; Translation Helper. Until then %3 does the work.</source>
+        <translation>%1 ist jetzt das Standardmodell: Es trifft den Sinn viel öfter. Laden Sie es herunter (%2 GB) oder wählen Sie %3 unter Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %3.</translation>
+    </message>
+    <message>
+        <source>%1 is not downloaded yet: File &gt; Options &gt; Translation Helper. Until then %2 does the work.</source>
+        <translation>%1 ist noch nicht heruntergeladen: Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %2.</translation>
+    </message>
+    <message>
+        <source>%1 needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper. Until then %2 does the work.</source>
+        <translation>%1 braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %2.</translation>
+    </message>
+    <message>
+        <source>%1 needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>%1 braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
     </message>
     <message>
         <source>CoEdIT (%1)</source>
@@ -790,6 +973,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Translation Helper %1</source>
         <translation>Übersetzungshelfer %1</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between English and German and proofreads text in both, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen Englisch und Deutsch und liest Text in beiden Sprachen Korrektur, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede, wofür gute Kenntnisse beider Sprachen nötig sind. Laden Sie einmal ein Modell herunter (es wird geprüft und dann ohne Verbindung verwendet).</translation>
     </message>
     <message>
         <source>Models</source>
@@ -824,8 +1011,106 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Warte, bis das Modell fertig geladen ist ...</translation>
     </message>
     <message>
-        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
-        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen elf Sprachen und korrigiert Texte in allen, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede einzelne, was gute Kenntnisse beider Sprachen erfordert. Laden Sie ein Modell einmal herunter (es wird geprüft und danach ohne Verbindung benutzt).</translation>
+        <source>- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT).</source>
+        <translation>- Hy-MT3 läuft in der KI-Engine des Programms: llama.cpp und ggml (MIT).</translation>
+    </message>
+    <message>
+        <source>This model needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Dieses Modell braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>DeepL needs your key: File &gt; Options &gt; Translation Helper.</source>
+        <translation>DeepL braucht Ihren Schlüssel: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>Only a key of a paid DeepL API plan is accepted.</source>
+        <translation>Nur ein Schlüssel aus einem bezahlten DeepL-API-Tarif wird angenommen.</translation>
+    </message>
+    <message>
+        <source>The key for DeepL could not be read: %1</source>
+        <translation>Der Schlüssel für DeepL konnte nicht gelesen werden: %1</translation>
+    </message>
+    <message>
+        <source>DeepL (online)</source>
+        <translation>DeepL (online)</translation>
+    </message>
+    <message>
+        <source>- Off until you switch it on in File &gt; Options and enter a key of your own. Then the texts you send are translated by DeepL over the internet, under DeepL's terms: https://www.deepl.com/en/pro-license and https://www.deepl.com/en/privacy</source>
+        <translation>- Ausgeschaltet, bis Sie es unter Datei &gt; Einstellungen einschalten und einen eigenen Schlüssel eingeben. Dann werden die Texte, die Sie senden, über das Internet von DeepL übersetzt, zu den Bedingungen von DeepL: https://www.deepl.com/en/pro-license und https://www.deepl.com/en/privacy</translation>
+    </message>
+    <message>
+        <source>- DeepL is a name of DeepL SE, which has no part in this program and is not responsible for it.</source>
+        <translation>- DeepL ist ein Name der DeepL SE, die an diesem Programm nicht beteiligt und nicht dafür verantwortlich ist.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::Catalog</name>
+    <message>
+        <source>Small and fast: translates and proofreads, and gets the meaning wrong more often. Needs about 3 GB of memory. The standard model on a computer with too little memory for Hy-MT3. Free for any use.</source>
+        <translation>Klein und schnell: übersetzt und liest Korrektur, trifft den Sinn aber öfter nicht. Braucht etwa 3 GB Speicher. Das Standardmodell auf einem Computer mit zu wenig Speicher für Hy-MT3. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>Translates and proofreads, better and slower than Qwen3 1.7B. Needs about 6 GB of memory. Free for any use.</source>
+        <translation>Übersetzt und liest Korrektur, besser und langsamer als Qwen3 1.7B. Braucht etwa 6 GB Speicher. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>The standard model, with the best translations; it only translates. Needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.</source>
+        <translation>Das Standardmodell mit den besten Übersetzungen; es übersetzt nur. Braucht etwa 6 GB Speicher. Ein heruntergeladenes Qwen3-Modell liest Korrektur. Braucht die KI-Engine. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>Almost as good as Hy-MT3 7B with less memory, and slower; it only translates. Needs about 3.5 GB of memory. The standard model on a computer or tablet with 8 GB. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.</source>
+        <translation>Fast so gut wie Hy-MT3 7B, mit weniger Speicher und langsamer; es übersetzt nur. Braucht etwa 3,5 GB Speicher. Das Standardmodell auf einem Computer oder Tablet mit 8 GB. Ein heruntergeladenes Qwen3-Modell liest Korrektur. Braucht die KI-Engine. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>Word classes, meanings and English words for German words; used first when you translate a single German word. Licensed under CC BY-SA 4.0: the license is shown before the download.</source>
+        <translation>Wortarten, Bedeutungen und englische Wörter zu deutschen Wörtern; wird zuerst verwendet, wenn Sie ein einzelnes deutsches Wort übersetzen. Lizenziert unter CC BY-SA 4.0: Die Lizenz wird vor dem Download gezeigt.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::DeepL</name>
+    <message>
+        <source>DeepL does not accept the key. Check it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>DeepL nimmt den Schlüssel nicht an. Prüfen Sie ihn unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The characters of your DeepL plan are used up.</source>
+        <translation>Die Zeichen Ihres DeepL-Tarifs sind aufgebraucht.</translation>
+    </message>
+    <message>
+        <source>The text is too long for DeepL. Translate it in parts.</source>
+        <translation>Der Text ist zu lang für DeepL. Übersetzen Sie ihn in Teilen.</translation>
+    </message>
+    <message>
+        <source>DeepL is busy. Try again in a while.</source>
+        <translation>DeepL ist überlastet. Versuchen Sie es später noch einmal.</translation>
+    </message>
+    <message>
+        <source>DeepL answered with the error %1.</source>
+        <translation>DeepL hat mit dem Fehler %1 geantwortet.</translation>
+    </message>
+    <message>
+        <source>No secure connection to DeepL could be made.</source>
+        <translation>Es konnte keine sichere Verbindung zu DeepL hergestellt werden.</translation>
+    </message>
+    <message>
+        <source>DeepL did not answer in time.</source>
+        <translation>DeepL hat nicht rechtzeitig geantwortet.</translation>
+    </message>
+    <message>
+        <source>DeepL cannot be reached. Is this computer connected to the internet?</source>
+        <translation>DeepL ist nicht erreichbar. Ist dieser Computer mit dem Internet verbunden?</translation>
+    </message>
+    <message>
+        <source>DeepL's answer could not be read.</source>
+        <translation>Die Antwort von DeepL konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The key works: %1 of %2 characters used.</source>
+        <translation>Der Schlüssel funktioniert: %1 von %2 Zeichen verbraucht.</translation>
+    </message>
+    <message>
+        <source>The key works: %1 characters used.</source>
+        <translation>Der Schlüssel funktioniert: %1 Zeichen verbraucht.</translation>
     </message>
 </context>
 </TS>

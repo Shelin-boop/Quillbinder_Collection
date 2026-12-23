@@ -719,6 +719,28 @@ add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CM
 target_include_directories(qb_storyarc_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
 target_link_libraries(qb_storyarc_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_storyarc_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# The Translation Helper's additional model Hy-MT3 7B (add-on 2.1): the add-on's own sources with stand-ins for its host and its two
+# engines (xvfb-run -a ./qb_translator_tests /tmp/shots); the add-on itself is built by its stage script, not here
+set(QB_TP ${CMAKE_SOURCE_DIR}/addons/translation-proofreading/source)
+add_executable(qb_translator_tests translator_tests.cpp ${QB_TP}/tests/FakeHost.h ${QB_TP}/tests/LockingEngine.h
+  ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
+  ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
+  ${QB_TP}/src/DeepL.cpp ${QB_TP}/resources/translation-proofreading.qrc)
+target_include_directories(qb_translator_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${QB_TP}/third_party/quillbinder)
+target_link_libraries(qb_translator_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+target_compile_definitions(qb_translator_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}"
+  TP_VERSION="test" TP_TEST_SWITCHES)
+add_dependencies(qb_translator_tests qb-fake-qbai)
+# 0.110.0: the Translation Helper with DeepL: the add-on's own check file with a small web server in DeepL's place
+# (xvfb-run -a ./qb_deepl_tests /tmp/shots)
+add_executable(qb_deepl_tests ${QB_TP}/tests/deepl_tests.cpp ${QB_TP}/tests/FakeHost.h ${QB_TP}/tests/LockingEngine.h
+  ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
+  ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
+  ${QB_TP}/src/DeepL.cpp ${QB_TP}/resources/translation-proofreading.qrc)
+target_include_directories(qb_deepl_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${QB_TP}/third_party/quillbinder)
+target_link_libraries(qb_deepl_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+target_compile_definitions(qb_deepl_tests PRIVATE QB_SUITE TP_BUILD_DIR="${CMAKE_BINARY_DIR}/tests/deepl" TP_SOURCE_DIR="${QB_TP}"
+  TP_VERSION="test" TP_TEST_SWITCHES)
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)

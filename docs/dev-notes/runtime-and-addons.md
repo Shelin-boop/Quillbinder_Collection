@@ -2,6 +2,94 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## DeepL in the Translation Helper (add-on 2.1); tool interface 1.7
+
+- **Why**: the writer's decision of 2026-12-23, for 0.110 on all three systems: tablets with 4 to 6 GB have no room for a good model. Off at the
+  start, and always marked as not on this computer. Keys of paid plans only (the writer's second decision of the same day).
+- **What DeepL's pages say** (read 2026-12-23; undated, so look again before a release): the terms of "DeepL Pro" let a customer connect
+  "computer-assisted-translation (CAT) tools" to the paid API only (3.2.5); the free API ("API Developer", keys that end in `:fx`) may store
+  the texts for good (3.3.2) and allows no personal data (8.3.11); a key may not stand in plain text in a settings file (8.3.5); a translated
+  text that is shown must name DeepL by its logo or its name (8.3.3). The name is used: the logo is DeepL's, with no license that fits a GPL
+  program. Whether the helper is such a "CAT tool" was not
+  asked: a free key is refused either way (`usableDeepLKey`: the page, `setDeepLKey`, and `deepLKey` for one that is in the key store all the
+  same), and only the paid plans' server is ever called. A free key is known by its ending alone, which is what DeepL's page names.
+- **Sending**: `Request::online` (DeepL is on) and `Request::send` (the writer pressed the button for exactly this text). Without `send` the
+  worker finds the language and the task and returns `Outcome::held`: no key is read, nothing is sent. `Panel::startWork(true)` is called
+  by `translateOnline`, `translateBack` and a running send that moves to the other panel, by nothing else: a timer or a setting never sends.
+- **`translateOnline`** (`Work.cpp`): whole paragraphs, up to 40 and 16,000 characters in a request (DeepL takes 128 KiB); with Context the paragraphs
+  around them and the editor's text as `context`, which DeepL neither translates nor counts. `ResultCache` keeps each paragraph with the one before it.
+- **`DeepL`** (`OnlineTranslator` in `Work.h`): a `QNetworkAccessManager` of the worker's own, no redirects (the key goes to one server), another try on 429,
+  529 and 5xx after 1, 2 and 4 s or `Retry-After`; the server's own error text is never shown. `TP_TEST_DEEPL_URL` in test builds only.
+- **The key**: `ToolHost::secret/setSecret` (interface 1.7, `apiVersion() == 170`) over `crypto::KeyStore::system()`; the entries' names stand in the
+  setting `tools/secretEntries`, so that `secretplace::knownEntries` moves them when the writer changes the place. A program before 0.110 shows no DeepL.
+- **Not tried against the real DeepL** (no key here): the writer tries it with one before the release.
+- `Work.cpp` asked for its German texts under the context `tp::Work`, the file has them under `tp`: they were English up to 2.0. Suite `v0100q` compares the names.
+
+## Hy-MT3 7B in the Translation Helper (add-on 2.1); AI Engine 1.4, libqbai version 4
+
+- **Why**: the writer's report of 2026-12-23, "Wie kann es dir so egal sein?" -> "How could it matter to you so much?". The cause is
+  the size and kind of the Qwen3 models, not the 8-bit weights or the prompt. Sentences with a wrong meaning on two lists of 60 and
+  30 (German and English, many idioms; judged by hand): Qwen3 1.7B 24 + 17, Qwen3 4B 19 + 13, Hy-MT3 7B Q4_K_M 3 + 3, IQ2 5 + 4,
+  TranslateGemma 4B 9 + 13. The writer made it the standard model (2026-12-23), for 0.110 on all three systems.
+- **Which model works** (`TranslateTool`): `chosenModel` is the setting `model`; empty means `standardModel`: Hy-MT3 7B, else Hy-MT3 7B
+  small, whichever leaves 3.5 GB of the computer's memory beside it (`roomBesideOthers`: about 9 and 7 GB), else Qwen3 1.7B, also when the
+  program has no AI engine. With no choice made and only the small one downloaded, that one stays. `helperModel` is the one
+  that works now: another downloaded one while the chosen one's files or the AI engine are missing; `missingForChosen` is the line that
+  says so. The add-on 2.0 wrote `qwen3-1.7b` into the settings without being asked, so the update (`settingsVersion` 3) empties exactly that
+  value. Downloading a Qwen3 model beside a downloaded Hy-MT3 does not choose it: it is for the proofreading.
+- **License**: Hy-MT3 is Apache 2.0 (LICENSE.txt at the pinned commit). The older Hunyuan-MT-7B and HY-MT1.5 leave out the European
+  Union in theirs: never use them (suite `translator` looks for them in the catalog). The files come from Tencent's page at a fixed
+  commit (`url` of a catalog file; the size and SHA-256 are checked as for every download); nothing is hosted by the project.
+- **The engine**: CTranslate2 does not know the model, so llama.cpp's libllama is back in the pack `aiengine` (tag b12808, whose copy
+  of ggml is the pack's ggml: `scripts/sync-ggml.last`, checked by the recipe). `engines/qbai/language.cpp` is all of it; libqbai's
+  interface has version 4 with the kind `QBAI_LANGUAGE` and the function `answer`. The add-on links nothing: `LanguageEngine` calls the
+  table of `ToolHost::aiEngine(4)`, `EngineChoice` puts it beside CTranslate2's engine, one slot, one model in the memory.
+- **Memory**: `load_mode NONE`, not mmap: the processor modules rearrange most weights into memory of their own, and with a mapped
+  file both stand in it (9.7 GB measured, against 5.35 GB). A file with 1 to 3 bits a weight is not rearranged, so it is mapped
+  (`staysAsItIs`). The context starts at 1024 pieces (130 MB less memory than 2048 with Hy-MT3 7B small: 3.21 GB instead of 3.34) and grows to 8192.
+- **Speed** (4 cores of a Xeon at 2.1 GHz): 0.28 s a piece, about 1.6 s for a prompt of 40 pieces, 2.5 s a short sentence, up to 8 s a long one. The part a
+  prompt shares with the one before is not worked out again (sequence 0). Processor only: the interface takes a device, the add-on
+  passes 0; a graphics card is a later step.
+- **Asking**: the forms of the model card, one turn of the user, no system message (`askTranslation` in `Work.cpp`). The template is
+  put around the text by libqbai, the text is cut into pieces as plain text: a template word in it stays text.
+- **Context** (`translateLines` in `Work.cpp`): the units go to the model as lines, between the lines around them, and the answer
+  begins with what the lines before were translated to (`qbai_answer_params::begin`) and ends after the lines wanted (`lines`). So the
+  model continues its own translation: "der Brief ... Er war in Eile geschrieben". Up to 60 words go together, which takes no longer than
+  one by one without context (2.5 s a line on 4 cores); 40 words before, 15 after. The model card's form with
+  "[Background Information]" was tried on the same 50 lines of story text and dropped: into English it did nearly as well, into German the
+  pronouns did not follow the noun ("Es" for the letter), and it took 2 to 4 s more a line. When the number of answer lines or a
+  line's length does not fit, each line is asked for on its own (`lineFits`). From the editor: `textAround` looks for the helper's text
+  in `ToolHost::editorView()`, the place nearest to the cursor; the lines before it are translated once and kept in `ResultCache`.
+- **What the context does to a text it does not belong to** (the 90 test sentences in their lists, each between strangers; judged by
+  the project): 4 wrong against 6 without context. Four that were wrong became right ("seit ihr Vater gestorben war" is no longer
+  "his father"), two that were right became wrong: "Wie kann dir das nur so egal sein?" ("How can this just be so indifferent to you?")
+  and "Dir ist wohl nicht zu helfen." ("... nothing you can do about him"). On running story text nothing became worse.
+- **Asterisks**: the model may set them around a word it stresses ("I don't want to *not* see you"): barred as the dashes are, for a
+  text that has none (`RunOptions::banStars`).
+- **Single words** go with their language named (`askWord`): "lief" alone came back as "love".
+- **Style**: Correct + Novel (the settings at the start) name no style. "Literary prose" in the prompt made the model choose rarer
+  words ("It was weary" for "Es war müde"). Eight hard sentences with the other settings: Formal 8 right, By meaning 7, Informal 6
+  ("Er will nichts gehört haben" became "never wanted to hear"); the style named inside the plain form did no better.
+- **Proofreading** goes to Qwen3 (4B, else 1.7B): `TranslateTool::proofreadingModel`, `resolveRequest`.
+- **The AI engine's line** on the options page is `ToolHost::aiPanel({})`: with no kinds it gives the program's `AiEngineBar` alone.
+  `languageEngineInstalled` looks for `*llama*` in the package's `lib`, so that an engine of before 1.4 counts as too old.
+- **Not done**: the pack `aiengine` of the new recipe (deps.yml) with its line in `tools/deps-packs.txt`; until then `get-ai-engine.sh`
+  builds from source. The small file's speed on a tablet is not known.
+- **The project's own copy of the small file** (the writer's decision of 2026-12-23): the release `models-8`, made by
+  `.github/workflows/models-8.yml` (a push to a branch `models-8/**`, or by hand once it is on `main`): the file and Tencent's license at
+  their pins (`tools/models/models-8-sources.json`), cut in two parts by `tools/models/copy-model.py` (a file of a release may have less
+  than 2 GiB), the license file with a note of who changed what before it (`models-8-license-head.txt`), `catalog.json` last. The entry of the
+  add-on's catalog has the release and the `files` of that `catalog.json`. Tried with the real file and
+  `TP_TEST_CATALOG`, `QB_TP_MODEL_SOURCE`: killed at 0.9 and 2.3 GB, resumed both times, joined with the right SHA-256.
+- **Hy-MT3 7B small** (2026-12-23, for the writer's tablet: 8 GB, Android 16): the same lists without context, judged by the project,
+  file / memory / wrong of 90 / seconds a sentence of story text on 4 cores: Q4_K_M 5.1 GB / 5.4 / 6 / 2.5; Q3_K_M 3.8 / 4.0 / 5 / 2.7;
+  **IQ3_XXS 3.0 / 3.3 / 7 / 4.0**; Tencent's own IQ2 3.9 / 4.2 / 9; Hy-MT3 1.8B Q8 1.9 / 2.2 / about 26 (it turns meanings around: "Mir ist
+  nicht egal" became "It doesn't matter to me"). Story text with context: IQ3_XXS and Q3_K_M as good as Q4_K_M. Mapped, IQ3_XXS holds
+  0.4 GB of its own (3.2 GB read into memory), at the same speed; the rest are clean pages of the file, which the system may drop: Android
+  17's limit counts none of them ("AnonSwap"), Android 16 has no limit per app. With 3.6 GB allowed it ran at full speed, with 3.1 GB no
+  sentence was done in 40 s, so `memoryProblem` still asks for all of `memoryMB`, without the 1 GB beside it (`mapped` in the catalog).
+  For the Windows line: a mapped file cannot be deleted there, so **Remove** has to unload the model first.
+
 ## 0.106.2 rc8: a sentence without speech is made again (item 221); every voice's loudness (item 275)
 
 - `readaloud::synthesizeSentence` (ReadAloud.*) is how Read Aloud makes one sentence: when the take has less speech than

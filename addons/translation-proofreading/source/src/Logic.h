@@ -20,6 +20,18 @@ QString detectLanguage(const QString &text);
 // One paragraph cut into sentences (a closing quote stays with its sentence).
 QStringList splitSentences(const QString &paragraph);
 
+// 2.1 (the context option): the text a passage stands in. Whole sentences on both sides of `passage` in `document`, the nearest
+// ones, at most `maxWords` words before it and three eighths as many after it (the nearest sentence may have up to twice as many);
+// a line end stays a line end. `position`: the writer's cursor
+// in the document: of several places with the same words the nearest one counts. Not found: both empty and `found` false.
+struct Around {
+    bool found = false;
+    QString before, after;
+};
+Around textAround(const QString &document, const QString &passage, int position, int maxWords = 40);
+// The writer goes on with the passage: more than half of the old text still stands at its start and its end together.
+bool sameWriting(const QString &before, const QString &now);
+
 // The pieces a text is worked in: each paragraph keeps its place (an empty line stays an empty line), and every
 // sentence (German: a few sentences together, so that the model sees who "Ihr" is) becomes one unit.
 struct Plan {

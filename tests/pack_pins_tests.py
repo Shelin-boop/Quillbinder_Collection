@@ -67,7 +67,7 @@ for name in ("aiengine-arm64-v8a", "crypto-arm64-v8a", "hunspell-arm64-v8a", "op
 ai = read("packaging/android/android-ai-engine.sh")
 check("the AI engine's recipe has AI Engine 1.3's change (the threads from QWENTTS_N_THREADS)", 'getenv("QWENTTS_N_THREADS")' in ai
       and "threads-env" in ai)
-check("the AI engine package is version 1.3", '"version": "1.3"' in read("addons/ai-engine/manifest.json"))
+check("the AI engine package is version 1.4", '"version": "1.4"' in read("addons/ai-engine/manifest.json"))
 
 print(f"\n{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

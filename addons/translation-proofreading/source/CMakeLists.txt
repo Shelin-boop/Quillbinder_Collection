@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(QuillbinderTranslationAddon LANGUAGES CXX)
 
-set(TP_VERSION "2.0")
+set(TP_VERSION "2.1")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -34,8 +34,10 @@ set(TP_TOOL_SOURCES
   src/Logic.cpp src/Logic.h
   src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h
   src/Jobs.cpp src/Jobs.h src/Work.cpp src/Work.h
+  src/LanguageEngine.cpp src/LanguageEngine.h
+  src/DeepL.cpp src/DeepL.h
   src/EngineApi.h
-  third_party/quillbinder/ToolApi.h
+  third_party/quillbinder/ToolApi.h third_party/quillbinder/QbAi.h
   resources/translation-proofreading.qrc)
 add_library(qb-translation-proofreading MODULE ${TP_TOOL_SOURCES})
 target_include_directories(qb-translation-proofreading PRIVATE src third_party/quillbinder)
@@ -124,6 +126,13 @@ if(TP_TEST_SWITCHES)
   target_link_libraries(tp_helper_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
   target_compile_definitions(tp_helper_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
   add_test(NAME helper COMMAND tp_helper_tests)
+
+  # 2.1: translating with DeepL: a small web server of the checks takes its place
+  add_executable(tp_deepl_tests tests/deepl_tests.cpp tests/FakeHost.h tests/LockingEngine.h ${TP_TOOL_SOURCES})
+  target_include_directories(tp_deepl_tests PRIVATE src third_party/quillbinder tests)
+  target_link_libraries(tp_deepl_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+  target_compile_definitions(tp_deepl_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
+  add_test(NAME deepl COMMAND tp_deepl_tests)
 
   # 2.0: the real engine with a real model (skipped without TP_REAL_MODEL)
   add_executable(tp_real_tests tests/real_tests.cpp tests/FakeHost.h ${TP_TOOL_SOURCES})
