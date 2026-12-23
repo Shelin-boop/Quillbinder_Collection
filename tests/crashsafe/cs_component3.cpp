@@ -379,10 +379,9 @@ void caseC21()
         sc.setLanguage(i % 2 == 0 ? QStringLiteral("de_DE") : QStringLiteral("en_US"));
     sc.setLanguage(QStringLiteral("en_US"));
     const QString own = QStringLiteral("Brackwaterly");
-    const QStringList before = sc.personalWords();
     sc.addToPersonal(own);
     check(sc.isCorrect(own), QStringLiteral("a word added to the personal dictionary is not marked"));
-    sc.setPersonalWords(before);
+    sc.removePersonalWords({own});
     check(!sc.isCorrect(own), QStringLiteral("... and is marked again after it is removed"));
 }
 

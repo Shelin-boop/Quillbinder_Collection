@@ -2,6 +2,7 @@
 
 #include "ui/HintLabel.h"
 
+#include <QAbstractItemView>
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QComboBox>
@@ -9,8 +10,11 @@
 #include <QDialogButtonBox>
 #include <QHash>
 #include <QSet>
+#include <QKeyEvent>
 #include <QLayout>
 #include <QEvent>
+#include <QHeaderView>
+#include <QMouseEvent>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -29,6 +33,16 @@ const char *kBusy = "qbCarePlaceholderBusy";
 // room for a title bar and the frame when the window has none yet (no window manager has framed it)
 constexpr int kTitleRoom = 34;
 constexpr int kSideRoom = 8;
+// (0.109.4, as Android 0.109.2) a mouse that is down on a line of a list and moved less than this is still on that line
+constexpr int kLineSlip = 8;
+
+// the lines of a list or a tree, also those of a choice's list (not the title of a column: its edge goes by the pixel)
+bool hasLines(const QObject *o)
+{
+    const auto *w = qobject_cast<const QWidget *>(o);
+    const auto *view = w ? qobject_cast<const QAbstractItemView *>(w->parentWidget()) : nullptr;
+    return view && view->viewport() == w && !qobject_cast<const QHeaderView *>(view);
+}
 
 QColor mix(const QColor &a, const QColor &b, double t)
 {
@@ -91,12 +105,70 @@ public:
             if (isField(o) && !o->property(kBusy).toBool())
                 readablePlaceholder(static_cast<QWidget *>(o));
             break;
+        case QEvent::KeyPress:
+            // the keys that open a choice's list: F4, Alt+Down, Alt+Up, Space
+            if (auto *box = qobject_cast<QComboBox *>(o)) {
+                const auto *k = static_cast<QKeyEvent *>(e);
+                const bool alt = k->modifiers() & Qt::AltModifier;
+                if (k->key() == Qt::Key_F4 || (alt && (k->key() == Qt::Key_Down || k->key() == Qt::Key_Up))
+                    || (k->key() == Qt::Key_Space && !box->isEditable()))
+                    atChosen(box);
+            }
+            break;
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonDblClick:
+            if (auto *box = qobject_cast<QComboBox *>(o))
+                atChosen(box);
+            [[fallthrough]];
+        case QEvent::MouseMove:
+        case QEvent::MouseButtonRelease:
+            if (slipsOnLine(o, static_cast<QMouseEvent *>(e)))
+                return true;
+            break;
         default: break;
         }
         return QObject::eventFilter(o, e);
     }
 
 private:
+    // (0.109.4, as Android 0.109.2's slipsOnLine(), A-P01) a mouse that is down on a line of a list and has not gone far: a click.
+    // For Qt the smallest move with the button down was a drag, and near the edge of a list a drag makes it scroll by itself: a
+    // slow click on the first line in sight with a slip of a pixel chose a line three lines up after 0.4 s (in a list and in a
+    // choice's list, such as a font list). Such moves are not given to the list; from the eighth pixel on a drag goes on as ever
+    // (Qt starts dragging lines at 10, startDragDistance).
+    bool slipsOnLine(const QObject *o, const QMouseEvent *me)
+    {
+        if (me->type() == QEvent::MouseButtonPress || me->type() == QEvent::MouseButtonDblClick) {
+            m_onLine = me->button() == Qt::LeftButton && hasLines(o);
+            m_onLineAt = me->globalPosition();
+            m_lineView = o;
+            return false;
+        }
+        if (me->type() != QEvent::MouseMove || !(me->buttons() & Qt::LeftButton))
+            m_onLine = false;
+        if (!m_onLine || o != m_lineView)
+            return false;
+        const QPointF moved = me->globalPosition() - m_onLineAt;
+        m_onLine = qMax(qAbs(moved.x()), qAbs(moved.y())) < kLineSlip;
+        return m_onLine;
+    }
+
+    // (0.109.4, as Android 0.109.2's atChosen()) the list of a choice opens at the line that is chosen. Qt opens it at the line lit last
+    // (`QComboBox::showPopup` scrolls to the view's current line, which the pointer and the keys move): after a look at the list of
+    // the fonts that ended without a choice, the next one began there, with the chosen font out of sight. Before the box opens it
+    // (a press on it, a key on it), its list's current line is the chosen one again.
+    static void atChosen(QComboBox *box)
+    {
+        if (!box->model() || box->view()->isVisible())
+            return;
+        const QModelIndex chosen = box->model()->index(box->currentIndex(), box->modelColumn(), box->rootModelIndex());
+        if (chosen.isValid() && box->view()->currentIndex() != chosen)
+            box->view()->setCurrentIndex(chosen);
+    }
+
+    bool m_onLine = false;
+    QPointF m_onLineAt;
+    const QObject *m_lineView = nullptr;   // (only compared, never used: it may be gone)
     void shown(QWidget *d)
     {
         // UR-02: never taller or wider than the screen can show

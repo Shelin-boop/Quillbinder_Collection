@@ -11,6 +11,7 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QGuiApplication>
 #include <QScrollBar>
@@ -224,7 +225,10 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     m_hover.setInterval(150);
     connect(&m_hover, &QTimer::timeout, this, [this] {
         const QPoint pos = mapFromGlobal(QCursor::pos());
-        const bool near = rect().contains(pos) && pos.y() > height() - 70;
+        // (0.109.4) it stays while its zoom list is open or a slider of it is held: the list reaches up beyond the edge, and the
+        // bar went with the pointer there, and the list with it (as Android 0.109.2)
+        const bool near = (rect().contains(pos) && pos.y() > height() - 70) || m_zoom->view()->isVisible() || m_width->isSliderDown()
+                          || m_fade->isSliderDown();
         if (near != m_bar->isVisible()) {
             m_bar->setVisible(near);
             m_bar->raise();
