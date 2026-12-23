@@ -1,0 +1,85 @@
+# The files that are not the software: only the tests, the workflows and the notes use them (tools/release-gate.py reads this).
+#
+# The rule (the owner, 2026-12-23): a complete test run is needed only when the software changed. When every file that differs
+# from the last completely tested commit is on this list, only the tests that failed there or that were corrected since run
+# again. Everything that is not named here is the software: a change there needs the complete run.
+#
+# One file, pattern (*) or folder (ending in /) per line, then what checks it in the development build and so runs again when it
+# changes (tools/windows-test-record.py says what the names mean that are no suites):
+#   own      the test the file belongs to: the suite built from it, or the case of the system test whose function changed
+#   steps    the steps of windows-dev.yml beside the suites; program, layout: the checks of the program and of its folder
+#   -        none (the Python checks tools/test_windows_*.py run by themselves, windows-readiness.yml)
+# The last line that fits a file counts; "!pattern" takes files out again. Never add a file the program, its setup or their build
+# use, only to save a run.
+
+tests/                                      own
+tests/*_tests.py                            -
+tests/check-counts.txt                      -
+tests/test-only-files.txt                   -
+tests/fuzz/                                 -
+tests/server/                               -
+tests/interop/                              steps
+tests/windows_distribution.py               steps
+
+# what starts the tests, reads their results and decides on them
+packaging/windows/win-tests.sh              -
+packaging/windows/win-run-crashsafe.sh      -
+packaging/windows/win-screen.sh             -
+packaging/windows/win-check.sh              program
+packaging/windows/win-check-layout.sh       layout
+packaging/windows/test-gpg4win.ps1          steps
+tools/exchange-manifest.py                  steps
+tools/real-model-checks.sh                  -
+tools/release-gate.py                       -
+tools/run-crashsafe.sh                      -
+tools/system-test-*                         -
+tools/test_windows_*.py                     -
+tools/windows-candidate-evidence.py         steps
+tools/windows-damaged-restore.ps1           -
+tools/windows-dev-build.sh                  -
+tools/windows-first-start.ps1               -
+tools/windows-history-probe.py              steps
+tools/windows-installed-backup.py           -
+tools/windows-installed-manuscript.py       -
+tools/windows-interactive.ps1               -
+tools/windows-key-wizard.ps1                -
+tools/windows-playback.ps1                  -
+tools/windows-readiness.py                  steps
+tools/windows-recovery.py                   -
+tools/windows-regression-audit.py           steps
+tools/windows-rehearse.sh                   -
+tools/windows-system-audit.py               -
+tools/windows-system-verdict.py             -
+tools/windows-test-record.py                -
+tools/windows-voice-audit.py                -
+tools/windows-wizard-check.py               -
+
+# the workflows that only test, and the release's own (no test before a release runs it: its own steps check what it builds)
+.github/workflows/windows-*.yml             steps
+.github/workflows/verify-linux-reference.yml steps
+.github/workflows/release-windows.yml       steps v0920
+
+# notes and texts that are not in the program (its help is: docs/manual.md and the other guides are the software)
+AGENTS.md                                   -
+BUILD_PREPARATION.md                        -
+CLAUDE.md                                   -
+CONTRIBUTING.md                             -
+FUNCTIONAL_ACCEPTANCE.md                    steps
+HANDOVER.md                                 -
+MIGRATION.md                                -
+OWNER_PRIVACY.md                            -
+PLANS.md                                    -
+PROJECT.md                                  -
+QUALITY_AND_TESTING.md                      -
+RC9_INTEGRATION.md                          -
+README.md                                   steps v0211 v060 v0930e
+SECURITY.md                                 v0930e
+WINDOWS_RC*                                 -
+.claude/                                    -
+docs/CHANGES.md                             v0100k v060 v0903
+docs/building.md                            -
+docs/design-decisions.md                    v0930e
+docs/index.html                             steps
+docs/de/index.html                          steps
+docs/release-notes-template.md              steps
+docs/release-presentation.md                -
