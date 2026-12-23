@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.110.0 beta: beta and stable in place of rc (the user, 2026-12-22)
+
+- **The label** (`APP_VERSION_LABEL_ANDROID`) is "beta": tag `v0.110.0-android-beta`, APK `Quillbinder-0.110.0-beta-android-arm64.apk`,
+  "0.110.0 beta" in the program, the README, SECURITY.md, CONTRIBUTING.md, the release's text ("a beta version"). As Linux 0.109.4
+  (21504275) and Windows 0.109.2 (87e2ec3a). The label is never compared: the update from 0.109.2 rc4 goes by the number.
+- **verlines** fails on an rc label and on "rc<n>" or "release candidate" in the pages a reader sees; v0930e also passes with an empty
+  label now (its APK name had "--" then), as v050 did.
+
 ## Android 0.109.2 rc4: fingers and pens (2026-12-22, the user's Lenovo TB373FU, Android 16, no keyboard, no mouse)
 
 - **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of

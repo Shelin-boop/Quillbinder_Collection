@@ -253,10 +253,11 @@ static void labelChecks(MainWindow &w)
     check(manual.contains(QLatin1String("{{APP}} is {{LABEL}} software")) && quick.contains(QLatin1String("{{APP}} Quick Start Guide"))
               && !quick.contains(QLatin1String("x86_64")),
           QStringLiteral("the manual takes the label through a placeholder; the Quick Start names no AppImage"));
-    const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
+    const QRegularExpression stale(QStringLiteral("\\b(alpha|beta|stable|rc\\d+)\\b(?= software)|-full-(alpha|beta|stable|rc\\d+)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     // (F1, item 158) Android's own version and label: the README's APK names them; its Linux links are Linux's check
-    check(readme.contains(QStringLiteral("Quillbinder-%1-%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label)),
+    // (Android 0.110.0: a version without a label has no word there, as v050 reads it)
+    check(readme.contains(QStringLiteral("Quillbinder-%1%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label.isEmpty() ? QString() : QLatin1Char('-') + label)),
           QStringLiteral("the README names Android's version and label in its APK's name"));
     for (const char *name : {"manual", "quickStart"}) {
         QAction *a = act(w, name);

@@ -142,7 +142,9 @@ check("the release's page job passes the published add-on releases (no draft, no
 m = re.search(r'select\(test\("([^"]+)"\) \| not\)\] \| \.\[0\]', job)
 rx = re.compile(m.group(1).replace("\\\\", "\\")) if m else None
 tags = {"v0.109.1-rc10": True, "v1.0.0": True, "v0.109.1-windows": False, "v0.106.0-windows-experimental": False,
-        "v0.109.1-android": False, "v0.109.1-android-rc3": False}
+        "v0.109.1-android": False, "v0.109.1-android-rc3": False,
+        # (Android 0.110.0) beta and stable in place of rc
+        "v0.109.4-beta": True, "v0.110.0-android-beta": False, "v0.109.2-windows-beta": False, "v1.0.0-stable": True}
 check("the page job's master release is Linux's: no tag of Windows or Android, labeled or not",
       rx is not None and all((rx.search(t) is None) == want for t, want in tags.items())
       and 'contains("-windows-")' not in job, m.group(1) if m else job[:300])

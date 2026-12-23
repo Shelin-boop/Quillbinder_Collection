@@ -10,10 +10,11 @@ set(APP_ID   "quillbinder")
 # numbers (the functional level) match the other lines' when the programs work alike and open each other's projects; the last
 # number counts this line's own fixes. Scripts read APP_VERSION_ANDROID and APP_VERSION_LABEL_ANDROID from this file (the
 # Python tools take --system android); the build takes them as APP_VERSION and APP_VERSION_LABEL, so that the program, the
-# packages and AppInfo.h see one number. A word after the number ("rc2"; empty for a normal release) is shown in Help > About
-# and System Information and is never part of version comparisons.
-set(APP_VERSION_ANDROID "0.109.2")
-set(APP_VERSION_LABEL_ANDROID "rc4")
+# packages and AppInfo.h see one number. A word after the number ("beta"; empty for a normal release) is shown in Help > About
+# and System Information and is never part of version comparisons. The user, 2026-12-22: no rc after 0.109.2 rc4, only beta and
+# stable, as on Linux and Windows; 1.0.0 is the first stable version.
+set(APP_VERSION_ANDROID "0.110.0")
+set(APP_VERSION_LABEL_ANDROID "beta")
 set(APP_VERSION "${APP_VERSION_ANDROID}")
 set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")
 if(APP_VERSION_LABEL)

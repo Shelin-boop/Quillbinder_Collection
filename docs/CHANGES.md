@@ -3,6 +3,11 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.110.0 beta (Android)
+
+- **The version is called beta.** There are no release candidates any more: from now on a version of Quillbinder is a beta or a stable
+  one, on every system, and 1.0.0 will be the first stable version. The app, the download page and the release's files say so.
+
 ## 0.109.2 rc4 (Android)
 
 Fixes for a tablet used with fingers and a pen, for Enter, for the personal dictionary, and for Live Sync. Projects are the same as with
