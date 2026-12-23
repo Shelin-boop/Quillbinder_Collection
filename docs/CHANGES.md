@@ -5,8 +5,8 @@ Manual in the program) describes every function.
 
 ## 0.109.4 beta
 
-Fixes for every fault found so far: Live Sync keeps every word after a broken connection, Enter keeps the format of the
-text, "Add to Dictionary" keeps every name, and the end of the release candidates: versions are now called beta, and 1.0.0 will be the first stable one.
+A fix of every fault found so far (by the writer, by the system test and by the Android version's hand tests), and the end
+of the release candidates: versions are now called beta, and 1.0.0 will be the first stable one.
 
 - **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after the
   sharing device had taken your last change, but before its answer came, the words you typed in the meantime could
@@ -14,6 +14,8 @@ text, "Add to Dictionary" keeps every name, and the end of the release candidate
   concerned the devices that had joined a project, not the one that shares it.
 - **A change that waited to be sent when the program was closed shows at once after the next start.** When it reached the
   sharing device later, the open document went on showing the older text until the project was opened again.
+- **Letters stay in order at the start of writing in a shared document.** A letter typed in the moment when the document's edit
+  lock had just come went in before the letters that waited for it (" Laptop" became "aLptop").
 - **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
   the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
   and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
@@ -35,6 +37,17 @@ text, "Add to Dictionary" keeps every name, and the end of the release candidate
   is closed. Before, it was tried again only with the next word you added.
 - File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
   Dictionary"), and a word that another window adds while the list is open stays.
+- **Underline switched off inside an underlined style stays off.** In a Markdown project, text of a style that underlines (a
+  script's Act Heading, for example) made not underlined by hand was underlined again after the project was opened again.
+- **Focus mode: the zoom list can be used with the mouse.** The bar at the bottom closed, and the open zoom list with it, as soon
+  as the mouse went up to an entry of the list; the same when a slider of the bar was dragged with the mouse a little too high.
+- **A slow click on the first line in sight of a list chooses that line.** When the mouse slipped by a pixel or two while the
+  button was down, the list scrolled by itself, and the click chose a line further up (in a list and in the list of a choice,
+  such as a font list).
+- **The list of a choice opens at the chosen line.** After a long list, such as the fonts, was closed without a choice, it
+  opened the next time at the line that had been lit last, with the chosen one out of sight.
+- **The mind map zooms around the pointer at the edge of the board too.** Scrolled to the end of the board, with the pointer
+  near a corner of the window, zooming in with the mouse wheel moved the point under the pointer away.
 - **The version is called beta.** The versions since 0.101.0 were release candidates (rc1 to rc10); the label is now
   beta, and 1.0.0 will be the first stable version. The program, the download page and the release files say so.
 
