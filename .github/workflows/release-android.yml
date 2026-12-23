@@ -9,8 +9,9 @@
 #
 #  1. "build" (Android 0.109.0, items 354, 355 and 404: no second build): the APK of the fast build (android.yml started with
 #     "release": packaging/android/android-ci.sh with QB_ANDROID_RELEASE=1, the public app's permanent id
-#     io.github.shelin_boop.quillbinder.app, the writer's choice of 2026-11-16, unsigned), made on a commit with this source tree,
-#     with every check of the APK passed and the app started on the emulated tablet; its SHA-256 the one the build wrote down.
+#     io.github.shelin_boop.quillbinder.app, the writer's choice of 2026-11-16, unsigned), made on a commit with this software (since
+#     2026-12-23: only tests and notes may differ, tests/test-only-files.txt), with every check of the APK passed and the app
+#     started on the emulated tablet; its SHA-256 the one the build wrote down.
 #     (Android 0.109.1, item 386) The fast build's notes and summary are on the branch ci/android-ci, the APK is the file
 #     "android-apk" of its run (Actions), fetched by the run number of the notes.
 #     It is the full version: the parts of the program in assets/builtin-addons and the three engines in assets/full-addons,
@@ -101,6 +102,8 @@ jobs:
           # records are on the branches ci/android-suites and ci/android-st (FULL, RERUNS), there is no "untested" way around them, and
           # a case (or suite) that failed in the full run counts when it passed again alone on the same source (tools/release-gate.py;
           # the user, 2026-12-21: only the failing cases run again, no full reruns). The suites' run must have been a full one too.
+          # 2026-12-23 (the user): a full run is needed again only when the software itself changed: a test that was corrected since
+          # counts when it passed alone, as it is now (the same tool; what is not the software: tests/test-only-files.txt).
           if [ "${{ inputs.page_only }}" != true ]; then
             for rel in android-suites android-st; do
               mkdir -p "gate/$rel"
@@ -114,7 +117,7 @@ jobs:
   build:
     # (Android 0.109.0, items 354, 355 and 404) no second build: the APK is the one the fast build made in its release form
     # (android.yml started with "release": the public app id, the version name and label of CMakeLists.txt, unsigned) on a
-    # commit with this source tree, which the emulated tablet started; it is the full version, with the engines inside
+    # commit with this software, which the emulated tablet started; it is the full version, with the engines inside
     # (assets/full-addons), so the release has no engine packages of its own. Its SHA-256 is the one the build wrote down.
     needs: version
     if: ${{ !inputs.page_only }}
@@ -150,9 +153,9 @@ jobs:
           echo "$notes" | grep -q "emulator=started, ran through all steps" && ! echo "$notes" | grep -q "API 28: did not start\|API 28: started, ended" \
             || { echo "::error title=No tested APK::the last fast build's app did not run through its steps on the emulated tablet: $notes"; exit 1; }
           tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
-          [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
-          [ -n "$tested" ] && [ "$(git rev-parse "$tested^{tree}" 2>/dev/null)" = "$(git rev-parse "HEAD^{tree}")" ] \
-            || { echo "::error title=No tested APK::the fast build ran on $tested, whose source is not this commit's"; exit 1; }
+          # (2026-12-23) the same software: a corrected test or a note since the build asks for no new APK
+          [ -n "$tested" ] && python3 -I tools/release-gate.py --same-software "$tested" \
+            || { echo "::error title=No tested APK::the fast build ran on ${tested:-no commit}, whose software is not this commit's"; exit 1; }
           name="Quillbinder-$VERSION${LABEL:+-$LABEL}-android-arm64.apk"
           run=$(echo "$notes" | sed -n 's/.* run=\([0-9]*\).*/\1/p' | head -1)
           [ -n "$run" ] || { echo "::error title=No tested APK::the fast build's notes name no run: $notes"; exit 1; }
