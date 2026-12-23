@@ -2,6 +2,38 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A complete test only when the software changed (2026-12-23, the user's rule)
+
+- **The rule**: when a test case turns out wrong while the software is unchanged, the test case is corrected, that test runs again
+  alone, and the work goes on where it was. The whole sequence does not start again for it, nor for a test that failed once and
+  passes alone. A complete run is for changed software. (Until then the release compared the whole source with the tested commit,
+  so that one changed line of a test asked for every test and a new APK.) A failure is first looked into: a test is corrected
+  when the test was wrong, never to get past a fault of the program.
+- **What to do**: correct the test (or add one), push it, and start `android-system-test.yml` on the branch for its kind (`suites`
+  or `system`) with the input `cases` left as it is ("open"). Its first job (`plan`) finds out what is open and runs only that;
+  nothing is built or started when nothing is open. A complete run that is still going goes on beside it; only a new complete
+  run (the software changed, or "all") ends the older ones of its kind. Names in `cases` run just those. The commit statuses
+  `android/suites` and `android/system-test` are green when nothing of the kind is open, and pending while something is, or while
+  the complete run is still going (started once more after its end, the workflow finds nothing to run and makes it green).
+- **How it is decided** (`tools/release-gate.py`, one file for the three systems): the newest complete run of *the same software*
+  counts, that is, every file that differs is on the list `tests/test-only-files.txt` of both commits. Open are then the tests
+  that failed in it (or that no tablet came to), and the tests whose own text changed since: a suite's file by
+  `tests/CMakeLists.txt`, a case by its function in `tests/crashsafe/`, its line in `cs_list.cpp` or a helper that no other case uses,
+  and the suites that the list names for a file (the README, a workflow). Each has to pass in a later run, with the test as it is
+  now. Test files of several tests are only named, for the next complete run: when a hand of the A-T, A-P and A-X cases
+  (`cs_hands.cpp`) was wrong, name the cases it concerns in `cases`. `python3 -I tools/release-gate.py --kind system --full FULL
+  --reruns RERUNS --need profile=full --need apis=36 --plan` says it for the commit that is checked out.
+- **The list** holds the tests, the workflows and scripts that run them, and the notes. Everything else is the software: the
+  sources, the help and its pictures, the APK, the scripts that build it and its libraries, `android.yml`. A file is not put on
+  it to save a run; a file added together with its change does not count, because the tested commit's list counts, too.
+- **The records**: each run ends with one line on `ci/android-suites` or `ci/android-st` (`tools/ci-branch.sh record`): a complete
+  run in `FULL` (the last 10), a run of some tests in `RERUNS` (the last 60). `packaging/android/android-test-join.py` puts the
+  tablets' summaries together; a tablet that was lost leaves only its own suites or cases open, by the run's `list=` line.
+- **The release** (`release-android.yml`) reads these records, and takes the APK of the last fast build as long as the software is
+  the same: a corrected test asks for no new APK.
+- The suite `relgate` (`tests/release_gate_tests.py`, Python only, no build; run it by hand) checks all of it on a small history of its
+  own, and that a suite that reads a file of the list is on that file's line.
+
 ## A-T01 to A-X24, A-F02, A-W02 to A-W08: a hand on the tablet (Android 0.109.2)
 
 - `tests/crashsafe/cs_hands.cpp` goes through every menu of the menu bar, the right-click menus and the windows they open, and uses
@@ -1206,8 +1238,9 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   the codec's decoding) and a made-up run of the catalog step with a pin that does not hold.
 - `relgate` (Android 0.109.1, items 386 and 403, `tests/release_gate_tests.py`, Python only, no build): the release's
   gate (`tools/release-gate.py`) on a made-up git history: a full run with no failure, or with its failed cases passed
-  again alone on the same source tree, opens it; another tree, a missing case, a missing tablet or a run of another kind
-  keeps it shut; and the workflows' use of the ci/ branches (no untested input, the APK as a file of the run).
+  again alone on the same software (2026-12-23: tests and notes may differ, see the first section), opens it; changed software,
+  a missing case, a missing tablet or a run of another kind keeps it shut; and the workflows' use of the ci/ branches (no
+  untested input, the APK as a file of the run).
 - `packpins` (Android 0.109.1, items 206, 207, 215 and 220, `tests/pack_pins_tests.py`, Python only, no build): the
   ready-made packs' pins in `android.yml` and `android-system-test.yml` against their recipes
   (`packaging/android/android-deps-pack.sh`, with a made-up NDK), so a pack from before a change is not used.

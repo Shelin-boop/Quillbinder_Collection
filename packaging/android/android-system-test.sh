@@ -997,6 +997,8 @@ r=$(run_app 1500 "$DEV/fixtures.log" --fixtures "$DEV/fixtures")
 say "fixtures: $r, $(tail -1 "$OUT/st-fixtures.log" 2>/dev/null | tr -d '\r') ($(mins))"
 
 # ---- the cases
+# (2026-12-23) the whole run's cases by name: when a tablet is lost, only those that no tablet came to run again (android-test-join.py)
+say "list=$(awk -v o=" $ONLY " '$1 != "" && (o ~ /^ *$/ || index(o, " " $1 " ")) { printf "%s%s", c, $1; c = "," }' "$OUT/st-list-run.txt")"
 skipfile=packaging/android/system-test-skip.txt
 n=0; ran=0; clean=0; failed=0; hung=0; broke=0; skipped=0; left=0
 # (Android 0.109.1, item 403) the cases that did not come out clean, by their ids (a case with its sub-runs once): the run's FULL

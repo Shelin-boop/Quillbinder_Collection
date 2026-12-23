@@ -1,0 +1,54 @@
+# The files that are not the software: only the tests, the workflows and the notes use them (tools/release-gate.py reads this).
+#
+# The rule (the user, 2026-12-23): a complete test run is needed only when the software changed. When every file that differs
+# from the last completely tested commit is on this list, only the tests that failed there or that were corrected since run
+# again. Everything that is not named here is the software: a change there needs the complete run.
+#
+# One file, pattern (*) or folder (ending in /) per line, then the suites of the tablets (packaging/android/android-tests.sh)
+# that check it and so run again when it changes:
+#   own   the test the file belongs to: the suite built from it, or the case of the system test whose function changed
+#   -     none (the Python checks, tests/*_tests.py, are run by hand on every change of these files)
+# The last line that fits a file counts; "!pattern" takes files out again. Never add a file the program, its APK or its build
+# use, only to save a run (android.yml builds the APK and holds its pins: it is the software).
+
+tests/                                              own
+tests/*_tests.py                                    -
+tests/test-only-files.txt                           -
+tests/fuzz/                                         -
+tests/server/                                       -
+
+# what starts the tests on the emulated tablets, reads their results and decides on them
+packaging/android/android-tests.sh                  v0100k
+packaging/android/android-system-test.sh            -
+packaging/android/android-start-app.sh              -
+packaging/android/android-emulator.sh               -
+packaging/android/android-release-start.sh          -
+packaging/android/android-test-join.py              -
+packaging/android/host-bridge.py                    -
+packaging/android/kcm-keys.py                       -
+packaging/android/system-test-run.txt               -
+packaging/android/system-test-skip.txt              -
+tools/ci-branch.sh                                  -
+tools/release-gate.py                               -
+tools/release-handover.py                           -
+tools/handover-commit.sh                            -
+
+# the workflow that only tests, and the release's own (it signs and publishes the APK that android.yml built)
+.github/workflows/android-system-test.yml           v050
+.github/workflows/release-android.yml               v0100h v050 v060 v0700 v0902 v0913 v0990h
+
+# notes and texts that are not in the program (its help is: docs/manual.md and the other guides are the software)
+CLAUDE.md                                           -
+CONTRIBUTING.md                                     -
+README.md                                           v0211 v050 v060 v0930e
+RELEASE_HANDOVER.md                                 -
+SECURITY.md                                         v0930e
+packaging/README.md                                 v060
+packaging/android/README.md                         v060
+.claude/                                            -
+docs/CHANGES.md                                     v0100k v0903
+docs/building.md                                    -
+docs/design-decisions.md                            v0930e
+docs/dev-notes/                                     -
+docs/dev-notes/test-suites.md                       v0100k
+handover/                                           -

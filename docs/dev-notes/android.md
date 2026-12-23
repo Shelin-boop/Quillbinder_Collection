@@ -211,6 +211,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   A full run writes `FULL` on its branch, a run of named cases adds a line to `RERUNS` (`failed=`, `cases=`, the tree);
   `tools/release-gate.py` opens the release for a full run with no failure, or with each failed case passed again alone on the
   same source tree (the system test's summary has a line "cases failed: ..." since this version). The `untested` input is gone.
+  (Since 2026-12-23 the same *software*: a corrected test or a note asks for no complete run and no new APK; `test-suites.md`,
+  first section.)
   The old pre-releases (android-ci, android-st, android-suites, android-wan, android-probe, v0.107.0-untested) are the user's to
   delete (U4). Suite relgate.
 - **206, 207, 215, 220**: AI Engine 1.3 was in rc2 already (built from Linux's pins in every run, as the pin named a pack of an
@@ -265,7 +267,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 ## Android 0.109.0: single cases on one tablet (2026-12-21, the user: only the failing cases, no full runs)
 
 - A start by hand takes the input `cases` (one tablet). Runs of the same kind cancel each other (concurrency group android-st or
-  android-suites): name all cases of a round in one run. Each start of a system run makes the pre-release android-st anew, so an
+  android-suites): name all cases of a round in one run. (Since 2026-12-23 they do not: only a new complete run ends the older ones
+  of its kind, and `cases` left as it is runs what is open.) Each start of a system run makes the pre-release android-st anew, so an
   earlier run's files are gone from it; its summary stays in the job's log.
 - S-F14, C-34 and S-Y04 clean. **S-E04**: underline made off by hand inside an underlining style (a script's Act Heading) came
   back on reading the Markdown form; props::NotUnderline as NotBold (writer: text-decoration:none). v0403 checks it (54 checks).
