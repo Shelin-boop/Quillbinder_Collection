@@ -77,6 +77,55 @@ public class TestWindow {
         });
     }
 
+    private static CountDownLatch held = null;
+
+    /** Android's thread stands still until letGo(), 1.5 s at most: a view that Qt makes meanwhile is not taken in yet. */
+    public static void hold(final Activity activity) {
+        final CountDownLatch stands = new CountDownLatch(1);
+        final CountDownLatch go = new CountDownLatch(1);
+        held = go;
+        activity.runOnUiThread(() -> {
+            stands.countDown();
+            try {
+                go.await(1500, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                return;
+            }
+        });
+        try {
+            stands.await(4, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            return;
+        }
+    }
+
+    public static void letGo() {
+        held.countDown();
+    }
+
+    /**
+     * While Android's thread is held: what Qt has told a new view (its place, and to show itself) is lost, as when Android takes the view in at
+     * the moment Qt tells it. "": it is lost; else why not.
+     */
+    public static String lose(final View view) {
+        try {
+            for (Class<?> c = view.getClass(); c != null; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (!f.getName().equals("m_applyUpdate"))
+                        continue;
+                    f.setAccessible(true);
+                    if (view.isAttachedToWindow())
+                        return "Android has the view already";
+                    view.removeCallbacks((Runnable) f.get(view));
+                    return "";
+                }
+            }
+            return "Qt's view has no m_applyUpdate";
+        } catch (IllegalAccessException e) {
+            return "error: " + e;
+        }
+    }
+
     private static String read(Activity activity) {
         final View decor = activity.getWindow().getDecorView();
         final WindowInsets wi = decor.getRootWindowInsets();

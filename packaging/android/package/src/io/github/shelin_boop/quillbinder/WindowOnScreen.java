@@ -1,8 +1,9 @@
 // Quillbinder for Android 0.109.2: is a window that the program has opened on the screen? Each window of the program is a view of
-// Qt's inside the one window that Android knows. In the full system test of 2026-12-23 the Fonts window of a style was open for the
-// program (it held the keys and all taps) and its view was not on the screen: nothing could be tapped until it was closed. Here the
-// view is asked a moment after its window was opened, and put right when it is hidden, behind the others or without a size.
-// src/android/MobileShown.cpp calls it.
+// Qt's inside the one window that Android knows. Now and then such a view stayed hidden (the Fonts window of a style, a submenu): the
+// window was open for the program, held the keys and all taps, and nothing could be tapped until it was closed. The cause: Qt 6.12.1
+// (QtWindow.updateWindow) gives a view its place and tells it to show itself with View.post() from its own thread, and Android loses
+// what is posted at the very moment it takes the new view in (docs/dev-notes/android.md). Here the view is asked a moment after its
+// window was opened; when it is hidden, Qt says it again. src/android/MobileShown.cpp calls it.
 package io.github.shelin_boop.quillbinder;
 
 import android.os.Handler;
@@ -13,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 public class WindowOnScreen {
+    private static final int PATIENT = 8, LAST = 12; // (looks, 150 ms apart)
     private static volatile int found = 0;
 
     /** So many windows were not on the screen since the program started. */
@@ -20,23 +22,47 @@ public class WindowOnScreen {
         return found;
     }
 
+    /** To Qt: the window of this view was not on the screen at this look; stepped in: Qt is to say its place again and to draw it. */
+    private static native void missing(int viewId, int time, boolean steppedIn);
+
     /**
      * Asked on Qt's thread while the window is open; done on Android's, after everything Qt has sent there before (Qt uses the same
-     * queue). inFront: no other window of the program lies before the middle of this one, as Qt has their order.
+     * queue). inFront: no other window of the program lies before the middle of this one, as Qt has their order. time: 0 for a first look.
      */
-    public static void look(final View view, final String name, final boolean inFront) {
+    public static void look(final View view, final String name, final boolean inFront, final int time) {
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
                 String wrong = wrongWith(view, inFront);
-                if (wrong.isEmpty())
+                if (wrong.isEmpty() || time > LAST)
                     return;
+                // A hidden one: what Qt told it is lost, nobody is going to say it again. Everything else may be right in a moment: Android has not placed
+                // the view yet, or a submenu that has just opened, which fills the whole screen until it has its place. Bringing the menu forward then
+                // put it before its own submenu (A-T07 of run 51364724093). So it has to be wrong twice, with nothing on its way.
+                boolean hidden = view.getVisibility() != View.VISIBLE;
+                if (!hidden && (time == 0 || (time < PATIENT && placing(view)))) {
+                    missing(view.getId(), time, false);
+                    return;
+                }
                 ++found;
                 Log.w("qb.tablet", "windows: " + name + " is open and not on the screen: " + wrong + "; " + neighbors(view));
-                putRight(view, inFront);
-            } catch (RuntimeException e) {
+                if (!hidden)
+                    putRight(view, inFront);
+                missing(view.getId(), time, true);
+            } catch (RuntimeException | UnsatisfiedLinkError e) {
                 Log.w("qb.tablet", "windows: " + name + " could not be looked at: " + e);
             }
         });
+    }
+
+    /** Android has still to place one of the program's windows. */
+    private static boolean placing(View view) {
+        if (!(view.getParent() instanceof ViewGroup))
+            return true;
+        ViewGroup all = (ViewGroup) view.getParent();
+        for (int i = 0; i < all.getChildCount(); ++i)
+            if (all.getChildAt(i).getVisibility() == View.VISIBLE && all.getChildAt(i).isLayoutRequested())
+                return true;
+        return false;
     }
 
     /** What keeps the view from being seen and tapped; empty: nothing. */
@@ -72,8 +98,6 @@ public class WindowOnScreen {
         if (!(view.getParent() instanceof ViewGroup))
             return;
         ViewGroup all = (ViewGroup) view.getParent();
-        if (view.getVisibility() != View.VISIBLE)
-            view.setVisibility(View.VISIBLE);
         if (inFront && before(view, all) != null)
             all.bringChildToFront(view);
         // (a view that waits for a size that nobody is going to give it: everything above it is told anew)

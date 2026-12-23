@@ -84,7 +84,7 @@ void followKeyboardRoom();
 int keyboardTop(const QWidget *near);
 void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
-// installCare() calls it): Android is asked a moment later, and a view that is hidden, behind the others or without a size is put right.
+// installCare() calls it): Android is asked a moment later; a hidden view is told again what got lost, one behind the others or without a size is put right.
 void seeThatItShows(QWidget *window);
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.

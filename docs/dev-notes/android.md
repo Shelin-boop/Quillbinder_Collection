@@ -35,14 +35,22 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `SetNoConstraint` on the main window's layout, and `fillMain()` after each change of size or state.
 - **The shape of the window** (`MainWindowPanes.cpp`): the keyboard's rectangle is in pixels, not in units; the panes go by the
   window's size without the keyboard.
-- **A window that did not appear** (cause not known; `MobileShown.cpp`, `WindowOnScreen.java`). A-T19 of run 51296859707 (c27a9fd): `fontDialog` opened
+- **A window or menu that did not appear** (`MobileShown.cpp`, `WindowOnScreen.java`). A-T19 of run 51296859707 (c27a9fd): `fontDialog` opened
   from `styleEditDialog` was visible and modal for Qt, the picture of the screen did not show it, not even an edge, and none of its 34 taps reached
-  any widget (they went to a window that the modal one blocks). It was drawn without an error, so its view had got a size. Read in qtbase 6.11.2: everything Qt
-  does with a view is posted to Android's thread in one order (`QtNative.runAction`), and nothing was found that could leave it hidden or behind.
-  Not seen again in 12,864 openings (run 51321908969, a busy and an idle tablet). `seeThatItShows()` asks 250 and 1500 ms after a window or a menu is
-  shown, behind Qt's own calls in the same queue; what was wrong stands in the log ("is open and not on the screen: hidden | behind another | size").
-  When that line turns up, it says where to look. A view that gets its size back shows the picture that was drawn for the wrong size, stretched, and Qt
-  does not draw a new one by itself (the window took taps and showed one blurred corner): after a finding the window is told to draw itself (`found()`).
+  any widget (they went to a window that the modal one blocks). Not seen again in 12,864 openings (run 51321908969).
+  - **Cause** (read in Qt 6.12.1's `QtWindow.java` and in Android 16's compiled classes; seen, not provoked by chance): a `QtWindow` begins `INVISIBLE`, and all it is told later (its place, its
+    surface, that it is shown) comes with `updateWindow()`: `removeCallbacks(m_applyUpdate); post(m_applyUpdate)` on Qt's thread. `View.post()` is not
+    safe there while Android's thread attaches the view (`addWindow`, a moment before): it reads `mAttachInfo` (still null), and what it then puts into
+    `mRunQueue` comes after `dispatchAttachedToWindow()` has emptied that queue. Nobody runs it; the view stays hidden, at the default place (0,0, the whole screen), until Qt's next
+    `updateWindow()`. A dialog mostly gets one as it is fitted, a menu does not. Seen in run 51364724093 (A-T06, A-T07): submenus "hidden 0,0 2944x1680" 250 ms after they
+    opened, one of them still at that place 680 ms later.
+  - `seeThatItShows()` asks 250 and 1500 ms after a window or a menu is shown, behind Qt's own calls in the same queue. Hidden: the platform window's `setGeometry()` with the
+    same geometry makes Qt post everything again. Behind another or of a wrong size: only when it is so again 150 ms later and Android has nothing left to place (`placing()`).
+    The first form of the check (2fb8248 to 44ca856f) stepped in at once and did harm: it made a hidden view visible, without a surface and as large as the screen, and
+    it brought a menu before the submenu that had just opened. What was wrong stands in the log ("is open and not on the screen: hidden | behind another | size").
+  - A view that gets its size back shows the picture that was drawn for the wrong size, stretched, and Qt does not draw a new one by itself (the window took taps and showed one
+    blurred corner): after a finding the window is told to draw itself.
+  - When Qt posts to the view through a handler of the main thread (`QtNative.runAction`, as the 6.11 classes did) or applies the update as the view is attached, the hidden view cannot come about any more.
 - **Taps**: Qt's lists close on a press held longer than the double-click interval; Android's own long press in a text comes at
   about 400 ms (from memory of Android's sources, not looked up); a menu opened by a press closes on the release after more than
   6 moves with a button held (`stillAsking()`).

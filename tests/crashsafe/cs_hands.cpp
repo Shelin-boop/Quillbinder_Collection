@@ -2339,9 +2339,10 @@ void handsCase(int toolNumber, int part, int parts)
 
 // ================================================================ A-W08 a window that opens is on the screen
 // (Android 0.109.2) A-T19 of the full run of 2026-12-23 on c27a9fd: the Fonts window of a style was open for the program and not on the screen, and
-// no tap reached it. The same window opened 12,864 times more was there each time: the cause is not known. Here a finger opens it for a
-// while, and then windows are taken off the screen in the ways Android can have them there: the program finds that and puts them right
-// (WindowOnScreen.java).
+// no tap reached it. The same window opened 12,864 times more was there each time. The check that came for it then found submenus that stayed
+// hidden (run 51364724093): what Qt tells a new view gets lost when Android takes the view in at that moment (WindowOnScreen.java). Here a
+// finger opens the Fonts window for a while, windows are taken off the screen in the ways Android can have them there, and new ones are told
+// nothing: the program finds that and puts them right, and a submenu that opens as it looks is left alone.
 namespace {
 // The Fonts window holds the program while it is open (the tap that opened it is not over yet): a timer looks at it and closes it.
 class FontsWatch : public QObject
@@ -2397,6 +2398,20 @@ void spoil(QWidget *w, const char *how)
     QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/TestWindow", "spoil", "(Landroid/app/Activity;Landroid/view/View;Ljava/lang/String;)V",
                                        activity.object(), view.object(), QJniObject::fromString(QString::fromLatin1(how)).object<jstring>());
 }
+// What Qt tells the view of a window that is just being opened gets lost; empty: it did.
+QString openAndLose(QWidget *w, const std::function<void()> &open)
+{
+    constexpr auto kTest = "io/github/shelin_boop/quillbinder/TestWindow";
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<void>(kTest, "hold", "(Landroid/app/Activity;)V", activity.object());
+    open();
+    const QJniObject view(reinterpret_cast<jobject>(w->windowHandle()->winId()));
+    const QString lost = QJniObject::callStaticObjectMethod(kTest, "lose", "(Landroid/view/View;)Ljava/lang/String;", view.object()).toString();
+    QJniObject::callStaticMethod<void>(kTest, "letGo", "()V");
+    return lost;
+}
+
+int foundOffScreen() { return QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/WindowOnScreen", "found", "()I"); }
 } // namespace
 
 void caseAW08()
@@ -2517,9 +2532,78 @@ void caseAW08()
             }
         }
     }
-    // (each of the six was counted: the drawing after a finding goes by this number)
-    const int found = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/WindowOnScreen", "found", "()I");
-    check(found >= 6, QStringLiteral("(the program counted the windows it found off the screen: %1)").arg(found));
+    check(foundOffScreen() >= 6, QStringLiteral("(the program counted the windows it found off the screen: %1)").arg(foundOffScreen()));
+
+    // The way it really comes about (A-T06 and A-T07 of run 51364724093, and very likely A-T19's Fonts window): what Qt tells a new view is lost
+    for (int i = 1; i <= 6; ++i) {
+        const QString what = QStringLiteral("%1 whose view was told nothing, %2: ").arg(i % 2 ? QStringLiteral("a menu") : QStringLiteral("a window")).arg((i + 1) / 2);
+        step(what);
+        heartbeat();
+        const int before = foundOffScreen();
+        QMenu menu(w);
+        int ran = 0;
+        for (const char *entry : {"One", "Two", "Three", "Four"})
+            QObject::connect(menu.addAction(QString::fromLatin1(entry)), &QAction::triggered, &menu, [&ran] { ++ran; });
+        StyleEditDialog dlg(style, f, w);
+        QWidget *front = i % 2 ? static_cast<QWidget *>(&menu) : &dlg;
+        QElapsedTimer since;
+        since.start();
+        const QString lost = openAndLose(front, [&] {
+            if (front == &menu)
+                menu.popup(w->mapToGlobal(QPoint(300, 300)));
+            else
+                dlg.open();
+        });
+        const QString first = onScreenState(front);
+        note(QStringLiteral("  after %1 ms: %2").arg(since.elapsed()).arg(first.isEmpty() ? QStringLiteral("on the screen") : first));
+        check(lost.isEmpty(), what + QStringLiteral("(it was told nothing)"), lost);
+        check(waitFor([&] { return onScreenState(front).isEmpty(); }, 4000), what + QStringLiteral("it comes to the screen"), onScreenState(front));
+        note(QStringLiteral("  on the screen after %1 ms; found by the program: %2").arg(since.elapsed()).arg(foundOffScreen() - before));
+        if (front == &menu) // (a window may be told again as it is fitted; a menu by nobody but the program)
+            check(foundOffScreen() > before, what + QStringLiteral("(the program found it)"), first);
+        settle(1500);
+        const QImage screen = screenPicture(QStringLiteral("lost-%1").arg(i));
+        const int percent = screen.isNull() ? 0 : shownAsDrawn(front, screen);
+        check(percent >= 60, what + QStringLiteral("the screen shows it"), QStringLiteral("%1 percent as drawn").arg(percent));
+        hand.begin(what);
+        if (front == &menu) {
+            hand.tap(&menu, menu.actionGeometry(menu.actions().at(2)), false);
+        } else {
+            QPushButton *cancel = dlg.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Cancel);
+            hand.tap(cancel, cancel->rect(), false);
+        }
+        check(waitFor([&] { return !front->isVisible() && (front != &menu || ran == 1); }, 1500), what + QStringLiteral("it takes a tap"), hand.way());
+        settle(200);
+    }
+
+    // A submenu that opens at the very moment the program looks at its menu (250 and 1500 ms after that one opened) stays before it
+    step(QStringLiteral("a submenu opens while the program looks"));
+    QStringList covered;
+    const int before = foundOffScreen();
+    for (int i = 0; i < 24; ++i) {
+        heartbeat();
+        QMenu menu(w);
+        menu.addAction(QStringLiteral("One"));
+        QMenu *sub = menu.addMenu(QStringLiteral("More"));
+        for (int row = 1; row <= 30; ++row)
+            sub->addAction(w->windowIcon(), QStringLiteral("Row %1").arg(row));
+        int ran = 0;
+        QObject::connect(sub, &QMenu::triggered, &menu, [&ran] { ++ran; });
+        menu.popup(w->mapToGlobal(QPoint(300, 200)));
+        const int at = (i % 2 ? 1500 : 250) - 60 + 5 * i;
+        settle(at);
+        menu.setActiveAction(sub->menuAction());
+        settle(int(hand.any(350, 700)));
+        QString state = onScreenState(sub);
+        hand.begin(QStringLiteral("submenu %1").arg(i));
+        hand.tap(sub, sub->actionGeometry(sub->actions().at(3 + i % 9)), false);
+        if (!waitFor([&] { return ran == 1; }, 1500))
+            covered << QStringLiteral("opened %1 ms after its menu: the tap does nothing; %2 [%3]").arg(at).arg(state.isEmpty() ? QStringLiteral("on the screen") : state, hand.way());
+        menu.close();
+        settle(150);
+    }
+    fact(QStringLiteral("submenus: found off the screen"), foundOffScreen() - before);
+    check(covered.isEmpty(), QStringLiteral("a submenu that opens as the program looks at its menu takes its tap (24 times)"), covered.join(QStringLiteral(" || ")).left(3000));
     leaveWindowsOpen(false);
     finishProject(w);
     dropWindow(w);
