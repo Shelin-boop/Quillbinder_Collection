@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The test of the sync server's install script (item 165), run by linux.yml's jobs "server-ubuntu" (the Ubuntu 24.04
-# runner itself, the address found by the script) and "server-debian" (a Debian 13 container with systemd as its first
-# process, the address given with --address).
+# The test of the sync server's install script (item 165), run by linux.yml's jobs "server (ubuntu)" (Ubuntu 24.04, the
+# address found by the script, with an SSH server) and "server (debian)" (Debian 13, the address given with --address),
+# each in a container with systemd as its first process. (2026-12-23: Ubuntu was the runner itself until some of GitHub's
+# runners had port 443 taken by a program of their own, "outbound-proxy" on 127.0.0.2; the script rightly refuses that.)
 #
 #   sudo -E tests/server/relay-run.sh ubuntu|debian <folder of the unpacked archive> <python with cryptography, blake3>
 #
@@ -26,28 +27,27 @@ ok() { echo "ok    $1"; }
 bad() { echo "FAIL  $1${2:+: $2}"; fails=$((fails + 1)); }
 check() { local what=$1; shift; if "$@"; then ok "$what"; else bad "$what"; fi; }
 
-if [ "$target" = debian ]; then
-    sdir=/qb
-    on() { docker exec -e QB_RELAY_GITHUB_TOKEN="${QB_RELAY_GITHUB_TOKEN:-}" qbdeb bash -c "$1"; }
-    docker rm -f qbdeb > /dev/null 2>&1 || true
-    docker run -d --name qbdeb --hostname qbdeb --privileged --cgroupns=private -e container=docker \
-        --tmpfs /run --tmpfs /run/lock -v "$dir:/qb:ro" debian:13 bash -c \
-        'export DEBIAN_FRONTEND=noninteractive; apt-get update -q > /dev/null && apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus ca-certificates > /dev/null && exec /sbin/init' > /dev/null
-    for _ in $(seq 1 150); do
-        [ "$(docker exec qbdeb cat /proc/1/comm 2>/dev/null)" = systemd ] && break
-        sleep 2
-    done
-    timeout 180 docker exec qbdeb systemctl is-system-running --wait > /dev/null 2>&1 || true
-    addr=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' qbdeb)
-    echo "Debian 13 in a container: systemd $(docker exec qbdeb systemctl --version | head -1 | cut -d' ' -f2), address $addr"
-    give=(--address "$addr")
-else
-    sdir=$dir
-    on() { bash -c "$1"; }
-    addr=""
-    give=()
-    echo "Ubuntu on the runner: systemd $(systemctl --version | head -1 | cut -d' ' -f2)"
-fi
+case "$target" in
+    ubuntu) image=ubuntu:24.04 more=openssh-server ;;
+    debian) image=debian:13 more="" ;;
+    *) echo "FAIL  ubuntu or debian, not $target"; exit 64 ;;
+esac
+box=qb$target
+sdir=/qb
+on() { docker exec -e QB_RELAY_GITHUB_TOKEN="${QB_RELAY_GITHUB_TOKEN:-}" "$box" bash -c "$1"; }
+docker rm -f "$box" > /dev/null 2>&1 || true
+docker run -d --name "$box" --hostname "$box" --privileged --cgroupns=private -e container=docker \
+    --tmpfs /run --tmpfs /run/lock -v "$dir:/qb:ro" "$image" bash -c \
+    "export DEBIAN_FRONTEND=noninteractive; apt-get update -q > /dev/null && apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus ca-certificates $more > /dev/null && exec /sbin/init" > /dev/null
+for _ in $(seq 1 150); do
+    [ "$(docker exec "$box" cat /proc/1/comm 2>/dev/null)" = systemd ] && break
+    sleep 2
+done
+timeout 180 docker exec "$box" systemctl is-system-running --wait > /dev/null 2>&1 || true
+addr=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$box")
+echo "$image in a container: systemd $(docker exec "$box" systemctl --version | head -1 | cut -d' ' -f2), address $addr"
+give=()
+[ "$target" = ubuntu ] || give=(--address "$addr")     # (Ubuntu: the script finds its address)
 args="${give[*]}"
 
 # 0.109.0 (item 402): the version the script pins is the one it updates to; the 1.x release before it (with a ready-made program
@@ -80,14 +80,13 @@ check "an unknown option is refused" test "$rc" = 64
 check "nothing was installed by them" on "! test -e /etc/$NAME && ! id qbrelay > /dev/null 2>&1"
 
 # ---------------------------------------------------------------- the set-up
-# (0.108.0: what listens on the relay's ports before the set-up, in the log: the Ubuntu runner once had one of them taken)
+# (0.108.0: what listens on the relay's ports before the set-up, in the log)
 echo "listening before the set-up: $(on "ss -Hltnup '( sport = :80 or sport = :443 or sport = :7842 )'" 2>&1 | tr '\n' ';')"
 on "QB_RELAY_VERSION=$prev bash $sdir/install-relay.sh $args" > /tmp/relay-install.log 2>&1; rc=$?
 check "the set-up ends well (iroh-relay $prev)" test "$rc" = 0
 [ "$rc" = 0 ] || tail -n 20 /tmp/relay-install.log
 code=$(grep '^qbserver1~' /tmp/relay-install.log | tail -1)
 IFS='~' read -r _ host fp secret <<< "$code"
-[ -n "$addr" ] || addr=$host
 check "the server code: qbserver1~<address>~<64 hex digits>~<43 characters of base64url>" \
     test -n "$(echo "$code" | grep -E '^qbserver1~[^~]+~[0-9a-f]{64}~[A-Za-z0-9_-]{43}$')"
 check "the server code names the server's address ($addr)" test "$host" = "$addr"
@@ -111,7 +110,7 @@ check "the firewall writes no log (no addresses in the kernel's log)" test -n "$
 for p in 80/tcp 443/tcp 7842/udp; do
     check "the firewall opens $p for IPv4 and IPv6" test "$(echo "$fw" | grep -cE "^$p( \(v6\))? +ALLOW IN")" = 2
 done
-if on "command -v sshd > /dev/null"; then
+if [ "$target" = ubuntu ]; then
     check "the firewall keeps SSH open" test -n "$(echo "$fw" | grep -E "# $NAME ssh\$")"
 fi
 check "the settings with the secret: root and the service only (640 root:qbrelay)" \
@@ -217,7 +216,7 @@ check "... and port 443 is free" on "test -z \"\$(ss -Hltn 'sport = :443')\""
 if [ "$fails" != 0 ]; then
     echo "---- the set-up's output (last lines)"; tail -n 15 /tmp/relay-install.log
 fi
-[ "$target" = debian ] && docker rm -f qbdeb > /dev/null 2>&1
+docker rm -f "$box" > /dev/null 2>&1
 echo
 echo "$fails failure(s)"
 [ "$fails" = 0 ]

@@ -235,8 +235,10 @@ systemd's PCRE2: no construct where the two differ) on lines with and without an
 release workflows make the archive before the key is on the disk; linux.yml's job `server`.
 
 The job `server` of `linux.yml` (every push to a work branch, part of the status `linux/full`) runs the script itself as
-root, from the unpacked archive: on the Ubuntu 24.04 runner (the address found by the script) and in a Debian 13
-container with systemd as process 1 (`--privileged --cgroupns=private`, the address given with `--address`).
+root, from the unpacked archive, in two containers with systemd as process 1 (`--privileged --cgroupns=private`): Ubuntu
+24.04 (with an SSH server, the address found by the script) and Debian 13 (the address given with `--address`). Until
+2026-12-23 Ubuntu was the runner itself; some of GitHub's runners now have a program of their own on 127.0.0.2:443
+("outbound-proxy", actions/runner-images issue 15496), and the script rightly refuses a machine whose port 443 is taken.
 `tests/server/relay-run.sh` installs the second newest relay 1.x (`QB_RELAY_VERSION`) and checks the service, its user,
 sandbox and capability (CapEff 0x400), the ports with `ss`, ufw's rules, the files' rights, `/generate_204` on port 80,
 the fingerprint against `openssl s_client`, the handshake, the log filter (a transient unit with the service's
