@@ -53,7 +53,6 @@ private:
     // 2.1: DeepL (online): the switch, the writer's key, what it means
     QWidget *deepLGroup();
     void refreshDeepL();
-    bool freeKeyHere() const;       // the key as it is on the page is one of the free plan
     bool confirmDeepL();            // the question when it is switched on
     void checkDeepLKey();
 
@@ -75,7 +74,7 @@ private:
     QCheckBox *m_deepL = nullptr;
     QLineEdit *m_deepLKey = nullptr;
     QPushButton *m_deepLCheck = nullptr, *m_deepLRemove = nullptr;
-    QLabel *m_deepLState = nullptr, *m_deepLFree = nullptr;
+    QLabel *m_deepLState = nullptr, *m_deepLRefused = nullptr;
     bool m_deepLRemoved = false;      // Remove Key was pressed: carried out with the other settings (apply)
 };
 

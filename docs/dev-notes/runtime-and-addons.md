@@ -5,12 +5,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 ## DeepL in the Translation Helper (add-on 2.1); tool interface 1.7
 
 - **Why**: the writer's decision of 2026-12-23, for 0.110 on all three systems: tablets with 4 to 6 GB have no room for a good model. Off at the
-  start, an extra warning without a paid plan, and always marked as not on this computer.
+  start, and always marked as not on this computer. Keys of paid plans only (the writer's second decision of the same day).
 - **What DeepL's pages say** (read 2026-12-23; undated, so look again before a release): the terms of "DeepL Pro" let a customer connect
   "computer-assisted-translation (CAT) tools" to the paid API only (3.2.5); the free API ("API Developer", keys that end in `:fx`) may store
   the texts for good (3.3.2) and allows no personal data (8.3.11); a key may not stand in plain text in a settings file (8.3.5); a translated
   text that is shown must name DeepL by its logo or its name (8.3.3). The name is used: the logo is DeepL's, with no license that fits a GPL
-  program. Whether the helper is such a "CAT tool", so that a free key is not allowed, is DeepL's to say: open question for the writer.
+  program. Whether the helper is such a "CAT tool" was not
+  asked: a free key is refused either way (`usableDeepLKey`: the page, `setDeepLKey`, and `deepLKey` for one that is in the key store all the
+  same), and only the paid plans' server is ever called. A free key is known by its ending alone, which is what DeepL's page names.
 - **Sending**: `Request::online` (DeepL is on) and `Request::send` (the writer pressed the button for exactly this text). Without `send` the
   worker finds the language and the task and returns `Outcome::held`: no key is read, nothing is sent. `Panel::startWork(true)` is called
   by `translateOnline`, `translateBack` and a running send that moves to the other panel, by nothing else: a timer or a setting never sends.

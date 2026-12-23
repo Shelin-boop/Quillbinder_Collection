@@ -425,9 +425,9 @@ static QString sizeText(const CatalogModel *m)
     return mb >= 1000 ? QString::number(mb / 1000.0, 'f', 1) + QStringLiteral(" GB") : QString::number(mb) + QStringLiteral(" MB");
 }
 
-// 2.1. What DeepL does with the texts is said in the words of its own pages, read 2026-12-23 (deepl.com: the terms of DeepL Pro, 3.3.2
-// and 8.3.11; the privacy policy): a paid plan's texts are not kept and not used; those of the free plan may be, and must hold no
-// personal data.
+// 2.1. What DeepL does with the texts is said after its own pages, read 2026-12-23 (deepl.com: the terms of DeepL Pro, 3.2.5 and 3.3.2;
+// the privacy policy): a paid plan's texts are not kept and not used; those of the free plan may be, and only the paid plan is meant
+// for translation programs. So a free key is refused here, and the page says why.
 QWidget *OptionsPage::deepLGroup()
 {
     m_deepLBox = new QGroupBox(tr("DeepL (online)"), m_w);
@@ -467,12 +467,14 @@ QWidget *OptionsPage::deepLGroup()
     m_deepLState->setWordWrap(true);
     m_deepLState->setContentsMargins(22, 0, 0, 0);
     g->addWidget(m_deepLState, 3, 0, 1, 4);
-    m_deepLFree = new QLabel(m_deepLBox);
-    m_deepLFree->setObjectName(QStringLiteral("tpDeepLFree"));
-    m_deepLFree->setWordWrap(true);
-    m_deepLFree->setMargin(6);
-    m_deepLFree->setStyleSheet(QStringLiteral("QLabel { color: #2b1d00; background: #ffd978; border: 1px solid #b07800; border-radius: 4px; }"));
-    g->addWidget(m_deepLFree, 4, 0, 1, 4);
+    m_deepLRefused = new QLabel(tr("<b>Free keys are not accepted.</b> On the free plan DeepL may keep every text for good and use it to "
+                                   "train its translation, and its terms connect translation programs to the paid plan only. Enter a "
+                                   "key of a paid DeepL API plan."), m_deepLBox);
+    m_deepLRefused->setObjectName(QStringLiteral("tpDeepLRefused"));
+    m_deepLRefused->setWordWrap(true);
+    m_deepLRefused->setMargin(6);
+    m_deepLRefused->setStyleSheet(QStringLiteral("QLabel { color: #2b1d00; background: #ffd978; border: 1px solid #b07800; border-radius: 4px; }"));
+    g->addWidget(m_deepLRefused, 4, 0, 1, 4);
 
     m_deepL->setChecked(m_tool->deepLOn());
     connect(m_deepL, &QCheckBox::clicked, this, [this](bool on) {
@@ -496,12 +498,6 @@ QWidget *OptionsPage::deepLGroup()
     return m_deepLBox;
 }
 
-bool OptionsPage::freeKeyHere() const
-{
-    const QString typed = m_deepLKey->text().trimmed();
-    return typed.isEmpty() ? m_tool->freeDeepLKey() : isFreeDeepLKey(typed);
-}
-
 void OptionsPage::refreshDeepL()
 {
     const bool on = m_deepLBox && m_deepL->isChecked();
@@ -509,7 +505,7 @@ void OptionsPage::refreshDeepL()
     if (!m_deepLBox)
         return;
     const QString typed = m_deepLKey->text().trimmed();
-    const bool kept = m_tool->hasDeepLKey() && !m_deepLRemoved, good = looksLikeDeepLKey(typed);
+    const bool kept = m_tool->hasDeepLKey() && !m_deepLRemoved, good = usableDeepLKey(typed), free = isFreeDeepLKey(typed);
     const bool have = typed.isEmpty() ? kept : good;
     m_deepLKey->setPlaceholderText(kept ? tr("A key is kept. Type another one to replace it.") : QString());
     m_deepL->setEnabled(have || on);
@@ -517,28 +513,21 @@ void OptionsPage::refreshDeepL()
     m_deepLRemove->setEnabled(kept || !typed.isEmpty());
     const QString checked = m_deepLState->property("checked").toString();
     m_deepLState->setText(!checked.isEmpty()                    ? checked
+                          : free                                ? tr("A key of the free plan.")
                           : !typed.isEmpty() && !good           ? tr("This is not a key of DeepL.")
-                          : !have                               ? tr("Needs a key of your own: a DeepL API plan at deepl.com/pro-api.")
-                          : freeKeyHere()                       ? tr("A key of the free plan.")
+                          : !have                               ? tr("Needs a key of your own from a paid DeepL API plan (deepl.com/pro-api). Free keys are not accepted.")
                                                                 : tr("A key of a paid plan: DeepL says that it does not keep these texts."));
-    // the warning stays until a paid plan's key is there
-    m_deepLFree->setVisible(!have || freeKeyHere());
-    m_deepLFree->setText(tr("<b>Without a paid plan:</b> DeepL may keep every text you send for good and use it to train its translation. "
-                            "Its terms allow no personal data then. Do not send what must stay private, such as an unpublished "
-                            "manuscript."));
+    m_deepLRefused->setVisible(free);
 }
 
 bool OptionsPage::confirmDeepL()
 {
-    const bool free = freeKeyHere();
     QMessageBox box(QMessageBox::Warning, tr("DeepL (online)"), tr("Translate with DeepL?"), QMessageBox::Cancel, m_w);
     box.setObjectName(QStringLiteral("tpDeepLConfirm"));
     QStringList text{tr("The texts you send leave this computer and go to DeepL over the internet, with Context the sentences around them "
                         "too. Nothing is sent while you type: only when you press Translate with DeepL or Translate Back.")};
-    text << (free ? tr("Your key is one of the free plan: DeepL may keep every text for good and use it to train its translation. Its terms "
-                       "allow no personal data. Do not send what must stay private.")
-                  : tr("Your key is one of a paid plan: DeepL says that it does not keep these texts and does not train with them. It "
-                       "charges for the characters you send."));
+    text << tr("Your key is one of a paid plan: DeepL says that it does not keep these texts and does not train with them. It "
+               "charges for the characters you send.");
     box.setInformativeText(text.join(QStringLiteral("\n\n")));
     QPushButton *yes = box.addButton(tr("Use DeepL"), QMessageBox::AcceptRole);
     yes->setObjectName(QStringLiteral("tpDeepLYes"));
@@ -552,7 +541,7 @@ void OptionsPage::checkDeepLKey()
     QString error, key = m_deepLKey->text().trimmed();
     if (key.isEmpty())
         key = m_tool->deepLKey(&error);
-    if (!looksLikeDeepLKey(key)) {
+    if (!usableDeepLKey(key)) {
         m_deepLState->setProperty("checked", error);
         refreshDeepL();
         return;
@@ -691,11 +680,7 @@ void OptionsPage::apply()
         m_tool->setSetting(QStringLiteral("unloadMinutes"), m_unload->value());
     if (m_deepLBox) {
         const QString typed = m_deepLKey->text().trimmed();
-        // (another key while DeepL is on: one of the free plan in the place of a paid one is asked about like switching it on)
-        bool on = m_deepL->isChecked();
-        if (on && m_tool->deepLOn() && looksLikeDeepLKey(typed) && isFreeDeepLKey(typed) && !m_tool->freeDeepLKey())
-            on = confirmDeepL();
-        if (looksLikeDeepLKey(typed) || (typed.isEmpty() && m_deepLRemoved)) {
+        if (usableDeepLKey(typed) || (typed.isEmpty() && m_deepLRemoved)) {
             QString error;
             if (m_tool->setDeepLKey(typed, &error)) {
                 m_deepLKey->clear();
@@ -706,7 +691,7 @@ void OptionsPage::apply()
                                                      : tr("The key could not be kept: %1\n\nIt is used until you close the program.").arg(error));
             }
         }
-        m_deepL->setChecked(on && m_tool->hasDeepLKey());
+        m_deepL->setChecked(m_deepL->isChecked() && m_tool->hasDeepLKey());
         m_tool->setSetting(QStringLiteral("deepl"), m_deepL->isChecked());
         refreshDeepL();
     }

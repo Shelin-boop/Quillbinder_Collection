@@ -36,7 +36,7 @@ using namespace tp;
 namespace {
 
 const QString kFree = QStringLiteral("11111111-2222-3333-4444-555555555555:fx");
-const QString kPaid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+const QString kPaid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"), kOther = QStringLiteral("66666666-7777-8888-9999-000000000000");
 
 // The stand-in: HTTP/1.1, one answer for each request; translates "Das Haus ist alt." and wraps everything else.
 class Server : public QTcpServer
@@ -103,7 +103,7 @@ private:
         Answer a = answers.isEmpty() ? Answer() : answers.takeFirst();
         if (a.status == 200 && a.body.isEmpty()) {
             if (r.path == "/v2/usage") {
-                a.body = r.authorization.contains(":fx") ? QByteArrayLiteral("{\"character_count\":12345,\"character_limit\":1000000}")
+                a.body = r.authorization.contains(kPaid.toLatin1()) ? QByteArrayLiteral("{\"character_count\":12345,\"character_limit\":1000000}")
                                                          : QByteArrayLiteral("{\"character_count\":777,\"character_limit\":1000000000000}");
             } else {
                 QJsonArray t;
@@ -292,15 +292,18 @@ private slots:
     {
         const QByteArray server = qgetenv("TP_TEST_DEEPL_URL");
         qunsetenv("TP_TEST_DEEPL_URL");
-        QCOMPARE(deepLServer(kFree).toString(), QStringLiteral("https://api-free.deepl.com"));
-        QCOMPARE(deepLServer(kPaid).toString(), QStringLiteral("https://api.deepl.com"));
+        QCOMPARE(deepLServer().toString(), QStringLiteral("https://api.deepl.com"));
         const QNetworkRequest q = DeepL::request(kPaid, QStringLiteral("/v2/translate"));
         qputenv("TP_TEST_DEEPL_URL", server);
         QCOMPARE(q.url().toString(), QStringLiteral("https://api.deepl.com/v2/translate"));   // (the key is not part of it)
         QCOMPARE(q.rawHeader("Authorization"), QByteArray("DeepL-Auth-Key ") + kPaid.toLatin1());
         QCOMPARE(q.attribute(QNetworkRequest::RedirectPolicyAttribute).toInt(), int(QNetworkRequest::ManualRedirectPolicy));
-        QVERIFY(looksLikeDeepLKey(kFree) && looksLikeDeepLKey(kPaid) && looksLikeDeepLKey(QStringLiteral(" %1 ").arg(kPaid)));
-        QVERIFY(!looksLikeDeepLKey(QString()) && !looksLikeDeepLKey(QStringLiteral("too short")) && !looksLikeDeepLKey(kPaid + QStringLiteral("\nX: y")));
+        QVERIFY(usableDeepLKey(kPaid) && usableDeepLKey(QStringLiteral(" %1 ").arg(kPaid)));
+        QVERIFY(!usableDeepLKey(QString()) && !usableDeepLKey(QStringLiteral("too short")) && !usableDeepLKey(kPaid + QStringLiteral("\nX: y")));
+        // a key of the free plan is not taken, however it is typed
+        for (const QString &k : {kFree, QStringLiteral(" %1 ").arg(kFree), kFree.toUpper()})
+            QVERIFY(isFreeDeepLKey(k) && !usableDeepLKey(k));
+        QVERIFY(!isFreeDeepLKey(kPaid));
 
         OnlineTranslator::Job job;
         job.texts = QStringList{QStringLiteral("Größe \"A\""), QStringLiteral("b")};
@@ -627,6 +630,26 @@ private slots:
         fresh.jobs()->shutdown(1000);
     }
 
+    // The writer's decision of 2026-12-23: keys of paid plans only. A free one is neither kept nor sent, whichever way it comes.
+    void aFreeKeyIsRefused()
+    {
+        QString error;
+        QVERIFY(!m_tool->setDeepLKey(kFree, &error));
+        QVERIFY2(error.contains(QStringLiteral("paid")), qPrintable(error));
+        QVERIFY(!m_tool->hasDeepLKey() && m_host->secrets.isEmpty());
+        // one that is in the key store all the same (put there by something else)
+        m_host->secrets.insert(key("deepl"), kFree);
+        m_host->settings.insert(key("deeplKey"), true);
+        m_host->settings.insert(key("deepl"), true);
+        m_tool->settingsApplied();
+        auto p = panel();
+        typeInto(*p, QStringLiteral("Das Haus ist alt."));
+        p->translateOnline();
+        QTRY_VERIFY2(p->status().contains(QStringLiteral("paid")), qPrintable(p->status()));
+        QVERIFY(!p->status().contains(kFree) && !p->isBusy());
+        QCOMPARE(m_server->requests.size(), 0);
+    }
+
     void theOptions()
     {
         QWidget parent;
@@ -636,27 +659,35 @@ private slots:
         auto *on = w->findChild<QCheckBox *>(QStringLiteral("tpDeepLOn"));
         auto *edit = w->findChild<QLineEdit *>(QStringLiteral("tpDeepLKey"));
         auto *state = w->findChild<QLabel *>(QStringLiteral("tpDeepLState"));
-        auto *warning = w->findChild<QLabel *>(QStringLiteral("tpDeepLFree"));
+        auto *warning = w->findChild<QLabel *>(QStringLiteral("tpDeepLRefused"));
         auto *checkKey = w->findChild<QPushButton *>(QStringLiteral("tpDeepLCheck"));
         auto *remove = w->findChild<QPushButton *>(QStringLiteral("tpDeepLRemove"));
         auto *note = w->findChild<QLabel *>(QStringLiteral("aiNote"));
         QVERIFY(on && edit && state && warning && checkKey && remove && note);
         QVERIFY(w->findChild<QLabel *>(QStringLiteral("tpDeepLWhat"))->text().contains(QStringLiteral("leaves this computer")));
-        // off, no key: the warning about the free plan is there already
+        // off, no key: what kind of key it takes
         QVERIFY(!on->isChecked() && !on->isEnabled() && !checkKey->isEnabled() && !remove->isEnabled());
-        QVERIFY(!warning->isHidden() && warning->text().contains(QStringLiteral("train")) && warning->text().contains(QStringLiteral("personal data")));
+        QVERIFY(warning->isHidden() && state->text().contains(QStringLiteral("paid DeepL API plan")) && state->text().contains(QStringLiteral("not accepted")));
         QCOMPARE(edit->echoMode(), QLineEdit::Password);
         QCOMPARE(note->text(), QStringLiteral("Made by an AI model on this computer."));
         edit->setText(QStringLiteral("nonsense"));
         QVERIFY(!on->isEnabled() && state->text().contains(QStringLiteral("not a key")));
-        // a key of the free plan: asked, with what the plan means
+        QVERIFY(warning->isHidden());
+        // a key of the free plan: refused, with the reason; it cannot be switched on, checked or kept
         edit->setText(kFree);
-        QVERIFY(on->isEnabled() && state->text().contains(QStringLiteral("free plan")) && !warning->isHidden());
+        QVERIFY(!on->isEnabled() && !checkKey->isEnabled() && state->text().contains(QStringLiteral("free plan")));
+        QVERIFY(!warning->isHidden() && warning->text().contains(QStringLiteral("not accepted")) && warning->text().contains(QStringLiteral("train")));
+        page.apply();
+        QVERIFY(m_host->secrets.isEmpty() && !m_tool->hasDeepLKey() && !m_tool->deepLOn());
+        QCOMPARE(m_server->requests.size(), 0);
+        // a paid plan's key: asked, with what it means
+        edit->setText(kPaid);
+        QVERIFY(on->isEnabled() && warning->isHidden() && state->text().contains(QStringLiteral("paid plan")));
         QString asked;
         answerBox(QString(), &asked);
         on->click();
         QVERIFY(!on->isChecked());   // canceled
-        QVERIFY2(asked.contains(QStringLiteral("leave this computer")) && asked.contains(QStringLiteral("free plan")) && asked.contains(QStringLiteral("train")),
+        QVERIFY2(asked.contains(QStringLiteral("leave this computer")) && asked.contains(QStringLiteral("paid plan")) && asked.contains(QStringLiteral("charges")),
                  qPrintable(asked));
         answerBox(QStringLiteral("tpDeepLYes"));
         on->click();
@@ -668,32 +699,28 @@ private slots:
         QCOMPARE(m_server->requests.last().method + ' ' + m_server->requests.last().path, QByteArray("GET /v2/usage"));
         QVERIFY(m_server->requests.last().body.isEmpty());
         page.apply();
-        QVERIFY(m_tool->deepLOn() && m_tool->hasDeepLKey() && m_tool->freeDeepLKey());
-        QCOMPARE(m_host->secrets.value(key("deepl")), kFree);
+        QVERIFY(m_tool->deepLOn() && m_tool->hasDeepLKey());
+        QCOMPARE(m_host->secrets.value(key("deepl")), kPaid);
         QVERIFY(edit->text().isEmpty() && !edit->placeholderText().isEmpty());
         // a wrong key
         m_server->answers << Server::Answer{403, QByteArray(), "{}"};
         checkKey->click();
         QTRY_VERIFY(state->text().contains(QStringLiteral("does not accept the key")));
-        // a paid plan's key in its place: no warning about the free one, and the question speaks of the charge
-        edit->setText(kPaid);
-        QVERIFY(warning->isHidden() && state->text().contains(QStringLiteral("paid plan")));
+        // another paid plan's key in its place, with no limit of characters
+        edit->setText(kOther);
         checkKey->click();
         QTRY_VERIFY2(state->text().contains(QStringLiteral("777 characters used")), qPrintable(state->text()));
         page.apply();
-        QCOMPARE(m_host->secrets.value(key("deepl")), kPaid);
-        QVERIFY(m_tool->deepLOn() && !m_tool->freeDeepLKey());
-        on->click();   // off
-        QVERIFY(!on->isChecked());
-        asked.clear();
-        answerBox(QStringLiteral("tpDeepLYes"), &asked);
-        on->click();
-        QVERIFY(on->isChecked() && asked.contains(QStringLiteral("paid plan")) && asked.contains(QStringLiteral("charges")) && !asked.contains(QStringLiteral("train its")));
-        // from the paid plan to the free one while it is on: asked again, and no is off
+        QCOMPARE(m_host->secrets.value(key("deepl")), kOther);
+        QVERIFY(m_tool->deepLOn());
+        // a free one typed while it is on: said, and the key that is there stays in use
         edit->setText(kFree);
-        answerBox(QString());
+        QVERIFY(!warning->isHidden());
         page.apply();
-        QVERIFY(!m_tool->deepLOn() && !on->isChecked());
+        QCOMPARE(m_host->secrets.value(key("deepl")), kOther);
+        QVERIFY(m_tool->deepLOn() && on->isChecked());
+        edit->clear();
+        QVERIFY(warning->isHidden());
         // removed
         remove->click();
         QVERIFY(!on->isChecked() && !on->isEnabled());
@@ -734,9 +761,9 @@ private slots:
 
     void turnOffAndMoveToTheWindow()
     {
-        switchOn(kFree);
+        switchOn(kPaid);
         auto p = panel();
-        QVERIFY(p->onlineText()->text().contains(QStringLiteral("Not on this computer")) && p->onlineText()->text().contains(QStringLiteral("train")));
+        QVERIFY(p->onlineText()->text().contains(QStringLiteral("Not on this computer")));
         typeInto(*p, QStringLiteral("Das Haus ist alt."));
         p->translateOnline();
         QTRY_VERIFY(p->copyButton()->isEnabled());
@@ -761,7 +788,7 @@ private slots:
             tool.setHost(m_host);
             tool.setEngineForTest(&m_engine);
             QString error;
-            tool.setDeepLKey(lang == QLatin1String("en") ? kFree : kPaid, &error);
+            tool.setDeepLKey(kPaid, &error);
             m_host->settings.insert(key("deepl"), true);
             QWidget parent;
             OptionsPage page(&tool, &parent);
@@ -769,10 +796,12 @@ private slots:
             page.widget()->resize(760, page.widget()->sizeHint().height());
             page.widget()->show();
             shot(page.widget(), QStringLiteral("deepl-options-") + lang);
+            page.widget()->findChild<QLineEdit *>(QStringLiteral("tpDeepLKey"))->setText(kFree);
+            shot(page.widget(), QStringLiteral("deepl-refused-") + lang);
             tool.setDeepLKey(QString(), &error);
             page.widget()->findChild<QLineEdit *>(QStringLiteral("tpDeepLKey"))->clear();
             Panel p(&tool, Panel::Place::Inspector, nullptr);
-            tool.setDeepLKey(lang == QLatin1String("en") ? kFree : kPaid, &error);
+            tool.setDeepLKey(kPaid, &error);
             tool.settingsApplied();
             p.reloadSettings();
             p.resize(330, 900);

@@ -6,7 +6,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 - `qb_deepl_tests` is the add-on's own `tests/deepl_tests.cpp` (there `tp_deepl_tests`) with a small web server in DeepL's place: off at the start,
   nothing sent before the button (nor the key read), what a request holds, context, long texts, proofreading on this computer, single words,
-  the messages for every kind of failure, Stop, the options page with its warnings and questions, a key that cannot be kept; after every check
+  the messages for every kind of failure, Stop, a free key refused on every way, the options page with its question, a key that cannot be kept; after every check
   no setting may hold the key. Pictures `deepl-*` in English and German. The key store's side of it is in `v0103a` (`toolSecretTests`).
 
 ## translator (the Translation Helper's Hy-MT3 7B, add-on 2.1)

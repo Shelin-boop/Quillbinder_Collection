@@ -602,6 +602,10 @@ QString TranslateTool::deepLKey(QString *error)
     QString why;
     if (m_deepLKey.isEmpty() && setting(QStringLiteral("deeplKey"), false).toBool())
         m_deepLKey = m_host->secret(id(), QStringLiteral("deepl"), &why);
+    if (!m_deepLKey.isEmpty() && !usableDeepLKey(m_deepLKey)) {   // (kept by something else: never sent)
+        m_deepLKey.clear();
+        why = tr("Only a key of a paid DeepL API plan is accepted.");
+    }
     if (m_deepLKey.isEmpty() && error)
         *error = why.isEmpty() ? tr("DeepL needs your key: File > Options > Translation Helper.") : tr("The key for DeepL could not be read: %1").arg(why);
     return m_deepLKey;
@@ -614,6 +618,11 @@ bool TranslateTool::setDeepLKey(const QString &key, QString *error)
     if (!canUseDeepL())
         return false;
     const QString value = key.trimmed();
+    if (!value.isEmpty() && !usableDeepLKey(value)) {
+        if (error)
+            *error = tr("Only a key of a paid DeepL API plan is accepted.");
+        return false;
+    }
     QString why;
     const bool kept = m_host->setSecret(id(), QStringLiteral("deepl"), value, &why);
     if (!kept && (why.isEmpty() || value.isEmpty())) {   // (canceled; or it could not be removed: it is still there)
@@ -623,7 +632,6 @@ bool TranslateTool::setDeepLKey(const QString &key, QString *error)
     }
     m_deepLKey = value;
     setSetting(QStringLiteral("deeplKey"), kept && !value.isEmpty());
-    setSetting(QStringLiteral("deeplFree"), isFreeDeepLKey(value));
     if (!kept && error)
         *error = why;
     return kept;

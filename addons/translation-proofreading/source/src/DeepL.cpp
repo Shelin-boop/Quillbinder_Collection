@@ -41,22 +41,22 @@ QString languageOf(const QString &code, bool target)
 
 bool isFreeDeepLKey(const QString &key)
 {
-    return key.trimmed().endsWith(QLatin1String(":fx"));
+    return key.trimmed().endsWith(QLatin1String(":fx"), Qt::CaseInsensitive);
 }
 
-bool looksLikeDeepLKey(const QString &key)
+bool usableDeepLKey(const QString &key)
 {
     static const QRegularExpression re(QStringLiteral("^[A-Za-z0-9-]{20,100}(:[A-Za-z0-9]{1,10})?$"));
-    return re.match(key.trimmed()).hasMatch();
+    return re.match(key.trimmed()).hasMatch() && !isFreeDeepLKey(key);
 }
 
-QUrl deepLServer(const QString &key)
+QUrl deepLServer()
 {
 #ifdef TP_TEST_SWITCHES
     if (qEnvironmentVariableIsSet("TP_TEST_DEEPL_URL"))   // test builds only
         return QUrl(qEnvironmentVariable("TP_TEST_DEEPL_URL"));
 #endif
-    return QUrl(isFreeDeepLKey(key) ? QStringLiteral("https://api-free.deepl.com") : QStringLiteral("https://api.deepl.com"));
+    return QUrl(QStringLiteral("https://api.deepl.com"));
 }
 
 DeepL::DeepL(const QString &key)
@@ -66,7 +66,7 @@ DeepL::DeepL(const QString &key)
 
 QNetworkRequest DeepL::request(const QString &key, const QString &path)
 {
-    QUrl url = deepLServer(key);
+    QUrl url = deepLServer();
     url.setPath(path);
     QNetworkRequest q(url);
     q.setRawHeader("Authorization", "DeepL-Auth-Key " + key.trimmed().toLatin1());

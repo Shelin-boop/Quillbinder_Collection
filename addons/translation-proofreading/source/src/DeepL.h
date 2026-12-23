@@ -1,8 +1,9 @@
 #pragma once
 // 2.1: translating with DeepL, a service on the internet, in the place of the model on this computer. Off until the writer switches it
-// on and enters a key of their own (a DeepL API plan). What is described at developers.deepl.com, read 2026-12-23: POST /v2/translate
+// on and enters a key of their own, from a paid DeepL API plan. What is described at developers.deepl.com, read 2026-12-23: POST /v2/translate
 // and GET /v2/usage, the key in the header "Authorization: DeepL-Auth-Key ..."; a key of the free plan ends in ":fx" and has a server
-// of its own.
+// of its own. The helper takes no such key: on the free plan DeepL may keep the texts for good and train with them, and its terms connect
+// translation programs to the paid plan only (the writer's decision of 2026-12-23).
 //
 // The key: the program keeps it where this device keeps its secrets (ToolApi.h, 1.7); here it is in memory only. It never stands in a
 // setting, a status, an error or a log.
@@ -17,11 +18,11 @@ class QNetworkRequest;
 
 namespace tp {
 
-// a key of the free plan: DeepL may keep and use the texts it gets with it (what the options page says about it)
+// a key of the free plan: not taken, not kept and never sent anywhere
 bool isFreeDeepLKey(const QString &key);
-// what DeepL's keys are made of (letters, digits, "-" and ":"): anything else cannot be a key, and is not sent
-bool looksLikeDeepLKey(const QString &key);
-QUrl deepLServer(const QString &key);   // https, or in the checks TP_TEST_DEEPL_URL
+// a key the helper takes: made of what DeepL's keys are made of (letters, digits, "-" and ":"), and not one of the free plan
+bool usableDeepLKey(const QString &key);
+QUrl deepLServer();   // that of the paid plans (https), or in the checks TP_TEST_DEEPL_URL
 
 class DeepL : public OnlineTranslator
 {

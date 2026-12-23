@@ -1788,8 +1788,7 @@ void Panel::updateNotice()
 {
     const bool online = m_tool->deepLOn();
     m_online->setVisible(online);
-    m_onlineText->setText(tr("Not on this computer: your text goes to DeepL when you press the button.")
-                          + (m_tool->freeDeepLKey() ? QLatin1Char(' ') + tr("Free plan: DeepL may keep it and train with it.") : QString()));
+    m_onlineText->setText(tr("Not on this computer: your text goes to DeepL when you press the button."));
     m_style->setEnabled(!online);
     QStringList missing;
     const QString model = online ? QString() : m_tool->missingForChosen();   // (DeepL needs no model)

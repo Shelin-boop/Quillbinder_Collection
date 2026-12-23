@@ -490,8 +490,8 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Das ist kein Schlüssel von DeepL.</translation>
     </message>
     <message>
-        <source>Needs a key of your own: a DeepL API plan at deepl.com/pro-api.</source>
-        <translation>Braucht einen eigenen Schlüssel: einen DeepL-API-Tarif unter deepl.com/pro-api.</translation>
+        <source>Needs a key of your own from a paid DeepL API plan (deepl.com/pro-api). Free keys are not accepted.</source>
+        <translation>Braucht einen eigenen Schlüssel aus einem bezahlten DeepL-API-Tarif (deepl.com/pro-api). Kostenlose Schlüssel werden nicht angenommen.</translation>
     </message>
     <message>
         <source>A key of the free plan.</source>
@@ -502,8 +502,8 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Ein Schlüssel eines bezahlten Tarifs: DeepL gibt an, diese Texte nicht aufzubewahren.</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Without a paid plan:&lt;/b&gt; DeepL may keep every text you send for good and use it to train its translation. Its terms allow no personal data then. Do not send what must stay private, such as an unpublished manuscript.</source>
-        <translation>&lt;b&gt;Ohne bezahlten Tarif:&lt;/b&gt; DeepL darf jeden Text, den Sie senden, dauerhaft aufbewahren und zum Training seiner Übersetzung verwenden. Die Bedingungen erlauben dann keine personenbezogenen Daten. Senden Sie nichts, was vertraulich bleiben muss, etwa ein unveröffentlichtes Manuskript.</translation>
+        <source>&lt;b&gt;Free keys are not accepted.&lt;/b&gt; On the free plan DeepL may keep every text for good and use it to train its translation, and its terms connect translation programs to the paid plan only. Enter a key of a paid DeepL API plan.</source>
+        <translation>&lt;b&gt;Kostenlose Schlüssel werden nicht angenommen.&lt;/b&gt; Im kostenlosen Tarif darf DeepL jeden Text dauerhaft aufbewahren und zum Training seiner Übersetzung verwenden, und nach den Bedingungen von DeepL dürfen Übersetzungsprogramme nur mit dem bezahlten Tarif verbunden werden. Geben Sie einen Schlüssel aus einem bezahlten DeepL-API-Tarif ein.</translation>
     </message>
     <message>
         <source>Translate with DeepL?</source>
@@ -512,10 +512,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>The texts you send leave this computer and go to DeepL over the internet, with Context the sentences around them too. Nothing is sent while you type: only when you press Translate with DeepL or Translate Back.</source>
         <translation>Die Texte, die Sie senden, verlassen diesen Computer und gehen über das Internet an DeepL, mit „Kontext“ auch die Sätze darum herum. Während Sie schreiben, wird nichts gesendet: nur, wenn Sie auf „Mit DeepL übersetzen“ oder „Zurückübersetzen“ klicken.</translation>
-    </message>
-    <message>
-        <source>Your key is one of the free plan: DeepL may keep every text for good and use it to train its translation. Its terms allow no personal data. Do not send what must stay private.</source>
-        <translation>Ihr Schlüssel gehört zum kostenlosen Tarif: DeepL darf jeden Text dauerhaft aufbewahren und zum Training seiner Übersetzung verwenden. Die Bedingungen erlauben keine personenbezogenen Daten. Senden Sie nichts, was vertraulich bleiben muss.</translation>
     </message>
     <message>
         <source>Your key is one of a paid plan: DeepL says that it does not keep these texts and does not train with them. It charges for the characters you send.</source>
@@ -899,10 +895,6 @@ Er wird verwendet, bis Sie das Programm schließen.</translation>
         <source>Not on this computer: your text goes to DeepL when you press the button.</source>
         <translation>Nicht auf diesem Computer: Ihr Text geht an DeepL, wenn Sie auf den Knopf drücken.</translation>
     </message>
-    <message>
-        <source>Free plan: DeepL may keep it and train with it.</source>
-        <translation>Kostenloser Tarif: DeepL darf ihn aufbewahren und damit trainieren.</translation>
-    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -1029,6 +1021,10 @@ Er wird verwendet, bis Sie das Programm schließen.</translation>
     <message>
         <source>DeepL needs your key: File &gt; Options &gt; Translation Helper.</source>
         <translation>DeepL braucht Ihren Schlüssel: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>Only a key of a paid DeepL API plan is accepted.</source>
+        <translation>Nur ein Schlüssel aus einem bezahlten DeepL-API-Tarif wird angenommen.</translation>
     </message>
     <message>
         <source>The key for DeepL could not be read: %1</source>

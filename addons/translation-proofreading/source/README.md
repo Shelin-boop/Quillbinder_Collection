@@ -9,7 +9,7 @@ An add-on for [Quillbinder](https://github.com/Shelin-boop/Quillbinder_Collectio
 since 2026-11-16 Windows 11, Quillbinder for Windows 0.91.1 or later) that
 translates between English and German and checks text for spelling and grammar, on your own computer. Once a
 model is downloaded, it works without any internet connection. Since 2.1 the internet service DeepL can translate instead, when
-the writer switches it on with a key of their own (`src/DeepL.*`; nothing is sent before a press of its button).
+the writer switches it on with a key of their own from a paid DeepL API plan (`src/DeepL.*`; nothing is sent before a press of its button).
 
 **This tool gives suggestions only. Its translations are not precise: check each one, which needs a working knowledge of both languages.**
 

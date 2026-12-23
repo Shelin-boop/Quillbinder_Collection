@@ -90,11 +90,10 @@ public:
     // 2.1: the program's AI engine is installed with the part a .gguf model needs (looked up in its folder, nothing is loaded)
     bool languageEngineInstalled() const;
     // 2.1: translating with DeepL, a service on the internet (DeepL.h), when the writer switched it on. It needs a key of the writer's
-    // own, which the program keeps (tool interface 1.7; an older program has no DeepL here).
+    // own from a paid plan (a free one is refused), which the program keeps (tool interface 1.7; an older program has no DeepL here).
     bool canUseDeepL() const { return m_host && m_host->apiVersion() >= 170; }
     bool deepLOn() const { return canUseDeepL() && setting(QStringLiteral("deepl"), false).toBool(); }
     bool hasDeepLKey() const { return canUseDeepL() && (!m_deepLKey.isEmpty() || setting(QStringLiteral("deeplKey"), false).toBool()); }
-    bool freeDeepLKey() const { return setting(QStringLiteral("deeplFree"), false).toBool(); }   // the kept key is one of the free plan
     // The key: main thread, and it may ask the writer to open the place where it is kept. Empty: *error says why.
     QString deepLKey(QString *error);
     // Keeps the key (an empty one: removes it). False: it could not be kept and is known until the program closes (*error says why),
