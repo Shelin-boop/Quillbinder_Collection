@@ -46,7 +46,8 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A style chosen in the Styles window stays chosen.** When its help text came and went, the list jumped back to the style at the
   cursor, and **Apply**, **Edit** and **Delete** meant that one. **Find by Formatting** keeps the keys in the same way.
 - **A slow tap on the first line in sight of a long list takes that line.** With a pen or a mouse that lay there for a quarter of a second,
-  the list scrolled below it, and a line above was chosen (the fonts in **Print Settings**, for example).
+  the list scrolled below it, and a line above was chosen (the fonts in **Print Settings**, for example). A pen that only passes over the
+  arrow of such a list on its way down no longer scrolls it; one that rests there does.
 - **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
 - **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.

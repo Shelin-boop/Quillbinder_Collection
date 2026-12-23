@@ -108,13 +108,20 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **A finger that rolls over the edge of a button** (`rolledOff()`; A-T11 of run 51195132367, **Paste Server Code...** in Options): a fingertip's lift lies
   up to 4 px beside its press. Where a press goes straight to the button that was put right already; on a page that can be scrolled the press waits
   (`Mode::Pending`), and the way up reached the button as it was, beside it. Check: `buttonEdgeRound()` in each finger case (fails without this on the bench).
+- **A pen over the arrow of a long list** (`m_onArrow`; A-P02 of run 51195132367, seed 986810: the line above the one meant). The arrow above the list of a
+  choice (`QComboBoxPrivateScroller`) scrolls it a tenth of a second after the pointer came to it. A pen that comes down from above passes it: the list
+  moved on by a line just before the tap. For a pen the arrow counts after 350 ms (`kArrowMs`). Check: `firstLineRound()` with the pen (fails without this on
+  the bench). The same seed showed a second way there: lists go by the pixel here (`ScrollPerPixel`), so the edge often cuts a line, and Qt brings the
+  line below the pointer into sight as a whole. A pen's move above a cut line of a choice is not told to the list (`overCutLine()`); a tap on it takes it.
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
   about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out
   when the place was brought into sight: `rightClickChoose()` now goes on until it is in sight. A-T05 and A-T18: a finger's tap of a quarter of a second on
   a selected word became 0.4 to 1.6 s, Android's long press, while the machine drew the word's handles and Android's small menu; the repeat waits
   for that and begins at 350 ms. A-W05: Yellow was compared with the paper of the round's start, which was Yellow already. A-X20 of run 51195132367
-  took the progress window "Script Format", which a slow tablet shows for a moment, for a window without a Close button: such windows are now waited for.
+  took the progress window "Script Format", which a slow tablet shows for a moment, for a window without a Close button: such windows are now waited for. A-T04 of that
+  run hung: a tap that the busy machine made half a second long opened the menu of a place in the window that opens files, which holds the program; the walk
+  closes such a menu now.
 - **The script** tries a damaged download of Android's image again (tablet 12 of the same run had no Android), and asks the check after a case
   once more when it ended by itself, without a crash and without its result (A-P19; the cause of the missing text is not known).
 - **Lost words in a joined project** (S-F01 of run 51127147146): a fault of the program on every system, see live-sync.md. The check now names

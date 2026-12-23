@@ -91,6 +91,7 @@ Q_LOGGING_CATEGORY(lcFingers, "qb.fingers", QtInfoMsg)
 
 constexpr int kHoldMs = 300;         // a finger that rests this long has pressed
 constexpr int kSlop = 12;            // a finger that moved this far before that swipes (the window's pixels)
+constexpr int kArrowMs = 350;        // a pen that rests this long on the arrow of a long list scrolls it
 constexpr int kLineSlip = 8;         // a pen or a mouse that moved less than this on a line of a list is still on that line
 constexpr double kFlingFrom = 250;   // px/s at the release: slower, and the view stops with the finger
 constexpr double kFlingMost = 7000;  // px/s
@@ -571,7 +572,8 @@ protected:
                 return false;
             if (e->type() != QEvent::MouseMove && me->buttons() && !fromFinger(me))
                 m_pen = fromPen(me);
-            if (stillAsking(static_cast<QWidget *>(o), me) || justLifted(me) || passesOver(me) || slipsOnLine(static_cast<QWidget *>(o), me))
+            if (stillAsking(static_cast<QWidget *>(o), me) || justLifted(me) || passesOver(me) || slipsOnLine(static_cast<QWidget *>(o), me)
+                || overCutLine(static_cast<QWidget *>(o), me))
                 return true;
             if (fromPen(me) && (m_mode == Mode::Idle || m_mode == Mode::Menu)) {
                 const bool press = e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick;
@@ -580,7 +582,15 @@ protected:
             }
             return fromFinger(me) && mouse(static_cast<QWidget *>(o), me);
         }
+        case QEvent::Enter:
+            if (o->inherits("QComboBoxPrivateScroller"))
+                m_onArrow.start();
+            return false;
         case QEvent::Timer:
+            // (the arrow above or below a long list of a choice scrolls it while the pointer is on it, from a tenth of a second on. A pen that
+            // passed it on its way down to the first line moved the list on just before its tap and took the line above, A-P02: it rests there first)
+            if (m_pen && o->inherits("QComboBoxPrivateScroller"))
+                return m_onArrow.isValid() && m_onArrow.elapsed() < kArrowMs;
             // (a menu whose submenu the pointer has left closes it after a second. It hears of the pointer being in a menu of that
             // submenu only when a mouse comes in from one to the other, not when a pen or a finger comes down there: the menus
             // from the second one on went away under the hand. And a pen that only passes over the first menu at the end of that second closed
@@ -978,6 +988,19 @@ private:
         const QPointF moved = me->globalPosition() - m_onLineAt;
         m_onLine = m_onLine && qMax(qAbs(moved.x()), qAbs(moved.y())) < kLineSlip;
         return m_onLine;
+    }
+
+    // A pen above a line of a choice that is only partly in sight, at the upper or lower edge of its list. Qt lights the line below the pointer and
+    // brings it into sight as a whole: on its way down to the line beside it the pen moved the list, and took this one. (Lines go by the
+    // pixel here, so the edge often cuts one.) A tap on such a line takes it as ever.
+    bool overCutLine(const QWidget *w, const QMouseEvent *me) const
+    {
+        const QWidget *popup = QApplication::activePopupWidget();
+        if (!m_pen || me->type() != QEvent::MouseMove || me->buttons() || !popup || !qobject_cast<const QComboBox *>(popup->parentWidget()) || !hasLines(w))
+            return false;
+        const auto *view = static_cast<const QAbstractItemView *>(w->parentWidget());
+        const QRect line = view->visualRect(view->indexAt(me->position().toPoint()));
+        return line.isValid() && (line.top() < 0 || line.bottom() >= w->height());
     }
 
     // A right click (a mouse, a pen with its side button), or a pen on a button that opens a menu as it goes down (a color's
@@ -1506,6 +1529,7 @@ private:
     Own m_own; // the event of this filter's own that is on its way
     bool m_choice = false;    // the finger is on a box with a list to choose from
     QPointer<QComboBox> m_penChoice;
+    QElapsedTimer m_onArrow; // since the pointer came to the arrow of a long list
     bool m_onLine = false; // a pen or a mouse is down on a line of a list and has not gone far
     QPointF m_onLineAt;
     bool m_asking = false;    // the right button is down since before its menu opened

@@ -157,6 +157,16 @@ public:
         tapFromTo(w, at, at - QPointF(slip, slip), hold);
     }
 
+    // a pen goes above the glass along these places
+    void hover(QWidget *w, const QList<QPointF> &places, int ms)
+    {
+        if (gone(w))
+            return;
+        m_way += QStringLiteral("passes over in %1 ms; ").arg(ms);
+        m_at = w->mapToGlobal(places.last());
+        give({stroke(w, QStringLiteral("h"), ms, places)});
+    }
+
     // goes down on something and slides away before it lifts (somebody who changes their mind)
     void tapAndLeave(QWidget *w, const QRect &target, const QPoint &awayTo, const std::function<void()> &whileDown = {})
     {
@@ -301,6 +311,11 @@ private:
         if (m_tool == Tool::Pen && qobject_cast<QMenu *>(w)) { // (it comes back within the menu, not over the menu bar's other titles)
             from.setY(qMax(from.y(), 3.0));
             bend.setY(qMax(bend.y(), 3.0));
+        }
+        // (over the arrow above the list of a choice it would scroll the list, if the machine is slow: firstLineRound() tries that by itself)
+        if (w->parentWidget() && w->window()->windowType() == Qt::Popup && qobject_cast<QAbstractItemView *>(w->parentWidget())) {
+            from.setY(qBound(1.0, from.y(), w->height() - 2.0));
+            bend.setY(qBound(1.0, bend.y(), w->height() - 2.0));
         }
         if (from.y() < 0 && qobject_cast<QMenu *>(w)) // (from the menu bar down first: on the straight way lie the other titles)
             bend = QPointF(from.x() + gauss(3), qMin(to.y(), 10.0));
@@ -1314,6 +1329,21 @@ private:
 
         QString answer; // empty: right
         const QObject guard;
+        // (a finger's tap that lasted half a second on a busy machine asked for the menu of what is there. Some of these menus hold the
+        // program until they are closed: "Remove" of a place in the window that opens files, A-T04 of 2026-12-23)
+        QTimer unasked;
+        int stood = 0;
+        const int level = m_level;
+        QObject::connect(&unasked, &QTimer::timeout, &guard, [&] {
+            auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            stood = m && level == m_level ? stood + 1 : 0;
+            if (stood < 6)
+                return;
+            note(QStringLiteral("  %1: its menu came, closed again").arg(name));
+            m->close();
+        });
+        if (c.kind == QLatin1String("row") || c.kind == QLatin1String("tab") || c.kind == QLatin1String("number") || c.kind == QLatin1String("slider"))
+            unasked.start(140);
         if (c.kind == QLatin1String("button"))
             answer = button(static_cast<QAbstractButton *>(w.data()), seen, name);
         else if (c.kind == QLatin1String("choice"))
@@ -1855,6 +1885,29 @@ void stylesRound(MainWindow *w, Hand &hand)
     settle(300);
 }
 
+// how long the pointer was over the arrow of a choice's long list, as the program had it
+class ArrowWatch : public QObject
+{
+public:
+    ArrowWatch() { qApp->installEventFilter(this); }
+    qint64 longest = 0;
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o->inherits("QComboBoxPrivateScroller")) {
+            if (e->type() == QEvent::Enter)
+                m_since.start();
+            else if (e->type() == QEvent::Leave && m_since.isValid())
+                longest = qMax(longest, m_since.elapsed());
+        }
+        return false;
+    }
+
+private:
+    QElapsedTimer m_since;
+};
+
 // A slow tap on the first line in sight of a long list takes that line (A-P01 of 2026-12-22: the pen's smallest move was a drag for Qt,
 // the list scrolled below it, and the font above the one meant was chosen; after half a second it was one six lines up).
 void firstLineRound(MainWindow *w, Hand &hand)
@@ -1909,6 +1962,38 @@ void firstLineRound(MainWindow *w, Hand &hand)
     waitFor([&] { return got >= 0; }, 1500);
     check(got == want, QStringLiteral("a slow tap on the first line in sight of a choice takes that line"), QStringLiteral("line %1 is taken, not %2; %3").arg(got).arg(want).arg(hand.way()));
     choice->hidePopup();
+    // A pen comes down to that line from above, over the arrow that scrolls the list (A-P02 of 2026-12-23: the list moved on by a line just
+    // before the tap). The arrow still scrolls when the pen rests on it.
+    if (hand.tool() == Tool::Pen) {
+        settle(300);
+        hand.tap(choice, choice->rect());
+        waitFor([&] { return choice->view()->isVisible(); }, 2500);
+        settle(400);
+        want = first(choice->view(), choice->count(), &at);
+        const double x = at.left() + 60;
+        QWidget *lines = choice->view()->viewport();
+        ArrowWatch watch;
+        bool quick = false; // (a busy machine makes it a rest)
+        for (int i = 0; i < 6 && !quick && choice->view()->isVisible(); ++i) {
+            want = first(choice->view(), choice->count(), &at);
+            watch.longest = 0;
+            hand.hover(lines, {QPointF(x, -8), QPointF(x, -7), QPointF(x, -6), QPointF(x, -5), QPointF(x, 2), QPointF(x, at.top() + 5)}, 220);
+            settle(200);
+            quick = watch.longest >= 110 && watch.longest < 320;
+            note(QStringLiteral("(the pen was over the arrow for %1 ms)").arg(watch.longest));
+        }
+        if (quick)
+            check(want > 100 && first(choice->view(), choice->count(), &at) == want, QStringLiteral("a pen that passes over the arrow of a long list does not scroll it"),
+                  QStringLiteral("the first line is %1, it was %2").arg(first(choice->view(), choice->count(), &at)).arg(want));
+        else
+            note(QStringLiteral("(the way over the arrow was never of the right length on this machine)"));
+        want = first(choice->view(), choice->count(), &at);
+        hand.hover(lines, {QPointF(x, -8), QPointF(x, -7), QPointF(x, -6), QPointF(x, -7)}, 900);
+        settle(400);
+        check(first(choice->view(), choice->count(), &at) < want, QStringLiteral("... and one that rests there does"),
+              QStringLiteral("the first line is %1, it was %2").arg(first(choice->view(), choice->count(), &at)).arg(want));
+        choice->hidePopup();
+    }
     window.close();
     settle(300);
 }
