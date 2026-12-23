@@ -16,10 +16,14 @@
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFontDialog>
+#include <QGraphicsScene>
+#include <QGraphicsTextItem>
+#include <QGraphicsView>
 #include <QGuiApplication>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QInputMethod>
+#include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QLayout>
 #include <QLineEdit>
@@ -30,6 +34,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPointingDevice>
 #include <QProgressDialog>
@@ -42,6 +47,7 @@
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QTabBar>
+#include <QTextEdit>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolTip>
@@ -475,6 +481,8 @@ public:
             [[fallthrough]];
         case QEvent::KeyPress:
             return key(o, static_cast<QKeyEvent *>(e));
+        case QEvent::InputMethod:
+            return enterAsText(o, static_cast<QInputMethodEvent *>(e));
         case QEvent::MouseButtonRelease:
             followKeyboard();
             floatersSoon();
@@ -584,6 +592,26 @@ private:
             }
         }
         return false;
+    }
+
+    // Enter on the on-screen keyboard (Android 0.109.2). Keyboard apps may hand it in as a text of one line break, and Qt puts that into the
+    // text as it is. The text never saw a key: an empty item did not end its list, a heading followed a heading, and a script did not
+    // go on to its next element. In a text of several lines it is the Enter key here. (A field of one line gets "Done" or "Next".)
+    static bool enterAsText(QObject *o, const QInputMethodEvent *typed)
+    {
+        if (typed->commitString() != QLatin1String("\n") || !typed->preeditString().isEmpty() || typed->replacementLength() != 0)
+            return false;
+        const auto *view = qobject_cast<const QGraphicsView *>(o);
+        if (!qobject_cast<QTextEdit *>(o) && !qobject_cast<QPlainTextEdit *>(o)
+            && !(view && view->scene() && view->scene()->focusItem() && qobject_cast<QGraphicsTextItem *>(view->scene()->focusItem()->toGraphicsObject())))
+            return false;
+        const QPointer<QObject> to(o);
+        for (const QEvent::Type t : {QEvent::KeyPress, QEvent::KeyRelease}) {
+            QKeyEvent k(t, Qt::Key_Return, Qt::NoModifier, QStringLiteral("\r"));
+            if (to)
+                QCoreApplication::sendEvent(to, &k);
+        }
+        return true;
     }
 
     // ---- Android's Back closes what is in front (a menu, a tip, a window) instead of putting the app away; with only

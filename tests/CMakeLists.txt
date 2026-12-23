@@ -701,6 +701,10 @@ target_link_libraries(qb_v0109a_tests PRIVATE qbui Qt6::Test)
 # (xvfb-run -a ./qb_v0109b_tests /tmp/shots)
 add_executable(qb_v0109b_tests v0109b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
+# Android 0.109.2: Enter keeps the format of the text: on an empty line, over a selection that ends on one, in the fields of objects and the
+# notes of a mind map; a read-only text stays as it is (xvfb-run -a ./qb_v1000a_tests /tmp/shots)
+add_executable(qb_v1000a_tests v1000a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc

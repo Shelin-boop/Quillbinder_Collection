@@ -58,6 +58,19 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
   from the open document as soon as the connection was back. This concerned the devices that had joined a project, not the one
   that shares it. A change that waited to be sent when the program was closed is also shown at once after the next start.
 
+- **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
+  the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
+  and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
+- **Enter over a selection that ends on an empty line replaces it.** The selected text stayed and lost its bold and italics, its
+  styles, and its comments and footnotes with their words (Undo brought them back).
+- **Enter in lists, headings, and after a page break.** Over a selection in a list, the item left behind keeps its spacing; in the
+  middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
+- **Enter on the on-screen keyboard does what the Enter key does.** Keyboard apps that send it as text only got a further line of the
+  same kind: a list went on after an empty item, and the paragraph after a heading was a heading again.
+- **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
+- **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
+  centered.
+
 ## 0.109.1 rc3 (Android)
 
 Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before. The first three
