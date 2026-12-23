@@ -187,20 +187,9 @@ public:
         // Android's Back closes what is in front, whichever window has the keys. Qt answers Android "not taken" when none has them for a
         // moment (the window was just closed), and Android then puts the app away.
         if (const auto *k = event->type == P::Key ? static_cast<P::KeyEvent *>(event) : nullptr;
-            k && k->key == Qt::Key_Back && g_diagBackEarly && takesBack(k->keyType == QEvent::KeyPress, k->repeat)) {
+            k && k->key == Qt::Key_Back && takesBack(k->keyType == QEvent::KeyPress, k->repeat)) {
             event->eventAccepted = true;
-            qInfo("tablet: DIAG Back %d taken early", int(k->keyType));
             return true;
-        }
-        if (const auto *k = event->type == P::Key ? static_cast<P::KeyEvent *>(event) : nullptr; k && k->key == Qt::Key_Back) {
-            const QWindow *f = QGuiApplication::focusWindow();
-            const QByteArray before = f ? f->objectName().toUtf8() : QByteArray("NO WINDOW");
-            const int type = int(k->keyType);
-            const bool r = QWindowSystemEventHandler::sendEvent(event);
-            const QWindow *g = QGuiApplication::focusWindow();
-            qInfo("tablet: DIAG Back %d: keys at %s, taken %d, after that keys at %s; state %d", type, before.constData(), int(event->eventAccepted),
-                  g ? qPrintable(g->objectName()) : "NO WINDOW", int(QGuiApplication::applicationState()));
-            return r;
         }
         const QScopedValueRollback depth(m_depth, m_depth + 1);
         if (event->type != P::Tablet && event->type != P::Mouse && event->type != P::Touch)

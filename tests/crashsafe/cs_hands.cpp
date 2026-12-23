@@ -13,7 +13,6 @@
 // What an emulated tablet cannot show about a real hand: how far away a pen is felt, a palm on the glass, a digitizer's own faults
 // at the edges, a finger that is dry or wet.
 #include "cs.h"
-#include "android/Mobile.h" // DIAGNOSIS ONLY
 #include "cs_plat.h"
 
 #include "ui/AppSettings.h"
@@ -2515,85 +2514,6 @@ void caseAW08()
                 check(waitFor([&] { return !dlg.isVisible(); }, 1500), what + QStringLiteral("it takes a tap"), hand.way());
                 settle(200);
                 break;
-            }
-        }
-    }
-    leaveWindowsOpen(false);
-    finishProject(w);
-    dropWindow(w);
-}
-
-
-// DIAGNOSIS ONLY: what becomes of the app after a window was put right, and after Android's Back
-void caseADxx(int n)
-{
-    struct Way { const char *how; int after; bool back; };
-    const QList<Way> asInTheCase = {{"hidden", 100, false}, {"hidden", 700, false}, {"hidden", 2200, true}, {"behind", 100, false}, {"behind", 700, false},
-                                    {"behind", 2200, true}, {"size", 100, false}, {"size", 700, false}, {"size", 2200, true}};
-    const QList<Way> sizeOnly = {{"size", 100, false}, {"size", 700, false}};
-    const QList<Way> backThenSize = {{"behind", 2200, true}, {"size", 100, false}};
-    const QList<Way> others = {{"hidden", 100, false}, {"behind", 100, false}, {"none", 100, false}};
-    const QList<Way> ways = n == 1 || n == 5 ? sizeOnly : (n == 2 || n == 6 ? backThenSize : (n == 9 ? others : asInTheCase));
-    const int rounds = ways.size() > 5 ? 3 : 9;
-    qb::mobile::g_diagBackEarly = n >= 10;
-    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
-    leaveWindowsOpen(true);
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w || !w->project())
-        return;
-    settle(1200);
-    const Formatting f = w->project()->formatting;
-    const Style style = styles::sheet(f).styles.value(0);
-    int number = 0, wrong = 0;
-    const auto look = [&](QWidget *part, const QString &what) {
-        ++number;
-        const QImage screen = screenPicture(QStringLiteral("d%1").arg(number, 2, 10, QLatin1Char('0')));
-        const int percent = screen.isNull() ? 0 : shownAsDrawn(part, screen);
-        note(QStringLiteral("  %1: %2 percent as drawn; the app's state %3").arg(what).arg(percent).arg(int(QGuiApplication::applicationState())));
-        return percent;
-    };
-    look(w, QStringLiteral("at the start"));
-    const auto judge = [&](QWidget *part, const QString &what) {
-        const int percent = look(part, what);
-        check(percent >= 60, what + QStringLiteral(": on the screen"), QString::number(percent));
-        if (percent >= 60)
-            return;
-        if (++wrong > 3)
-            return;
-        outsideSteps({QStringLiteral("front w%1").arg(number)}, 60000);
-        settle(3000);
-        look(part, what + QStringLiteral(", later"));
-        look(w, what + QStringLiteral(", later, the main window"));
-    };
-    for (int round = 1; round <= rounds; ++round) {
-        for (const Way &way : ways) {
-            heartbeat();
-            const QString what = QStringLiteral("%1 at %2, round %3").arg(QLatin1String(way.how)).arg(way.after).arg(round);
-            step(what);
-            {
-                StyleEditDialog dlg(style, f, w);
-                dlg.open();
-                settle(way.after);
-                if (qstrcmp(way.how, "none"))
-                    spoil(&dlg, way.how);
-                if (way.back) {
-                    settle(600);
-                    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
-                    check(waitFor([&] { return !dlg.isVisible(); }, 3000), what + QStringLiteral(": closed"));
-                } else {
-                    settle(2000);
-                    check(onScreenState(&dlg).isEmpty(), what + QStringLiteral(": put right"), onScreenState(&dlg));
-                    judge(&dlg, what + QStringLiteral(", the window"));
-                }
-                dlg.reject();
-            }
-            settle(1000);
-            judge(w, what + QStringLiteral(", closed"));
-            if (wrong) {
-                outsideSteps({QStringLiteral("bring")}, 60000);
-                settle(2000);
-                look(w, QStringLiteral("brought back"));
-                wrong = qMin(wrong, 3);
             }
         }
     }

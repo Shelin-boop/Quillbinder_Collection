@@ -86,7 +86,6 @@ void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the
 // Android's Back closes what is in front of the main window. Asked before Qt looks for the window that has the keys (PointerEvents in
 // MobileTouch.cpp) and again by the filter of installCare(). true: it closed something, or it is the rest of a press that did.
 bool takesBack(bool down, bool again);
-extern bool g_diagBackEarly; // DIAGNOSIS ONLY
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
 // installCare() calls it): Android is asked a moment later, and a view that is hidden, behind the others or without a size is put right.
 void seeThatItShows(QWidget *window);
