@@ -41,6 +41,27 @@ public class TestWindow {
         return out[0];
     }
 
+    /** A view of Qt's: "" when it can be seen and tapped, else what is wrong with it (WindowOnScreen.java, on Android's UI thread). */
+    public static String stateOf(final Activity activity, final View view, final boolean inFront) {
+        final String[] out = {"error: no answer from Android's UI thread"};
+        final CountDownLatch done = new CountDownLatch(1);
+        activity.runOnUiThread(() -> {
+            try {
+                final String wrong = WindowOnScreen.wrongWith(view, inFront);
+                out[0] = wrong.isEmpty() ? "" : wrong + "; " + WindowOnScreen.neighbors(view);
+            } catch (Throwable t) {
+                out[0] = "error: " + t;
+            }
+            done.countDown();
+        });
+        try {
+            done.await(4, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            return "error: interrupted";
+        }
+        return out[0];
+    }
+
     private static String read(Activity activity) {
         final View decor = activity.getWindow().getDecorView();
         final WindowInsets wi = decor.getRootWindowInsets();

@@ -256,7 +256,7 @@ qt_add_executable(${APP_ID} src/main.cpp ${QB_RESOURCES_QRC} ${QB_TRANSLATIONS_Q
 target_sources(${APP_ID} PRIVATE src/android/Mobile.h src/android/MobileBars.cpp src/android/MobileTouch.cpp
   src/android/MobileHandles.cpp src/android/MobileFiles.cpp src/android/MobileStart.cpp
   src/android/MobileOpen.cpp src/android/MobileCare.cpp src/android/MobilePen.cpp src/android/MobileWords.cpp
-  src/android/MobileRoom.cpp)
+  src/android/MobileRoom.cpp src/android/MobileShown.cpp)
 # (Android 0.93.0: MobileWindows.cpp, the guard for new windows while the keyboard program calls, a fault of
 # Qt 6.12.0 repaired in Qt 6.12.1, is gone.) (Android 0.109.2: MobileTouch.cpp gives Qt a pen's events once more, with the right
 # place on the screen, through a private header of the same Qt.)

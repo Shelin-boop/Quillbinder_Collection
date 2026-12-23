@@ -27,6 +27,9 @@ static std::vector<Case> withHands(std::vector<Case> list)
             hands.push_back({QStringLiteral("A-%1%2").arg(tools[tool].id).arg(part, 2, 10, QLatin1Char('0')),
                              QStringLiteral("%1, part %2 of %3").arg(tools[tool].title).arg(part).arg(kParts), 480, 480, QStringLiteral("OD"),
                              [tool, part] { handsCase(tool, part - 1, kParts); }, false});
+    for (int part = 0; part < 64; ++part) // (looking for the cause)
+        hands.push_back({QStringLiteral("A-D%1").arg(part + 1, 2, 10, QLatin1Char('0')), QStringLiteral("Opened windows are on the screen, %1").arg(part + 1), 330, 330,
+                         QStringLiteral("O"), [part] { shownCase(part); }, false});
     list.insert(at + 1, hands.begin(), hands.end());
     return list;
 }

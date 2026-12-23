@@ -524,6 +524,8 @@ public:
                 auto *w = static_cast<QWidget *>(o);
                 suggestionList(w);
                 care(w);
+                if (!isMainWindow(w) && !w->inherits("QTipLabel")) // (a help text is hidden by a tap: PenActivity.java)
+                    seeThatItShows(w);
                 if (!isMainWindow(w) && isOurs(w)) {
                     noteShown(w);
                     if (w->windowType() != Qt::Tool) // (it stands beside the text and leaves the keys to it)

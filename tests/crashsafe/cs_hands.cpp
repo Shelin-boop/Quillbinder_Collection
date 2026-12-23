@@ -21,6 +21,7 @@
 #include "ui/Inspector.h"
 #include "ui/MainWindow.h"
 #include "ui/Outliner.h"
+#include "ui/StyleDialogs.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 #include "ui/Windows.h"
@@ -45,6 +46,7 @@
 #include <QGraphicsItem>
 #include <QHeaderView>
 #include <QInputMethod>
+#include <QJniObject>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
@@ -78,9 +80,12 @@
 
 #include <private/qguiapplication_p.h>
 #include <qpa/qwindowsysteminterface.h>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <random>
+#include <thread>
 
 namespace cs {
 using namespace qb;
@@ -2318,6 +2323,147 @@ void handsCase(int toolNumber, int part, int parts)
     walk.prepare();
     leaveWindowsOpen(false);
     finish(QStringLiteral("hands %1 %2").arg(nameOf(tool)).arg(part + 1), report, tool, seed, left);
+    dropWindow(w);
+}
+
+// ================================================================ a window that is opened is on the screen
+// (Android 0.109.2) A-T19 of the full run of 2026-12-23 on c27a9fd: the Fonts window of a style was open for the program and not on the screen,
+// and no tap reached it, once in some thousand windows. Here a finger opens it from the Edit Style window again and again, and Android is
+// asked each time.
+namespace {
+QString onScreenState(QWidget *w)
+{
+    QWindow *window = w ? w->windowHandle() : nullptr;
+    if (!window || !window->handle())
+        return QStringLiteral("no window");
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const QJniObject view(reinterpret_cast<jobject>(window->winId()));
+    return QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "stateOf",
+                                              "(Landroid/app/Activity;Landroid/view/View;Z)Ljava/lang/String;", activity.object(), view.object(),
+                                              jboolean(QGuiApplication::topLevelAt(window->geometry().center()) == window))
+        .toString();
+}
+
+// The Fonts window holds the program while it is open (the tap that opened it is not over yet): a timer looks at it and closes it.
+class FontsWatch : public QObject
+{
+public:
+    FontsWatch(Hand &hand, QStringList *bad) : m_hand(hand), m_bad(bad)
+    {
+        m_timer.setInterval(40);
+        connect(&m_timer, &QTimer::timeout, this, [this] { look(); });
+        m_timer.start();
+    }
+    int seen = 0;
+
+private:
+    void look()
+    {
+        QPointer<QDialog> d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!d || d->objectName() != QLatin1String("fontDialog") || !d->isVisible()) {
+            m_since.invalidate();
+            return;
+        }
+        if (!m_since.isValid()) {
+            m_since.start();
+            m_wait = int(m_hand.any(330, 700));
+        }
+        if (m_since.elapsed() < m_wait)
+            return;
+        m_timer.stop();
+        ++seen;
+        const QString first = onScreenState(d);
+        if (!first.isEmpty()) {
+            settle(1700); // (the program's own second look, and Android's time)
+            const QString then = d ? onScreenState(d) : QStringLiteral("closed");
+            const QImage screen = screenPicture(QStringLiteral("shown"));
+            *m_bad << QStringLiteral("opened the %1th time, after %2 ms: %3 || 1.7 s later: %4 (the screen shows %5 percent of it)").arg(seen).arg(m_wait)
+                          .arg(first, then.isEmpty() ? QStringLiteral("right") : then).arg(d && !screen.isNull() ? shownAsDrawn(d, screen) : -1);
+            note(QStringLiteral("  ") + m_bad->last());
+        }
+        auto *box = d ? d->findChild<QDialogButtonBox *>() : nullptr;
+        if (QPushButton *cancel = box ? box->button(QDialogButtonBox::Cancel) : nullptr)
+            m_hand.tap(cancel, cancel->rect(), false);
+        waitFor([&] { return !d || !d->isVisible(); }, 1200);
+        if (d && d->isVisible())
+            d->reject();
+        m_since.invalidate();
+        m_timer.start();
+    }
+    Hand &m_hand;
+    QStringList *m_bad;
+    QTimer m_timer;
+    QElapsedTimer m_since;
+    int m_wait = 0;
+};
+} // namespace
+
+void shownCase(int part)
+{
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    settle(1200);
+    const quint32 seed = seedOfRun() + quint32(part) * 7919;
+    note(QStringLiteral("the hand's seed: %1").arg(seed));
+    Hand hand(Tool::Finger, seed);
+    const Formatting f = w->project()->formatting;
+    const StyleSheet sheet = styles::sheet(f);
+    const bool puts = part % 2 == 0, busy = part % 4 >= 2;
+    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/WindowOnScreen", "putRight", "(Z)V", jboolean(puts));
+    note(QStringLiteral("a window that is not on the screen is %1; %2").arg(puts ? QStringLiteral("put right") : QStringLiteral("left as it is"),
+                                                                           busy ? QStringLiteral("the tablet is busy") : QStringLiteral("the tablet is idle")));
+    std::atomic<bool> stop{false};
+    std::vector<std::thread> work;
+    for (int i = 0; busy && i < 3; ++i)
+        work.emplace_back([&stop, i] {
+            std::mt19937 r{quint32(i)};
+            while (!stop) {
+                const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(r() % 60);
+                while (std::chrono::steady_clock::now() < until) { }
+                std::this_thread::sleep_for(std::chrono::milliseconds(r() % 40));
+            }
+        });
+    QStringList bad;
+    int outer = 0, inner = 0;
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < 290000) {
+        heartbeat();
+        StyleEditDialog dlg(sheet.styles.at(outer % sheet.styles.size()), f, w);
+        dlg.open();
+        ++outer;
+        settle(int(hand.any(330, 600)));
+        if (const QString s = onScreenState(&dlg); !s.isEmpty()) {
+            bad << QStringLiteral("the Edit Style window: ") + s;
+            note(QStringLiteral("  ") + bad.last());
+        }
+        for (int i = 0; i < 6; ++i) {
+            FontsWatch watch(hand, &bad);
+            hand.begin(QStringLiteral("round %1.%2").arg(outer).arg(i));
+            auto *button = dlg.findChild<QPushButton *>(QStringLiteral("styleFont"));
+            hand.tap(button, button->rect(), false);
+            waitFor([&] {
+                const QWidget *in = QApplication::activeModalWidget();
+                return watch.seen > 0 && (!in || !in->inherits("qb::FontDialog"));
+            }, 1500);
+            inner += watch.seen;
+        }
+        dlg.reject();
+        settle(100);
+    }
+    stop = true;
+    for (std::thread &one : work)
+        one.join();
+    const int found = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/WindowOnScreen", "found", "()I");
+    note(QStringLiteral("%1 Edit Style windows, %2 Fonts windows; the program found %3 not on the screen").arg(outer).arg(inner).arg(found));
+    fact(QStringLiteral("windows shown"), QJsonObject{{"edit", outer}, {"fonts", inner}, {"found", found}, {"bad", bad.size()}});
+    check(bad.isEmpty(), QStringLiteral("each window that opens is on the screen"), bad.join(QStringLiteral(" || ")).left(3000));
+    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/WindowOnScreen", "putRight", "(Z)V", jboolean(true));
+    leaveWindowsOpen(false);
+    finishProject(w);
     dropWindow(w);
 }
 
