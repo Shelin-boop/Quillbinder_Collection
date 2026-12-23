@@ -1,0 +1,8 @@
+result: shard 0: 1 case(s) ended, 0 with failures
+S-T01 rc=0 verify=0 pass=53 fail=0 time=18s commit=4a7fc85c3348 
+system test, profile full: 1 case(s), 0 done before, 1 to run; budget 200 min, 1 at a time
+system test done: 1 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=1
+list=S-T01
+run=51434215589
