@@ -14,6 +14,9 @@ namespace mobile {
 namespace {
 constexpr auto kLooks = "io/github/shelin_boop/quillbinder/WindowOnScreen";
 constexpr int kSoon = 250, kLater = 1500; // (ms after it was opened: the first is hardly noticed, the second is for a busy tablet)
+constexpr int kAnswered = 200, kSurely = 1000; // (ms after Android was asked)
+
+int found() { return QJniObject::callStaticMethod<jint>(kLooks, "found", "()I"); }
 
 void look(QWidget *w)
 {
@@ -24,9 +27,17 @@ void look(QWidget *w)
     const QJniObject view(reinterpret_cast<jobject>(window->winId()));
     if (!view.isValid())
         return;
+    const int before = found();
     const QString name = w->objectName().isEmpty() ? QString::fromLatin1(w->metaObject()->className()) : w->objectName();
     QJniObject::callStaticMethod<void>(kLooks, "look", "(Landroid/view/View;Ljava/lang/String;Z)V", view.object(), QJniObject::fromString(name).object<jstring>(),
                                        jboolean(QGuiApplication::topLevelAt(window->geometry().center()) == window));
+    // A view that was given its size back has lost its picture, and Qt doesn't know that: the window was there, took taps and stayed empty
+    // (A-W08).
+    for (int ms : {kAnswered, kSurely})
+        QTimer::singleShot(ms, w, [w, before] {
+            if (found() != before)
+                w->update();
+        });
 }
 } // namespace
 

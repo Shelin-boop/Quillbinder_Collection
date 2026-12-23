@@ -27,7 +27,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
 - A-W08 opens the Fonts window of a style for a minute and asks Android each time whether its view can be seen and tapped (`TestWindow.stateOf()`); then
   it takes a window off the screen on purpose (`spoil()`: hidden, behind, without its size) and looks whether the program brings it back
-  (`MobileShown.cpp`). A window that A-T, A-P or A-X does not find on the screen says in its fault what Android had it as.
+  (`MobileShown.cpp`), shows it again (the picture of the screen) and gives it taps. Android's Back closes such a window, any other and a menu, and
+  the app stays on the screen. A window that A-T, A-P or A-X does not find on the screen says in its fault what Android had it as.
+- The check after a case read the case's steps from outside again (until 2026-12-23): it pressed Back, and its pictures took the place of the case's
+  own. A-W08's showed the home screen; nothing in the program had put the app away. The script now takes the steps away before the check.
 - Needs: `O` steps from outside, `W` 2560 x 1600 at 2 pixels a unit, `D` 2944 x 1840 at 2 pixels a unit (Lenovo Idea Tab Pro 12.7).
 
 ## v1000a (Android 0.109.2: Enter keeps the format)

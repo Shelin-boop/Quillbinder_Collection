@@ -824,6 +824,9 @@ run_case() {
     # (Android 0.100.0) the case's start: the check afterwards counts only the ends Android recorded since then (each case
     # starts without the app's data, so the program takes Android's record of earlier cases' ends for new; G1)
     EXTRA_ENV+=("QB_CS_CASE_START=$c0")
+    # (Android 0.109.2) the case's steps from outside are done: the check read them again, pressed Back and turned the tablet once more,
+    # and its pictures (the home screen, after the check had ended) took the place of the case's own
+    "$ADB" shell "rm -f $WATCH_DIR/outside-*.txt" > /dev/null 2>&1
     v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
     # (Android 0.109.2, A-P19 of the run 51167148684) the check ended by itself (Android's record: reason 1, no crash) and nothing of
     # what it printed was in its log. It only reads, so it is asked once more, and the summary says so; after a crash it is not
