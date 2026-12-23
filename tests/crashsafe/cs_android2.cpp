@@ -1297,6 +1297,12 @@ void caseAW07()
         return l;
     };
     const auto text = [&] { return d->toPlainText(); };
+    const auto noteText = [&](const QString &words) { // a comment with these words is in the text
+        for (auto it = d->begin().begin(); !it.atEnd(); ++it)
+            if (it.fragment().charFormat().stringProperty(props::NoteText) == words)
+                return true;
+        return false;
+    };
     const auto saved = [&] {
         QString error;
         w->project()->docs()->saveDirty(&error);
@@ -1318,25 +1324,50 @@ void caseAW07()
         c.setPosition(position);
         fingerAt(e->viewport(), e->cursorRect(c).center());
     };
-    for (const auto &[position, word] : {std::pair(6, QStringLiteral("word")), std::pair(20, QStringLiteral("remark"))}) {
-        step(QStringLiteral("a tap into \"%1\"").arg(word));
-        for (int i = 0; i < 3 && !watch.marked.contains(word); ++i) {
-            if (i > 0) // (a tap elsewhere first: the keyboard looks at a word when the cursor comes to it)
-                tapText(50);
-            tapText(position);
-            waitFor([&] { return watch.marked.contains(word); }, 5000);
-        }
-        check(watch.marked.contains(word), QStringLiteral("(the keyboard marked the word: that is what this case is about)"), watch.marked.join(QLatin1String(", ")));
+    const auto unchanged = [&](const char *word, const QString &what) {
         const QByteArray file = saved();
-        check(start() == was && text() == all && file.contains(word.toUtf8()), QStringLiteral("the word is in the text and in the saved file, as it was"),
-              start() + QLatin1Char(' ') + QString::fromUtf8(file.left(200)));
+        check(start() == was && text() == all && file.contains(word), what, start() + QLatin1Char(' ') + QString::fromUtf8(file.left(200)));
+    };
+    const auto intoText = [&] { // a tap on words without a comment: the text has the keyboard (again)
+        tapText(50);
+        waitFor([&] { return e->hasFocus() && QGuiApplication::inputMethod()->isVisible(); }, 6000);
+        settle(500);
+    };
+    step(QStringLiteral("a tap into the bold word"));
+    for (int i = 0; i < 3 && !watch.marked.contains(QLatin1String("word")); ++i) {
+        if (i > 0) // (a tap elsewhere first: the keyboard looks at a word when the cursor comes to it)
+            intoText();
+        tapText(6);
+        waitFor([&] { return watch.marked.contains(QLatin1String("word")); }, 5000);
     }
+    check(watch.marked.contains(QLatin1String("word")), QStringLiteral("(the keyboard marked the word: that is what this case is about)"), watch.marked.join(QLatin1String(", ")));
+    unchanged("word", QStringLiteral("the word is in the text and in the saved file, as it was"));
+
+    // (a tap on a commented word goes to the comment in the inspector: there the keyboard marks the comment's first word)
+    step(QStringLiteral("a tap on the commented word: its comment has the keyboard"));
+    tapText(20);
+    waitFor([&] { return watch.marked.contains(QLatin1String("What")); }, 5000);
+    note(QStringLiteral("marked: %1").arg(watch.marked.join(QLatin1String(", "))));
+    check(!e->hasFocus(), QStringLiteral("(the comment has the keyboard)"));
+    unchanged("remark", QStringLiteral("the commented word is as it was, and so is its comment"));
+    check(noteText(QLatin1String("What the comment says")), QStringLiteral("... with all of its words"));
+
+    // (the cursor comes into it without a tap: with the arrow keys, the cursor's handle, a slide along the keyboard's space bar)
+    step(QStringLiteral("the cursor comes into the commented word"));
+    for (int i = 0; i < 3 && !watch.marked.contains(QLatin1String("remark")); ++i) {
+        intoText();
+        select(20, 20);
+        waitFor([&] { return watch.marked.contains(QLatin1String("remark")); }, 5000);
+    }
+    check(watch.marked.contains(QLatin1String("remark")) && e->hasFocus(), QStringLiteral("(the keyboard marked the commented word)"), watch.marked.join(QLatin1String(", ")));
+    unchanged("remark", QStringLiteral("the commented word is in the text and in the saved file, as it was"));
     screenPicture(QStringLiteral("marked"));
 
     step(QStringLiteral("a word is written behind the text"));
     const auto same = [](const QString &x, const QString &y) { return x.compare(y, Qt::CaseInsensitive) == 0; }; // (the keyboard may begin with a capital)
     select(end, end);
     settle(1500);
+    check(e->hasFocus(), QStringLiteral("(the text has the keyboard)"));
     typeOnKeyboard(w, QStringLiteral("house"));
     const QByteArray file = saved();
     check(same(text(), all + QLatin1String("house")), QStringLiteral("every letter is in the text while the keyboard holds the word"), text().mid(end - 20));
@@ -1397,8 +1428,20 @@ void caseAW07()
     check(!openList() || openList()->geometry().bottom() <= keyboardTop(), QStringLiteral("... and the list stands above the keyboard"), listFacts());
     typeOnKeyboard(w, QStringLiteral("t"));
     check(same(d->lastBlock().text(), QStringLiteral("int")), QStringLiteral("... a further letter comes in"), d->lastBlock().text());
+    if (auto *list = qobject_cast<QAbstractItemView *>(openList())) {
+        fingerAt(list->viewport(), list->visualRect(list->model()->index(0, 0)).center());
+        settle(800);
+    }
+    check(d->lastBlock().text().startsWith(QLatin1String("INT.")) && !openList(), QStringLiteral("... and a tap takes the line of the list"), d->lastBlock().text() + QLatin1String(" | ") + listFacts());
+    check(e->hasFocus() && QGuiApplication::inputMethod()->isVisible(), QStringLiteral("... and one writes on"), listFacts());
+    // (Enter: this keyboard corrects a word before it, "int" to "into", as in every other app; what a list then does is written down only)
     tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
-    check(d->lastBlock().text().startsWith(QLatin1String("INT.")) && !openList(), QStringLiteral("... and Enter takes the line of the list"), d->lastBlock().text() + QLatin1String(" | ") + listFacts());
+    e->setScriptElement(QStringLiteral("Scene Heading"));
+    settle(300);
+    typeOnKeyboard(w, QStringLiteral("int"));
+    settle(1200);
+    tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
+    fact(QStringLiteral("script: \"int\" and the keyboard's Enter gave"), text().mid(end).right(60).replace(QLatin1Char('\n'), QLatin1Char('/')));
 
     step(QStringLiteral("the quick search"));
     BinderItem *other = textItems(w->project()).value(1);
@@ -1418,10 +1461,15 @@ void caseAW07()
         settle(1200);
         check(same(quick->text(), QStringLiteral("lighthouse")) && openList(), QStringLiteral("... each further letter comes in"), quick->text() + QLatin1String(" | ") + listFacts());
         if (auto *list = qobject_cast<QAbstractItemView *>(openList())) {
-            // (the first line is a heading)
-            fingerAt(list->viewport(), list->visualRect(list->model()->index(1, 0)).center());
-            const bool there = waitFor([&] { return TextEditor::shown(w->project(), other->id); }, 5000);
-            check(there && !openList(), QStringLiteral("... and a tap on a finding opens it"), listFacts());
+            // (the first line is a heading; the project has the word in other documents, too)
+            const QModelIndex line = list->model()->index(1, 0);
+            const QString id = line.data(Qt::UserRole + 1).toString();
+            fingerAt(list->viewport(), list->visualRect(line).center());
+            const bool there = waitFor([&] { return TextEditor::shown(w->project(), id); }, 5000);
+            settle(800);
+            screenPicture(QStringLiteral("found"));
+            check(!id.isEmpty() && there && !openList(), QStringLiteral("... and a tap on a finding opens it"), id + QLatin1String(" | ") + listFacts());
+            check(same(quick->text(), QStringLiteral("lighthouse")), QStringLiteral("... and the field keeps the search"), quick->text());
         }
     } else {
         check(false, QStringLiteral("(the quick search is on the screen)"));

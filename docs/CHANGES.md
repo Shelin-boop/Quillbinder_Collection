@@ -73,7 +73,8 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
   middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
 - **A word stays in the text while the on-screen keyboard holds it.** A moment after a tap into a word, such a keyboard marks it as the one
   being written, and Qt, the toolkit Quillbinder is built with, took it out of the text for that time. When it came back, it had lost its
-  bold or italics, and a comment or a footnote on it was gone; a save at that moment was without the word, and also without the one you
+  bold or italics, and a comment or a footnote on it was gone (when the cursor came into such a word with its handle, the arrow keys, or
+  a Backspace; a tap on it goes to the comment); a save at that moment was without the word, and also without the one you
   were just writing. Now every letter is in the text at once, and a word that is only marked is not touched. In fields of one line,
   such as the quick search, each letter counts at once, too, and not only the finished word; the list that opens meanwhile leaves the
   keyboard open and stands above it.

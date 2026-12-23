@@ -130,6 +130,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   region" on the word at the cursor, also on a finished one about a second after a tap. Android's fields only mark it; Qt
   (`QAndroidInputContext::focusObjectStartComposing()`, read in 6.11.2) replaces it in the document by a preedit text and hands it back as a plain
   commit: gone from a save meanwhile, and back with the format of the letter before it, so without bold, comment (with its words) and footnote.
+  (A tap on a commented word goes to its comment in the inspector; the keyboard marks such a word when the cursor comes there another way: the
+  handle, the arrow keys, a Backspace behind it.)
   Typing also came in without any key: no lock for a shared document, no revision color, no corrections, a link or a comment went on at its end.
   In a field of one line a word counted only when it was finished (`QLineEdit::text()` is without a preedit text).
   `keyboardWord()` takes such an event before the text does: only what differs is typed, as keys, and `QInputMethod::commit()` inside the event tells Qt

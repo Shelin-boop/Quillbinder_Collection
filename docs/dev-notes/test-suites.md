@@ -20,8 +20,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   wrong order (`menuOrderRound()`), a finger that rolls over a button's edge (`buttonEdgeRound()`), a pen that passes over a menu.
 - A window that shows progress is not waited for from the timer that found it: that timer runs inside the work it shows (A-T24 of run 51227316457).
 - A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
-- A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word and
-  one with a comment, waits until the keyboard marks them, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then it writes with
+- A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word, taps
+  on one with a comment (the comment gets the keyboard), then brings the cursor into it, waits each time until the keyboard marks the word, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then it writes with
   a script's list and the quick search's list open. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
   new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
