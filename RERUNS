@@ -1,3 +1,4 @@
 sha=4a7fc85c334890c29053caa95613f0f0d334f711 status=done kind=suites all=no failed=1 failedcases=server cases=relgate,server run=51434211562 branch=claude/project-thread-0owwa6
 sha=c4933e5ec8aa19c4f19358dde60c11a8d8fc6ad3 status=done kind=suites all=no failed=0 failedcases= cases=syncserver,server run=51434804960 branch=claude/project-thread-0owwa6
 sha=c4933e5ec8aa19c4f19358dde60c11a8d8fc6ad3 status=done kind=suites all=no failed=0 failedcases= cases=deps,handover,models6,relgate,stshard,verlines,server run=51436554437 branch=claude/project-thread-0owwa6
+sha=c4933e5ec8aa19c4f19358dde60c11a8d8fc6ad3 status=done kind=suites all=no failed=0 failedcases= cases=v0100h,v0100k,v050,v060,v0700,v0810,v0902,v0913,v0920,v0940d,v0990h,server run=51436658091 branch=claude/project-thread-0owwa6
