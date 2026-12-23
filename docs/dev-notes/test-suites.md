@@ -41,6 +41,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   its file meanwhile (a word added, one removed) and then a word added here; the Personal Word List dialog; a write that fails
   (`QB_TEST_WRITE_FAILS`) and is made up for when the app is left; the file removed; the apostrophes, the umlaut stored in two
   ways and capitals, with en_US and with a small ISO 8859-1 dictionary (`de_QB`) of the suite's own; the right-click menu.
+- The suite copies the app's dictionaries out of the APK itself (`mobile::copyDictionaries`): only the program's own start does that, and
+  without it nothing is marked (the suite's first run on a tablet, 51250725050: 8 checks).
+- The runner (`android-tests.sh`) switches Android's own messages off (`hide_error_dialogs`), as the system test does: `v019` makes its
+  program crash twice, and in one run of five Android then refused the suite the clipboard ("application is not in focus"). That a crash
+  message lay over it is likely, not proven; a failed suite's log now names the window that has the tablet's focus.
 
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 

@@ -239,6 +239,9 @@ sleep 10
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $s 0 > /dev/null 2>&1; done
 "$ADB" shell svc power stayon true > /dev/null 2>&1
 "$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
+# (Android 0.109.2) no messages of Android's own over the suites, as in the system test (its cases C and O): v019 makes its program crash twice
+# on purpose, and from then on Android refused the suite the clipboard ("application is not in focus", run 51250725050)
+"$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1
 "$ADB" root > /dev/null 2>&1; sleep 4; "$ADB" wait-for-device > /dev/null 2>&1; sleep 2
 say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r') (API $("$ADB" shell getprop ro.build.version.sdk | tr -d '\r'))"
 "$ADB" install -r /tmp/qb-suites.apk > "$OUT/st-install.txt" 2>&1
@@ -409,8 +412,10 @@ for s in $list; do
     # its run (when the stop above wrote none) and its screenshots, beside its own log; they go onto the branch ci/android-suites
     # with st-logs.tar.gz and stay there for the rerun of the failed suites alone (tools/release-gate.py)
     [ -s "$OUT/st-logs/$s-logcat.txt" ] || "$ADB" logcat -d 2>/dev/null \
-      | grep -E -i "qt|quillbinder|libqb|AndroidRuntime|ActivityManager|lowmemorykiller|lmkd|linker|DEBUG|ANR" | tail -400 | cut -c1-300 \
+      | grep -E -i "qt|quillbinder|libqb|AndroidRuntime|ActivityManager|lowmemorykiller|lmkd|linker|DEBUG|ANR|Application Error|AppErrors" | grep -v "nativeloader: Load" | tail -400 | cut -c1-300 \
       > "$OUT/st-logs/$s-logcat.txt"
+    # which window has the tablet's focus now (a message of Android's stays when the suite has ended)
+    "$ADB" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -4 | tr -d '\r' >> "$OUT/st-logs/$s-logcat.txt"
     [ "$s" = qb_tests ] || "$ADB" pull "$DEV/results/shots-$s" "$OUT/st-logs/$s-shots" > /dev/null 2>&1 || true
   fi
 done

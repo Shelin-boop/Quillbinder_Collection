@@ -5,6 +5,7 @@
 //   - the apostrophe straight or curly, an umlaut stored in two ways, capitals: one word
 // (Android) the app has one window; what another one would do is done in the file itself here, as Live Sync's or a file manager's
 // change would arrive. The parts with several processes are in Linux's and Windows' suite of the same name.
+#include "android/Mobile.h"
 #include "core/Paths.h"
 #include "ui/AppSettings.h"
 #include "ui/OptionsDialog.h"
@@ -283,7 +284,10 @@ int main(int argc, char **argv)
     // a small German dictionary in the encoding the usual ones have (ISO 8859-1): the letters pass through it
     writeFile(dataDir() + QStringLiteral("/dictionaries/de_QB.aff"), "SET ISO8859-1\nWORDCHARS '\n");
     writeFile(dataDir() + QStringLiteral("/dictionaries/de_QB.dic"), "3\nHaus\nsch\xF6n\nM\xFChle\n");
-    check(SpellChecker::instance().setLanguage(QStringLiteral("en_US")), QStringLiteral("(the American English dictionary is there)"));
+    // the app's own dictionaries, out of the APK, as the program's start does it (android/MobileStart.cpp): a suite has no such start
+    const int copied = mobile::copyDictionaries(QStringLiteral("assets:/dictionaries"), dataDir() + QStringLiteral("/dictionaries"));
+    check(SpellChecker::instance().setLanguage(QStringLiteral("en_US")), QStringLiteral("(the American English dictionary is there)"),
+          QStringLiteral("%1 file(s) copied").arg(copied));
     windowsTests();
     dialogTests();
     notWritableTests();
