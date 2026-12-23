@@ -46,7 +46,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   table of `ToolHost::aiEngine(4)`, `EngineChoice` puts it beside CTranslate2's engine, one slot, one model in the memory.
 - **Memory**: `load_mode NONE`, not mmap: the processor modules rearrange most weights into memory of their own, and with a mapped
   file both stand in it (9.7 GB measured, against 5.35 GB). A file with 1 to 3 bits a weight is not rearranged, so it is mapped
-  (`staysAsItIs`). The context starts at 2048 pieces and grows to 8192.
+  (`staysAsItIs`). The context starts at 1024 pieces (130 MB less memory than 2048 with Hy-MT3 7B small: 3.21 GB instead of 3.34) and grows to 8192.
 - **Speed** (4 cores of a Xeon at 2.1 GHz): 0.28 s a piece, about 1.6 s for a prompt of 40 pieces, 2.5 s a short sentence, up to 8 s a long one. The part a
   prompt shares with the one before is not worked out again (sequence 0). Processor only: the interface takes a device, the add-on
   passes 0; a graphics card is a later step.
