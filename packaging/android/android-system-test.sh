@@ -207,6 +207,11 @@ done
 gpgconf --homedir "$gh" --kill all > /dev/null 2>&1; rm -rf "$gh"
 say "keys of other kinds for S-Z05: $(ls "$OUT/tool-plugins/gpg-keys" | tr '\n' ' ')"
 command -v sccache > /dev/null 2>&1 && sccache --show-stats > "$OUT/st-sccache.txt" 2>&1
+jar=$(ls "$QT_TARGET"/jar/Qt6Android.jar 2>/dev/null) # DIAGNOSIS ONLY
+if [ -n "$jar" ]; then
+  mkdir -p /tmp/qjar && (cd /tmp/qjar && unzip -qo "$jar" && find . -name '*.class' | xargs grep -lE 'BackInvoked|moveTaskToBack|onKeyDown|keyUp' | sort > /tmp/qjar.txt)
+  { cat /tmp/qjar.txt; while read -r c; do echo "=== $c"; javap -p -c "/tmp/qjar/$c"; done < /tmp/qjar.txt; } > "$OUT/st-qtjava.txt" 2>&1
+fi
 say "result: ok"
 exit 0
 fi
@@ -571,6 +576,12 @@ outside_steps() {
                     "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#screen }.png; chmod 666 $WATCH_DIR/screen-${step#screen }.png" < /dev/null > /dev/null 2>&1
                     "$ADB" pull "$WATCH_DIR/screen-${step#screen }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" < /dev/null > /dev/null 2>&1
                   fi ;;
+      # DIAGNOSIS ONLY
+      "front "*) mkdir -p "$OUT/st-logs/$(basename "$WATCH_DIR")"
+        { "$ADB" shell "dumpsys activity activities | grep -E 'ResumedActivity|state=|mVisibleRequested|Hist |visible=' | head -40; echo ---; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mTopFullscreen|BackNavig|mBack' | head; echo ---; dumpsys SurfaceFlinger --list | grep -iE 'quillbinder|launcher|Task=' | head -40"
+          echo "--- events"; "$ADB" shell "logcat -d -b events -v time | grep -E 'wm_|am_|input_' | tail -80"
+          echo "--- log"; "$ADB" shell "logcat -d -b main,system -v time | grep -iE 'BackNav|CoreBack|ShellBack|BackAnim|OnBackInv|moveTask|WindowManagerShell|WindowManager|ActivityTaskManager|Transition|DIAG|QtActivity|QtNative|qb.tablet|SurfaceView|BLAST|Back closes' | tail -300"; } < /dev/null 2>&1 | cut -c1-420 > "$OUT/st-logs/$(basename "$WATCH_DIR")/${step#front }-front.txt" ;;
+      bring) "$ADB" shell "am start -n $PKG/io.github.shelin_boop.quillbinder.PenActivity" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 2 ;;
       "ime on") "$ADB" shell settings put secure show_ime_with_hard_keyboard 1 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       "ime off") "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       # (S-W17's German half) every key of the plan through the AT keyboard in German (set up after the boot), then the text the

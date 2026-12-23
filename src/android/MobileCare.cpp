@@ -825,6 +825,7 @@ QString keyboardText(const KeyboardState &k)
              kind, hid, setting);
 }
 
+bool g_diagBackEarly = true; // DIAGNOSIS ONLY
 bool takesBack(bool down, bool again) { return Filter::back(down, again); }
 
 void installCare()
