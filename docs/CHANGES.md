@@ -6,8 +6,8 @@ Manual in the program) describes every function.
 ## Windows 0.109.2 beta
 
 Fixes of what was found before 1.0.0: Live Sync keeps every word (found by the system test of the Android version, as in
-Android 0.109.2 and Linux 0.109.4), and Enter keeps the format of the text (reported by the writer on 2026-12-22); and the
-label beta: 1.0.0 will be the first stable version.
+Android 0.109.2 and Linux 0.109.4), Enter keeps the format of the text, and "Add to Dictionary" no longer forgets names
+(both reported by the writer on 2026-12-22); and the label beta: 1.0.0 will be the first stable version.
 
 - **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after the
   sharing device had taken your last change, but before its answer came, the words you typed in the meantime could
@@ -25,6 +25,17 @@ label beta: 1.0.0 will be the first stable version.
 - **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
 - **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
   centered.
+- **A name added in one project window stays when another window adds one.** With two projects open, each window wrote the word
+  list it had read at its start, so the next word added in one window removed the words added in the other from the list for
+  good. Now a window adds and removes only its own words, and it knows the words of the others as soon as you go to it.
+- **Names that look alike are one word.** A name added with a curly apostrophe (Kayel’s) was still marked with a straight one
+  (Kayel's), and an umlaut can be stored in two ways that look the same (texts from a Mac often have the other one): both
+  count now, also for the words of the dictionary itself. **Ignore** covers both apostrophes too.
+- **A name in capitals** (KAYEL) is known as soon as you add the name, not only after the next start.
+- **A word that cannot be saved** (a full disk, for example) is saved as soon as that works again, at the latest when the program
+  is closed. Before, it was tried again only with the next word you added.
+- File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
+  Dictionary"), and a word that another window adds while the list is open stays.
 - **The version is called beta.** As on Linux, the label is now beta, and 1.0.0 will be the first stable version. The
   program, the download page and the release files say so.
 

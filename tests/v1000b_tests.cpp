@@ -33,16 +33,6 @@
 
 using namespace qb;
 
-// (proof only, Windows 0.109.2: the program before the fix has no removePersonalWords; this removes the words as the
-// program's word list did then, by setting the whole list without them. The fix commit brings back Linux's suite as it is.)
-static void removeWordsBefore(SpellChecker &c, const QStringList &words)
-{
-    QStringList all = c.personalWords();
-    for (const QString &w : words)
-        all.removeAll(w);
-    c.setPersonalWords(all);
-}
-
 static int failures = 0;
 static QString outDir;
 static void check(bool ok, const QString &what, const QString &detail = QString())
@@ -86,7 +76,7 @@ static int runAsWindow(const QStringList &args)
     c.setLanguage(QStringLiteral("en_US"));
     const QStringList words = args.mid(3);
     if (args.value(2) == QLatin1String("remove"))
-        removeWordsBefore(c, words);
+        c.removePersonalWords(words);
     const bool late = args.value(2) == QLatin1String("add-late"); // (nothing can be written until just before it is closed)
     if (late)
         qputenv("QB_TEST_WRITE_FAILS", "28|No space left on device|personal-dictionary.txt");
@@ -259,19 +249,19 @@ static void formsTests(const QString &dictionary, const QString &name)
     c.addToPersonal(curly);
     check(!marked(d, 0) && !marked(d, 1), QStringLiteral("added with a curly apostrophe: known with a straight one too"));
     check(marked(d, 5), QStringLiteral("... the name without its ending is a word of its own"));
-    removeWordsBefore(c, {curly});
+    c.removePersonalWords({curly});
     check(marked(d, 0) && marked(d, 1), QStringLiteral("removed: both marked again"));
     c.addToPersonal(straight);
     check(!marked(d, 0) && !marked(d, 1), QStringLiteral("added with a straight apostrophe: known with a curly one too"));
     c.addToPersonal(two);
     check(!marked(d, 2) && !marked(d, 3), QStringLiteral("an umlaut stored as two characters: known stored as one too"));
-    removeWordsBefore(c, {two});
+    c.removePersonalWords({two});
     c.addToPersonal(one);
     check(!marked(d, 2) && !marked(d, 3), QStringLiteral("an umlaut stored as one character: known stored as two too"));
     c.addToPersonal(name);
     check(!marked(d, 5) && !marked(d, 4), QStringLiteral("a name in capitals is known as soon as the name is added"));
     check(marked(d, 6), QStringLiteral("... written small it is still a mistake"));
-    removeWordsBefore(c, {straight, one, name});
+    c.removePersonalWords({straight, one, name});
     bool again = true;
     for (int i = 0; i < d.blockCount(); ++i)
         again = again && marked(d, i);
