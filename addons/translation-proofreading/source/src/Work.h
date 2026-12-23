@@ -36,6 +36,22 @@ private:
     QHash<QString, QString> m_raw;
 };
 
+// 2.1 (the DeepL choice): a translation service on the internet in the place of the model on this computer. Its translate() is called in
+// the worker thread; DeepL.h has the one there is, the checks another.
+class OnlineTranslator
+{
+public:
+    virtual ~OnlineTranslator() = default;
+    struct Job {
+        QStringList texts;         // each is translated on its own ...
+        QString context;           // ... with this text around all of them in mind (in their language; it is not translated)
+        QString from, to;          // language codes
+        QString tone;              // Request::tone
+    };
+    // As many results as texts, or an empty list with *error (empty too: the job was stopped).
+    virtual QStringList translate(const Job &job, const CancelFlag &cancel, QString *error) = 0;
+};
+
 // Everything a job needs, copied in the main thread (the worker reads no widget and no setting).
 struct Request {
     QString text;
@@ -50,17 +66,33 @@ struct Request {
     int threads = 0;
     ModelFiles model;
     QString modelTitle;
+    // 2.1: the model for proofreading, when `model` only translates (Hy-MT3): resolveRequest puts it into `model` for a text that
+    // is proofread; an empty id: none is downloaded
+    ModelFiles proofModel;
+    QString proofTitle;
     QHash<QString, QString> dictionaries;        // language code -> the dictionary file (downloaded ones)
     EngineInterface *engine = nullptr;
+    // 2.1, the context option, for a model that takes it (Hy-MT3): each part of the text goes to it with the text around it, the
+    // parts beside it and, at the start and the end, what stands around the whole text in the editor
+    bool context = true;
+    Around around;
     QString slot = QStringLiteral("main");       // the one slot: one model is in use at a time
     QStringList notes;                           // notes the panel adds to the result (a rule could not be applied ...)
     std::shared_ptr<ResultCache> cache;          // the panel's kept results (none: every sentence goes to the model)
+    // 2.1: DeepL translates (the writer switched it on). Nothing goes to it unless `send`: the writer pressed Translate for exactly this
+    // text. Proofreading stays with the model on this computer.
+    bool online = false;
+    bool send = false;
+    std::shared_ptr<OnlineTranslator> translator;   // with `send` only
+    QString localProblem;                        // why the model on this computer cannot be loaded (for a text to proofread)
 };
 
 // One sentence (or a few) of the text: what the writer wrote, what the model got, what it wrote.
 struct Unit {
     QString original;
     QString modelInput;
+    QString asked;                 // what the model is asked, when that is more than modelInput (Hy-MT3: askTranslation)
+    QString begin;                 // ... and what its answer begins with: the translation of the lines before this one
     QString raw;
     QString flag;                  // why the original was kept
     QList<Segment> segments;       // proofreading: the changes word by word; translating: one segment
@@ -98,6 +130,10 @@ struct Outcome {
     double seconds = 0;
     Request request;               // what it was made for (the panel keeps it for Translate back and other words)
     int sentToModel = 0;
+    bool withAround = false;       // 2.1: the text around it in the editor went along
+    bool held = false;             // 2.1: a text for DeepL that waits for the writer to press Translate; nothing was sent
+    bool online = false;           // 2.1: DeepL translated it
+    int characters = 0;            // held: how many characters would go to DeepL; online: how many went (DeepL counts them)
 };
 
 // progress(text, done, total): the status line and the bar of the Explanation pane (total 0: no bar steps)
@@ -106,6 +142,19 @@ using Report = std::function<void(const QString &, int, int)>;
 // What the model is told for a request (public for the checks).
 QString systemPrompt(const Request &r);
 QStringList promptExamples(const Request &r);
+// 2.1: Hy-MT3 takes no system message: what it is asked for a text, in the words of its makers' description (its style from the
+// request's style and tone).
+QString askTranslation(const Request &r, const QString &text);
+QString askWord(const Request &r, const QString &word);
+// The context option (Hy-MT3): the text goes to the model as lines, one for each unit, between the lines around it. The answer begins
+// with what the lines before were translated to, so the model goes on in the same words ("Er", when the letter became "der Brief"),
+// and it ends after the lines that were asked for.
+// The first line that goes along before `line`: at most `maxWords` words, but always the one right before it.
+int firstBeside(const QStringList &lines, int line, int maxWords = 40);
+// The line behind the last one that goes along from `line` on: at most `maxWords` words, but always the first one.
+int endBeside(const QStringList &lines, int line, int maxWords = 15);
+// An answer line can be the translation of the line (else the model joined or cut lines, and each is asked for on its own).
+bool lineFits(const QString &line, const QString &answer);
 // The one sentence the models are shown, in each language (examples of the work).
 QString exampleSentence(const QString &lang);
 
@@ -123,14 +172,14 @@ WordInfo describeWord(const QString &lang, const QString &word, const QHash<QStr
 // The words of a similar meaning for the input's click: by class, the most used first (no model).
 QList<WordClass> similarFor(const QString &lang, const QString &word, const QHash<QString, QString> &dictionaries);
 
-// Other words for the word number `word` (counted at spaces) of one sentence of the output.
+// Other words for the word number `word` (counted at spaces) of `current`, what the output says for the unit now.
 struct AltOutcome {
     bool ok = false;
     bool cancelled = false;
     QString error;
     QList<Alternative> alternatives;
 };
-AltOutcome runAlternatives(const Request &r, const QString &source, const QString &current, int word, const CancelFlag &cancel,
+AltOutcome runAlternatives(const Request &r, const Unit &unit, const QString &current, int word, const CancelFlag &cancel,
                            const Report &report);
 
 // Makes the model ready (loads it unless it is the loaded one), saying so; false with *error (also when cancelled while it

@@ -2,6 +2,7 @@
 # Builds the engine libraries of the AI add-ons (0.99.0) from pinned sources, in one prefix, on ONE ggml:
 #   ggml (1.x)        the compute library, compute modules as separate loadable libraries
 #   whisper.cpp       speech recognition (against that ggml)
+#   llama.cpp         language models: libllama alone, for the Translation Helper's Hy-MT3 (against that ggml)
 #   qwentts.cpp       speech synthesis with Qwen3-TTS (its own library, against that ggml)
 #   Sonic             changing the speed of speech without changing its pitch
 #   tools/get-ai-engine.sh [prefix]          (default build/ai-engine, or QB_AI_ENGINE_DIR)
@@ -10,7 +11,7 @@
 # machine's processor does not matter) and the Vulkan module as a library of its own, loaded only when a graphics card is
 # wanted: a computer without Vulkan loads the CPU modules and nothing else. No CUDA, no BLAS.
 # Needs git, cmake, ninja, gcc/g++, and for Vulkan libvulkan-dev, glslc and spirv-headers (tools/cloud-setup.sh).
-# Takes about 40 to 70 minutes on two cores with Vulkan (the shaders take most of it), 15 to 25 without.
+# Takes about 40 to 70 minutes on two cores with Vulkan (the shaders take most of it), 20 to 30 without.
 # As get-whisper.sh: first the ready-made pack of this recipe (tools/deps-pack.sh, pinned in tools/deps-packs.txt), built
 # from source only without one (QB_DEPS_PACK=0: always). QB_JOBS limits the build processes; QB_AI_ENGINE_VULKAN=OFF
 # builds without Vulkan (the workflow always builds with it).
@@ -25,11 +26,15 @@ GGML_TAG=v1.1.1
 GGML_COMMIT=bb877c0c51f38c52ee2d5e41d58e3d0c20f3fed4
 WHISPER_TAG=v1.9.6
 WHISPER_COMMIT=96ec4d9823e9d0211944172da35f9f29134af990
+# llama.cpp (back since the Translation Helper's Hy-MT3 7B): the tag whose copy of ggml is the very commit above
+# (scripts/sync-ggml.last of the tag; checked below), so that it runs on this ggml as on its own
+LLAMA_TAG=b12808
+LLAMA_COMMIT=ed2153e708de813c35559102aed43b3085179c27
 # qwentts.cpp and Sonic have no usable release tags: a commit
 QWENTTS_COMMIT=2edb35f87b709a070b2d5379f77e5c52a1daa585
 SONIC_COMMIT=b93885dcb70aae50c6f76b0fe4e0868f029a077e
 # (0.104.0, item 220: "threads-env" marks the one change to qwentts.cpp below, so that a pack built without it is not taken)
-STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT"
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; llama.cpp $LLAMA_TAG $LLAMA_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT"
 
 VULKAN=${QB_AI_ENGINE_VULKAN:-ON}
 if [ "$VULKAN" = ON ] && { ! command -v glslc >/dev/null || ! [ -f /usr/include/vulkan/vulkan.h ] || ! [ -d /usr/share/cmake/SPIRV-Headers ]; }; then
@@ -66,6 +71,8 @@ fetch_commit() {  # <dir> <url> <commit>
 mkdir -p "$WORK"
 clone ggml https://github.com/ggml-org/ggml "$GGML_TAG" "$GGML_COMMIT"
 clone whisper.cpp https://github.com/ggml-org/whisper.cpp "$WHISPER_TAG" "$WHISPER_COMMIT"
+clone llama.cpp https://github.com/ggml-org/llama.cpp "$LLAMA_TAG" "$LLAMA_COMMIT"
+[ "$(cat "$WORK/llama.cpp/scripts/sync-ggml.last")" = "$GGML_COMMIT" ] || { echo "get-ai-engine: llama.cpp $LLAMA_TAG is not made for ggml $GGML_TAG" >&2; exit 1; }
 fetch_commit qwentts.cpp https://github.com/ServeurpersoCom/qwentts.cpp "$QWENTTS_COMMIT"
 fetch_commit sonic https://github.com/waywardgeek/sonic "$SONIC_COMMIT"
 
@@ -109,6 +116,17 @@ cmake --install "$WORK/b-whisper" >/dev/null
 touch "$PREFIX/.done-whisper"
 fi
 
+# llama.cpp, on that ggml: libllama only (no common library, no multimedia library, no tools, no server: nothing that opens a
+# connection)
+if ! part_done llama; then
+cmake -S "$WORK/llama.cpp" -B "$WORK/b-llama" "${COMMON[@]}" -DLLAMA_USE_SYSTEM_GGML=ON -DLLAMA_BUILD_COMMON=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_MTMD=OFF -DLLAMA_OPENSSL=OFF >/dev/null
+cmake --build "$WORK/b-llama" -j"$JOBS"
+cmake --install "$WORK/b-llama" >/dev/null
+touch "$PREFIX/.done-llama"
+fi
+
 # qwentts.cpp: its own build file (tools/ai-engine/qwentts/CMakeLists.txt) instead of its CMakeLists.txt.
 # One change to its source (0.104.0, item 220): the processor threads, fixed by qwentts.cpp at half the cores, are taken from the
 # environment value QWENTTS_N_THREADS when it holds a number above 0 (libqbai sets it to the program's setting before each load);
@@ -133,6 +151,7 @@ cp "$WORK/sonic/sonic.h" "$PREFIX/include/"
 # the license texts of every part (the pack carries them)
 cp "$WORK/ggml/LICENSE" "$PREFIX/licenses/LICENSE-ggml.txt"
 cp "$WORK/whisper.cpp/LICENSE" "$PREFIX/licenses/LICENSE-whisper.cpp.txt"
+cp "$WORK/llama.cpp/LICENSE" "$PREFIX/licenses/LICENSE-llama.cpp.txt"
 cp "$WORK/qwentts.cpp/LICENSE" "$PREFIX/licenses/LICENSE-qwentts.cpp.txt"
 cp "$WORK/sonic/LICENSE" "$PREFIX/licenses/LICENSE-sonic.txt"
 rm -f "$PREFIX"/.done-*

@@ -75,9 +75,30 @@ public:
     // The language of the program (QB_LANGUAGE, else its setting "app/language", else the system's): the language of the
     // add-on's own texts; English when it has no translation.
     QString language() const { return m_language; }
-    // 2.0: one model is in use at a time: Qwen3 1.7B (the default) or Qwen3 4B, as File > Options > Translation Helper says; the
-    // other one when only that is downloaded; empty: none is downloaded
+    // 2.1: the model for a writer who chose none: Hy-MT3 7B, which gets the meaning right most often; Qwen3 1.7B on a computer
+    // that has no room for it beside the system and the other programs, and in a program without the AI engine
+    QString standardModel() const;
+    // the model chosen in File > Options > Translation Helper (none: the standard one), downloaded or not
+    QString chosenModel() const;
+    // 2.0: one model is in use at a time: the chosen one; another one that is downloaded while the chosen one cannot be used (its
+    // files or the AI engine are missing: missingForChosen says so); empty: none is downloaded
     QString helperModel() const;
+    QString missingForChosen() const;
+    // 2.1: the model that proofreads: the helper's own, or, when that one only translates (Hy-MT3), Qwen3 4B or 1.7B, whichever is
+    // downloaded (the better one first); empty: none
+    QString proofreadingModel() const;
+    // 2.1: the program's AI engine is installed with the part a .gguf model needs (looked up in its folder, nothing is loaded)
+    bool languageEngineInstalled() const;
+    // 2.1: translating with DeepL, a service on the internet (DeepL.h), when the writer switched it on. It needs a key of the writer's
+    // own from a paid plan (a free one is refused), which the program keeps (tool interface 1.7; an older program has no DeepL here).
+    bool canUseDeepL() const { return m_host && m_host->apiVersion() >= 170; }
+    bool deepLOn() const { return canUseDeepL() && setting(QStringLiteral("deepl"), false).toBool(); }
+    bool hasDeepLKey() const { return canUseDeepL() && (!m_deepLKey.isEmpty() || setting(QStringLiteral("deeplKey"), false).toBool()); }
+    // The key: main thread, and it may ask the writer to open the place where it is kept. Empty: *error says why.
+    QString deepLKey(QString *error);
+    // Keeps the key (an empty one: removes it). False: it could not be kept and is known until the program closes (*error says why),
+    // or the writer canceled (*error is empty) and nothing changed.
+    bool setDeepLKey(const QString &key, QString *error);
     // the downloaded dictionaries, by language ("de" ...; English has none: WordNet is built in)
     QHash<QString, QString> dictionaries() const;
     QString dictionaryFile(const QString &lang) const;   // or empty when it is not downloaded
@@ -139,7 +160,7 @@ private:
 
     qb::tools::ToolHost *m_host = nullptr;
     ModelStore m_store;
-    EngineInterface *m_engine = nullptr;           // the engine itself
+    EngineInterface *m_engine = nullptr;           // the engine itself (2.1: EngineChoice over both engines)
     RegisteredEngine *m_registered = nullptr;      // 1.6: with a 1.3 host, what engine() gives: it reports to the registry
     QString m_engineError;
     QTimer m_unloadTimer;
@@ -152,6 +173,7 @@ private:
     JobQueue m_lookups;
     bool m_migrated = false;
     bool m_warmed = false;
+    QString m_deepLKey;            // once it was read or entered
 };
 
 } // namespace tp

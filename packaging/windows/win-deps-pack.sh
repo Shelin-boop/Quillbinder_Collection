@@ -89,9 +89,9 @@ recipe() {
         ;;
     aiengine)
         # (Windows 0.100.0) the pins are tools/get-ai-engine.sh's lines, the Vulkan SDK's version is win-ai-engine.sh's
-        echo "pack: aiengine (ggml, whisper.cpp, qwentts.cpp, Sonic; Windows x64, Vulkan)"
+        echo "pack: aiengine (ggml, whisper.cpp, llama.cpp, qwentts.cpp, Sonic; Windows x64, Vulkan)"
         echo "script: packaging/windows/win-ai-engine.sh $(sha256sum "$ROOT/packaging/windows/win-ai-engine.sh" | cut -d' ' -f1)"
-        echo "pins: $(grep -E '^(GGML_TAG|GGML_COMMIT|WHISPER_TAG|WHISPER_COMMIT|QWENTTS_COMMIT|SONIC_COMMIT)=' "$ROOT/tools/get-ai-engine.sh" | tr '\n' ' ')"
+        echo "pins: $(grep -E '^(GGML_TAG|GGML_COMMIT|WHISPER_TAG|WHISPER_COMMIT|LLAMA_TAG|LLAMA_COMMIT|QWENTTS_COMMIT|SONIC_COMMIT)=' "$ROOT/tools/get-ai-engine.sh" | tr '\n' ' ')"
         echo "qwentts build file: $(sha256sum "$ROOT/tools/ai-engine/qwentts/CMakeLists.txt" | cut -d' ' -f1)"
         echo "msvc: $(msvc)"
         ;;
@@ -152,8 +152,8 @@ about() {
         echo "Licenses: RNP BSD-2-Clause, Botan BSD-2-Clause, json-c MIT, bzip2 its own BSD-style license, sexpp BSD-style; their texts are in the pack (licenses/)."
         ;;
     aiengine)
-        echo "Inside: ggml, whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, at the commits of tools/get-ai-engine.sh, built with Microsoft Visual C++ and the Vulkan SDK by packaging/windows/win-ai-engine.sh (ggml's GGML_MAX_NAME raised to 128, as on Linux)."
-        echo "Licenses: ggml, whisper.cpp and qwentts.cpp MIT, Sonic Apache-2.0; their texts are in the pack (licenses/)."
+        echo "Inside: ggml, whisper.cpp, llama.cpp (its library alone), qwentts.cpp (Qwen3-TTS) and Sonic, at the commits of tools/get-ai-engine.sh, built with Microsoft Visual C++ and the Vulkan SDK by packaging/windows/win-ai-engine.sh (ggml's GGML_MAX_NAME raised to 128, as on Linux)."
+        echo "Licenses: ggml, whisper.cpp, llama.cpp and qwentts.cpp MIT, Sonic Apache-2.0; their texts are in the pack (licenses/)."
         ;;
     onnxruntime)
         echo "Inside: ONNX Runtime's onnxruntime.dll for Windows x64, Microsoft's own build, unchanged, from Maven Central (README.txt names the files and their SHA-256)."

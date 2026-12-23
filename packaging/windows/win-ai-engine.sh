@@ -2,7 +2,8 @@
 # The AI engine's libraries for Windows (Windows 0.100.0): the counterpart of tools/get-ai-engine.sh, with the same pins
 # (read from that script, so the two cannot drift apart): ggml, whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, built with
 # MSVC as DLLs, the compute modules separate (GGML_BACKEND_DL): one CPU module per instruction set and, with the Vulkan
-# SDK, the Vulkan module for graphics cards. llama.cpp is not built (no AI function uses it since 0.100.0).
+# SDK, the Vulkan module for graphics cards. llama.cpp (Windows 0.110.0: the Translation Helper's Hy-MT3 7B) gives llama.dll
+# alone: no common library, no multimedia library, no tools, no server.
 #
 #   packaging/windows/win-ai-engine.sh <prefix>
 #
@@ -13,7 +14,7 @@
 # qwentts.cpp is built with WINDOWS_EXPORT_ALL_SYMBOLS (its own QT_API marks export the interface; the flag makes sure
 # the import library is complete) and _USE_MATH_DEFINES (M_PI in its headers). ggml's GGML_MAX_NAME is raised to 128 as
 # on Linux (Qwen3-TTS's tensor names). Nothing else is changed.
-# Result: <prefix>/bin (ggml.dll, ggml-base.dll, ggml-cpu-*.dll, ggml-vulkan.dll, whisper.dll, qwentts.dll),
+# Result: <prefix>/bin (ggml.dll, ggml-base.dll, ggml-cpu-*.dll, ggml-vulkan.dll, whisper.dll, llama.dll, qwentts.dll),
 # <prefix>/lib (their import libraries, sonic.lib), <prefix>/include, <prefix>/licenses, <prefix>/samples/jfk.wav (the
 # Speech Transcription check's recording, as whisper.cpp ships it), vulkan.txt, version.txt.
 set -euo pipefail
@@ -26,8 +27,9 @@ L="$ROOT/tools/get-ai-engine.sh"
 pin() { sed -n "s/^$1=//p" "$L" | head -1; }
 GGML_TAG=$(pin GGML_TAG); GGML_COMMIT=$(pin GGML_COMMIT)
 WHISPER_TAG=$(pin WHISPER_TAG); WHISPER_COMMIT=$(pin WHISPER_COMMIT)
+LLAMA_TAG=$(pin LLAMA_TAG); LLAMA_COMMIT=$(pin LLAMA_COMMIT)
 QWENTTS_COMMIT=$(pin QWENTTS_COMMIT); SONIC_COMMIT=$(pin SONIC_COMMIT)
-for v in GGML_TAG GGML_COMMIT WHISPER_TAG WHISPER_COMMIT QWENTTS_COMMIT SONIC_COMMIT; do
+for v in GGML_TAG GGML_COMMIT WHISPER_TAG WHISPER_COMMIT LLAMA_TAG LLAMA_COMMIT QWENTTS_COMMIT SONIC_COMMIT; do
     [ -n "${!v}" ] || { echo "win-ai-engine: $v not found in tools/get-ai-engine.sh" >&2; exit 1; }
 done
 VULKAN=ON
@@ -44,7 +46,7 @@ if [ "$VULKAN" = OFF ] && [ "${QB_REQUIRE_VULKAN:-0}" = 1 ]; then
     exit 1
 fi
 SDK=$( [ "$VULKAN" = ON ] && basename "$(cygpath -u "$VULKAN_SDK")" || echo none)
-STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT; windows msvc; vulkan sdk $SDK"
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; llama.cpp $LLAMA_TAG $LLAMA_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT; windows msvc; vulkan sdk $SDK"
 WORK=$(mktemp -d)
 M() { cygpath -m "$1"; }
 clone() {  # <dir> <url> <tag> <commit>
@@ -59,6 +61,8 @@ fetch_commit() {  # <dir> <url> <commit>
 }
 clone ggml https://github.com/ggml-org/ggml "$GGML_TAG" "$GGML_COMMIT"
 clone whisper.cpp https://github.com/ggml-org/whisper.cpp "$WHISPER_TAG" "$WHISPER_COMMIT"
+clone llama.cpp https://github.com/ggml-org/llama.cpp "$LLAMA_TAG" "$LLAMA_COMMIT"
+[ "$(tr -d '\r\n' < "$WORK/llama.cpp/scripts/sync-ggml.last")" = "$GGML_COMMIT" ] || { echo "win-ai-engine: llama.cpp $LLAMA_TAG is not made for ggml $GGML_TAG" >&2; exit 1; }
 fetch_commit qwentts.cpp https://github.com/ServeurpersoCom/qwentts.cpp "$QWENTTS_COMMIT"
 fetch_commit sonic https://github.com/waywardgeek/sonic "$SONIC_COMMIT"
 rm -rf "$PREFIX"
@@ -84,6 +88,14 @@ cmake --build "$(M "$WORK/b-whisper")"
 cmake --install "$(M "$WORK/b-whisper")"
 find "$WORK/b-whisper" -name 'whisper.dll' -exec cp -f {} "$PREFIX/bin/" \;
 echo "win-ai-engine: whisper.cpp built"
+# llama.cpp against that ggml: libllama only, as on Linux (nothing in it opens a connection)
+cmake -S "$(M "$WORK/llama.cpp")" -B "$(M "$WORK/b-llama")" "${COMMON[@]}" -DLLAMA_USE_SYSTEM_GGML=ON -DLLAMA_BUILD_COMMON=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_MTMD=OFF -DLLAMA_OPENSSL=OFF
+cmake --build "$(M "$WORK/b-llama")"
+cmake --install "$(M "$WORK/b-llama")"
+find "$WORK/b-llama" -name 'llama.dll' -exec cp -f {} "$PREFIX/bin/" \;
+echo "win-ai-engine: llama.cpp built"
 # qwentts.cpp with the project's own build file (tools/ai-engine/qwentts, as on Linux), and (Windows 0.104.0, item 220) the one change
 # to its source that tools/get-ai-engine.sh makes: the processor threads from the environment value QWENTTS_N_THREADS when it holds a
 # number above 0 (libqbai sets it from the program's setting before each load), else half the cores as before; a line end with CR
@@ -105,16 +117,17 @@ cp "$WORK/sonic/sonic.lib" "$PREFIX/lib/"
 cp "$WORK/sonic/sonic.h" "$PREFIX/include/"
 cp "$WORK/ggml/LICENSE" "$PREFIX/licenses/LICENSE-ggml.txt"
 cp "$WORK/whisper.cpp/LICENSE" "$PREFIX/licenses/LICENSE-whisper.cpp.txt"
+cp "$WORK/llama.cpp/LICENSE" "$PREFIX/licenses/LICENSE-llama.cpp.txt"
 cp "$WORK/qwentts.cpp/LICENSE" "$PREFIX/licenses/LICENSE-qwentts.cpp.txt"
 cp "$WORK/sonic/LICENSE" "$PREFIX/licenses/LICENSE-sonic.txt"
 cp "$WORK/whisper.cpp/samples/jfk.wav" "$PREFIX/samples/"
-need="ggml.dll ggml-base.dll ggml-cpu-x64.dll ggml-cpu-haswell.dll whisper.dll qwentts.dll"
+need="ggml.dll ggml-base.dll ggml-cpu-x64.dll ggml-cpu-haswell.dll whisper.dll llama.dll qwentts.dll"
 [ "$VULKAN" = ON ] && need="$need ggml-vulkan.dll"
 for f in $need; do test -f "$PREFIX/bin/$f" || { echo "win-ai-engine: missing after the build: bin/$f" >&2; exit 1; }; done
-for f in ggml.lib ggml-base.lib whisper.lib qwentts.lib sonic.lib; do
+for f in ggml.lib ggml-base.lib whisper.lib llama.lib qwentts.lib sonic.lib; do
     test -f "$PREFIX/lib/$f" || { echo "win-ai-engine: missing after the build: lib/$f" >&2; exit 1; }
 done
-test -f "$PREFIX/include/qwen.h" || { echo "win-ai-engine: missing after the build: include/qwen.h" >&2; exit 1; }
+for f in qwen.h llama.h; do test -f "$PREFIX/include/$f" || { echo "win-ai-engine: missing after the build: include/$f" >&2; exit 1; }; done
 echo "$VULKAN" > "$PREFIX/vulkan.txt"
 echo "$STAMP" > "$PREFIX/version.txt"
 rm -rf "$WORK"

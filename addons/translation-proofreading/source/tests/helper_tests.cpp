@@ -77,15 +77,6 @@ QByteArray compressed(const QByteArray &d)
 const QList<QPair<QString, QString>> kSentences = {
     {"en", "The old man walked slowly down the road, and nobody saw him go."},
     {"de", "Der alte Mann ging langsam die Straße hinunter, und niemand sah ihn gehen."},
-    {"es", "El viejo caminaba despacio por la calle y nadie lo vio marcharse."},
-    {"fr", "Le vieil homme descendait lentement la rue, et personne ne le vit partir."},
-    {"pt", "O velho caminhava devagar pela rua e ninguém o viu partir."},
-    {"it", "Il vecchio camminava lentamente per la strada e nessuno lo vide andare via."},
-    {"ru", "Старик медленно шёл по дороге, и никто не видел, как он ушёл."},
-    {"id", "Pria tua itu berjalan perlahan di jalan, dan tidak ada yang melihatnya pergi."},
-    {"tr", "Yaşlı adam yolda yavaşça yürüdü ve kimse gittiğini görmedi."},
-    {"pl", "Starzec szedł powoli drogą i nikt nie widział, jak odszedł."},
-    {"nl", "De oude man liep langzaam over de weg en niemand zag hem gaan."},
 };
 
 } // namespace
@@ -389,19 +380,16 @@ private slots:
 
     // ------------------------------------------------------------------ languages
 
-    void detectsTheElevenLanguages()
+    void detectsTheLanguages()
     {
         for (const auto &s : kSentences)
             QCOMPARE(detectLanguageOf(s.second), s.first);
         // a word on its own: letters decide where they can, else the word list and the dictionaries
         QCOMPARE(detectLanguageOf(QStringLiteral("Straße")), QStringLiteral("de"));
-        QCOMPARE(detectLanguageOf(QStringLiteral("niño")), QStringLiteral("es"));
-        QCOMPARE(detectLanguageOf(QStringLiteral("łódź")), QStringLiteral("pl"));
-        QCOMPARE(detectLanguageOf(QStringLiteral("мир")), QStringLiteral("ru"));
         install(QStringLiteral("wiktionary-de"));
         QCOMPARE(resolveLanguage(QStringLiteral("auto"), QStringLiteral("house"), m_tool->dictionaries()), QStringLiteral("en"));
         QCOMPARE(resolveLanguage(QStringLiteral("auto"), QStringLiteral("Heim"), m_tool->dictionaries()), QStringLiteral("de"));
-        QCOMPARE(resolveLanguage(QStringLiteral("fr"), QStringLiteral("Heim"), m_tool->dictionaries()), QStringLiteral("fr"));
+        QCOMPARE(resolveLanguage(QStringLiteral("en"), QStringLiteral("Heim"), m_tool->dictionaries()), QStringLiteral("en"));
     }
 
     void promptsForEveryPair()
@@ -538,10 +526,10 @@ private slots:
     {
         std::unique_ptr<Panel> p(inspector());
         // drop-downs
-        QCOMPARE(p->inLanguageBox()->count(), 12);   // Automatic and the eleven
+        QCOMPARE(p->inLanguageBox()->count(), 3);   // Automatic, English and German
         QCOMPARE(p->inLanguageBox()->itemData(0).toString(), QStringLiteral("auto"));
         QCOMPARE(p->inLanguageBox()->currentData().toString(), QStringLiteral("auto"));
-        QCOMPARE(p->outLanguageBox()->count(), 11);
+        QCOMPARE(p->outLanguageBox()->count(), 2);
         QStringList style, tone, task;
         for (int i = 0; i < p->styleBox()->count(); ++i)
             style << p->styleBox()->itemText(i);
@@ -589,20 +577,20 @@ private slots:
     void settingsAreKeptAndShownInTheOtherPanel()
     {
         std::unique_ptr<Panel> p(inspector()), q(inspector());
-        p->chooseInLanguage(QStringLiteral("fr"));
-        p->chooseOutLanguage(QStringLiteral("it"));
+        p->chooseInLanguage(QStringLiteral("en"));
+        p->chooseOutLanguage(QStringLiteral("de"));
         p->chooseStyle(QStringLiteral("meaning"));
         p->chooseTone(QStringLiteral("informal"));
         p->chooseTask(QStringLiteral("translate"));
-        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/inLang")).toString(), QStringLiteral("fr"));
-        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/outLang")).toString(), QStringLiteral("it"));
-        QCOMPARE(q->inLanguageBox()->currentData().toString(), QStringLiteral("fr"));
-        QCOMPARE(q->outLanguageBox()->currentData().toString(), QStringLiteral("it"));
+        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/inLang")).toString(), QStringLiteral("en"));
+        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/outLang")).toString(), QStringLiteral("de"));
+        QCOMPARE(q->inLanguageBox()->currentData().toString(), QStringLiteral("en"));
+        QCOMPARE(q->outLanguageBox()->currentData().toString(), QStringLiteral("de"));
         QCOMPARE(q->styleBox()->currentData().toString(), QStringLiteral("meaning"));
         QCOMPARE(q->toneBox()->currentData().toString(), QStringLiteral("informal"));
         QCOMPARE(q->taskBox()->currentData().toString(), QStringLiteral("translate"));
         std::unique_ptr<Panel> r(inspector());
-        QCOMPARE(r->outLanguageBox()->currentData().toString(), QStringLiteral("it"));
+        QCOMPARE(r->outLanguageBox()->currentData().toString(), QStringLiteral("de"));
     }
 
     // ------------------------------------------------------------------ the work
@@ -703,15 +691,16 @@ private slots:
         QVERIFY2(out(*p).contains(QChar(0x201e)) && out(*p).contains(QChar(0x201c)), qPrintable(out(*p)));   // „ ... “
     }
 
-    void nothingIsCarriedOver()
+    void aSentenceThatDidNotChangeIsNotWorkedOnAgain()
     {
         std::unique_ptr<Panel> p(inspector());
         run(*p, QStringLiteral("Their was no answer."));
         QCOMPARE(m_engine.runs.load(), 1);
         run(*p, QStringLiteral("He didnt look back."));
-        run(*p, QStringLiteral("Their was no answer."));   // the same sentence again: the model is asked again (no store of results)
-        QCOMPARE(m_engine.runs.load(), 3);
-        QCOMPARE(m_engine.calls().last().texts, QStringList{QStringLiteral("Their was no answer.")});
+        run(*p, QStringLiteral("Their was no answer."));   // the same sentence again: what the model wrote for it is kept (item 200)
+        QCOMPARE(m_engine.runs.load(), 2);
+        QCOMPARE(m_engine.calls().last().texts, QStringList{QStringLiteral("He didnt look back.")});
+        QCOMPARE(out(*p), QStringLiteral("There was no answer."));
         QVERIFY(!p->findChild<QPushButton *>(QStringLiteral("tpReset")));
     }
 
@@ -927,9 +916,12 @@ private slots:
         QVERIFY(out(*p).contains(QStringLiteral("Noun")));
         QVERIFY(lastSystem().contains(QStringLiteral("single words from German into American English")));
         // a language whose dictionary is not downloaded says so
-        p->chooseInLanguage(QStringLiteral("es"));
-        p->chooseOutLanguage(QStringLiteral("fr"));
-        run(*p, QStringLiteral("casa"));
+        uninstall(QStringLiteral("wiktionary-de"));
+        p->reloadSettings();
+        p->chooseInLanguage(QStringLiteral("de"));
+        p->chooseOutLanguage(QStringLiteral("de"));
+        QTRY_VERIFY(!p->isBusy());
+        run(*p, QStringLiteral("Heim"));
         QVERIFY2(out(*p).contains(QStringLiteral("dictionary is not downloaded")), qPrintable(out(*p)));
     }
 
@@ -1360,7 +1352,7 @@ private slots:
 
     // ------------------------------------------------------------------ options, catalog, update
 
-    void theCatalogHasOnlyQwenAndTheDictionaries()
+    void theCatalogHasTheFourModelsAndTheDictionaries()
     {
         QFile f(QStringLiteral(TP_SOURCE_DIR "/resources/catalog.json"));
         QVERIFY(f.open(QIODevice::ReadOnly));
@@ -1370,12 +1362,14 @@ private slots:
             ids << v.toObject().value(QStringLiteral("id")).toString();
         QVERIFY(ids.contains(QStringLiteral("qwen3-1.7b")));
         QVERIFY(ids.contains(QStringLiteral("qwen3-4b")));
+        QVERIFY(ids.contains(QStringLiteral("hy-mt3-7b")));   // (2.1; its checks: the suite translator of the program)
+        QVERIFY(ids.contains(QStringLiteral("hy-mt3-7b-small")));
         for (const Language &l : languages())
             if (l.code != QLatin1String("en"))
                 QVERIFY2(ids.contains(QStringLiteral("wiktionary-") + l.code), qPrintable(l.code));
         for (const QString &id : ids)
             QVERIFY2(!id.startsWith(QLatin1String("opus-mt")) && !id.startsWith(QLatin1String("coedit")), qPrintable(id));
-        QCOMPARE(ids.size(), 12);
+        QCOMPARE(ids.size(), 4 + int(languages().size()) - 1);
     }
 
     void theOptionsPageHasTheModelsDictionariesRulesAndSpeed()
@@ -1438,11 +1432,11 @@ private slots:
         TranslateTool tool;
         tool.setHost(&host);
         QVERIFY(tool.migrated());
-        QCOMPARE(tool.setting(QStringLiteral("model")).toString(), QStringLiteral("qwen3-4b"));
+        QCOMPARE(tool.setting(QStringLiteral("model")).toString(), QStringLiteral("qwen3-4b"));   // the writer's choice stays
         // (TRANSLATION-13) the language lists of 1.6 are not carried over: a fixed input language would turn Automatic off
         QVERIFY(!tool.setting(QStringLiteral("inLang")).isValid());
         QVERIFY(!tool.setting(QStringLiteral("outLang")).isValid());
-        QCOMPARE(tool.setting(QStringLiteral("settingsVersion")).toInt(), 2);
+        QCOMPARE(tool.setting(QStringLiteral("settingsVersion")).toInt(), 3);
         QVERIFY(!tool.rules().noEmDash);                                  // the rules keep their keys
         QCOMPARE(tool.rules().replacements.size(), 1);
         QCOMPARE(tool.unloadMinutes(), 30);

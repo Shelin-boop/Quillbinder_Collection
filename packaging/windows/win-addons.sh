@@ -264,7 +264,7 @@ else
     echo "speech-transcription: left out (the engine pack's test recording in QB_WHISPER_DIR or the speech engine is missing)"
 fi
 
-# ---- the engine packages (Windows 0.100.0): ai-engine (qbai.dll with ggml, whisper.cpp, qwentts.cpp; Vulkan),
+# ---- the engine packages (Windows 0.100.0): ai-engine (qbai.dll with ggml, whisper.cpp, llama.cpp, qwentts.cpp; Vulkan),
 # handwriting-engine (ONNX Runtime) and (Windows 0.104.0) voice-engine (libqbvoice), as on Linux
 # (addons/<id>/stage.sh); the program downloads them from Windows' own release (ai::engineAsset: <id>-windows.qbpkg).
 E=${QB_AI_ENGINE_DIR:-}
@@ -296,6 +296,9 @@ engine/lib/ggml.dll, ggml-base.dll, ggml-cpu-*.dll, ggml-vulkan.dll
     $VK. Its CPU code holds llamafile's sgemm (MIT, llamafile-sgemm-MIT.txt).
 engine/lib/whisper.dll
     whisper.cpp (github.com/ggml-org/whisper.cpp), MIT (LICENSE-whisper.cpp.txt).
+engine/lib/llama.dll
+    llama.cpp (github.com/ggml-org/llama.cpp), MIT (LICENSE-llama.cpp.txt): the language model of the
+    Translation Helper (Hy-MT3 7B).
 engine/lib/qwentts.dll
     qwentts.cpp (github.com/ServeurpersoCom/qwentts.cpp), MIT (LICENSE-qwentts.cpp.txt).
 The models are not part of the package: the settings pages download them.

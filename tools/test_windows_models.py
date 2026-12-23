@@ -32,6 +32,19 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.catalog, self.releases)
 
+    def maker(self, url, size):
+        """a catalog with one model from its maker's page, where a file of `size` bytes is found"""
+        model = {"id": "m", "files": [{"name": "m.gguf", "size": 5, "sha256": "d" * 64, "url": url}]}
+        return verify({"release": "models-4", "models": [model]}, self.releases, lambda _: size)
+
+    def test_file_of_the_maker(self):
+        pinned = "https://huggingface.co/a/b/resolve/" + "e" * 40 + "/m.gguf"
+        self.assertEqual(self.maker(pinned, 5), 1)
+        with self.assertRaises(ValueError):
+            self.maker(pinned, 6)
+        with self.assertRaises(ValueError):
+            self.maker("https://huggingface.co/a/b/resolve/main/m.gguf", 5)
+
     def test_empty(self):
         with self.assertRaises(ValueError):
             verify({"models": []}, {})

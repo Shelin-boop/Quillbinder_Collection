@@ -22,7 +22,7 @@ fi
 L=$STAGE/payload/engine/lib
 mkdir -p "$L" "$STAGE/payload/engine/licenses"
 cp -L "$QBAI" "$L/"
-for l in libggml.so.1 libggml-base.so.1 libwhisper.so.1 libqwentts.so.0 libsonic.so.0; do
+for l in libggml.so.1 libggml-base.so.1 libwhisper.so.1 libllama.so.1 libqwentts.so.0 libsonic.so.0; do
     cp -L "$E/lib/$l" "$L/"
 done
 cp "$E"/lib/libggml-cpu-*.so "$L/"
@@ -34,8 +34,6 @@ fi
 strip --strip-unneeded "$L"/*.so* 2>/dev/null || true
 LIC=$STAGE/payload/engine/licenses
 for f in "$E"/licenses/LICENSE-*.txt; do
-    # (an older pack that still built llama.cpp: its license is not carried, the package has none of it since 0.100.0)
-    [ "$(basename "$f")" = "LICENSE-llama.cpp.txt" ] && continue
     cp "$f" "$LIC/"
 done
 # the notices of the parts that are not a pack of their own: miniaudio (inside libqbai) and llamafile's sgemm (inside the CPU
@@ -67,6 +65,10 @@ engine/lib/libggml.so.1, libggml-base.so.1, libggml-cpu-*.so, libggml-vulkan.so
 engine/lib/libwhisper.so.1
     whisper.cpp (github.com/ggml-org/whisper.cpp): speech recognition. Licence: MIT
     (LICENSE-whisper.cpp.txt).
+
+engine/lib/libllama.so.1
+    llama.cpp (github.com/ggml-org/llama.cpp): the language model of the Translation Helper
+    (Hy-MT3 7B). Licence: MIT (LICENSE-llama.cpp.txt).
 
 engine/lib/libqwentts.so.0
     qwentts.cpp (github.com/ServeurpersoCom/qwentts.cpp): Qwen3-TTS. Licence: MIT
