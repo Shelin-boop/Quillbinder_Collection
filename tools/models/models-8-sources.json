@@ -1,0 +1,28 @@
+{
+ "comment": "Pins of the files of the release models-8: the project's own copy of the Translation Helper's model Hy-MT3 7B small, made by mradermacher from Tencent's Hy-MT3-7B (both Apache License 2.0), and Tencent's license file. Used with tools/models/fetch-hf.py and tools/models/copy-model.py.",
+ "release": "models-8",
+ "groups": {
+  "hy-mt3-7b-small": {
+   "repo": "mradermacher/Hy-MT3-7B-i1-GGUF",
+   "revision": "9426810141f5ab1052a4e623bb12f4f30879c83d",
+   "files": [
+    {
+     "path": "Hy-MT3-7B.i1-IQ3_XXS.gguf",
+     "size": 3048648576,
+     "sha256": "a79addb428cfc71e0bc9802d02225b7ec7a7e543a7b6dfeebe848d88e646d44f"
+    }
+   ]
+  },
+  "license": {
+   "repo": "tencent/Hy-MT3-7B-GGUF",
+   "revision": "4447cb3fa166b0a9b7219fe942a7fa979ac46423",
+   "files": [
+    {
+     "path": "LICENSE.txt",
+     "size": 9673,
+     "sha256": "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc"
+    }
+   ]
+  }
+ }
+}

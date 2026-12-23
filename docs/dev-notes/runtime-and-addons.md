@@ -51,8 +51,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The AI engine's line** on the options page is `ToolHost::aiPanel({})`: with no kinds it gives the program's `AiEngineBar` alone.
   `languageEngineInstalled` looks for `*llama*` in the package's `lib`, so that an engine of before 1.4 counts as too old.
 - **Not done**: the pack `aiengine` of the new recipe (deps.yml) with its line in `tools/deps-packs.txt`; until then `get-ai-engine.sh`
-  builds from source. The small file comes from a third person's page: before a release decide whether the project hosts a copy
-  (Apache 2.0 allows it, with the license text and a note of who changed what). Its speed on a tablet is not known.
+  builds from source. The small file's speed on a tablet is not known.
+- **The project's own copy of the small file** (the writer's decision of 2026-12-23): the release `models-8`, made by
+  `.github/workflows/models-8.yml` (a push to a branch `models-8/**`, or by hand once it is on `main`): the file and Tencent's license at
+  their pins (`tools/models/models-8-sources.json`), cut in two parts by `tools/models/copy-model.py` (a file of a release may have less
+  than 2 GiB), the license file with a note of who changed what before it (`models-8-license-head.txt`), `catalog.json` last. Until the
+  release is there the catalog of the add-on names the maker's page; then the entry gets the release and the `files` of that
+  `catalog.json`, and `models-check.yml` the release's name. Must be done before 0.110.0 is released. Tried with the real file and
+  `TP_TEST_CATALOG`, `QB_TP_MODEL_SOURCE`: killed at 0.9 and 2.3 GB, resumed both times, joined with the right SHA-256.
 - **Hy-MT3 7B small** (2026-12-23, for the writer's tablet: 8 GB, Android 16): the same lists without context, judged by the project,
   file / memory / wrong of 90 / seconds a sentence of story text on 4 cores: Q4_K_M 5.1 GB / 5.4 / 6 / 2.5; Q3_K_M 3.8 / 4.0 / 5 / 2.7;
   **IQ3_XXS 3.0 / 3.3 / 7 / 4.0**; Tencent's own IQ2 3.9 / 4.2 / 9; Hy-MT3 1.8B Q8 1.9 / 2.2 / about 26 (it turns meanings around: "Mir ist

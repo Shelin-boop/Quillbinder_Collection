@@ -257,7 +257,7 @@ their Windows forms pass (what each needed: `docs/dev-notes/windows.md`, "The ex
 
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
 of explore suites is empty). Not on Windows: the Python suites of the repository's files (secwatch, deps, verlines,
-addonentry, stshard, models5, models6, models7, v0100q: the same files on every system, checked by Linux's full test)
+addonentry, stshard, models5, models6, models7, models8, v0100q: the same files on every system, checked by Linux's full test)
 and v0100d (the key store's wait on the session bus). The Linux-only checks inside the suites have a Windows form under
 `Q_OS_WIN` (the list is in `win-tests.sh`'s header); `tests/test_links.h` makes a link to a folder on both systems.
 Races found on Windows and fixed for every system: ls1's HELLO with a wrong id (sent before the client had answered the
@@ -1143,6 +1143,8 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   and the translator add-on's place. Needs python3 and openssl; links Qt Network. The unreachable case waits for
   two tries and a fading note, so the suite takes about 50 s.)
 - `models5` also checks the designed voices (0.99.0): the voices job of the workflow, the voice-design pins, the clip check on made-up WAV files, `make-catalog.py voices`, a whole `design-voices.py make` with a fake tool (one bad clip designed again, a clip bad twice fails the run), and one check that **fails while a voice pack's size or SHA-256 is a placeholder** in `resources/ai/models.json`. `v0990n` (Read Aloud) has the voice-pack checks (a folder per language, the flat fallback, bad zips refused, the default language), `v0990h` the download of a pack after a Qwen model and its removal.
+- `models8` (0.110.0, `tests/models8_tests.py`, Python only, no build): the release models-8, the project's copy of Hy-MT3 7B small: the pins against
+  the Translation Helper's catalog (before and after the switch to the copy), `copy-model.py` with a made-up file, the workflow's rights.
 - `models6` (0.100.0, `tests/models6_tests.py`, Python only, no build): the release models-6: the workflow's structure (42 jobs, 20 at a time, write permission only in `publish`, pins, the whisper model's size and SHA-256), the 5 x 5 step wordings, the presets as points of the grid, the seed and best-try logic and a whole `style-clips.py make` with fake tools (a silent clip made again, three failed tries use the best one, a clip no try made is counted, no middle clip stops the run), the pack and its index, the summary, `make-catalog.py styles` / `styles-json`, the style entries of `resources/ai/models.json`, and that `style-clips.cpp` compiles when the engine headers are in the tree.
 - `models5` (0.99.0, `tests/models5_tests.py`, Python only, no build): the release models-5: the definitions, the program's built-in
   catalog and the workflow agree (ids, kinds, engines, files, license fields), languages (Read Aloud has none of id, tr, pl, nl;

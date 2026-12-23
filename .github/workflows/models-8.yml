@@ -1,0 +1,117 @@
+# 0.110.0: the project's own copy of the Translation Helper's model Hy-MT3 7B small, on the release "models-8" of this repository (the
+# writer's decision, 2026-12-23): the file was made by mradermacher from Tencent's Hy-MT3-7B, both under the Apache License 2.0, and could
+# disappear from its page.
+#
+# What it does: the job "copy" downloads the file and Tencent's license at their pins (tools/models/models-8-sources.json: commit, size,
+# SHA-256), cuts the model in two parts (a file of a release may have less than 2 GiB; the add-on joins them) and writes catalog.json
+# (tools/models/copy-model.py). The job "publish" (the only one with write permission; no checkout) creates the pre-release "models-8"
+# ("not for downloading": the add-on fetches what it needs), uploads the files, catalog.json last, and compares the SHA-256 GitHub gives
+# for each with the catalog. It does nothing when the release has catalog.json already. A published release is never changed.
+# After a run: the entry "hy-mt3-7b-small" of addons/translation-proofreading/source/resources/catalog.json gets the release "models-8" and
+# the "files" of the release's catalog.json, and models-check.yml the release's name.
+# Runs by pushing to a branch models-8/** and by hand (once it is on main).
+name: AI models (models-8)
+
+on:
+  push:
+    branches: ['models-8/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: models-8
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: models-8
+
+jobs:
+  copy:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      there: ${{ steps.state.outputs.there }}
+    steps:
+      - name: Is it there already
+        id: state
+        run: |
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qxF catalog.json <<< "$have"; then
+            echo "The release $RELEASE_TAG has its files already: nothing to do."
+            echo "there=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "there=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.state.outputs.there != 'true'
+        with:
+          persist-credentials: false
+      - name: Download at the pins, cut in parts, measure
+        if: steps.state.outputs.there != 'true'
+        run: |
+          python3 -I tools/models/fetch-hf.py tools/models/models-8-sources.json hy-mt3-7b-small src
+          python3 -I tools/models/fetch-hf.py tools/models/models-8-sources.json license src
+          python3 -I tools/models/copy-model.py tools/models/models-8-sources.json tools/models/models-8-license-head.txt src out
+          rm -r src
+          ls -la out
+          cat out/catalog.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.state.outputs.there != 'true'
+        with:
+          name: models-8
+          path: out
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    # the only job with write permission: it creates the release and uploads the files; no checkout, nothing built here
+    needs: copy
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.copy.result == 'success' && needs.copy.outputs.there != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: models-8
+          path: out
+      - name: The release models-8
+        run: |
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qxF catalog.json <<< "$have"; then echo "the release $RELEASE_TAG has its files already"; exit 0; fi
+          cat > notes.txt <<'TXT'
+          A model of Quillbinder's Translation Helper, which the add-on downloads when the writer chooses it in File > Options > Translation Helper. Not for downloading by hand: the add-on fetches what it needs and checks every file's SHA-256 against its catalog.
+
+          - hy-mt3-7b-small: Hy-MT3-7B by Tencent (https://huggingface.co/tencent/Hy-MT3-7B), changed by mradermacher: converted to GGUF, its weights made smaller, to about 3 bits (IQ3_XXS), https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF, commit 9426810141f5ab1052a4e623bb12f4f30879c83d. Apache License 2.0 (see hy-mt3-7b-small--MODEL-LICENSE.txt).
+
+          This is an unchanged copy of the file on that page, in two parts because a file of a release may have less than 2 GiB. Joined, it has 3,048,648,576 bytes and the SHA-256 a79addb428cfc71e0bc9802d02225b7ec7a7e543a7b6dfeebe848d88e646d44f.
+
+          Made by .github/workflows/models-8.yml. catalog.json lists every file with its size and SHA-256 (it is uploaded last).
+          TXT
+          gh release view "$RELEASE_TAG" > /dev/null 2>&1 \
+            || gh release create "$RELEASE_TAG" --prerelease --target "$GITHUB_SHA" --title "Models models-8 (not for downloading)" --notes-file notes.txt
+          # no --clobber: a file that is there is never replaced; catalog.json last, so that a stopped upload is finished by a new run
+          for f in $(ls out | grep -vxF catalog.json); do
+            if grep -qxF "$f" <<< "$have"; then echo "$f is there already"; continue; fi
+            for try in 1 2 3; do gh release upload "$RELEASE_TAG" "out/$f" && break; echo "retry $f"; sleep 20; done
+          done
+          # GitHub's own sums against the catalog, before the catalog says that all is there
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[] | "\(.name) \(.size) \(.digest)"' | sort | tee there.txt
+          python3 -I - <<'PY' | sort > wanted.txt
+          import json
+          for f in json.load(open("out/catalog.json", encoding="utf-8"))["models"][0]["files"]:
+              for p in f.get("parts") or [f]:
+                  print(p["asset"], p["size"], "sha256:" + p["sha256"])
+          PY
+          diff wanted.txt there.txt
+          gh release upload "$RELEASE_TAG" out/catalog.json

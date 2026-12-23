@@ -1,0 +1,14 @@
+Hy-MT3 7B small: where this file comes from
+
+Model: Hy-MT3-7B by Tencent, https://huggingface.co/tencent/Hy-MT3-7B, Apache License 2.0.
+Changed: mradermacher converted the model to the GGUF format and made its weights smaller, to about 3 bits (IQ3_XXS, with an
+importance matrix), https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF, commit 9426810141f5ab1052a4e623bb12f4f30879c83d,
+file Hy-MT3-7B.i1-IQ3_XXS.gguf, Apache License 2.0.
+This copy: byte for byte the file of that page (SHA-256 a79addb428cfc71e0bc9802d02225b7ec7a7e543a7b6dfeebe848d88e646d44f), kept by the
+Quillbinder project, https://github.com/Shelin-boop/Quillbinder_Collection, in two parts that the Translation Helper joins.
+
+Below: Tencent's license file (LICENSE.txt of https://huggingface.co/tencent/Hy-MT3-7B-GGUF, commit
+4447cb3fa166b0a9b7219fe942a7fa979ac46423), unchanged.
+
+================================================================================
+
