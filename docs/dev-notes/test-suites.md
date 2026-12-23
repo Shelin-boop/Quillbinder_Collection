@@ -2,6 +2,40 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A complete test only when the software changed (2026-12-23, the user's rule)
+
+- **The rule**: when a test case turns out wrong while the software is unchanged, the test case is corrected, that test runs again
+  alone, and the work goes on where it was. The whole sequence does not start again for it, nor for a test that failed once and
+  passes alone. A complete run is for changed software. (Until then the release compared the whole source with the tested commit,
+  so that one changed line of a test asked for every test again.) A failure is first looked into: a test is corrected when the test
+  was wrong, never to get past a fault of the program.
+- **What to do**: correct the test (or add one), push it to the work branch (`linux/...`: the suites) and, when a case of the
+  system test is concerned, to `linux-st/...` as well. Each workflow's first job (`plan`) finds out what is open and runs only
+  that; nothing runs when nothing is open. The build itself is made each time (about 10 minutes with the compiler cache). A
+  complete run that is still going goes on beside it; only a new complete run (the software changed) ends the older ones of its
+  branch. By hand the inputs `suites` and `cases` take names, or "all"; left as they are, the choice is the same as a push's.
+  The commit status `linux/full` is green when no suite is open, and pending while others are, or while the complete run is
+  still going (started once more by hand after its end, the workflow finds nothing to run and makes it green).
+- **How it is decided** (`tools/release-gate.py`, one file for the three systems): the newest complete run of *the same software*
+  counts, that is, every file that differs is on the list `tests/test-only-files.txt` of both commits. Open are then the tests
+  that failed in it (or that a lost machine of the system test never ran), and the tests whose own text changed since: a
+  suite's file by `tests/CMakeLists.txt`, a case by its function in `tests/crashsafe/`, its line in `cs_list.cpp` or a helper that no other case
+  uses, and the suites that the list names for a file (the README, a workflow). Each has to pass in a later run, with the test as it
+  is now. Test files of several tests are only named, for the next complete run. `python3 -I tools/release-gate.py --kind suites
+  --full FULL --reruns RERUNS --plan` says it for the commit that is checked out.
+- **The list** holds the tests, the workflows and scripts that run them, and the notes. Everything else is the software: the
+  sources, the help and its pictures, the packages, the scripts that build them and their libraries. A file is not put on it to
+  save a run; a file added together with its change does not count, because the tested commit's list counts, too.
+- **The records**: each run ends with one line on `ci/linux-suites` or `ci/linux-st` (`tools/ci-branch.sh record`): a complete run
+  in `FULL` (the last 10), a run of some tests in `RERUNS` (the last 60). The files of a system test of some cases are on
+  `ci/linux-st-some`.
+- **The release** (`release.yml`): the system test's gate reads these records instead of comparing the whole source. Its job `tests`
+  runs only the suites that are open on `ci/linux-suites` and is left out when none is; without a record, for changed software and
+  for "Build fresh" it runs all. A test correction that is merged after the version's merge does not start the release by itself
+  (`CMakeLists.txt` did not change): Actions > Release > Run workflow.
+- The suite `relgate` (`tests/release_gate_tests.py`, Python only, no build) checks all of it on a small history of its own, and that a
+  suite that reads a file of the list is on that file's line.
+
 ## 0.109.4: checks added to v0106b, v021, v0403, v0901, v0100e (faults found by the Android version)
 
 - `qb_v0106b_tests`: a key typed when the lock is there but its answer has not reached the editor goes behind the waiting keys
@@ -248,7 +282,8 @@ A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) start
 - main: every merge builds Linux (it fills the test build's compiler cache), Windows and Android once (P3), without
   suites: the branch's run checked the same tree before the merge.
 - `linux.yml`'s steps up to the build are a copy of `release.yml`'s job `tests`: change both together (the suite `deps`
-  compares them). Only its small job `status`, which checks nothing out, may write (the commit status).
+  compares them). Only its small jobs may write: `status`, which checks nothing out, the commit status, and `record` the results
+  (`ci/linux-suites`, 2026-12-23).
 - The checks: the suite `deps` (triggers, statuses, rights, the copy).
 
 ## lsx (1.0, card L: Live Sync between two machines)

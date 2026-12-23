@@ -24,7 +24,7 @@ for f in "$DIR"/[0-9]*-st-summary.txt; do
     if [ "$PLANNED" -gt 0 ]; then [ "$n" -lt "$PLANNED" ] && files+=("$f"); else [ "${#n}" -le 3 ] && files+=("$f"); fi
 done
 [ ${#files[@]} -gt 0 ] && mapfile -t files < <(printf '%s\n' "${files[@]}" | sort -V)
-cases=0 bad=0 failures=0 planned=0 missing=""
+cases=0 bad=0 failures=0 planned=0 missing="" ran="" badids="" every=""
 for ((i = 0; i < PLANNED; i++)); do
     [ -f "$DIR/$i-st-summary.txt" ] || missing="$missing $i"
 done
@@ -36,6 +36,10 @@ for f in "${files[@]}"; do
     b=$(grep -E "$caseline" "$f" | grep -vc ' fail=0 ')
     t=$(grep -E "$caseline" "$f" | sed -n 's/.* fail=\([0-9]*\) .*/\1/p' | awk '{s += $1} END {print s + 0}')
     p=$(sed -n 's/^planned=\([0-9]*\)$/\1/p' "$f" | tail -1)
+    # (2026-12-23) by name: the cases that ended, those with failures, and the run's whole list, for tools/release-gate.py
+    ran="$ran $(grep -E "$caseline" "$f" | cut -d' ' -f1 | xargs)"
+    badids="$badids $(grep -E "$caseline" "$f" | grep -v ' fail=0 ' | cut -d' ' -f1 | xargs)"
+    [ -n "$every" ] || every=$(sed -n 's/^list=//p' "$f" | tail -1 | tr ',' ' ')
     planned=$((planned + ${p:-$c}))
     cases=$((cases + c))
     bad=$((bad + b))
@@ -44,12 +48,19 @@ done
 # 0.105.0 (item 247): failed counts the cases with failures, the planned cases that never ended and the shards that left nothing
 notended=$((planned > cases ? planned - cases : 0))
 nmissing=$(echo $missing | wc -w)
+# the cases that did not end, or that a lost machine never began; without the list only their number is known ("missing-...")
+left=""
+for i in $every; do case " $ran " in *" $i "*) ;; *) left="$left $i" ;; esac; done
+[ -n "$every" ] || [ "$((notended + nmissing))" = 0 ] || left="missing-machines:$nmissing missing-cases:$notended"
 {
     echo "result: run $RUN: ${#files[@]} of ${PLANNED:-?} shard(s) reported, $cases case(s) ended, $bad with failures ($failures failure(s))"
     [ -n "$missing" ] && echo "missing shards:$missing"
     [ "$notended" -gt 0 ] && echo "not ended: $notended of $planned planned case(s)"
     echo "ended=$cases"
     echo "failed=$((bad + notended + nmissing))"
+    echo "failedcases=$(echo $badids $left | tr ' ' ',')"
+    echo "ran=$(echo $ran | tr ' ' ',')"
+    [ -z "$every" ] || echo "known=yes"   # (the run's list: every case that did not pass has its name above)
     for f in "${files[@]}"; do
         echo
         echo "== shard $(basename "$f" -st-summary.txt)"

@@ -37,15 +37,21 @@ changed and what was checked. Preferences:
 - **Checks**: every change gets checks under `tests/`; a reported problem gets a check that fails without the fix;
   every suite ends with "0 failure(s)". Look at the screenshots of what you changed. Every menu command works and is
   enabled only when it can act (`tests/m13_tests.cpp` walks them all).
+- **A complete test only when the software changed** (the user, 2026-12-23; wins over every older text). A test case that turns
+  out wrong while the software is unchanged is corrected, that test runs again alone, and the work goes on where it was; the
+  whole sequence never starts again for it, nor for a test that failed once. The workflows and the release's gate decide it by
+  themselves (`tools/release-gate.py`; what is not the software: `tests/test-only-files.txt`): push the correction, start
+  nothing complete by hand ("all"). A test is corrected when it was wrong, never to get past a fault of the program. How:
+  `docs/dev-notes/test-suites.md`, the section of 2026-12-23.
 - Keep `docs/manual.md` and `docs/CHANGES.md` in step with every change.
 - **Every change adds one entry file in `handover/`** (kind, areas, the program files, the suites that test it, finished or
   unfinished, one to three sentences; the format: `handover/README.md`; check: `tools/release-handover.py --check-entries`).
   A release writes RELEASE_HANDOVER.md from them and takes them out of `main`: start a work branch from `main` after that
   commit.
 - **Branches and pull requests** (`linux/...`); `main` gets a merge only when the user says so, and a version on `main`
-  releases by itself (`release.yml`, after the Linux system test passed on the same source). **Every push to a work branch
-  builds and tests Linux on GitHub** (`linux.yml`, the commit status `linux/full`); a commit of notes only carries
-  `[skip ci]`.
+  releases by itself (`release.yml`, after the Linux system test passed on the same software). **Every push to a work branch
+  builds and tests Linux on GitHub** (`linux.yml`, the commit status `linux/full`; when only tests changed, only those run);
+  a commit of notes only carries `[skip ci]`.
 - Every picture, sound, video, font and document file says where it comes from; every font has its license beside it;
   FFmpeg is built without GPL or non-free parts.
 - The view of several documents as one text is called **Combined Text**. Do not use the word "Scrivenings" in the

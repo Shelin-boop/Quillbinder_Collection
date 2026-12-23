@@ -1,0 +1,64 @@
+# The files that are not the software: only the tests, the workflows and the notes use them (tools/release-gate.py reads this).
+#
+# The rule (the user, 2026-12-23): a complete test run is needed only when the software changed. When every file that differs
+# from the last completely tested commit is on this list, only the tests that failed there or that were corrected since run
+# again. Everything that is not named here is the software: a change there needs the complete run.
+#
+# One file, pattern (*) or folder (ending in /) per line, then the suites that check it and so run again when it changes:
+#   own   the test the file belongs to: the suite built from it, or the case of the system test whose function changed
+#   server  the job "server" of linux.yml (the sync server's install script)
+#   -     none
+# The last line that fits a file counts; "!pattern" takes files out again. Never add a file the program, its packages or its
+# build use, only to save a run.
+
+tests/                                  own
+tests/check-counts.txt                  -
+tests/test-only-files.txt               relgate
+tests/fuzz/                             deps
+tests/server/                           syncserver server
+tests/crashsafe/system-test-run.txt     stshard
+tests/addon_entry_tests.py              addonentry
+tests/deps_packs_tests.py               deps
+tests/models5_tests.py                  models5
+tests/models6_tests.py                  models6
+tests/release_gate_tests.py             relgate
+tests/release_handover_tests.py         handover
+tests/security_watch_tests.py           secwatch
+tests/sync_server_tests.py              syncserver
+tests/system_test_tests.py              stshard
+tests/v0100q_tests.py                   v0100q
+tests/version_lines_tests.py            verlines
+
+# what starts the tests, reads their results and decides on them
+tools/run-all-tests.sh                  handover relgate v0100k
+tools/run-crashsafe.sh                  -
+tools/run-kwin-case.sh                  -
+tools/run-system-test.sh                -
+tools/run-two-computers.sh              -
+tools/real-model-checks.sh              -
+tools/system-test-*                     stshard
+tools/ci-branch.sh                      relgate
+tools/release-gate.py                   relgate
+tools/release-handover.py               handover
+tools/handover-commit.sh                handover
+
+# the workflows that only test, and the release's own (no test before a release runs it: its own steps check what it builds)
+.github/workflows/linux.yml             deps handover models6 relgate syncserver
+.github/workflows/system-test.yml       deps handover models6 relgate stshard
+.github/workflows/wan-peer.yml          deps handover models6
+.github/workflows/fuzz.yml              deps handover models6
+.github/workflows/release.yml           deps handover models6 relgate stshard syncserver verlines v0100h v050 v060 v0700 v0810 v0902 v0913 v0920 v0940d v0990h
+
+# notes and texts that are not in the program (its help is: docs/manual.md and the other guides are the software)
+CLAUDE.md                               -
+CONTRIBUTING.md                         -
+README.md                               v0211 v050 v060 v0930e
+RELEASE_HANDOVER.md                     -
+SECURITY.md                             v0930e
+.claude/                                -
+docs/CHANGES.md                         v0100k v050 v060 v0903
+docs/building.md                        -
+docs/design-decisions.md                v0930e
+docs/dev-notes/                         -
+docs/dev-notes/test-suites.md           v0100k
+handover/                               handover

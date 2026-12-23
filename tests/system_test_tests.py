@@ -86,6 +86,9 @@ for i in range(4):
     for c in part:
         where[c] = i
 check("a case that reads another one's facts goes into its shard", where["U-17"] == where["S-W14"], where)
+alone = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "system-test-shard.py"), "--shards", "1", "--index", "0", "--cases", "U-17"],
+                       input=LIST, capture_output=True, text=True).stdout.split()
+check("... and named alone it brings that one along (2026-12-23: a corrected case runs alone)", sorted(alone) == ["S-W14", "U-17"], alone)
 cases = tool.parse(LIST)
 parts, load = tool.split(cases, "full", 3)
 check("the load of the shards differs by less than the longest case", max(load) - min(load) <= 1200 + tool.OVERHEAD, load)
@@ -148,6 +151,19 @@ with tempfile.TemporaryDirectory() as tmp:
     j3 = open(os.path.join(sums2, "900-st-summary.txt")).read()
     check("a shard's file written by another run is not joined: the shard counts as missing",
           "1 of 2 shard(s) reported" in j3 and "missing shards: 1" in j3 and "\nfailed=1\n" in j3, j3[:300])
+    # 2026-12-23: by name, for tools/release-gate.py: what ran, and what has to run again (failed, or planned and never ended)
+    sums3 = os.path.join(tmp, "sums3")
+    os.makedirs(sums3)
+    for n, ended, planned in ((0, "S-A01 rc=0 verify=0 pass=3 fail=0 time=1s\nS-A02 rc=1 verify=0 pass=3 fail=2 time=1s\n", 3),
+                              (1, "S-C01e rc=0 verify=0 pass=3 fail=0 time=1s\n", 1)):
+        open(os.path.join(sums3, f"{n}-st-summary.txt"), "w").write(
+            f"result: shard {n}\n{ended}crashsafe rc=0\nplanned={planned}\nlist=S-A01,S-A02,S-B01,S-C01e,S-D01\nrun=900\n")
+    subprocess.run(["bash", os.path.join(ROOT, "tools", "system-test-join.sh"), sums3, "900", "3"], capture_output=True, text=True)
+    j4 = open(os.path.join(sums3, "900-st-summary.txt")).read()
+    check("the joined summary names the cases that ran, the failed ones, and those that never ended, on a lost machine too",
+          "\nfailed=3\nfailedcases=S-A02,S-B01,S-D01\nran=S-A01,S-A02,S-C01e\n" in j4, j4[:400])
+    check("... without the list it says that machines are missing (tools/release-gate.py: everything must run again)",
+          "\nfailedcases=C-02,missing-machines:8,missing-cases:0\n" in j, j[:400])
 check("the workflow writes the run's id into each shard's file",
       'echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"' in read(".github/workflows/system-test.yml"))
 
@@ -163,16 +179,17 @@ check("it guards the repository and reads the run file", "github.repository == '
       and "tests/crashsafe/system-test-run.txt" in wf)
 # 0.109.0 (the audit of 2026-12-18, items 386 and 398): the branch ci/linux-st, not a pre-release; read-only but for the jobs that write
 check("it writes to the branch ci/linux-st, no pre-release, and each job that writes has its own right",
-      "tools/ci-branch.sh reset linux-st" in wf and "gh release" not in wf and wf.split("\njobs:", 1)[0].count("contents: write") == 0
+      'branch=linux-st; all=yes' in wf and 'tools/ci-branch.sh reset "$branch" ' in wf and "gh release" not in wf and wf.split("\njobs:", 1)[0].count("contents: write") == 0
       and wf.count("contents: write") == 4 and "contents: read" in wf.split("\njobs:", 1)[0])
-check("release.yml reads the system test's notes from the branch",
-      "tools/ci-branch.sh show linux-st" in read(".github/workflows/release.yml") and "release view linux-st" not in read(".github/workflows/release.yml"))
+# (2026-12-23: the records FULL and RERUNS, read by tools/release-gate.py; suite relgate)
+check("release.yml reads the system test's records from the branch",
+      "for b in linux-st linux-suites; do" in read(".github/workflows/release.yml") and "release view linux-st" not in read(".github/workflows/release.yml"))
 check("it publishes to the branch ci/linux-st and joins the summaries", "linux-st" in wf and "system-test-join.sh" in wf
       and "system-test-collect.sh" in wf and "system-test-shard.py" in wf)
 check("it builds with the test switches and the compiler cache as release.yml does",
       "-DQB_TEST_SWITCHES=ON" in wf and "ccache-linux-tests-" in wf and "tools/get-whisper.sh" in wf)
 check("an input is never put into a script text", not re.search(r"run:[^\n]*\$\{\{\s*(github\.event\.inputs|inputs)", wf)
-      and "${{ github.event.inputs" not in re.sub(r"\n\s+IN_\w+: \$\{\{ github\.event\.inputs\.\w+ \}\}", "", wf))
+      and "${{ github.event.inputs" not in re.sub(r"\n(\s+IN_\w+: \$\{\{ github\.event\.inputs\.\w+ \}\}|run-name: [^\n]*)", "", wf))
 runfile = {k: v for k, v in (l.split(":", 1) for l in read("tests/crashsafe/system-test-run.txt").splitlines()
                               if l and not l.startswith("#") and ":" in l)}
 check("the run file has shards, profile and minutes", runfile["shards"].strip().isdigit() and runfile["profile"].strip() in ("quick", "full", "smoke")

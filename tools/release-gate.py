@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""The gate of the test runs: which tests must (still) run before this source may be released?
+
+The rule (the user, 2026-12-23): a complete test run is needed only when the software itself changed. When a test case was wrong
+and the software was not, the test case is corrected and only that test runs again; the run before it keeps counting for
+everything else. The same holds for a test that failed once and passes when it runs again alone (the user, 2026-12-21).
+
+The test workflows write one line per finished run on a branch "ci/<name>" (tools/ci-branch.sh record): a run of every test into
+FULL, a run of named tests into RERUNS, the newest line last:
+
+    sha=<commit> status=done kind=suites|system profile=full all=yes|no failed=<n> failedcases=<ids> cases=<ids> ran=<ids> run=<id>
+
+(failedcases: with those that never ended; "missing-...:<n>" there: a machine left nothing and its tests are not known by name, so
+that everything must run again; cases: what a run of named tests ran; ran: what a complete one ran.)
+
+This source passes when the newest complete run of the same software passed, but for
+  - the tests it names as failed (failedcases), or that never ran because a machine was lost, and
+  - the tests that were corrected or added since (their own file, or their own function in a file of several cases),
+and each of those passed in a run of named tests of the same software, with the test as it is now; a failed one in a run that is
+newer than the complete one, or with the test corrected since.
+"The same software" means: every file that differs between the two commits is on the list tests/test-only-files.txt. The list of
+the tested commit counts as well as today's, so that a longer list never vouches for a change made together with it.
+
+    tools/release-gate.py --kind suites|system --full <FULL> [--reruns <RERUNS>] [--need key=value]...
+                          [--plan [--running "<sha> ..."] | --runs]
+    tools/release-gate.py --same-software <sha>
+
+Without --plan: exit code 0 and one line that says how it passed; 1 and "::error title=Not tested::..." when it did not.
+--plan prints what still has to run ("all", "none", or the tests' names) and the reason on the error output; --running names the
+commits of complete runs that are still going, which then count as passed (what they find is still asked for at the end).
+--runs prints the ids of the runs that vouch for this source, the complete one first (exit code 1 when it did not pass).
+--same-software: 0 when this source and the commit <sha> hold the same software, 1 (and the files) when not.
+--need adds what a run's line must hold (profile=full, apis=36). The commits are compared in the git repository of the current
+folder; each is fetched from origin first unless --no-fetch is given.
+"""
+import argparse
+import fnmatch
+import os
+import re
+import subprocess
+import sys
+
+LIST = "tests/test-only-files.txt"
+CASE_LIST = "tests/crashsafe/cs_list.cpp"
+CASE_FOLDER = "tests/crashsafe/"
+SUITE_TARGETS = "tests/CMakeLists.txt"
+
+
+def notes(text):
+    """{key: value} of a line of notes "key=value key=value ..." (a value ends at the next space)."""
+    out = {}
+    for word in (text or "").split():
+        if "=" in word:
+            k, v = word.split("=", 1)
+            out.setdefault(k, v)
+    return out
+
+
+def names(value):
+    return [n for n in (value or "").split(",") if n]
+
+
+def parse_list(text):
+    """[(pattern, what runs again)] of tests/test-only-files.txt; the second part is a list of words ([] for "-")."""
+    out = []
+    for line in text.splitlines():
+        f = line.split("#", 1)[0].split()
+        if f:
+            out.append((f[0], [w for w in f[1:] if w != "-"]))
+    return out
+
+
+def rule_of(path, rules):
+    """What runs again when a test's file changes (a list), or None when the file belongs to the software. The last fitting
+    line counts; a line "!pattern" takes files out again."""
+    found = None
+    for pattern, again in rules:
+        out = pattern.startswith("!")
+        p = pattern[1:] if out else pattern
+        if path.startswith(p) if p.endswith("/") else fnmatch.fnmatchcase(path, p):
+            found = None if out else again
+    return found
+
+
+def suite_name(target):
+    """The runner's name of a test program: qb_v0403_tests is v0403, qb_tests stays qb_tests."""
+    return "qb_tests" if target == "qb_tests" else re.sub(r"^qb_(\w+)_tests$", r"\1", target)
+
+
+class Source:
+    """The commits, in the git repository of the current folder."""
+
+    def __init__(self, fetch=True):
+        self.fetch = fetch
+        self.ids = {}
+
+    def git(self, *args):
+        r = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return r.stdout if r.returncode == 0 else None
+
+    def commit(self, sha):
+        """The commit's full id, "" when it is not known."""
+        if sha not in self.ids:
+            known = ""
+            if sha == "HEAD" or re.fullmatch(r"[0-9a-f]{7,40}", sha or ""):
+                if self.fetch and sha != "HEAD":
+                    self.git("fetch", "-q", "--depth=1", "origin", sha)
+                known = (self.git("rev-parse", "--verify", "-q", sha + "^{commit}") or "").strip()
+            self.ids[sha] = known
+        return self.ids[sha]
+
+    def show(self, sha, path):
+        return self.git("show", f"{sha}:{path}") or ""
+
+    def files(self, old, new):
+        return [f for f in (self.git("diff", "--name-only", "--no-renames", "-z", old, new) or "").split("\0") if f]
+
+    def lines(self, old, new, path):
+        """[(line number in the new file, the changed text)]; a removed line stands at the line it was in front of."""
+        out, at = [], 0
+        for line in (self.git("diff", "-U0", "--no-renames", old, new, "--", path) or "").splitlines():
+            m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                at = int(m.group(1)) + (1 if m.group(2) == "0" else 0)
+            elif at and line.startswith("+"):
+                out.append((at, line[1:]))
+                at += 1
+            elif at and line.startswith("-"):
+                out.append((at, line[1:]))
+        return out
+
+    # ---- the software
+    def software_changes(self, old, new):
+        """The changed files that belong to the software; None when a commit is not known."""
+        a, b = self.commit(old), self.commit(new)
+        if not a or not b:
+            return None
+        if a == b:
+            return []
+        now = self.show(b, LIST)
+        then = self.show(a, LIST)
+        lists = [parse_list(t) for t in (now, then) if t] or [[]]
+        return [f for f in self.files(a, b) if any(rule_of(f, rules) is None for rules in lists)]
+
+    # ---- the tests that changed
+    def corrected(self, old, new, kind, ran):
+        """(the tests whose own text changed between the commits, the shared test files that changed)"""
+        a, b = self.commit(old), self.commit(new)
+        if a == b:
+            return [], []
+        rules = parse_list(self.show(b, LIST))
+        tests, shared = [], []
+        for path in self.files(a, b):
+            again = rule_of(path, rules)
+            if not again:
+                continue
+            found, common = [], False
+            if again != ["own"]:
+                found = again if kind == "suites" else []
+            elif path.startswith(CASE_FOLDER):
+                if kind == "system":
+                    found, common = self.changed_cases(a, b, path)
+            elif kind == "suites":
+                found, common = self.changed_suites(a, b, path)
+            if common:
+                shared.append(path)
+            # a test this system never runs (it was there, and the complete run did not run it) is not asked for
+            tests += [t for t in found if not (ran and t not in ran and self.existed(a, t, kind))]
+        return list(dict.fromkeys(tests)), shared
+
+    def existed(self, sha, test, kind):
+        if kind == "system":
+            return test in self.case_functions(sha)
+        target = "qb_tests" if test == "qb_tests" else f"qb_{test}_tests"
+        return re.search(r"\b%s\b" % re.escape(target), self.show(sha, SUITE_TARGETS)) is not None
+
+    def changed_suites(self, a, b, path):
+        """(the suite a test file belongs to, whether it is a file of several suites, or of none that is known)"""
+        text = self.show(b, SUITE_TARGETS)
+        if path == SUITE_TARGETS:
+            there = set(re.findall(r"add_executable\(\s*(qb_\w*tests)\b", text))
+            changed = re.findall(r"\bqb_\w*tests\b", "\n".join(t for _, t in self.lines(a, b, path)))
+            return [suite_name(t) for t in dict.fromkeys(changed) if t in there], False
+        name = path[len("tests/"):] if path.startswith("tests/") else path
+        users = []
+        for target, sources in re.findall(r"add_executable\(\s*(qb_\w*tests)\b([^)]*)\)", text):
+            if name in sources.split():
+                users.append(suite_name(target))
+        users = list(dict.fromkeys(users))
+        return (users, False) if len(users) == 1 else ([], True)
+
+    def case_functions(self, sha):
+        """{case id: its function} of the system test's list."""
+        found = re.findall(r'\{QStringLiteral\("([A-Z]+-[A-Za-z0-9]+)"\).*, (\w+), (?:true|false)\}', self.show(sha, CASE_LIST))
+        return dict(found)
+
+    def changed_cases(self, a, b, path):
+        """(the cases whose own text changed, whether text of several cases changed too). A case's own text: its line of the list,
+        its function, and a helper of the same file that no other case uses."""
+        listed = self.case_functions(b)
+        starts = set(listed.values())
+        changed = self.lines(a, b, path)
+        if path == CASE_LIST:
+            ids = re.findall(r'\{QStringLiteral\("([A-Z]+-[A-Za-z0-9]+)"\)', "\n".join(t for _, t in changed))
+            return [i for i in dict.fromkeys(ids) if i in listed], False
+        # the functions of the file: a head at the left edge, the closing brace at the left edge -> [first line, last, name, text]
+        functions, head = [], None
+        for n, line in enumerate(self.show(b, path).splitlines(), 1):
+            if head:
+                head[3] += "\n" + line
+            elif re.match(r"[A-Za-z_]", line) and "(" in line and not line.rstrip().endswith(";"):
+                head = [n, n, re.search(r"(\w+)\s*\(", line + " _(").group(1), line]
+            if head and (line.startswith("}") or (head[0] == n and line.rstrip().endswith("}"))):
+                head[1] = n
+                functions.append(head)
+                head = None
+        # the functions with a changed line ("": a line outside of every function; empty lines and comments do not count)
+        hit = set()
+        for n, text in changed:
+            if re.sub(r"//.*", "", text).strip():
+                hit |= {f[2] for f in functions if f[0] <= n <= f[1]} or {""}
+        own, common = set(), "" in hit
+        for name in hit - {""}:
+            users = {name}
+            while True:   # up from a helper to the cases that use it
+                helpers = users - starts
+                more = {f[2] for f in functions if f[2] not in users
+                        and any(re.search(r"\b%s\s*\(" % re.escape(h), f[3]) for h in helpers)}
+                if not more:
+                    break
+                users |= more
+            if len(users & starts) == 1:
+                own |= users & starts
+            else:
+                common = True
+        return [i for i, function in listed.items() if function in own], common
+
+
+def judge(full_text, reruns_text, kind, needs, src, head="HEAD", running=""):
+    """-> (state, names, the sentence): "passed" with the runs that vouch for the source, "open" with the tests that still have to
+    run, or "all" with none."""
+    def lacks(n, extra):
+        return next((need for need in ["status=done", "kind=" + kind] + extra + needs
+                     if n.get(need.split("=", 1)[0]) != need.split("=", 1)[1]), None)
+
+    def named(n):   # the failed tests by name; none when one of them is not known by its name
+        failed = names(n.get("failedcases")) if n["failed"] != "0" else []
+        return [] if any(f.startswith("missing-") for f in failed) else failed
+
+    def later(a, b):   # by the runs' numbers, which grow; a run without a number counts as later
+        x, y = a.get("run", ""), b.get("run", "")
+        return not (x.isdigit() and y.isdigit()) or int(x) > int(y)
+
+    why, full = "", None
+    lines = [line for line in full_text.splitlines() if line.strip()]
+    for sha in running.split():
+        lines.append(" ".join(["sha=" + sha, "status=done", "kind=" + kind, "all=yes", "failed=0", "run=still-going"] + needs))
+    for line in reversed(lines):
+        n = notes(line)
+        run, reason = n.get("run", "?"), ""
+        missing = lacks(n, ["all=yes"])
+        software = None if missing else src.software_changes(n.get("sha", ""), head)
+        if missing:
+            reason = f'the full {kind} run {run} lacks "{missing}": {line.strip()}'
+        elif software is None:
+            reason = f"the full {kind} run {run} names no commit that is known here ({n.get('sha', 'none')})"
+        elif software:
+            more = f" and {len(software) - 5} more" if len(software) > 5 else ""
+            reason = f"the software changed since the full {kind} run {run} of {n['sha'][:12]}: {', '.join(software[:5])}{more}"
+        elif not n.get("failed", "").isdigit():
+            reason = f"the full {kind} run {run} names no number of failures"
+        elif n["failed"] != "0" and not named(n):
+            reason = f"the full {kind} run {run} had failures that it does not name, it must run again ({n.get('failedcases') or 'none named'})"
+        if not reason:
+            full = n
+            break
+        why = why or reason
+    if full is None:
+        return "all", [], why or f"no full {kind} run is on record (FULL)"
+
+    ran = set(names(full.get("ran")))
+    corrected, shared = src.corrected(full["sha"], head, kind, ran)
+    needed = list(dict.fromkeys(named(full) + corrected))
+    good = {}   # test: the run it passed in, "" when its newest run failed
+    for line in reruns_text.splitlines():
+        r = notes(line)
+        if not r or lacks(r, []) or not r.get("failed", "").isdigit():
+            continue
+        bad = named(r)
+        if r["failed"] != "0" and not bad:
+            continue
+        mine = set(names(r.get("cases"))) & set(needed)
+        if not mine or src.software_changes(r.get("sha", ""), head) != []:
+            continue
+        since, _ = src.corrected(r["sha"], head, kind, set())
+        if not later(r, full):   # a pass from before the complete run does not undo a failure in it, unless the test was another
+            mine -= set(named(full)) - set(src.corrected(full["sha"], r["sha"], kind, set())[0])
+        for t in mine:
+            if t in bad:
+                good[t] = ""
+            elif t not in since:
+                good[t] = r.get("run", "?")
+    left = [t for t in needed if not good.get(t)]
+    run, sha = full.get("run", "?").replace("still-going", "that is still going"), full["sha"][:12]
+    if left:
+        fixed = [t for t in left if t in corrected]
+        return "open", left, (f"since the full {kind} run {run} of {sha} the software is unchanged; still to run alone: {' '.join(left)}"
+                              + (f" (corrected: {' '.join(fixed)})" if fixed else ""))
+    text = f"the full {kind} run {run} passed on {sha} (the same software)"
+    if needed:
+        text += (f" except {' '.join(needed)}, which passed again alone, as they are now, on the same software (run "
+                 + ", ".join(dict.fromkeys(good[t] for t in needed)) + ")")
+    if shared:
+        text += f"; changed test files of several tests, for the next full run: {', '.join(shared)}"
+    return "passed", [run] + [good[t] for t in needed], text
+
+
+def read(path):
+    if not path or not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description="The gate of the test runs: a full run only when the software changed.")
+    ap.add_argument("--full", default="")
+    ap.add_argument("--reruns", default="")
+    ap.add_argument("--kind", choices=("suites", "system"))
+    ap.add_argument("--need", action="append", default=[])
+    ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--running", default="")
+    ap.add_argument("--runs", action="store_true")
+    ap.add_argument("--same-software", default="", metavar="SHA")
+    ap.add_argument("--no-fetch", action="store_true")
+    a = ap.parse_args(argv)
+    src = Source(fetch=not a.no_fetch)
+    if a.same_software:
+        changed = src.software_changes(a.same_software, "HEAD")
+        if changed == []:
+            print(f"{a.same_software} holds the same software as this source")
+            return 0
+        print("not the same software: " + (", ".join(changed[:10]) if changed else f"{a.same_software} is not known here"))
+        return 1
+    if not a.kind or not a.full:
+        ap.error("--kind and --full are needed")
+    if any("=" not in n for n in a.need):
+        ap.error("--need takes key=value")
+    state, found, why = judge(read(a.full), read(a.reruns), a.kind, a.need, src, running=a.running if a.plan else "")
+    if a.plan:
+        print(why, file=sys.stderr)
+        print({"passed": "none", "all": "all"}.get(state) or " ".join(found))
+        return 0
+    if state == "passed":
+        print("\n".join(dict.fromkeys(found)) if a.runs else why)
+        return 0
+    print("::error title=Not tested::" + why)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

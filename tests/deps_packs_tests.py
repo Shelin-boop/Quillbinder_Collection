@@ -335,16 +335,19 @@ check("linux.yml: sets the commit status linux/full", 'context="linux/full"' in 
 for gone in ("windows.yml", "android.yml", "android-system-test.yml", "release-windows.yml", "release-android.yml"):
     check(f"{gone}: not in the Linux line", not os.path.exists(os.path.join(ROOT, ".github/workflows", gone)))
 
-# linux.yml: only its small job "status" may write (the commit status); the job that builds and tests reads only
-lin_tests = lin.split("\n  tests:\n", 1)[1].split("\n  status:\n", 1)[0]
+# linux.yml: only its small jobs "record" (the results on ci/linux-suites, 2026-12-23) and "status" (the commit status) may write;
+# the jobs that build and test read only
+lin_tests = lin.split("\n  tests:\n", 1)[1].split("\n  record:\n", 1)[0]
+lin_record = lin.split("\n  record:\n", 1)[1].split("\n  status:\n", 1)[0]
 lin_status = lin.split("\n  status:\n", 1)[1]
-check("linux.yml: read-only by default; the job status alone writes, and only the commit status, with no checkout",
+check("linux.yml: read-only by default; the job record alone writes the results, the job status only the commit status, with no checkout",
       "\npermissions:\n  contents: read\n" in lin and "permissions:" not in lin_tests and "GH_TOKEN" not in lin_tests
-      and "statuses: write" in lin_status and "contents: write" not in lin and "actions/checkout" not in lin_status)
+      and "statuses: write" in lin_status and lin.count("contents: write") == 1 and "contents: write" in lin_record
+      and "actions/checkout" not in lin_status and "cmake" not in lin_record and "run-all-tests" not in lin_record)
 check("linux.yml: the full suite on a work branch only, a failed suite once more, main builds and fills the test build's cache",
       "if: github.ref != 'refs/heads/main'" in lin_tests and 'QB_SUITES="$failed" tools/run-all-tests.sh build/test-results-again x11' in lin_tests
       and "if: github.ref == 'refs/heads/main'\n        uses: actions/cache/save@" in lin_tests
-      and "cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}" in lin)
+      and "\nconcurrency:" not in lin and '&& [ "$GITHUB_REF" != refs/heads/main ]; then tools/ci-branch.sh replace linux.yml "$GITHUB_REF_NAME"' in lin)
 
 
 def steps_to_build(text):
