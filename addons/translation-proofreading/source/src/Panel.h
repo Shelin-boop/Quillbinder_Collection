@@ -17,6 +17,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QFrame;
 class QLabel;
 class QMenu;
 class QProgressBar;
@@ -125,6 +126,13 @@ public:
     void chooseTask(const QString &id);                            // "auto", "proofread", "translate"
 
     void chooseContext(bool on);
+    // 2.1: the strip that is there while DeepL translates (File > Options > Translation Helper): the text goes to the internet, when the
+    // writer presses its button and never by itself
+    QFrame *onlineStrip() const { return m_online; }
+    QLabel *onlineText() const { return m_onlineText; }
+    QPushButton *sendButton() const { return m_send; }
+    QPushButton *onlineOffButton() const { return m_onlineOff; }
+    bool isHeld() const { return m_held; }         // the text in the input has not been sent
     // the text around the input that the last run had with it (found in the editor)
     const Around &around() const { return m_around; }
 
@@ -167,6 +175,7 @@ public:
 
 public slots:
     void runNow();                     // starts at once (no pause)
+    void translateOnline();            // DeepL: sends the text
     void stop();
     void translateBack();
     void putIntoEditor();
@@ -192,8 +201,9 @@ private:
     void syncBoxesFromSettings();
     void settingChanged();             // the writer chose something: save, then work again
     void userTyped();
-    void startWork();
-    bool buildRequest(Request *r, QString *problem);
+    void startWork(bool send = false);   // `send`: the writer asked for this text to go to DeepL
+    bool buildRequest(Request *r, QString *problem, bool send);
+    QWidget *buildOnlineStrip();
     void findAround();
     void deliver(quint64 gen, const Outcome &o);
     void applyOutcome(const Outcome &o);
@@ -231,6 +241,9 @@ private:
     QLabel *m_fixed = nullptr, *m_status = nullptr, *m_notesLabel = nullptr, *m_noticeText = nullptr;
     QWidget *m_notice = nullptr;
     QPushButton *m_noticeButton = nullptr;
+    QFrame *m_online = nullptr;
+    QLabel *m_onlineText = nullptr;
+    QPushButton *m_send = nullptr, *m_onlineOff = nullptr;
     QProgressBar *m_progress = nullptr;
     QSplitter *m_split = nullptr, *m_ioSplit = nullptr;
     QComboBox *m_inLang = nullptr, *m_outLang = nullptr, *m_style = nullptr, *m_tone = nullptr, *m_task = nullptr;
@@ -253,6 +266,9 @@ private:
     Outcome m_out;
     std::shared_ptr<ResultCache> m_cache = std::make_shared<ResultCache>(); // (item 200) of the sentences worked on
     bool m_hasResult = false;
+    bool m_sending = false;            // the job that runs may send the text to DeepL
+    bool m_held = false;               // the text waits for the writer to press the button; a result on show is an older one
+    QString m_onlineKey, m_onlineStatus;   // what DeepL's result on show was made for, and its status line
     QPointer<QMenu> m_wordMenu;
     int m_altRequest = 0;
     quint64 m_resultSerial = 0;        // changes with every result that is shown, and when it is cleared (TRANSLATION-3)

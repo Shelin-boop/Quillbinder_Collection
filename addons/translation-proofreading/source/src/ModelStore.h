@@ -77,6 +77,8 @@ public:
     QString modelsDir() const;
     // The folder with Qt's TLS plugin (the add-on brings it: the program has none), added before the first download.
     void setPluginDir(const QString &dir) { m_pluginDir = dir; }
+    // Before the first connection to the internet, in the main thread: secure connections, and the system's proxy.
+    void prepareNetwork();
 
     QList<CatalogModel> models(const QString &kind = QString()) const;
     const CatalogModel *model(const QString &id) const;

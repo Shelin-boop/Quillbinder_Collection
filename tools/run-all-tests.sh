@@ -336,6 +336,7 @@ runx v0109a $B/tests/qb_v0109a_tests $B/tests/qb_v0109a_tests "$OUT/shots-v0109a
 runx v0109b $B/tests/qb_v0109b_tests $B/tests/qb_v0109b_tests "$OUT/shots-v0109b"
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/shots-translator"
+runx deepl $B/tests/qb_deepl_tests $B/tests/qb_deepl_tests "$OUT/shots-deepl"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"
 # 0.108.0: v0106c here too (its real-model checks are SKIP lines without the models of tools/real-model-checks.sh; the

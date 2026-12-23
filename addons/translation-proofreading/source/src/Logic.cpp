@@ -2,6 +2,7 @@
 
 #include "Dictionary.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QMutex>
 #include <QMutexLocker>
@@ -413,7 +414,7 @@ QString afterModel(const QString &text, const Rules &rules, QStringList *notes)
             if (f != list.constEnd()) {
                 const QString us = keepCase(w, f.value());
                 out += us;
-                note(QStringLiteral("American spelling: %1 \u2192 %2").arg(w, us));
+                note(QCoreApplication::translate("tp", "American spelling: %1 \u2192 %2").arg(w, us));
             } else {
                 out += w;
             }
@@ -439,7 +440,7 @@ QString afterModel(const QString &text, const Rules &rules, QStringList *notes)
         if (any) {
             out += s.mid(last);
             s = out;
-            note(QStringLiteral("Your rule: %1 \u2192 %2").arg(r.first, r.second));
+            note(QCoreApplication::translate("tp", "Your rule: %1 \u2192 %2").arg(r.first, r.second));
         }
     }
     if (rules.plainEllipsis)

@@ -36,6 +36,22 @@ private:
     QHash<QString, QString> m_raw;
 };
 
+// 2.1 (the DeepL choice): a translation service on the internet in the place of the model on this computer. Its translate() is called in
+// the worker thread; DeepL.h has the one there is, the checks another.
+class OnlineTranslator
+{
+public:
+    virtual ~OnlineTranslator() = default;
+    struct Job {
+        QStringList texts;         // each is translated on its own ...
+        QString context;           // ... with this text around all of them in mind (in their language; it is not translated)
+        QString from, to;          // language codes
+        QString tone;              // Request::tone
+    };
+    // As many results as texts, or an empty list with *error (empty too: the job was stopped).
+    virtual QStringList translate(const Job &job, const CancelFlag &cancel, QString *error) = 0;
+};
+
 // Everything a job needs, copied in the main thread (the worker reads no widget and no setting).
 struct Request {
     QString text;
@@ -63,6 +79,12 @@ struct Request {
     QString slot = QStringLiteral("main");       // the one slot: one model is in use at a time
     QStringList notes;                           // notes the panel adds to the result (a rule could not be applied ...)
     std::shared_ptr<ResultCache> cache;          // the panel's kept results (none: every sentence goes to the model)
+    // 2.1: DeepL translates (the writer switched it on). Nothing goes to it unless `send`: the writer pressed Translate for exactly this
+    // text. Proofreading stays with the model on this computer.
+    bool online = false;
+    bool send = false;
+    std::shared_ptr<OnlineTranslator> translator;   // with `send` only
+    QString localProblem;                        // why the model on this computer cannot be loaded (for a text to proofread)
 };
 
 // One sentence (or a few) of the text: what the writer wrote, what the model got, what it wrote.
@@ -109,6 +131,9 @@ struct Outcome {
     Request request;               // what it was made for (the panel keeps it for Translate back and other words)
     int sentToModel = 0;
     bool withAround = false;       // 2.1: the text around it in the editor went along
+    bool held = false;             // 2.1: a text for DeepL that waits for the writer to press Translate; nothing was sent
+    bool online = false;           // 2.1: DeepL translated it
+    int characters = 0;            // held: how many characters would go to DeepL; online: how many went (DeepL counts them)
 };
 
 // progress(text, done, total): the status line and the bar of the Explanation pane (total 0: no bar steps)

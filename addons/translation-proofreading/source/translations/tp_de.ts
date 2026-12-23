@@ -76,8 +76,24 @@
         <translation>Andere Wörter werden gesucht...</translation>
     </message>
     <message>
-        <source>Proofreading needs Qwen3 1.7B or Qwen3 4B: the chosen model only translates. Download one of them in File &gt; Options &gt; Translation Helper.</source>
-        <translation>Zum Korrekturlesen wird Qwen3 1.7B oder Qwen3 4B benötigt: Das gewählte Modell übersetzt nur. Laden Sie eines davon unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+        <source>Proofreading needs Qwen3 1.7B or Qwen3 4B on this computer. Download one of them in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Zum Korrekturlesen wird Qwen3 1.7B oder Qwen3 4B auf diesem Computer benötigt. Laden Sie eines davon unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+    <message>
+        <source>The text is proofread, which is done on this computer: nothing was sent to DeepL.</source>
+        <translation>Der Text wird korrigiert, und das geschieht auf diesem Computer: An DeepL wurde nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>DeepL is translating...</source>
+        <translation>DeepL übersetzt...</translation>
+    </message>
+    <message>
+        <source>American spelling: %1 → %2</source>
+        <translation>Amerikanische Schreibweise: %1 → %2</translation>
+    </message>
+    <message>
+        <source>Your rule: %1 → %2</source>
+        <translation>Ihre Regel: %1 → %2</translation>
     </message>
 </context>
 <context>
@@ -425,6 +441,106 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>The model&apos;s files are checked and copied...</source>
         <translation>Die Dateien des Modells werden geprüft und kopiert...</translation>
     </message>
+    <message>
+        <source>DeepL (online)</source>
+        <translation>DeepL (online)</translation>
+    </message>
+    <message>
+        <source>Translate with DeepL instead of a model on this computer</source>
+        <translation>Mit DeepL statt mit einem Modell auf diesem Computer übersetzen</translation>
+    </message>
+    <message>
+        <source>DeepL is a service on the internet: each text you send to it leaves this computer.</source>
+        <translation>DeepL ist ein Dienst im Internet: Jeder Text, den Sie dorthin senden, verlässt diesen Computer.</translation>
+    </message>
+    <message>
+        <source>Your text goes to DeepL when you press Translate with DeepL or Translate Back, and never while you type. With Context the sentences around it go along. Proofreading and the dictionaries stay on this computer.</source>
+        <translation>Ihr Text geht an DeepL, wenn Sie auf „Mit DeepL übersetzen“ oder „Zurückübersetzen“ klicken, und nie, während Sie schreiben. Mit „Kontext“ gehen die Sätze darum herum mit. Das Korrekturlesen und die Wörterbücher bleiben auf diesem Computer.</translation>
+    </message>
+    <message>
+        <source>Your DeepL API key:</source>
+        <translation>Ihr DeepL-API-Schlüssel:</translation>
+    </message>
+    <message>
+        <source>From your account at deepl.com (API keys). It is kept where this device keeps its passwords (File &gt; Options &gt; Encryption), not in a settings file.</source>
+        <translation>Aus Ihrem Konto bei deepl.com (API-Schlüssel). Er wird dort aufbewahrt, wo dieses Gerät seine Passwörter aufbewahrt (Datei &gt; Einstellungen &gt; Verschlüsselung), nicht in einer Einstellungsdatei.</translation>
+    </message>
+    <message>
+        <source>Check Key</source>
+        <translation>Schlüssel prüfen</translation>
+    </message>
+    <message>
+        <source>Asks DeepL how many characters of your plan are used. No text is sent.</source>
+        <translation>Fragt DeepL, wie viele Zeichen Ihres Tarifs verbraucht sind. Es wird kein Text gesendet.</translation>
+    </message>
+    <message>
+        <source>Remove Key</source>
+        <translation>Schlüssel entfernen</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer, or by DeepL (online).</source>
+        <translation>Von einem KI-Modell auf diesem Computer oder von DeepL (online) erstellt.</translation>
+    </message>
+    <message>
+        <source>A key is kept. Type another one to replace it.</source>
+        <translation>Ein Schlüssel ist hinterlegt. Geben Sie einen anderen ein, um ihn zu ersetzen.</translation>
+    </message>
+    <message>
+        <source>This is not a key of DeepL.</source>
+        <translation>Das ist kein Schlüssel von DeepL.</translation>
+    </message>
+    <message>
+        <source>Needs a key of your own: a DeepL API plan at deepl.com/pro-api.</source>
+        <translation>Braucht einen eigenen Schlüssel: einen DeepL-API-Tarif unter deepl.com/pro-api.</translation>
+    </message>
+    <message>
+        <source>A key of the free plan.</source>
+        <translation>Ein Schlüssel des kostenlosen Tarifs.</translation>
+    </message>
+    <message>
+        <source>A key of a paid plan: DeepL says that it does not keep these texts.</source>
+        <translation>Ein Schlüssel eines bezahlten Tarifs: DeepL gibt an, diese Texte nicht aufzubewahren.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Without a paid plan:&lt;/b&gt; DeepL may keep every text you send for good and use it to train its translation. Its terms allow no personal data then. Do not send what must stay private, such as an unpublished manuscript.</source>
+        <translation>&lt;b&gt;Ohne bezahlten Tarif:&lt;/b&gt; DeepL darf jeden Text, den Sie senden, dauerhaft aufbewahren und zum Training seiner Übersetzung verwenden. Die Bedingungen erlauben dann keine personenbezogenen Daten. Senden Sie nichts, was vertraulich bleiben muss, etwa ein unveröffentlichtes Manuskript.</translation>
+    </message>
+    <message>
+        <source>Translate with DeepL?</source>
+        <translation>Mit DeepL übersetzen?</translation>
+    </message>
+    <message>
+        <source>The texts you send leave this computer and go to DeepL over the internet, with Context the sentences around them too. Nothing is sent while you type: only when you press Translate with DeepL or Translate Back.</source>
+        <translation>Die Texte, die Sie senden, verlassen diesen Computer und gehen über das Internet an DeepL, mit „Kontext“ auch die Sätze darum herum. Während Sie schreiben, wird nichts gesendet: nur, wenn Sie auf „Mit DeepL übersetzen“ oder „Zurückübersetzen“ klicken.</translation>
+    </message>
+    <message>
+        <source>Your key is one of the free plan: DeepL may keep every text for good and use it to train its translation. Its terms allow no personal data. Do not send what must stay private.</source>
+        <translation>Ihr Schlüssel gehört zum kostenlosen Tarif: DeepL darf jeden Text dauerhaft aufbewahren und zum Training seiner Übersetzung verwenden. Die Bedingungen erlauben keine personenbezogenen Daten. Senden Sie nichts, was vertraulich bleiben muss.</translation>
+    </message>
+    <message>
+        <source>Your key is one of a paid plan: DeepL says that it does not keep these texts and does not train with them. It charges for the characters you send.</source>
+        <translation>Ihr Schlüssel gehört zu einem bezahlten Tarif: DeepL gibt an, diese Texte nicht aufzubewahren und nicht damit zu trainieren. Die gesendeten Zeichen werden Ihnen berechnet.</translation>
+    </message>
+    <message>
+        <source>Use DeepL</source>
+        <translation>DeepL verwenden</translation>
+    </message>
+    <message>
+        <source>Asking DeepL...</source>
+        <translation>DeepL wird gefragt...</translation>
+    </message>
+    <message>
+        <source>The key could not be removed: %1</source>
+        <translation>Der Schlüssel konnte nicht entfernt werden: %1</translation>
+    </message>
+    <message>
+        <source>The key could not be kept: %1
+
+It is used until you close the program.</source>
+        <translation>Der Schlüssel konnte nicht aufbewahrt werden: %1
+
+Er wird verwendet, bis Sie das Programm schließen.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -731,6 +847,62 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>Copied.</source>
         <translation>Kopiert.</translation>
     </message>
+    <message>
+        <source>Not sent yet (1 character): press Translate with DeepL.</source>
+        <translation>Noch nicht gesendet (1 Zeichen): Klicken Sie auf „Mit DeepL übersetzen“.</translation>
+    </message>
+    <message>
+        <source>Not sent yet (%1 characters): press Translate with DeepL.</source>
+        <translation>Noch nicht gesendet (%1 Zeichen): Klicken Sie auf „Mit DeepL übersetzen“.</translation>
+    </message>
+    <message>
+        <source>DeepL (online)</source>
+        <translation>DeepL (online)</translation>
+    </message>
+    <message>
+        <source>Translate with DeepL</source>
+        <translation>Mit DeepL übersetzen</translation>
+    </message>
+    <message>
+        <source>Sends your text to DeepL over the internet, with Context also the text around it. Nothing is sent while you type.</source>
+        <translation>Sendet Ihren Text über das Internet an DeepL, mit „Kontext“ auch den Text darum herum. Während Sie schreiben, wird nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>Translates on this computer again. DeepL is switched on in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Übersetzt wieder auf diesem Computer. DeepL wird unter Datei &gt; Einstellungen &gt; Übersetzungshelfer eingeschaltet.</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL (online).</source>
+        <translation>Übersetzt von DeepL (online).</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL. %1. Nothing new had to be sent.</source>
+        <translation>Übersetzt von DeepL. %1. Es musste nichts Neues gesendet werden.</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL. %1. 1 character sent.</source>
+        <translation>Übersetzt von DeepL. %1. 1 Zeichen gesendet.</translation>
+    </message>
+    <message>
+        <source>Translated by DeepL. %1. %2 characters sent.</source>
+        <translation>Übersetzt von DeepL. %1. %2 Zeichen gesendet.</translation>
+    </message>
+    <message>
+        <source>DeepL offers no other words.</source>
+        <translation>DeepL bietet keine anderen Wörter an.</translation>
+    </message>
+    <message>
+        <source>Not on this computer: your text goes to DeepL when you press the button.</source>
+        <translation>Nicht auf diesem Computer: Ihr Text geht an DeepL, wenn Sie auf den Knopf drücken.</translation>
+    </message>
+    <message>
+        <source>Free plan: DeepL may keep it and train with it.</source>
+        <translation>Kostenloser Tarif: DeepL darf ihn aufbewahren und damit trainieren.</translation>
+    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -854,6 +1026,26 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>This model needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
         <translation>Dieses Modell braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
     </message>
+    <message>
+        <source>DeepL needs your key: File &gt; Options &gt; Translation Helper.</source>
+        <translation>DeepL braucht Ihren Schlüssel: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The key for DeepL could not be read: %1</source>
+        <translation>Der Schlüssel für DeepL konnte nicht gelesen werden: %1</translation>
+    </message>
+    <message>
+        <source>DeepL (online)</source>
+        <translation>DeepL (online)</translation>
+    </message>
+    <message>
+        <source>- Off until you switch it on in File &gt; Options and enter a key of your own. Then the texts you send are translated by DeepL over the internet, under DeepL's terms: https://www.deepl.com/en/pro-license and https://www.deepl.com/en/privacy</source>
+        <translation>- Ausgeschaltet, bis Sie es unter Datei &gt; Einstellungen einschalten und einen eigenen Schlüssel eingeben. Dann werden die Texte, die Sie senden, über das Internet von DeepL übersetzt, zu den Bedingungen von DeepL: https://www.deepl.com/en/pro-license und https://www.deepl.com/en/privacy</translation>
+    </message>
+    <message>
+        <source>- DeepL is a name of DeepL SE, which has no part in this program and is not responsible for it.</source>
+        <translation>- DeepL ist ein Name der DeepL SE, die an diesem Programm nicht beteiligt und nicht dafür verantwortlich ist.</translation>
+    </message>
 </context>
 <context>
     <name>tp::Catalog</name>
@@ -876,6 +1068,53 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Word classes, meanings and English words for German words; used first when you translate a single German word. Licensed under CC BY-SA 4.0: the license is shown before the download.</source>
         <translation>Wortarten, Bedeutungen und englische Wörter zu deutschen Wörtern; wird zuerst verwendet, wenn Sie ein einzelnes deutsches Wort übersetzen. Lizenziert unter CC BY-SA 4.0: Die Lizenz wird vor dem Download gezeigt.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::DeepL</name>
+    <message>
+        <source>DeepL does not accept the key. Check it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>DeepL nimmt den Schlüssel nicht an. Prüfen Sie ihn unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The characters of your DeepL plan are used up.</source>
+        <translation>Die Zeichen Ihres DeepL-Tarifs sind aufgebraucht.</translation>
+    </message>
+    <message>
+        <source>The text is too long for DeepL. Translate it in parts.</source>
+        <translation>Der Text ist zu lang für DeepL. Übersetzen Sie ihn in Teilen.</translation>
+    </message>
+    <message>
+        <source>DeepL is busy. Try again in a while.</source>
+        <translation>DeepL ist überlastet. Versuchen Sie es später noch einmal.</translation>
+    </message>
+    <message>
+        <source>DeepL answered with the error %1.</source>
+        <translation>DeepL hat mit dem Fehler %1 geantwortet.</translation>
+    </message>
+    <message>
+        <source>No secure connection to DeepL could be made.</source>
+        <translation>Es konnte keine sichere Verbindung zu DeepL hergestellt werden.</translation>
+    </message>
+    <message>
+        <source>DeepL did not answer in time.</source>
+        <translation>DeepL hat nicht rechtzeitig geantwortet.</translation>
+    </message>
+    <message>
+        <source>DeepL cannot be reached. Is this computer connected to the internet?</source>
+        <translation>DeepL ist nicht erreichbar. Ist dieser Computer mit dem Internet verbunden?</translation>
+    </message>
+    <message>
+        <source>DeepL's answer could not be read.</source>
+        <translation>Die Antwort von DeepL konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The key works: %1 of %2 characters used.</source>
+        <translation>Der Schlüssel funktioniert: %1 von %2 Zeichen verbraucht.</translation>
+    </message>
+    <message>
+        <source>The key works: %1 characters used.</source>
+        <translation>Der Schlüssel funktioniert: %1 Zeichen verbraucht.</translation>
     </message>
 </context>
 </TS>

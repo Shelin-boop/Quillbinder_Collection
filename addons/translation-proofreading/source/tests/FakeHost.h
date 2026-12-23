@@ -244,6 +244,30 @@ public:
     void addEditorButton(const QString &) override {}
     QJsonArray binder() const override { return {}; }
     qb::tools::TextDocument document(const QString &) const override { return {}; }
+    // ---- 1.7: secrets in memory (set `version` to 170 to use them)
+    QHash<QString, QString> secrets;
+    QString secretProblem;                   // not empty: the place cannot be opened
+    bool secretCanceled = false;
+    int secretReads = 0;
+    QString secret(const QString &toolId, const QString &name, QString *error) override
+    {
+        ++secretReads;
+        if (error)
+            *error = secretProblem;
+        return secretProblem.isEmpty() ? secrets.value(toolId + QLatin1Char('/') + name) : QString();
+    }
+    bool setSecret(const QString &toolId, const QString &name, const QString &value, QString *error) override
+    {
+        if (error)
+            *error = secretProblem;
+        if (secretCanceled || !secretProblem.isEmpty())
+            return false;
+        if (value.isEmpty())
+            secrets.remove(toolId + QLatin1Char('/') + name);
+        else
+            secrets.insert(toolId + QLatin1Char('/') + name, value);
+        return true;
+    }
     // The program's rule in a check: asks the tool to unload a model, as the program's idle timer does, and takes it off its
     // list when the tool says true.
     QElapsedTimer clock = [] { QElapsedTimer t; t.start(); return t; }();
