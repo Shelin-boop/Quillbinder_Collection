@@ -534,6 +534,131 @@ static void windowChecks(MainWindow &w)
     AppSettings::instance().theme = QStringLiteral("light");
     theme::apply();
     settle(100);
+
+    // (0.109.4, as Android 0.109.2, A-P01) a slow click on the first line in sight of a long list, with the mouse slipping by a pixel
+    // or two, chooses that line. For Qt the smallest move with the button down was a drag, which makes the list scroll by itself
+    // near its edge: after 0.4 s the click chose a line three lines up (in a list and in a choice's list, such as a font list)
+    std::printf("== a slow click with a slip on the first line in sight of a list\n");
+    for (int px : {1, 3, 7}) {
+        QListWidget lw;
+        for (int i = 0; i < 60; ++i)
+            lw.addItem(QStringLiteral("line %1").arg(i));
+        lw.resize(300, 300);
+        lw.show();
+        settle(100);
+        lw.scrollToItem(lw.item(30), QAbstractItemView::PositionAtTop);
+        settle(100);
+        const QModelIndex first = lw.indexAt(QPoint(20, 3));
+        const QPoint at(20, 3);
+        QTest::mousePress(lw.viewport(), Qt::LeftButton, Qt::NoModifier, at);
+        QTest::mouseMove(lw.viewport(), at + QPoint(px, 0));
+        settle(450);
+        QTest::mouseRelease(lw.viewport(), Qt::LeftButton, Qt::NoModifier, at + QPoint(px, 0));
+        settle(50);
+        check(lw.currentItem() && lw.currentItem()->text() == first.data().toString(),
+              QStringLiteral("a list: a slow click on the first line in sight, %1 px of slip, chooses that line").arg(px),
+              QStringLiteral("pressed on %1, chosen %2").arg(first.data().toString(), lw.currentItem() ? lw.currentItem()->text() : QString()));
+    }
+    {
+        QComboBox cb;
+        for (int i = 0; i < 60; ++i)
+            cb.addItem(QStringLiteral("font %1").arg(i));
+        cb.setCurrentIndex(30);
+        cb.resize(200, 30);
+        cb.show();
+        settle(100);
+        cb.showPopup();
+        settle(300);
+        QAbstractItemView *v = cb.view();
+        QModelIndex want = v->indexAt(QPoint(20, 3));
+        if (want.isValid() && v->visualRect(want).top() < 0)
+            want = v->indexAt(QPoint(20, v->visualRect(want).bottom() + 3));
+        const QPoint at(20, qMax(v->visualRect(want).top() + 3, 3));
+        QTest::mouseMove(v->viewport(), at);
+        settle(200);
+        QTest::mousePress(v->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+        QTest::mouseMove(v->viewport(), at + QPoint(1, 0));
+        settle(450);
+        QTest::mouseRelease(v->viewport(), Qt::LeftButton, Qt::NoModifier, at + QPoint(1, 0));
+        settle(200);
+        check(cb.currentText() == want.data().toString() && !v->isVisible(),
+              QStringLiteral("a choice's list: a slow click with a slip on its first line in sight chooses that line and closes the list"),
+              QStringLiteral("pressed on %1, chosen %2").arg(want.data().toString(), cb.currentText()));
+        if (v->isVisible())
+            cb.hidePopup();
+    }
+    // (0.109.4, as Android 0.109.2) a choice's list opens at the chosen line, also after it was closed without a choice. Qt opened it at
+    // the line lit last: after a look down the font list that ended without a choice, the next one began there, the chosen font out of
+    // sight. Opened with a click on the box and with Alt+Down, lit with the keys and with the mouse
+    std::printf("== a choice's list opens at the chosen line\n");
+    for (int way = 0; way < 2; ++way) {
+        QComboBox cb;
+        for (int i = 0; i < 80; ++i)
+            cb.addItem(QStringLiteral("font %1").arg(i));
+        cb.setCurrentIndex(10);
+        cb.resize(200, 30);
+        cb.show();
+        cb.activateWindow();
+        settle(150);
+        auto open = [&] {
+            if (way == 0)
+                QTest::mouseClick(&cb, Qt::LeftButton, Qt::NoModifier, QPoint(100, 15));
+            else
+                QTest::keyClick(&cb, Qt::Key_Down, Qt::AltModifier);
+            settle(300);
+        };
+        QAbstractItemView *v = cb.view();
+        open();
+        for (int i = 0; i < 25; ++i)
+            QTest::keyClick(v, Qt::Key_Down);
+        settle(100);
+        const int litKeys = v->currentIndex().row();
+        QTest::keyClick(v, Qt::Key_Escape);
+        settle(300);
+        open();
+        const QModelIndex chosen = v->model()->index(cb.currentIndex(), 0);
+        const bool atChosen1 = v->isVisible() && v->currentIndex() == chosen && v->viewport()->rect().intersects(v->visualRect(chosen));
+        // the mouse lights a line further down, the list closes without a choice
+        const QRect low = v->visualRect(v->model()->index(cb.currentIndex() + 8, 0));
+        QTest::mouseMove(v->viewport(), QPoint(30, low.center().y() - 30));   // (a move from elsewhere: the last one may have ended there)
+        settle(50);
+        QTest::mouseMove(v->viewport(), QPoint(20, low.center().y()));
+        settle(100);
+        const int litMouse = v->currentIndex().row();
+        QTest::keyClick(v, Qt::Key_Escape);
+        settle(300);
+        open();
+        const bool atChosen2 = v->isVisible() && v->currentIndex() == chosen && v->viewport()->rect().intersects(v->visualRect(chosen));
+        check(cb.currentIndex() == 10 && litKeys == 35 && litMouse == 18 && atChosen1 && atChosen2,
+              QStringLiteral("a choice's list closed without a choice opens again at the chosen line (%1; lit with the keys, then the mouse)")
+                  .arg(way == 0 ? QStringLiteral("a click on the box") : QStringLiteral("Alt+Down")),
+              QStringLiteral("chosen %1, lit %2 and %3, then at %4 (%5) and at %6 (%7)").arg(cb.currentIndex()).arg(litKeys).arg(litMouse)
+                  .arg(atChosen1 ? QStringLiteral("the chosen") : QStringLiteral("another")).arg(atChosen1)
+                  .arg(atChosen2 ? QStringLiteral("the chosen") : QStringLiteral("another")).arg(v->currentIndex().row()));
+        if (v->isVisible())
+            cb.hidePopup();
+        settle(100);
+    }
+    {
+        // a drag of more than a few pixels still selects lines and scrolls the list, as ever
+        QListWidget lw;
+        lw.setSelectionMode(QAbstractItemView::ExtendedSelection);
+        for (int i = 0; i < 60; ++i)
+            lw.addItem(QStringLiteral("line %1").arg(i));
+        lw.resize(300, 300);
+        lw.show();
+        settle(100);
+        const QRect r1 = lw.visualItemRect(lw.item(1));
+        const QRect r4 = lw.visualItemRect(lw.item(4));
+        QTest::mousePress(lw.viewport(), Qt::LeftButton, Qt::NoModifier, r1.center());
+        QTest::mouseMove(lw.viewport(), r1.center() + QPoint(0, 4));
+        QTest::mouseMove(lw.viewport(), r4.center());
+        settle(100);
+        QTest::mouseRelease(lw.viewport(), Qt::LeftButton, Qt::NoModifier, r4.center());
+        settle(50);
+        check(lw.selectedItems().size() == 4, QStringLiteral("... a drag over four lines still selects the four"),
+              QString::number(lw.selectedItems().size()));
+    }
 }
 
 // UR-19: the Formats column shows its longest name without a sideways scroll bar; the columns' widths are kept
