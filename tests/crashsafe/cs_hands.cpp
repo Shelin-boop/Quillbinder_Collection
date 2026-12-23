@@ -1963,36 +1963,62 @@ void firstLineRound(MainWindow *w, Hand &hand)
     check(got == want, QStringLiteral("a slow tap on the first line in sight of a choice takes that line"), QStringLiteral("line %1 is taken, not %2; %3").arg(got).arg(want).arg(hand.way()));
     choice->hidePopup();
     // A pen comes down to that line from above, over the arrow that scrolls the list (A-P02 of 2026-12-23: the list moved on by a line just
-    // before the tap). The arrow still scrolls when the pen rests on it.
+    // before the tap). The arrow still scrolls when the pen rests on it, and only then. And the list opens at the line that is chosen, also when
+    // the pen still moves as it opens (A-P15 of 2026-12-23: it opened at its top).
     if (hand.tool() == Tool::Pen) {
-        settle(300);
-        hand.tap(choice, choice->rect());
-        waitFor([&] { return choice->view()->isVisible(); }, 2500);
-        settle(400);
-        want = first(choice->view(), choice->count(), &at);
-        const double x = at.left() + 60;
-        QWidget *lines = choice->view()->viewport();
+        int opened = 0, quick = 0, moved = 0, runs = 0;
+        QString what;
         ArrowWatch watch;
-        bool quick = false; // (a busy machine makes it a rest)
-        for (int i = 0; i < 6 && !quick && choice->view()->isVisible(); ++i) {
+        for (int i = 0; i < 6; ++i) {
+            settle(300);
+            choice->setCurrentIndex(200 + i); // (Qt opens the list at the line that was lit last, if nothing was chosen since)
+            hand.tap(choice, choice->rect());
+            waitFor([&] { return choice->view()->isVisible(); }, 2500);
+            settle(400);
+            QWidget *lines = choice->view()->viewport();
+            QWidget *arrow = nullptr;
+            for (QWidget *a : choice->view()->window()->findChildren<QWidget *>())
+                if (a->inherits("QComboBoxPrivateScroller") && a->isVisible() && a->mapToGlobal(QPoint()).y() < lines->mapToGlobal(QPoint()).y())
+                    arrow = a;
             want = first(choice->view(), choice->count(), &at);
+            const QScrollBar *bar = choice->view()->verticalScrollBar();
+            note(QStringLiteral("(opened: %1, %2 x %3 at %4, the choice's line is %5, the first in sight %6 at %7, the arrow is %8 high; the list is at %9)")
+                     .arg(choice->view()->isVisible() ? QStringLiteral("yes") : QStringLiteral("no")).arg(lines->width()).arg(lines->height())
+                     .arg(lines->mapToGlobal(QPoint()).y()).arg(choice->currentIndex()).arg(want).arg(at.top()).arg(arrow ? arrow->height() : 0)
+                     .arg(QStringLiteral("%1 of %2").arg(bar->value()).arg(bar->maximum())));
+            const QRect chosen = choice->view()->visualRect(choice->model()->index(200 + i, 0));
+            if (!choice->view()->isVisible() || chosen.top() < 0 || chosen.bottom() >= lines->height() || !arrow) {
+                choice->hidePopup();
+                continue;
+            }
+            ++opened;
+            const double x = at.left() + 60;
+            const QPointF over = lines->mapFromGlobal(arrow->mapToGlobal(QPointF(x, arrow->height() / 2.0))); // (how thick it is differs from system to system)
+            const QPointF beside = over + QPointF(1, 0);
             watch.longest = 0;
-            hand.hover(lines, {QPointF(x, -8), QPointF(x, -7), QPointF(x, -6), QPointF(x, -5), QPointF(x, 2), QPointF(x, at.top() + 5)}, 220);
+            hand.hover(lines, {over, beside, over, beside, QPointF(x, 2), QPointF(x, at.top() + 5)}, 220);
             settle(200);
-            quick = watch.longest >= 110 && watch.longest < 320;
-            note(QStringLiteral("(the pen was over the arrow for %1 ms)").arg(watch.longest));
+            const int after = first(choice->view(), choice->count(), &at);
+            settle(500);
+            const int later = first(choice->view(), choice->count(), &at);
+            const bool passed = watch.longest >= 110 && watch.longest < 320; // (a busy machine makes it a rest)
+            quick += passed;
+            moved += passed && after != want;
+            runs += later != after;
+            what += QStringLiteral("over the arrow for %1 ms: line %2, then %3, then %4; ").arg(watch.longest).arg(want).arg(after).arg(later);
+            if (i == 5) {
+                want = later;
+                hand.hover(lines, {over, beside, over, beside}, 900);
+                settle(400);
+                check(first(choice->view(), choice->count(), &at) < want, QStringLiteral("a pen that rests on the arrow of a long list scrolls it"),
+                      QStringLiteral("the first line is %1, it was %2").arg(first(choice->view(), choice->count(), &at)).arg(want));
+            }
+            choice->hidePopup();
         }
-        if (quick)
-            check(want > 100 && first(choice->view(), choice->count(), &at) == want, QStringLiteral("a pen that passes over the arrow of a long list does not scroll it"),
-                  QStringLiteral("the first line is %1, it was %2").arg(first(choice->view(), choice->count(), &at)).arg(want));
-        else
-            note(QStringLiteral("(the way over the arrow was never of the right length on this machine)"));
-        want = first(choice->view(), choice->count(), &at);
-        hand.hover(lines, {QPointF(x, -8), QPointF(x, -7), QPointF(x, -6), QPointF(x, -7)}, 900);
-        settle(400);
-        check(first(choice->view(), choice->count(), &at) < want, QStringLiteral("... and one that rests there does"),
-              QStringLiteral("the first line is %1, it was %2").arg(first(choice->view(), choice->count(), &at)).arg(want));
-        choice->hidePopup();
+        note(QLatin1Char('(') + what + QLatin1Char(')'));
+        check(opened == 6, QStringLiteral("the long list opens at the line that is chosen, six times"), QStringLiteral("%1 times; %2").arg(opened).arg(hand.way()));
+        check(moved == 0, QStringLiteral("a pen that passes over the arrow does not scroll the list (%1 passes)").arg(quick), what);
+        check(runs == 0, QStringLiteral("... and the list stands still when the pen has left the arrow"), what);
     }
     window.close();
     settle(300);

@@ -177,6 +177,12 @@ public:
         QMetaObject::invokeMethod(qApp, [this] { shown(); }, Qt::QueuedConnection);
     }
 
+    // an event that came in the middle of showing this window is on its way
+    bool isShowing(const QWindow *window) const
+    {
+        return std::any_of(m_shown.begin(), m_shown.end(), [&](const Shown &s) { return window && s.window == window && m_depth > s.depth; });
+    }
+
     // the menu that came last, and when
     QPointer<QWindow> newest;
     QElapsedTimer since;
@@ -573,7 +579,7 @@ protected:
             if (e->type() != QEvent::MouseMove && me->buttons() && !fromFinger(me))
                 m_pen = fromPen(me);
             if (stillAsking(static_cast<QWidget *>(o), me) || justLifted(me) || passesOver(me) || slipsOnLine(static_cast<QWidget *>(o), me)
-                || overCutLine(static_cast<QWidget *>(o), me))
+                || overCutLine(static_cast<QWidget *>(o), me) || whileListComes(me))
                 return true;
             if (fromPen(me) && (m_mode == Mode::Idle || m_mode == Mode::Menu)) {
                 const bool press = e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick;
@@ -1001,6 +1007,15 @@ private:
         const auto *view = static_cast<const QAbstractItemView *>(w->parentWidget());
         const QRect line = view->visualRect(view->indexAt(me->position().toPoint()));
         return line.isValid() && (line.top() < 0 || line.bottom() >= w->height());
+    }
+
+    // A pen that still moves while the list of a choice comes, just after the tap that opened it. Android hands on what waits in the middle of
+    // showing the list, and there it does not stand at its place yet: the line below the pen was lit, and a long list opened at that one,
+    // often at its top, and not at the line that is chosen (A-P15).
+    bool whileListComes(const QMouseEvent *me) const
+    {
+        const QWidget *popup = QApplication::activePopupWidget();
+        return me->type() == QEvent::MouseMove && popup && qobject_cast<const QComboBox *>(popup->parentWidget()) && m_pointer.isShowing(popup->windowHandle());
     }
 
     // A right click (a mouse, a pen with its side button), or a pen on a button that opens a menu as it goes down (a color's
