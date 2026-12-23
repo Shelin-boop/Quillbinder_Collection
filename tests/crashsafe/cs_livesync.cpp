@@ -1099,7 +1099,14 @@ void caseSF01()
     typeOn(a, forA, 120, 41, 800);
     // half way: who edits what, in both binders
     waitFor([&] { return typedOn(a) > forA.size() / 2; }, secs * 1000);
-    const QMap<QString, QStringList> ma = marksOf(a), mb = marksOf(b);
+    // (on a slow machine the connection may be away for a moment, and the marks then say "Not reachable", as they should: run 51227316457.
+    // It comes back by itself while both still type)
+    QMap<QString, QStringList> ma, mb;
+    waitFor([&] {
+        ma = marksOf(a);
+        mb = marksOf(b);
+        return tipHas(ma, QStringLiteral("Chapter Two"), QStringLiteral("Being edited on Laptop")) && tipHas(mb, QStringLiteral("Chapter One"), QStringLiteral("Being edited on Desk"));
+    }, 30000);
     check(tipHas(ma, QStringLiteral("Chapter Two"), QStringLiteral("Being edited on Laptop")) && tipHas(ma, QStringLiteral("Chapter One"), QStringLiteral("You are editing")),
           QStringLiteral("Desk's binder: a padlock on chapter two (\"Being edited on Laptop\"), the pen on chapter one"),
           ma.value(QStringLiteral("Chapter One")).join(QLatin1Char('/')) + QStringLiteral(" | ") + ma.value(QStringLiteral("Chapter Two")).join(QLatin1Char('/')));
