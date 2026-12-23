@@ -13,6 +13,7 @@
 // What an emulated tablet cannot show about a real hand: how far away a pen is felt, a palm on the glass, a digitizer's own faults
 // at the edges, a finger that is dry or wet.
 #include "cs.h"
+#include "android/Mobile.h" // DIAGNOSIS ONLY
 #include "cs_plat.h"
 
 #include "ui/AppSettings.h"
@@ -2517,6 +2518,60 @@ void caseAW08()
             }
         }
     }
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+
+// DIAGNOSIS ONLY: what brings the picture back after a wrong size was put right
+void caseADxx(int n)
+{
+    const int way = n % 6 ? n % 6 : 6;
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    settle(1200);
+    qb::mobile::g_diagWay = way;
+    const Formatting f = w->project()->formatting;
+    const Style style = styles::sheet(f).styles.value(0);
+    int good = 0, late = 0, count = 0;
+    for (int round = 1; round <= 7; ++round) {
+        heartbeat();
+        step(QStringLiteral("way %1, round %2").arg(way).arg(round));
+        StyleEditDialog dlg(style, f, w);
+        dlg.open();
+        const auto parts = [&](const char *when) {
+            const QJniObject view(reinterpret_cast<jobject>(dlg.windowHandle()->winId()));
+            QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/WindowOnScreen", "parts", "(Landroid/view/View;Ljava/lang/String;)V", view.object(),
+                                               QJniObject::fromString(QString::fromLatin1(when)).object<jstring>());
+        };
+        settle(700);
+        parts("before");
+        spoil(&dlg, "size");
+        parts("spoilt");
+        settle(2600); // (put right at 1500, the last drawing at 2700)
+        parts("put right");
+        ++count;
+        const QString name = QStringLiteral("w%1r%2").arg(way).arg(round);
+        const QImage soon = screenPicture(round < 3 ? name + QStringLiteral("a") : QStringLiteral("x"));
+        const int a = soon.isNull() ? 0 : shownAsDrawn(&dlg, soon);
+        settle(1500);
+        const QImage then = screenPicture(QStringLiteral("x"));
+        const int b = then.isNull() ? 0 : shownAsDrawn(&dlg, then);
+        note(QStringLiteral("  way %1: %2 percent, later %3 percent").arg(way).arg(a).arg(b));
+        good += a >= 60;
+        late += b >= 60;
+        check(dlg.isVisible() && onScreenState(&dlg).isEmpty(), QStringLiteral("(round %1: put right)").arg(round), onScreenState(&dlg));
+        dlg.reject();
+        settle(300);
+    }
+    fact(QStringLiteral("drawn"), good);
+    fact(QStringLiteral("drawn later"), late);
+    fact(QStringLiteral("of"), count);
+    qb::mobile::g_diagWay = 0;
     leaveWindowsOpen(false);
     finishProject(w);
     dropWindow(w);

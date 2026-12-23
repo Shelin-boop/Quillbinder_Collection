@@ -86,6 +86,7 @@ void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
 // installCare() calls it): Android is asked a moment later, and a view that is hidden, behind the others or without a size is put right.
 void seeThatItShows(QWidget *window);
+extern int g_diagWay; // DIAGNOSIS ONLY
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.
 // A row whose toolbars need more room than the window is wide hands its last toolbars to the next row (a third row
