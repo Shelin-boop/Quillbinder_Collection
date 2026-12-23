@@ -583,10 +583,12 @@ protected:
         case QEvent::Timer:
             // (a menu whose submenu the pointer has left closes it after a second. It hears of the pointer being in a menu of that
             // submenu only when a mouse comes in from one to the other, not when a pen or a finger comes down there: the menus
-            // from the second one on went away under the hand)
+            // from the second one on went away under the hand. And a pen that only passes over the first menu at the end of that second closed
+            // the others just before its tap)
             if (auto *menu = qobject_cast<QMenu *>(o); menu && menu->isVisible()) {
                 auto &sloppy = QMenuPrivate::get(menu)->sloppyState;
-                if (sloppy.isTimerId(static_cast<QTimerEvent *>(e)->timerId()) && isBelow(menuAt(QGuiApplicationPrivate::lastCursorPosition.toPoint()), menu)) {
+                const QPoint at = QGuiApplicationPrivate::lastCursorPosition.toPoint();
+                if (sloppy.isTimerId(static_cast<QTimerEvent *>(e)->timerId()) && (isBelow(menuAt(at), menu) || passesAt(at))) {
                     sloppy.stopTimer();
                     return true;
                 }
@@ -938,9 +940,13 @@ private:
     // Icons made a duplicate. Above a menu whose submenu has one open, too, the pen only passes by; a tap there counts as ever.
     bool passesOver(const QMouseEvent *me) const
     {
-        if (!m_pen || me->type() != QEvent::MouseMove || me->buttons() || !qobject_cast<const QMenu *>(QApplication::activePopupWidget()))
+        return me->type() == QEvent::MouseMove && !me->buttons() && passesAt(me->globalPosition().toPoint());
+    }
+    bool passesAt(const QPoint &global) const
+    {
+        if (!m_pen || !qobject_cast<const QMenu *>(QApplication::activePopupWidget()))
             return false;
-        const QMenu *menu = menuAt(me->globalPosition().toPoint()), *next = menu ? openedFrom(menu) : nullptr;
+        const QMenu *menu = menuAt(global), *next = menu ? openedFrom(menu) : nullptr;
         return next && openedFrom(next);
     }
 

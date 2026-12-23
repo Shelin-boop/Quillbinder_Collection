@@ -55,6 +55,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -1152,6 +1153,11 @@ private:
     {
         ++m_windowsSeen;
         QPointer<QWidget> d = window;
+        // (a window that shows how far something has come goes by itself: A-X20 of 2026-12-23, a script format on a slow tablet)
+        if (qobject_cast<QProgressDialog *>(d.data())) {
+            check(waitFor([&] { return !d || !d->isVisible(); }, 120000), QStringLiteral("(a progress window goes away by itself)"));
+            return;
+        }
         const QString kind = titleOf(d);
         if (m_walked.contains(kind) || m_depth >= 3)
             return; // (each window once)
@@ -1793,6 +1799,10 @@ void passOverRound(MainWindow *w, Hand &hand)
     if (all && free.isValid() && now) {
         hand.comeNear(first, free);
         check(third->isVisible(), QStringLiteral("the pen passes over the first menu: the third one stays open"), hand.way());
+        // (Qt gives a submenu that the pointer has left a second: where that ended while the pen was above the first menu, everything from the
+        // second one on closed just before the tap, A-P06 of 2026-12-23)
+        settle(1300);
+        check(third->isVisible(), QStringLiteral("... also a second later"), hand.way());
         bool ran = false;
         const QObject guard;
         QObject::connect(now, &QAction::triggered, &guard, [&] { ran = true; });

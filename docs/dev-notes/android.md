@@ -89,6 +89,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   submenu from the menu beside it, a pen from any side: "Folder (Cyan)" of Change Icon > More Icons made a duplicate, the first menu's entry
   below it. A pen's move there is not told to the menu; its tap is. Android tells a pen above the glass as a mouse's, so it counts as a pen until a
   mouse presses (`m_pen`). Check: `passOverRound()` in each pen case (fails without this on the bench).
+  The same with Qt's timer: a submenu that the pointer has left is closed after a second (`QMenuSloppyState`), and where that second ended while the
+  pen was above the first menu, the second and the third one went just before the tap (A-P06 of run 51195132367, 1 of 5 pen cases until then). The
+  timer is stopped there, too (`passesAt()`); the check now also waits for more than a second above the first menu.
 - **The keys of a floating window** (`PointerEvents::keysTo()`; A-P11 of the same run). `QAndroidPlatformScreen::topVisibleWindowChanged()` gives the
   keys to the front window of the types Window, Popup and Dialog whenever a window comes or goes: a `Qt::Tool` window (Styles, Find by
   Formatting) lost them to the main window with every help text. The Styles window follows the cursor while it is not in use
@@ -107,7 +110,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out
   when the place was brought into sight: `rightClickChoose()` now goes on until it is in sight. A-T05 and A-T18: a finger's tap of a quarter of a second on
   a selected word became 0.4 to 1.6 s, Android's long press, while the machine drew the word's handles and Android's small menu; the repeat waits
-  for that and begins at 350 ms. A-W05: Yellow was compared with the paper of the round's start, which was Yellow already.
+  for that and begins at 350 ms. A-W05: Yellow was compared with the paper of the round's start, which was Yellow already. A-X20 of run 51195132367
+  took the progress window "Script Format", which a slow tablet shows for a moment, for a window without a Close button: such windows are now waited for.
 - **The script** tries a damaged download of Android's image again (tablet 12 of the same run had no Android), and asks the check after a case
   once more when it ended by itself, without a crash and without its result (A-P19; the cause of the missing text is not known).
 - **Lost words in a joined project** (S-F01 of run 51127147146): a fault of the program on every system, see live-sync.md. The check now names
