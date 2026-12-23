@@ -284,6 +284,7 @@ void caseAW07();   // (Android 0.109.2) the words of the on-screen keyboard
 // and focus mode with all three
 void handsCase(int tool, int part, int parts);
 void focusCase();
+void caseAD01(); void caseAD02(); void caseAD03(); void caseAD04(); // DIAGNOSIS ONLY
 void caseAW08();   // (Android 0.109.2) a window that opens is on the screen
 void caseAR02();   // (Android 0.106.0, item 162)
 void caseAI01();   // (Android 0.106.0, item 34)

@@ -259,6 +259,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("OD"), caseAW05, false},
         {QStringLiteral("A-W06"), QStringLiteral("Enter on the on-screen keyboard: a paragraph, a heading, a list"), 150, 150, QStringLiteral("OW"), caseAW06, false},
         {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted; a script's list and the quick search"), 330, 330, QStringLiteral("OW"), caseAW07, false},
+        {QStringLiteral("A-D01"), QStringLiteral("Back, diagnosis"), 900, 900, QStringLiteral("OD"), caseAD01, false},
+        {QStringLiteral("A-D02"), QStringLiteral("Back, diagnosis"), 900, 900, QStringLiteral("OD"), caseAD02, false},
+        {QStringLiteral("A-D03"), QStringLiteral("Back, diagnosis"), 900, 900, QStringLiteral("OD"), caseAD03, false},
+        {QStringLiteral("A-D04"), QStringLiteral("Back, diagnosis"), 900, 900, QStringLiteral("OD"), caseAD04, false},
         {QStringLiteral("A-W08"), QStringLiteral("A window that opens is on the screen: again and again, and put right when Android has it hidden or behind"), 270, 270, QStringLiteral("OD"), caseAW08, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
