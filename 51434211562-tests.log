@@ -1,0 +1,3 @@
+suites: relgate 
+relgate rc=0 pass=84 fail=0 time=8s 0 failure(s)
+all suites passed
