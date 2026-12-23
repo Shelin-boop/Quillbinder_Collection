@@ -30,6 +30,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - On Android a third round hands every Enter in as an on-screen keyboard does (a `QInputMethodEvent` with a line break); without
   `enterAsText` (`MobileCare.cpp`) five of its checks fail.
 
+## v1000b (Android 0.109.2: the personal dictionary, names that look alike)
+
+- `qb_v1000b_tests`, from Linux's suite of the same name without its second processes (the app has one window): the list changed in
+  its file meanwhile (a word added, one removed) and then a word added here; the Personal Word List dialog; a write that fails
+  (`QB_TEST_WRITE_FAILS`) and is made up for when the app is left; the file removed; the apostrophes, the umlaut stored in two
+  ways and capitals, with en_US and with a small ISO 8859-1 dictionary (`de_QB`) of the suite's own; the right-click menu.
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);

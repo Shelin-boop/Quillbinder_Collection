@@ -19422,8 +19422,8 @@ Fortfahren?</translation>
         <translation>Persönliche Wortliste</translation>
     </message>
     <message>
-        <source>Words added with &quot;Learn Spelling&quot; in the right-click menu of the text.</source>
-        <translation>Wörter, die mit „Rechtschreibung lernen“ im Kontextmenü des Textes hinzugefügt wurden.</translation>
+        <source>Words added with &quot;Add to Dictionary&quot; in the right-click menu of the text.</source>
+        <translation>Wörter, die mit „Zum Wörterbuch hinzufügen“ im Kontextmenü des Textes hinzugefügt wurden.</translation>
     </message>
     <message>
         <source>Spelling</source>

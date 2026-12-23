@@ -5,7 +5,8 @@ Manual in the program) describes every function.
 
 ## 0.109.2 rc4 (Android)
 
-Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.109.1.
+Fixes for a tablet used with fingers and a pen, for Enter, for the personal dictionary, and for Live Sync. Projects are the same as with
+0.109.1.
 
 - **A finger works in every menu.** A tap on an entry of a submenu (**View > Layout**, **Themes**, **Toolbar Size** and all
   the others) closed the menus and did nothing; only a pen or a mouse reached them. Each entry now runs with a finger, a
@@ -48,6 +49,8 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A slow tap on the first line in sight of a long list takes that line.** With a pen or a mouse that lay there for a quarter of a second,
   the list scrolled below it, and a line above was chosen (the fonts in **Print Settings**, for example). A pen that only passes over the
   arrow of such a list on its way down no longer scrolls it; one that rests there does.
+- **A long list opens at the line that is chosen.** When the pen still moved after its tap, as it nearly always does, the list of the fonts,
+  for example, could open at its top.
 - **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
 - **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
@@ -57,7 +60,6 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
   device's program had taken your last change, but before its answer came, the words you typed in the meantime could disappear
   from the open document as soon as the connection was back. This concerned the devices that had joined a project, not the one
   that shares it. A change that waited to be sent when the program was closed is also shown at once after the next start.
-
 - **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
   the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
   and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
@@ -70,6 +72,14 @@ Fixes for a tablet used with fingers and a pen. Projects are the same as with 0.
 - **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
 - **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
   centered.
+- **Names that look alike are one word.** A name added with a curly apostrophe (Kayel’s) was still marked with a straight one
+  (Kayel's), and an umlaut can be stored in two ways that look the same (texts from a Mac often have the other one): both
+  count now, also for the words of the dictionary itself. **Ignore** covers both apostrophes too.
+- **A name in capitals** (KAYEL) is known as soon as you add the name, not only after the next start.
+- **A word that cannot be saved** (a full disk, for example) is saved as soon as that works again, at the latest when the program
+  is closed. Before, it was tried again only with the next word you added.
+- File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
+  Dictionary").
 
 ## 0.109.1 rc3 (Android)
 
