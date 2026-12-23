@@ -11,7 +11,14 @@
 # "status=done". 0.109.0 (the audit of 2026-12-18, items 386 and 398): until then it was the pre-release "linux-st", among the
 # downloads of the Releases page; each job that writes the branch has the right to write, the workflow itself only reads.
 # Only when the writer asks for a system test.
+#
+# 2026-12-23 (the user): the whole test runs again only when the software changed. The end of each run is recorded (the branch's
+# files FULL and RERUNS, tools/release-gate.py). A run then takes only the cases that failed in the last complete run of the same
+# software or that were corrected since (nothing, when there are none); by hand also the cases named in the input, or "all". A
+# complete run that is still going goes on then; only a new complete run ends the older ones of its branch. The files of a run of
+# some cases are on the branch "ci/linux-st-some", so that those of the last complete run stay; both are recorded on ci/linux-st.
 name: Linux system test
+run-name: "${{ github.event.inputs.cases && github.event.inputs.cases != 'open' && github.event.inputs.cases != 'all' && format('Linux system test: only {0}', github.event.inputs.cases) || '' }}"
 
 on:
   push:
@@ -27,16 +34,12 @@ on:
         required: false
         default: ''
       cases:
-        description: 'only these cases or groups, e.g. "S-T01 C-1" (empty: the run file)'
+        description: 'cases or groups, e.g. "S-T01 C-1"; "all"; empty: the run file, whose "all cases" means what still has to run (all, when the software changed)'
         required: false
         default: ''
 
 permissions:
   contents: read
-
-concurrency:
-  group: linux-st-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   plan:
@@ -45,12 +48,15 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      actions: write    # (tools/ci-branch.sh going, replace: a new complete run ends the older ones of its branch)
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       shards: ${{ steps.plan.outputs.shards }}
       profile: ${{ steps.plan.outputs.profile }}
       cases: ${{ steps.plan.outputs.cases }}
       minutes: ${{ steps.plan.outputs.minutes }}
+      run: ${{ steps.plan.outputs.run }}
+      branch: ${{ steps.plan.outputs.branch }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -80,17 +86,43 @@ jobs:
           [ "$minutes" -gt 330 ] && minutes=330
           # only ids, groups, spaces and commas are taken over
           cases=$(printf '%s' "$cases" | tr -c 'A-Za-z0-9 ,.-' ' ' | tr -s ' ')
+          # what is still open (2026-12-23): the software unchanged since the last complete run, only the failed and corrected cases
+          run=yes
+          cases=$(echo $cases)
+          if [ "$cases" = open ]; then profile=full; cases=; fi
+          if [ "$cases" = all ]; then
+            cases=
+          elif [ -z "$cases" ] && [ "$profile" = full ]; then
+            mkdir -p gate
+            tools/ci-branch.sh get linux-st FULL gate
+            tools/ci-branch.sh get linux-st RERUNS gate
+            going=$(tools/ci-branch.sh going system-test.yml || true)
+            open=$(python3 -I tools/release-gate.py --kind system --full gate/FULL --reruns gate/RERUNS --need profile=full --plan --running "$going")
+            echo "to run: $open"
+            case "$open" in
+              all) cases= ;;
+              none) cases=; run=no ;;
+              *) cases=$open; [ "$(echo $open | wc -w)" -ge "$shards" ] || shards=$(echo $open | wc -w) ;;
+            esac
+          fi
           echo "matrix={\"shard\":[$(seq -s, 0 $((shards - 1)))]}" >> "$GITHUB_OUTPUT"
           {
             echo "shards=$shards"
             echo "profile=$profile"
             echo "cases=$cases"
             echo "minutes=$minutes"
+            echo "run=$run"
           } >> "$GITHUB_OUTPUT"
-          tools/ci-branch.sh reset linux-st "sha=$GITHUB_SHA status=running stage=build run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
+          [ "$run" = yes ] || { echo "::notice title=Nothing to run::the software is unchanged since the last complete run, and no case is open"; exit 0; }
+          branch=linux-st; all=yes
+          [ -z "$cases" ] || { branch=linux-st-some; all=no; }
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if [ $all = yes ]; then tools/ci-branch.sh replace system-test.yml "$GITHUB_REF_NAME"; fi
+          tools/ci-branch.sh reset "$branch" "sha=$GITHUB_SHA status=running stage=build kind=system all=$all run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
 
   build:
     needs: plan
+    if: needs.plan.outputs.run == 'yes'
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 120
@@ -102,6 +134,7 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      ST_BRANCH: ${{ needs.plan.outputs.branch }}
     defaults:
       run:
         shell: bash
@@ -211,11 +244,11 @@ jobs:
           mkdir -p results
           { echo "result: $([ $built = yes ] && echo ok || echo 'the program was not built (see the run)')"; ccache -s 2>/dev/null | head -3; } > results/st-build-summary.txt
           [ -f /tmp/build.log ] && tail -c 2000000 /tmp/build.log > results/st-build.log
-          tools/ci-branch.sh put linux-st results/* || echo "upload failed"
+          tools/ci-branch.sh put "$ST_BRANCH" results/* || echo "upload failed"
           if [ $built = yes ]; then
-            tools/ci-branch.sh notes linux-st "sha=$GITHUB_SHA status=running stage=cases run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            tools/ci-branch.sh notes "$ST_BRANCH" "sha=$GITHUB_SHA status=running stage=cases run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           else
-            tools/ci-branch.sh notes linux-st "sha=$GITHUB_SHA status=done build=failed run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+            tools/ci-branch.sh notes "$ST_BRANCH" "sha=$GITHUB_SHA status=done build=failed run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           fi
 
       - name: Hand the build to the shards
@@ -242,6 +275,7 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      ST_BRANCH: ${{ needs.plan.outputs.branch }}
       ST_SHARDS: ${{ needs.plan.outputs.shards }}
       ST_PROFILE: ${{ needs.plan.outputs.profile }}
       ST_CASES: ${{ needs.plan.outputs.cases }}
@@ -294,12 +328,15 @@ jobs:
           # the budget is the time of the cases; a case that does not fit is left for "a next call", which a run
           # never makes: it is named in the summary as left
           echo "$ids" | wc -w > /tmp/planned.n
+          # (2026-12-23) every case of the run, so that one that a lost machine never ran is known by its name
+          build/tests/qb_crashsafe_tests --list | python3 -I tools/system-test-shard.py --profile "$ST_PROFILE" --shards 1 --index 0 \
+            --cases "$ST_CASES" | xargs | tr ' ' ',' > /tmp/list.ids
           # shellcheck disable=SC2086
           [ -n "$ids" ] && tools/run-crashsafe.sh $ids > /tmp/shard.log 2>&1
           echo "runner rc=$?"
           grep -E ' rc=.* time=|^system test' /tmp/shard.log | tail -n 200
 
-      - name: Put this machine's results on the branch ci/linux-st
+      - name: Put this machine's results on the branch ci/linux-st (of some cases, ci/linux-st-some)
         if: always()
         run: |
           mkdir -p out
@@ -307,40 +344,77 @@ jobs:
           [ -f /tmp/shard.log ] && grep -E '^system test|^crashsafe rc|left' /tmp/shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
           # 0.105.0 (item 247): how many cases this machine was to run (system-test-join.sh counts the ones that never ended)
           echo "planned=$(cat /tmp/planned.n 2>/dev/null || echo 1)" >> "out/$ST_SHARD-st-summary.txt"
+          echo "list=$(cat /tmp/list.ids 2>/dev/null)" >> "out/$ST_SHARD-st-summary.txt"
           # (Windows 0.106.0: which run wrote it, so that another run's finish does not join it; tools/system-test-join.sh)
           echo "run=$GITHUB_RUN_ID" >> "out/$ST_SHARD-st-summary.txt"
-          tools/ci-branch.sh put linux-st out/* || echo "upload failed"
+          tools/ci-branch.sh put "$ST_BRANCH" out/* || echo "upload failed"
+
+      # (2026-12-23) for the job "finish": two runs can go side by side now, and each joins only its own files
+      - name: This machine's summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: st-summary-${{ matrix.shard }}
+          path: out/${{ matrix.shard }}-st-summary.txt
+          overwrite: true
+          if-no-files-found: ignore
+          retention-days: 7
 
   finish:
     needs: [plan, build, cases]
-    if: always() && needs.plan.result == 'success'
+    # (2026-12-23: not for a run that was ended, by hand or by a newer one: it is no record of anything)
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.run == 'yes' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      ST_BRANCH: ${{ needs.plan.outputs.branch }}
       ST_SHARDS: ${{ needs.plan.outputs.shards }}
       ST_PROFILE: ${{ needs.plan.outputs.profile }}
       ST_CASES: ${{ needs.plan.outputs.cases }}
       CASES_RESULT: ${{ needs.cases.result }}
+      BUILT: ${{ needs.build.outputs.built }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+      - id: dl1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        continue-on-error: true
+        with:
+          pattern: st-summary-*
+          path: sums
+          merge-multiple: true
+      - if: steps.dl1.outcome != 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 15
+        with:
+          pattern: st-summary-*
+          path: sums
+          merge-multiple: true
       - name: Join the summaries, end the run
         run: |
           mkdir -p sums
-          tools/ci-branch.sh get linux-st '*-st-summary.txt' sums
           tools/system-test-join.sh sums "$GITHUB_RUN_ID" "$ST_SHARDS"
-          tools/ci-branch.sh put linux-st "sums/$GITHUB_RUN_ID-st-summary.txt"
+          tools/ci-branch.sh put "$ST_BRANCH" "sums/$GITHUB_RUN_ID-st-summary.txt"
           # 0.105.0 (item 247): the run is red when a case failed, a case never ended or a machine left no summary, and the
           # notes say so for release.yml ("failed=0", "profile=full" and "all=yes": every case of the list)
           failed=$(sed -n 's/^failed=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
           ended=$(sed -n 's/^ended=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
-          [ "$CASES_RESULT" = success ] || [ "${failed:-1}" -gt 0 ] || failed=1
+          [ "$CASES_RESULT" = success ] || [ "${failed:-1}" -gt 0 ] || grep -qx 'known=yes' "sums/$GITHUB_RUN_ID-st-summary.txt" || failed=1
           all=no; [ -z "$(echo "$ST_CASES" | tr -d ' ')" ] && all=yes
-          tools/ci-branch.sh notes linux-st "sha=$GITHUB_SHA status=done profile=$ST_PROFILE all=$all cases=${ended:-0} failed=${failed:-1} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          # (2026-12-23) the record the release's gate reads (tools/release-gate.py): a complete run in FULL, a run of some cases in
+          # RERUNS, with the cases that failed and the cases that ran
+          get() { sed -n "s/^$1=//p" "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1; }
+          bad=$(get failedcases)
+          [ "${failed:-1}" = 0 ] || [ -n "$bad" ] || bad=missing-machines
+          line="sha=$GITHUB_SHA status=done kind=system profile=$ST_PROFILE all=$all ended=${ended:-0} failed=${failed:-1} failedcases=$bad run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          tools/ci-branch.sh notes "$ST_BRANCH" "$line"
+          ran=$(get ran)
+          [ "$BUILT" != yes ] || tools/ci-branch.sh record linux-st "$line $([ $all = yes ] && echo "ran=$ran" || echo "cases=$ran")"
           head -1 "sums/$GITHUB_RUN_ID-st-summary.txt"
           if [ "${failed:-1}" != 0 ]; then
             echo "::error title=System test not clean::${failed:-?} case(s) failed or did not end (the summary's first line above)"

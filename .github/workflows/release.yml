@@ -86,6 +86,7 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       build: ${{ steps.v.outputs.build }}
       fresh: ${{ steps.v.outputs.fresh }}
+      suites: ${{ steps.v.outputs.suites }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -130,23 +131,26 @@ jobs:
             echo "No release $TAG yet: build and publish it."
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
-          # 0.105.0 (item 247): the source must have passed the Linux system test: linux-st's last run names a commit with the
-          # same source tree (a merge of the tested branch into main has it), its state done, the full profile, every case, and no
-          # failure (system-test.yml writes these notes); 0.109.0 (item 403): no way around it, there are no untested releases
+          # 0.105.0 (item 247): the source must have passed the Linux system test (the full profile, every case, no failure); 0.109.0
+          # (item 403): no way around it, there are no untested releases. 2026-12-23 (the user): a complete run is needed only when
+          # the software itself changed; a test that was corrected, or that failed once, runs again alone (tools/release-gate.py
+          # reads the records on the branches ci/linux-st and ci/linux-suites and compares the sources)
           if grep -qx 'build=true' "$GITHUB_OUTPUT"; then
-            # (0.109.0, item 386: the notes are the file NOTES of the branch ci/linux-st, no longer a pre-release)
-            notes=$(GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh show linux-st 2>/dev/null || true)
-            tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
-            [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
-            want=$(git rev-parse "HEAD^{tree}")
-            got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
-            for need in status=done profile=full all=yes failed=0; do
-              echo " $notes " | grep -q " $need " \
-                || { echo "::error title=Not tested::linux-st's last run lacks \"$need\": $notes"; exit 1; }
+            export GH_REPO=$GITHUB_REPOSITORY
+            for b in linux-st linux-suites; do
+              tools/ci-branch.sh get "$b" FULL "gate/$b"
+              tools/ci-branch.sh get "$b" RERUNS "gate/$b"
             done
-            [ -n "$got" ] && [ "$got" = "$want" ] \
-              || { echo "::error title=Not tested::linux-st's last run tested ${tested:-no commit}, whose source is not this commit's"; exit 1; }
-            echo "system test passed on $tested (the same source): $notes"
+            python3 -I tools/release-gate.py --kind system --need profile=full --full gate/linux-st/FULL --reruns gate/linux-st/RERUNS
+            # the suites that this run still has to run (the job "tests"): "none" when every suite passed on this software (a push to
+            # linux/... runs them, linux.yml), "all" when it changed since, for "Build fresh", and when nothing is on record
+            suites=$(python3 -I tools/release-gate.py --kind suites --full gate/linux-suites/FULL --reruns gate/linux-suites/RERUNS --plan)
+            # (linux.yml's job "server" is not one of the runner's suites: named, not run here)
+            case " $suites " in *" server "*) echo "::warning title=Sync server script::its test in linux.yml has not passed on this source" ;; esac
+            suites=$(echo " $suites " | sed 's/ server / /' | xargs)
+            if grep -qx 'fresh=true' "$GITHUB_OUTPUT"; then suites=all; fi
+            echo "suites to run: ${suites:=none}"
+            echo "suites=$suites" >> "$GITHUB_OUTPUT"
           fi
 
   build:
@@ -413,9 +417,9 @@ jobs:
   tests:
     # 0.70.0 (audit A S-02): the full test suite of this commit. 0.81.0 (audit of 0.80.0, S-02): publishing waits for
     # it again (from 2026-11-11 08:00 to 0.81.0 it did not): a build that fails its own tests is never published or
-    # signed as a release
+    # signed as a release. 2026-12-23 (the user): only what has not passed yet on this software (the job "version" says which)
     needs: version
-    if: needs.version.outputs.build == 'true'
+    if: needs.version.outputs.build == 'true' && needs.version.outputs.suites != 'none'
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 330
@@ -549,8 +553,11 @@ jobs:
           key: ccache-linux-tests-${{ github.sha }}
 
       - name: The full test suite
+        env:
+          SUITES: ${{ needs.version.outputs.suites }}
         run: |
           set +e
+          if [ "$SUITES" != all ]; then export QB_SUITES="$SUITES"; fi   # (only the ones still open, when the software is unchanged)
           tools/run-all-tests.sh build/test-results x11 2>&1 | tee /tmp/tests.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" != 0 ]; then
@@ -858,8 +865,10 @@ jobs:
 
   publish:
     # the only job with write permission: it publishes what the jobs before it built, signed and checked, once the
-    # full test suite has passed (0.81.0, audit of 0.80.0, S-02)
+    # full test suite has passed (0.81.0, audit of 0.80.0, S-02): in the job tests, or, when that one had nothing left to run
+    # (skipped), in the runs on record (2026-12-23)
     needs: [version, sign-checksums, tests, code-check]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.sign-checksums.result == 'success' && needs.code-check.result == 'success' && (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.version.outputs.suites == 'none')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -1039,15 +1048,27 @@ jobs:
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.tests.result == 'success'
         with:
           name: suite-results
           path: suite-results
+
+      # 2026-12-23: the suites that ran before this run (the branch ci/linux-suites), the complete run first, this run's last
+      - name: The results of the runs before
+        if: needs.version.outputs.suites != 'all'
+        run: |
+          git fetch -q origin "$GITHUB_SHA"
+          mkdir -p gate suite-results
+          for f in FULL RERUNS '*-tests.log'; do tools/ci-branch.sh get linux-suites "$f" gate; done
+          runs=$(python3 -I tools/release-gate.py --kind suites --full gate/FULL --reruns gate/RERUNS --runs) \
+            || runs=$(sed -n 's/.* run=\([0-9]*\).*/\1/p' gate/FULL | tail -1)   # (some ran in this run: the complete one before it)
+          for r in $runs; do cat "gate/$r-tests.log"; done > suite-results/before.log
 
       - name: RELEASE_HANDOVER.md
         run: |
           git fetch -q --tags origin
           python3 -I tools/release-handover.py --tag "$TAG" --commit "$GITHUB_SHA" --kind tested \
-            --results suite-results/tests.log --results suite-results/tests-again.log \
+            --results suite-results/before.log --results suite-results/tests.log --results suite-results/tests-again.log \
             --out RELEASE_HANDOVER.md --used-entries "$RUNNER_TEMP/used-entries.txt"
 
       - name: RELEASE_HANDOVER.md on the release
