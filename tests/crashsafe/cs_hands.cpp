@@ -13,7 +13,6 @@
 // What an emulated tablet cannot show about a real hand: how far away a pen is felt, a palm on the glass, a digitizer's own faults
 // at the edges, a finger that is dry or wet.
 #include "cs.h"
-#include "android/Mobile.h" // DIAGNOSIS ONLY
 #include "cs_plat.h"
 
 #include "ui/AppSettings.h"
@@ -2494,78 +2493,6 @@ void caseAW08()
     finishProject(w);
     dropWindow(w);
 }
-
-
-// DIAGNOSIS ONLY: what becomes of the app after Android's Back
-static void backAgain(bool early, const QStringList &ways, int rounds)
-{
-    qb::mobile::g_diagBackEarly = early;
-    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
-    leaveWindowsOpen(true);
-    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
-    if (!w || !w->project())
-        return;
-    settle(1200);
-    const Formatting f = w->project()->formatting;
-    const Style style = styles::sheet(f).styles.value(0);
-    int number = 0, wrong = 0;
-    const auto look = [&](const QString &what) {
-        ++number;
-        const QImage screen = screenPicture(QStringLiteral("d%1").arg(number, 2, 10, QLatin1Char('0')));
-        const int percent = screen.isNull() ? 0 : shownAsDrawn(w, screen);
-        note(QStringLiteral("  %1: %2 percent of the main window as drawn; the app's state %3").arg(what).arg(percent).arg(int(QGuiApplication::applicationState())));
-        return percent;
-    };
-    look(QStringLiteral("at the start"));
-    outsideSteps({QStringLiteral("front start")}, 60000);
-    for (int round = 1; round <= rounds; ++round) {
-        for (const QString &how : ways) {
-            heartbeat();
-            const QString what = QStringLiteral("%1, round %2").arg(how).arg(round);
-            step(what);
-            if (how == QLatin1String("menu")) {
-                QMenu menu(w);
-                for (int i = 0; i < 6; ++i)
-                    menu.addAction(QStringLiteral("Entry %1").arg(i));
-                menu.popup(w->mapToGlobal(QPoint(300, 300)));
-                settle(900);
-                outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
-                check(waitFor([&] { return !menu.isVisible(); }, 3000), what + QStringLiteral(": closed"));
-            } else {
-                StyleEditDialog dlg(style, f, w);
-                dlg.open();
-                settle(how == QLatin1String("normal") ? 900 : 2200);
-                if (how != QLatin1String("normal"))
-                    spoil(&dlg, how.toLatin1().constData());
-                outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
-                check(waitFor([&] { return !dlg.isVisible(); }, 3000), what + QStringLiteral(": closed"));
-                dlg.reject();
-            }
-            settle(1200);
-            const int percent = look(what);
-            check(percent >= 60, what + QStringLiteral(": the app is on the screen"), QString::number(percent));
-            if (percent < 60 && ++wrong <= 6) {
-                outsideSteps({QStringLiteral("front w%1").arg(number)}, 60000);
-                settle(3000);
-                look(what + QStringLiteral(", later"));
-                outsideSteps({QStringLiteral("bring")}, 60000);
-                settle(2500);
-                look(what + QStringLiteral(", brought back"));
-                outsideSteps({QStringLiteral("front b%1").arg(number)}, 60000);
-            } else if (number < 5) {
-                outsideSteps({QStringLiteral("front ok%1").arg(number)}, 60000);
-            }
-        }
-    }
-    fact(QStringLiteral("app away"), wrong);
-    leaveWindowsOpen(false);
-    finishProject(w);
-    dropWindow(w);
-}
-void caseAD01() { backAgain(false, {QStringLiteral("normal"), QStringLiteral("menu")}, 10); }
-void caseAD02() { backAgain(false, {QStringLiteral("hidden"), QStringLiteral("behind"), QStringLiteral("size")}, 7); }
-void caseAD03() { backAgain(true, {QStringLiteral("normal"), QStringLiteral("menu")}, 10); }
-void caseAD04() { backAgain(true, {QStringLiteral("hidden"), QStringLiteral("behind"), QStringLiteral("size")}, 7); }
 
 } // namespace cs
 
