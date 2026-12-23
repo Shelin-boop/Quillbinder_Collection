@@ -18,6 +18,11 @@ on:
       - 'packaging/windows/win-deps-pack.sh'
       - 'tools/windows-dev-build.sh'
       - '.github/workflows/windows-dev.yml'
+      - '.github/workflows/windows-system-test.yml'
+      - '.github/workflows/release-windows.yml'
+      - 'tools/release-gate.py'
+      - 'tests/release_gate_tests.py'
+      - 'tests/test-only-files.txt'
   workflow_dispatch:
     inputs:
       linux_sha:

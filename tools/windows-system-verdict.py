@@ -31,6 +31,11 @@ EXTERNAL = {
 SKIP_ONLY = re.compile(r"^failed-1,case-skip@\d+$")
 
 
+def accepted(cid, issues):
+    """Whether a case's findings (tools/windows-system-audit.py) let the run pass: none, or the skip of a case in EXTERNAL."""
+    return issues == "clean" or bool(cid in EXTERNAL and SKIP_ONLY.match(issues))
+
+
 def verdict(text):
     """(passed, lines): lines say what was found."""
     problems, skipped, shards, cases, clean = [], [], set(), 0, 0
@@ -53,7 +58,7 @@ def verdict(text):
             if issues == "clean":
                 clean += 1
                 continue
-            if cid in EXTERNAL and SKIP_ONLY.match(issues):
+            if accepted(cid, issues):
                 skipped.append(cid)
             else:
                 problems.append("%s: %s" % (cid, issues))

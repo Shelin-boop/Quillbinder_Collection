@@ -1,26 +1,78 @@
 name: Windows development build
 on:
   # The Windows line of the collection (2026-12-21): every push to the line or its work branch builds and tests Windows;
-  # a commit of notes only carries [skip ci]. A newer push to a work branch replaces a run that is still going.
+  # a commit of notes only carries [skip ci].
+  # (2026-12-23, the owner's rule) Every suite runs again only when the software itself changed. When only tests or notes did
+  # (tests/test-only-files.txt), the job "plan" runs those that failed in the last complete run or that were corrected since, and
+  # nothing when none is left. A new complete run ends an older one of its branch; a corrected test never does.
   push:
     branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
   workflow_dispatch:
     inputs:
       suites:
-        description: "Optional focused suite names separated by spaces (empty: all inherited suites)"
+        description: "open: what still has to run (every suite, when the software changed); or suite names separated by spaces; or all"
         required: false
         type: string
+        default: open
 permissions:
+  actions: read
   contents: read
-concurrency:
-  group: windows-dev-build-${{ contains(github.event.head_commit.message, '[real-models]') && 'models-' || '' }}${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/windows/main' }}
+# (tools/windows-test-record.py reads ": only " in a title: a run of named suites is no complete one)
+run-name: "${{ inputs.suites && inputs.suites != 'open' && inputs.suites != 'all' && format('Windows development build: only {0}', inputs.suites) || '' }}"
 jobs:
+  # what runs: every suite, some by name, or none (tools/release-gate.py, from the records of the earlier runs)
+  plan:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      complete: ${{ steps.plan.outputs.complete }}
+      suites: ${{ steps.plan.outputs.suites }}
+      build-suites: ${{ steps.plan.outputs.build-suites }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITES: ${{ inputs.suites }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          # only names, spaces and commas are taken over
+          suites=$(printf '%s' "$SUITES" | tr -c 'A-Za-z0-9_' ' ' | xargs)
+          run=yes; complete=no
+          case "$MESSAGE" in
+            '[production-check]'*|'[rc10-focus]'*|'[rc10-recheck]'*|'[device-audio]'*|'[windows-peer]'*|'[windows-coop]'*)
+              suites=; echo "the commit message chooses what runs" ;;
+            *'[real-models]'*) suites=all ;;
+            *)
+              if [ -z "$suites" ] || [ "$suites" = open ]; then
+                python3 -I tools/windows-test-record.py fetch suites records
+                suites=$(python3 -I tools/release-gate.py --kind suites --full records/FULL --reruns records/RERUNS \
+                           --plan --running "$(cat records/GOING)")
+              fi ;;
+          esac
+          echo "to run: $suites"
+          case "$suites" in
+            all) complete=yes; suites= ;;
+            none) run=no; suites=; echo "::notice title=Nothing to run::the software is unchanged since the last complete run, and nothing is open" ;;
+          esac
+          # the build takes suites, "layout" and "setup"; the program's checks and the other steps are in every run, and one suite
+          # at least has to be named (none would be all)
+          build=$(for s in $suites; do case "$s" in program|steps) ;; *) echo "$s" ;; esac; done | xargs)
+          if [ -n "$suites" ] && [ -z "$(for s in $build; do case "$s" in layout|setup) ;; *) echo "$s" ;; esac; done)" ]; then
+            build=$(echo $build mmfmt)
+          fi
+          { echo "run=$run"; echo "complete=$complete"; echo "suites=$suites"; echo "build-suites=$build"; } >> "$GITHUB_OUTPUT"
+
   test-fonts:
+    needs: plan
     # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
     # 24.04's packages, unchanged (the same step as in release-windows.yml)
-    if: >-
-      github.repository == 'Shelin-boop/Quillbinder_Collection'
+    if: needs.plan.outputs.run == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -64,8 +116,12 @@ jobs:
           if-no-files-found: error
 
   build:
-    needs: test-fonts
+    needs: [plan, test-fonts]
     if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    # a new complete run takes the place of an older one of its branch; every other run has a group of its own
+    concurrency:
+      group: windows-dev-build-${{ contains(github.event.head_commit.message, '[real-models]') && 'models-' || '' }}${{ github.ref }}${{ needs.plan.outputs.complete != 'yes' && format('-{0}', github.run_id) || '' }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/windows/main' }}
     runs-on: windows-2025
     timeout-minutes: 330
     env:
@@ -78,7 +134,7 @@ jobs:
             || (startsWith(github.event.head_commit.message, '[device-audio]') && 'm11')
             || (startsWith(github.event.head_commit.message, '[windows-peer]') && 'wan1 wan2 wan3')
             || (startsWith(github.event.head_commit.message, '[windows-coop]') && 'wan1')
-            || inputs.suites || '' }}
+            || needs.plan.outputs.build-suites || '' }}
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -373,11 +429,14 @@ jobs:
         if: always() && hashFiles('results/full-setup.sha256') != ''
         timeout-minutes: 5
         shell: bash
+        env:
+          PLANNED: ${{ needs.plan.outputs.build-suites }}
         run: |
           set -euo pipefail
           (cd results && sha256sum -c full-setup.sha256 && cat full-setup.sha256)
           args=(--installer-only)
-          if [[ "$GITHUB_EVENT_NAME" == push && "$QB_SELECTED_SUITES" == *v0109a* ]]; then
+          # (a commit message's own selection; the suites the job "plan" chose are any of them)
+          if [[ "$GITHUB_EVENT_NAME" == push && -z "$PLANNED" && "$QB_SELECTED_SUITES" == *v0109a* ]]; then
             args=()
           fi
           python -I tools/windows-candidate-evidence.py results "$GITHUB_SHA" "${args[@]}"
@@ -503,6 +562,54 @@ jobs:
             recovery/*/verify.log
           retention-days: 7
           compression-level: 1
+
+      - name: Keep the summary for the run's record
+        if: always() && env.QB_PRODUCTION_CHECK != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-suites-summary
+          path: results/summary.txt
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # (2026-12-23) what ran and what failed, for the plan of the next run and the release's gate; a run that was ended leaves nothing
+  record:
+    needs: [plan, build]
+    if: >-
+      ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') &&
+          (needs.plan.outputs.complete == 'yes' || needs.plan.outputs.suites != '') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: windows-suites-summary
+          path: summary
+      - name: The record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITES: ${{ needs.plan.outputs.suites }}
+        run: |
+          set -euo pipefail
+          python3 -I tools/windows-test-record.py suites summary/summary.txt --selection "$SUITES" > record.txt
+          cat record.txt
+          # what is still open for this source after this run
+          python3 -I tools/windows-test-record.py fetch suites records
+          if grep -q ' all=yes ' record.txt; then cat record.txt >> records/FULL; else cat record.txt >> records/RERUNS; fi
+          python3 -I tools/release-gate.py --kind suites --full records/FULL --reruns records/RERUNS > open.txt \
+            && echo "::notice title=Nothing is open::$(cat open.txt)" || sed 's/^::error title=Not tested::/::notice title=Still open::/' open.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-suites-record
+          path: record.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
 
   archive-check:
     needs: build
