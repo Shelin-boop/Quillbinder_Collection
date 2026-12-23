@@ -33,13 +33,14 @@ public class WindowOnScreen {
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
                 String wrong = wrongWith(view, inFront);
-                if (wrong.isEmpty() || time > LAST)
+                if (wrong.isEmpty())
                     return;
                 // A hidden one: what Qt told it is lost, nobody is going to say it again. Everything else may be right in a moment: Android has not placed
                 // the view yet, or a submenu that has just opened, which fills the whole screen until it has its place. Bringing the menu forward then
                 // put it before its own submenu (A-T07 of run 51364724093). So it has to be wrong twice, with nothing on its way.
-                boolean hidden = view.getVisibility() != View.VISIBLE;
-                if (!hidden && (time == 0 || (time < PATIENT && placing(view)))) {
+                // (A view in no window yet, or in one that Android has taken away meanwhile, gets everything once it is taken in.)
+                boolean hidden = view.getVisibility() != View.VISIBLE && view.getParent() instanceof ViewGroup;
+                if (!hidden && time < LAST && (time == 0 || !(view.getParent() instanceof ViewGroup) || (time < PATIENT && placing(view)))) {
                     missing(view.getId(), time, false);
                     return;
                 }
@@ -47,7 +48,8 @@ public class WindowOnScreen {
                 Log.w("qb.tablet", "windows: " + name + " is open and not on the screen: " + wrong + "; " + neighbors(view));
                 if (!hidden)
                     putRight(view, inFront);
-                missing(view.getId(), time, true);
+                if (time < LAST)
+                    missing(view.getId(), time, true);
             } catch (RuntimeException | UnsatisfiedLinkError e) {
                 Log.w("qb.tablet", "windows: " + name + " could not be looked at: " + e);
             }
@@ -56,8 +58,6 @@ public class WindowOnScreen {
 
     /** Android has still to place one of the program's windows. */
     private static boolean placing(View view) {
-        if (!(view.getParent() instanceof ViewGroup))
-            return true;
         ViewGroup all = (ViewGroup) view.getParent();
         for (int i = 0; i < all.getChildCount(); ++i)
             if (all.getChildAt(i).getVisibility() == View.VISIBLE && all.getChildAt(i).isLayoutRequested())
