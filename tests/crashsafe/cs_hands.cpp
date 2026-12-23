@@ -1061,6 +1061,17 @@ private:
             if (d != m_seen) {
                 m_seen = d;
                 m_rounds = 0;
+                m_since.start();
+            }
+            // (a window that shows how far something has come goes by itself. This timer runs inside the very work it shows: a wait in here
+            // holds that work up, and A-T24 of 2026-12-23 waited two minutes for an export that waited for the test)
+            if (auto *progress = qobject_cast<QProgressDialog *>(d.data())) {
+                if (m_since.elapsed() > 300000) {
+                    m_since.start();
+                    check(false, QStringLiteral("(a progress window goes away by itself)"), titleOf(d) + QStringLiteral(" from ") + m_from);
+                    progress->reject();
+                }
+                return;
             }
             if (++m_rounds < 3) // (it has stood there for a moment)
                 return;
@@ -1081,6 +1092,7 @@ private:
         bool m_again;
         QPointer<QWidget> m_outer, m_seen;
         int m_rounds = 0;
+        QElapsedTimer m_since;
         QTimer m_timer;
     };
 
@@ -1171,7 +1183,8 @@ private:
     {
         ++m_windowsSeen;
         QPointer<QWidget> d = window;
-        // (a window that shows how far something has come goes by itself: A-X20 of 2026-12-23, a script format on a slow tablet)
+        // (a window that shows how far something has come goes by itself: A-X20 of 2026-12-23, a script format on a slow tablet; one that
+        // holds the program is waited for in Watcher::look())
         if (qobject_cast<QProgressDialog *>(d.data())) {
             check(waitFor([&] { return !d || !d->isVisible(); }, 120000), QStringLiteral("(a progress window goes away by itself)"));
             return;
@@ -1438,7 +1451,9 @@ private:
         bool clicked = false, pressed = false, menu = false;
         QObject::connect(b, &QAbstractButton::clicked, &guard, [&] { clicked = true; });
         QObject::connect(b, &QAbstractButton::pressed, &guard, [&] { pressed = true; });
-        if (risky.match(plain(b->text())).hasMatch()) {
+        // (... or go on in another program: "Open" of the message after an export)
+        const bool leaves = qobject_cast<QMessageBox *>(b->window()) && plain(b->text()) == QLatin1String("Open");
+        if (leaves || risky.match(plain(b->text())).hasMatch()) {
             m_hand.tapAndLeave(b, seen, QPoint(seen.center().x(), seen.bottom() + 400), [&] { waitFor([&] { return pressed; }, 1000); });
             settle(150);
             for (int i = 0; i < 8 && QApplication::activePopupWidget(); ++i) // (its menu opens as it goes down: "Send To")
@@ -1964,14 +1979,16 @@ void firstLineRound(MainWindow *w, Hand &hand)
     choice->hidePopup();
     // A pen comes down to that line from above, over the arrow that scrolls the list (A-P02 of 2026-12-23: the list moved on by a line just
     // before the tap). The arrow still scrolls when the pen rests on it, and only then. And the list opens at the line that is chosen, also when
-    // the pen still moves as it opens (A-P15 of 2026-12-23: it opened at its top).
+    // the pen still moves as it opens (A-P15 of 2026-12-23: it opened at its top) and when it was closed without a choice before (Qt opens it
+    // at the line that was lit last).
     if (hand.tool() == Tool::Pen) {
         int opened = 0, quick = 0, moved = 0, runs = 0;
         QString what;
         ArrowWatch watch;
         for (int i = 0; i < 6; ++i) {
             settle(300);
-            choice->setCurrentIndex(200 + i); // (Qt opens the list at the line that was lit last, if nothing was chosen since)
+            if (i == 3)
+                choice->setCurrentIndex(200); // (the times before and after it, the list was closed without a choice)
             hand.tap(choice, choice->rect());
             waitFor([&] { return choice->view()->isVisible(); }, 2500);
             settle(400);
@@ -1986,7 +2003,7 @@ void firstLineRound(MainWindow *w, Hand &hand)
                      .arg(choice->view()->isVisible() ? QStringLiteral("yes") : QStringLiteral("no")).arg(lines->width()).arg(lines->height())
                      .arg(lines->mapToGlobal(QPoint()).y()).arg(choice->currentIndex()).arg(want).arg(at.top()).arg(arrow ? arrow->height() : 0)
                      .arg(QStringLiteral("%1 of %2").arg(bar->value()).arg(bar->maximum())));
-            const QRect chosen = choice->view()->visualRect(choice->model()->index(200 + i, 0));
+            const QRect chosen = choice->view()->visualRect(choice->model()->index(choice->currentIndex(), 0));
             if (!choice->view()->isVisible() || chosen.top() < 0 || chosen.bottom() >= lines->height() || !arrow) {
                 choice->hidePopup();
                 continue;

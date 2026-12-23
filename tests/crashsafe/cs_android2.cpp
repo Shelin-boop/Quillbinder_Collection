@@ -20,6 +20,7 @@
 #include "core/Paths.h"
 #include "core/crypto/KeyStore.h"
 #include "import/FileImporter.h"
+#include "text/DisplayFormat.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
@@ -55,6 +56,8 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QInputMethod>
+#include <QInputMethodEvent>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMargins>
@@ -68,7 +71,10 @@
 #include <QSettings>
 #include <QSplitter>
 #include <QStandardPaths>
+#include <QTextBlock>
 #include <QTextCursor>
+#include <QTextDocument>
+#include <QTextList>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -1085,6 +1091,116 @@ void caseAW02()
     if (QAction *automatic = action(w, QStringLiteral("smallChoiceAuto")))
         automatic->trigger();
     settle(500);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W06 Enter on the on-screen keyboard
+// (Android 0.109.2) Enter keeps the format of the text (reported on 2026-12-22), and here it comes from Android's own on-screen keyboard:
+// such an app may hand it in as a text of one line break, and the text never sees a key. Where the key lies differs from keyboard to
+// keyboard: it is looked for at the right edge, from the upper rows down, with a line in a text that shows when it was found.
+namespace {
+class TypedWatch : public QObject
+{
+public:
+    TypedWatch() { qApp->installEventFilter(this); }
+    QStringList came;
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o->isWidgetType() && e->type() == QEvent::InputMethod) {
+            if (const QString t = static_cast<QInputMethodEvent *>(e)->commitString(); !t.isEmpty())
+                came << QStringLiteral("text '%1'").arg(QString(t).replace(QLatin1Char('\n'), QLatin1String("(line break)")));
+        } else if (o->isWidgetType() && e->type() == QEvent::KeyPress) {
+            came << QStringLiteral("key %1").arg(static_cast<QKeyEvent *>(e)->key());
+        }
+        return false;
+    }
+};
+} // namespace
+
+void caseAW06()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    noKeyboardAttached(true);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    TextEditor *e = w && w->project() ? showDoc(w, textItems(w->project()).value(0)) : nullptr;
+    if (!e) {
+        check(false, QStringLiteral("(a text is open)"));
+        noKeyboardAttached(false);
+        return;
+    }
+    settle(1500);
+    const Formatting f = w->project()->formatting;
+    QTextDocument *d = e->document();
+    // the text has this one paragraph, and the cursor stands at its end
+    const auto fill = [&](const QString &text, const QString &style = QString()) {
+        QTextCursor c(d);
+        c.select(QTextCursor::Document);
+        c.removeSelectedText();
+        if (c.currentList())
+            c.currentList()->remove(c.block());
+        const QTextCharFormat cf = display::charFormatFor(f, style);
+        c.setBlockFormat(display::blockFormatFor(f, style));
+        c.setBlockCharFormat(cf);
+        c.insertText(text, cf);
+        e->setTextCursor(c);
+        QGuiApplication::inputMethod()->reset();
+        settle(400);
+    };
+    const auto lines = [&] {
+        QStringList l;
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next())
+            l << QStringLiteral("'%1' heading %2%3").arg(b.text()).arg(b.blockFormat().headingLevel()).arg(b.textList() ? QStringLiteral(" in a list") : QString());
+        return l.join(QLatin1String("; "));
+    };
+    check(openKeyboard(w, e), QStringLiteral("Android's on-screen keyboard is open"), paneFacts(w));
+
+    step(QStringLiteral("Enter is looked for on the on-screen keyboard"));
+    TypedWatch watch;
+    const QRectF keys = QGuiApplication::inputMethod()->keyboardRectangle();
+    QPoint key;
+    for (double y = 0.34; y < 0.9 && key.isNull(); y += 0.08) {
+        fill(QStringLiteral("Line"));
+        watch.came.clear();
+        const QPoint at = QPointF(keys.left() + keys.width() * 0.965, keys.top() + keys.height() * y).toPoint();
+        fingerAt(w, at);
+        const bool found = d->blockCount() == 2 && d->begin().text() == QLatin1String("Line");
+        note(QStringLiteral("a tap at %1,%2 of the keyboard: %3%4").arg(0.965).arg(y).arg(watch.came.isEmpty() ? QStringLiteral("nothing") : watch.came.join(QLatin1String(", ")))
+                 .arg(found ? QStringLiteral(" (Enter)") : QString()));
+        if (found)
+            key = at;
+    }
+    fact(QStringLiteral("the on-screen keyboard's Enter"), key.isNull() ? QStringLiteral("not found") : watch.came.join(QLatin1String(", ")));
+    screenPicture(QStringLiteral("keyboard"));
+    if (key.isNull()) {
+        note(QStringLiteral("(its Enter key was not found: nothing more is tried with it)"));
+    } else {
+        step(QStringLiteral("... after a paragraph, twice; after a heading; in a list"));
+        fill(QStringLiteral("Paragraph"));
+        const QTextBlockFormat was = d->begin().blockFormat();
+        fingerAt(w, key);
+        fingerAt(w, key);
+        check(d->blockCount() == 3 && d->begin().next().blockFormat() == was && d->lastBlock().blockFormat() == was, QStringLiteral("two Enters after a paragraph add two lines with its format"), lines());
+        fill(QStringLiteral("Heading"), QStringLiteral("Heading 1"));
+        fingerAt(w, key);
+        check(d->blockCount() == 2 && d->begin().blockFormat().headingLevel() == 1 && d->lastBlock().blockFormat().headingLevel() == 0,
+              QStringLiteral("after a heading comes body text"), lines());
+        fill(QStringLiteral("item"));
+        e->toggleList(false);
+        settle(300);
+        fingerAt(w, key);
+        const bool second = d->blockCount() == 2 && d->lastBlock().textList();
+        const QString then = lines();
+        fingerAt(w, key);
+        check(second && d->blockCount() == 2 && d->begin().textList() && !d->lastBlock().textList(), QStringLiteral("Enter adds an item, and on the empty one it ends the list"),
+              then + QStringLiteral(" | ") + lines());
+    }
+    backClosesKeyboard();
+    closedKeyboard(w, "Back");
+    outsideSteps({QStringLiteral("ime off")}, 60000);
+    noKeyboardAttached(false);
     finishProject(w);
     dropWindow(w);
 }

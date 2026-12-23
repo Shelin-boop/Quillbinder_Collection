@@ -5,6 +5,7 @@
 #include "ui/WindowCare.h"
 
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAbstractScrollArea>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
@@ -489,6 +490,9 @@ public:
             [[fallthrough]];
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonDblClick:
+            if (auto *box = qobject_cast<QComboBox *>(o))
+                atChosen(box);
+            [[fallthrough]];
         case QEvent::MouseMove:
             if (o->isWidgetType())
                 return mouse(static_cast<QWidget *>(o), static_cast<QMouseEvent *>(e));
@@ -592,6 +596,15 @@ private:
             }
         }
         return false;
+    }
+
+    // The list of a choice opens at the line that is chosen (Android 0.109.2). Qt opens it at the line that was lit last: after a look at the
+    // list of the fonts that ended without a choice, the next one began somewhere else, with the chosen font out of sight.
+    static void atChosen(QComboBox *box)
+    {
+        const QModelIndex chosen = box->model()->index(box->currentIndex(), box->modelColumn(), box->rootModelIndex());
+        if (chosen.isValid() && !box->view()->isVisible() && box->view()->currentIndex() != chosen)
+            box->view()->setCurrentIndex(chosen);
     }
 
     // Enter on the on-screen keyboard (Android 0.109.2). Keyboard apps may hand it in as a text of one line break, and Qt puts that into the

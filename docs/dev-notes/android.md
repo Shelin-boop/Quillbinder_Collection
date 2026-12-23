@@ -113,6 +113,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   moved on by a line just before the tap. For a pen the arrow counts after 350 ms (`kArrowMs`). Check: `firstLineRound()` with the pen (fails without this on
   the bench). The same seed showed a second way there: lists go by the pixel here (`ScrollPerPixel`), so the edge often cuts a line, and Qt brings the
   line below the pointer into sight as a whole. A pen's move above a cut line of a choice is not told to the list (`overCutLine()`); a tap on it takes it.
+- **A choice's list opens at its chosen line** (A-P13 and A-P15 of run 51227316457, line 0 in sight and not 177). `QComboBox::showPopup()` scrolls the list
+  to the view's current line, and Android hands on waiting pen moves in the middle of showing a window: the line that then lay below the pen was lit, and
+  so the current one. `PointerEvents::whileListComes()` keeps a move back while the list is being shown. Qt's current line also stays where it was
+  lit last when a list is closed without a choice (Qt 6.12.1, seen on Linux too): `MobileCare::atChosen()` sets it at each press. Checks: `firstLineRound()`,
+  six openings; on a PC only with waiting moves handed on while the list is shown.
+- **Enter from the on-screen keyboard** may come as a text of one line break (`InputConnection.commitText("\\n")`), which never reaches `keyPressEvent()`:
+  `MobileCare::enterAsText()` makes a key of it. Checks: v1000a's round "On-screen keyboard", A-W06 on the real one.
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
   about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out
@@ -122,6 +129,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   took the progress window "Script Format", which a slow tablet shows for a moment, for a window without a Close button: such windows are now waited for. A-T04 of that
   run hung: a tap that the busy machine made half a second long opened the menu of a place in the window that opens files, which holds the program; the walk
   closes such a menu now.
+  A-T24 and A-P24 of run 51227316457: the wait for a progress window ran inside the export's own report of its progress, so the export stood still for
+  the two minutes the test waited. A window that holds the program is now looked at again and again, without a wait.
 - **The script** tries a damaged download of Android's image again (tablet 12 of the same run had no Android), and asks the check after a case
   once more when it ended by itself, without a crash and without its result (A-P19; the cause of the missing text is not known).
 - **Lost words in a joined project** (S-F01 of run 51127147146): a fault of the program on every system, see live-sync.md. The check now names

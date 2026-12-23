@@ -50,7 +50,7 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
   the list scrolled below it, and a line above was chosen (the fonts in **Print Settings**, for example). A pen that only passes over the
   arrow of such a list on its way down no longer scrolls it; one that rests there does.
 - **A long list opens at the line that is chosen.** When the pen still moved after its tap, as it nearly always does, the list of the fonts,
-  for example, could open at its top.
+  for example, could open at its top; and after a look at a list without choosing, it opened at the line that was lit last.
 - **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
 - **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
 - **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
