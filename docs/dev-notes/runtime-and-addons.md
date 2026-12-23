@@ -43,7 +43,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   text that has none (`RunOptions::banStars`).
 - **Single words** go with their language named (`askWord`): "lief" alone came back as "love".
 - **Style**: Correct + Novel (the settings at the start) name no style. "Literary prose" in the prompt made the model choose rarer
-  words ("It was weary" for "Es war müde").
+  words ("It was weary" for "Es war müde"). Eight hard sentences with the other settings: Formal 8 right, By meaning 7, Informal 6
+  ("Er will nichts gehört haben" became "never wanted to hear"); the style named inside the plain form did no better.
 - **Proofreading** goes to Qwen3 (4B, else 1.7B): `TranslateTool::proofreadingModel`, `resolveRequest`.
 - **The AI engine's line** on the options page is `ToolHost::aiPanel({})`: with no kinds it gives the program's `AiEngineBar` alone.
   `languageEngineInstalled` looks for `*llama*` in the package's `lib`, so that an engine of before 1.4 counts as too old.
