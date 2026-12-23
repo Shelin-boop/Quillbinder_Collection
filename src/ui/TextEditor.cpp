@@ -979,7 +979,17 @@ void TextEditor::replayHeldKeys(bool granted)
 void TextEditor::keyPressEvent(QKeyEvent *e)
 {
     // 0.99.0 (Live Sync): the first key that changes a shared document asks for its lock; the key waits for the answer
-    if (!m_replaying && lockGateFor(m_project) && keyChangesText(e) && needsLock()) {
+    // (0.109.4, as Android 0.109.0) a key that comes while keys wait goes behind them, also when the lock came a moment before its
+    // answer reached the editor: it went in at once and ahead of them ("aLptop" for " Laptop", S-F10 and S-F11 on the tablets)
+    const bool waitsForLock = !m_replaying && lockGateFor(m_project) && keyChangesText(e) && needsLock();
+    if (!waitsForLock && !m_replaying && !m_heldKeys.isEmpty() && keyChangesText(e)) {
+        m_heldKeys.append(new QKeyEvent(e->type(), e->key(), e->modifiers(), e->nativeScanCode(), e->nativeVirtualKey(),
+                                        e->nativeModifiers(), e->text(), e->isAutoRepeat(), e->count()));
+        replayHeldKeys(true);   // (the lock is there: the waiting keys first, then this one)
+        e->accept();
+        return;
+    }
+    if (waitsForLock) {
         m_heldKeys.append(new QKeyEvent(e->type(), e->key(), e->modifiers(), e->nativeScanCode(), e->nativeVirtualKey(),
                                         e->nativeModifiers(), e->text(), e->isAutoRepeat(), e->count()));
         if (!m_heldTimer) {
