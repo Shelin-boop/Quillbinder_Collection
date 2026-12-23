@@ -2,7 +2,7 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## A-T01 to A-X24, A-F02, A-W02 to A-W07: a hand on the tablet (Android 0.109.2)
+## A-T01 to A-X24, A-F02, A-W02 to A-W08: a hand on the tablet (Android 0.109.2)
 
 - `tests/crashsafe/cs_hands.cpp` goes through every menu of the menu bar, the right-click menus and the windows they open, and uses
   every button, box, list, field and slider in them: `A-T..` a finger, `A-P..` a pen, `A-X..` a mouse, 24 parts each. `Hand` aims
@@ -25,6 +25,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
   new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
+- A-W08 opens the Fonts window of a style for a minute and asks Android each time whether its view can be seen and tapped (`TestWindow.stateOf()`); then
+  it takes a window off the screen on purpose (`spoil()`: hidden, behind, without its size) and looks whether the program brings it back
+  (`MobileShown.cpp`). A window that A-T, A-P or A-X does not find on the screen says in its fault what Android had it as.
 - Needs: `O` steps from outside, `W` 2560 x 1600 at 2 pixels a unit, `D` 2944 x 1840 at 2 pixels a unit (Lenovo Idea Tab Pro 12.7).
 
 ## v1000a (Android 0.109.2: Enter keeps the format)

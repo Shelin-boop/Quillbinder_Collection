@@ -35,6 +35,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `SetNoConstraint` on the main window's layout, and `fillMain()` after each change of size or state.
 - **The shape of the window** (`MainWindowPanes.cpp`): the keyboard's rectangle is in pixels, not in units; the panes go by the
   window's size without the keyboard.
+- **A window that did not appear** (cause not known; `MobileShown.cpp`, `WindowOnScreen.java`). A-T19 of run 51296859707 (c27a9fd): `fontDialog` opened
+  from `styleEditDialog` was visible and modal for Qt, the picture of the screen did not show it, not even an edge, and none of its 34 taps reached
+  any widget (they went to a window that the modal one blocks). It was drawn without an error, so its view had got a size. Read in qtbase 6.11.2: everything Qt
+  does with a view is posted to Android's thread in one order (`QtNative.runAction`), and nothing was found that could leave it hidden or behind.
+  Not seen again in 12,864 openings (run 51321908969, a busy and an idle tablet). `seeThatItShows()` asks 250 and 1500 ms after a window or a menu is
+  shown, behind Qt's own calls in the same queue; what was wrong stands in the log ("is open and not on the screen: hidden | behind another | size").
+  When that line turns up, it says where to look.
 - **Taps**: Qt's lists close on a press held longer than the double-click interval; Android's own long press in a text comes at
   about 400 ms (from memory of Android's sources, not looked up); a menu opened by a press closes on the release after more than
   6 moves with a button held (`stillAsking()`).

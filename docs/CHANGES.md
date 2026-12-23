@@ -33,6 +33,9 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
 - **A finger opens the text's menu on an empty page.** Hold the finger still for half a second where there is no word; the
   menu, with **Appearance** and the color of the paper, could only be reached through selected text before.
 - **A slow tap on selected text** opens the text's menu; a tap of about a third of a second did nothing before.
+- **A window that opens is on the screen.** Once in the tests, a window (**Fonts**, in **Edit Style**) was open and did not appear, and nothing
+  could be tapped until it was closed. The cause is not known; the program now asks Android a moment after each window or menu opens
+  whether it can be seen, and brings it to the front if not. Android's Back closes such a window, too.
 - **The Styles panel and Find by Formatting stay in front.** After the first button in them they went behind the main window
   and could not be seen or used any more.
 - **A pen gets the submenu it taps.** When the pen slipped a little as it was lifted, the submenu of the next line opened

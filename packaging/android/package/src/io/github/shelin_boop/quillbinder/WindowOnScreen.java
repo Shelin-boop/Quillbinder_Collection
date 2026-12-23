@@ -13,17 +13,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 public class WindowOnScreen {
-    private static volatile int found = 0;       // windows that were not on the screen since the start
-    private static volatile boolean puts = true; // (off: only looked at, for the tests)
-
-    public static int found() {
-        return found;
-    }
-
-    public static void putRight(boolean on) {
-        puts = on;
-    }
-
     /**
      * Asked on Qt's thread while the window is open; done on Android's, after everything Qt has sent there before (Qt uses the same
      * queue). inFront: no other window of the program lies before the middle of this one, as Qt has their order.
@@ -34,10 +23,8 @@ public class WindowOnScreen {
                 String wrong = wrongWith(view, inFront);
                 if (wrong.isEmpty())
                     return;
-                ++found;
                 Log.w("qb.tablet", "windows: " + name + " is open and not on the screen: " + wrong + "; " + neighbors(view));
-                if (puts)
-                    putRight(view, inFront);
+                putRight(view, inFront);
             } catch (RuntimeException e) {
                 Log.w("qb.tablet", "windows: " + name + " could not be looked at: " + e);
             }

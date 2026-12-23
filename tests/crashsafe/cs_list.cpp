@@ -27,9 +27,6 @@ static std::vector<Case> withHands(std::vector<Case> list)
             hands.push_back({QStringLiteral("A-%1%2").arg(tools[tool].id).arg(part, 2, 10, QLatin1Char('0')),
                              QStringLiteral("%1, part %2 of %3").arg(tools[tool].title).arg(part).arg(kParts), 480, 480, QStringLiteral("OD"),
                              [tool, part] { handsCase(tool, part - 1, kParts); }, false});
-    for (int part = 0; part < 64; ++part) // (looking for the cause)
-        hands.push_back({QStringLiteral("A-D%1").arg(part + 1, 2, 10, QLatin1Char('0')), QStringLiteral("Opened windows are on the screen, %1").arg(part + 1), 330, 330,
-                         QStringLiteral("O"), [part] { shownCase(part); }, false});
     list.insert(at + 1, hands.begin(), hands.end());
     return list;
 }
@@ -262,6 +259,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("OD"), caseAW05, false},
         {QStringLiteral("A-W06"), QStringLiteral("Enter on the on-screen keyboard: a paragraph, a heading, a list"), 150, 150, QStringLiteral("OW"), caseAW06, false},
         {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted; a script's list and the quick search"), 330, 330, QStringLiteral("OW"), caseAW07, false},
+        {QStringLiteral("A-W08"), QStringLiteral("A window that opens is on the screen: again and again, and put right when Android has it hidden or behind"), 270, 270, QStringLiteral("OD"), caseAW08, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},

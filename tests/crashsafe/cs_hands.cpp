@@ -80,12 +80,9 @@
 
 #include <private/qguiapplication_p.h>
 #include <qpa/qwindowsysteminterface.h>
-#include <atomic>
-#include <chrono>
 #include <cmath>
 #include <functional>
 #include <random>
-#include <thread>
 
 namespace cs {
 using namespace qb;
@@ -413,6 +410,20 @@ QRect otherEndOf(QAbstractSlider *s)
     if (s->orientation() == Qt::Horizontal)
         return QRect((now.x() > s->width() / 2 ? s->width() / 5 : s->width() * 4 / 5) - 5, 0, 10, s->height());
     return QRect(0, (now.y() > s->height() / 2 ? s->height() / 5 : s->height() * 4 / 5) - 5, s->width(), 10);
+}
+
+// What keeps a window of the program from being seen and tapped, as Android has it (WindowOnScreen.java); empty: nothing
+QString onScreenState(QWidget *w)
+{
+    QWindow *window = w ? w->windowHandle() : nullptr;
+    if (!window || !window->handle())
+        return QStringLiteral("no window");
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const QJniObject view(reinterpret_cast<jobject>(window->winId()));
+    return QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "stateOf",
+                                              "(Landroid/app/Activity;Landroid/view/View;Z)Ljava/lang/String;", activity.object(), view.object(),
+                                              jboolean(QGuiApplication::topLevelAt(window->geometry().center()) == window))
+        .toString();
 }
 
 struct Links : QObject {
@@ -1260,8 +1271,8 @@ private:
                 percent = d && !screen.isNull() ? shownAsDrawn(d, screen) : 100;
             }
             if (percent < 60)
-                fault(kind, QStringLiteral("the screen shows it elsewhere, or not at all (%1 percent as drawn; its place %2,%3 %4x%5)").arg(percent)
-                                .arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height()));
+                fault(kind, QStringLiteral("the screen shows it elsewhere, or not at all (%1 percent as drawn; its place %2,%3 %4x%5; Android: %6)").arg(percent)
+                                .arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height()).arg(onScreenState(d)));
             if (!d) {
                 --m_depth;
                 return;
@@ -2326,24 +2337,12 @@ void handsCase(int toolNumber, int part, int parts)
     dropWindow(w);
 }
 
-// ================================================================ a window that is opened is on the screen
-// (Android 0.109.2) A-T19 of the full run of 2026-12-23 on c27a9fd: the Fonts window of a style was open for the program and not on the screen,
-// and no tap reached it, once in some thousand windows. Here a finger opens it from the Edit Style window again and again, and Android is
-// asked each time.
+// ================================================================ A-W08 a window that opens is on the screen
+// (Android 0.109.2) A-T19 of the full run of 2026-12-23 on c27a9fd: the Fonts window of a style was open for the program and not on the screen, and
+// no tap reached it. The same window opened 12,864 times more was there each time: the cause is not known. Here a finger opens it for a
+// while, and then windows are taken off the screen in the ways Android can have them there: the program finds that and puts them right
+// (WindowOnScreen.java).
 namespace {
-QString onScreenState(QWidget *w)
-{
-    QWindow *window = w ? w->windowHandle() : nullptr;
-    if (!window || !window->handle())
-        return QStringLiteral("no window");
-    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-    const QJniObject view(reinterpret_cast<jobject>(window->winId()));
-    return QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "stateOf",
-                                              "(Landroid/app/Activity;Landroid/view/View;Z)Ljava/lang/String;", activity.object(), view.object(),
-                                              jboolean(QGuiApplication::topLevelAt(window->geometry().center()) == window))
-        .toString();
-}
-
 // The Fonts window holds the program while it is open (the tap that opened it is not over yet): a timer looks at it and closes it.
 class FontsWatch : public QObject
 {
@@ -2372,19 +2371,13 @@ private:
             return;
         m_timer.stop();
         ++seen;
-        const QString first = onScreenState(d);
-        if (!first.isEmpty()) {
-            settle(1700); // (the program's own second look, and Android's time)
-            const QString then = d ? onScreenState(d) : QStringLiteral("closed");
-            const QImage screen = screenPicture(QStringLiteral("shown"));
-            *m_bad << QStringLiteral("opened the %1th time, after %2 ms: %3 || 1.7 s later: %4 (the screen shows %5 percent of it)").arg(seen).arg(m_wait)
-                          .arg(first, then.isEmpty() ? QStringLiteral("right") : then).arg(d && !screen.isNull() ? shownAsDrawn(d, screen) : -1);
-            note(QStringLiteral("  ") + m_bad->last());
-        }
+        if (const QString state = onScreenState(d); !state.isEmpty())
+            *m_bad << QStringLiteral("%1 ms after it was opened: %2").arg(m_wait).arg(state);
         auto *box = d ? d->findChild<QDialogButtonBox *>() : nullptr;
         if (QPushButton *cancel = box ? box->button(QDialogButtonBox::Cancel) : nullptr)
             m_hand.tap(cancel, cancel->rect(), false);
-        waitFor([&] { return !d || !d->isVisible(); }, 1200);
+        if (!waitFor([&] { return !d || !d->isVisible(); }, 1500))
+            *m_bad << QStringLiteral("Cancel does not close it: ") + m_hand.way();
         if (d && d->isVisible())
             d->reject();
         m_since.invalidate();
@@ -2396,9 +2389,17 @@ private:
     QElapsedTimer m_since;
     int m_wait = 0;
 };
+
+void spoil(QWidget *w, const char *how)
+{
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const QJniObject view(reinterpret_cast<jobject>(w->windowHandle()->winId()));
+    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/TestWindow", "spoil", "(Landroid/app/Activity;Landroid/view/View;Ljava/lang/String;)V",
+                                       activity.object(), view.object(), QJniObject::fromString(QString::fromLatin1(how)).object<jstring>());
+}
 } // namespace
 
-void shownCase(int part)
+void caseAW08()
 {
     outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
     leaveWindowsOpen(true);
@@ -2406,43 +2407,27 @@ void shownCase(int part)
     if (!w || !w->project())
         return;
     settle(1200);
-    const quint32 seed = seedOfRun() + quint32(part) * 7919;
-    note(QStringLiteral("the hand's seed: %1").arg(seed));
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
     Hand hand(Tool::Finger, seed);
     const Formatting f = w->project()->formatting;
-    const StyleSheet sheet = styles::sheet(f);
-    const bool puts = part % 2 == 0, busy = part % 4 >= 2;
-    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/WindowOnScreen", "putRight", "(Z)V", jboolean(puts));
-    note(QStringLiteral("a window that is not on the screen is %1; %2").arg(puts ? QStringLiteral("put right") : QStringLiteral("left as it is"),
-                                                                           busy ? QStringLiteral("the tablet is busy") : QStringLiteral("the tablet is idle")));
-    std::atomic<bool> stop{false};
-    std::vector<std::thread> work;
-    for (int i = 0; busy && i < 3; ++i)
-        work.emplace_back([&stop, i] {
-            std::mt19937 r{quint32(i)};
-            while (!stop) {
-                const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(r() % 60);
-                while (std::chrono::steady_clock::now() < until) { }
-                std::this_thread::sleep_for(std::chrono::milliseconds(r() % 40));
-            }
-        });
+    const Style style = styles::sheet(f).styles.value(0);
+
+    step(QStringLiteral("the Fonts window, opened again and again"));
     QStringList bad;
-    int outer = 0, inner = 0;
+    int inner = 0;
     QElapsedTimer t;
     t.start();
-    while (t.elapsed() < 290000) {
+    while (t.elapsed() < 60000) {
         heartbeat();
-        StyleEditDialog dlg(sheet.styles.at(outer % sheet.styles.size()), f, w);
+        StyleEditDialog dlg(style, f, w);
         dlg.open();
-        ++outer;
         settle(int(hand.any(330, 600)));
-        if (const QString s = onScreenState(&dlg); !s.isEmpty()) {
+        if (const QString s = onScreenState(&dlg); !s.isEmpty())
             bad << QStringLiteral("the Edit Style window: ") + s;
-            note(QStringLiteral("  ") + bad.last());
-        }
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < 4; ++i) {
             FontsWatch watch(hand, &bad);
-            hand.begin(QStringLiteral("round %1.%2").arg(outer).arg(i));
+            hand.begin(QStringLiteral("window %1").arg(inner + i));
             auto *button = dlg.findChild<QPushButton *>(QStringLiteral("styleFont"));
             hand.tap(button, button->rect(), false);
             waitFor([&] {
@@ -2454,14 +2439,56 @@ void shownCase(int part)
         dlg.reject();
         settle(100);
     }
-    stop = true;
-    for (std::thread &one : work)
-        one.join();
-    const int found = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/WindowOnScreen", "found", "()I");
-    note(QStringLiteral("%1 Edit Style windows, %2 Fonts windows; the program found %3 not on the screen").arg(outer).arg(inner).arg(found));
-    fact(QStringLiteral("windows shown"), QJsonObject{{"edit", outer}, {"fonts", inner}, {"found", found}, {"bad", bad.size()}});
-    check(bad.isEmpty(), QStringLiteral("each window that opens is on the screen"), bad.join(QStringLiteral(" || ")).left(3000));
-    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/WindowOnScreen", "putRight", "(Z)V", jboolean(true));
+    fact(QStringLiteral("windows opened"), inner);
+    check(inner > 10, QStringLiteral("(the Fonts window opened %1 times)").arg(inner));
+    check(bad.isEmpty(), QStringLiteral("each window that opens is on the screen and takes a tap"), bad.join(QStringLiteral(" || ")).left(3000));
+
+    // (soon: the program's first look finds it; after 700 ms: its second one. After both nobody looks any more, and the window stays away: so
+    // it was the program that brought the others back)
+    for (const char *how : {"hidden", "behind", "size"}) {
+        for (int after : {100, 700, 2200}) {
+            const QString what = QStringLiteral("%1, %2 ms after it was opened: ").arg(QLatin1String(how)).arg(after);
+            step(what);
+            const bool looks = after < 1500;
+            for (int go = 1; go <= 4; ++go) {
+                heartbeat();
+                StyleEditDialog dlg(style, f, w);
+                QElapsedTimer since;
+                since.start();
+                dlg.open();
+                settle(after);
+                spoil(&dlg, how);
+                const QString first = onScreenState(&dlg);
+                note(QStringLiteral("  after %1 ms: %2").arg(since.elapsed()).arg(first.isEmpty() ? QStringLiteral("on the screen") : first));
+                if (looks && since.elapsed() > 1300 && go < 4) { // (a slow machine: the second look may be over)
+                    dlg.reject();
+                    settle(200);
+                    continue;
+                }
+                if (!looks) {
+                    check(!first.isEmpty() && !waitFor([&] { return onScreenState(&dlg).isEmpty(); }, 3000),
+                          what + QStringLiteral("(the window is off the screen, and stays away when nobody looks any more)"));
+                    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+                    check(waitFor([&] { return !dlg.isVisible(); }, 3000), what + QStringLiteral("Android's Back closes a window that cannot be seen"));
+                    dlg.reject();
+                    settle(200);
+                    break;
+                }
+                check(waitFor([&] { return since.elapsed() > 1700 && onScreenState(&dlg).isEmpty(); }, 4000), what + QStringLiteral("the program puts it right"),
+                      onScreenState(&dlg));
+                settle(500);
+                const QImage screen = screenPicture(QStringLiteral("back"));
+                const int percent = screen.isNull() ? 0 : shownAsDrawn(&dlg, screen);
+                check(percent >= 60, what + QStringLiteral("the screen shows it"), QStringLiteral("%1 percent as drawn").arg(percent));
+                hand.begin(what);
+                auto *box = dlg.findChild<QDialogButtonBox *>();
+                hand.tap(box->button(QDialogButtonBox::Cancel), box->button(QDialogButtonBox::Cancel)->rect(), false);
+                check(waitFor([&] { return !dlg.isVisible(); }, 1500), what + QStringLiteral("it takes a tap"), hand.way());
+                settle(200);
+                break;
+            }
+        }
+    }
     leaveWindowsOpen(false);
     finishProject(w);
     dropWindow(w);

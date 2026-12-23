@@ -62,6 +62,21 @@ public class TestWindow {
         return out[0];
     }
 
+    /** Takes a view of Qt's off the screen, as Android once had one: "hidden", "behind" the others, or without its "size". */
+    public static void spoil(final Activity activity, final View view, final String how) {
+        activity.runOnUiThread(() -> {
+            if (how.equals("hidden")) {
+                view.setVisibility(View.INVISIBLE);
+            } else if (how.equals("size")) {
+                view.layout(view.getLeft(), view.getTop(), view.getLeft() + 40, view.getTop() + 40);
+            } else if (view.getParent() instanceof ViewGroup) {
+                final ViewGroup all = (ViewGroup) view.getParent();
+                for (int i = all.indexOfChild(view); i > 0; --i)
+                    all.bringChildToFront(all.getChildAt(0)); // (the ones below it, in their order)
+            }
+        });
+    }
+
     private static String read(Activity activity) {
         final View decor = activity.getWindow().getDecorView();
         final WindowInsets wi = decor.getRootWindowInsets();
