@@ -14,6 +14,8 @@
 #include "android/Mobile.h"
 #include "ui/TextEditor.h"
 
+#include <QAbstractItemView>
+#include <QApplication>
 #include <QCompleter>
 #include <QCoreApplication>
 #include <QGraphicsScene>
@@ -26,11 +28,13 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QScreen>
 #include <QTextBlock>
 #include <QTextBoundaryFinder>
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QTimer>
+#include <QWindow>
 
 namespace qb {
 namespace mobile {
@@ -327,7 +331,9 @@ private:
     static void key(QObject *o, int code, const QString &text)
     {
         QKeyEvent k(QEvent::KeyPress, code, Qt::NoModifier, text);
-        QCoreApplication::sendEvent(o, &k);
+        // (the list that the field has opened gets the keys first, as on a computer: Enter takes its line)
+        QWidget *list = QApplication::activePopupWidget();
+        QCoreApplication::sendEvent(list && list->focusProxy() == o ? list : o, &k);
     }
 
     void remember(QObject *o, QObject *in, int from, const QString &text)
@@ -413,6 +419,44 @@ bool keyboardWord(QObject *o, const QInputMethodEvent *e)
 }
 
 void keyboardKey() { words()->keyCame(); }
+
+// Qt gives the keys to the window that opened last, also when it is a list that a field opens while one writes in it (QCompleter: the quick
+// search, the names in a script). The on-screen keyboard closed then, as a list takes no text: after two letters it was gone. As a window of
+// the kind that help texts have, the list leaves the keys, and with them the keyboard, to the field; Qt still treats the widget as the open
+// popup, so that keys, a tap on a line and a tap beside the list do what they do on a computer.
+void suggestionList(QWidget *w)
+{
+    auto *list = qobject_cast<QAbstractItemView *>(w);
+    QWidget *field = list && list->windowType() == Qt::Popup ? list->focusProxy() : nullptr;
+    QWindow *window = field ? list->windowHandle() : nullptr;
+    if (!window || !field->screen())
+        return;
+    const QInputMethod *im = QGuiApplication::inputMethod();
+    const Qt::WindowType kind = im->isVisible() ? Qt::ToolTip : Qt::Popup;
+    if (!window->isVisible() && window->type() != kind)
+        window->setFlags((window->flags() & ~Qt::WindowType_Mask) | kind);
+    if (!im->isVisible())
+        return;
+    // it stands above the keyboard: below the line where there is room for some rows, else above it
+    const QRect screen = field->screen()->geometry(), area = field->screen()->availableGeometry();
+    const int bottom = qMin(area.bottom() + 1, screen.bottom() + 1 - qRound(im->keyboardRectangle().height() / qMax(1.0, field->devicePixelRatioF())));
+    QRect line = field->rect();
+    if (const auto *edit = qobject_cast<QTextEdit *>(field))
+        line = QRect(edit->viewport()->mapTo(field, edit->cursorRect().topLeft()), edit->cursorRect().size());
+    const int above = field->mapToGlobal(line.topLeft()).y(), below = field->mapToGlobal(line.bottomLeft()).y() + 1;
+    const int rows = qMin(4, list->model() ? list->model()->rowCount() : 0), least = qMax(1, list->sizeHintForRow(0)) * rows + 6;
+    QRect g = list->geometry();
+    if (g.bottom() < bottom && g.top() >= below - 2)
+        return;
+    if (bottom - below >= qMin(least, g.height()) || bottom - below >= above - area.top()) {
+        g = QRect(g.left(), below, g.width(), qMin(g.height(), qMax(20, bottom - below)));
+    } else {
+        const int h = qMin(g.height(), above - area.top());
+        g = QRect(g.left(), above - h, g.width(), h);
+    }
+    if (g != list->geometry())
+        list->setGeometry(g);
+}
 
 void setKeyboardForTest(std::function<void()> commit, std::function<bool()> reset)
 {

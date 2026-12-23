@@ -496,6 +496,8 @@ public:
         case QEvent::WindowStateChange:
             if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow() && isMainWindow(static_cast<QWidget *>(o)))
                 fillSoon(static_cast<QWidget *>(o));
+            else if (o->isWidgetType() && static_cast<QWidget *>(o)->windowType() == Qt::Popup && static_cast<QWidget *>(o)->isVisible())
+                suggestionList(static_cast<QWidget *>(o));
             break;
         case QEvent::Show:
             if (auto *stack = qobject_cast<QStackedWidget *>(o))
@@ -516,6 +518,7 @@ public:
             }
             if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow()) {
                 auto *w = static_cast<QWidget *>(o);
+                suggestionList(w);
                 care(w);
                 if (!isMainWindow(w) && isOurs(w)) {
                     noteShown(w);

@@ -1370,10 +1370,65 @@ void caseAW07()
     check(d->blockCount() == 2 && d->lastBlock().text().isEmpty(), QStringLiteral("Enter begins a new paragraph"), text().right(40));
     screenPicture(QStringLiteral("end"));
 
-    backClosesKeyboard();
-    closedKeyboard(w, "Back");
     check(start() == was && lacking.isEmpty(), QStringLiteral("the bold word and the comment were never gone"), start() + QLatin1String(" | ") + lacking.join(QLatin1String(" | ")));
     QObject::disconnect(looks);
+
+    // ---- a list that opens while one writes: the keyboard stays (it closed with the list), and the list stands above it
+    const auto keyboardTop = [&] { return w->screen()->geometry().bottom() + 1 - qRound(QGuiApplication::inputMethod()->keyboardRectangle().height() / w->devicePixelRatioF()); };
+    const auto openList = [&]() -> QWidget * {
+        QWidget *list = QApplication::activePopupWidget();
+        return list && list->isVisible() ? list : nullptr;
+    };
+    const auto listFacts = [&] {
+        const QWidget *list = openList();
+        const QRect g = list ? list->geometry() : QRect();
+        return QStringLiteral("%1 %2,%3 %4x%5; %6").arg(list ? QString::fromLatin1(list->metaObject()->className()) : QStringLiteral("no list")).arg(g.x()).arg(g.y()).arg(g.width()).arg(g.height())
+                   .arg(paneFacts(w));
+    };
+    step(QStringLiteral("a script: the list of a scene heading's beginnings"));
+    w->project()->setScriptMode(item, true);
+    e->setScriptElement(QStringLiteral("Scene Heading"));
+    settle(300);
+    typeOnKeyboard(w, QStringLiteral("in"));
+    settle(1200);
+    screenPicture(QStringLiteral("script"));
+    check(openList() && QGuiApplication::inputMethod()->isVisible() && same(d->lastBlock().text(), QStringLiteral("in")), QStringLiteral("the list is open, the keyboard too"),
+          listFacts() + QLatin1Char(' ') + d->lastBlock().text());
+    check(!openList() || openList()->geometry().bottom() <= keyboardTop(), QStringLiteral("... and the list stands above the keyboard"), listFacts());
+    typeOnKeyboard(w, QStringLiteral("t"));
+    check(same(d->lastBlock().text(), QStringLiteral("int")), QStringLiteral("... a further letter comes in"), d->lastBlock().text());
+    tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
+    check(d->lastBlock().text().startsWith(QLatin1String("INT.")) && !openList(), QStringLiteral("... and Enter takes the line of the list"), d->lastBlock().text() + QLatin1String(" | ") + listFacts());
+
+    step(QStringLiteral("the quick search"));
+    BinderItem *other = textItems(w->project()).value(1);
+    QLineEdit *quick = w->findChild<QLineEdit *>(QStringLiteral("quickSearch"));
+    if (other && quick && quick->isVisible()) {
+        QTextCursor(w->project()->docs()->text(other->id)).insertText(QStringLiteral("The lighthouse keeper sleeps. "));
+        fingerAt(quick, QPoint(60, quick->height() / 2));
+        waitFor([&] { return quick->hasFocus() && QGuiApplication::inputMethod()->isVisible(); }, 6000);
+        settle(1500);
+        typeOnKeyboard(w, QStringLiteral("lig"));
+        settle(1200);
+        screenPicture(QStringLiteral("quick-search"));
+        check(same(quick->text(), QStringLiteral("lig")) && openList() && QGuiApplication::inputMethod()->isVisible(), QStringLiteral("the findings show while one writes, the keyboard stays open"),
+              quick->text() + QLatin1String(" | ") + listFacts());
+        check(!openList() || openList()->geometry().bottom() <= keyboardTop(), QStringLiteral("... and they stand above the keyboard"), listFacts());
+        typeOnKeyboard(w, QStringLiteral("hthouse"));
+        settle(1200);
+        check(same(quick->text(), QStringLiteral("lighthouse")) && openList(), QStringLiteral("... each further letter comes in"), quick->text() + QLatin1String(" | ") + listFacts());
+        if (auto *list = qobject_cast<QAbstractItemView *>(openList())) {
+            // (the first line is a heading)
+            fingerAt(list->viewport(), list->visualRect(list->model()->index(1, 0)).center());
+            const bool there = waitFor([&] { return TextEditor::shown(w->project(), other->id); }, 5000);
+            check(there && !openList(), QStringLiteral("... and a tap on a finding opens it"), listFacts());
+        }
+    } else {
+        check(false, QStringLiteral("(the quick search is on the screen)"));
+    }
+
+    backClosesKeyboard();
+    closedKeyboard(w, "Back");
     note(QStringLiteral("what came from the keyboard: %1").arg(watch.came.join(QLatin1String(", ")).left(1500)));
     outsideSteps({QStringLiteral("ime off")}, 60000);
     noKeyboardAttached(false);

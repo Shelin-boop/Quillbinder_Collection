@@ -138,6 +138,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the keyboard read it again; not more often, because a held Backspace may end with it. Checks: v0109c with a stand-in for Qt's part and the keyboard,
   random rounds against a plain string too; A-W07 with the real keyboard. Enter may come as a text of one line break
   (`InputConnection.commitText("\\n")`) and becomes a key here as well: v1000a's round "On-screen keyboard", A-W06.
+- **A list that opens while one writes** (`suggestionList()`, same file; the quick search and a script's list, `QCompleter`). `QAndroidPlatformScreen::topVisibleWindow()`
+  gives the focus to the newest window of the types Window, Popup and Dialog; the list became the focus object, takes no text, and Qt closes the keyboard.
+  With words that counted only when finished this came late; with letters that count at once it would come after the second one. While the keyboard is
+  open the list's `QWindow` gets the type ToolTip (the widget stays a popup, so Qt's own handling of keys and presses goes on), and the list stands above
+  the keyboard. Check: A-W07.
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
   about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out

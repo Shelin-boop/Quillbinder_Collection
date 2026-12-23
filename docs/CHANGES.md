@@ -75,7 +75,8 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
   being written, and Qt, the toolkit Quillbinder is built with, took it out of the text for that time. When it came back, it had lost its
   bold or italics, and a comment or a footnote on it was gone; a save at that moment was without the word, and also without the one you
   were just writing. Now every letter is in the text at once, and a word that is only marked is not touched. In fields of one line,
-  such as the quick search, each letter counts at once, too, and not only the finished word.
+  such as the quick search, each letter counts at once, too, and not only the finished word; the list that opens meanwhile leaves the
+  keyboard open and stands above it.
 - **The on-screen keyboard writes like a real one.** The corrections while typing (curly quotation marks, dashes, and the others in
   **File > Options > Corrections**) and the colors of a revision work with it, too. In a project shared with Live Sync, it reserves the
   document before the first letter, as a real keyboard does; its text went in without that before, and the sharing device could refuse it.

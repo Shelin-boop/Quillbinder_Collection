@@ -21,7 +21,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - A window that shows progress is not waited for from the timer that found it: that timer runs inside the work it shows (A-T24 of run 51227316457).
 - A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
 - A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word and
-  one with a comment, waits until the keyboard marks them, writes, undoes, deletes (also with a held Backspace) and saves meanwhile. Both know the
+  one with a comment, waits until the keyboard marks them, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then it writes with
+  a script's list and the quick search's list open. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
   new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
 - Needs: `O` steps from outside, `W` 2560 x 1600 at 2 pixels a unit, `D` 2944 x 1840 at 2 pixels a unit (Lenovo Idea Tab Pro 12.7).
@@ -44,7 +45,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   and a footnote marked and handed back; a save meanwhile; letters into such words; a new word, corrected words, curly marks, dashes, emojis,
   deleting, a selection, a long text; Undo while a word is marked; the lock of a shared document; a read-only text. Then 200 random rounds each in
   a `QTextEdit`, a `QPlainTextEdit`, a mind map note and a `QLineEdit` against a plain string (a second argument sets the rounds; 5,000 were
-  run once). Without `MobileWords.cpp` 27 checks fail.
+  run once). Without `MobileWords.cpp` 28 checks fail.
 
 ## v1000b (Android 0.109.2: the personal dictionary, names that look alike)
 

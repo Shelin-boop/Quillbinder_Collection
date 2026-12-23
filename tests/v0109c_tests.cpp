@@ -23,7 +23,9 @@
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QCompleter>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -634,6 +636,24 @@ int main(int argc, char **argv)
             k.give(QStringLiteral("light"));
             check(line->text() == QLatin1String("moonlight"), in + QStringLiteral("a password comes in as before"), line->text());
             line->setEchoMode(QLineEdit::Normal);
+        }
+        if (line) {
+            // a list that opens while one writes (the quick search): the keys go through it, as those of a keyboard
+            QCompleter list(QStringList{QStringLiteral("lantern"), QStringLiteral("lighthouse"), QStringLiteral("lightning")});
+            line->setCompleter(&list);
+            line->clear();
+            Keyboard k(line);
+            k.type(QStringLiteral("li"));
+            settle(50);
+            const bool open = list.popup()->isVisible();
+            k.write(QStringLiteral("lig"));
+            const QString typed = line->text();
+            QTest::keyClick(list.popup(), Qt::Key_Down);
+            QTest::keyClick(list.popup(), Qt::Key_Return);
+            settle(50);
+            check(open && typed == QLatin1String("lig") && line->text() == QLatin1String("lighthouse") && !list.popup()->isVisible(),
+                  in + QStringLiteral("a list opens while one writes, and its line is taken"), QStringLiteral("%1, '%2', '%3'").arg(open).arg(typed, line->text()));
+            line->setCompleter(nullptr);
         }
         const auto is = [&] { return line ? line->text() : plain(d); };
         QString wrong;
