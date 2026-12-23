@@ -229,8 +229,9 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     connect(&m_hover, &QTimer::timeout, this, [this] {
         const QPoint pos = mapFromGlobal(QCursor::pos());
         const bool near = rect().contains(pos) && pos.y() > height() - 70;
-        // (Android 0.109.2: it stays while its zoom list is open. The list reaches up beyond the edge, and it closed with the bar)
-        showBar(near || m_barHeld || m_zoom->view()->isVisible());
+        // (Android 0.109.2: it stays while its zoom list is open or a slider of it is held. The list reaches up beyond the edge, and it closed
+        // with the bar; the hand that drags a slider goes up beyond it, too, as Linux 0.109.4 has it)
+        showBar(near || m_barHeld || m_zoom->view()->isVisible() || m_width->isSliderDown() || m_fade->isSliderDown());
     });
     m_hover.start();
     // (Android 0.109.2) a finger has no pointer that could rest at the bottom edge, and a pen's is gone when it taps: there a

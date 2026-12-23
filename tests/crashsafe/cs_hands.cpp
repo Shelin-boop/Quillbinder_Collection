@@ -1811,6 +1811,15 @@ void focusRound(MainWindow *w, Hand &hand, const QString &who, int round)
         hand.slideTo(s, otherEndOf(s), true);
         check(s->value() != was && seen(), who + QStringLiteral("a slider goes along, the bar stays"), QStringLiteral("from %1 to %2; %3").arg(was).arg(s->value()).arg(did()));
         s->setValue(was);
+        // (a hand that drags wanders: the mouse 160 px above the lower edge, with the slider held. The Linux line found it, c271c6f9)
+        if (mouse) {
+            hand.hold(s, handleOf(s));
+            hand.slideTo(c, QRect(s->mapTo(c, handleOf(s).center()).x() + 20, c->height() - 170, 20, 20), false);
+            settle(700);
+            check(s->isSliderDown() && seen(), who + QStringLiteral("a slider that is held keeps the bar, also with the mouse far above it"), did());
+            hand.slideTo(s, handleOf(s), true);
+            s->setValue(was);
+        }
     }
 
     if (mouse)

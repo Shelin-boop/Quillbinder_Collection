@@ -14,7 +14,8 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
   button counts for the button.
 - **Focus mode fills the screen**, with no menu bar at the top, as on a computer. A tap at the bottom edge, with a finger or
   a pen, shows its control bar; the bar stays while you use it and takes every tap (before, it showed only while a pen
-  pointed at it and went when the pen touched it).
+  pointed at it and went when the pen touched it). With a mouse, it also stays while its zoom list is open or one of
+  its sliders is held.
 - **The layout stays as it is.** The window could change to the upright layout by itself while the tablet was held
   wide, and **View > Layout** did not bring the other one back.
 - **The menu bar and the toolbars stay in view when the tablet is turned.** The window could grow beyond the screen, and its
