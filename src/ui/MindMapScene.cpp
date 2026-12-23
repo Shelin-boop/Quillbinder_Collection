@@ -110,7 +110,7 @@ void NoteTextItem::keyPressEvent(QKeyEvent *e)
             emit focusLost();
             return;
         }
-        // 1.0.0: Enter on an empty line adds a line and keeps the note's alignment and font (text::insertParagraph)
+        // Windows 0.109.2: Enter on an empty line adds a line and keeps the note's alignment and font (text::insertParagraph)
         if (!(e->modifiers() & ~Qt::KeypadModifier) && text::enterClearsFormat(textCursor())) {
             QTextCursor c = textCursor();
             text::insertParagraph(c);

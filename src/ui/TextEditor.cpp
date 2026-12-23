@@ -1067,14 +1067,14 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
         setTextCursor(c);
         return;
     }
-    // (1.0.0: not in a text that is read-only: Enter after a heading and in a list changed it)
+    // (Windows 0.109.2: not in a text that is read-only: Enter after a heading and in a list changed it)
     if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && !(e->modifiers() & Qt::ShiftModifier) && !isReadOnly()) {
         const QString style = c.block().blockFormat().property(props::Style).toString();
         const Formatting f = m_project ? m_project->formatting : Formatting();
         const ParagraphStyle *ps = styles::find(f, style);
         // empty list item ends the list
         if (QTextList *list = c.block().textList()) {
-            // (1.0.0: without a selection only, else all paragraphs selected got the plain format)
+            // (Windows 0.109.2: without a selection only, else all paragraphs selected got the plain format)
             if (c.block().text().isEmpty() && !c.hasSelection()) {
                 list->remove(c.block());
                 QTextBlockFormat bf = plainNotes() ? QTextBlockFormat() : display::normalBlockFormat(f);
@@ -1095,7 +1095,7 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
             ensureCursorVisible();
             return;
         }
-        // 1.0.0: every other Enter gives a paragraph with the same format, never Qt's own Enter: on an empty line it added
+        // Windows 0.109.2: every other Enter gives a paragraph with the same format, never Qt's own Enter: on an empty line it added
         // none and took the line's format away (the "No Style" text after two Enters had other spacing), over a selection
         // that ended on an empty line it took bold, comments and footnotes away, and in a list (0.64.2, S-W03) the spacing
         // after the item left behind

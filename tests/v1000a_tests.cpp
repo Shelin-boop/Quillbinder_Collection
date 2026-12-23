@@ -1,4 +1,4 @@
-// Enter and the format of the text (Linux 1.0.0; xvfb-run -a ./qb_v1000a_tests /tmp/shots; exit code = number of failed checks).
+// Enter and the format of the text (Linux 0.109.4, Windows 0.109.2; qb_v1000a_tests.exe <shots>; exit code = number of failed checks).
 // Reported by the writer on 2026-12-22: "No Style" text gets another spacing after some Enter, and of two Enters after a paragraph
 // one is ignored. Both came from Qt's own Enter, which on an empty paragraph adds none and gives it a blank format.
 //   - Enter on an empty line adds a line, and the text typed after it has the format of the text before, in a Markdown and in an

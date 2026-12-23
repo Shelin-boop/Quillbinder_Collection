@@ -163,7 +163,7 @@ SpellChecker &SpellChecker::instance()
     return s;
 }
 
-// 1.0.0: the one form in which words are compared. The same word can be stored in several ways that look alike: an umlaut as one
+// Windows 0.109.2: the one form in which words are compared. The same word can be stored in several ways that look alike: an umlaut as one
 // character or as the letter with its dots after it (texts from macOS), the apostrophe straight or curly. Before, a name added in
 // one of them was still marked in the other.
 static QString plainForm(const QString &word)
@@ -426,7 +426,7 @@ bool SpellChecker::changePersonal(const QSet<QString> &add, const QSet<QString> 
     return false;
 }
 
-// 1.0.0: only this window's own changes go into the file, on top of what is in it now. Before, each window wrote the list it had
+// Windows 0.109.2: only this window's own changes go into the file, on top of what is in it now. Before, each window wrote the list it had
 // read at its start with its own words added, so that the words added in another window since then were lost.
 // 0.70.0 (audit A F-09): the whole list into a new file that takes the old one's place only when it is complete.
 // lastTry: the program is being closed.
