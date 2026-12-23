@@ -184,13 +184,6 @@ public:
         }
         if (event->type == P::FocusWindow)
             keysTo(static_cast<P::FocusWindowEvent *>(event));
-        // Android's Back closes what is in front, whichever window has the keys. Qt answers Android "not taken" when none has them for a
-        // moment (the window was just closed), and Android then puts the app away.
-        if (const auto *k = event->type == P::Key ? static_cast<P::KeyEvent *>(event) : nullptr;
-            k && k->key == Qt::Key_Back && takesBack(k->keyType == QEvent::KeyPress, k->repeat)) {
-            event->eventAccepted = true;
-            return true;
-        }
         const QScopedValueRollback depth(m_depth, m_depth + 1);
         if (event->type != P::Tablet && event->type != P::Mouse && event->type != P::Touch)
             return QWindowSystemEventHandler::sendEvent(event);

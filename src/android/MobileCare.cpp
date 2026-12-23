@@ -590,7 +590,18 @@ private:
             qCInfo(lcCare, "windows: %s for %s (the active window: %s)", k->key() == Qt::Key_Escape ? "Esc" : "Enter",
                    qPrintable(nameOf(to)), qPrintable(nameOf(QApplication::activeWindow())));
         }
-        return k->key() == Qt::Key_Back && back(down, k->isAutoRepeat());
+        if (k->key() == Qt::Key_Back) {
+            if (down && !k->isAutoRepeat()) {
+                m_backTaken = closeTop();
+                return m_backTaken;
+            }
+            if (!down && m_backTaken) {
+                if (!k->isAutoRepeat())
+                    m_backTaken = false;
+                return true;
+            }
+        }
+        return false;
     }
 
     // The list of a choice opens at the line that is chosen (Android 0.109.2). Qt opens it at the line that was lit last: after a look at the
@@ -612,17 +623,6 @@ private:
     }
 
 public:
-    static bool back(bool down, bool again)
-    {
-        static bool taken = false; // (this press has closed something: its way up is done with, too)
-        if (down && !again)
-            return taken = closeTop();
-        const bool rest = taken;
-        if (!down && !again)
-            taken = false;
-        return rest;
-    }
-
     static void noteShown(QWidget *w)
     {
         QList<QPointer<QWidget>> &l = shown();
@@ -745,6 +745,7 @@ private:
 
     bool m_fillQueued = false;
     bool m_floatersQueued = false;
+    bool m_backTaken = false;
     quint64 m_loggedKey = 0;
     QPointer<QSplitterHandle> m_line;
     bool m_delivering = false;
@@ -824,8 +825,6 @@ QString keyboardText(const KeyboardState &k)
                           : QStringLiteral("no physical keyboard in use"),
              kind, hid, setting);
 }
-
-bool takesBack(bool down, bool again) { return Filter::back(down, again); }
 
 void installCare()
 {
