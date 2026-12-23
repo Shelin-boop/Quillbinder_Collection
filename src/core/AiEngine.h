@@ -1,8 +1,8 @@
 #pragma once
 // 0.99.0: the program's side of the AI engine packages (decision 3 of the 0.99.0 run).
 //
-// "ai-engine" (one per system: ggml with its CPU modules and Vulkan, whisper.cpp, qwentts.cpp, Sonic and
-// our wrapper libqbai; llama.cpp and Pocket TTS left in 0.100.0) and "handwriting-engine" (ONNX Runtime) are add-on packages, installed by the program's package
+// "ai-engine" (one per system: ggml with its CPU modules and Vulkan, whisper.cpp, llama.cpp, qwentts.cpp, Sonic
+// and our wrapper libqbai; Pocket TTS left in 0.100.0) and "handwriting-engine" (ONNX Runtime) are add-on packages, installed by the program's package
 // installer from the settings pages that need them (ui/AiInstallPanel.h) and never by default. The program has no link-time
 // dependency on either: Engine opens libqbai with QLibrary when an AI function is first used, checks the interface version
 // (tools/QbAi.h) and hands its table to the program's functions (Model) and to add-ons (ToolHost::aiEngine, tool interface

@@ -4,6 +4,7 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QFontMetrics>
@@ -418,6 +419,16 @@ QWidget *Panel::buildSettingsPane()
     m_task->addItem(tr("Automatic"), QStringLiteral("auto"));
     m_task->addItem(tr("Proofreading"), QStringLiteral("proofread"));
     m_task->addItem(tr("Translation"), QStringLiteral("translate"));
+    m_contextBox = new QCheckBox(tr("Context"), m_settingsBody);
+    m_contextBox->setObjectName(QStringLiteral("tpContext"));
+    m_contextBox->setFocusPolicy(Qt::StrongFocus);
+    m_contextBox->setToolTip(tr("The sentences around your text go along, so that the model sees who and what is meant: those in the "
+                                "editor, when your text stands there, and those before it here. They are not translated. "
+                                "For translating with Hy-MT3."));
+    if (wide)
+        g->addWidget(m_contextBox, 1, slot);
+    else
+        g->addWidget(m_contextBox, slot / 2, (slot % 2) * 2, 1, 2);
 
     auto button = [&](const QString &text, const QString &name, const QString &tip) {
         auto *b = new QPushButton(text, m_settingsBody);
@@ -447,7 +458,7 @@ QWidget *Panel::buildSettingsPane()
         for (int c = 0; c < (wide ? 5 : 3); ++c)
             buttons->setColumnStretch(c, 1);
     }
-    g->addLayout(buttons, wide ? 2 : 3, 0, 1, wide ? 5 : 4);
+    g->addLayout(buttons, wide ? 2 : 3, 0, 1, wide ? 6 : 4);
     g->setRowStretch(wide ? 3 : 4, 1);
 
     connect(m_inLang, &QComboBox::activated, this, [this] { settingChanged(); });
@@ -455,6 +466,7 @@ QWidget *Panel::buildSettingsPane()
     connect(m_style, &QComboBox::activated, this, [this] { settingChanged(); });
     connect(m_tone, &QComboBox::activated, this, [this] { settingChanged(); });
     connect(m_task, &QComboBox::activated, this, [this] { settingChanged(); });
+    connect(m_contextBox, &QCheckBox::clicked, this, [this] { settingChanged(); });
     connect(m_back, &QPushButton::clicked, this, &Panel::translateBack);
     connect(m_into, &QPushButton::clicked, this, &Panel::putIntoEditor);
     connect(m_copy, &QPushButton::clicked, this, &Panel::copyResult);
@@ -497,6 +509,7 @@ void Panel::syncBoxesFromSettings()
     set(m_style, m_tool->setting(QStringLiteral("style"), QStringLiteral("correct")).toString());
     set(m_tone, m_tool->setting(QStringLiteral("tone"), QStringLiteral("novel")).toString());
     set(m_task, m_transient ? QStringLiteral("translate") : m_tool->setting(QStringLiteral("task"), QStringLiteral("auto")).toString());
+    m_contextBox->setChecked(m_tool->setting(QStringLiteral("context"), true).toBool());
     m_input->setRestDelay(m_tool->setting(QStringLiteral("restMs"), 1000).toInt());
 }
 
@@ -679,6 +692,12 @@ void Panel::chooseTask(const QString &id)
     settingChanged();
 }
 
+void Panel::chooseContext(bool on)
+{
+    m_contextBox->setChecked(on);
+    settingChanged();
+}
+
 void Panel::settingChanged()
 {
     // the writer's choice in a drop-down becomes the setting (also while Translate back's languages stand in them)
@@ -688,6 +707,7 @@ void Panel::settingChanged()
     m_tool->setSetting(QStringLiteral("style"), m_style->currentData().toString());
     m_tool->setSetting(QStringLiteral("tone"), m_tone->currentData().toString());
     m_tool->setSetting(QStringLiteral("task"), m_task->currentData().toString());
+    m_tool->setSetting(QStringLiteral("context"), m_contextBox->isChecked());
     m_tool->panelSettingsChanged(this);
     // another setting replaces the work that runs
     if (!inputText().trimmed().isEmpty())
@@ -811,6 +831,22 @@ void Panel::stop()
     updateButtons();
 }
 
+// 2.1 (the context option): where the input stands in the active editor's text. A text the writer copied from the editor and works
+// on here keeps the surroundings it had; another text loses them.
+void Panel::findAround()
+{
+    const QString text = inputText().trimmed();
+    const qb::tools::EditorView view = m_tool->host() && m_tool->host()->apiVersion() >= 150 ? m_tool->host()->editorView()
+                                                                                              : qb::tools::EditorView();
+    Around now;
+    if (view.text && m_contextBox->isChecked())
+        now = textAround(view.text->toPlainText(), text, view.text->textCursor().selectionStart());
+    if (!now.found && m_contextBox->isChecked() && sameWriting(m_aroundFor, text))
+        now = m_around;
+    m_around = now;
+    m_aroundFor = now.found ? text : QString();
+}
+
 bool Panel::buildRequest(Request *r, QString *problem)
 {
     const QString text = inputText();
@@ -821,6 +857,9 @@ bool Panel::buildRequest(Request *r, QString *problem)
     r->style = m_style->currentData().toString();
     r->tone = m_tone->currentData().toString();
     r->rules = m_tool->rules();
+    r->context = m_contextBox->isChecked();
+    findAround();
+    r->around = m_around;
     r->beam = m_tool->setting(QStringLiteral("careful"), false).toBool() ? 6 : 4;
     r->dictionaries = m_tool->dictionaries();
     r->slot = slotName();
@@ -830,7 +869,7 @@ bool Panel::buildRequest(Request *r, QString *problem)
     const QString modelId = m_tool->helperModel();
     if (modelId.isEmpty()) {
         if (!single) {
-            *problem = tr("No model is downloaded yet. Download Qwen3 1.7B in File > Options > Translation Helper.");
+            *problem = m_tool->missingForChosen();
             return false;
         }
         return true;   // a single word still gets its lists
@@ -857,6 +896,12 @@ bool Panel::buildRequest(Request *r, QString *problem)
     r->model = m_tool->store()->files(modelId);
     if (const CatalogModel *c = m_tool->store()->model(modelId))
         r->modelTitle = c->title;
+    // 2.1: a model that only translates (Hy-MT3) has another one beside it for a text that is proofread
+    const QString proof = m_tool->proofreadingModel();
+    if (proof != modelId && !proof.isEmpty()) {
+        r->proofModel = m_tool->store()->files(proof);
+        r->proofTitle = m_tool->store()->model(proof)->title;
+    }
     return true;
 }
 
@@ -980,7 +1025,8 @@ void Panel::applyOutcome(const Outcome &o)
                   : changes == 1 ? tr("%1: 1 change. Click a word for other words.").arg(done)
                                  : tr("%1: %2 changes. Click a word for other words.").arg(done).arg(changes));
     } else {
-        setStatus(tr("Translated. %1. Click a word for other words.").arg(done));
+        setStatus((o.withAround ? tr("Translated with the text around it. %1. Click a word for other words.")
+                                : tr("Translated. %1. Click a word for other words.")).arg(done));
     }
     updateButtons();
     emit finished();
@@ -1263,7 +1309,6 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
     waiting->setEnabled(false);
     // the other words come from the same job queue: a job that can be stopped (closing the menu stops it)
     Request r = m_out.request;
-    const QString source = unit.modelInput;
     const QString current = toPlainQuotes(unitText(w.unit));
     const int request = ++m_altRequest;
     QPointer<Panel> self(this);
@@ -1274,7 +1319,7 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
         const quint64 id = m_tool->jobs()->submit(
             [=](const CancelFlag &cancel) {
                 TranslateTool::lowerPriority();
-                const AltOutcome o = runAlternatives(r, source, current, wordIndex, cancel, nullptr);
+                const AltOutcome o = runAlternatives(r, unit, current, wordIndex, cancel, nullptr);
                 QObject *c = context.data();
                 if (!c)
                     return;
@@ -1572,6 +1617,8 @@ void Panel::takeOver(Panel *other)
     m_transient = other->m_transient;
     m_transientIn = other->m_transientIn;
     m_transientOut = other->m_transientOut;
+    m_around = other->m_around;
+    m_aroundFor = other->m_aroundFor;
     syncBoxesFromSettings();
     m_programmatic = true;
     m_input->setPlainText(other->m_input->toPlainText());
@@ -1603,8 +1650,12 @@ void Panel::moveToInspector()
 void Panel::updateNotice()
 {
     QStringList missing;
-    if (m_tool->helperModel().isEmpty())
-        missing << tr("No model is downloaded yet: download Qwen3 1.7B in File > Options > Translation Helper.");
+    const QString model = m_tool->missingForChosen();
+    if (!model.isEmpty())
+        missing << model;
+    // (only a model that is told the text around takes it: Hy-MT3)
+    const CatalogModel *now = m_tool->store()->model(m_tool->helperModel());
+    m_contextBox->setEnabled(now && now->prompt == QLatin1String("hy-mt"));
     m_noticeText->setText(missing.join(QLatin1Char(' ')));
     m_notice->setVisible(!missing.isEmpty());
 }

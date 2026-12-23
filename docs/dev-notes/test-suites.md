@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## translator (the Translation Helper's Hy-MT3 7B, add-on 2.1)
+
+- `qb_translator_tests` compiles the add-on's own sources (all but the CTranslate2 engine) with the add-on's `FakeHost.h` and
+  `LockingEngine.h`, and uses `<build>/tests/fake-ai-engine` as the AI engine: the catalog, what the model is asked, `LanguageEngine`
+  (stop in the middle of an answer, other words, unloading, a missing or older engine), `EngineChoice` (one model in the memory), the
+  lines around a line and the text around a passage of the editor, which model is the standard one, the update from 2.0, the panel
+  with the box Context, the options page (shots `translator-hy-mt3`, `translator-options`), the German texts, the two copied interface headers.
+- With `QB_TRANSLATOR_REAL_LIB=<build>/qbai/libqbai.so.1` and `QB_TRANSLATOR_REAL_MODEL=<Hy-MT3-7B-Q4_K_M.gguf>` also the real model
+  (about 6 GB of memory, a minute): eight texts whose meaning may not turn around, four of them only right with their context.
+- The add-on's own checks (`addons/translation-proofreading/source`, `ctest`) are not part of the runs on GitHub; run
+  `tp_helper_tests` by hand after a change there. Six of them still expected eleven languages until this change.
+- The fake libqbai has `answer` (version 4): `QBAI_FAKE_ANSWERS`, `QBAI_FAKE_ANSWER_MS`, `qbai_fake_last_answer`.
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);

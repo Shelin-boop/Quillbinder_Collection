@@ -15,6 +15,7 @@
 #include <QTimer>
 #include <QWidget>
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QMenu;
@@ -110,6 +111,7 @@ public:
     QComboBox *styleBox() const { return m_style; }                // Correct / By meaning (translating)
     QComboBox *toneBox() const { return m_tone; }                  // Formal / Informal / Novel
     QComboBox *taskBox() const { return m_task; }                  // Proofreading / Translation / Automatic
+    QCheckBox *contextBox() const { return m_contextBox; }         // 2.1: the text around the input in the editor goes along
     QPushButton *backButton() const { return m_back; }
     QPushButton *intoEditorButton() const { return m_into; }
     QPushButton *copyButton() const { return m_copy; }
@@ -121,6 +123,10 @@ public:
     void chooseStyle(const QString &id);                           // "correct", "meaning"
     void chooseTone(const QString &id);                            // "formal", "informal", "novel"
     void chooseTask(const QString &id);                            // "auto", "proofread", "translate"
+
+    void chooseContext(bool on);
+    // the text around the input that the last run had with it (found in the editor)
+    const Around &around() const { return m_around; }
 
     // ---- operation
     bool isBusy() const { return m_busy; }
@@ -188,6 +194,7 @@ private:
     void userTyped();
     void startWork();
     bool buildRequest(Request *r, QString *problem);
+    void findAround();
     void deliver(quint64 gen, const Outcome &o);
     void applyOutcome(const Outcome &o);
     void setStatus(const QString &text);
@@ -227,6 +234,9 @@ private:
     QProgressBar *m_progress = nullptr;
     QSplitter *m_split = nullptr, *m_ioSplit = nullptr;
     QComboBox *m_inLang = nullptr, *m_outLang = nullptr, *m_style = nullptr, *m_tone = nullptr, *m_task = nullptr;
+    QCheckBox *m_contextBox = nullptr;
+    Around m_around;                    // 2.1: where the input stands in the editor's text ...
+    QString m_aroundFor;                // ... and the input it was found for (it stays while the writer works on that text here)
     QPushButton *m_back = nullptr, *m_into = nullptr, *m_copy = nullptr, *m_stop = nullptr, *m_window = nullptr;
     bool m_sized = false;
     QHash<int, int> m_zoom;

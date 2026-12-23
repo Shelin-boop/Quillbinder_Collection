@@ -23,6 +23,7 @@
 #include "core/SystemMemory.h"
 #include "core/Zip.h"
 #include "ui/AiDownloads.h"
+#include "ui/AiEngineBar.h"
 #include "ui/AiInstallPanel.h"
 #include "ui/AppSettings.h"
 #include "ui/Theme.h"
@@ -423,17 +424,17 @@ int main(int argc, char **argv)
     // ================================================================ the interface header and the fake library
     std::printf("== the C interface\n");
     {
-        check(QBAI_API_VERSION == 3 && QBAI_API_V1_SIZE < QBAI_API_V2_SIZE && QBAI_API_V2_SIZE < sizeof(qbai_api) && QBAI_SYNTH_V2_SIZE < sizeof(qbai_synth_params) && QBAI_TRANSCRIBE_V1_SIZE < sizeof(qbai_transcribe_params) && offsetof(qbai_api, version) == 0 && offsetof(qbai_api, size) == sizeof(int)
+        check(QBAI_API_VERSION == 4 && QBAI_API_V1_SIZE < QBAI_API_V2_SIZE && QBAI_API_V2_SIZE < QBAI_API_V3_SIZE && QBAI_API_V3_SIZE < sizeof(qbai_api) && QBAI_SYNTH_V2_SIZE < sizeof(qbai_synth_params) && QBAI_TRANSCRIBE_V1_SIZE < sizeof(qbai_transcribe_params) && offsetof(qbai_api, version) == 0 && offsetof(qbai_api, size) == sizeof(int)
                   && offsetof(qbai_load_params, size) == 0 && offsetof(qbai_synth_params, size) == 0 && offsetof(qbai_voice, size) == 0
-                  && offsetof(qbai_transcribe_params, size) == 0 && offsetof(qbai_model_info, size) == 0,
-              QStringLiteral("tools/QbAi.h: version 3 (versions 1 and 2 are its prefixes); the table and every parameter struct begin with their version or size"));
+                  && offsetof(qbai_transcribe_params, size) == 0 && offsetof(qbai_model_info, size) == 0 && offsetof(qbai_answer_params, size) == 0,
+              QStringLiteral("tools/QbAi.h: version 4 (versions 1 to 3 are its prefixes); the table and every parameter struct begin with their version or size"));
         QLibrary lib(fakeLib);
         const bool loaded = lib.load();
         auto get = loaded ? reinterpret_cast<qbai_get_api_fn>(lib.resolve("qbai_get_api")) : nullptr;
         check(get && get(1) && get(1)->version == 1 && get(1)->size == int(QBAI_API_V1_SIZE) && get(2) && get(2)->version == 2
-                  && get(2)->size == int(QBAI_API_V2_SIZE) && get(2)->detect_language && get(3) && get(3)->version == 3 && get(3)->size == int(sizeof(qbai_api)) && get(3)->stretch_pitch
-                  && !get(0) && !get(4),
-              QStringLiteral("the fake libqbai: qbai_get_api(1) gives the version 1 table, (2) the one with detect_language, (3) the whole one with stretch_pitch, 0 and 4 give none"), lib.errorString());
+                  && get(2)->size == int(QBAI_API_V2_SIZE) && get(2)->detect_language && get(3) && get(3)->version == 3 && get(3)->size == int(QBAI_API_V3_SIZE) && get(3)->stretch_pitch
+                  && get(4) && get(4)->version == 4 && get(4)->size == int(sizeof(qbai_api)) && get(4)->answer && !get(0) && !get(5),
+              QStringLiteral("the fake libqbai: qbai_get_api(1) gives the version 1 table, (2) the one with detect_language, (3) the one with stretch_pitch, (4) the whole one with answer, 0 and 5 give none"), lib.errorString());
     }
 
     // ================================================================ no engine installed
@@ -517,8 +518,8 @@ int main(int argc, char **argv)
         mm.setThreadSetting(3);
         e.applyThreads();
         check(e.api()->threads() == 3, QStringLiteral("the shared setting of the AI's cores reaches the engine"));
-        check(toolhost::host().aiEngine(1) == e.api() && toolhost::host().aiEngine(2) && toolhost::host().aiEngine(2)->version == 2 && toolhost::host().aiEngine(3) && toolhost::host().aiEngine(3)->version == 3 && toolhost::host().aiEngine(4) == nullptr,
-              QStringLiteral("tool interface 1.3: aiEngine(1) is the program's own table (one engine in the process), aiEngine(2) the version 2 table, aiEngine(3) the version 3 table, aiEngine(4) none"));
+        check(toolhost::host().aiEngine(1) == e.api() && toolhost::host().aiEngine(2) && toolhost::host().aiEngine(2)->version == 2 && toolhost::host().aiEngine(3) && toolhost::host().aiEngine(3)->version == 3 && toolhost::host().aiEngine(4) && toolhost::host().aiEngine(4)->answer && toolhost::host().aiEngine(5) == nullptr,
+              QStringLiteral("tool interface 1.3: aiEngine(1) is the program's own table (one engine in the process), aiEngine(2) the version 2 table, aiEngine(3) the version 3 table, aiEngine(4) the one with answer, aiEngine(5) none"));
         {
             // the sound output of the engine (Read Aloud): open, write, played, pause, resume, stop, close
             const qbai_api *a2 = e.apiFor(2);
@@ -956,6 +957,10 @@ int main(int argc, char **argv)
         check(asrPanel && asrPanel->parent() == &parent && asrPanel->kinds() == QStringList({QStringLiteral("asr")})
                   && asrPanel->findChild<QTreeWidget *>(QStringLiteral("aiModels"))->topLevelItemCount() == 3,
               QStringLiteral("tool interface 1.3: aiPanel() gives the program's panel for the kinds asked for, owned by the tool's widget"));
+        // (the Translation Helper's Hy-MT3 has its own list of models: it shows the engine's line alone)
+        auto *bar = qobject_cast<AiEngineBar *>(toolhost::host().aiPanel({}, &parent));
+        check(bar && bar->parent() == &parent && bar->findChildren<QPushButton *>().size() >= 1 && !bar->findChild<QTreeWidget *>(QStringLiteral("aiModels")),
+              QStringLiteral("... and for no kinds the AI engine's line alone, with its buttons and no list of models"));
     }
 
     // ================================================================ the package recipes
@@ -997,7 +1002,7 @@ int main(int argc, char **argv)
                 if (f.path.startsWith(QLatin1String("engine/lib/")))
                     libs << f.path.mid(11);
             check(infoPkg.manifest.id == QLatin1String("ai-engine") && infoPkg.manifest.runtime == QLatin1String(QB_RUNTIME_ID)
-                      && libs.contains(QLatin1String("" QB_TEST_QBAI "")) && libs.contains(QLatin1String("libwhisper.so.1")),
+                      && libs.contains(QLatin1String("" QB_TEST_QBAI "")) && libs.contains(QLatin1String("libwhisper.so.1")) && libs.contains(QLatin1String("libllama.so.1")),
                   QStringLiteral("... an add-on for this runtime, with libqbai and the engine's libraries (%1 files)").arg(libs.size()), libs.join(QLatin1String(", ")));
             const QString checkOut = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/check-engine-package.py"), pkg}, &rc);
             check(rc == 0 && checkOut.contains(QLatin1String("0 failure(s)")) && checkOut.contains(QLatin1String("needs nothing outside")),

@@ -11,7 +11,7 @@
       ],
       "type": "chat",
       "title": "Qwen3 1.7B (Qwen team, Alibaba Cloud)",
-      "summary": "The default: a small general model that translates between English and German and proofreads in both. Fast, needs about 3 GB of memory. Free for any use.",
+      "summary": "Small and fast: translates and proofreads, and gets the meaning wrong more often. Needs about 3 GB of memory. The standard model on a computer with too little memory for Hy-MT3. Free for any use.",
       "license": "Apache-2.0",
       "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "nonCommercial": false,
@@ -75,7 +75,7 @@
       ],
       "type": "chat",
       "title": "Qwen3 4B (Qwen team, Alibaba Cloud)",
-      "summary": "The same, better and slower: about 6 GB of memory. Free for any use.",
+      "summary": "Translates and proofreads, better and slower than Qwen3 1.7B. Needs about 6 GB of memory. Free for any use.",
       "license": "Apache-2.0",
       "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "nonCommercial": false,
@@ -147,6 +147,43 @@
         }
       ],
       "sizeMB": 4043
+    },
+    {
+      "id": "hy-mt3-7b",
+      "kinds": [
+        "translator"
+      ],
+      "type": "gguf",
+      "title": "Hy-MT3 7B (Tencent)",
+      "summary": "The standard model, with the best translations; it only translates. Slower, needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "nonCommercial": false,
+      "credit": "Hy-MT3-7B by Tencent, https://huggingface.co/tencent/Hy-MT3-7B-GGUF, licensed under Apache-2.0. The maker's own file with 4-bit weights (Q4_K_M), unchanged.",
+      "release": "",
+      "memoryMB": 5500,
+      "source": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/tree/4447cb3fa166b0a9b7219fe942a7fa979ac46423",
+      "weights": "Hy-MT3-7B-Q4_K_M.gguf",
+      "chat": {
+        "prompt": "hy-mt"
+      },
+      "files": [
+        {
+          "name": "MODEL-LICENSE.txt",
+          "asset": "LICENSE.txt",
+          "size": 9673,
+          "sha256": "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc",
+          "url": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/resolve/4447cb3fa166b0a9b7219fe942a7fa979ac46423/LICENSE.txt"
+        },
+        {
+          "name": "Hy-MT3-7B-Q4_K_M.gguf",
+          "asset": "Hy-MT3-7B-Q4_K_M.gguf",
+          "size": 5145531232,
+          "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9",
+          "url": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/resolve/4447cb3fa166b0a9b7219fe942a7fa979ac46423/Hy-MT3-7B-Q4_K_M.gguf"
+        }
+      ],
+      "sizeMB": 5146
     },
     {
       "id": "wiktionary-de",

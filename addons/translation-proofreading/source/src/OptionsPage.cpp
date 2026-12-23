@@ -5,6 +5,8 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QEventLoop>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -14,6 +16,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProgressBar>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
@@ -21,6 +24,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <memory>
 
 namespace tp {
 
@@ -29,7 +33,7 @@ namespace {
 // the tool tip)
 QString oneLine(const QString &text, int max = 100)
 {
-    const QString plain = QString(text).remove(QRegularExpression(QStringLiteral("<[^>]*>"))).simplified();
+    const QString plain = QString(text).remove(QRegularExpression(QStringLiteral("<[^>]*>"))).replace(QLatin1String("&gt;"), QLatin1String(">")).simplified();
     if (plain.size() <= max)
         return plain;
     const int dot = plain.indexOf(QRegularExpression(QStringLiteral("[.!?](\\s|$)")));
@@ -96,9 +100,31 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     computer->setVisible(machine.totalMB > 0);
     l->addWidget(computer);
     l->addWidget(modelGroup(QStringLiteral("model"), tr("Model"),
-                            tr("One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one "
-                               "you choose is loaded."),
-                            {QStringLiteral("qwen3-1.7b"), QStringLiteral("qwen3-4b")}, true));
+                            tr("Hy-MT3 7B is the standard model: it translates best and does nothing else. A text to proofread goes to "
+                               "the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get the "
+                               "meaning wrong more often; Qwen3 1.7B is the standard model on a computer with too little memory for "
+                               "Hy-MT3. One model is loaded at a time."),
+                            {QStringLiteral("hy-mt3-7b"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")}, true));
+    // 2.1: Hy-MT3 runs in the program's AI engine, a package of its own: its line with the buttons that install it, shown while
+    // Hy-MT3 is chosen and the engine is missing or older than the one that has llama.cpp (refresh)
+    if (m_tool->hostHasRegistry() && m_tool->store()->model(QStringLiteral("hy-mt3-7b"))) {
+        m_engineBox = new QWidget(m_w);
+        m_engineBox->setObjectName(QStringLiteral("tpEngine"));
+        auto *e = new QVBoxLayout(m_engineBox);
+        e->setContentsMargins(0, 0, 0, 0);
+        m_engineText = new QLabel(m_engineBox);
+        m_engineText->setObjectName(QStringLiteral("tpEngineText"));
+        m_engineText->setWordWrap(true);
+        e->addWidget(m_engineText);
+        if (QWidget *panel = m_tool->host()->aiPanel({}, m_engineBox)) {
+            e->addWidget(panel);
+            if (panel->metaObject()->indexOfSignal("changed()") >= 0)
+                connect(panel, SIGNAL(changed()), this, SLOT(refresh()));
+        }
+        l->addWidget(m_engineBox);
+    }
+    for (QAbstractButton *b : m_groups.value(QStringLiteral("model"))->buttons())
+        connect(b, &QAbstractButton::toggled, this, &OptionsPage::refresh);
     QStringList dictionaries;
     for (const Language &lang : languages())
         if (lang.code != QLatin1String("en") && m_tool->store()->model(dictionaryIdFor(lang.code)))
@@ -258,7 +284,7 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
     auto *group = new QButtonGroup(box);
     if (choosable)
         m_groups.insert(key, group);
-    const QString chosen = choosable ? m_tool->setting(key, QStringLiteral("qwen3-1.7b")).toString() : QString();
+    const QString chosen = choosable ? m_tool->chosenModel() : QString();
     QList<CatalogModel> list;
     for (const QString &id : ids)
         if (const CatalogModel *c = m_tool->store()->model(id))
@@ -279,11 +305,13 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
             plainTitle->setObjectName(QStringLiteral("tpTitle:") + m.id);
             titleWidget = plainTitle;
         }
+        // (2.1) the catalog's line in the add-on's language: the context tp::Catalog of the translation file
+        const QString summary = QCoreApplication::translate("tp::Catalog", m.summary.toUtf8().constData());
         // (a model without a memory need has no %3: the numbering skips it, so the arguments are given by number)
         QString infoText = m.memoryMB > 0 ? tr("%1<br>%2 MB to download, about %3 MB of memory while working. License: "
                                                "<a href=\"%4\">%5</a>%6.")
                                           : tr("%1<br>%2 MB to download. License: <a href=\"%4\">%5</a>%6.");
-        const QStringList values{m.summary.toHtmlEscaped(), QString::number(m.sizeMB), QString::number(m.memoryMB),
+        const QStringList values{summary.toHtmlEscaped(), QString::number(m.sizeMB), QString::number(m.memoryMB),
                                  m.licenseUrl.toHtmlEscaped(), m.license.toHtmlEscaped(),
                                  m.nonCommercial ? tr(" (non-commercial use only)") : QString()};
         QString filled;   // one pass: what was put in is not looked at again
@@ -297,7 +325,7 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
             }
         }
         // one line: what the model does; the sizes, the maker and the license are the tool tip and are listed in Help > About
-        auto *info = new QLabel(oneLine(m.summary), box);
+        auto *info = new QLabel(oneLine(summary), box);
         info->setObjectName(QStringLiteral("tpInfo:") + m.id);
         info->setToolTip(filled);
         info->setTextFormat(Qt::PlainText);
@@ -313,9 +341,17 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
         r.download->setObjectName(QStringLiteral("tpDownload:") + m.id);
         r.remove = new QPushButton(tr("Remove"), box);
         r.folder = new QPushButton(tr("From Folder..."), box);
-        r.folder->setToolTip(tr("Use the model's files from a folder (for a computer without internet): the files of "
-                                "the release \"%1\" of Quillbinder's repository.")
-                                 .arg(m.release));
+        r.folder->setToolTip(m.release.isEmpty()
+                                 ? tr("Use the model's files from a folder (for a computer without internet): %1, from %2")
+                                       .arg([&m] {
+                                           QStringList names;
+                                           for (const CatalogFile &f : m.files)
+                                               names << f.asset;
+                                           return names.join(QStringLiteral(", "));
+                                       }(), m.source)
+                                 : tr("Use the model's files from a folder (for a computer without internet): the files of "
+                                      "the release \"%1\" of Quillbinder's repository.")
+                                       .arg(m.release));
         const QString id = m.id;
         QRadioButton *choose = r.choose;
         connect(r.download, &QPushButton::clicked, this, [this, id, choose] {
@@ -323,8 +359,10 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
                 m_tool->store()->cancel();
             } else {
                 startDownload(id);
-                if (choose && m_tool->store()->busyWith() == id)
-                    choose->setChecked(true);   // chosen in the group where the writer clicked
+                // chosen in the group where the writer clicked; (2.1) but not a Qwen3 model beside a Hy-MT3 that is there: it is
+                // downloaded for the proofreading, and Hy-MT3 goes on translating
+                if (choose && m_tool->store()->busyWith() == id && !(onlyTranslator() && m_tool->store()->isInstalled(chosenHere())))
+                    choose->setChecked(true);
             }
         });
         connect(r.remove, &QPushButton::clicked, this, [this, id] {
@@ -348,6 +386,34 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
     return box;
 }
 
+// the model whose button is on (OK makes it the chosen one)
+QString OptionsPage::chosenHere() const
+{
+    const QButtonGroup *g = m_groups.value(QStringLiteral("model"));
+    const QAbstractButton *b = g ? g->checkedButton() : nullptr;
+    return b ? b->property("modelId").toString() : QString();
+}
+
+bool OptionsPage::onlyTranslator() const
+{
+    const CatalogModel *m = m_tool->store()->model(chosenHere());
+    return m && !m->is(QStringLiteral("corrector"));
+}
+
+// what a downloaded model does with the choice as it is on the page: " It translates." or " It proofreads.", when these are two models
+QString OptionsPage::workOf(const QString &id) const
+{
+    ModelStore *store = m_tool->store();
+    if (!m_rows.value(id).choose || !onlyTranslator() || !store->isInstalled(chosenHere()))
+        return QString();
+    if (id == chosenHere())
+        return QLatin1Char(' ') + tr("It translates.");
+    for (const QString &proof : {QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")})
+        if (store->model(proof) && store->isInstalled(proof))
+            return proof == id ? QLatin1Char(' ') + tr("It proofreads.") : QString();
+    return QString();
+}
+
 void OptionsPage::refresh()
 {
     ModelStore *store = m_tool->store();
@@ -358,7 +424,7 @@ void OptionsPage::refresh()
         // 1.1: a model too large for this computer (or for the free disk space) is not offered
         const QString problem = installed || loading ? QString() : store->downloadProblem(it.key());
         r.state->setText(loading ? tr("Downloading ...")
-                         : installed ? tr("Downloaded and checked.")
+                         : installed ? tr("Downloaded and checked.") + workOf(it.key())
                          : !problem.isEmpty() ? problem
                                               : tr("Not downloaded."));
         r.bar->setVisible(loading);
@@ -366,6 +432,10 @@ void OptionsPage::refresh()
         r.download->setEnabled(!installed && problem.isEmpty() && (loading || !store->busy()));
         r.remove->setEnabled(installed && !loading);
         r.folder->setEnabled(!installed && problem.isEmpty() && !store->busy());
+    }
+    if (m_engineBox) {
+        m_engineText->setText(tr("Hy-MT3 7B needs the AI engine 1.4 or later."));
+        m_engineBox->setVisible(chosenHere() == QLatin1String("hy-mt3-7b") && !m_tool->languageEngineInstalled());
     }
     // the models of earlier versions that are still on the disk
     const auto removed = m_tool->removedModels();
@@ -419,8 +489,26 @@ void OptionsPage::fromFolder(const QString &id)
     const QString dir = QFileDialog::getExistingDirectory(m_w, tr("Folder with the model's files"));
     if (dir.isEmpty())
         return;
+    // (2.1) in a thread of its own behind a window that says so: checking and copying gigabytes takes up to a minute
     QString error;
-    if (!m_tool->store()->importFolder(id, dir, &error))
+    bool ok = false;
+    QProgressDialog wait(tr("The model's files are checked and copied..."), QString(), 0, 0, m_w);
+    wait.setWindowTitle(m_tool->name());
+    wait.setWindowModality(Qt::ApplicationModal);
+    wait.setMinimumDuration(0);
+    // (it cannot be closed: this page must stay until the thread is done)
+    connect(&wait, &QProgressDialog::canceled, &wait, &QWidget::show);
+    connect(&wait, &QDialog::rejected, &wait, &QWidget::show);
+    wait.show();
+    QEventLoop loop;
+    std::unique_ptr<QThread> worker(QThread::create([&] { ok = m_tool->store()->importFolder(id, dir, &error); }));
+    connect(worker.get(), &QThread::finished, &loop, &QEventLoop::quit);
+    worker->start(QThread::LowPriority);
+    loop.exec();
+    worker->wait();
+    wait.disconnect();
+    wait.hide();
+    if (!ok)
         QMessageBox::warning(m_w, m_tool->name(), tr("The model could not be taken from the folder: %1").arg(error));
     refresh();
 }
@@ -429,7 +517,9 @@ void OptionsPage::apply()
 {
     for (auto it = m_groups.begin(); it != m_groups.end(); ++it)
         if (QAbstractButton *b = it.value()->checkedButton())
-            m_tool->setSetting(it.key(), b->property("modelId").toString());
+            // (2.1) who chose none keeps the standard model, whichever that is
+            if (const QString id = b->property("modelId").toString(); id != m_tool->standardModel() || !m_tool->setting(it.key()).toString().isEmpty())
+                m_tool->setSetting(it.key(), id);
     m_tool->setSetting(QStringLiteral("noEmDash"), m_noDash->isChecked());
     m_tool->setSetting(QStringLiteral("american"), m_american->isChecked());
     m_tool->setSetting(QStringLiteral("curlyQuotes"), m_curly->isChecked());

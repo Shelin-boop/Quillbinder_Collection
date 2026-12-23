@@ -3,6 +3,25 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Next version (0.110.0)
+
+- **A better translator: Hy-MT3 7B is the standard model of the Translation Helper.** The Qwen3 models sometimes turn the meaning of
+  a sentence around ("Wie kann es dir so egal sein?" became "How could it matter to you so much?"). **Hy-MT3 7B** by Tencent is
+  made for translating alone: on the 90 test sentences of the project it got the meaning of 6 wrong, Qwen3 4B 32 and Qwen3 1.7B
+  41. It needs a download of 5.1 GB (from its maker's page on Hugging Face, license Apache 2.0), about 5.5 GB of memory while it
+  works, and the AI Engine 1.4, which the page under **File > Options > Translation Helper** offers to install. It is slower than
+  Qwen3 1.7B, which stays the standard model on a computer with less than about 10 GB of memory.
+- **Nothing is downloaded by itself.** A Qwen3 model you already have goes on working until you download Hy-MT3, and you can choose
+  a Qwen3 model at any time. A chosen Qwen3 4B stays chosen.
+- **Context.** With the new box **Context** (on at the start) Hy-MT3 sees the sentences around the one it translates, those in the
+  helper and those in the editor when your text stands there. So "sie" becomes "it" for a lamp and "she" for a woman, and "Er trat
+  dagegen, bis sie nachgab" (a door) becomes "He kicked it until it gave way" and not "He argued against it until she gave in".
+- **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and
+  without one the helper says which one to download. The options page says which model does what.
+- **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
+  checked.
+- The Translation Helper's list of models describes them in German when the program is in German.
+
 ## 0.109.3 rc10
 
 Two improvements of Live Sync, found by the system test of the Android version, and the release handover's list of fixes.

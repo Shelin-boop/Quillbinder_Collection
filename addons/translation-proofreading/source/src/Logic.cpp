@@ -125,6 +125,89 @@ QStringList splitSentences(const QString &paragraph)
     return out;
 }
 
+namespace {
+
+int wordCount(const QString &s)
+{
+    return int(s.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts).size());
+}
+
+// the sentences of a text with their line ends: a sentence that ends a line has a line end behind it
+QStringList sentencesWithLines(const QString &text)
+{
+    QStringList out;
+    for (const QString &line : text.split(QLatin1Char('\n'))) {
+        const QStringList s = splitSentences(line);
+        for (int i = 0; i < s.size(); ++i)
+            out << (i + 1 == s.size() ? s.at(i) + QLatin1Char('\n') : s.at(i) + QLatin1Char(' '));
+    }
+    return out;
+}
+
+} // namespace
+
+Around textAround(const QString &document, const QString &passage, int position, int maxWords)
+{
+    Around out;
+    const QString what = passage.trimmed();
+    if (what.isEmpty() || document.isEmpty())
+        return out;
+    auto wordEnds = [&](int at) {   // a word is not cut at `at`
+        return at <= 0 || at >= document.size() || !document.at(at - 1).isLetterOrNumber() || !document.at(at).isLetterOrNumber();
+    };
+    int place = -1;
+    for (int at = int(document.indexOf(what)); at >= 0; at = int(document.indexOf(what, at + 1))) {
+        if (!wordEnds(at) || !wordEnds(at + int(what.size())))
+            continue;
+        if (place < 0 || qAbs(at - position) < qAbs(place - position))
+            place = at;
+        else if (at > position)
+            break;   // the places after this one are farther away
+    }
+    if (place < 0)
+        return out;
+    out.found = true;
+    const int reach = maxWords * 40;   // characters looked at: far more than the words need
+    const int from = qMax(0, place - reach);
+    QStringList before = sentencesWithLines(document.mid(from, place - from));
+    if (from > 0 && !before.isEmpty())
+        before.removeFirst();   // cut off in the middle
+    int words = 0;
+    while (!before.isEmpty()) {
+        words += wordCount(before.last());
+        if (words > (out.before.isEmpty() ? 2 * maxWords : maxWords))
+            break;
+        out.before.prepend(before.takeLast());
+    }
+    const int end = place + int(what.size());
+    QStringList after = sentencesWithLines(document.mid(end, reach));
+    if (end + reach < document.size() && !after.isEmpty())
+        after.removeLast();
+    words = 0;
+    while (!after.isEmpty()) {
+        words += wordCount(after.first());
+        if (words > (out.after.isEmpty() ? 2 : 1) * (maxWords * 3 / 8))
+            break;
+        out.after += after.takeFirst();
+    }
+    const QChar object(0xfffc);   // (a picture in the text)
+    out.before = out.before.remove(object).trimmed();
+    out.after = out.after.remove(object).trimmed();
+    return out;
+}
+
+bool sameWriting(const QString &before, const QString &now)
+{
+    const int most = int(qMin(before.size(), now.size()));
+    int same = 0;
+    while (same < most && before.at(same) == now.at(same))
+        ++same;
+    int tail = 0;
+    while (tail < most - same && before.at(before.size() - 1 - tail) == now.at(now.size() - 1 - tail))
+        ++tail;
+    return !before.isEmpty() && 2 * (same + tail) > before.size();
+}
+
 Plan makePlan(const QString &text, bool groupForContext, int maxWords)
 {
     Plan p;

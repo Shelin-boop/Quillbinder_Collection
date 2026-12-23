@@ -13,15 +13,15 @@ import fnmatch, json, os, re, subprocess, sys, tempfile, zipfile
 
 EXPECTED = {
     "ai-engine": ["libqbai.so.1", "libggml.so.1", "libggml-base.so.1", "libwhisper.so.1",
-                  "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
+                  "libllama.so.1", "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
     "handwriting-engine": ["libonnxruntime.so.1"],
     "voice-engine": ["libqbvoice.so.1", "libqbvoice-avx2.so.1"],
     "wan-sync": ["libqbwan.so"],
 }
 OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "voice-engine": [], "wan-sync": []}
 # the license text of each library's own project
-LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
-                          "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
+LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-llama.cpp.txt",
+                          "LICENSE-qwentts.cpp.txt", "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
             "handwriting-engine": ["LICENSE-onnxruntime.txt"],
             # (0.102.0) every crate of libqbvoice with its license (tools/build-qbvoice.sh)
             "voice-engine": ["THIRD-PARTY-qbvoice.txt", "LICENSE-pocket-tts.txt"],

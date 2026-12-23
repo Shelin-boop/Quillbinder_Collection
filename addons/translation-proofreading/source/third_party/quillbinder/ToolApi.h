@@ -36,11 +36,29 @@
 // change in progress", keepRunning, and the program's list of loaded AI models with the rule for their memory) and a
 // third interface, ToolModels (its own IID), through which the program asks a tool to unload one of its models. A tool
 // calls the new functions only when host->apiVersion() >= 130; a tool without ToolModels is never asked.
+// 1.3 also gives tools the program's AI engine (the package "ai-engine", its C interface tools/QbAi.h): aiEngine() returns
+// its table, aiPickDevice() applies the one rule of the device choice, aiPanel() is the program's panel that installs the
+// engine and the catalog's models, aiModelFile() finds an installed model. A tool never loads libqbai itself: the program
+// loads it once for itself and every tool (two copies of its libraries in one process do not work).
+// Version 1.4 (0.100.0) adds one function at the end of ToolHost: showAiModels(), the program's download window of the AI models
+// (ui/AiModelWindow.h). A tool calls it only when host->apiVersion() >= 140.
+// Version 1.5 (the version after 0.100.x, item 170: Sticky Notes) adds functions at the end of ToolHost: a tool's data kept in
+// the project (projectDataNames, projectData, setProjectData), the editor as a tool sees it (editorView) and a tool's buttons in
+// every editor's header (addEditorButton); events() gets the signals editorChanged(), projectDataChanged(QString) and
+// projectClosing(); and
+// Command::place takes two more places, "insert" (the Insert menu) and "view" (the View menu). A tool calls the new functions
+// only when host->apiVersion() >= 150.
+// Version 1.6 (0.108.0, item 360: the Story Arc Analyzer) adds Scope::DraftAll (every text document of the Draft, marked for
+// compile or not) and two functions at the end of ToolHost: binder() (this window's binder, without asking other instances)
+// and document() (one text document by its id). A tool uses them only when host->apiVersion() >= 160.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
+#include <QByteArray>
 #include <QJsonArray>
 #include <QList>
+#include <QPair>
+#include <QRect>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -48,7 +66,9 @@
 
 class QMenu;
 class QObject;
+class QTextEdit;
 class QWidget;
+struct qbai_api;   // tools/QbAi.h (1.3): include it to call the engine
 
 namespace qb {
 namespace tools {
@@ -57,7 +77,8 @@ struct Command {
     QString key;        // unique: "<tool id>.<name>", e.g. "name-generator.show"
     QString text;       // menu text with "&" and "…"
     // Where the entry goes: "edit/writing-tools" (Edit > Writing Tools),
-    // "window" (Window menu), "project" (Project menu, after Project Statistics).
+    // "window" (Window menu), "project" (Project menu, after Project Statistics);
+    // 1.5: "insert" (Insert menu, after the notes), "view" (View menu, after Show Inspector).
     QString place;
     QString shortcut;   // standard shortcut as portable text ("Alt+Shift+Return"), may be empty
     QString icon;       // icon theme name, may be empty
@@ -72,7 +93,8 @@ enum class Scope {
     Document,         // the text documents shown in the active editor (combined text: all of them)
     BinderSelection,  // the documents selected in the binder and the documents inside them
     Draft,            // text documents in the Draft folder marked "Include in Compile"
-    Project           // every text document outside the Trash
+    Project,          // every text document outside the Trash
+    DraftAll          // 1.6: every text document in the Draft folder, marked "Include in Compile" or not
 };
 
 struct TextDocument {
@@ -106,6 +128,16 @@ struct SendRequest {
 struct ModelDecision {
     bool allowed = true;
     QString reason;     // when refused: why, as shown to the writer in the message line
+};
+
+// The editor of the main window as a tool sees it (1.5, ToolHost::editorView). Rectangles are in `area`'s coordinates.
+struct EditorView {
+    QWidget *area = nullptr;    // the editor area (both editors of a split): the parent for a tool's widgets on the editor; null: none
+    QTextEdit *text = nullptr;  // the active editor's text; null when it shows no text (corkboard, outliner, a picture, nothing)
+    QString documentId;         // the one binder document `text` shows ("" for Combined Text and when there is no text)
+    QRect viewport;             // the visible part of the active editor's text, without its scroll bar
+    QRect paper;                // the text column (the page), cut to the viewport's left and right
+    QRect pane;                 // the active editor below its header (the text, the corkboard or the outliner)
 };
 
 class ToolHost
@@ -149,6 +181,9 @@ public:
     // An object with the signals (connect with SIGNAL()):
     //   projectChanged()    a project was opened or closed in this window
     //   settingsChanged()   File > Options was applied
+    //   editorChanged()     1.5: see editorView()
+    //   projectDataChanged(QString)  1.5: the data of that tool id changed in the project from elsewhere (Live Sync)
+    //   projectClosing()    1.5: the project of this window closes: write what waits now (the project is still open)
     virtual QObject *events() const = 0;
 
     // ---- 1.1 (program 0.61): only when apiVersion() >= 110
@@ -198,6 +233,62 @@ public:
     // The figures of a device's memory, as the engine's driver reports its budget: "gpu:<name>", total and available
     // bytes. Report them before requestModelLoad and whenever they change. (The program reads the RAM itself.)
     virtual void reportDeviceMemory(const QString &where, qint64 total, qint64 available) = 0;
+
+    // The AI engine (also 1.3). Its table: what qbai_get_api(version) of the installed package "ai-engine" returns (tools/QbAi.h,
+    // QBAI_API_VERSION); null when no engine is installed, it could not be loaded, or it is older than `version`. The first call
+    // loads it (do that when the writer uses the function, not at the tool's start: the AI is loaded only when used). Before a
+    // model loads, ask requestModelLoad as above; the engine's devices are those of qbai_api::device_get.
+    virtual const qbai_api *aiEngine(int version) = 0;
+    // The device for a model of `bytes` under the writer's choice ("auto", "cpu" or "gpu:<name>", as the tool keeps it):
+    // Automatic takes the graphics card whose free memory (its driver's budget) holds the model, else the CPU. Returns the
+    // device's index for qbai_load_params::device (0 = the CPU) and in *where its memory for requestModelLoad ("ram" or
+    // "gpu:<name>"); the cards' figures are reported to the registry. It loads the engine as aiEngine() does; -1 when there is
+    // no engine.
+    virtual int aiPickDevice(const QString &choice, qint64 bytes, QString *where) = 0;
+    // The entries of a device setting: the value and its text, ("auto", "Automatic"), ("cpu", "Processor (CPU)"), then the
+    // cards of a loaded engine ("gpu:<name>", "<name>"). Since program 0.100.0, asked in the window's thread it never loads the
+    // engine there: while the program reads the engine's devices in a work thread the answer is the one entry
+    // ("checking", "Checking ..."): ask again a moment later.
+    virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
+    // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
+    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal (no
+    // kinds: the engine's line alone, for a tool that keeps its models itself; 0.110.0). Owned
+    // by `parent` (main thread only). Its signal changed() (connect with SIGNAL()) says that the engine or a model was
+    // installed or removed.
+    virtual QWidget *aiPanel(const QStringList &kinds, QWidget *parent) = 0;
+    // The file of an installed model of the catalog ("" when it is not installed): `role` "model" (the file the engine loads)
+    // or "extra" (its mmproj or tokenizer).
+    virtual QString aiModelFile(const QString &modelId, const QString &role) const = 0;
+
+    // ---- 1.4 (program 0.100.0): only when apiVersion() >= 140
+    // The program's download window of the AI models of the given catalog kinds ("asr", "tts" ...), beside the main window (it is
+    // not modal; an open one is shown again), with the model `select` chosen (empty: the first). It downloads, checks and removes
+    // models (ui/AiModelWindow.h); the tool learns of a change by asking aiModelFile() again.
+    virtual void showAiModels(const QStringList &kinds, const QString &select) = 0;
+
+    // ---- 1.5: only when apiVersion() >= 150
+    // The tool's data in the project of this window, one small JSON file per `name` in the project's own folder
+    // (tooldata/<toolId>/<name>.json): it moves, is copied and backed up with the project, is encrypted with an encrypted
+    // project and reaches the other devices of Live Sync (one file is one unit there: two devices that change different names
+    // never meet). `name`: letters, digits, "-" and "_", at most 40 characters; a file at most 256 KiB. No project: nothing.
+    virtual QStringList projectDataNames(const QString &toolId) const = 0;
+    virtual QByteArray projectData(const QString &toolId, const QString &name) const = 0; // empty: none, or it cannot be read
+    // Writes the data (an empty `json` removes it); false with the reason when nothing was written (no project, a bad name ...).
+    virtual bool setProjectData(const QString &toolId, const QString &name, const QByteArray &json, QString *error) = 0;
+    // The editor now. events() says when it changed: editorChanged() (the active editor, its document, its size, its
+    // scrolling, its text or the program's theme changed; once for a burst of changes, after the editor has settled).
+    virtual EditorView editorView() const = 0;
+    // A button for the command (one of the tool's) in the header of every editor, between back and forward; it shows the
+    // command's icon and tool tip and is enabled with it.
+    virtual void addEditorButton(const QString &commandKey) = 0;
+
+    // ---- 1.6 (0.108.0): only when apiVersion() >= 160
+    // The binder of this window's project without the Trash, in the form of ProjectInfo::binder; no other instance is asked
+    // (openProjects() asks every running instance). No project: empty.
+    virtual QJsonArray binder() const = 0;
+    // One text document of this window's project by its binder id, filled as documents() fills it; its id is empty when there
+    // is no such document, it has no text or it is in the Trash.
+    virtual TextDocument document(const QString &id) const = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).

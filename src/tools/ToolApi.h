@@ -251,7 +251,8 @@ public:
     // ("checking", "Checking ..."): ask again a moment later.
     virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
     // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
-    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal. Owned
+    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal (no
+    // kinds: the engine's line alone, for a tool that keeps its models itself; 0.110.0). Owned
     // by `parent` (main thread only). Its signal changed() (connect with SIGNAL()) says that the engine or a model was
     // installed or removed.
     virtual QWidget *aiPanel(const QStringList &kinds, QWidget *parent) = 0;

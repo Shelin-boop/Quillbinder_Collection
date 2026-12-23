@@ -2,6 +2,48 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Hy-MT3 7B in the Translation Helper (add-on 2.1); AI Engine 1.4, libqbai version 4
+
+- **Why**: the writer's report of 2026-12-23, "Wie kann es dir so egal sein?" -> "How could it matter to you so much?". The cause is
+  the size and kind of the Qwen3 models, not the 8-bit weights or the prompt. Sentences with a wrong meaning on two lists of 60 and
+  30 (German and English, many idioms; judged by hand): Qwen3 1.7B 24 + 17, Qwen3 4B 19 + 13, Hy-MT3 7B Q4_K_M 3 + 3, IQ2 5 + 4,
+  TranslateGemma 4B 9 + 13. The writer made it the standard model (2026-12-23), for 0.110 on all three systems.
+- **Which model works** (`TranslateTool`): `chosenModel` is the setting `model`; empty means `standardModel`: Hy-MT3, or Qwen3 1.7B when
+  the computer has less than the model's memory and 4 GB (`roomBesideOthers`) or the program no AI engine. `helperModel` is the one
+  that works now: another downloaded one while the chosen one's files or the AI engine are missing; `missingForChosen` is the line that
+  says so. The add-on 2.0 wrote `qwen3-1.7b` into the settings without being asked, so the update (`settingsVersion` 3) empties exactly that
+  value. Downloading a Qwen3 model beside a downloaded Hy-MT3 does not choose it: it is for the proofreading.
+- **License**: Hy-MT3 is Apache 2.0 (LICENSE.txt at the pinned commit). The older Hunyuan-MT-7B and HY-MT1.5 leave out the European
+  Union in theirs: never use them (suite `translator` looks for them in the catalog). The files come from Tencent's page at a fixed
+  commit (`url` of a catalog file; the size and SHA-256 are checked as for every download); nothing is hosted by the project.
+- **The engine**: CTranslate2 does not know the model, so llama.cpp's libllama is back in the pack `aiengine` (tag b12808, whose copy
+  of ggml is the pack's ggml: `scripts/sync-ggml.last`, checked by the recipe). `engines/qbai/language.cpp` is all of it; libqbai's
+  interface has version 4 with the kind `QBAI_LANGUAGE` and the function `answer`. The add-on links nothing: `LanguageEngine` calls the
+  table of `ToolHost::aiEngine(4)`, `EngineChoice` puts it beside CTranslate2's engine, one slot, one model in the memory.
+- **Memory**: `load_mode NONE`, not mmap: the processor modules rearrange most weights into memory of their own, and with a mapped
+  file both stand in it (9.7 GB measured, against 5.35 GB). The context starts at 2048 pieces and grows to 8192.
+- **Speed** (4 cores of a Xeon at 2.1 GHz): 0.28 s a piece, about 1.6 s for a prompt of 40 pieces, 2.5 s a short sentence, up to 8 s a long one. The part a
+  prompt shares with the one before is not worked out again (sequence 0). Processor only: the interface takes a device, the add-on
+  passes 0; a graphics card is a later step.
+- **Asking**: the forms of the model card, one turn of the user, no system message (`askTranslation` in `Work.cpp`). The template is
+  put around the text by libqbai, the text is cut into pieces as plain text: a template word in it stays text.
+- **Context** (`translateLines` in `Work.cpp`): the units go to the model as lines, between the lines around them, and the answer
+  begins with what the lines before were translated to (`qbai_answer_params::begin`) and ends after the lines wanted (`lines`). So the
+  model continues its own translation: "der Brief ... Er war in Eile geschrieben". Up to 60 words go together, which takes no longer than
+  one by one without context (2.5 s a line on 4 cores); 40 words before, 15 after. The model card's form with
+  "[Background Information]" was tried on the same 50 lines of story text and dropped: into English it did nearly as well, into German the
+  pronouns did not follow the noun ("Es" for the letter), and it took 2 to 4 s more a line. When the number of answer lines or a
+  line's length does not fit, each line is asked for on its own (`lineFits`). From the editor: `textAround` looks for the helper's text
+  in `ToolHost::editorView()`, the place nearest to the cursor; the lines before it are translated once and kept in `ResultCache`.
+- **Single words** go with their language named (`askWord`): "lief" alone came back as "love".
+- **Style**: Correct + Novel (the settings at the start) name no style. "Literary prose" in the prompt made the model choose rarer
+  words ("It was weary" for "Es war müde").
+- **Proofreading** goes to Qwen3 (4B, else 1.7B): `TranslateTool::proofreadingModel`, `resolveRequest`.
+- **The AI engine's line** on the options page is `ToolHost::aiPanel({})`: with no kinds it gives the program's `AiEngineBar` alone.
+  `languageEngineInstalled` looks for `*llama*` in the package's `lib`, so that an engine of before 1.4 counts as too old.
+- **Not done**: the pack `aiengine` of the new recipe (deps.yml) with its line in `tools/deps-packs.txt`; until then `get-ai-engine.sh`
+  builds from source. The smaller file IQ2 (3.9 GB, 4.2 GB of memory; 5 + 4 wrong) for devices with 8 GB.
+
 ## 0.106.2 rc8: a sentence without speech is made again (item 221); every voice's loudness (item 275)
 
 - `readaloud::synthesizeSentence` (ReadAloud.*) is how Read Aloud makes one sentence: when the take has less speech than

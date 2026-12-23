@@ -978,7 +978,7 @@ bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVe
         rc = api->stretch(in.constData(), in.size(), rate, float(speed), &pcm);
     } else {
         const qbai_api *v3 = engine.apiFor(3);
-        if (!v3 || v3->size < int(sizeof(qbai_api)) || !v3->stretch_pitch) {
+        if (!v3 || v3->size < int(QBAI_API_V3_SIZE) || !v3->stretch_pitch) {
             if (error)
                 *error = QCoreApplication::translate("qb::ai", "The installed AI engine cannot change the pitch; install its newest version.");
             return false;

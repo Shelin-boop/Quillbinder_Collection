@@ -18,6 +18,7 @@
 #include "core/crypto/Vault.h"
 #include "core/Timing.h"
 #include "text/TextUtil.h"
+#include "ui/AiEngineBar.h"
 #include "ui/AiInstallPanel.h"
 #include "ui/AiModelWindow.h"
 #include "ui/MainWindow.h"
@@ -453,6 +454,9 @@ QList<QPair<QString, QString>> Host::aiDeviceChoices()
 
 QWidget *Host::aiPanel(const QStringList &kinds, QWidget *parent)
 {
+    // (no kinds: the engine's own line alone, for a tool that keeps its models itself)
+    if (kinds.isEmpty())
+        return new AiEngineBar(ai::aiEngineId(), parent);
     return new AiInstallPanel(ai::aiEngineId(), kinds, parent);
 }
 

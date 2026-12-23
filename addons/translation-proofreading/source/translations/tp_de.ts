@@ -75,12 +75,23 @@
         <source>Looking for other words...</source>
         <translation>Andere Wörter werden gesucht...</translation>
     </message>
+    <message>
+        <source>Proofreading needs Qwen3 1.7B or Qwen3 4B: the chosen model only translates. Download one of them in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Zum Korrekturlesen wird Qwen3 1.7B oder Qwen3 4B benötigt: Das gewählte Modell übersetzt nur. Laden Sie eines davon unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
 </context>
 <context>
     <name>tp::InputEdit</name>
     <message>
         <source>Type or paste your text here. It is translated or proofread while you type: choose the languages and the style above. One word gets its meanings, similar and related words.</source>
         <translation>Geben Sie Ihren Text hier ein oder fügen Sie ihn ein. Er wird beim Tippen übersetzt oder korrigiert: Wählen Sie oben die Sprachen und den Stil. Ein einzelnes Wort zeigt seine Bedeutungen sowie ähnliche und verwandte Wörter.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::LanguageEngine</name>
+    <message>
+        <source>The AI engine is missing or too old for this model.</source>
+        <translation>Die KI-Engine fehlt oder ist zu alt für dieses Modell.</translation>
     </message>
 </context>
 <context>
@@ -240,6 +251,10 @@
         <translation>Die Anzahl der Prozessorkerne und die Zeit, nach der ein nicht benutztes Modell entladen wird, gelten für alle KI-Funktionen gemeinsam und werden unter Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle eingestellt.</translation>
     </message>
     <message>
+        <source>Hy-MT3 7B is the standard model: it translates best and does nothing else. A text to proofread goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get the meaning wrong more often; Qwen3 1.7B is the standard model on a computer with too little memory for Hy-MT3. One model is loaded at a time.</source>
+        <translation>Hy-MT3 7B ist das Standardmodell: Es übersetzt am besten und tut sonst nichts. Ein Text zum Korrekturlesen geht an das Qwen3-Modell, das Sie heruntergeladen haben. Qwen3 1.7B und Qwen3 4B übersetzen und lesen Korrektur und treffen den Sinn öfter nicht; Qwen3 1.7B ist das Standardmodell auf einem Computer mit zu wenig Speicher für Hy-MT3. Es ist immer nur ein Modell geladen.</translation>
+    </message>
+    <message>
         <source>Downloading: %1 of %2 MB</source>
         <translation>Wird heruntergeladen: %1 von %2 MB</translation>
     </message>
@@ -270,6 +285,14 @@
     <message>
         <source>Use the model&apos;s files from a folder (for a computer without internet): the files of the release &quot;%1&quot; of Quillbinder&apos;s repository.</source>
         <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): die Dateien des Releases „%1“ im Repository von Quillbinder.</translation>
+    </message>
+    <message>
+        <source>It translates.</source>
+        <translation>Es übersetzt.</translation>
+    </message>
+    <message>
+        <source>It proofreads.</source>
+        <translation>Es liest Korrektur.</translation>
     </message>
     <message>
         <source>Downloading ...</source>
@@ -318,10 +341,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Model</source>
         <translation>Modell</translation>
-    </message>
-    <message>
-        <source>One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one you choose is loaded.</source>
-        <translation>Ein Modell erledigt die ganze Arbeit: Qwen3 1.7B ist die Voreinstellung; Qwen3 4B ist besser und langsamer. Nur das gewählte wird geladen.</translation>
     </message>
     <message>
         <source>Dictionaries</source>
@@ -393,6 +412,18 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
+    </message>
+    <message>
+        <source>Use the model&apos;s files from a folder (for a computer without internet): %1, from %2</source>
+        <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): %1, von %2</translation>
+    </message>
+    <message>
+        <source>Hy-MT3 7B needs the AI engine 1.4 or later.</source>
+        <translation>Hy-MT3 7B braucht die KI-Engine 1.4 oder neuer.</translation>
+    </message>
+    <message>
+        <source>The model&apos;s files are checked and copied...</source>
+        <translation>Die Dateien des Modells werden geprüft und kopiert...</translation>
     </message>
 </context>
 <context>
@@ -581,6 +612,14 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Übersetzung</translation>
     </message>
     <message>
+        <source>Context</source>
+        <translation>Kontext</translation>
+    </message>
+    <message>
+        <source>The sentences around your text go along, so that the model sees who and what is meant: those in the editor, when your text stands there, and those before it here. They are not translated. For translating with Hy-MT3.</source>
+        <translation>Die Sätze um Ihren Text herum gehen mit, damit das Modell sieht, wer und was gemeint ist: die im Editor, wenn Ihr Text dort steht, und die davor hier. Sie werden nicht übersetzt. Für das Übersetzen mit Hy-MT3.</translation>
+    </message>
+    <message>
         <source>Translate Back</source>
         <translation>Zurückübersetzen</translation>
     </message>
@@ -625,10 +664,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Angehalten.</translation>
     </message>
     <message>
-        <source>No model is downloaded yet. Download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
-        <translation>Es ist noch kein Modell heruntergeladen. Laden Sie Qwen3 1.7B unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
-    </message>
-    <message>
         <source>%1.</source>
         <translation>%1.</translation>
     </message>
@@ -639,6 +674,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>%1: %2 changes. Click a word for other words.</source>
         <translation>%1: %2 Änderungen. Klicken Sie auf ein Wort für andere Wörter.</translation>
+    </message>
+    <message>
+        <source>Translated with the text around it. %1. Click a word for other words.</source>
+        <translation>Mit dem Text ringsum übersetzt. %1. Klicken Sie auf ein Wort für andere Wörter.</translation>
     </message>
     <message>
         <source>Translated. %1. Click a word for other words.</source>
@@ -692,10 +731,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>Copied.</source>
         <translation>Kopiert.</translation>
     </message>
-    <message>
-        <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
-        <translation>Es ist noch kein Modell heruntergeladen: Laden Sie Qwen3 1.7B unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
-    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -738,6 +773,26 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Options...</source>
         <translation>Einstellungen...</translation>
+    </message>
+    <message>
+        <source>No model is downloaded yet: download %1 in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Noch kein Modell heruntergeladen: Laden Sie %1 unter Datei &gt; Einstellungen &gt; Übersetzungshelfer herunter.</translation>
+    </message>
+    <message>
+        <source>%1 is the standard model now: it gets the meaning right far more often. Download it (%2 GB) or choose %3 in File &gt; Options &gt; Translation Helper. Until then %3 does the work.</source>
+        <translation>%1 ist jetzt das Standardmodell: Es trifft den Sinn viel öfter. Laden Sie es herunter (%2 GB) oder wählen Sie %3 unter Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %3.</translation>
+    </message>
+    <message>
+        <source>%1 is not downloaded yet: File &gt; Options &gt; Translation Helper. Until then %2 does the work.</source>
+        <translation>%1 ist noch nicht heruntergeladen: Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %2.</translation>
+    </message>
+    <message>
+        <source>%1 needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper. Until then %2 does the work.</source>
+        <translation>%1 braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %2.</translation>
+    </message>
+    <message>
+        <source>%1 needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>%1 braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
     </message>
     <message>
         <source>CoEdIT (%1)</source>
@@ -790,6 +845,33 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Waiting for the model to finish loading...</source>
         <translation>Warte, bis das Modell fertig geladen ist ...</translation>
+    </message>
+    <message>
+        <source>- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT).</source>
+        <translation>- Hy-MT3 läuft in der KI-Engine des Programms: llama.cpp und ggml (MIT).</translation>
+    </message>
+    <message>
+        <source>This model needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Dieses Modell braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+</context>
+<context>
+    <name>tp::Catalog</name>
+    <message>
+        <source>Small and fast: translates and proofreads, and gets the meaning wrong more often. Needs about 3 GB of memory. The standard model on a computer with too little memory for Hy-MT3. Free for any use.</source>
+        <translation>Klein und schnell: übersetzt und liest Korrektur, trifft den Sinn aber öfter nicht. Braucht etwa 3 GB Speicher. Das Standardmodell auf einem Computer mit zu wenig Speicher für Hy-MT3. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>Translates and proofreads, better and slower than Qwen3 1.7B. Needs about 6 GB of memory. Free for any use.</source>
+        <translation>Übersetzt und liest Korrektur, besser und langsamer als Qwen3 1.7B. Braucht etwa 6 GB Speicher. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>The standard model, with the best translations; it only translates. Slower, needs about 6 GB of memory. A downloaded Qwen3 model proofreads. Needs the AI engine. Free for any use.</source>
+        <translation>Das Standardmodell mit den besten Übersetzungen; es übersetzt nur. Langsamer, braucht etwa 6 GB Speicher. Ein heruntergeladenes Qwen3-Modell liest Korrektur. Braucht die KI-Engine. Frei für jede Verwendung.</translation>
+    </message>
+    <message>
+        <source>Word classes, meanings and English words for German words; used first when you translate a single German word. Licensed under CC BY-SA 4.0: the license is shown before the download.</source>
+        <translation>Wortarten, Bedeutungen und englische Wörter zu deutschen Wörtern; wird zuerst verwendet, wenn Sie ein einzelnes deutsches Wort übersetzen. Lizenziert unter CC BY-SA 4.0: Die Lizenz wird vor dem Download gezeigt.</translation>
     </message>
 </context>
 </TS>

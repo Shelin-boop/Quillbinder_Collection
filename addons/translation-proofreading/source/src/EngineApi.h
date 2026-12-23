@@ -7,6 +7,8 @@
 //                                       (Bpe.cpp); it needs only Qt Core and libgomp
 // The tool finds the engine in the add-on's folder "translation-proofreading" and calls qb_tp_engine_create().
 // Both are built from this source together, so this header may change with them.
+// Since 2.1 a third part implements the same interface: LanguageEngine (in the tool), which runs a .gguf model in the program's
+// AI engine; EngineChoice (LanguageEngine.h) puts it beside the engine library.
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -20,13 +22,16 @@ namespace tp {
 struct ModelFiles {
     QString id;             // catalog id, "coedit-large"
     QString dir;
-    QString type;           // "seq2seq" (CoEdIT, OPUS-MT: text in, text out) or "chat" (1.1: Qwen, told what to do)
+    QString type;           // "seq2seq" (CoEdIT, OPUS-MT: text in, text out), "chat" (1.1: Qwen, told what to do) or
+                            // "gguf" (2.1: Hy-MT3, run by the program's AI engine)
     QString tokenizer;      // "t5" (one SentencePiece file), "marian" (one for each side) or "bpe" (tokenizer.json)
     QString spm;            // t5: the file name in dir; bpe: the tokenizer.json
     QString spmSource;      // marian
     QString spmTarget;      // marian
     QString sourceToken;    // marian, several target languages: the token put before the text (">>eng<<")
     bool thinkTags = false; // chat: the model's prompt ends with an empty "<think></think>" (Qwen3 without thinking)
+    QString weights;        // gguf: the model's file in dir
+    QString prompt;         // how the model is asked: "" (a system message and examples) or "hy-mt" (Hy-MT3: Work.cpp)
 };
 
 struct RunOptions {
@@ -42,6 +47,11 @@ struct RunOptions {
     // caller says false for a prompt that is used once (a single word, other words for a word): every kept state takes memory
     // until the model is unloaded (TRANSLATION-14).
     bool cacheSystem = true;
+    // gguf: the longest answer to one text, in pieces of the model's vocabulary (0: from the length of what it is asked); the answer
+    // up to here, which the model goes on from and which is not given back; the answer ends after so many lines (0: no limit)
+    int maxPieces = 0;
+    QString begin;
+    int lines = 0;
     // chat models: set by the caller to stop a text in the middle (live work: the writer typed on); may be null
     const std::atomic_bool *cancel = nullptr;
 };
