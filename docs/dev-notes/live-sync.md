@@ -5,6 +5,13 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.109.4: a letter typed as the lock came went ahead of the waiting ones ("aLptop"; from Android 0.109.0)
+
+- `TextEditor::keyPressEvent` holds the keys typed while the edit lock is asked for (`m_heldKeys`) and replays them when the answer
+  comes. When the lock was there (`needsLock()` false) before the answer reached the editor, a key typed in that moment went in at
+  once, ahead of the held ones. It now joins them and they are replayed in order. v0106b ("Guest La", not "Guesta L"): fails on
+  0.109.3. Android found it in S-F10 and S-F11 on the tablets; never seen in the Linux system test.
+
 ## 0.109.4: a window's own change, told again after a broken connection, set its text back (lost words; from Android 0.109.2)
 
 A replica's files hold the host's newest text only; what a window saved since waits in the outbox. When the connection breaks after the

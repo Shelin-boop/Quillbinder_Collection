@@ -326,6 +326,24 @@ static void heldKeys(const QString &tmp)
     settle(100);
     check(waiting && ed.toPlainText().endsWith(QLatin1String("Guest")) && !TextEditor::holdsKeys(p.get(), id),
           QStringLiteral("the keys typed while the lock is asked for are typed when it comes after 3 s, the first one too"), ed.toPlainText().right(30));
+    // (0.109.4, as Android 0.109.0, S-F10 and S-F11 on the tablets: "aLptop") the lock is there before its answer reached the editor:
+    // a key typed in that moment goes behind the keys that wait, not ahead of them
+    std::printf("== a key typed when the lock is there but its answer has not come yet goes behind the waiting keys\n");
+    held = false;
+    c = ed.textCursor();
+    c.movePosition(QTextCursor::End);
+    ed.setTextCursor(c);
+    QTest::keyClicks(&ed, QStringLiteral(" L"));
+    const bool second = TextEditor::holdsKeys(p.get(), id) && !ed.toPlainText().endsWith(QLatin1String(" L"));
+    held = true;
+    QTest::keyClicks(&ed, QStringLiteral("a"));
+    const QString before = ed.toPlainText().right(12);
+    TextEditor::lockResult(p.get(), id, true);
+    settle(100);
+    check(second && before.endsWith(QLatin1String("Guest La")) && ed.toPlainText().endsWith(QLatin1String("Guest La"))
+              && !TextEditor::holdsKeys(p.get(), id),
+          QStringLiteral("the key typed in that moment comes after the waiting keys (\"Guest La\", not \"Guesta L\")"),
+          before + QStringLiteral(" / ") + ed.toPlainText().right(12));
     TextEditor::setLockGate(p.get(), TextEditor::LockGate());
 }
 
