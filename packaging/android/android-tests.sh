@@ -199,6 +199,8 @@ ONLY="$*"
 SUM="$OUT/st-summary.txt"; : > "$SUM"
 say() { echo "$*" | tee -a "$SUM"; }
 say "commit: ${GITHUB_SHA:-local}; shard $SHARD of $SHARDS; suites named: ${ONLY:-none}"
+# (2026-12-23) the whole run's suites by name: when a tablet is lost, only those that no tablet came to run again (android-test-join.py)
+say "list=$(echo ${ONLY:-$SUITES} | tr ' ' ',')"
 [ -f "$APKIN" ] || { say "result: no APK ($APKIN)"; exit 0; }
 cp "$APKIN" /tmp/qb-suites.apk
 if [ -n "${GITHUB_ACTIONS:-}" ]; then

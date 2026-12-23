@@ -12,7 +12,8 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
   its pinned sources in every release; the caches are still written on main for the job `tests` and the test builds.
 - **CI output on branches** (item 386): `system-test.yml` and `wan-peer.yml` write their raw output to `ci/linux-st` and
   `ci/wan-peer` with `tools/ci-branch.sh` (reset, notes, put, remove, get, show), not to pre-releases among the downloads.
-  Read a run with `git fetch --depth 1 origin ci/linux-st && git show FETCH_HEAD:NOTES`; `release.yml` reads its gate there.
+  Read a run with `git fetch --depth 1 origin ci/linux-st && git show FETCH_HEAD:NOTES`; `release.yml` reads its gate there
+  (since 2026-12-23 a complete run only when the software changed, a corrected test runs alone; `test-suites.md`, first section).
   Each job that writes has `contents: write` of its own; the workflows are read-only otherwise (item 398).
 - **Fuzzing** (item 389): `fuzz.yml` runs every libFuzzer harness of `tests/fuzz` (the HTML reader of the web importer
   included) once a week, 10 minutes each; findings are its artifact `fuzz-findings`. **Dependabot** (item 401,

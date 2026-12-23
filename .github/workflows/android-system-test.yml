@@ -14,6 +14,12 @@
 # (tools/release-gate.py) passes the full run when it passed, or when each case it names passed afterwards alone on the same source.
 # The system test only when the writer asks for one.
 #
+# 2026-12-23 (the user): the whole test runs again only when the software itself changed. A start by hand without names runs what is
+# still open: every suite or case when the software changed since the last complete run (tests/test-only-files.txt says what is not
+# the software), else only those that failed in it or that were corrected since; nothing when none is (the job "plan",
+# tools/release-gate.py). "all" runs every one, whatever is on record. A complete run that is still going goes on then; only a new
+# complete run ends the older ones of its kind.
+#
 # S0 of the 1.0 process (2026-12-05): a push to a work branch (linux/..., win/..., android/..., all/...) runs the full
 # test's suites here on six tablets (kind: suites, whatever the run file says); the job "finish" sets the commit status
 # "android/suites" ("android/system-test" for a system test), read by the sessions' test command.
@@ -24,6 +30,7 @@
 # how many ended, which release-android.yml's gate reads; each tablet's files carry the run's number, and the join counts only
 # this run's tablets (a tablet without its file counts as failed).
 name: Android system test
+run-name: "Android system test (${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'wan-peer' || inputs.kind || 'system' }})${{ inputs.cases && inputs.cases != 'open' && inputs.cases != 'all' && format(': only {0}', inputs.cases) || '' }}"
 
 on:
   # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
@@ -38,9 +45,9 @@ on:
         options: [suites, system]
         default: suites
       cases:
-        description: "only these cases (or suites), separated by spaces, up to 8 on one tablet, more on several; empty: all of them (suites on 6 tablets, the system test on 16)"
+        description: "open: what still has to run (all, when the software changed); or cases (or suites) by name, separated by spaces, up to 8 on one tablet, more on several; or all (suites on 6 tablets, the system test on 16)"
         type: string
-        default: ""
+        default: "open"
 
 permissions:
   contents: write
@@ -55,15 +62,56 @@ env:
   GH_REPO: ${{ github.repository }}
   REL: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || ((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) && 'android-suites' || 'android-st') }}
 
-# (Android 0.100.0, audit ANDROIDFLOW-10) one run at a time per pre-release (Android 0.106.0, item 350: the suites and the system
-# test each in a queue of their own)
-concurrency:
-  group: ${{ startsWith(github.ref, 'refs/heads/android-wan-peer/') && 'android-wan' || (((github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')) || inputs.kind == 'suites') && 'android-suites' || 'android-st') }}
-  cancel-in-progress: true
-
 jobs:
-  build:
+  # (2026-12-23) what runs: every suite or case, none, or their names (see above)
+  plan:
     if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write    # (tools/ci-branch.sh going, replace: a new complete run ends the older ones of its kind)
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      cases: ${{ steps.plan.outputs.cases }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          # only names, spaces and commas are taken over
+          cases=$(printf '%s' "$CASES" | tr -c 'A-Za-z0-9_-' ' ' | xargs)
+          run=yes
+          title="Android system test ($KIND)"
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]]; then
+            cases=
+          else
+            if [ -z "$cases" ] || [ "$cases" = open ]; then
+              rel=android-st; [ "$KIND" = suites ] && rel=android-suites
+              mkdir -p gate
+              tools/ci-branch.sh get "$rel" FULL gate
+              tools/ci-branch.sh get "$rel" RERUNS gate
+              going=$(tools/ci-branch.sh going android-system-test.yml "$title" || true)
+              cases=$(python3 -I tools/release-gate.py --kind "$KIND" --full gate/FULL --reruns gate/RERUNS --need profile=full --need apis=36 \
+                        --plan --running "$going")
+            fi
+            echo "to run: $cases"
+            case "$cases" in
+              all) cases=; tools/ci-branch.sh replace android-system-test.yml "" "$title" ;;
+              none) cases=; run=no; echo "::notice title=Nothing to run::the software is unchanged since the last complete run, and nothing is open" ;;
+            esac
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "cases=$cases" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.run == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     outputs:
@@ -103,7 +151,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         env:
           KIND: ${{ inputs.kind }}
-          CASES: ${{ inputs.cases }}
+          CASES: ${{ needs.plan.outputs.cases }}
         run: |
           # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
           C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
@@ -303,7 +351,7 @@ jobs:
           retention-days: 3
 
   cases:
-    needs: build
+    needs: [plan, build]
     if: needs.build.outputs.built == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -329,7 +377,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         env:
           KIND: ${{ inputs.kind }}
-          CASES: ${{ inputs.cases }}
+          CASES: ${{ needs.plan.outputs.cases }}
         run: |
           # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
           C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
@@ -411,9 +459,9 @@ jobs:
 
 
   finish:
-    needs: [build, cases]
+    needs: [plan, build, cases]
     # (S0) always, so that a build that fails also sets the commit status
-    if: always()
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -436,7 +484,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/android-wan-peer/')
         env:
           KIND: ${{ inputs.kind }}
-          CASES: ${{ inputs.cases }}
+          CASES: ${{ needs.plan.outputs.cases }}
         run: |
           # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
           C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
@@ -456,6 +504,7 @@ jobs:
 
       - name: The end of the run
         env:
+          RUN: ${{ needs.plan.outputs.run }}
           BUILT: ${{ needs.build.outputs.built }}
           BUILD: ${{ needs.build.result }}
           CASES: ${{ needs.cases.result }}
@@ -468,13 +517,22 @@ jobs:
               -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null || echo "status not set"
             echo "$ctx: $1: $2"
           }
+          # (2026-12-23) what is still open for this source after this run (tools/release-gate.py): the status is "success" only when
+          # nothing is, so a run of some suites or cases counts for the whole when the software is the same
+          open() {
+            rm -rf gate; mkdir -p gate
+            tools/ci-branch.sh get "$REL" FULL gate
+            tools/ci-branch.sh get "$REL" RERUNS gate
+            why=$(python3 -I tools/release-gate.py --kind "${kind:-system}" --full gate/FULL --reruns gate/RERUNS --need profile=full --need apis=36) \
+              && status success "$1, the software is unchanged" || status pending "$1; ${why#*title=Not tested::}"
+          }
+          if [ "$RUN" = no ]; then open "nothing had to run"; exit 0; fi
           # a cancelled run (a newer push, or by hand) leaves the pre-release to the run that follows it
           if [ "$BUILD" = cancelled ] || [ "$CASES" = cancelled ]; then status error "cancelled (a newer push or by hand)"; exit 0; fi
           if [ "$BUILT" != yes ]; then status failure "the test app was not built (see the run)"; exit 0; fi
           # (audit ANDROIDFLOW-2, -9) the tablets' "failed=" lines added up: the release workflow needs failed=0 for this commit
           # (Android 0.106.0, item 334) only this run's tablets (their files carry its number); a tablet of the plan without its file
           # counts as failed; (item 349) the notes name the kind, the profile, whether every case ran and how many ended
-          n=0; seen=0; names=""; ended=0
           shards=$(sed -n 's/^shards: *//p' packaging/android/system-test-run.txt | head -1)
           case "$shards" in ''|*[!0-9]*) shards=1 ;; esac
           [ "$shards" -gt 16 ] && shards=16
@@ -488,39 +546,23 @@ jobs:
           # (Android 0.109.1, item 386) the tablets' summaries of this run from the branch
           mkdir -p sums
           tools/ci-branch.sh get "$REL" "$GITHUB_RUN_ID-*-st-summary.txt" sums
-          for f in sums/*-st-summary.txt; do
-            [ -f "$f" ] || continue
-            s=$(cat "$f")
-            fl=$(echo "$s" | sed -n 's/^failed=//p' | tail -1)
-            # the suites that failed ("suites: N run, M failed: a b"), or (Android 0.109.1) the cases ("cases failed: A B")
-            names="$names $(echo "$s" | sed -n 's/^suites: .* failed: *//p' | tail -1 | sed 's/^none$//')"
-            names="$names $(echo "$s" | sed -n 's/^cases failed: *//p' | tail -1 | sed 's/^none$//')"
-            c=$(echo "$s" | sed -n 's/^ended=//p' | tail -1)
-            ended=$((ended + ${c:-0}))
-            seen=$((seen + 1))
-            n=$((n + ${fl:-1}))
-          done
-          [ "$seen" -gt 0 ] || n=1
-          [ "$seen" -ge "$shards" ] || { n=$((n + shards - seen)); names="$names missing-tablets:$((shards - seen))"; }
-          [ "$CASES" = success ] || [ "$n" -gt 0 ] || n=1
+          # (2026-12-23) by name, and what no tablet came to: a run that lost one leaves only that open
+          joined=$(python3 -I packaging/android/android-test-join.py sums --tablets "$shards" --versions "$(echo "$apis" | wc -w)")
+          get() { echo "$joined" | sed -n "s/^$1=//p"; }
+          n=$(get failed); seen=$(get tablets); ended=$(get ended); failedcases=$(get failedcases); ran=$(get ran)
+          names=$(echo "$failedcases" | tr ',' ' ')
+          [ "$CASES" = success ] || [ "$n" -gt 0 ] || [ "$(get known)" = yes ] || n=1
           profile=$(sed -n 's/^profile: *//p' packaging/android/system-test-run.txt | head -1)
           only=$(sed -n 's/^cases: *//p' packaging/android/system-test-run.txt | head -1)
           only=$(echo $only)
           all=no; [ -z "$only" ] && all=yes
-          failedcases=$(echo $names | tr ' ' '\n' | awk 'NF && !seen[$0]++' | paste -sd, -)
           line="sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=$all apis=${apis// /,} ended=$ended cases=$CASES failed=$n failedcases=$failedcases tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           tools/ci-branch.sh notes "$REL" "$line" || echo "the notes could not be written"
-          # (Android 0.109.1, item 403) the record the release's gate reads (tools/release-gate.py): a full run's FULL, a run of named
-          # cases one line more in RERUNS (with the cases it ran)
-          mkdir -p gate
-          if [ "$all" = yes ]; then
-            printf '%s\n' "$line" > gate/FULL
-            tools/ci-branch.sh put "$REL" gate/FULL || echo "FULL could not be written"
-          else
-            tools/ci-branch.sh get "$REL" RERUNS gate
-            printf '%s cases=%s\n' "sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=no apis=${apis// /,} failed=$n run=$GITHUB_RUN_ID" \
-              "$(echo "$only" | tr ' ' ',')" >> gate/RERUNS
-            tools/ci-branch.sh put "$REL" gate/RERUNS || echo "RERUNS could not be written"
-          fi
-          names=$(echo $names)
-          if [ "$n" -eq 0 ]; then status success "$seen tablets, 0 failed"; else status failure "$n failed${names:+: $names}"; fi
+          # (Android 0.109.1, item 403) the record the release's gate reads (tools/release-gate.py): a full run in FULL (the last ten
+          # stay), a run of named cases in RERUNS, with the cases it ran
+          if [ "$all" = yes ]; then record="$line ran=$ran"
+          else record="sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=no apis=${apis// /,} failed=$n failedcases=$failedcases cases=$ran run=$GITHUB_RUN_ID"; fi
+          tools/ci-branch.sh record "$REL" "$record" || echo "the record could not be written"
+          if [ "$n" -ne 0 ]; then status failure "$n failed${names:+: $names}"
+          elif [ "$all" = yes ] || [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]]; then status success "$seen tablets, 0 failed"
+          else open "only $only ran"; fi
