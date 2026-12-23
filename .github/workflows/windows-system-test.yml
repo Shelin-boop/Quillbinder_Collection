@@ -2,6 +2,9 @@ name: Windows system and usability tests
 on:
   # The Windows line of the collection (2026-12-21): the full system test runs for a push whose commit message starts
   # with [system-test], or by hand.
+  # (2026-12-23, the owner's rule) The full campaign runs again only when the software itself changed. When only tests or notes
+  # did (tests/test-only-files.txt), the job "plan" runs the cases that failed in the last campaign or that were corrected
+  # since, and nothing when none is left. A campaign that is still going goes on beside them.
   push:
     branches: ['windows/main', 'windows/**', 'claude/project-thread-qdfosz']
   workflow_dispatch:
@@ -11,9 +14,10 @@ on:
         required: false
         type: string
       cases:
-        description: "Case ids separated by spaces: only these, on one machine (a failed case again; no campaign accounting)"
+        description: "open: what still has to run (the full campaign, when the software changed); or case ids separated by spaces (no campaign accounting); or all"
         required: false
         type: string
+        default: open
       rounds:
         description: "With cases: run them this many times in a row on each machine (a rare failure such as a start that stops answering)"
         required: false
@@ -27,17 +31,77 @@ on:
         required: false
         type: string
 permissions:
+  actions: read
   contents: read
-concurrency:
-  group: ${{ inputs.rounds != '' && format('windows-start-rounds-{0}', github.run_id) || inputs.suites == 'U-16' && 'windows-focus-test' || startsWith(github.event.head_commit.message, '[dialog-tests]') && 'windows-dialog-test' || 'windows-system-test' }}-${{ github.ref }}
-  cancel-in-progress: false
+# (tools/windows-test-record.py reads ": only " in a title: such a run is no full campaign)
+run-name: "${{ (inputs.suites || inputs.cases && inputs.cases != 'open' && inputs.cases != 'all') && format('Windows system test: only {0}', inputs.suites || inputs.cases) || github.event_name == 'push' && !startsWith(github.event.head_commit.message, '[system-test]') && 'Windows system test: only for a commit message with [system-test]' || '' }}"
 jobs:
-  test-fonts:
-    # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
-    # 24.04's packages, unchanged (the same step as in release-windows.yml)
+  # what runs: the full campaign, some cases by name, or nothing (tools/release-gate.py, from the records of the earlier runs)
+  plan:
     if: >-
       github.repository == 'Shelin-boop/Quillbinder_Collection' &&
       (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[system-test]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      campaign: ${{ steps.plan.outputs.campaign }}
+      open: ${{ steps.plan.outputs.open }}
+      cases: ${{ steps.plan.outputs.cases }}
+      offline: ${{ steps.plan.outputs.offline }}
+      machines: ${{ steps.plan.outputs.machines }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITES: ${{ inputs.suites }}
+          CASES: ${{ inputs.cases }}
+          ROUNDS: ${{ inputs.rounds }}
+          MACHINES: ${{ inputs.machines }}
+        run: |
+          set -euo pipefail
+          # only ids, spaces and commas are taken over
+          cases=$(printf '%s' "$CASES" | tr -c 'A-Za-z0-9-' ' ' | xargs)
+          run=yes; campaign=no; offline=no; machines=1; shards=
+          if [ "$SUITES" = U-16 ]; then
+            cases=; shards='["focus"]'
+          else
+            [ -z "$SUITES" ] || { echo "::error::suites: U-16 or nothing"; exit 1; }
+            if [ -z "$cases" ] || [ "$cases" = open ]; then
+              [ -z "$ROUNDS" ] || { echo "::error::rounds need the names of cases"; exit 1; }
+              python3 -I tools/windows-test-record.py fetch system records
+              cases=$(python3 -I tools/release-gate.py --kind system --full records/FULL --reruns records/RERUNS \
+                        --plan --running "$(cat records/GOING)")
+            fi
+            echo "to run: $cases"
+          fi
+          open=$cases
+          case "$cases" in
+            all) campaign=yes; open=; cases=; shards='[0,1,2,3,4,5,6,7,8,9,10,11]' ;;
+            none) run=no; open=; cases=; shards='[]'
+                  echo "::notice title=Nothing to run::the software is unchanged since the last full campaign, and nothing is open" ;;
+          esac
+          if [ -z "$shards" ]; then
+            # "offline" is no case: the step without a network, which goes along with one
+            case " $cases " in *' offline '*) offline=yes; cases=$(echo " $cases " | sed 's/ offline / /' | xargs) ;; esac
+            [ -n "$cases" ] || cases=C-09
+            if [ -n "$ROUNDS" ]; then case "$MACHINES" in [2-6]) machines=$MACHINES ;; esac
+            else machines=$(( ($(echo $cases | wc -w) + 29) / 30 )); fi   # (many cases, after a lost machine, share some)
+            shards='["cases"]'
+            [ "$machines" -eq 1 ] || shards="[$(seq -s, -f '"cases-%g"' 1 "$machines")]"
+          fi
+          { echo "run=$run"; echo "campaign=$campaign"; echo "open=$open"; echo "cases=$cases"; echo "offline=$offline"
+            echo "machines=$machines"; echo "shards=$shards"; } >> "$GITHUB_OUTPUT"
+
+  test-fonts:
+    needs: plan
+    # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
+    # 24.04's packages, unchanged (the same step as in release-windows.yml)
+    if: needs.plan.outputs.run == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -81,14 +145,18 @@ jobs:
           if-no-files-found: error
 
   build:
-    needs: test-fonts
+    needs: [plan, test-fonts]
     if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    # full campaigns of a branch one after the other, machine by machine; every other run at once
+    concurrency:
+      group: windows-system-test-${{ github.ref }}-${{ matrix.shard }}${{ needs.plan.outputs.campaign != 'yes' && format('-{0}', github.run_id) || '' }}
+      cancel-in-progress: false
     runs-on: windows-2025
     timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.suites == 'U-16' && '["focus"]' || inputs.cases != '' && inputs.machines == '6' && '["cases-1","cases-2","cases-3","cases-4","cases-5","cases-6"]' || inputs.cases != '' && inputs.machines == '5' && '["cases-1","cases-2","cases-3","cases-4","cases-5"]' || inputs.cases != '' && inputs.machines == '4' && '["cases-1","cases-2","cases-3","cases-4"]' || inputs.cases != '' && inputs.machines == '3' && '["cases-1","cases-2","cases-3"]' || inputs.cases != '' && inputs.machines == '2' && '["cases-1","cases-2"]' || inputs.cases != '' && '["cases"]' || startsWith(github.event.head_commit.message, '[dialog-tests]') && '["dialogs"]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -261,7 +329,9 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
-          CASES: ${{ inputs.cases }}
+          CASES: ${{ needs.plan.outputs.cases }}
+          MACHINES: ${{ needs.plan.outputs.machines }}
+          ROUNDS: ${{ inputs.rounds }}
         run: |
           set -euo pipefail
           grep -Fx 'result: built for the system test' results/summary.txt
@@ -273,6 +343,8 @@ jobs:
             # (2026-12-21) cases named by hand: a failed case once more, without the whole campaign
             [[ "$CASES" =~ ^[A-Z]-[A-Z]*[0-9]+e?( [A-Z]-[A-Z]*[0-9]+e?)*$ ]] || { echo "::error::cases: ids separated by spaces"; exit 1; }
             args=(--shards 1 --index 0 --cases "$CASES")
+            # (2026-12-23) many cases that are open share the machines; rounds run all of theirs on each
+            if [[ -z "$ROUNDS" && "$SHARD" == cases-* ]]; then args=(--shards "$MACHINES" --index "$(( ${SHARD#cases-} - 1 ))" --cases "$CASES"); fi
           elif [[ "$SHARD" == dialogs ]]; then
             echo "Focused dialog regression only"
             args=(--shards 1 --index 0 --cases 'S-C03 S-A07 S-P09 U-12 S-P07 S-A03 S-W06 S-C02 S-M01 S-W04 S-M02 S-L06 U-07 S-C04 S-L01 S-A02')
@@ -364,7 +436,9 @@ jobs:
           done
           exit 0
       - name: Offline author workflow with outbound traffic blocked for both executables
-        if: always() && matrix.shard == 0 && hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
+        if: >-
+          always() && (matrix.shard == 0 || needs.plan.outputs.offline == 'yes' && (matrix.shard == 'cases' || matrix.shard == 'cases-1')) &&
+          hashFiles('build/tests/qb_crashsafe_tests.exe') != ''
         timeout-minutes: 35
         shell: pwsh
         run: |
@@ -394,6 +468,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-system-results-${{ matrix.shard }}
+          overwrite: true
           # (2026-12-22) also the crash and freeze reports a case left (where the program stood): C-33's freeze report of
           # run 50978609389 was named in the log but not kept
           path: |
@@ -422,8 +497,8 @@ jobs:
           compression-level: 1
 
   reconcile:
-    needs: build
-    if: always() && needs.build.result != 'skipped' && inputs.suites != 'U-16' && inputs.cases == '' && !startsWith(github.event.head_commit.message, '[dialog-tests]')
+    needs: [plan, build]
+    if: always() && needs.build.result != 'skipped' && needs.plan.outputs.campaign == 'yes'
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -445,3 +520,51 @@ jobs:
           name: windows-campaign-accounting
           path: campaign.txt
           retention-days: 30
+          overwrite: true
+
+  # (2026-12-23) what ran and what failed, for the plan of the next run and the release's gate; a run that was ended leaves nothing
+  record:
+    needs: [plan, build, reconcile]
+    if: >-
+      ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') && inputs.rounds == '' &&
+          (needs.plan.outputs.campaign == 'yes' || needs.plan.outputs.open != '') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - if: needs.plan.outputs.campaign == 'yes'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: windows-campaign-accounting
+          path: evidence
+      - if: needs.plan.outputs.campaign != 'yes'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: windows-system-results-cases*
+          path: evidence
+      - name: The record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPEN: ${{ needs.plan.outputs.open }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          if [ -n "$OPEN" ]; then from=evidence; else from=evidence/campaign.txt; fi
+          python3 -I tools/windows-test-record.py system "$from" --selection "$OPEN" > record.txt
+          cat record.txt
+          # what is still open for this source after this run
+          python3 -I tools/windows-test-record.py fetch system records
+          if grep -q ' all=yes ' record.txt; then cat record.txt >> records/FULL; else cat record.txt >> records/RERUNS; fi
+          python3 -I tools/release-gate.py --kind system --full records/FULL --reruns records/RERUNS > open.txt \
+            && echo "::notice title=Nothing is open::$(cat open.txt)" || sed 's/^::error title=Not tested::/::notice title=Still open::/' open.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-system-record
+          path: record.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90

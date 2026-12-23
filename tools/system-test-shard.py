@@ -12,7 +12,7 @@ shard with the least load (ties: the lower number), so that every shard of a run
 --cases names only some cases, as tools/run-crashsafe.sh does: an id, or a group such as "S-T" (every id that starts
 with it and goes on with a digit). Several names are separated by spaces or commas; empty means every case.
 
-A case that reads what another one left goes into the shard of that one (AFTER below). Every case also counts a fixed
+A case that reads what another one left goes into the shard of that one (AFTER below), and named alone it brings that one along. Every case also counts a fixed
 overhead (the display, the verify step, the copies): 40 s.
 """
 import argparse
@@ -86,7 +86,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
     text = sys.stdin.read() if a.list == "-" else open(a.list, encoding="utf-8").read()
     names = [n for n in re.split(r"[\s,]+", a.cases) if n]
-    cases = [c for c in parse(text) if wanted(c[0], names)]
+    every = parse(text)
+    chosen = {c[0] for c in every if wanted(c[0], names)}
+    chosen |= {AFTER[c] for c in chosen if c in AFTER}
+    cases = [c for c in every if c[0] in chosen]
     shards = max(1, a.shards)
     if not cases:
         print("no case matches: " + a.cases, file=sys.stderr)
