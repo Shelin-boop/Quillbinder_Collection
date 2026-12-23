@@ -4,18 +4,27 @@
 #include "android/Mobile.h"
 #include "ui/WindowCare.h"
 
+#include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAbstractScrollArea>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QGuiApplication>
+#include <QHeaderView>
 #include <QInputDialog>
+#include <QInputMethod>
+#include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QLayout>
+#include <QLineEdit>
 #include <QLoggingCategory>
 #include <QMainWindow>
 #include <QMenu>
@@ -34,13 +43,17 @@
 #include <QStackedWidget>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QTabBar>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolTip>
 #include <QWheelEvent>
+#include <QWindow>
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
+
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(lcCare, "qb.tablet")
 
@@ -184,9 +197,33 @@ bool ownDialog(const QDialog *d)
     return cls == "QDialog" || cls.startsWith("qb::");
 }
 
+// (Android 0.109.2) A window that is no dialog (Quick Reference, a mind map, an add-on's window) and a small one that floats (Styles)
+// have buttons that do something else, so only a row of buttons or one with the word Close counts there: they had none that closes
+// them, and the Styles panel did not go with Android's Back either. What belongs to a window of its own (the help of a mind map, which
+// is the board's child) is not asked.
 bool hasClosingButton(const QWidget *w)
 {
-    return !w->findChildren<QDialogButtonBox *>().isEmpty() || !w->findChildren<QPushButton *>().isEmpty();
+    const auto own = [w](const auto &all) {
+        auto l = all;
+        l.removeIf([w](const QWidget *x) { return x->window() != w; });
+        return l;
+    };
+    if (!own(w->findChildren<QDialogButtonBox *>()).isEmpty())
+        return true;
+    const QList<QPushButton *> buttons = own(w->findChildren<QPushButton *>());
+    if (w->windowType() != Qt::Tool && qobject_cast<const QDialog *>(w))
+        return !buttons.isEmpty();
+    const auto word = [](const QPushButton *b) { return b->text().remove(QLatin1Char('&')); };
+    const QDialogButtonBox standard(QDialogButtonBox::Close);
+    const QString close = word(standard.button(QDialogButtonBox::Close));
+    return std::any_of(buttons.cbegin(), buttons.cend(), [&](const QPushButton *b) { return word(b) == close; });
+}
+
+// the windows this file looks after, the main window aside (a toolbar or a pane that floats is none)
+bool isOurs(const QWidget *w)
+{
+    const Qt::WindowType t = w->windowType();
+    return t == Qt::Dialog || t == Qt::Window || t == Qt::Sheet || (t == Qt::Tool && qobject_cast<const QDialog *>(w));
 }
 
 // the layout (inside `in`) that holds `w` directly
@@ -217,6 +254,19 @@ void addClosing(QWidget *w)
             qCInfo(lcCare, "tablet: a Close row for %s", qPrintable(w->objectName()));
         return;
     }
+    const auto closeBox = [w](QWidget *in) {
+        auto *box = new QDialogButtonBox(QDialogButtonBox::Close, in);
+        box->setObjectName(QStringLiteral("windowClose"));
+        QObject::connect(box, &QDialogButtonBox::rejected, w, &QWidget::close);
+        qCInfo(lcCare, "tablet: a Close row for %s", qPrintable(w->objectName()));
+        return box;
+    };
+    if (auto *rows = qobject_cast<QBoxLayout *>(w->layout()); rows && rows->direction() == QBoxLayout::TopToBottom && !qobject_cast<QMainWindow *>(w)) {
+        QDialogButtonBox *box = closeBox(w);
+        box->setContentsMargins(8, 4, 8, 8);
+        rows->addWidget(box);
+        return;
+    }
     if (auto *mw = qobject_cast<QMainWindow *>(w)) {
         auto *bar = new QToolBar(mw);
         bar->setObjectName(QStringLiteral("windowCloseBar"));
@@ -225,12 +275,8 @@ void addClosing(QWidget *w)
         auto *spacer = new QWidget(bar);
         spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         bar->addWidget(spacer);
-        auto *box = new QDialogButtonBox(QDialogButtonBox::Close, bar);
-        box->setObjectName(QStringLiteral("windowClose"));
-        QObject::connect(box, &QDialogButtonBox::rejected, mw, &QWidget::close);
-        bar->addWidget(box);
+        bar->addWidget(closeBox(bar));
         mw->addToolBar(Qt::BottomToolBarArea, bar);
-        qCInfo(lcCare, "tablet: a Close row for %s", qPrintable(w->objectName()));
     }
 }
 
@@ -279,15 +325,76 @@ bool fitsAt(QWidget *w, const QRect &area)
     return least.width() + 16 <= area.width() && least.height() + 34 <= area.height();
 }
 
+// (Android 0.109.2) a window that fills the screen (focus mode) keeps all of it, and with the on-screen keyboard open what is
+// above the keyboard. It was fitted as every other window, with room for a title bar: the main window's menu bar showed over
+// focus mode and answered no tap (reported on 2026-12-22 from a tablet). Asked of the QWindow, because a QWidget that is given
+// a size is no longer in full screen.
+void fillScreen(QWidget *w)
+{
+    const QScreen *s = w->screen();
+    QWindow *window = w->windowHandle();
+    if (!s || !window)
+        return;
+    QRect all = s->geometry();
+    const QRect usable = s->availableGeometry();
+    if (QGuiApplication::inputMethod()->isVisible() && usable.isValid() && usable.bottom() < all.bottom())
+        all.setBottom(usable.bottom());
+    if (all.isValid() && window->geometry() != all)
+        window->setGeometry(all);
+}
+
+// (Android 0.109.2) the main window fills the screen, whatever asked for another size. Qt for Android gives a maximized window's
+// view the screen's size, but not the window itself: one that had grown beyond the screen (its parts asked for more room for a
+// moment while the tablet was turned) was drawn from the bottom up and lost its top: no menu bar, the toolbars cut off, until the
+// tablet was turned back or the program started again (reported on 2026-12-22). One that is not maximized any more (a saved
+// layout with a window's size) stayed as it was when the tablet was turned.
+void fillMain(QWidget *w)
+{
+    QWindow *window = w->windowHandle();
+    const QScreen *s = w->screen();
+    if (!window || !s || !w->isVisible() || w->isMinimized())
+        return;
+    const bool full = w->isFullScreen();
+    const bool filling = full || w->isMaximized();
+    if (!filling)
+        w->setWindowState(w->windowState() | Qt::WindowMaximized);
+    const QRect all = full ? s->geometry() : s->availableGeometry();
+    const QRect now = window->geometry();
+    // (a pixel more or less comes from rounding on screens with, say, 1.75 pixels a unit)
+    if (all.isValid() && (!filling || now.width() > all.width() + 1 || now.height() > all.height() + 1)) {
+        qCInfo(lcCare, "windows: the main window was %d x %d on a screen with room for %d x %d", now.width(), now.height(), all.width(), all.height());
+        window->setGeometry(all);
+    }
+}
+
+// (Android 0.109.2) Qt for Android opens each window that is no dialog maximized (Objects, a mind map, a Quick Reference window), and
+// the view of a maximized window always fills the screen. Made a little smaller, as a window with a frame is, it was drawn in one
+// place and took its taps in another, some 5 mm beside: no button answered a finger. It keeps the whole screen instead (true); one
+// that the program gave a size of its own (the mind map's help) is no longer maximized for Android either (false).
+bool keepsFilling(QWidget *w, const QRect &area)
+{
+    QWindow *window = w->windowHandle();
+    if (!window || !(window->windowStates() & Qt::WindowMaximized))
+        return false;
+    if (!w->isMaximized()) {
+        window->setWindowStates(window->windowStates() & ~Qt::WindowMaximized);
+        return false;
+    }
+    if (window->geometry() != area)
+        window->setGeometry(area);
+    return true;
+}
+
 void care(QWidget *w)
 {
-    if (!w || !w->isWindow() || isMainWindow(w))
+    if (!w || !w->isWindow() || isMainWindow(w) || !isOurs(w))
         return;
-    const Qt::WindowType t = w->windowType();
-    if (t != Qt::Dialog && t != Qt::Window && t != Qt::Sheet)
+    if (w->isFullScreen()) {
+        fillScreen(w);
         return;
+    }
     auto *d = qobject_cast<QDialog *>(w);
-    if ((d && ownDialog(d)) || qobject_cast<QMainWindow *>(w))
+    if (!d || ownDialog(d))
         if (!hasClosingButton(w))
             addClosing(w);
     const QRect area = windowcare::usableArea(w);
@@ -295,6 +402,8 @@ void care(QWidget *w)
         return;
     if (d && !fitsAt(d, area))
         scrollContents(d);
+    if (keepsFilling(w, area))
+        return;
     windowcare::fitInto(w, area);
 }
 
@@ -318,7 +427,11 @@ void bringForward(QWidget *w)
         if (!p || !p->isVisible() || isMainWindow(p))
             return;
         const QRect area = windowcare::usableArea(p);
-        if (!p->property(kPlaced).toBool() && area.isValid()) {
+        if (p->isFullScreen()) {
+            fillScreen(p);
+        } else if (area.isValid() && keepsFilling(p, area)) {
+            p->setProperty(kPlaced, true);
+        } else if (!p->property(kPlaced).toBool() && area.isValid()) {
             p->setProperty(kPlaced, true);
             const QRect frame = p->frameGeometry();
             QRect wanted = frame;
@@ -331,6 +444,24 @@ void bringForward(QWidget *w)
         qCInfo(lcCare, "windows: %s shown at %d,%d (%d x %d); the active window: %s", qPrintable(nameOf(p)), p->x(), p->y(),
                p->width(), p->height(), qPrintable(nameOf(QApplication::activeWindow())));
     });
+}
+
+// A window that floats beside the text (Styles, Find by Formatting) stays in front of the window it belongs to, as on a
+// computer. Qt for Android knows no such order: whenever the program gives the text the keys back (after every style, every
+// find), it puts the whole main window in front, and the floating window was behind it, unseen, after its first button.
+void floatersInFront()
+{
+    if (QApplication::activePopupWidget())
+        return;
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        const QWidget *owner = w->parentWidget() ? w->parentWidget()->window() : nullptr;
+        if (!owner || w->windowType() != Qt::Tool || !w->isVisible() || !owner->windowHandle())
+            continue;
+        if (QGuiApplication::topLevelAt(w->geometry().center()) != owner->windowHandle())
+            continue; // (it is in front, or another window, a dialog say, has a right to be before it)
+        qCInfo(lcCare, "windows: %s stays in front of %s", qPrintable(nameOf(w)), qPrintable(nameOf(owner)));
+        w->raise(); // (which gives it no keys: they stay where they are)
+    }
 }
 
 class Filter : public QObject
@@ -346,14 +477,31 @@ public:
             [[fallthrough]];
         case QEvent::KeyPress:
             return key(o, static_cast<QKeyEvent *>(e));
+        case QEvent::InputMethod:
+            return keyboardWord(o, static_cast<QInputMethodEvent *>(e));
         case QEvent::MouseButtonRelease:
             followKeyboard();
+            floatersSoon();
             [[fallthrough]];
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonDblClick:
+            if (auto *box = qobject_cast<QComboBox *>(o))
+                atChosen(box);
+            [[fallthrough]];
         case QEvent::MouseMove:
             if (o->isWidgetType())
                 return mouse(static_cast<QWidget *>(o), static_cast<QMouseEvent *>(e));
+            break;
+        case QEvent::Move: // (a list that is open already is put below its line again with each letter)
+            if (o->isWidgetType() && static_cast<QWidget *>(o)->windowType() == Qt::Popup && static_cast<QWidget *>(o)->isVisible())
+                suggestionList(static_cast<QWidget *>(o));
+            break;
+        case QEvent::Resize:
+        case QEvent::WindowStateChange:
+            if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow() && isMainWindow(static_cast<QWidget *>(o)))
+                fillSoon(static_cast<QWidget *>(o));
+            else if (o->isWidgetType() && static_cast<QWidget *>(o)->windowType() == Qt::Popup && static_cast<QWidget *>(o)->isVisible())
+                suggestionList(static_cast<QWidget *>(o));
             break;
         case QEvent::Show:
             if (auto *stack = qobject_cast<QStackedWidget *>(o))
@@ -374,17 +522,32 @@ public:
             }
             if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow()) {
                 auto *w = static_cast<QWidget *>(o);
+                suggestionList(w);
                 care(w);
-                const Qt::WindowType t = w->windowType();
-                if (!isMainWindow(w) && (t == Qt::Dialog || t == Qt::Window || t == Qt::Sheet)) {
+                if (!isMainWindow(w) && !w->inherits("QTipLabel")) // (a help text is hidden by a tap: PenActivity.java)
+                    seeThatItShows(w);
+                if (!isMainWindow(w) && isOurs(w)) {
                     noteShown(w);
-                    bringForward(w);
+                    if (w->windowType() != Qt::Tool) // (it stands beside the text and leaves the keys to it)
+                        bringForward(w);
                 }
             }
             break;
         default: break;
         }
         return false;
+    }
+
+    // (once the program has done what the click or the key was for)
+    void floatersSoon()
+    {
+        if (m_floatersQueued)
+            return;
+        m_floatersQueued = true;
+        QTimer::singleShot(0, this, [this] {
+            m_floatersQueued = false;
+            floatersInFront();
+        });
     }
 
     // the usable area changed (the on-screen keyboard came or went, the tablet was turned)
@@ -396,11 +559,27 @@ public:
     }
 
 private:
+    // (once the program has settled: a turn brings several sizes in a row)
+    void fillSoon(QWidget *w)
+    {
+        if (m_fillQueued)
+            return;
+        m_fillQueued = true;
+        QPointer<QWidget> p(w);
+        QTimer::singleShot(0, this, [this, p] {
+            m_fillQueued = false;
+            if (p)
+                fillMain(p);
+        });
+    }
+
     // ---- the keys (Android 0.93.0: Qt 6.12.1 for Android sends mouse and wheel events with Ctrl, Shift, Alt and Meta;
     // Qt 6.12.0 sent them without, and the program kept the keys for the mouse until then)
     bool key(QObject *o, QKeyEvent *k)
     {
         const bool down = k->type() == QEvent::KeyPress;
+        if (down && k->spontaneous())
+            keyboardKey();
         // item 62: which window Enter and Esc reach (once per key: the filter sees the key again for each parent)
         if (down && !k->isAutoRepeat() && (k->key() == Qt::Key_Escape || k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter)
             && k->timestamp() != m_loggedKey) {
@@ -423,6 +602,15 @@ private:
             }
         }
         return false;
+    }
+
+    // The list of a choice opens at the line that is chosen (Android 0.109.2). Qt opens it at the line that was lit last: after a look at the
+    // list of the fonts that ended without a choice, the next one began somewhere else, with the chosen font out of sight.
+    static void atChosen(QComboBox *box)
+    {
+        const QModelIndex chosen = box->model()->index(box->currentIndex(), box->modelColumn(), box->rootModelIndex());
+        if (chosen.isValid() && !box->view()->isVisible() && box->view()->currentIndex() != chosen)
+            box->view()->setCurrentIndex(chosen);
     }
 
     // ---- Android's Back closes what is in front (a menu, a tip, a window) instead of putting the app away; with only
@@ -456,7 +644,7 @@ private:
         QWidget *front = QApplication::activeModalWidget();
         if (!front) {
             QWidget *a = QApplication::activeWindow();
-            if (a && a->isVisible() && !isMainWindow(a) && (a->windowType() == Qt::Dialog || a->windowType() == Qt::Window))
+            if (a && a->isVisible() && !isMainWindow(a) && isOurs(a))
                 front = a;
         }
         // a window in front of the main window that did not get the keyboard (a window that is not modal: Targets,
@@ -480,6 +668,15 @@ private:
     {
         return m->source() == Qt::MouseEventNotSynthesized && m->pointingDevice()
                && m->pointingDevice()->type() == QInputDevice::DeviceType::Mouse;
+    }
+
+    // What a click works itself keeps it, also at its very edge: with the editor split, the upper third of the lower header's icon,
+    // of its title and of its buttons lay within the line's reach, and a mouse that pressed there got the line and nothing else.
+    static bool takesClicks(const QWidget *w)
+    {
+        return qobject_cast<const QAbstractButton *>(w) || qobject_cast<const QAbstractSlider *>(w) || qobject_cast<const QLineEdit *>(w)
+               || qobject_cast<const QComboBox *>(w) || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QTabBar *>(w)
+               || (w && qobject_cast<const QHeaderView *>(w->parentWidget()));
     }
 
     static QSplitterHandle *lineNear(const QPoint &global, const QWidget *under)
@@ -536,7 +733,7 @@ private:
             return true;
         }
         if (m->type() != QEvent::MouseButtonPress || m->button() != Qt::LeftButton || !realMouse(m)
-            || qobject_cast<QSplitterHandle *>(w) || QApplication::activePopupWidget())
+            || qobject_cast<QSplitterHandle *>(w) || QApplication::activePopupWidget() || takesClicks(w))
             return false;
         QSplitterHandle *h = lineNear(m->globalPosition().toPoint(), w);
         if (!h)
@@ -546,6 +743,8 @@ private:
         return true;
     }
 
+    bool m_fillQueued = false;
+    bool m_floatersQueued = false;
     bool m_backTaken = false;
     quint64 m_loggedKey = 0;
     QPointer<QSplitterHandle> m_line;
@@ -639,6 +838,7 @@ void installCare()
         QApplication::setStyle(new TabletStyle(base));
     auto *filter = new Filter(qApp);
     qApp->installEventFilter(filter);
+    followKeyboardRoom();
     auto watch = [filter](QScreen *s) {
         QObject::connect(s, &QScreen::availableGeometryChanged, filter, [filter] {
             QTimer::singleShot(0, filter, [filter] { filter->areaChanged(); });
@@ -647,6 +847,7 @@ void installCare()
     for (QScreen *s : QGuiApplication::screens())
         watch(s);
     QObject::connect(qApp, &QGuiApplication::screenAdded, filter, watch);
+    QObject::connect(qApp, &QGuiApplication::focusWindowChanged, filter, [filter] { filter->floatersSoon(); });
 }
 
 } // namespace mobile

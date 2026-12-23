@@ -38,7 +38,7 @@ on:
         options: [suites, system]
         default: suites
       cases:
-        description: "only these cases (or suites), separated by spaces, on one tablet; empty: all of them on six"
+        description: "only these cases (or suites), separated by spaces, up to 8 on one tablet, more on several; empty: all of them (suites on 6 tablets, the system test on 16)"
         type: string
         default: ""
 
@@ -107,7 +107,9 @@ jobs:
         run: |
           # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
           C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
-          S=6; [ -n "$(echo $C)" ] && S=1
+          S=6; [ "$KIND" = system ] && S=16
+          # (Android 0.109.2) many named cases share tablets, four on each; the whole system test has the 72 cases of the hands
+          [ -n "$(echo $C)" ] && { S=$(( ($(echo $C | wc -w) + 3) / 4 )); [ "$(echo $C | wc -w)" -le 8 ] && S=1; [ "$S" -gt 16 ] && S=16; }
           case "$KIND" in
             system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
             *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
@@ -331,7 +333,9 @@ jobs:
         run: |
           # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
           C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
-          S=6; [ -n "$(echo $C)" ] && S=1
+          S=6; [ "$KIND" = system ] && S=16
+          # (Android 0.109.2) many named cases share tablets, four on each; the whole system test has the 72 cases of the hands
+          [ -n "$(echo $C)" ] && { S=$(( ($(echo $C | wc -w) + 3) / 4 )); [ "$(echo $C | wc -w)" -le 8 ] && S=1; [ "$S" -gt 16 ] && S=16; }
           case "$KIND" in
             system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
             *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
@@ -436,7 +440,9 @@ jobs:
         run: |
           # (Android 0.109.0, the user, 2026-12-21) named cases (or suites) run alone, on one tablet; none named: all, on six
           C=$(printf '%s' "$CASES" | tr -cd 'A-Za-z0-9 _-')
-          S=6; [ -n "$(echo $C)" ] && S=1
+          S=6; [ "$KIND" = system ] && S=16
+          # (Android 0.109.2) many named cases share tablets, four on each; the whole system test has the 72 cases of the hands
+          [ -n "$(echo $C)" ] && { S=$(( ($(echo $C | wc -w) + 3) / 4 )); [ "$(echo $C | wc -w)" -le 8 ] && S=1; [ "$S" -gt 16 ] && S=16; }
           case "$KIND" in
             system) printf 'kind: system\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;
             *) printf 'kind: suites\nshards: %s\ncases: %s\nprofile: full\nminutes: 300\nfactor: 3\n' "$S" "$C" > packaging/android/system-test-run.txt ;;

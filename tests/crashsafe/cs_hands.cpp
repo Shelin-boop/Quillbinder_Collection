@@ -1,0 +1,2614 @@
+// Every menu, and every button of the windows the menus open, with a finger, a pen and a mouse (Android 0.109.2, A-T01 to A-X24).
+//
+// Reported on 2026-12-22 from a tablet without a keyboard: with a finger most submenus closed and did nothing, with the pen they
+// worked. No test had seen it: the cases chose the commands by triggering them, or with a mouse. Here a hand does it, and not twice
+// in the same way: it aims beside the middle, trembles while it rests, rolls as it lifts, taps for 45 to 330 ms, rests now and then,
+// slides from a menu's title through the menus and lifts on an entry, scrolls a long menu, taps a second time out of impatience,
+// changes its mind and slides away. A pen comes near before it touches; a mouse has a way to go.
+//
+// The ways are drawn from a seed (QB_CS_SEED, else the time), which stands in the case's log and facts. Each target has its own
+// numbers, made of the seed, the tool and the target's name: with the same seed a target gets the same hand again, whatever came
+// before it. What did not work is listed with the hand's way.
+//
+// What an emulated tablet cannot show about a real hand: how far away a pen is felt, a palm on the glass, a digitizer's own faults
+// at the edges, a finger that is dry or wet.
+#include "cs.h"
+#include "cs_plat.h"
+
+#include "ui/AppSettings.h"
+#include "ui/BinderPanel.h"
+#include "ui/Corkboard.h"
+#include "ui/Inspector.h"
+#include "ui/MainWindow.h"
+#include "ui/Outliner.h"
+#include "ui/StyleDialogs.h"
+#include "ui/TextColumnView.h"
+#include "ui/TextEditor.h"
+#include "ui/Windows.h"
+
+#include <QAbstractButton>
+#include <QAbstractItemView>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QAction>
+#include <QApplication>
+#include <QCalendarWidget>
+#include <QColorDialog>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDateTimeEdit>
+#include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QElapsedTimer>
+#include <QFileDialog>
+#include <QFontDialog>
+#include <QGraphicsItem>
+#include <QHeaderView>
+#include <QInputMethod>
+#include <QJniObject>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QLineF>
+#include <QListWidget>
+#include <QLoggingCategory>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPointer>
+#include <QProgressDialog>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QScreen>
+#include <QSlider>
+#include <QStyleOptionComboBox>
+#include <QStyleOptionSlider>
+#include <QStyleOptionSpinBox>
+#include <QTabBar>
+#include <QTextCursor>
+#include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
+#include <QToolTip>
+#include <QTreeView>
+#include <QVBoxLayout>
+
+#include <private/qguiapplication_p.h>
+#include <qpa/qwindowsysteminterface.h>
+#include <cmath>
+#include <functional>
+#include <random>
+
+namespace cs {
+using namespace qb;
+namespace {
+
+enum class Tool { Finger, Pen, Mouse };
+
+QString nameOf(Tool t) { return t == Tool::Finger ? QStringLiteral("finger") : t == Tool::Pen ? QStringLiteral("pen") : QStringLiteral("mouse"); }
+QString plain(const QString &menuText) { return QString(menuText).remove(QLatin1Char('&')).section(QLatin1Char('\t'), 0, 0).trimmed(); }
+
+// ---------------------------------------------------------------- the hand
+class Hand
+{
+public:
+    Hand(Tool tool, quint32 seed) : m_tool(tool), m_seed(seed) {}
+
+    Tool tool() const { return m_tool; }
+    // the numbers for a target: always the same ones for the same seed, tool and target
+    void begin(const QString &target)
+    {
+        quint32 h = 2166136261u ^ m_seed;
+        const QByteArray name = (nameOf(m_tool) + QLatin1Char('|') + target).toUtf8();
+        for (char c : name)
+            h = (h ^ quint8(c)) * 16777619u;
+        m_rng.seed(h);
+        m_way.clear();
+    }
+    double any(double from, double to) { return std::uniform_real_distribution<double>(from, to)(m_rng); }
+    bool chance(double p) { return any(0, 1) < p; }
+    // what the hand did, to be read beside a failure
+    QString way() const { return m_way; }
+
+    // a tap or a click on a target (in the widget's coordinates)
+    void tap(QWidget *w, const QRect &target, bool mayRest = true)
+    {
+        if (gone(w))
+            return;
+        const bool rests = mayRest && m_tool != Tool::Mouse && chance(0.08);
+        const int hold = m_tool == Tool::Mouse ? int(any(40, 160)) : rests ? int(any(380, 480)) : int(any(45, 330));
+        const QPointF from = aim(target);
+        // (what is meant as two taps on two things is no double tap: a hand takes its time when it stays in the same place)
+        const QPointF place = w->mapToGlobal(from);
+        if (m_lastTap.isValid() && m_lastTap.elapsed() < m_pause && QLineF(place, m_at).length() < 130)
+            settle(int(m_pause - m_lastTap.elapsed()));
+        const double roll = m_tool == Tool::Finger ? 1.5 : m_tool == Tool::Pen ? 0.5 : 0;
+        const QPointF to = from + QPointF(gauss(roll), gauss(roll));
+        const QPointF middle = (from + to) / 2 + QPointF(gauss(roll / 3), gauss(roll / 3));
+        m_way += QStringLiteral("%1 %2 ms at %3,%4 of %5x%6, lifts %7,%8 beside; ").arg(rests ? QStringLiteral("rests") : QStringLiteral("taps")).arg(hold)
+                     .arg(from.x() - target.x(), 0, 'f', 1).arg(from.y() - target.y(), 0, 'f', 1).arg(target.width()).arg(target.height())
+                     .arg(to.x() - from.x(), 0, 'f', 1).arg(to.y() - from.y(), 0, 'f', 1);
+        QStringList steps = approach(w, from);
+        steps << stroke(w, QStringLiteral("du"), hold, {from, middle, to});
+        if (m_tool == Tool::Pen)
+            steps << stroke(w, QStringLiteral("h"), int(any(20, 90)), {to, to + QPointF(gauss(4), gauss(4))});
+        m_at = w->mapToGlobal(to); // (before the tap: the widget may be gone after it)
+        // (counted from here on as well: a window that the tap opens is used before give() is back)
+        m_pause = hold + 800;
+        m_lastTap.start();
+        give(steps);
+        m_pause = 480;
+        m_lastTap.start();
+    }
+
+    // a tap from one exact place to another close by: nobody holds quite still
+    void tapFromTo(QWidget *w, const QPointF &from, const QPointF &to, int hold)
+    {
+        if (gone(w))
+            return;
+        m_way += QStringLiteral("lies %1 ms at %2,%3, lifts at %4,%5; ").arg(hold).arg(from.x(), 0, 'f', 1).arg(from.y(), 0, 'f', 1).arg(to.x(), 0, 'f', 1).arg(to.y(), 0, 'f', 1);
+        QStringList steps = approach(w, from);
+        steps << stroke(w, QStringLiteral("du"), hold, {from, to, to, to});
+        m_at = w->mapToGlobal(to);
+        give(steps);
+        m_lastTap.start();
+    }
+    void slowTap(QWidget *w, const QPointF &at, int hold)
+    {
+        const double slip = m_tool == Tool::Pen ? 0.5 : 1;
+        tapFromTo(w, at, at - QPointF(slip, slip), hold);
+    }
+
+    // a pen goes above the glass along these places
+    void hover(QWidget *w, const QList<QPointF> &places, int ms)
+    {
+        if (gone(w))
+            return;
+        m_way += QStringLiteral("passes over in %1 ms; ").arg(ms);
+        m_at = w->mapToGlobal(places.last());
+        give({stroke(w, QStringLiteral("h"), ms, places)});
+    }
+
+    // goes down on something and slides away before it lifts (somebody who changes their mind)
+    void tapAndLeave(QWidget *w, const QRect &target, const QPoint &awayTo, const std::function<void()> &whileDown = {})
+    {
+        if (gone(w))
+            return;
+        const QPointF from = aim(target);
+        m_way += QStringLiteral("goes down at %1,%2 of %3x%4 and slides away; ").arg(from.x() - target.x(), 0, 'f', 1).arg(from.y() - target.y(), 0, 'f', 1)
+                     .arg(target.width()).arg(target.height());
+        QStringList steps = approach(w, from);
+        steps << stroke(w, QStringLiteral("d"), int(any(60, 160)), {from, from});
+        const QString away = stroke(w, QStringLiteral("u"), int(any(120, 260)), {from, (from + QPointF(awayTo)) / 2, QPointF(awayTo)});
+        m_at = w->mapToGlobal(QPointF(awayTo));
+        give(steps);
+        if (whileDown)
+            whileDown();
+        give({away});
+    }
+
+    // goes down on a title or an entry and holds until its menu is open; then on to the next one, and lifts there
+    void hold(QWidget *w, const QRect &target)
+    {
+        if (gone(w))
+            return;
+        const QPointF from = aim(target);
+        m_way += QStringLiteral("holds at %1,%2 of %3x%4; ").arg(from.x() - target.x(), 0, 'f', 1).arg(from.y() - target.y(), 0, 'f', 1)
+                     .arg(target.width()).arg(target.height());
+        QStringList steps = approach(w, from);
+        steps << stroke(w, QStringLiteral("d"), int(any(150, 300)), {from, from + QPointF(gauss(0.7), gauss(0.7))});
+        m_at = w->mapToGlobal(from); // (before it, as in tap())
+        give(steps);
+    }
+    void slideTo(QWidget *w, const QRect &target, bool lift)
+    {
+        if (gone(w))
+            return;
+        const QPointF from = w->mapFromGlobal(m_at), to = aim(target);
+        // (into a submenu a hand goes level first, then up or down: straight across it would pass over the entries between; from
+        // the menu bar it goes down first, or it would pass over the other titles)
+        const QPointF corner = from.y() < 0 ? QPointF(from.x(), qMin(to.y(), 12.0)) : QPointF(to.x(), from.y());
+        m_way += QStringLiteral("slides to %1,%2 of %3x%4%5; ").arg(to.x() - target.x(), 0, 'f', 1).arg(to.y() - target.y(), 0, 'f', 1)
+                     .arg(target.width()).arg(target.height()).arg(lift ? QStringLiteral(" and lifts") : QString());
+        m_at = w->mapToGlobal(to);
+        give({stroke(w, lift ? QStringLiteral("mu") : QStringLiteral("m"), int(any(260, 620)), {from, corner, (corner + to) / 2, to, to})});
+    }
+
+    // takes the content along by so many pixels (a finger or a pen drags, a mouse turns its wheel)
+    void scroll(QWidget *w, const QRect &inside, int by)
+    {
+        if (gone(w))
+            return;
+        const QPointF c = QRectF(inside).center() + QPointF(gauss(6), 0);
+        if (m_tool == Tool::Mouse) {
+            const QPoint p = plat::droid::onScreen(w, w->mapToGlobal(c.toPoint()));
+            QStringList steps = {QStringLiteral("move %1 %2").arg(p.x()).arg(p.y())};
+            for (int i = 0; i < qBound(1, qAbs(by) / 40, 12); ++i)
+                steps << QStringLiteral("scroll %1").arg(by < 0 ? -1 : 1) << QStringLiteral("sleep 40");
+            m_way += QStringLiteral("turns the wheel; ");
+            m_at = w->mapToGlobal(c);
+            give(steps);
+            return;
+        }
+        const double half = qMin(qAbs(by) / 2.0, inside.height() / 2.0 - 12);
+        const QPointF a = c - QPointF(0, by < 0 ? -half : half), b = c + QPointF(gauss(4), by < 0 ? -half : half);
+        m_way += QStringLiteral("drags by %1; ").arg(qRound(b.y() - a.y()));
+        QStringList steps = approach(w, a);
+        steps << stroke(w, QStringLiteral("du"), int(any(220, 420)), {a, (a + b) / 2 + QPointF(gauss(2), 0), b, b});
+        m_at = w->mapToGlobal(b);
+        give(steps);
+    }
+
+    // asks for the menu of what is there: a finger that rests (on selected text: a tap), a pen with its side button, a mouse's right
+    // button
+    void askMenu(QWidget *w, const QRect &target, bool selectedText = false)
+    {
+        if (gone(w))
+            return;
+        if (selectedText && m_tool == Tool::Finger)
+            return tap(w, target, false); // (a finger that rests there is Android's own long press)
+        const QPointF from = aim(target);
+        QStringList steps = approach(w, from);
+        const int hold = m_tool == Tool::Finger ? int(any(700, 1100)) : int(any(60, 160));
+        m_way += QStringLiteral("asks for the menu (%1 ms); ").arg(hold);
+        steps << stroke(w, QStringLiteral("du"), hold, {from, from + QPointF(gauss(0.6), gauss(0.6)), from}, m_tool != Tool::Finger);
+        m_at = w->mapToGlobal(from); // (before it: some of these menus hold the program, and what is chosen there may close the text)
+        give(steps);
+    }
+
+    // comes near without touching (a pen above the glass, a mouse without a button)
+    void comeNear(QWidget *w, const QRect &target)
+    {
+        if (gone(w))
+            return;
+        if (m_tool == Tool::Finger)
+            return;
+        const QPointF to = aim(target);
+        m_way += QStringLiteral("points at %1,%2 of %3x%4; ").arg(to.x() - target.x(), 0, 'f', 1).arg(to.y() - target.y(), 0, 'f', 1)
+                     .arg(target.width()).arg(target.height());
+        const QPointF from = m_tool == Tool::Pen ? to - QPointF(30, 40) : QPointF(w->mapFromGlobal(m_at));
+        const QString there = stroke(w, QStringLiteral("h"), int(any(120, 260)), {from, (from + to) / 2, to, to});
+        m_at = w->mapToGlobal(to);
+        give({there});
+    }
+
+    void leave()
+    {
+        if (m_tool == Tool::Pen)
+            plat::droid::mouse({QStringLiteral("stroke pen hx 30 2 2")});
+    }
+
+private:
+    // (a window can close by itself between the look and the tap: the way says so, and the answer that is missing is the fault)
+    bool gone(const QWidget *w)
+    {
+        if (w)
+            return false;
+        m_way += QStringLiteral("finds nothing there any more; ");
+        return true;
+    }
+    double gauss(double s) { return s > 0 ? qBound(-2.2 * s, std::normal_distribution<double>(0, s)(m_rng), 2.2 * s) : 0; }
+
+    QPointF aim(const QRect &r)
+    {
+        // a wide target is hit anywhere in its middle part, mostly where its text begins to be read
+        const double w = r.width(), h = r.height();
+        const double narrow = m_tool == Tool::Mouse ? 0.14 : m_tool == Tool::Pen ? 0.12 : 0.17;
+        return QRectF(r).center() + QPointF(qBound(-0.38 * w, gauss(qMin(0.16 * w, 40.0)), 0.38 * w), qBound(-0.36 * h, gauss(narrow * h), 0.36 * h));
+    }
+
+    // a pen is near before it touches, a mouse comes from where it was; a finger just comes down. (Now and then the pen comes
+    // straight down, too fast to be seen before.)
+    QStringList approach(QWidget *w, const QPointF &to)
+    {
+        if (m_tool == Tool::Finger || (m_tool == Tool::Pen && chance(0.3))) {
+            if (m_tool == Tool::Pen)
+                m_way += QStringLiteral("comes straight down, ");
+            return {};
+        }
+        QPointF from = w->mapFromGlobal(m_at);
+        if (m_tool == Tool::Pen)
+            from = to + QPointF(any(-60, 60), any(-24, 24)); // (it was lifted in between)
+        QPointF bend = (from + to) / 2 + QPointF(gauss(10), gauss(6));
+        if (m_tool == Tool::Pen && qobject_cast<QMenu *>(w)) { // (it comes back within the menu, not over the menu bar's other titles)
+            from.setY(qMax(from.y(), 3.0));
+            bend.setY(qMax(bend.y(), 3.0));
+        }
+        // (over the arrow above the list of a choice it would scroll the list, if the machine is slow: firstLineRound() tries that by itself)
+        if (w->parentWidget() && w->window()->windowType() == Qt::Popup && qobject_cast<QAbstractItemView *>(w->parentWidget())) {
+            from.setY(qBound(1.0, from.y(), w->height() - 2.0));
+            bend.setY(qBound(1.0, bend.y(), w->height() - 2.0));
+        }
+        if (from.y() < 0 && qobject_cast<QMenu *>(w)) // (from the menu bar down first: on the straight way lie the other titles)
+            bend = QPointF(from.x() + gauss(3), qMin(to.y(), 10.0));
+        return {stroke(w, QStringLiteral("h"), int(any(90, 260)), {from, bend, to, to})};
+    }
+
+    QString stroke(QWidget *w, const QString &what, int ms, const QList<QPointF> &points, bool second = false)
+    {
+        const qreal r = w->devicePixelRatioF();
+        const QPoint origin = plat::droid::onScreen(w, QPoint(0, 0));
+        QString s = QStringLiteral("stroke %1%2 %3 %4").arg(nameOf(m_tool), second ? QStringLiteral("2") : QString(), what).arg(ms);
+        for (const QPointF &p : points) {
+            const QPointF g = w->mapToGlobal(p) * r + QPointF(origin);
+            s += QStringLiteral(" %1 %2").arg(g.x(), 0, 'f', 1).arg(g.y(), 0, 'f', 1);
+        }
+        return s;
+    }
+
+    void give(const QStringList &steps) { plat::droid::mouse(steps); }
+
+    Tool m_tool;
+    quint32 m_seed;
+    std::mt19937 m_rng;
+    QPointF m_at;
+    QElapsedTimer m_lastTap;
+    qint64 m_pause = 0; // ms from there until the next tap in the same place is one of its own
+    QString m_way;
+};
+
+// ---------------------------------------------------------------- what the screen shows
+
+// the menus one after another as they are on the screen, from the first one. (Not from Qt's front menu: that one may be the wrong one,
+// which is the fault this case was made for.)
+QList<QMenu *> menusFrom(QMenu *first)
+{
+    QList<QMenu *> l;
+    for (QMenu *m = first; m && m->isVisible() && !l.contains(m);) {
+        l << m;
+        QMenu *next = nullptr;
+        for (QAction *a : m->actions())
+            if (a->menu() && a->menu()->isVisible())
+                next = a->menu();
+        m = next;
+    }
+    return l;
+}
+
+QString shown(const QList<QMenu *> &menus)
+{
+    QStringList l;
+    for (QMenu *m : menus)
+        l << (plain(m->title()).isEmpty() ? QStringLiteral("a menu") : plain(m->title()));
+    return l.isEmpty() ? QStringLiteral("no menu is open") : l.join(QLatin1String(" > "));
+}
+
+QString titleOf(const QWidget *w)
+{
+    return QStringLiteral("%1 \"%2\"").arg(QString::fromLatin1(w->metaObject()->className()), w->windowTitle());
+}
+
+bool onlyMenus(const QWidget *w) { return qobject_cast<const QMenu *>(w) != nullptr; }
+
+// a slider's handle, and a place on it well away from there
+QRect handleOf(QAbstractSlider *s)
+{
+    auto *slider = qobject_cast<QSlider *>(s);
+    if (!slider) // (a dial, a scroll bar)
+        return s->rect();
+    QStyleOptionSlider o;
+    o.initFrom(slider);
+    o.minimum = slider->minimum();
+    o.maximum = slider->maximum();
+    o.sliderPosition = o.sliderValue = slider->value();
+    o.orientation = slider->orientation();
+    o.upsideDown = slider->orientation() == Qt::Horizontal ? slider->invertedAppearance() != (o.direction == Qt::RightToLeft) : !slider->invertedAppearance();
+    o.tickPosition = slider->tickPosition();
+    if (slider->orientation() == Qt::Horizontal)
+        o.state |= QStyle::State_Horizontal;
+    return slider->style()->subControlRect(QStyle::CC_Slider, &o, QStyle::SC_SliderHandle, slider);
+}
+
+QRect otherEndOf(QAbstractSlider *s)
+{
+    const QPoint now = handleOf(s).center();
+    if (s->orientation() == Qt::Horizontal)
+        return QRect((now.x() > s->width() / 2 ? s->width() / 5 : s->width() * 4 / 5) - 5, 0, 10, s->height());
+    return QRect(0, (now.y() > s->height() / 2 ? s->height() / 5 : s->height() * 4 / 5) - 5, s->width(), 10);
+}
+
+// What keeps a window of the program from being seen and tapped, as Android has it (WindowOnScreen.java); empty: nothing
+QString onScreenState(QWidget *w)
+{
+    QWindow *window = w ? w->windowHandle() : nullptr;
+    if (!window || !window->handle())
+        return QStringLiteral("no window");
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const QJniObject view(reinterpret_cast<jobject>(window->winId()));
+    return QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "stateOf",
+                                              "(Landroid/app/Activity;Landroid/view/View;Z)Ljava/lang/String;", activity.object(), view.object(),
+                                              jboolean(QGuiApplication::topLevelAt(window->geometry().center()) == window))
+        .toString();
+}
+
+struct Links : QObject {
+    Q_OBJECT
+public:
+    int opened = 0;
+public slots:
+    void open(const QUrl &) { ++opened; }
+};
+
+// What the program was given lately: a fault says it beside the hand's way (a press that landed elsewhere, or none at all)
+class Given : public QObject
+{
+public:
+    Given() { qApp->installEventFilter(this); }
+    void clear()
+    {
+        m_lines.clear();
+        m_longest = 0;
+    }
+    qint64 longest() const { return m_longest; } // the longest press since then, in ms, as the program had it
+    QString text() const { return m_lines.isEmpty() ? QStringLiteral("nothing") : m_lines.join(QLatin1String(", ")); }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o->isWindowType() && (e->type() == QEvent::TabletPress || e->type() == QEvent::TabletRelease))
+            add(QStringLiteral("window: pen %1 %2").arg(e->type() == QEvent::TabletPress ? QStringLiteral("down") : QStringLiteral("up"), o->objectName()));
+        if (!o->isWidgetType())
+            return false;
+        const auto *w = static_cast<QWidget *>(o);
+        QString what;
+        switch (e->type()) {
+        case QEvent::MouseButtonPress: what = QStringLiteral("press"); break;
+        case QEvent::MouseButtonDblClick: what = QStringLiteral("double press"); break;
+        case QEvent::MouseButtonRelease: what = QStringLiteral("release"); break;
+        case QEvent::TabletPress: what = QStringLiteral("pen down"); break;
+        case QEvent::TabletRelease: what = QStringLiteral("pen up"); break;
+        case QEvent::TouchCancel: what = QStringLiteral("touch taken away"); break;
+        case QEvent::ContextMenu: what = QStringLiteral("menu asked"); break;
+        case QEvent::Show: what = w->isWindow() ? QStringLiteral("shows") : QString(); break;
+        case QEvent::Hide: what = w->isWindow() ? QStringLiteral("hides") : QString(); break;
+        default: break;
+        }
+        if (what.isEmpty() || w->windowType() == Qt::ToolTip)
+            return false;
+        const auto *menu = qobject_cast<const QMenu *>(w);
+        const QString name = menu && !menu->title().isEmpty() ? plain(menu->title()) : w->objectName();
+        what += QLatin1Char(' ') + QStringLiteral("%1 %2").arg(QLatin1String(w->metaObject()->className()), name).trimmed();
+        if (e->isPointerEvent() && !static_cast<QPointerEvent *>(e)->points().isEmpty()) {
+            const auto *p = static_cast<QPointerEvent *>(e);
+            const QPointF at = p->points().first().position();
+            what += QStringLiteral(" at %1,%2").arg(at.x(), 0, 'f', 0).arg(at.y(), 0, 'f', 0);
+            if (e->isSinglePointEvent() && static_cast<QSinglePointEvent *>(e)->button() != Qt::LeftButton)
+                what += QStringLiteral(" (button %1)").arg(int(static_cast<QSinglePointEvent *>(e)->button()));
+            if (menu) { // (a press beside every menu closes them: where it was, and where the menu is)
+                const QPointF g = p->points().first().globalPosition();
+                const QRect r = menu->geometry();
+                what += QStringLiteral(" (%1,%2 of the screen; the menu %3,%4 %5x%6)").arg(g.x(), 0, 'f', 0).arg(g.y(), 0, 'f', 0).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+            }
+        }
+        // (what a widget leaves is offered to the one it stands in, at the same moment: the first one counts)
+        if (what.startsWith(lastWord(m_lines)) && m_clock.isValid() && m_clock.elapsed() < 2)
+            return false;
+        m_clock.start();
+        // (how long the button was down for the program: a slow machine makes a long press of a short tap)
+        if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick)
+            m_down.start();
+        else if (e->type() == QEvent::MouseButtonRelease && m_down.isValid()) {
+            m_longest = qMax(m_longest, m_down.elapsed());
+            what += QStringLiteral(" after %1 ms").arg(m_down.elapsed());
+        }
+        add(what);
+        return false;
+    }
+
+private:
+    void add(const QString &line)
+    {
+        m_lines << line;
+        if (m_lines.size() > 18)
+            m_lines.removeFirst();
+    }
+    static QString lastWord(const QStringList &l) { return l.isEmpty() ? QStringLiteral("-") : l.last().section(QLatin1Char(' '), 0, 0) + QLatin1Char(' '); }
+    QStringList m_lines;
+    QElapsedTimer m_clock, m_down;
+    qint64 m_longest = 0;
+};
+
+// ---------------------------------------------------------------- the walk
+struct Report {
+    int entries = 0, entriesOff = 0, right = 0;
+    int windows = 0, controls = 0, controlsRight = 0;
+    QStringList faults;      // what a hand did without the right answer, with the hand's way
+    QStringList notReached;  // no way to it on this screen
+    QMap<QString, QSizeF> sizes; // the least size of each kind of target
+    QStringList small;       // targets under 5 mm one way
+};
+
+class Walk
+{
+public:
+    Walk(MainWindow *w, Hand &hand, Report &report, const QString &project)
+        : m_w(w), m_hand(hand), m_r(report), m_project(project)
+    {
+        m_links = new Links;
+        for (const QString &s : {QStringLiteral("http"), QStringLiteral("https"), QStringLiteral("mailto"), QStringLiteral("file")})
+            QDesktopServices::setUrlHandler(s, m_links, "open");
+        m_end.start();
+    }
+    ~Walk() { delete m_links; }
+
+    void limit(qint64 ms) { m_limit = ms; }
+    bool late() const { return m_end.elapsed() > m_limit; }
+
+    using Opener = std::function<QMenu *()>;
+
+    // the entries below a menu (the menus are filled when they open: asked as Qt asks)
+    static void entriesOf(QMenu *m, const QStringList &path, QList<QStringList> *out, int depth = 0)
+    {
+        emit m->aboutToShow();
+        for (QAction *a : m->actions()) {
+            if (a->isSeparator() || !a->isVisible() || plain(a->text()).isEmpty())
+                continue;
+            const QStringList p = path + QStringList(plain(a->text()));
+            if (a->menu() && depth < 6)
+                entriesOf(a->menu(), p, out, depth + 1);
+            else
+                *out << p;
+        }
+        emit m->aboutToHide();
+    }
+
+    void warmUp()
+    {
+        // (on a slow machine that first touch may be long enough for the text's menu, and the second one lands in it: what
+        // opens is closed again. A-T03 waited for half an hour in the question of a command chosen that way)
+        QTimer shut;
+        QObject::connect(&shut, &QTimer::timeout, m_w, [] {
+            if (QWidget *asks = QApplication::activeModalWidget())
+                asks->close();
+        });
+        shut.start(700);
+        for (int i = 0; i < 2; ++i) {
+            for (int k = 0; k < 8 && QApplication::activePopupWidget(); ++k)
+                QApplication::activePopupWidget()->close();
+            m_hand.begin(QStringLiteral("the first touch %1").arg(i));
+            if (m_text)
+                m_hand.tap(m_text->viewport(), QRect(m_text->viewport()->rect().center() - QPoint(60, 30), QSize(120, 60)), false);
+            settle(1200);
+        }
+    }
+
+    // the project open, a text in the editor with a word selected, no window and no menu left over
+    void prepare()
+    {
+        for (int i = 0; i < 8 && QApplication::activePopupWidget(); ++i)
+            QApplication::activePopupWidget()->close();
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (t != m_w && t->isVisible() && t->isWindow() && !onlyMenus(t) && t->windowType() != Qt::ToolTip && t->windowType() != Qt::Tool)
+                t->close();
+        if (m_w->isFullScreen())
+            m_w->showNormal();
+        if (m_w->menuBar()->isHidden()) // (View > Small Interface > Small)
+            if (QAction *full = action(m_w, QStringLiteral("smallChoiceFull")))
+                full->trigger();
+        if (!m_w->project() || projectPathOf(m_w->project()) != m_path) {
+            m_w->openProject(m_project);
+            settle(500);
+            m_path = m_w->project() ? projectPathOf(m_w->project()) : QString();
+        }
+        if (!m_w->project())
+            return;
+        BinderItem *text = nullptr;
+        for (BinderItem *x : textItems(m_w->project()))
+            if (!text && !m_w->project()->isInTrash(x))
+                text = x;
+        if (!text)
+            text = m_w->project()->model()->createItem(m_w->project()->draft(), -1, ItemType::Text, QStringLiteral("Page for the hand"));
+        if (TextEditor *e = m_text = showDoc(m_w, text)) {
+            if (e->document()->characterCount() < 40)
+                e->setPlainText(QStringLiteral("The bell rang in the fog. The fog stayed over the harbor until noon."));
+            QTextCursor c = e->textCursor();
+            c.setPosition(4);
+            c.setPosition(8, QTextCursor::KeepAnchor);
+            e->setTextCursor(c);
+            e->setFocus();
+        }
+        settle(60);
+    }
+
+    // one entry, from the first menu on. `slide`: the last part of the way in one go
+    void entry(const QStringList &path, const Opener &open)
+    {
+        const QString name = path.join(QLatin1String(" > "));
+        ++m_r.entries;
+        m_hand.begin(name);
+        m_given.clear();
+        if (!m_ready)
+            prepare();
+        m_ready = false;
+        const bool slides = m_hand.chance(0.15);
+        const bool leaves = leftAlone(path);
+        QPointer<QMenu> first; // (a right-click menu is gone when it closes)
+        m_firstHeld = false;
+        // (a slide from a title of the menu bar: only for an entry of the first menu, and only the menu bar knows it)
+        m_holdTitle = slides && !leaves && path.size() == 2;
+        first = open();
+        if (!first) {
+            fault(name, QStringLiteral("%1 does not open").arg(path.first()));
+            return;
+        }
+        QPointer<QMenu> m = first;
+        for (int i = 1; i < path.size(); ++i) {
+            const bool last = i == path.size() - 1;
+            if (!m) {
+                fault(name, QStringLiteral("the menus are gone before %1").arg(path[i]));
+                return;
+            }
+            QPointer<QAction> a = rowOf(m, path[i], !last);
+            if (!a) {
+                m_r.notReached << QStringLiteral("%1 (not in the menu now)").arg(name);
+                release(m);
+                return;
+            }
+            if (!a->isEnabled()) {
+                ++m_r.entriesOff;
+                release(m);
+                return;
+            }
+            if (!m_firstHeld && !bringIntoSight(m, a)) {
+                fault(name, QStringLiteral("%1 stays out of sight").arg(path[i]));
+                return;
+            }
+            if (!m || !a) {
+                fault(name, QStringLiteral("%1 is gone from the menu").arg(path[i]));
+                return;
+            }
+            const QRect row = m->actionGeometry(a);
+            measured(QStringLiteral("entry of a menu"), row.size(), m, QString());
+            if (!last) {
+                QPointer<QMenu> sub = a->menu();
+                // the last two steps in one: down on "Layout", on into its menu, up on the entry
+                const bool hold = slides && !leaves && i == path.size() - 2 && !longMenu(m);
+                if (hold)
+                    m_hand.hold(m, row);
+                else
+                    m_hand.tap(m, row);
+                if (!waitFor([&] { return sub && sub->isVisible(); }, 2500)) {
+                    fault(name, QStringLiteral("%1 opens no menu; %2").arg(path[i], shown(menusFrom(first))));
+                    if (hold)
+                        release(m);
+                    return;
+                }
+                if (!hold && m_hand.tool() == Tool::Finger && m_hand.chance(0.1)) {
+                    if (m && a)
+                        m_hand.tap(m, m->actionGeometry(a)); // (impatient: once more)
+                    if (!waitFor([&] { return sub && sub->isVisible(); }, 1500)) {
+                        fault(name, QStringLiteral("%1, tapped twice, closes its menu; %2").arg(path[i], shown(menusFrom(first))));
+                        return;
+                    }
+                }
+                settle(120);
+                m_firstHeld = hold;
+                if (QAction *next = hold ? rowOf(sub, path[i + 1], false) : nullptr;
+                    next && sub && !inSight(sub).contains(sub->actionGeometry(next).adjusted(2, 2, -2, -2))) {
+                    m_hand.slideTo(m, row, true); // (further down a long menu: the hand lifts here, and scrolls to it)
+                    m_firstHeld = false;
+                    settle(80);
+                }
+                m = sub;
+                continue;
+            }
+            if (leaves) {
+                bool lit = false;
+                m_hand.tapAndLeave(m, row, beside(m), [&] { lit = waitFor([&] { return m && m->activeAction() == a; }, 1500); });
+                settle(200);
+                if (lit)
+                    ++m_r.right;
+                else
+                    fault(name, QStringLiteral("does not light up under the hand; %1").arg(shown(menusFrom(first))));
+                return;
+            }
+            choose(name, first, m, a, row);
+        }
+    }
+
+    // a folder with something in it (its cards, its lines in the outliner)
+    BinderItem *folder() const
+    {
+        BinderItem *draft = m_w->project()->draft();
+        for (BinderItem *x : draft ? draft->children : QList<BinderItem *>())
+            if (!x->children.isEmpty())
+                return x;
+        return draft;
+    }
+
+    // the menus that are asked for on the spot (a right click), and the one of full screen
+    static QStringList places()
+    {
+        return {QStringLiteral("(selected text)"), QStringLiteral("(empty page)"), QStringLiteral("(beside the page)"), QStringLiteral("(document in the binder)"), QStringLiteral("(card)"), QStringLiteral("(row of the outliner)"),
+                QStringLiteral("(header bar)"), QStringLiteral("(toolbar)"), QStringLiteral("(comment card)"), QStringLiteral("(synopsis picture)"), QStringLiteral("(full screen)")};
+    }
+
+    // the entries of such a menu: it is opened by hand, read and closed
+    QList<QStringList> entriesAt(const QString &place)
+    {
+        QList<QStringList> l;
+        m_hand.begin(place);
+        m_given.clear();
+        prepare();
+        const bool came = at(place, [&](QMenu *m) { entriesOf(m, {place}, &l); });
+        if (!came)
+            fault(place, QStringLiteral("its menu does not open"));
+        // the colors of the areas are a dozen in dozens of menus: three of each menu a run, other ones with another seed
+        QHash<QString, QList<int>> colors;
+        for (int i = 0; i < l.size(); ++i)
+            if (l[i].size() > 3 && l[i].value(1) == QLatin1String("Appearance"))
+                colors[l[i].mid(0, l[i].size() - 1).join(QLatin1Char('|'))] << i;
+        QSet<int> out;
+        for (auto it = colors.begin(); it != colors.end(); ++it) {
+            m_hand.begin(place + it.key());
+            while (it->size() > 3)
+                out << it->takeAt(qMin(int(m_hand.any(0, it->size())), int(it->size()) - 1));
+        }
+        for (int i = l.size() - 1; i >= 0; --i)
+            if (out.contains(i))
+                l.removeAt(i);
+        if (place == QLatin1String("(full screen)") || place == QLatin1String("(empty page)")) { // (the same menus once more: one entry of each is enough)
+            QSet<QString> seen;
+            l.removeIf([&](const QStringList &p) { const bool again = seen.contains(p.value(1)); seen.insert(p.value(1)); return again; });
+        }
+        return l;
+    }
+
+    void entryAt(const QStringList &path)
+    {
+        const QString name = path.join(QLatin1String(" > "));
+        m_hand.begin(name + QStringLiteral(" (the way there)"));
+        prepare();
+        const bool came = at(path.first(), [&](QMenu *m) {
+            m_ready = true;
+            m_holdTitle = false;
+            entry(path, [m] { return m; });
+        });
+        if (!came) {
+            ++m_r.entries;
+            fault(name, QStringLiteral("the menu does not open"));
+        }
+    }
+
+private:
+    // Opens the menu of a place and does `then` with it. Some of these menus hold the program until they are closed (their own loop):
+    // what follows is done from a timer.
+    bool at(const QString &place, const std::function<void(QMenu *)> &then)
+    {
+        m_given.clear();
+        if (openedAt(place, then))
+            return true;
+        // (a tap is over after a third of a second. On an emulated tablet that is busy it became half a second and more: Android's long
+        // press, which has an answer of its own on a text, its handles and its small menu. Such a tap is made once more, when the machine
+        // has come to rest. The program's clock and Android's differ a little: one of 388 ms here was Android's long press, A-T18)
+        for (int again = 0; again < 4 && m_hand.tool() == Tool::Finger && m_given.longest() >= 350; ++again) {
+            note(QStringLiteral("  %1: the tap took %2 ms on this machine, a long press for Android; once more").arg(place).arg(m_given.longest()));
+            settle(1500);
+            prepare();
+            settle(1500); // (selecting the word brings Android's handles and its small menu, which keep the machine busy: A-T05)
+            m_given.clear();
+            if (openedAt(place, then))
+                return true;
+        }
+        return false;
+    }
+
+    BinderItem *pageOfItsOwn(const QString &title) const
+    {
+        for (BinderItem *x : textItems(m_w->project()))
+            if (x->title == title)
+                return x;
+        return m_w->project()->model()->createItem(m_w->project()->draft(), -1, ItemType::Text, title);
+    }
+
+    bool openedAt(const QString &place, const std::function<void(QMenu *)> &then)
+    {
+        QPointer<QWidget> on;
+        QRect where;
+        const auto shownOne = [](const auto &list) { for (auto *x : list) if (x->isVisible()) return x; return decltype(list.first())(nullptr); };
+        if (place == QLatin1String("(selected text)")) {
+            if (TextEditor *e = m_text; e && e->isVisible()) { // (not the notes' editor beside it)
+                QTextCursor c = e->textCursor();
+                const int from = c.selectionStart(), to = c.selectionEnd();
+                c.setPosition(from);
+                const QRect a = e->cursorRect(c);
+                c.setPosition(to);
+                on = e->viewport();
+                const QRect b = e->cursorRect(c);
+                where = b.top() == a.top() ? a | b : QRect(a.topLeft(), QSize(24, a.height())); // (over more than one line: its beginning)
+            }
+        } else if (place == QLatin1String("(empty page)")) {
+            // (a new document: nothing there that could be selected first)
+            if (TextEditor *e = showDoc(m_w, pageOfItsOwn(QStringLiteral("Empty page for the hand")))) {
+                settle(200);
+                on = e->viewport();
+                where = QRect(QPoint(on->width() / 4, 20), QSize(on->width() / 2, qMin(140, on->height() - 40)));
+            }
+        } else if (place == QLatin1String("(beside the page)")) {
+            for (QWidget *up = m_text ? m_text->parentWidget() : nullptr; up && !on; up = up->parentWidget())
+                if (auto *column = qobject_cast<TextColumnView *>(up)) {
+                    on = column->viewport();
+                    where = QRect(6, 40, m_text->mapTo(on, QPoint(0, 0)).x() - 16, qMin(240, on->height() - 80));
+                    if (where.width() < 16) // (the page is as wide as the pane)
+                        where = QRect();
+                }
+        } else if (place == QLatin1String("(document in the binder)")) {
+            if (BinderPanel *b = binderOf(m_w)) {
+                on = b->tree()->viewport();
+                QModelIndex row = b->tree()->currentIndex();
+                if ((b->tree()->visualRect(row) & on->rect()).isEmpty()) // (inside a folder that is closed: the row under the first one)
+                    row = b->tree()->indexBelow(b->tree()->indexAt(QPoint(on->width() / 2, 4)));
+                where = b->tree()->visualRect(row) & on->rect();
+                // (on its icon and title, as everybody does: at the row's far end a finger takes the line between the panes)
+                where.setWidth(qMin(where.width(), 28 + b->tree()->fontMetrics().horizontalAdvance(row.data().toString())));
+            }
+        } else if (place == QLatin1String("(card)")) {
+            selectItems(m_w, {folder()});
+            if (QAction *a = action(m_w, QStringLiteral("viewCork")); a && !a->isChecked()) // (chosen once more it goes back to the text)
+                a->trigger();
+            settle(300);
+            if (Corkboard *k = shownOne(m_w->findChildren<Corkboard *>())) {
+                on = k->viewport();
+                for (QGraphicsItem *i : k->items())
+                    if (i->flags() & QGraphicsItem::ItemIsSelectable)
+                        if (const QRect r = k->mapFromScene(i->sceneBoundingRect()).boundingRect(); on->rect().contains(r.adjusted(4, 4, -4, -4)))
+                            where = r;
+            }
+        } else if (place == QLatin1String("(row of the outliner)")) {
+            selectItems(m_w, {folder()});
+            if (QAction *a = action(m_w, QStringLiteral("viewOutline")); a && !a->isChecked()) // (chosen once more it goes back to the text)
+                a->trigger();
+            settle(300);
+            if (Outliner *o = shownOne(m_w->findChildren<Outliner *>())) {
+                on = o->viewport();
+                where = o->visualRect(o->model()->index(0, 0, o->rootIndex())) & on->rect();
+            }
+        } else if (place == QLatin1String("(header bar)")) {
+            if (QWidget *header = shownOne(m_w->findChildren<QWidget *>(QStringLiteral("editorHeader"))))
+                for (QToolButton *b : header->findChildren<QToolButton *>())
+                    if (b->toolTip().startsWith(QLatin1String("Document options"))) // (its icon opens the bar's menu)
+                        on = b;
+            if (on)
+                where = on->rect();
+        } else if (place == QLatin1String("(comment card)") || place == QLatin1String("(synopsis picture)")) { // (in the inspector)
+            if (QAction *a = action(m_w, QStringLiteral("showInspector")); a && !a->isChecked())
+                a->trigger();
+            auto *in = m_w->findChild<Inspector *>();
+            const bool picture = place == QLatin1String("(synopsis picture)");
+            const auto label = [&]() -> QLabel * {
+                for (QLabel *l : in ? in->findChildren<QLabel *>() : QList<QLabel *>())
+                    if (l->isVisible() && (picture ? l->objectName() == QLatin1String("synopsisImage")
+                                                   : l->parentWidget()->contextMenuPolicy() == Qt::CustomContextMenu && l->text().startsWith(QLatin1String("Comment"))))
+                        return l;
+                return nullptr;
+            };
+            if (!picture) // (the comments of a document with others below it are listed in another way, without this menu)
+                if (TextEditor *e = m_text = showDoc(m_w, pageOfItsOwn(QStringLiteral("Page with a comment"))); e && e->document()->isEmpty()) {
+                    e->setPlainText(QStringLiteral("The bell rang in the fog."));
+                    QTextCursor c = e->textCursor();
+                    c.setPosition(4);
+                    c.setPosition(8, QTextCursor::KeepAnchor);
+                    e->setTextCursor(c);
+                }
+            if (in)
+                in->showTab(picture ? Inspector::Notes : Inspector::Comments);
+            settle(300);
+            if (in && !label()) {
+                if (picture) {
+                    const QString file = QDir::temp().filePath(QStringLiteral("synopsis-picture.png"));
+                    QImage paper(320, 200, QImage::Format_RGB32);
+                    paper.fill(QColor(120, 160, 200));
+                    paper.save(file);
+                    in->setSynopsisImage(file);
+                } else if (m_text && m_text->isVisible()) {
+                    m_text->addLinkedNote(NoteKind::Comment, QStringLiteral("Which bell?"));
+                }
+                waitFor([&] { return label() != nullptr; }, 3000);
+                settle(300);
+            }
+            if (QLabel *l = label()) { // (the card on its title)
+                on = l;
+                where = picture ? l->rect() : QRect(QPoint(0, 0), QSize(qMin(l->width(), l->sizeHint().width() + 20), l->height()));
+            }
+        } else if (place == QLatin1String("(toolbar)")) {
+            int widest = 0;
+            for (QToolBar *b : m_w->findChildren<QToolBar *>()) // (beside its buttons)
+                for (int x = 0, from = 0; b->isVisible() && b->orientation() == Qt::Horizontal && x <= b->width(); ++x)
+                    if (x == b->width() || b->childAt(x, b->height() / 2)) {
+                        if (x - from > widest) {
+                            widest = x - from;
+                            on = b;
+                            where = QRect(from, 0, widest, b->height());
+                        }
+                        from = x + 1;
+                    }
+        } else {
+            if (QAction *a = action(m_w, QStringLiteral("fullScreen")))
+                a->trigger();
+            settle(900);
+            on = m_w->findChild<QToolButton *>(QStringLiteral("fullScreenMenuButton"));
+            if (on)
+                where = on->rect();
+        }
+        if (!on || !on->isVisible() || where.isEmpty()) {
+            m_r.notReached << QStringLiteral("%1 (not on this screen)").arg(place);
+            return true;
+        }
+        bool begun = false, done = false;
+        QTimer look;
+        look.setInterval(100);
+        QObject::connect(&look, &QTimer::timeout, &look, [&, rounds = 0]() mutable {
+            QPointer<QMenu> m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (begun || !m || ++rounds < 4) // (it has stood there for a moment, and the hand is up)
+                return;
+            begun = true;
+            then(m);
+            for (int i = 0; i < 8 && QApplication::activePopupWidget(); ++i)
+                QApplication::activePopupWidget()->close();
+            done = true;
+        });
+        look.start();
+        if (place == QLatin1String("(full screen)") || place == QLatin1String("(header bar)"))
+            m_hand.tap(on, where);
+        else
+            m_hand.askMenu(on, where, place == QLatin1String("(selected text)"));
+        waitFor([&] { return done; }, 3000);
+        return begun;
+    }
+
+    // commands that end the program, leave it for another app of the tablet, or reach the network: the hand goes down on them and
+    // changes its mind (that they are hit is seen by the entry that lights up)
+    static bool leftAlone(const QStringList &path)
+    {
+        static const QRegularExpression re(QStringLiteral(
+            "^(Exit|Close Project|Welcome Project.*|Uninstall.*|Install .*|Check for Updates.*|Add to Application Menu.*|Report a Problem"
+            "|Open Font Folder|Open Font Manager.*|Open Plugin Folder|Show Backup Folder|Show Project in File Manager|Clear List"
+            "|Print Current Document.*|Import Theme.*|Take Photo.*|Record .*)$"));
+        return re.match(path.last()).hasMatch() || path.contains(QStringLiteral("Open Recent"));
+    }
+
+    // (an icon used lately may have the name of a group of icons)
+    static QAction *rowOf(QMenu *m, const QString &text, bool opens)
+    {
+        for (QAction *a : m ? m->actions() : QList<QAction *>())
+            if (a->isVisible() && !a->isSeparator() && plain(a->text()) == text && opens == (a->menu() != nullptr))
+                return a;
+        return nullptr;
+    }
+
+    static bool above(QMenu *m) { return !m->actions().isEmpty() && m->actionGeometry(m->actions().first()).top() < 0; }
+    static bool below(QMenu *m) { return !m->actions().isEmpty() && m->actionGeometry(m->actions().last()).bottom() > m->height(); }
+    static bool longMenu(QMenu *m) { return above(m) || below(m); }
+    static QRect inSight(QMenu *m) { return m->rect().adjusted(0, above(m) ? 22 : 0, 0, below(m) ? -22 : 0); }
+
+    // a place on the screen that is in no menu, in the coordinates of `m`: below its last entry or beside it
+    QPoint beside(QMenu *m) const
+    {
+        const QRect screen(m_w->mapToGlobal(QPoint(0, 0)), m_w->size());
+        QRect all;
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (onlyMenus(t) && t->isVisible())
+                all |= t->geometry();
+        const QPoint to = screen.right() - all.right() > 60 ? QPoint(all.right() + 40, qBound(screen.top() + 60, all.center().y(), screen.bottom() - 40))
+                                                            : QPoint(qMax(screen.left() + 8, all.left() - 40), all.center().y());
+        return m->mapFromGlobal(to);
+    }
+
+    // lets go of a menu the hand still holds
+    void release(QMenu *m)
+    {
+        if (m_firstHeld && m)
+            m_hand.slideTo(m, QRect(beside(m), QSize(4, 4)), true);
+        m_firstHeld = false;
+    }
+
+    bool bringIntoSight(const QPointer<QMenu> &m, QAction *a)
+    {
+        for (int i = 0; i < 14; ++i) {
+            const QRect row = m->actionGeometry(a), sight = inSight(m);
+            if (sight.contains(row.adjusted(2, 2, -2, -2)))
+                return true;
+            const int before = row.top();
+            const int by = row.center().y() > sight.center().y() ? -qMin(row.bottom() - sight.bottom() + 30, sight.height() * 2 / 3)
+                                                                 : qMin(sight.top() - row.top() + 30, sight.height() * 2 / 3);
+            m_hand.scroll(m, sight, by);
+            settle(150);
+            if (!m || !m->isVisible())
+                return false;
+            if (m->actionGeometry(a).top() == before && i > 2)
+                return false;
+        }
+        return false;
+    }
+
+    void choose(const QString &name, const QPointer<QMenu> &first, const QPointer<QMenu> &m, const QPointer<QAction> &a, const QRect &row)
+    {
+        bool ran = false;
+        QStringList others;
+        {
+            const QObject guard;
+            for (QMenu *open : menusFrom(first))
+                for (QAction *x : open->actions())
+                    QObject::connect(x, &QAction::triggered, &guard, [&, x] {
+                        if (x == a)
+                            ran = true;
+                        else
+                            others << plain(x->text());
+                    });
+            const QWidgetList tops = QApplication::topLevelWidgets();
+            const QSet<QWidget *> before(tops.begin(), tops.end());
+            const int windowsBefore = m_windowsSeen;
+            const QPointer<QMenu> menu = m;
+            Watcher watch(this, name, true);
+            if (m_firstHeld)
+                m_hand.slideTo(m, row, true);
+            else
+                m_hand.tap(m, row);
+            m_firstHeld = false;
+            const QString way = m_hand.way();
+            waitFor([&] { return ran || !others.isEmpty(); }, 2000);
+            settle(150);
+            // (a command may go on to another one, as Line Spacing > Other goes on to Paragraph: its own word comes after that)
+            if (!ran && !others.isEmpty())
+                waitFor([&] { return ran; }, 1500);
+            // (a command that opened its window and then made its menu anew, as Edit Style does: its entry is gone before it says it ran)
+            ran = ran || (!a && others.isEmpty() && m_windowsSeen > windowsBefore);
+            if (ran)
+                ++m_r.right;
+            else
+                fault(name, QStringLiteral("%1; %2").arg(!others.isEmpty() ? QStringLiteral("runs another command: ") + others.join(QLatin1String(", "))
+                                                         : !a ? QStringLiteral("the entry was taken away under the hand")
+                                                         : menu && menu->isVisible() ? QStringLiteral("nothing happens")
+                                                                                     : QStringLiteral("the menu closes and nothing happens"),
+                                                         shown(menusFrom(first))), way);
+            // windows that do not hold the program (they were not shown before)
+            for (QWidget *t : QApplication::topLevelWidgets())
+                if (m_windowsSeen == windowsBefore && !before.contains(t) && t->isVisible() && t->isWindow() && !onlyMenus(t)
+                    && t->windowType() != Qt::ToolTip && t->windowType() != Qt::SplashScreen) {
+                    const QPointer<QWidget> shownNow = t;
+                    window(t, name, false);
+                    if (shownNow && shownNow->isVisible())
+                        shownNow->close();
+                    break;
+                }
+        }
+        for (int i = 0; i < 4 && m_onceMore && a && a->isEnabled(); ++i) {
+            m_onceMore = false;
+            Watcher watch(this, name, true);
+            a->trigger();
+            settle(150);
+        }
+        m_onceMore = false;
+        // (a switch goes back as it was, so that the next entries find the same program)
+        if (a && a->isCheckable() && !a->actionGroup() && ran) {
+            Watcher watch(this, name);
+            a->trigger();
+            settle(80);
+        }
+    }
+
+    // ---- the windows
+
+    // a window that holds the program (a dialog's own loop) is looked at from a timer: the hand's tap has not returned yet
+    class Watcher : public QObject
+    {
+    public:
+        Watcher(Walk *walk, const QString &from, bool again = false) : m_walk(walk), m_from(from), m_again(again)
+        {
+            m_outer = QApplication::activeModalWidget();
+            m_walk->m_watchers << this; // (only the newest looks: a window that a panel's button opened is the panel's walk's)
+            m_timer.setInterval(120);
+            QObject::connect(&m_timer, &QTimer::timeout, this, [this] { look(); });
+            m_timer.start();
+        }
+
+        ~Watcher() override { m_walk->m_watchers.removeOne(this); }
+
+    private:
+        void look()
+        {
+            if (m_walk->m_watchers.isEmpty() || m_walk->m_watchers.last() != this)
+                return;
+            QPointer<QWidget> d = QApplication::activeModalWidget();
+            if (!d || d == m_outer || !d->isVisible()) {
+                m_seen = nullptr;
+                m_rounds = 0;
+                return;
+            }
+            if (d != m_seen) {
+                m_seen = d;
+                m_rounds = 0;
+                m_since.start();
+            }
+            // (a window that shows how far something has come goes by itself. This timer runs inside the very work it shows: a wait in here
+            // holds that work up, and A-T24 of 2026-12-23 waited two minutes for an export that waited for the test)
+            if (auto *progress = qobject_cast<QProgressDialog *>(d.data())) {
+                if (m_since.elapsed() > 300000) {
+                    m_since.start();
+                    check(false, QStringLiteral("(a progress window goes away by itself)"), titleOf(d) + QStringLiteral(" from ") + m_from);
+                    progress->reject();
+                }
+                return;
+            }
+            if (++m_rounds < 3) // (it has stood there for a moment)
+                return;
+            m_rounds = 0;
+            m_timer.stop();
+            m_walk->window(d, m_from, m_again);
+            if (d && d->isVisible()) {
+                if (auto *dlg = qobject_cast<QDialog *>(d.data()))
+                    dlg->reject();
+                else
+                    d->close();
+            }
+            m_walk->m_windowGone = true;
+            m_timer.start();
+        }
+        Walk *m_walk;
+        QString m_from;
+        bool m_again;
+        QPointer<QWidget> m_outer, m_seen;
+        int m_rounds = 0;
+        QElapsedTimer m_since;
+        QTimer m_timer;
+    };
+
+    struct Control {
+        QPointer<QWidget> widget;
+        QString kind, name;
+        int part = -1; // a tab, a row
+        bool closing = false;
+        bool page = false; // it changes what the window shows
+    };
+
+    static QString labelOf(const QWidget *w)
+    {
+        QString s;
+        if (auto *b = qobject_cast<const QAbstractButton *>(w))
+            s = plain(b->text());
+        if (s.isEmpty())
+            s = w->objectName();
+        if (s.isEmpty())
+            s = w->accessibleName();
+        if (s.isEmpty())
+            s = w->toolTip().left(40);
+        return s;
+    }
+
+    static bool within(const QWidget *w, const QWidget *d) { return w->window() == d; }
+
+    QList<Control> controlsOf(QWidget *d) const
+    {
+        QList<Control> l;
+        QList<QWidget *> all = d->findChildren<QWidget *>();
+        std::stable_sort(all.begin(), all.end(), [d](QWidget *a, QWidget *b) {
+            const QPoint pa = a->mapTo(d, QPoint(0, 0)), pb = b->mapTo(d, QPoint(0, 0));
+            return pa.y() / 12 != pb.y() / 12 ? pa.y() < pb.y() : pa.x() < pb.x();
+        });
+        for (QWidget *w : all) {
+            if (!w->isVisible() || !w->isEnabled() || !within(w, d) || w->width() < 4 || w->height() < 4)
+                continue;
+            // (Qt's own parts of something bigger have such names; the buttons of an assistant, Next and Cancel, have them as well)
+            const bool assistants = w->objectName().startsWith(QLatin1String("qt_wizard_"));
+            if (qobject_cast<QScrollBar *>(w) || qobject_cast<QHeaderView *>(w) || (w->objectName().startsWith(QLatin1String("qt_")) && !assistants))
+                continue;
+            QWidget *up = w->parentWidget();
+            // (a part of something bigger: a box's list, a number's field)
+            if (qobject_cast<QComboBox *>(up) || qobject_cast<QAbstractSpinBox *>(up) || qobject_cast<QTabBar *>(up))
+                continue;
+            // (the button that empties a field belongs to the field: typeInto() uses it)
+            if (auto *field = qobject_cast<QLineEdit *>(up); field && field->isClearButtonEnabled())
+                continue;
+            if (auto *b = qobject_cast<QAbstractButton *>(w)) {
+                auto *box = qobject_cast<QDialogButtonBox *>(up);
+                const bool closing = box && box->buttonRole(b) != QDialogButtonBox::ActionRole && box->buttonRole(b) != QDialogButtonBox::ResetRole
+                                     && box->buttonRole(b) != QDialogButtonBox::ApplyRole && box->buttonRole(b) != QDialogButtonBox::HelpRole;
+                static const QRegularExpression ends(QStringLiteral("^(OK|Cancel|Close|Done|Yes|No|Apply and Close)$"));
+                l << Control{w, QStringLiteral("button"), labelOf(w), -1, closing || ends.match(plain(b->text())).hasMatch(), assistants};
+            } else if (qobject_cast<QComboBox *>(w))
+                l << Control{w, QStringLiteral("choice"), labelOf(w), -1, false, false};
+            else if (auto *when = qobject_cast<QDateTimeEdit *>(w); when && when->calendarPopup())
+                l << Control{w, QStringLiteral("date"), labelOf(w), -1, false, false};
+            else if (qobject_cast<QAbstractSpinBox *>(w))
+                l << Control{w, QStringLiteral("number"), labelOf(w), -1, false, false};
+            else if (qobject_cast<QAbstractSlider *>(w))
+                l << Control{w, QStringLiteral("slider"), labelOf(w), -1, false, false};
+            else if (auto *bar = qobject_cast<QTabBar *>(w)) {
+                for (int i = 0; i < bar->count(); ++i)
+                    if (bar->isTabVisible(i) && bar->isTabEnabled(i))
+                        l << Control{w, QStringLiteral("tab"), plain(bar->tabText(i)), i, false, true};
+            } else if (auto *view = qobject_cast<QAbstractItemView *>(w); view && view->model()) {
+                // the rows of a list: all of a short one (the pages of a window like Options), the first ones of a long one
+                const int rows = view->model()->rowCount(view->rootIndex());
+                for (int i = 0; i < qMin(rows, rows <= 20 ? 20 : 3); ++i) {
+                    const QModelIndex at = view->model()->index(i, 0, view->rootIndex());
+                    if (at.flags() & Qt::ItemIsSelectable && at.flags() & Qt::ItemIsEnabled)
+                        l << Control{w, QStringLiteral("row"), at.data().toString().left(40), i, false, true};
+                }
+            } else if (qobject_cast<QLineEdit *>(w))
+                l << Control{w, QStringLiteral("field"), labelOf(w), -1, false, false};
+        }
+        return l;
+    }
+
+    static QString keyOf(const Control &c)
+    {
+        return QStringLiteral("%1|%2|%3|%4").arg(c.kind, c.name).arg(c.part).arg(c.widget ? QString::fromLatin1(c.widget->metaObject()->className()) + c.widget->objectName() : QString());
+    }
+
+    void window(QWidget *window, const QString &from, bool again)
+    {
+        ++m_windowsSeen;
+        QPointer<QWidget> d = window;
+        // (a window that shows how far something has come goes by itself: A-X20 of 2026-12-23, a script format on a slow tablet; one that
+        // holds the program is waited for in Watcher::look())
+        if (qobject_cast<QProgressDialog *>(d.data())) {
+            check(waitFor([&] { return !d || !d->isVisible(); }, 120000), QStringLiteral("(a progress window goes away by itself)"));
+            return;
+        }
+        const QString kind = titleOf(d);
+        if (m_walked.contains(kind) || m_depth >= 3)
+            return; // (each window once)
+        if (!m_done.contains(kind))
+            ++m_r.windows;
+        ++m_depth;
+        note(QStringLiteral("window: %1 from %2, %3x%4").arg(kind, from).arg(d->width()).arg(d->height()));
+        if (!m_w->screen()->availableGeometry().adjusted(-1, -1, 1, 1).contains(d->frameGeometry()))
+            m_r.faults << QStringLiteral("%1: larger than the screen or partly beside it (%2,%3 %4x%5)").arg(kind).arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height());
+        // the screen shows it where the program has it (a window that is drawn elsewhere takes its taps beside its buttons)
+        if (m_done[kind].isEmpty()) {
+            settle(300);
+            int percent = 0;
+            for (int i = 0; i < 3 && percent < 60; ++i) { // (a busy tablet draws a new window a little later)
+                if (i > 0)
+                    settle(2000);
+                const QImage screen = screenPicture(QStringLiteral("window"));
+                percent = d && !screen.isNull() ? shownAsDrawn(d, screen) : 100;
+            }
+            if (percent < 60)
+                fault(kind, QStringLiteral("the screen shows it elsewhere, or not at all (%1 percent as drawn; its place %2,%3 %4x%5; Android: %6)").arg(percent)
+                                .arg(d->x()).arg(d->y()).arg(d->width()).arg(d->height()).arg(onScreenState(d)));
+            if (!d) {
+                --m_depth;
+                return;
+            }
+        }
+        QElapsedTimer t;
+        t.start();
+        QSet<QString> &done = m_done[kind]; // (what was tried when it was open before: a button had closed it)
+        int n = 0, closingLeft = 0;
+        const QWidgetList tops = QApplication::topLevelWidgets();
+        const QSet<QWidget *> known(tops.begin(), tops.end());
+        for (int round = 0; round < 400 && d && d->isVisible(); ++round) {
+            // what is shown now and not done yet: the things of a page first, then what changes the page, at the end what closes it
+            QList<Control> all = controlsOf(d);
+            if (round == 0 && !qobject_cast<CompositionWindow *>(d.data())) { // (focus mode has its Exit in the bar at its bottom: A-F02)
+                const auto closing = std::count_if(all.cbegin(), all.cend(), [](const Control &c) { return c.closing; });
+                const auto close = std::count_if(all.cbegin(), all.cend(), [](const Control &c) { return c.closing && c.name == QLatin1String("Close"); });
+                if (closing == 0 || close > 1)
+                    fault(kind, closing == 0 ? QStringLiteral("no button closes it (a tablet has no title bars)") : QStringLiteral("two buttons Close"));
+            }
+            Control next;
+            for (int order = 0; order < 3 && !next.widget; ++order)
+                for (const Control &c : std::as_const(all))
+                    if (!done.contains(keyOf(c)) && (c.closing ? 2 : c.page ? 1 : 0) == order) {
+                        next = c;
+                        break;
+                    }
+            if (!next.widget)
+                break;
+            done << keyOf(next);
+            closingLeft = 0;
+            for (const Control &c : std::as_const(all))
+                closingLeft += c.closing && !done.contains(keyOf(c));
+            if (++n > 140 || t.elapsed() > 240000 || late()) {
+                note(QStringLiteral("  %1: %2 of its things tried, then on (time)").arg(kind).arg(n - 1));
+                closingLeft = 0;
+                break;
+            }
+            control(d, kind, next);
+            // a window beside this one that does not hold the program (it may come a moment later): looked at and closed, or it would
+            // lie over what comes next
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (d && top != d && !known.contains(top) && top->isVisible() && !onlyMenus(top) && top->windowType() != Qt::ToolTip
+                    && top->windowType() != Qt::SplashScreen) {
+                    const QPointer<QWidget> other = top;
+                    this->window(top, kind, false);
+                    if (other && other->isVisible())
+                        other->close();
+                    settle(300);
+                    break;
+                }
+        }
+        --m_depth;
+        // closed by one of its buttons, and another one closes it too: the entry opens it once more (choose())
+        if (m_depth == 0 && again && closingLeft > 0 && !(d && d->isVisible()))
+            m_onceMore = true;
+        else
+            m_walked << kind;
+    }
+
+    void control(QWidget *window, const QString &windowName, const Control &c)
+    {
+        const QString name = QStringLiteral("%1 / %2 \"%3\"").arg(windowName, c.kind, c.name);
+        ++m_r.controls;
+        m_hand.begin(name);
+        m_given.clear();
+        QPointer<QWidget> w = c.widget;
+        // brought into sight (a page longer than the window)
+        for (QWidget *up = w->parentWidget(); up; up = up->parentWidget())
+            if (auto *area = qobject_cast<QScrollArea *>(up)) {
+                area->ensureWidgetVisible(w, 10, 10);
+                settle(40);
+            }
+        QRect target = w->rect();
+        if (c.kind == QLatin1String("tab")) {
+            auto *bar = static_cast<QTabBar *>(w.data());
+            target = bar->tabRect(c.part);
+        } else if (c.kind == QLatin1String("row")) {
+            auto *view = static_cast<QAbstractItemView *>(w.data());
+            const QModelIndex at = view->model() ? view->model()->index(c.part, 0, view->rootIndex()) : QModelIndex();
+            view->scrollTo(at);
+            settle(40);
+            target = view->visualRect(at).intersected(view->viewport()->rect());
+            w = view->viewport();
+        } else if (c.kind == QLatin1String("number")) {
+            auto *box = static_cast<QAbstractSpinBox *>(w.data());
+            QStyleOptionSpinBox o;
+            o.initFrom(w);
+            o.subControls = QStyle::SC_All;
+            o.frame = box->hasFrame();
+            o.buttonSymbols = box->buttonSymbols();
+            o.stepEnabled = QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled;
+            target = w->style()->subControlRect(QStyle::CC_SpinBox, &o, QStyle::SC_SpinBoxUp, w);
+        } else if (c.kind == QLatin1String("date")) { // (its arrow, which opens the calendar)
+            auto *box = static_cast<QDateTimeEdit *>(w.data());
+            QStyleOptionComboBox o;
+            o.initFrom(w);
+            o.editable = true;
+            o.frame = box->hasFrame();
+            o.subControls = QStyle::SC_All;
+            target = w->style()->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxArrow, w);
+        } else if (auto *box = qobject_cast<QComboBox *>(w.data()); box && box->isEditable()) {
+            // (a box that can be typed in: its arrow opens the list)
+            QStyleOptionComboBox o;
+            o.initFrom(w);
+            o.editable = true;
+            o.frame = box->hasFrame();
+            o.subControls = QStyle::SC_All;
+            target = w->style()->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxArrow, w);
+        } else if (auto *b = qobject_cast<QAbstractButton *>(w.data()); b && b->isCheckable() && !b->text().isEmpty() && !b->inherits("QPushButton") && !b->inherits("QToolButton"))
+            target.setWidth(qMin(target.width(), b->sizeHint().width()));
+        // only what the hand can see of it
+        QRect seen = target;
+        for (QWidget *up = w->parentWidget(); up; up = up->parentWidget()) {
+            seen &= QRect(w->mapFrom(up, QPoint(0, 0)), up->size());
+            if (up->isWindow())
+                break;
+        }
+        if (seen.width() < 5 || seen.height() < 5) {
+            m_r.notReached << QStringLiteral("%1: nothing of it in sight").arg(name);
+            return;
+        }
+        const QWidget *there = QApplication::widgetAt(w->mapToGlobal(seen.center()));
+        if (there && there->window() != w->window() && QApplication::activeModalWidget() == w->window()) {
+            m_r.notReached << QStringLiteral("%1: %2 lies over it").arg(name, titleOf(there->window()));
+            return;
+        }
+        measured(c.kind, seen.size(), w, name);
+
+        QString answer; // empty: right
+        const QObject guard;
+        // (a finger's tap that lasted half a second on a busy machine asked for the menu of what is there. Some of these menus hold the
+        // program until they are closed: "Remove" of a place in the window that opens files, A-T04 of 2026-12-23)
+        QTimer unasked;
+        int stood = 0;
+        const int level = m_level;
+        QObject::connect(&unasked, &QTimer::timeout, &guard, [&] {
+            auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            stood = m && level == m_level ? stood + 1 : 0;
+            if (stood < 6)
+                return;
+            note(QStringLiteral("  %1: its menu came, closed again").arg(name));
+            m->close();
+        });
+        if (c.kind == QLatin1String("row") || c.kind == QLatin1String("tab") || c.kind == QLatin1String("number") || c.kind == QLatin1String("slider"))
+            unasked.start(140);
+        if (c.kind == QLatin1String("button"))
+            answer = button(static_cast<QAbstractButton *>(w.data()), seen, name);
+        else if (c.kind == QLatin1String("choice"))
+            answer = choice(static_cast<QComboBox *>(w.data()), seen);
+        else if (c.kind == QLatin1String("number")) {
+            auto *box = static_cast<QAbstractSpinBox *>(w.data());
+            const QString before = box->text();
+            m_hand.tap(w, seen);
+            settle(100);
+            if (w && box->text() == before) {
+                box->stepUp(); // (a number at its end stays)
+                if (box->text() != before)
+                    answer = QStringLiteral("the arrow changes nothing (%1)").arg(before);
+            }
+        } else if (c.kind == QLatin1String("date")) {
+            answer = date(static_cast<QDateTimeEdit *>(w.data()), seen);
+        } else if (c.kind == QLatin1String("slider")) {
+            // (taken by its handle and drawn along, as one does; a tap beside it moves it by a step on some, by nothing on others)
+            auto *slider = static_cast<QAbstractSlider *>(w.data());
+            const int before = slider->value();
+            m_hand.hold(w, handleOf(slider));
+            if (w)
+                m_hand.slideTo(w, otherEndOf(slider), true);
+            settle(100);
+            if (w && slider->value() == before)
+                answer = QStringLiteral("the slider does not go along (%1)").arg(before);
+            else if (w)
+                slider->setValue(before);
+        } else if (c.kind == QLatin1String("tab")) {
+            QPointer<QTabBar> bar = static_cast<QTabBar *>(w.data());
+            m_hand.tap(w, seen);
+            if (!waitFor([&] { return !bar || bar->currentIndex() == c.part; }, 1500))
+                answer = QStringLiteral("the tab in front is %1").arg(plain(bar->tabText(bar->currentIndex())));
+        } else if (c.kind == QLatin1String("row")) {
+            bool pressed = false;
+            auto *view = static_cast<QAbstractItemView *>(c.widget.data());
+            QObject::connect(view, &QAbstractItemView::clicked, &guard, [&](const QModelIndex &i) { pressed = pressed || i.row() == c.part; });
+            QObject::connect(view, &QAbstractItemView::pressed, &guard, [&](const QModelIndex &i) { pressed = pressed || i.row() == c.part; });
+            Watcher watch(this, name);
+            m_hand.tap(w, seen);
+            waitFor([&] { return pressed || !c.widget; }, 1500);
+            if (!pressed)
+                answer = QStringLiteral("the row is not chosen");
+        } else if (c.kind == QLatin1String("field")) {
+            m_hand.tap(w, seen);
+            if (!waitFor([&] { return !w || w->hasFocus(); }, 1500))
+                answer = QStringLiteral("the field does not take the cursor");
+            else if (auto *field = qobject_cast<QLineEdit *>(w); field && !field->isReadOnly())
+                answer = typeInto(field);
+        }
+        settle(60);
+        if (answer.isEmpty())
+            ++m_r.controlsRight;
+        else
+            fault(name, answer);
+        Q_UNUSED(window)
+    }
+
+    // what the writer types after the tap goes into this field (and not into the text behind the window)
+    QString typeInto(QLineEdit *line)
+    {
+        QPointer<QLineEdit> field = line;
+        const QString before = field->text();
+        const QString digit = before == QLatin1String("5") ? QStringLiteral("6") : QStringLiteral("5"); // (most fields take a digit)
+        const QString text = m_text ? m_text->toPlainText() : QString();
+        field->selectAll(); // (in a full field there is no room for one more)
+        plat::pressKey(digit);
+        const bool typed = waitFor([&] { return !field || field->text() != before; }, 1500);
+        const bool elsewhere = m_text && m_text->toPlainText() != text;
+        QString emptied;
+        if (QToolButton *empty = field && typed && field->isClearButtonEnabled() ? field->findChild<QToolButton *>() : nullptr) {
+            settle(300); // (it comes slowly)
+            m_hand.tap(empty, empty->rect());
+            if (!waitFor([&] { return !field || field->text().isEmpty(); }, 1500))
+                emptied = QStringLiteral("the button that empties the field does not");
+        }
+        if (QWidget *popup = QApplication::activePopupWidget(); popup && field && popup != field->window())
+            popup->close(); // (what the field offers for it)
+        if (field && field->text() != before)
+            field->setText(before);
+        return elsewhere ? QStringLiteral("what is typed goes into the text of the main window") 
+               : !typed  ? QStringLiteral("what is typed does not arrive in the field")
+                         : emptied;
+    }
+
+    QString button(QAbstractButton *button, const QRect &seen, const QString &name)
+    {
+        QPointer<QAbstractButton> b = button;
+        // what would delete, fetch, install or leave the program: down on it and away again
+        static const QRegularExpression risky(QStringLiteral("(Install|Download|Uninstall|Delete|Erase|Remove|Restore|Quit|Exit|Send|Report|Folder|Browser|Website|Update|Get |Restart|Record|Start Sharing|Turn On|Pick Screen Color)"));
+        const QObject guard;
+        bool clicked = false, pressed = false, menu = false;
+        QObject::connect(b, &QAbstractButton::clicked, &guard, [&] { clicked = true; });
+        QObject::connect(b, &QAbstractButton::pressed, &guard, [&] { pressed = true; });
+        // (... or go on in another program: "Open" of the message after an export)
+        const bool leaves = qobject_cast<QMessageBox *>(b->window()) && plain(b->text()) == QLatin1String("Open");
+        if (leaves || risky.match(plain(b->text())).hasMatch()) {
+            m_hand.tapAndLeave(b, seen, QPoint(seen.center().x(), seen.bottom() + 400), [&] { waitFor([&] { return pressed; }, 1000); });
+            settle(150);
+            for (int i = 0; i < 8 && QApplication::activePopupWidget(); ++i) // (its menu opens as it goes down: "Send To")
+                QApplication::activePopupWidget()->close();
+            return !pressed ? QStringLiteral("does not go down under the hand") : clicked ? QStringLiteral("runs although the hand left it") : QString();
+        }
+        QMenu *own = nullptr;
+        if (auto *p = qobject_cast<QPushButton *>(button))
+            own = p->menu();
+        else if (auto *t = qobject_cast<QToolButton *>(button))
+            own = t->popupMode() == QToolButton::InstantPopup ? (t->menu() ? t->menu() : t->defaultAction() ? t->defaultAction()->menu() : nullptr) : nullptr;
+        if (own)
+            QObject::connect(own, &QMenu::aboutToShow, &guard, [&] { menu = true; });
+        QTimer close; // (a button's menu, its own or one made for the moment, may hold the program: closed again after a while)
+        int stood = 0;
+        const int level = ++m_level;
+        QObject::connect(&close, &QTimer::timeout, &guard, [&] {
+            auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            stood = m && level == m_level ? stood + 1 : 0; // (a menu of the window this button opened is that window's)
+            if (stood < 5)
+                return;
+            menu = true;
+            m->close();
+        });
+        close.start(140);
+        Watcher watch(this, name);
+        m_hand.tap(b, seen);
+        waitFor([&] { return clicked || menu || !b; }, 1800);
+        if (m_windowGone) {
+            waitFor([&] { return !b || b->window()->isActiveWindow(); }, 1500);
+            settle(300);
+        }
+        m_windowGone = false;
+        if (menu)
+            waitFor([&] { return !QApplication::activePopupWidget(); }, 1500);
+        --m_level;
+        settle(120);
+        return clicked || menu || !b ? QString() : pressed ? QStringLiteral("goes down and does nothing") : QStringLiteral("nothing happens");
+    }
+
+    // a date: its calendar opens, goes on to the next month, and takes a day
+    QString date(QDateTimeEdit *box, const QRect &seen)
+    {
+        QPointer<QDateTimeEdit> d = box;
+        const QDateTime before = d->dateTime();
+        QPointer<QCalendarWidget> calendar;
+        m_hand.tap(d, seen);
+        if (!waitFor([&] { return (calendar = QApplication::activePopupWidget() ? QApplication::activePopupWidget()->findChild<QCalendarWidget *>() : nullptr) && calendar->isVisible(); }, 2000))
+            return QStringLiteral("its calendar does not open");
+        settle(250);
+        const int month = calendar->monthShown();
+        auto *next = calendar->findChild<QToolButton *>(QStringLiteral("qt_calendar_nextmonth"));
+        if (next && next->isEnabled()) {
+            m_hand.tap(next, next->rect());
+            if (!waitFor([&] { return !calendar || calendar->monthShown() != month; }, 1500))
+                return QStringLiteral("the calendar's arrow does not go to the next month");
+            settle(200);
+        }
+        auto *days = calendar ? calendar->findChild<QAbstractItemView *>(QStringLiteral("qt_calendar_calendarview")) : nullptr;
+        if (!days)
+            return QStringLiteral("the calendar closes before a day is chosen");
+        const QModelIndex day = days->model()->index(3, 3); // (a row below the first: always a day of this month)
+        const QRect cell = days->visualRect(day).intersected(days->viewport()->rect());
+        measured(QStringLiteral("day"), cell.size(), days->viewport(), QStringLiteral("a day of the calendar"));
+        m_hand.tap(days->viewport(), cell);
+        const bool taken = waitFor([&] { return !d || d->dateTime() != before; }, 1500);
+        settle(150);
+        if (QWidget *still = QApplication::activePopupWidget())
+            still->close();
+        if (d)
+            d->setDateTime(before);
+        return taken ? QString() : QStringLiteral("the day tapped in the calendar is not taken");
+    }
+
+    QString choice(QComboBox *box, const QRect &seen)
+    {
+        QPointer<QComboBox> c = box;
+        const int before = c->currentIndex();
+        Watcher watch(this, c->objectName());
+        m_hand.tap(c, seen);
+        if (!waitFor([&] { return !c || c->view()->isVisible(); }, 2000))
+            return QStringLiteral("its list does not open");
+        if (!c)
+            return QString();
+        settle(250);
+        // another line of the list, one in sight
+        QAbstractItemView *v = c->view();
+        QList<int> lines;
+        for (int i = 0; i < c->count(); ++i) {
+            const QModelIndex at = c->model()->index(i, c->modelColumn(), c->rootModelIndex());
+            if (i != before && (at.flags() & Qt::ItemIsEnabled) && (at.flags() & Qt::ItemIsSelectable)
+                && v->viewport()->rect().adjusted(0, 0, 0, 1).contains(v->visualRect(at)))
+                lines << i;
+        }
+        if (lines.isEmpty()) {
+            c->hidePopup();
+            settle(150);
+            return QString();
+        }
+        const int want = lines.at(int(m_hand.any(0, lines.size() - 0.001)));
+        const QRect row = v->visualRect(c->model()->index(want, c->modelColumn(), c->rootModelIndex()));
+        measured(QStringLiteral("line of a choice"), row.size(), v, QString());
+        int got = -1;
+        const QObject guard;
+        QObject::connect(c, &QComboBox::activated, &guard, [&](int i) { got = i; });
+        m_hand.tap(v->viewport(), row);
+        waitFor([&] { return !c || got >= 0; }, 1800);
+        const bool open = c && v->isVisible();
+        QString answer;
+        if (c && got != want)
+            answer = got >= 0 ? QStringLiteral("line %1 is taken, not %2").arg(got).arg(want)
+                              : open ? QStringLiteral("line %1: nothing happens").arg(want) : QStringLiteral("line %1: the list closes and nothing is taken").arg(want);
+        if (open)
+            c->hidePopup();
+        settle(100);
+        if (c && got >= 0 && before >= 0) { // (as it was)
+            c->setCurrentIndex(before);
+            emit c->activated(before);
+            settle(80);
+        }
+        return answer;
+    }
+
+    // ---- the lists of the report
+
+    void fault(const QString &what, const QString &how, const QString &way = QString())
+    {
+        const QString line = QStringLiteral("%1: %2 [the hand: %3]").arg(what, how, way.isEmpty() ? m_hand.way() : way);
+        m_r.faults << line;
+        note(QStringLiteral("  FAULT ") + line);
+        note(QStringLiteral("        the program was given: ") + m_given.text());
+        // (the screen itself: a window may be drawn in one place and take its taps in another)
+        if (m_pictures < 3)
+            screenPicture(QStringLiteral("fault-%1").arg(++m_pictures, 2, 10, QLatin1Char('0')));
+    }
+
+    // the size of a target on a 12.7-inch tablet of 2,944 x 1,840 pixels (273 to the inch) with 2 pixels a unit
+    void measured(const QString &kind, const QSize &size, QWidget *, const QString &name)
+    {
+        const double mm = 2 * 25.4 / 273;
+        const QSizeF s(size.width() * mm, size.height() * mm);
+        QSizeF &least = m_r.sizes[kind];
+        if (least.isEmpty() || qMin(s.width(), s.height()) < qMin(least.width(), least.height()))
+            least = s;
+        if (qMin(s.width(), s.height()) < 4.0 && !name.isEmpty())
+            m_r.small << QStringLiteral("%1 (%2 x %3 mm)").arg(name).arg(s.width(), 0, 'f', 1).arg(s.height(), 0, 'f', 1);
+    }
+
+public:
+    bool m_holdTitle = false; // the opener keeps the hand on the title
+    bool m_firstHeld = false; // the hand is still down in the menus
+    bool m_ready = false;     // the program was made ready before the menu was asked for
+
+private:
+    MainWindow *m_w;
+    Hand &m_hand;
+    Report &m_r;
+    QString m_project, m_path;
+    Links *m_links = nullptr;
+    QElapsedTimer m_end;
+    qint64 m_limit = 1500000;
+    QSet<QString> m_walked;
+    QHash<QString, QSet<QString>> m_done; // by window: the things tried
+    bool m_onceMore = false;
+    QList<QObject *> m_watchers;
+    bool m_windowGone = false; // a window closed: a hand takes a moment before it goes on in the one below
+    int m_level = 0; // the buttons whose windows are open, one from the other
+    QPointer<TextEditor> m_text; // the page the hand works on
+    Given m_given;
+    int m_windowsSeen = 0, m_depth = 0, m_pictures = 0;
+};
+
+quint32 seedOfRun()
+{
+    if (qEnvironmentVariableIsSet("QB_CS_SEED"))
+        return ctx().seed;
+    return quint32(QDateTime::currentSecsSinceEpoch() % 1000000);
+}
+
+void finish(const QString &id, const Report &r, Tool tool, quint32 seed, int left)
+{
+    QJsonObject sizes;
+    for (auto it = r.sizes.cbegin(); it != r.sizes.cend(); ++it)
+        sizes.insert(it.key(), QStringLiteral("%1 x %2 mm").arg(it.value().width(), 0, 'f', 1).arg(it.value().height(), 0, 'f', 1));
+    fact(id, QJsonObject{{"tool", nameOf(tool)}, {"seed", double(seed)}, {"entries", r.entries}, {"entries off", r.entriesOff}, {"entries right", r.right},
+                         {"windows", r.windows}, {"controls", r.controls}, {"controls right", r.controlsRight}, {"least sizes on a 12.7-inch tablet", sizes},
+                         {"under 4 mm", QJsonArray::fromStringList(r.small.mid(0, 60))}, {"not reached", QJsonArray::fromStringList(r.notReached.mid(0, 60))},
+                         {"faults", QJsonArray::fromStringList(r.faults.mid(0, 80))}});
+    note(QStringLiteral("%1, seed %2: %3 entries, %4 off, %5 right; %6 windows with %7 things, %8 right; %9 not reached; %10 under 4 mm")
+             .arg(nameOf(tool)).arg(seed).arg(r.entries).arg(r.entriesOff).arg(r.right).arg(r.windows).arg(r.controls).arg(r.controlsRight)
+             .arg(r.notReached.size()).arg(r.small.size()));
+    for (const QString &s : r.notReached)
+        note(QStringLiteral("  not reached: ") + s);
+    for (const QString &s : r.small)
+        note(QStringLiteral("  small: ") + s);
+    check(left == 0, QStringLiteral("every entry had its turn"), QStringLiteral("%1 left when the time was over").arg(left));
+    check(r.faults.isEmpty(), QStringLiteral("with the %1 every entry and every button does what it is there for (seed %2)").arg(nameOf(tool)).arg(seed),
+          QStringLiteral("%1 faults: %2").arg(r.faults.size()).arg(r.faults.mid(0, 6).join(QLatin1String(" || "))));
+}
+
+QToolButton *buttonOf(QWidget *in, const QString &text)
+{
+    for (QToolButton *b : in->findChildren<QToolButton *>())
+        if (b->text() == text)
+            return b;
+    return nullptr;
+}
+
+CompositionWindow *focusWindow()
+{
+    for (QWidget *t : QApplication::topLevelWidgets())
+        if (auto *c = qobject_cast<CompositionWindow *>(t); c && c->isVisible())
+            return c;
+    return nullptr;
+}
+
+// from the menu bar into focus mode and out again, all by hand
+void focusRound(MainWindow *w, Hand &hand, const QString &who, int round)
+{
+    QMenuBar *bar = w->menuBar();
+    int told = 0; // (each line names only what the hand did since the last one)
+    const auto did = [&] { const QString way = hand.way().mid(told); told = hand.way().size(); return way; };
+    QAction *entry = action(w, QStringLiteral("composition"));
+    QPointer<QMenu> menu;
+    for (QAction *a : bar->actions())
+        if (a->menu() && a->menu()->actions().contains(entry)) {
+            menu = a->menu();
+            hand.tap(bar, bar->actionGeometry(a));
+        }
+    waitFor([&] { return menu && menu->isVisible(); }, 2500);
+    settle(150);
+    if (menu)
+        hand.tap(menu, menu->actionGeometry(entry));
+    waitFor([] { return focusWindow(); }, 4000);
+    settle(1500);
+    QPointer<CompositionWindow> c = focusWindow();
+    check(c, who + QStringLiteral("View > Focus Mode opens it"), did());
+    if (!c)
+        return;
+    const qreal r = c->devicePixelRatioF();
+    const QPoint corner = plat::droid::onScreen(c, c->mapToGlobal(QPoint(0, 0)));
+    const QSize all = c->screen()->size() * r, has(qRound(c->width() * r), qRound(c->height() * r));
+    check(corner.manhattanLength() <= 3 && qAbs(all.width() - has.width()) <= 3 && qAbs(all.height() - has.height()) <= 3,
+          who + QStringLiteral("it fills the screen, no menu bar above it"),
+          QStringLiteral("it begins at %1,%2 and has %3x%4 of %5x%6").arg(corner.x()).arg(corner.y()).arg(has.width()).arg(has.height()).arg(all.width()).arg(all.height()));
+    if (round == 0)
+        outsideSteps({QStringLiteral("screen focus-%1").arg(nameOf(hand.tool()))}, 60000);
+
+    QToolButton *typewriter = buttonOf(c, QStringLiteral("Typewriter")), *inspector = buttonOf(c, QStringLiteral("Inspector")),
+                *leave = buttonOf(c, QStringLiteral("Exit (Esc)"));
+    auto *view = c->findChild<TextColumnView *>();
+    check(typewriter && inspector && leave && view, who + QStringLiteral("its control bar is made"));
+    if (!typewriter || !inspector || !leave || !view)
+        return;
+    QWidget *controls = leave->parentWidget();
+    const auto seen = [&] { return c && controls->isVisible(); };
+    const bool mouse = hand.tool() == Tool::Mouse;
+    // the lowest part of the window, left of the middle (a hand taps where there is room)
+    const auto edge = [&] { return QRect(c->width() / 4, c->height() - 40, c->width() / 2, 40); };
+    const auto text = [&] { return QRect(c->width() / 2 - 100, c->height() / 4, 200, c->height() / 4); };
+    const auto callBar = [&] {
+        if (mouse)
+            hand.comeNear(c, edge());
+        else
+            hand.tap(c, edge());
+        return waitFor(seen, 1500);
+    };
+
+    check(!seen(), who + QStringLiteral("the bar is not in the way at first"));
+    check(callBar(), who + (mouse ? QStringLiteral("the mouse at the lower edge shows the bar") : QStringLiteral("a tap at the lower edge shows the bar")), did());
+    settle(4000);
+    check(seen(), who + QStringLiteral("it is still there four seconds later"));
+    check(!QGuiApplication::inputMethod()->isVisible(), who + QStringLiteral("the tap for the bar opens no on-screen keyboard"));
+    if (!seen())
+        controls->show(); // (what follows is looked at all the same)
+    if (round == 0)
+        outsideSteps({QStringLiteral("screen focus-%1-bar").arg(nameOf(hand.tool()))}, 60000);
+
+    for (QToolButton *b : {typewriter, inspector}) {
+        const bool was = b->isChecked();
+        hand.tap(b, b->rect());
+        check(b->isChecked() != was && seen(), who + QStringLiteral("%1 takes the tap, the bar stays").arg(b->text()), did());
+        settle(300);
+        hand.tap(b, b->rect());
+        check(b->isChecked() == was && seen(), who + QStringLiteral("... and the next one"), did());
+    }
+    auto *zoom = controls->findChild<QComboBox *>();
+    if (zoom) {
+        const int want = zoom->currentIndex() == 2 ? 3 : 2;
+        hand.tap(zoom, zoom->rect());
+        const bool open = waitFor([&] { return zoom->view()->isVisible(); }, 1500);
+        settle(500);
+        if (open)
+            hand.tap(zoom->view()->viewport(), zoom->view()->visualRect(zoom->model()->index(want, 0)) & zoom->view()->viewport()->rect());
+        settle(300);
+        check(open && zoom->currentIndex() == want && !zoom->view()->isVisible(), who + QStringLiteral("the zoom list opens and takes the choice"),
+              QStringLiteral("open %1, still open %2, now %3; %4").arg(open).arg(zoom->view()->isVisible()).arg(zoom->currentText(), did()));
+        if (mouse) // (the entry lay above the edge, and the bar goes with the pointer)
+            check(callBar(), who + QStringLiteral("... and the bar comes again"));
+        else
+            check(seen(), who + QStringLiteral("... and the bar stays"));
+        zoom->setCurrentIndex(0);
+        emit zoom->activated(0);
+        settle(200);
+    }
+    for (QSlider *s : controls->findChildren<QSlider *>()) {
+        const int was = s->value();
+        hand.hold(s, handleOf(s));
+        hand.slideTo(s, otherEndOf(s), true);
+        check(s->value() != was && seen(), who + QStringLiteral("a slider goes along, the bar stays"), QStringLiteral("from %1 to %2; %3").arg(was).arg(s->value()).arg(did()));
+        s->setValue(was);
+        // (a hand that drags wanders: the mouse 160 px above the lower edge, with the slider held. The Linux line found it, c271c6f9)
+        if (mouse) {
+            hand.hold(s, handleOf(s));
+            hand.slideTo(c, QRect(s->mapTo(c, handleOf(s).center()).x() + 20, c->height() - 170, 20, 20), false);
+            settle(700);
+            check(s->isSliderDown() && seen(), who + QStringLiteral("a slider that is held keeps the bar, also with the mouse far above it"), did());
+            hand.slideTo(s, handleOf(s), true);
+            s->setValue(was);
+        }
+    }
+
+    if (mouse)
+        hand.comeNear(c, text());
+    else
+        hand.tap(view->viewport(), QRect(view->viewport()->width() / 2 - 100, view->viewport()->height() / 4, 200, 60));
+    check(waitFor([&] { return !seen(); }, 1500), who + QStringLiteral("beside the bar: it goes"), did());
+    settle(1200);
+    if (!mouse) // (the tap in the text may have opened the on-screen keyboard: the bar comes above it)
+        note(who + QStringLiteral("the on-screen keyboard is %1, the window %2 high").arg(QGuiApplication::inputMethod()->isVisible() ? QStringLiteral("open") : QStringLiteral("closed")).arg(c ? c->height() : 0));
+
+    if (hand.tool() == Tool::Pen && round == 1) {
+        hand.comeNear(c, edge()); // (as reported: the pen above the edge shows the bar, then it taps Exit)
+        check(waitFor(seen, 1500), who + QStringLiteral("the pen above the lower edge shows the bar"), did());
+    } else {
+        check(callBar(), who + QStringLiteral("the bar comes again"), did());
+    }
+    if (!c)
+        return;
+    hand.tap(leave, leave->rect());
+    const bool gone = waitFor([&] { return !c || !c->isVisible(); }, 2500);
+    check(gone, who + QStringLiteral("a tap on Exit ends focus mode"), did());
+    if (c)
+        c->close();
+    settle(1200);
+    // the menus of the main window answer again
+    menu = nullptr;
+    for (QAction *a : bar->actions())
+        if (a->menu() && a->menu()->actions().contains(entry)) {
+            menu = a->menu();
+            hand.tap(bar, bar->actionGeometry(a));
+        }
+    check(waitFor([&] { return menu && menu->isVisible(); }, 2500), who + QStringLiteral("the menu bar answers after it"), did());
+    if (menu)
+        menu->close();
+    QGuiApplication::inputMethod()->hide();
+    settle(500);
+}
+} // namespace
+
+// A pen comes back to the glass from the side, over the first of three open menus: the third one stays open, and the pen's tap reaches its
+// entry (A-P06 of 2026-12-22: "Folder (Cyan)" of Change Icon > More Icons made a duplicate, the first menu's entry below it).
+void passOverRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("over the first menu"));
+    QMenuBar *bar = w->menuBar();
+    const auto entry = [](const QList<QAction *> &actions, const char *name) -> QAction * {
+        for (QAction *a : actions)
+            if (a->menu() && a->isVisible() && plain(a->text()) == QLatin1String(name))
+                return a;
+        return nullptr;
+    };
+    QAction *view = entry(bar->actions(), "View"), *bars = view ? entry(view->menu()->actions(), "Toolbars") : nullptr,
+            *size = bars ? entry(bars->menu()->actions(), "Toolbar Size") : nullptr;
+    check(size, QStringLiteral("(View > Toolbars > Toolbar Size is there)"));
+    if (!size)
+        return;
+    QPointer<QMenu> first = view->menu(), second = bars->menu(), third = size->menu();
+    const auto open = [&](QWidget *in, const QRect &at, const QPointer<QMenu> &menu) {
+        hand.tap(in, at);
+        waitFor([&] { return menu && menu->isVisible(); }, 2500);
+        settle(150);
+    };
+    open(bar, bar->actionGeometry(view), first);
+    open(first, first->actionGeometry(bars), second);
+    open(second, second->actionGeometry(size), third);
+    const bool all = first->isVisible() && second->isVisible() && third->isVisible();
+    check(all, QStringLiteral("(three menus are open)"), hand.way());
+    QRect free; // (an entry of the first menu that the others do not cover)
+    for (QAction *a : first->actions()) {
+        const QRect r = first->actionGeometry(a), g(first->mapToGlobal(r.topLeft()), r.size());
+        if (!a->isSeparator() && a != bars && first->rect().contains(r) && !g.intersects(second->geometry()) && !g.intersects(third->geometry()))
+            free = r;
+    }
+    QAction *now = nullptr; // (the size there is now: nothing changes)
+    for (QAction *a : third->actions())
+        if (a->isChecked())
+            now = a;
+    check(free.isValid() && now, QStringLiteral("(a place on the first menu, and the size that is set)"));
+    if (all && free.isValid() && now) {
+        hand.comeNear(first, free);
+        check(third->isVisible(), QStringLiteral("the pen passes over the first menu: the third one stays open"), hand.way());
+        // (Qt gives a submenu that the pointer has left a second: where that ended while the pen was above the first menu, everything from the
+        // second one on closed just before the tap, A-P06 of 2026-12-23)
+        settle(1300);
+        check(third->isVisible(), QStringLiteral("... also a second later"), hand.way());
+        bool ran = false;
+        const QObject guard;
+        QObject::connect(now, &QAction::triggered, &guard, [&] { ran = true; });
+        if (third->isVisible())
+            hand.tap(third, third->actionGeometry(now));
+        check(waitFor([&] { return ran; }, 2500), QStringLiteral("... and its tap there reaches the entry"), hand.way());
+    }
+    settle(300);
+}
+
+// Qt's own list of the open menus: what comes from a mouse goes to the last one in it. A-X15 of 2026-12-23: the Help menu stood last there
+// although "Add-ons and Updates" was open before it, and the click on that menu's entry closed both; the menu that was closed out of its
+// turn kept the keys, and the next right click opened nothing. How Qt comes to that depends on the moment, so both are made here.
+void menuOrderRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the order of the menus"));
+    QMenu below(QStringLiteral("Below")), front(QStringLiteral("Front"));
+    QList<QAction *> rows;
+    for (int i = 0; i < 6; ++i)
+        rows << front.addAction(QStringLiteral("Entry number %1 of the front menu").arg(i + 1));
+    QAction *way = below.addMenu(&front);
+    for (int i = 0; i < 6; ++i)
+        below.addAction(QStringLiteral("Below %1").arg(i + 1));
+    QString ran;
+    for (QMenu *m : {&below, &front})
+        QObject::connect(m, &QMenu::triggered, m, [&](QAction *a) { ran = a->text(); });
+    below.popup(w->mapToGlobal(QPoint(300, 200)));
+    waitFor([&] { return below.isVisible(); }, 2500);
+    settle(400);
+    hand.tap(&below, below.actionGeometry(way));
+    waitFor([&] { return front.isVisible(); }, 2500);
+    settle(900);
+    check(below.isVisible() && front.isVisible(), QStringLiteral("(two menus are open)"), hand.way());
+    if (below.windowHandle() && front.isVisible()) {
+        // (the front menu has the keys, or its press would put it in front)
+        QWindowSystemInterface::handleFocusWindowChanged(front.windowHandle());
+        settle(200);
+        QGuiApplicationPrivate::activatePopup(below.windowHandle());
+        hand.tap(&front, front.actionGeometry(rows[3]));
+        check(waitFor([&] { return !ran.isEmpty(); }, 2500) && ran == rows[3]->text(), QStringLiteral("a tap in the front menu runs its entry, whichever menu Qt has last"),
+              ran + QStringLiteral("; ") + hand.way());
+    }
+    front.close();
+    below.close();
+    settle(600);
+
+    QDialog pad(w);
+    pad.setObjectName(QStringLiteral("menuPad"));
+    pad.resize(400, 300);
+    auto *box = new QVBoxLayout(&pad);
+    auto *page = new QLabel(QStringLiteral("a page with a menu"), &pad);
+    page->setContextMenuPolicy(Qt::CustomContextMenu);
+    box->addWidget(page);
+    bool asked = false;
+    QObject::connect(page, &QWidget::customContextMenuRequested, &pad, [&] { asked = true; });
+    pad.show();
+    waitFor([&] { return pad.isActiveWindow(); }, 4000);
+    settle(400);
+    front.grabKeyboard(); // (as Qt leaves it)
+    hand.askMenu(page, page->rect().adjusted(60, 60, -60, -60));
+    check(waitFor([&] { return asked; }, 2500), QStringLiteral("a menu that is closed takes nothing: the page behind it is asked for its menu"), hand.way());
+    front.releaseKeyboard();
+    pad.close();
+    settle(400);
+}
+
+// A style chosen in the Styles window stays chosen when its help text comes and goes (A-P11 of 2026-12-22: the main window had the keys
+// after that, the list went back to the style at the cursor, and Delete, Edit and Apply meant that one).
+void stylesRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the Styles window"));
+    if (QAction *a = action(w, QStringLiteral("stylesPanel")))
+        a->trigger();
+    QPointer<QWidget> panel;
+    waitFor([&] {
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (t->objectName() == QLatin1String("stylesPanel") && t->isVisible())
+                panel = t;
+        return !panel.isNull();
+    }, 2500);
+    settle(400);
+    auto *list = panel ? panel->findChild<QListWidget *>() : nullptr;
+    check(list && list->count() > 6, QStringLiteral("(the Styles window is open)"));
+    if (list && list->count() > 6) {
+        const int row = 5;
+        const QRect at = list->visualItemRect(list->item(row));
+        hand.tap(list->viewport(), at);
+        check(waitFor([&] { return panel && list->currentRow() == row; }, 1500), QStringLiteral("a tap chooses a style in the Styles window"), hand.way());
+        hand.comeNear(list->viewport(), at);
+        const bool came = panel && waitFor([] { return QToolTip::isVisible(); }, 2500);
+        note(came ? QStringLiteral("(its help text comes)") : QStringLiteral("(no help text came)"));
+        if (panel)
+            hand.comeNear(panel, QRect(panel->width() / 2 - 10, panel->height() - 12, 20, 8));
+        waitFor([] { return !QToolTip::isVisible(); }, 2500);
+        QToolTip::hideText();
+        settle(600);
+        check(panel && list->currentRow() == row, QStringLiteral("... and it stays chosen when its help text comes and goes"),
+              QStringLiteral("row %1, not %2; the active window: %3; %4").arg(panel ? list->currentRow() : -1).arg(row)
+                  .arg(QApplication::activeWindow() ? QApplication::activeWindow()->objectName() : QStringLiteral("none"), hand.way()));
+    }
+    if (panel)
+        panel->close();
+    settle(300);
+}
+
+// how long the pointer was over the arrow of a choice's long list, as the program had it
+class ArrowWatch : public QObject
+{
+public:
+    ArrowWatch() { qApp->installEventFilter(this); }
+    qint64 longest = 0;
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o->inherits("QComboBoxPrivateScroller")) {
+            if (e->type() == QEvent::Enter)
+                m_since.start();
+            else if (e->type() == QEvent::Leave && m_since.isValid())
+                longest = qMax(longest, m_since.elapsed());
+        }
+        return false;
+    }
+
+private:
+    QElapsedTimer m_since;
+};
+
+// A slow tap on the first line in sight of a long list takes that line (A-P01 of 2026-12-22: the pen's smallest move was a drag for Qt,
+// the list scrolled below it, and the font above the one meant was chosen; after half a second it was one six lines up).
+void firstLineRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the first line in sight"));
+    QDialog window(w);
+    window.setObjectName(QStringLiteral("firstLine"));
+    window.setWindowTitle(QStringLiteral("Lines"));
+    auto *rows = new QVBoxLayout(&window);
+    auto *choice = new QComboBox(&window);
+    auto *list = new QListWidget(&window);
+    for (int i = 0; i < 300; ++i) {
+        choice->addItem(QStringLiteral("Line %1").arg(i));
+        list->addItem(QStringLiteral("Line %1").arg(i));
+    }
+    choice->setCurrentIndex(200);
+    rows->addWidget(choice);
+    rows->addWidget(list);
+    window.resize(400, 300);
+    window.show();
+    settle(800);
+    list->scrollToItem(list->item(200), QAbstractItemView::PositionAtTop);
+    settle(300);
+    const auto first = [](const QAbstractItemView *v, int count, QRect *at) {
+        for (int i = 0; i < count; ++i) {
+            const QRect r = v->visualRect(v->model()->index(i, 0));
+            if (r.height() > 0 && r.top() >= 0 && r.bottom() < v->viewport()->height()) {
+                *at = r;
+                return i;
+            }
+        }
+        return -1;
+    };
+    const int hold = hand.tool() == Tool::Finger ? 450 : 500; // (a finger that rests for half a second asks for a menu)
+    QRect at;
+    int want = first(list, list->count(), &at);
+    check(want > 100, QStringLiteral("(a list of 300 lines, somewhere in the middle)"), QString::number(want));
+    hand.slowTap(list->viewport(), QPointF(at.left() + 40, at.top() + 5), hold);
+    settle(300);
+    check(list->currentRow() == want && first(list, list->count(), &at) == want, QStringLiteral("a slow tap on the first line in sight of a list takes that line, and the list stays"),
+          QStringLiteral("line %1 is taken, not %2; the first in sight is now %3; %4").arg(list->currentRow()).arg(want).arg(first(list, list->count(), &at)).arg(hand.way()));
+    hand.tap(choice, choice->rect());
+    waitFor([&] { return choice->view()->isVisible(); }, 2500);
+    settle(400);
+    want = first(choice->view(), choice->count(), &at);
+    check(choice->view()->isVisible() && want > 100, QStringLiteral("(the list of a choice with 300 lines)"), QString::number(want));
+    int got = -1;
+    const QObject guard;
+    QObject::connect(choice, &QComboBox::activated, &guard, [&](int i) { got = i; });
+    if (choice->view()->isVisible())
+        hand.slowTap(choice->view()->viewport(), QPointF(at.left() + 60, at.top() + 5), hold);
+    waitFor([&] { return got >= 0; }, 1500);
+    check(got == want, QStringLiteral("a slow tap on the first line in sight of a choice takes that line"), QStringLiteral("line %1 is taken, not %2; %3").arg(got).arg(want).arg(hand.way()));
+    choice->hidePopup();
+    // A pen comes down to that line from above, over the arrow that scrolls the list (A-P02 of 2026-12-23: the list moved on by a line just
+    // before the tap). The arrow still scrolls when the pen rests on it, and only then. And the list opens at the line that is chosen, also when
+    // the pen still moves as it opens (A-P15 of 2026-12-23: it opened at its top) and when it was closed without a choice before (Qt opens it
+    // at the line that was lit last).
+    if (hand.tool() == Tool::Pen) {
+        int opened = 0, quick = 0, moved = 0, runs = 0;
+        QString what;
+        ArrowWatch watch;
+        for (int i = 0; i < 6; ++i) {
+            settle(300);
+            if (i == 3)
+                choice->setCurrentIndex(200); // (the times before and after it, the list was closed without a choice)
+            hand.tap(choice, choice->rect());
+            waitFor([&] { return choice->view()->isVisible(); }, 2500);
+            settle(400);
+            QWidget *lines = choice->view()->viewport();
+            QWidget *arrow = nullptr;
+            for (QWidget *a : choice->view()->window()->findChildren<QWidget *>())
+                if (a->inherits("QComboBoxPrivateScroller") && a->isVisible() && a->mapToGlobal(QPoint()).y() < lines->mapToGlobal(QPoint()).y())
+                    arrow = a;
+            want = first(choice->view(), choice->count(), &at);
+            const QScrollBar *bar = choice->view()->verticalScrollBar();
+            note(QStringLiteral("(opened: %1, %2 x %3 at %4, the choice's line is %5, the first in sight %6 at %7, the arrow is %8 high; the list is at %9)")
+                     .arg(choice->view()->isVisible() ? QStringLiteral("yes") : QStringLiteral("no")).arg(lines->width()).arg(lines->height())
+                     .arg(lines->mapToGlobal(QPoint()).y()).arg(choice->currentIndex()).arg(want).arg(at.top()).arg(arrow ? arrow->height() : 0)
+                     .arg(QStringLiteral("%1 of %2").arg(bar->value()).arg(bar->maximum())));
+            const QRect chosen = choice->view()->visualRect(choice->model()->index(choice->currentIndex(), 0));
+            if (!choice->view()->isVisible() || chosen.top() < 0 || chosen.bottom() >= lines->height() || !arrow) {
+                choice->hidePopup();
+                continue;
+            }
+            ++opened;
+            const double x = at.left() + 60;
+            const QPointF over = lines->mapFromGlobal(arrow->mapToGlobal(QPointF(x, arrow->height() / 2.0))); // (how thick it is differs from system to system)
+            const QPointF beside = over + QPointF(1, 0);
+            watch.longest = 0;
+            hand.hover(lines, {over, beside, over, beside, QPointF(x, 2), QPointF(x, at.top() + 5)}, 220);
+            settle(200);
+            const int after = first(choice->view(), choice->count(), &at);
+            settle(500);
+            const int later = first(choice->view(), choice->count(), &at);
+            const bool passed = watch.longest >= 110 && watch.longest < 320; // (a busy machine makes it a rest)
+            quick += passed;
+            moved += passed && after != want;
+            runs += later != after;
+            what += QStringLiteral("over the arrow for %1 ms: line %2, then %3, then %4; ").arg(watch.longest).arg(want).arg(after).arg(later);
+            if (i == 5) {
+                want = later;
+                hand.hover(lines, {over, beside, over, beside}, 900);
+                settle(400);
+                check(first(choice->view(), choice->count(), &at) < want, QStringLiteral("a pen that rests on the arrow of a long list scrolls it"),
+                      QStringLiteral("the first line is %1, it was %2").arg(first(choice->view(), choice->count(), &at)).arg(want));
+            }
+            choice->hidePopup();
+        }
+        note(QLatin1Char('(') + what + QLatin1Char(')'));
+        check(opened == 6, QStringLiteral("the long list opens at the line that is chosen, six times"), QStringLiteral("%1 times; %2").arg(opened).arg(hand.way()));
+        check(moved == 0, QStringLiteral("a pen that passes over the arrow does not scroll the list (%1 passes)").arg(quick), what);
+        check(runs == 0, QStringLiteral("... and the list stands still when the pen has left the arrow"), what);
+    }
+    window.close();
+    settle(300);
+}
+
+// A finger that comes down on the lower edge of a button and rolls over it as it lifts has tapped the button, also on a page that can be
+// scrolled, where a press waits until it is clear that it is no swipe (A-T11 of 2026-12-23: Paste Server Code... in Options)
+void buttonEdgeRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the edge of a button"));
+    QDialog window(w);
+    window.setObjectName(QStringLiteral("buttonEdge"));
+    window.setWindowTitle(QStringLiteral("Buttons"));
+    auto *rows = new QVBoxLayout(&window);
+    auto *fixed = new QPushButton(QStringLiteral("On the window"), &window);
+    auto *area = new QScrollArea(&window);
+    auto *page = new QWidget;
+    auto *lines = new QVBoxLayout(page);
+    QPushButton *moving = nullptr;
+    for (int i = 0; i < 30; ++i) {
+        auto *b = new QPushButton(QStringLiteral("On the page %1").arg(i), page);
+        lines->addWidget(b);
+        lines->addSpacing(14);
+        if (i == 2)
+            moving = b;
+    }
+    area->setWidget(page);
+    rows->addWidget(fixed);
+    rows->addSpacing(14);
+    rows->addWidget(area);
+    window.resize(400, 400);
+    window.show();
+    settle(900);
+    for (QPushButton *b : {fixed, moving}) {
+        int clicks = 0;
+        const QObject guard;
+        QObject::connect(b, &QPushButton::clicked, &guard, [&] { ++clicks; });
+        hand.tapFromTo(b, QPointF(b->width() / 2.0, b->height() - 2), QPointF(b->width() / 2.0 + 1, b->height() + 3), 130);
+        waitFor([&] { return clicks > 0; }, 1500);
+        check(clicks == 1 && !b->isDown(), QStringLiteral("a finger that rolls over the edge of a button taps it: %1").arg(b->text()), QStringLiteral("%1 clicks; %2").arg(clicks).arg(hand.way()));
+        settle(600);
+    }
+    window.close();
+    settle(300);
+}
+
+// Focus mode (reported on 2026-12-22): the menu bar of the window behind it stood at its top and did nothing; its control bar came
+// neither with a finger nor with a pen's tap, and went when the pen tapped, so that Exit could not be used. Here: it fills the screen;
+// a tap at the lower edge brings the bar up, and it is still there four seconds later; each of its buttons, lists and sliders takes a
+// tap; a tap in the text sends it away; Exit ends focus mode and the menus work again. A pen also points at the bar first and then
+// taps Exit, as reported. A mouse finds the bar at the edge and loses it when it goes away, as on a computer.
+void focusCase()
+{
+    QLoggingCategory::setFilterRules(QStringLiteral("qb.fingers.debug=true")); // (hand-log.txt: every way down and up of the pen)
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    settle(1200);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    Report report;
+    const QString only = qEnvironmentVariable("QB_CS_ONLY"); // (finger, pen or mouse: that one alone, to look at a fault once more)
+    for (Tool tool : {Tool::Finger, Tool::Pen, Tool::Mouse}) {
+        if (!only.isEmpty() && only != nameOf(tool))
+            continue;
+        Hand hand(tool, seed);
+        Walk walk(w, hand, report, projectPathOf(w->project()));
+        for (int round = 0; round < 3; ++round) {
+            const QString who = QStringLiteral("%1, round %2: ").arg(nameOf(tool)).arg(round + 1);
+            step(who + QStringLiteral("focus mode"));
+            heartbeat();
+            walk.prepare();
+            hand.begin(QStringLiteral("focus mode %1").arg(round));
+            focusRound(w, hand, who, round);
+        }
+        hand.leave();
+    }
+    outsideSteps({QStringLiteral("ime off")}, 30000);
+    settle(800);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// The entries of the menu bar's menus, dealt out to `parts` runs of about the same length (whole submenus together would leave one run
+// with all of Documents' icons).
+void handsCase(int toolNumber, int part, int parts)
+{
+    const Tool tool = Tool(toolNumber);
+    QLoggingCategory::setFilterRules(QStringLiteral("qb.fingers.debug=true"));
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true); // (the walk answers each window itself, also one it stays in for longer)
+    const QString project = fixtureCopy(QStringLiteral("fx1-qb"));
+    MainWindow *w = openWindow(project);
+    if (!w || !w->project())
+        return;
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    waitFor([w] { return w->devicePixelRatioF() > 1.9 && w->width() > 1400; }, 15000);
+    settle(1200);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    Hand hand(tool, seed);
+    Report report;
+    Walk walk(w, hand, report, projectPathOf(w->project()));
+    walk.limit(1200000);
+    walk.prepare();
+    // (the hand's first touch of a run is a slow one, the parts of the program that send it are only being loaded: a tap became
+    // Android's long press. It goes into the text and counts for nothing)
+    walk.warmUp();
+    walk.prepare();
+    if (tool == Tool::Pen) {
+        passOverRound(w, hand);
+        walk.prepare();
+        stylesRound(w, hand);
+        walk.prepare();
+    }
+    firstLineRound(w, hand);
+    walk.prepare();
+    menuOrderRound(w, hand);
+    walk.prepare();
+    if (tool == Tool::Finger) {
+        buttonEdgeRound(w, hand);
+        walk.prepare();
+    }
+    QList<QStringList> all, mine;
+    for (QAction *a : w->menuBar()->actions())
+        if (a->menu() && a->isVisible())
+            Walk::entriesOf(a->menu(), {plain(a->text())}, &all);
+    for (const QString &place : Walk::places())
+        all += walk.entriesAt(place);
+    // (QB_CS_ONLY: only the entries whose way through the menus fits this pattern, to look at a fault once more)
+    const QRegularExpression only(qEnvironmentVariable("QB_CS_ONLY"));
+    for (int i = 0; i < all.size(); ++i)
+        if (only.pattern().isEmpty() ? i % parts == part : only.match(all[i].join(QLatin1String(" > "))).hasMatch())
+            mine << all[i];
+    step(QStringLiteral("%1 of %2 entries of the menu bar's menus with the %3").arg(mine.size()).arg(all.size()).arg(nameOf(tool)));
+    int left = 0;
+    for (const QStringList &path : std::as_const(mine)) {
+        if (walk.late()) {
+            ++left;
+            continue;
+        }
+        heartbeat();
+        if (path.first().startsWith(QLatin1Char('('))) {
+            walk.entryAt(path);
+            continue;
+        }
+        walk.entry(path, [&]() -> QMenu * {
+            QMenuBar *bar = w->menuBar();
+            for (QAction *a : bar->actions()) {
+                if (!a->menu() || plain(a->text()) != path.first())
+                    continue;
+                QPointer<QMenu> m = a->menu();
+                if (walk.m_holdTitle)
+                    hand.hold(bar, bar->actionGeometry(a));
+                else
+                    hand.tap(bar, bar->actionGeometry(a));
+                walk.m_firstHeld = walk.m_holdTitle;
+                if (!waitFor([&] { return m && m->isVisible(); }, 2500))
+                    return nullptr;
+                settle(120);
+                return m;
+            }
+            return nullptr;
+        });
+    }
+    hand.leave();
+    walk.prepare();
+    leaveWindowsOpen(false);
+    finish(QStringLiteral("hands %1 %2").arg(nameOf(tool)).arg(part + 1), report, tool, seed, left);
+    dropWindow(w);
+}
+
+// ================================================================ A-W08 a window that opens is on the screen
+// (Android 0.109.2) A-T19 of the full run of 2026-12-23 on c27a9fd: the Fonts window of a style was open for the program and not on the screen, and
+// no tap reached it. The same window opened 12,864 times more was there each time. The check that came for it then found submenus that stayed
+// hidden (run 51364724093): what Qt tells a new view gets lost when Android takes the view in at that moment (WindowOnScreen.java). Here a
+// finger opens the Fonts window for a while, windows are taken off the screen in the ways Android can have them there, and new ones are told
+// nothing: the program finds that and puts them right, and a submenu that opens as it looks is left alone.
+namespace {
+// The Fonts window holds the program while it is open (the tap that opened it is not over yet): a timer looks at it and closes it.
+class FontsWatch : public QObject
+{
+public:
+    FontsWatch(Hand &hand, QStringList *bad) : m_hand(hand), m_bad(bad)
+    {
+        m_timer.setInterval(40);
+        connect(&m_timer, &QTimer::timeout, this, [this] { look(); });
+        m_timer.start();
+    }
+    int seen = 0;
+
+private:
+    void look()
+    {
+        QPointer<QDialog> d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!d || d->objectName() != QLatin1String("fontDialog") || !d->isVisible()) {
+            m_since.invalidate();
+            return;
+        }
+        if (!m_since.isValid()) {
+            m_since.start();
+            m_wait = int(m_hand.any(330, 700));
+        }
+        if (m_since.elapsed() < m_wait)
+            return;
+        m_timer.stop();
+        ++seen;
+        if (const QString state = onScreenState(d); !state.isEmpty())
+            *m_bad << QStringLiteral("%1 ms after it was opened: %2").arg(m_wait).arg(state);
+        auto *box = d ? d->findChild<QDialogButtonBox *>() : nullptr;
+        if (QPushButton *cancel = box ? box->button(QDialogButtonBox::Cancel) : nullptr)
+            m_hand.tap(cancel, cancel->rect(), false);
+        if (!waitFor([&] { return !d || !d->isVisible(); }, 1500))
+            *m_bad << QStringLiteral("Cancel does not close it: ") + m_hand.way();
+        if (d && d->isVisible())
+            d->reject();
+        m_since.invalidate();
+        m_timer.start();
+    }
+    Hand &m_hand;
+    QStringList *m_bad;
+    QTimer m_timer;
+    QElapsedTimer m_since;
+    int m_wait = 0;
+};
+
+void spoil(QWidget *w, const char *how)
+{
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    const QJniObject view(reinterpret_cast<jobject>(w->windowHandle()->winId()));
+    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/TestWindow", "spoil", "(Landroid/app/Activity;Landroid/view/View;Ljava/lang/String;)V",
+                                       activity.object(), view.object(), QJniObject::fromString(QString::fromLatin1(how)).object<jstring>());
+}
+// What Qt tells the view of a window that is just being opened gets lost; empty: it did.
+QString openAndLose(QWidget *w, const std::function<void()> &open)
+{
+    constexpr auto kTest = "io/github/shelin_boop/quillbinder/TestWindow";
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<void>(kTest, "hold", "(Landroid/app/Activity;)V", activity.object());
+    open();
+    const QJniObject view(reinterpret_cast<jobject>(w->windowHandle()->winId()));
+    const QString lost = QJniObject::callStaticObjectMethod(kTest, "lose", "(Landroid/view/View;)Ljava/lang/String;", view.object()).toString();
+    QJniObject::callStaticMethod<void>(kTest, "letGo", "()V");
+    return lost;
+}
+
+int foundOffScreen() { return QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/WindowOnScreen", "found", "()I"); }
+} // namespace
+
+void caseAW08()
+{
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (!w || !w->project())
+        return;
+    settle(1200);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    Hand hand(Tool::Finger, seed);
+    const Formatting f = w->project()->formatting;
+    const Style style = styles::sheet(f).styles.value(0);
+
+    step(QStringLiteral("the Fonts window, opened again and again"));
+    QStringList bad;
+    int inner = 0;
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < 60000) {
+        heartbeat();
+        StyleEditDialog dlg(style, f, w);
+        dlg.open();
+        settle(int(hand.any(330, 600)));
+        if (const QString s = onScreenState(&dlg); !s.isEmpty())
+            bad << QStringLiteral("the Edit Style window: ") + s;
+        for (int i = 0; i < 4; ++i) {
+            FontsWatch watch(hand, &bad);
+            hand.begin(QStringLiteral("window %1").arg(inner + i));
+            auto *button = dlg.findChild<QPushButton *>(QStringLiteral("styleFont"));
+            hand.tap(button, button->rect(), false);
+            waitFor([&] {
+                const QWidget *in = QApplication::activeModalWidget();
+                return watch.seen > 0 && (!in || !in->inherits("qb::FontDialog"));
+            }, 1500);
+            inner += watch.seen;
+        }
+        dlg.reject();
+        settle(100);
+    }
+    fact(QStringLiteral("windows opened"), inner);
+    check(inner > 10, QStringLiteral("(the Fonts window opened %1 times)").arg(inner));
+    check(bad.isEmpty(), QStringLiteral("each window that opens is on the screen and takes a tap"), bad.join(QStringLiteral(" || ")).left(3000));
+
+    // Android's Back closes the front one and nothing else: the app stays where it is
+    const auto back = [&](QWidget *front, const QString &what) {
+        outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+        check(waitFor([&] { return !front->isVisible(); }, 3000), what + QStringLiteral("Android's Back closes it"));
+        settle(1200);
+        const QImage screen = screenPicture(QStringLiteral("back"));
+        const int percent = screen.isNull() ? 0 : shownAsDrawn(w, screen);
+        check(percent >= 60 && QGuiApplication::applicationState() == Qt::ApplicationActive, what + QStringLiteral("the app stays on the screen"),
+              QStringLiteral("%1 percent of the main window as drawn; the app's state %2").arg(percent).arg(int(QGuiApplication::applicationState())));
+    };
+    for (int i = 1; i <= 4; ++i) {
+        const QString what = QStringLiteral("%1, %2: ").arg(i % 2 ? QStringLiteral("a window") : QStringLiteral("a menu")).arg((i + 1) / 2);
+        step(what);
+        heartbeat();
+        if (i % 2) {
+            StyleEditDialog dlg(style, f, w);
+            dlg.open();
+            settle(900);
+            back(&dlg, what);
+        } else {
+            QMenu menu(w);
+            for (const char *entry : {"One", "Two", "Three"})
+                menu.addAction(QString::fromLatin1(entry));
+            menu.popup(w->mapToGlobal(QPoint(300, 300)));
+            settle(900);
+            back(&menu, what);
+        }
+    }
+
+    // (soon: the program's first look finds it; after 700 ms: its second one. After both nobody looks any more, and the window stays away: so
+    // it was the program that brought the others back)
+    for (const char *how : {"hidden", "behind", "size"}) {
+        for (int after : {100, 700, 2200}) {
+            const QString what = QStringLiteral("%1, %2 ms after it was opened: ").arg(QLatin1String(how)).arg(after);
+            step(what);
+            const bool looks = after < 1500;
+            for (int go = 1; go <= 4; ++go) {
+                heartbeat();
+                StyleEditDialog dlg(style, f, w);
+                QElapsedTimer since;
+                since.start();
+                dlg.open();
+                settle(after);
+                spoil(&dlg, how);
+                const QString first = onScreenState(&dlg);
+                note(QStringLiteral("  after %1 ms: %2").arg(since.elapsed()).arg(first.isEmpty() ? QStringLiteral("on the screen") : first));
+                if (looks && since.elapsed() > 1300 && go < 4) { // (a slow machine: the second look may be over)
+                    dlg.reject();
+                    settle(200);
+                    continue;
+                }
+                if (!looks) {
+                    check(!first.isEmpty() && !waitFor([&] { return onScreenState(&dlg).isEmpty(); }, 3000),
+                          what + QStringLiteral("(the window is off the screen, and stays away when nobody looks any more)"));
+                    back(&dlg, what + QStringLiteral("(a window that cannot be seen) "));
+                    dlg.reject();
+                    settle(200);
+                    break;
+                }
+                check(waitFor([&] { return since.elapsed() > 1700 && onScreenState(&dlg).isEmpty(); }, 4000), what + QStringLiteral("the program puts it right"),
+                      onScreenState(&dlg));
+                settle(1800); // (its last drawing comes 1.3 s after the look)
+                const QImage screen = screenPicture(QStringLiteral("%1-%2").arg(QLatin1String(how)).arg(after));
+                const int percent = screen.isNull() ? 0 : shownAsDrawn(&dlg, screen);
+                check(percent >= 60, what + QStringLiteral("the screen shows it"), QStringLiteral("%1 percent as drawn").arg(percent));
+                hand.begin(what);
+                auto *box = dlg.findChild<QDialogButtonBox *>();
+                hand.tap(box->button(QDialogButtonBox::Cancel), box->button(QDialogButtonBox::Cancel)->rect(), false);
+                check(waitFor([&] { return !dlg.isVisible(); }, 1500), what + QStringLiteral("it takes a tap"), hand.way());
+                settle(200);
+                break;
+            }
+        }
+    }
+    check(foundOffScreen() >= 6, QStringLiteral("(the program counted the windows it found off the screen: %1)").arg(foundOffScreen()));
+
+    // The way it really comes about (A-T06 and A-T07 of run 51364724093, and very likely A-T19's Fonts window): what Qt tells a new view is lost
+    for (int i = 1; i <= 6; ++i) {
+        const QString what = QStringLiteral("%1 whose view was told nothing, %2: ").arg(i % 2 ? QStringLiteral("a menu") : QStringLiteral("a window")).arg((i + 1) / 2);
+        step(what);
+        heartbeat();
+        const int before = foundOffScreen();
+        QMenu menu(w);
+        int ran = 0;
+        for (const char *entry : {"One", "Two", "Three", "Four"})
+            QObject::connect(menu.addAction(QString::fromLatin1(entry)), &QAction::triggered, &menu, [&ran] { ++ran; });
+        StyleEditDialog dlg(style, f, w);
+        QWidget *front = i % 2 ? static_cast<QWidget *>(&menu) : &dlg;
+        QElapsedTimer since;
+        since.start();
+        const QString lost = openAndLose(front, [&] {
+            if (front == &menu)
+                menu.popup(w->mapToGlobal(QPoint(300, 300)));
+            else
+                dlg.open();
+        });
+        const QString first = onScreenState(front);
+        note(QStringLiteral("  after %1 ms: %2").arg(since.elapsed()).arg(first.isEmpty() ? QStringLiteral("on the screen") : first));
+        check(lost.isEmpty(), what + QStringLiteral("(it was told nothing)"), lost);
+        check(waitFor([&] { return onScreenState(front).isEmpty(); }, 4000), what + QStringLiteral("it comes to the screen"), onScreenState(front));
+        note(QStringLiteral("  on the screen after %1 ms; found by the program: %2").arg(since.elapsed()).arg(foundOffScreen() - before));
+        if (front == &menu) // (a window may be told again as it is fitted; a menu by nobody but the program)
+            check(foundOffScreen() > before, what + QStringLiteral("(the program found it)"), first);
+        settle(1500);
+        const QImage screen = screenPicture(QStringLiteral("lost-%1").arg(i));
+        const int percent = screen.isNull() ? 0 : shownAsDrawn(front, screen);
+        check(percent >= 60, what + QStringLiteral("the screen shows it"), QStringLiteral("%1 percent as drawn").arg(percent));
+        hand.begin(what);
+        if (front == &menu) {
+            hand.tap(&menu, menu.actionGeometry(menu.actions().at(2)), false);
+        } else {
+            QPushButton *cancel = dlg.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Cancel);
+            hand.tap(cancel, cancel->rect(), false);
+        }
+        check(waitFor([&] { return !front->isVisible() && (front != &menu || ran == 1); }, 1500), what + QStringLiteral("it takes a tap"), hand.way());
+        settle(200);
+    }
+
+    // A submenu that opens at the very moment the program looks at its menu (250 and 1500 ms after that one opened) stays before it
+    step(QStringLiteral("a submenu opens while the program looks"));
+    QStringList covered;
+    const int before = foundOffScreen();
+    for (int i = 0; i < 24; ++i) {
+        heartbeat();
+        QMenu menu(w);
+        menu.addAction(QStringLiteral("One"));
+        QMenu *sub = menu.addMenu(QStringLiteral("More"));
+        for (int row = 1; row <= 30; ++row)
+            sub->addAction(w->windowIcon(), QStringLiteral("Row %1").arg(row));
+        int ran = 0;
+        QObject::connect(sub, &QMenu::triggered, &menu, [&ran] { ++ran; });
+        menu.popup(w->mapToGlobal(QPoint(300, 200)));
+        const int at = (i % 2 ? 1500 : 250) - 60 + 5 * i;
+        settle(at);
+        menu.setActiveAction(sub->menuAction());
+        settle(int(hand.any(350, 700)));
+        QString state = onScreenState(sub);
+        hand.begin(QStringLiteral("submenu %1").arg(i));
+        hand.tap(sub, sub->actionGeometry(sub->actions().at(3 + i % 9)), false);
+        if (!waitFor([&] { return ran == 1; }, 1500))
+            covered << QStringLiteral("opened %1 ms after its menu: the tap does nothing; %2 [%3]").arg(at).arg(state.isEmpty() ? QStringLiteral("on the screen") : state, hand.way());
+        menu.close();
+        settle(150);
+    }
+    fact(QStringLiteral("submenus: found off the screen"), foundOffScreen() - before);
+    check(covered.isEmpty(), QStringLiteral("a submenu that opens as the program looks at its menu takes its tap (24 times)"), covered.join(QStringLiteral(" || ")).left(3000));
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+} // namespace cs
+
+#include "cs_hands.moc"

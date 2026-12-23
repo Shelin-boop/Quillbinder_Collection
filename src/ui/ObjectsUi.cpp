@@ -9,6 +9,7 @@
 #include "core/BinderItem.h"
 #include "core/Project.h"
 #include "core/ItemIcons.h"
+#include "text/TextUtil.h"
 
 #include <QPixmap>
 #include <QAbstractTextDocumentLayout>
@@ -26,6 +27,7 @@
 #include <QHBoxLayout>
 #include <QHash>
 #include <QImageReader>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -601,6 +603,21 @@ void ObjectTextEdit::linkToDocument()
     const QString id = ObjectChooser::choose(m_project, ObjectChooser::Documents, {}, {}, this, tr("Link to Document"));
     if (BinderItem *it = id.isEmpty() ? nullptr : m_project->item(id))
         linkSelection(QStringLiteral("qb://") + id, it->title);
+}
+
+void ObjectTextEdit::keyPressEvent(QKeyEvent *e)
+{
+    // Android 0.109.2: Enter on an empty line adds a line and keeps the format (text::insertParagraph)
+    if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && !(e->modifiers() & ~Qt::KeypadModifier) && !isReadOnly()
+        && text::enterClearsFormat(textCursor())) {
+        QTextCursor c = textCursor();
+        text::insertParagraph(c);
+        setTextCursor(c);
+        ensureCursorVisible();
+        e->accept();
+        return;
+    }
+    QTextEdit::keyPressEvent(e);
 }
 
 void ObjectTextEdit::mousePressEvent(QMouseEvent *e)

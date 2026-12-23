@@ -229,8 +229,17 @@ if [ ! -x "$SDKM" ]; then say "result: no sdkmanager in $SDK/cmdline-tools"; exi
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
-yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/st-sdk.log" 2>&1
-say "system image: rc=$?, $IMAGE ($(mins))"
+# (Android 0.109.2) up to three times: a damaged download ("Error on ZipFile unknown archive") left tablet 12 of the run 51167148684
+# without Android, and none of its cases ran
+: > "$OUT/st-sdk.log"
+for try in 1 2 3; do
+  yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
+  say "system image: rc=$?, $IMAGE ($(mins))"
+  [ -n "$(ls "$SDK/${IMAGE//;//}"/*.img 2>/dev/null)" ] && [ -x "$SDK/emulator/emulator" ] && break
+  say "  (not whole after try $try)"
+  rm -rf "$SDK/${IMAGE//;//}" "$SDK/.temp"
+  sleep 20
+done
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$AVDM" create avd --force -n qbtablet -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
@@ -252,9 +261,10 @@ sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboar
 GPU=${QB_EMU_GPU:-swiftshader_indirect}
 ADBBIN="$SDK/platform-tools/adb"
 "$ADBBIN" start-server > /dev/null 2>&1
+# (Android 0.109.2) ten minutes at the most for one call: a call that never came back held a tablet of the run 51081007657 for an hour
 # (Android 0.106.0, item 341) this tablet by its serial: a second one joins for the cases of two computers in one network
-printf '#!/bin/sh\nexec "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a; chmod +x /tmp/qb-adb-a
-printf '#!/bin/sh\nexec "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
+printf '#!/bin/sh\nexec timeout -k 5 600 "%s" -s emulator-5554 "$@"\n' "$ADBBIN" > /tmp/qb-adb-a; chmod +x /tmp/qb-adb-a
+printf '#!/bin/sh\nexec timeout -k 5 600 "%s" -s emulator-5556 "$@"\n' "$ADBBIN" > /tmp/qb-adb-b; chmod +x /tmp/qb-adb-b
 ADB=/tmp/qb-adb-a
 ADBB=/tmp/qb-adb-b
 booted=0
@@ -285,6 +295,10 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 # the screen stays on, and no screen lock (a long run)
 "$ADB" shell svc power stayon true > /dev/null 2>&1
 "$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
+# (Android 0.109.2) Android's notice "Viewing full screen" lies over the first window that fills the screen until somebody closes it;
+# a writer has closed it long ago. And room for the program's own lines of a case with a few hundred taps
+"$ADB" shell settings put secure immersive_mode_confirmations confirmed > /dev/null 2>&1
+"$ADB" logcat -G 8M > /dev/null 2>&1
 # (Android 0.109.0) Android's freezer of cached apps stops every thread of a process with no window in front, ten seconds after it
 # went behind: the case's own process, while a program it started was in front (the case's thread and its watch stood still for
 # thirteen minutes, until the time limit's stack dump woke the process: X-01, X-09, the run on 5f3d271), and a program behind
@@ -480,6 +494,8 @@ fresh() { # the app as never started: no data, the access to the shared folders 
   "$ADB" shell cmd window user-rotation lock 0 > /dev/null 2>&1
   [ "$API" -lt 30 ] && "$ADB" shell settings put system user_rotation 0 > /dev/null 2>&1
   "$ADB" shell wm size reset > /dev/null 2>&1
+  "$ADB" shell wm density reset > /dev/null 2>&1
+  "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
   # (Android 0.100.0) the app's own folder on the shared storage, where Android 11 and later keep the program's data folder
   # (crash reports, keys, the standard backups): pm clear leaves it, and the full run's one crash report failed the
@@ -543,6 +559,20 @@ outside_steps() {
       "size "*) if [[ "${step#size }" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || [ "${step#size }" = reset ]; then
                   "$ADB" shell wm size "${step#size }" < /dev/null > /dev/null 2>&1; sleep 3
                 fi ;;
+      # (Android 0.109.2, A-W02) the pixels a unit has (Android's density: 160 is 1, 320 is 2), and Android's on-screen keyboard also
+      # with the emulator's hardware keyboard attached
+      "density "*) if [[ "${step#density }" =~ ^[0-9]{3}$ ]] || [ "${step#density }" = reset ]; then
+                     "$ADB" shell wm density "${step#density }" < /dev/null > /dev/null 2>&1; sleep 3
+                   fi ;;
+      # (Android 0.109.2, A-W03, A-W04) a picture of the whole screen, as the writer sees it (a window's own picture does not show
+      # what lies beyond the screen or under another window): st-shots/<case>-<name>.png
+      "screen "*) if [[ "${step#screen }" =~ ^[a-z0-9-]{1,40}$ ]]; then
+                    # (A-W05 compares the pictures itself: the file stands in the case's folder, too)
+                    "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#screen }.png; chmod 666 $WATCH_DIR/screen-${step#screen }.png" < /dev/null > /dev/null 2>&1
+                    "$ADB" pull "$WATCH_DIR/screen-${step#screen }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" < /dev/null > /dev/null 2>&1
+                  fi ;;
+      "ime on") "$ADB" shell settings put secure show_ime_with_hard_keyboard 1 < /dev/null > /dev/null 2>&1; sleep 1 ;;
+      "ime off") "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       # (S-W17's German half) every key of the plan through the AT keyboard in German (set up after the boot), then the text the
       # editor must show into the case's folder
       "evkeys de") if [ "$KBD_DE" = 1 ]; then
@@ -587,6 +617,7 @@ run_app() { # <seconds> <log file on the device> <arguments...>
     echo "--env"; echo "QB_CS_BUILD=$DEV/build"
     echo "--env"; echo "QB_SKIP_FIRST_START=1"
     [ -n "${QB_CS_SEED:-}" ] && { echo "--env"; echo "QB_CS_SEED=$QB_CS_SEED"; }
+    [ -n "${QB_CS_ONLY:-}" ] && { echo "--env"; echo "QB_CS_ONLY=$QB_CS_ONLY"; }
     # a sub-run's variables come last ("NAME=" takes one away: tests/android/st_android.cpp)
     for e in "${EXTRA_ENV[@]}"; do echo "--env"; echo "$e"; done
     for a in "$@"; do echo "$a"; done
@@ -726,6 +757,21 @@ provide_addon() {
     say "add-on: $pkg is not there (QB_ST_ADDON_FILE '${QB_ST_ADDON_FILE:-}', QB_ST_ADDON_URL '$ADDON_BASE')"
   fi
 }
+# (Android 0.109.2) Android's own notice that a part of it "isn't responding" (System UI, on a slow machine, while the tablet
+# starts) lies over everything until somebody answers it, and took every tap of the eleven cases of one tablet: "Wait".
+close_notice() {
+  local i b
+  for i in 1 2 3; do
+    "$ADB" shell dumpsys window windows 2> /dev/null | grep -q "Application Not Responding" || return 0
+    say "Android's own notice that something isn't responding is open: Wait ($(mins))"
+    "$ADB" shell uiautomator dump /data/local/tmp/qb-notice.xml > /dev/null 2>&1
+    b=$("$ADB" shell cat /data/local/tmp/qb-notice.xml 2> /dev/null | tr '>' '\n' | grep 'android:id/aerr_wait' \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
+    # shellcheck disable=SC2086
+    [ -n "$b" ] && set -- $b && "$ADB" shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null 2>&1
+    sleep 3
+  done
+}
 # Runs one case, or a sub-run of it, and writes its line into the summary.
 # run_case <id> <title> <time limit s> <needs> <variant or ""> <keep data 0|1> [NAME=VALUE...]
 run_case() {
@@ -756,7 +802,18 @@ run_case() {
   [ "$keep" = 1 ] || fresh
   # (F1, A-C01@java: twice the app was not ended by Android's own crash of it, but held about 15 s more, and then ended
   # for another reason, so that no crash was recorded) a planned crash's case without Android's crash messages
-  case "$needs" in *C*) "$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 ;; esac
+  # (Android 0.109.2) nor a case of taps from outside: Android's "System UI isn't responding" took every tap of A-W03
+  case "$needs" in *C*|*O*) "$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 ;; esac
+  close_notice
+  # (Android 0.109.2) the tablet's screen, before the app starts: a program that runs keeps the size of a pixel it started with
+  # (W: 2560 x 1600 with 2 pixels a unit; D: the Lenovo Idea Tab Pro 12.7, 2944 x 1840 with 2 pixels a unit)
+  local screen=""
+  case "$needs" in *W*) screen=2560x1600 ;; *D*) screen=2944x1840 ;; esac
+  if [ -n "$screen" ]; then
+    "$ADB" shell wm size "$screen" > /dev/null 2>&1
+    "$ADB" shell wm density 320 > /dev/null 2>&1
+    sleep 8
+  fi
   local c0 r secs v=""
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
@@ -767,16 +824,33 @@ run_case() {
     # (Android 0.100.0) the case's start: the check afterwards counts only the ends Android recorded since then (each case
     # starts without the app's data, so the program takes Android's record of earlier cases' ends for new; G1)
     EXTRA_ENV+=("QB_CS_CASE_START=$c0")
+    # (Android 0.109.2) the case's steps from outside are done: the check read them again, pressed Back and turned the tablet once more,
+    # and its pictures (the home screen, after the check had ended) took the place of the case's own
+    "$ADB" shell "rm -f $WATCH_DIR/outside-*.txt" > /dev/null 2>&1
     v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
+    # (Android 0.109.2, A-P19 of the run 51167148684) the check ended by itself (Android's record: reason 1, no crash) and nothing of
+    # what it printed was in its log. It only reads, so it is asked once more, and the summary says so; after a crash it is not
+    if [ "$v" = ended ] && ! "$ADB" shell grep -q "'^END verify'" "$DEV/results/$name/verify.log" 2>/dev/null \
+       && [ "$("$ADB" logcat -d -b crash -v time 2>/dev/null | grep -c "$PKG")" -eq 0 ]; then
+      say "  ($name: the check afterwards ended without its result and without a crash; asked once more)"
+      v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
+    fi
   fi
   EXTRA_ENV=()
-  case "$needs" in *C*) "$ADB" shell settings delete global hide_error_dialogs > /dev/null 2>&1 ;; esac
+  case "$needs" in *C*|*O*) "$ADB" shell settings delete global hide_error_dialogs > /dev/null 2>&1 ;; esac
+  if [ -n "$screen" ]; then
+    "$ADB" shell wm size reset > /dev/null 2>&1
+    "$ADB" shell wm density reset > /dev/null 2>&1
+    sleep 4
+  fi
   mkdir -p "$OUT/st-logs/$name"
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
   [ -s "$OUT/st-logs/$name/program-log.txt" ] || rm -f "$OUT/st-logs/$name/program-log.txt"
+  # (Android 0.109.2) what the program heard of fingers, pen and windows, for the cases of a hand
+  case "$id" in A-[TPX]*|A-F02|A-W0*) "$ADB" logcat -d -v time 2>/dev/null | grep -E "fingers: |pen: |windows: |tablet: " | tail -4000 | cut -c1-260 > "$OUT/st-logs/$name/hand-log.txt" ;; esac
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-4]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \

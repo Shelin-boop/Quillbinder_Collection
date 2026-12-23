@@ -450,8 +450,8 @@ public class TestInput {
 
     /**
      * A mouse (as the emulator's mouse is one): "move x y", "down b", "up b", "click b", "sleep ms", "scroll n" (b: 1 left, 2 middle,
-     * 3 right), "keydown ctrl|shift|alt", "keyup ..."; x and y in the screen's pixels. Started on the worker thread; the answer is a
-     * ticket for pointerState.
+     * 3 right), "keydown ctrl|shift|alt", "keyup ...", "tap x y ms" (a finger), "stroke ..." (a finger, a pen or a mouse on its
+     * way, stroke()); x and y in the screen's pixels. Started on the worker thread; the answer is a ticket for pointerState.
      */
     public static int pointerStart(final Activity a, final String[] steps) {
         return ticketed(() -> runPointer(a, steps));
@@ -499,6 +499,14 @@ public class TestInput {
                         break;
                     case "scroll":
                         ok &= scroll(a, x, y, Float.parseFloat(w[1]));
+                        break;
+                    case "tap":
+                        // (Android 0.109.2, A-W05) a finger's tap at x, y that lasts so many ms, as a hand gives it: it trembles
+                        // by a pixel or two all the while (Android's own "input tap" goes down and up at once and never moves)
+                        ok &= tap(a, Float.parseFloat(w[1]), Float.parseFloat(w[2]), Long.parseLong(w[3]));
+                        break;
+                    case "stroke":
+                        ok &= stroke(a, w);
                         break;
                     case "keydown": case "keyup": {
                         // a modifier key held over the pointer's steps (Ctrl or Shift with a click), into the same window
@@ -596,6 +604,120 @@ public class TestInput {
         // (the modifier keys held: Ctrl or Shift with a click, as a writer's mouse and keyboard give them)
         return give(a, MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0,
                                           InputDevice.SOURCE_MOUSE, 0));
+    }
+
+    private static boolean tap(Activity a, float x, float y, long ms) {
+        final long down = SystemClock.uptimeMillis();
+        boolean ok = finger(a, MotionEvent.ACTION_DOWN, x, y, down);
+        for (int i = 0; SystemClock.uptimeMillis() - down < ms; ++i) {
+            SystemClock.sleep(12);
+            ok &= finger(a, MotionEvent.ACTION_MOVE, x + (i % 3) - 1, y + (i % 2), down);
+        }
+        return finger(a, MotionEvent.ACTION_UP, x, y, down) && ok;
+    }
+
+    private static long strokeDown = 0;                 // when the finger, the pen or the button of the last stroke went down
+    private static boolean penNear = false;             // the pen hovers over the screen
+
+    /**
+     * (Android 0.109.2) one way of a hand: "stroke tool what ms x0 y0 x1 y1 ...". tool: finger, pen, mouse or button2 (the
+     * mouse's right button, or the pen with its side button held: pen2). what: any of d (goes down at the first point), u (goes up
+     * at the last one), m (goes on, held down) or h alone (over the screen without touching it: a pen or a mouse; hx: and the pen
+     * leaves). The points are passed at an even pace in ms milliseconds, with an event every 8 ms as a tablet's digitizer gives them (a
+     * mouse: only while it moves).
+     */
+    private static boolean stroke(Activity a, String[] w) {
+        final boolean pen = w[1].startsWith("pen"), touch = w[1].equals("finger");
+        final int button = w[1].endsWith("2") ? (pen ? MotionEvent.BUTTON_STYLUS_PRIMARY : MotionEvent.BUTTON_SECONDARY)
+                                              : (pen || touch ? 0 : MotionEvent.BUTTON_PRIMARY);
+        final String what = w[2];
+        final long ms = Long.parseLong(w[3]);
+        final int n = (w.length - 4) / 2;
+        final float[] x = new float[n], y = new float[n];
+        for (int i = 0; i < n; ++i) {
+            x[i] = Float.parseFloat(w[4 + 2 * i]);
+            y[i] = Float.parseFloat(w[5 + 2 * i]);
+        }
+        final boolean hover = what.startsWith("h");
+        float lastX = x[0], lastY = y[0];
+        boolean ok = true;
+        final long from = SystemClock.uptimeMillis();
+        if (hover && pen && !penNear) {
+            ok &= hand(a, pen, touch, MotionEvent.ACTION_HOVER_ENTER, x[0], y[0], 0, 0);
+            penNear = true;
+        }
+        if (what.contains("d")) {
+            if (penNear)
+                ok &= hand(a, pen, touch, MotionEvent.ACTION_HOVER_EXIT, x[0], y[0], 0, 0);
+            penNear = false;
+            strokeDown = from;
+            ok &= hand(a, pen, touch, MotionEvent.ACTION_DOWN, x[0], y[0], button, 0.3f);
+        }
+        for (;;) {
+            SystemClock.sleep(8);
+            final long t = SystemClock.uptimeMillis() - from;
+            if (t >= ms)
+                break;
+            final float at = n > 1 ? (float) t / ms * (n - 1) : 0;
+            final int i = Math.min((int) at, Math.max(0, n - 2));
+            final float f = at - i;
+            final float px = n > 1 ? x[i] + (x[i + 1] - x[i]) * f : x[0], py = n > 1 ? y[i] + (y[i + 1] - y[i]) * f : y[0];
+            if (!pen && !touch && Math.round(px) == Math.round(lastX) && Math.round(py) == Math.round(lastY))
+                continue; // (a mouse that lies still says nothing; a finger and a pen are never still)
+            lastX = px;
+            lastY = py;
+            ok &= hand(a, pen, touch, hover ? MotionEvent.ACTION_HOVER_MOVE : MotionEvent.ACTION_MOVE, px, py, hover ? 0 : button,
+                       hover ? 0 : 0.35f + 0.25f * (float) Math.sin(Math.PI * t / Math.max(1, ms)));
+        }
+        if (what.contains("u")) {
+            // (the last place first, as a move: a hand that lifts has been there)
+            ok &= hand(a, pen, touch, MotionEvent.ACTION_MOVE, x[n - 1], y[n - 1], button, 0.3f);
+            ok &= hand(a, pen, touch, MotionEvent.ACTION_UP, x[n - 1], y[n - 1], 0, 0);
+        } else if (what.equals("hx") && penNear) {
+            ok &= hand(a, pen, touch, MotionEvent.ACTION_HOVER_EXIT, x[n - 1], y[n - 1], 0, 0);
+            penNear = false;
+        } else {
+            ok &= hand(a, pen, touch, hover ? MotionEvent.ACTION_HOVER_MOVE : MotionEvent.ACTION_MOVE, x[n - 1], y[n - 1], hover ? 0 : button,
+                       hover ? 0 : 0.4f);
+        }
+        return ok;
+    }
+
+    private static boolean hand(Activity a, boolean pen, boolean touch, int action, float x, float y, int buttons, float pressure) {
+        MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()};
+        pp[0].id = 0;
+        pp[0].toolType = pen ? MotionEvent.TOOL_TYPE_STYLUS : touch ? MotionEvent.TOOL_TYPE_FINGER : MotionEvent.TOOL_TYPE_MOUSE;
+        MotionEvent.PointerCoords[] pc = {new MotionEvent.PointerCoords()};
+        pc[0].x = x;
+        pc[0].y = y;
+        pc[0].pressure = pen || touch ? pressure : (buttons != 0 ? 1f : 0f);
+        pc[0].size = touch ? 0.1f : 0.01f;
+        if (touch) {   // (a fingertip's touch is about 7 mm by 6 mm: 75 by 65 pixels at 273 a inch)
+            pc[0].touchMajor = pc[0].toolMajor = 75;
+            pc[0].touchMinor = pc[0].toolMinor = 65;
+        } else if (pen) {
+            pc[0].setAxisValue(MotionEvent.AXIS_TILT, 0.6f);
+            pc[0].setAxisValue(MotionEvent.AXIS_DISTANCE, pressure > 0 ? 0f : 1f);
+        }
+        final int source = pen ? InputDevice.SOURCE_STYLUS | InputDevice.SOURCE_TOUCHSCREEN
+                               : touch ? InputDevice.SOURCE_TOUCHSCREEN : InputDevice.SOURCE_MOUSE;
+        final long now = SystemClock.uptimeMillis();
+        final boolean over = action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_HOVER_ENTER
+                             || action == MotionEvent.ACTION_HOVER_EXIT;
+        return give(a, MotionEvent.obtain(over ? now : strokeDown, now, action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0, source, 0));
+    }
+
+    private static boolean finger(Activity a, int action, float x, float y, long down) {
+        MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()};
+        pp[0].id = 0;
+        pp[0].toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords[] pc = {new MotionEvent.PointerCoords()};
+        pc[0].x = x;
+        pc[0].y = y;
+        pc[0].pressure = 0.6f;
+        pc[0].size = 0.1f;
+        return give(a, MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, pp, pc, 0, 0, 1f, 1f, 0, 0,
+                                          InputDevice.SOURCE_TOUCHSCREEN, 0));
     }
 
     private static boolean scroll(Activity a, float x, float y, float amount) {

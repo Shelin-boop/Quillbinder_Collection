@@ -41,6 +41,91 @@ public class TestWindow {
         return out[0];
     }
 
+    /** A view of Qt's: "" when it can be seen and tapped, else what is wrong with it (WindowOnScreen.java, on Android's UI thread). */
+    public static String stateOf(final Activity activity, final View view, final boolean inFront) {
+        final String[] out = {"error: no answer from Android's UI thread"};
+        final CountDownLatch done = new CountDownLatch(1);
+        activity.runOnUiThread(() -> {
+            try {
+                final String wrong = WindowOnScreen.wrongWith(view, inFront);
+                out[0] = wrong.isEmpty() ? "" : wrong + "; " + WindowOnScreen.neighbors(view);
+            } catch (Throwable t) {
+                out[0] = "error: " + t;
+            }
+            done.countDown();
+        });
+        try {
+            done.await(4, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            return "error: interrupted";
+        }
+        return out[0];
+    }
+
+    /** Takes a view of Qt's off the screen, as Android once had one: "hidden", "behind" the others, or without its "size". */
+    public static void spoil(final Activity activity, final View view, final String how) {
+        activity.runOnUiThread(() -> {
+            if (how.equals("hidden")) {
+                view.setVisibility(View.INVISIBLE);
+            } else if (how.equals("size")) {
+                view.layout(view.getLeft(), view.getTop(), view.getLeft() + 40, view.getTop() + 40);
+            } else if (view.getParent() instanceof ViewGroup) {
+                final ViewGroup all = (ViewGroup) view.getParent();
+                for (int i = all.indexOfChild(view); i > 0; --i)
+                    all.bringChildToFront(all.getChildAt(0)); // (the ones below it, in their order)
+            }
+        });
+    }
+
+    private static CountDownLatch held = null;
+
+    /** Android's thread stands still until letGo(), 1.5 s at most: a view that Qt makes meanwhile is not taken in yet. */
+    public static void hold(final Activity activity) {
+        final CountDownLatch stands = new CountDownLatch(1);
+        final CountDownLatch go = new CountDownLatch(1);
+        held = go;
+        activity.runOnUiThread(() -> {
+            stands.countDown();
+            try {
+                go.await(1500, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                return;
+            }
+        });
+        try {
+            stands.await(4, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            return;
+        }
+    }
+
+    public static void letGo() {
+        held.countDown();
+    }
+
+    /**
+     * While Android's thread is held: what Qt has told a new view (its place, and to show itself) is lost, as when Android takes the view in at
+     * the moment Qt tells it. "": it is lost; else why not.
+     */
+    public static String lose(final View view) {
+        try {
+            for (Class<?> c = view.getClass(); c != null; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (!f.getName().equals("m_applyUpdate"))
+                        continue;
+                    f.setAccessible(true);
+                    if (view.isAttachedToWindow())
+                        return "Android has the view already";
+                    view.removeCallbacks((Runnable) f.get(view));
+                    return "";
+                }
+            }
+            return "Qt's view has no m_applyUpdate";
+        } catch (IllegalAccessException e) {
+            return "error: " + e;
+        }
+    }
+
     private static String read(Activity activity) {
         final View decor = activity.getWindow().getDecorView();
         final WindowInsets wi = decor.getRootWindowInsets();

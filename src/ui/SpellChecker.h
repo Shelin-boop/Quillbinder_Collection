@@ -26,7 +26,10 @@ public:
     void addToPersonal(const QString &word);
     // The personal word list (File > Options > Corrections > Spelling, 0.21)
     QStringList personalWords() const;
-    void setPersonalWords(const QStringList &words);
+    void removePersonalWords(const QStringList &words);
+    // Android 0.109.2: every project window is a process of its own and they share the file of the list: what another window changed is
+    // taken over (called when a window of this process becomes the active one, and before the list is shown)
+    void refreshPersonal();
     void ignore(const QString &word);
     // the program's name and its own terms (outliner, copyholder ...): always correct
     static const QStringList &programWords();
@@ -53,15 +56,21 @@ public:
     static QString checkedWordAt(const QString &paragraph, int pos, int *start);
 
 private:
-    bool writePersonalFile();
-    bool readPersonalFile();
-    bool m_personalUnread = false;
+    enum class PersonalFile { Read, Missing, Unreadable };
+    PersonalFile readPersonalFile(QSet<QString> *words, QByteArray *raw) const;
+    bool changePersonal(const QSet<QString> &add, const QSet<QString> &remove);
+    bool savePersonal(bool lastTry = false);
+    void usePersonal(const QSet<QString> &words);
+    void forgetMistakes();
     SpellChecker();
     ~SpellChecker();
     void *m_handle = nullptr;
     QString m_language;
-    QSet<QString> m_personal;
-    QSet<QString> m_ignored;
+    QSet<QString> m_personal;               // as they were added
+    QSet<QString> m_personalPlain;          // the same words in the form they are compared in (plainForm)
+    QSet<QString> m_unsavedAdded, m_unsavedRemoved; // changes the file does not have yet (it could not be read or written)
+    QByteArray m_personalRaw;               // the file as it was last read or written
+    QSet<QString> m_ignored;                // in the form they are compared in
     QHash<QString, bool> m_cache;
     QString personalFile() const;
 };

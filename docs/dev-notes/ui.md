@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.2: Enter never goes to Qt in the text editor
+
+- Qt's Enter (`QWidgetTextControl`, seen with Qt 6.12.1) treats an empty paragraph as the end of a list or a quote: when its format
+  is not blank it makes it blank and adds no paragraph. With a selection it does so to all of it when the cursor's paragraph is
+  empty, character formats included, and `props::NoteText` holds the words of comments and linked footnotes. A plain `QTextEdit`
+  shows the same.
+- `TextEditor::keyPressEvent` therefore handles every Enter without modifiers: the empty list item, the style's "next" style, else
+  `text::insertParagraph` (the format of the cursor's paragraph without its page break and ruler). `ObjectTextEdit` and
+  `NoteTextItem` ask `text::enterClearsFormat` and leave the rest to Qt. A new editor for formatted text needs the same.
+- Android's keyboard apps may send Enter as text (`InputConnection.commitText("\n")`); Qt hands it on as a `QInputMethodEvent` whose
+  commit string is one line break, and no `keyPressEvent` comes. `MobileWords.cpp` makes keys of it and of all other text of such a
+  keyboard, for text edits and for the text items of a graphics view (android.md, "The words of the on-screen keyboard").
+
 ## 0.106.2 rc8: the quick search's keys, extra toolbar rows, a toolbar beside a pane (items 259, 261, 266, 268)
 
 - `quicksearch::skipHeadings` (`QuickSearchKeys.*`): an event filter on the completer's list, installed after the completer's own, so

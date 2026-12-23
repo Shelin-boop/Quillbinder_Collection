@@ -10,7 +10,9 @@
 #include "ui/MediaView.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
+#include "ui/WindowCare.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QGuiApplication>
 #include <QScrollBar>
@@ -22,8 +24,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QPointingDevice>
 #include <QScreen>
 #include <QSlider>
 #include <QSignalBlocker>
@@ -225,13 +229,15 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     connect(&m_hover, &QTimer::timeout, this, [this] {
         const QPoint pos = mapFromGlobal(QCursor::pos());
         const bool near = rect().contains(pos) && pos.y() > height() - 70;
-        if (near != m_bar->isVisible()) {
-            m_bar->setVisible(near);
-            m_bar->raise();
-            m_net->raise();
-        }
+        // (Android 0.109.2: it stays while its zoom list is open or a slider of it is held. The list reaches up beyond the edge, and it closed
+        // with the bar; the hand that drags a slider goes up beyond it, too, as Linux 0.109.4 has it)
+        showBar(near || m_barHeld || m_zoom->view()->isVisible() || m_width->isSliderDown() || m_fade->isSliderDown());
     });
     m_hover.start();
+    // (Android 0.109.2) a finger has no pointer that could rest at the bottom edge, and a pen's is gone when it taps: there a
+    // tap at the bottom edge brings the bar up, and it stays until a tap beside it
+    if (windowcare::tabletMode())
+        qApp->installEventFilter(this);
 
     showItems(items, combined);
     // File > Options > Behaviors > Composition Mode: the screen it opens on (0.21)
@@ -266,6 +272,47 @@ CompositionWindow::~CompositionWindow()
 {
     if (m_project && m_pagesSuspended)
         m_project->docs()->suspendPageView(false);
+}
+
+void CompositionWindow::showBar(bool on)
+{
+    if (on == m_bar->isVisible())
+        return;
+    m_bar->setVisible(on);
+    m_bar->raise();
+    m_net->raise();
+}
+
+bool CompositionWindow::eventFilter(QObject *o, QEvent *e)
+{
+    const QEvent::Type t = e->type();
+    const bool press = t == QEvent::MouseButtonPress || t == QEvent::MouseButtonDblClick;
+    if ((!press && t != QEvent::MouseMove && t != QEvent::MouseButtonRelease) || !o->isWidgetType()
+        || static_cast<QWidget *>(o)->window() != this)
+        return QWidget::eventFilter(o, e);
+    const auto *me = static_cast<QMouseEvent *>(e);
+    const QInputDevice::DeviceType by = me->pointingDevice() ? me->pointingDevice()->type() : QInputDevice::DeviceType::Mouse;
+    if (!press) {
+        const bool taken = m_tapTaken;
+        if (t == QEvent::MouseButtonRelease)
+            m_tapTaken = false;
+        return taken || QWidget::eventFilter(o, e);
+    }
+    m_tapTaken = false;
+    const QPoint at = mapFromGlobal(me->globalPosition().toPoint());
+    if (m_bar->isVisible() && m_bar->geometry().contains(at)) {
+        m_barHeld = m_barHeld || by != QInputDevice::DeviceType::Mouse; // (a mouse stays where it is, and so does the bar)
+        return QWidget::eventFilter(o, e);
+    }
+    const bool hand = by == QInputDevice::DeviceType::TouchScreen || by == QInputDevice::DeviceType::Stylus;
+    const bool icons = !m_net->isHidden() && m_net->geometry().contains(at);
+    if (hand && !icons && me->button() == Qt::LeftButton && at.y() >= height() - m_bar->height() && !m_bar->isVisible()) {
+        m_barHeld = m_tapTaken = true;
+        showBar(true);
+        return true;
+    }
+    m_barHeld = false;
+    return QWidget::eventFilter(o, e);
 }
 
 void CompositionWindow::showItems(const QList<BinderItem *> &items, bool combined)

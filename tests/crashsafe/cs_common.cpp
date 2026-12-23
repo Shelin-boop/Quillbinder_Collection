@@ -268,6 +268,9 @@ void watchCaseThread()
 }
 } // namespace
 
+static bool g_leaveOpen = false;
+void leaveWindowsOpen(bool on) { g_leaveOpen = on; }
+
 void settle(int ms)
 {
     if (QThread::currentThread() == qApp->thread()) {
@@ -1105,6 +1108,8 @@ void setUpProgram()
         // cases). A message box or file dialog is closed after 8 s, any other modal window (never a progress
         // window) after 30 s, with its Escape answer; its title and text go into the log as UNANSWERED, so
         // the run goes on and the gap in the case is visible.
+        if (g_leaveOpen)
+            return;
         static QHash<QWidget *, qint64> since;
         static QElapsedTimer clock;
         if (!clock.isValid())
@@ -1455,18 +1460,33 @@ bool rightClickChoose(TextEditor *e, int position, const QString &entry, QString
         c.setPosition(position);
         e->setTextCursor(c);
     }
-    e->ensureCursorVisible();
-    settle(50);
-    const QRect cr = e->cursorRect(e->textCursor());
-    const QPoint pos(cr.left() + 1, cr.center().y());
     // the editor can stand in a scroll area of its own (its viewport several thousand px tall): the place is brought into
-    // sight there too, or the menu would be asked for far below the screen (S-T03; the Android copy since 0.93.2)
-    for (QWidget *up = e->parentWidget(); up; up = up->parentWidget())
-        if (auto *sa = qobject_cast<QScrollArea *>(up); sa && sa->widget() && sa->widget()->isAncestorOf(e)) {
-            const QPoint in = e->viewport()->mapTo(sa->widget(), pos);
-            sa->ensureVisible(in.x(), in.y(), 40, 80);
-            settle(50);
-        }
+    // sight there too, or the menu would be asked for far below the screen (S-T03; the Android copy since 0.93.2).
+    // Once more while it is not in sight yet: a text that is still being laid out on a slow tablet has no room to scroll so far,
+    // and moves afterwards (the full run of 2026-12-22: the picture was 1000 px below the screen)
+    QPoint pos;
+    bool inSight = false;
+    QElapsedTimer brought;
+    brought.start();
+    do {
+        e->ensureCursorVisible();
+        settle(50);
+        const QRect cr = e->cursorRect(e->textCursor());
+        pos = QPoint(cr.left() + 1, cr.center().y());
+        inSight = true;
+        for (QWidget *up = e->parentWidget(); up; up = up->parentWidget())
+            if (auto *sa = qobject_cast<QScrollArea *>(up); sa && sa->widget() && sa->widget()->isAncestorOf(e)) {
+                const QPoint in = e->viewport()->mapTo(sa->widget(), pos);
+                sa->ensureVisible(in.x(), in.y(), 40, 80);
+                settle(50);
+                const QRect now = e->cursorRect(e->textCursor());
+                inSight = inSight && now == cr && sa->viewport()->rect().contains(QPoint(sa->viewport()->rect().center().x(), sa->widget()->mapTo(sa->viewport(), in).y()));
+            }
+        if (!inSight)
+            settle(100);
+    } while (!inSight && brought.elapsed() < 5000);
+    if (!inSight)
+        note(QStringLiteral("(right click: the place does not come into sight)"));
     // a real right click: the press gives that editor (and its pane) the keyboard first; the menu's
     // commands act on the active editor (first run: the second pane's menu split the first pane's text)
     // without a window manager the window must be active, or setFocus does not move the

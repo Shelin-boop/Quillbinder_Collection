@@ -2,6 +2,190 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.109.2 rc4: fingers and pens (2026-12-22, the user's Lenovo TB373FU, Android 16, no keyboard, no mouse)
+
+- **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of
+  `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The
+  finger's filter gives the press to the menu that is under it (`inMenus()`, `menusInOrder()`). All 79 submenu entries of View were
+  dead, the first level worked. Without a finger the order is right, so mouse, pen and triggered commands never showed it.
+- **A pen's place** (`PointerEvents`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
+  (tabletEvent) has `mapFromGlobalF` where `mapToGlobalF` is meant: the global position is wrong in each window that is not at
+  the screen's top left. Put right before Qt handles the event; a second event sent instead leaves Qt's own state of the pen
+  (`pointData.state`) stale when a dialog's loop runs inside. To be taken out when Qt has the fix.
+- **A pen's side button** (`PointerEvents` too): the same function casts Android's `getButtonState()` to `Qt::MouseButtons`. That fits
+  the old number 2; since API 23 a pen says 32 or 64 (`BUTTON_STYLUS_PRIMARY`, `_SECONDARY`), which are Qt's extra buttons:
+  no right-click menu, no selecting in Handwriting. Found by A-P02, A-P09, A-P16 on the emulator (the pen's menus did not open).
+- **Windows of type `Qt::Window`** (add-on windows, Styles, Quick Reference, mind map, Objects): Qt for Android opens them
+  maximized (`defaultWindowState`). `care()` made them smaller; QWidget then drops its own maximized state, the QWindow
+  keeps it, and a maximized window's Android view fills the screen whatever its geometry says: drawn at 0,0, its taps looked for
+  8 x 26 units further. `keepsFilling()`: still maximized, it gets the whole area; given a size of its own by the program, the
+  QWindow's state is taken back first. Dialogs (`Qt::Dialog`) were never maximized and had no fault.
+- **A Close row** also for windows that are no dialogs and for `Qt::Tool` dialogs (Styles) when they have no
+  `QDialogButtonBox` (`hasClosingButton()`, `isOurs()`); any push button counted as one that closes before. `Qt::Tool` dialogs are now
+  fitted and go with Android's Back; they are not brought forward (the text keeps the keys).
+- **The text's menu with a finger**: a tap on selected text, or (`menuWithoutWord()`) a rest of half a second where Android's own
+  long press selects nothing, looked at 200 ms after the finger went up.
+- **Focus mode.** `care()` fitted the full-screen window like a dialog with a title bar, so the main window's menu bar showed over
+  it (`fillScreen()`). The control bar followed `QCursor::pos()`, which a finger does not move and a pen's touch ends: on a
+  tablet a tap at the bottom edge holds it (`CompositionWindow::eventFilter`, `m_barHeld`). It also stays while its zoom list is
+  open. The user: no menu bar at the top, as on Linux.
+- **The window larger than the screen** (`fitToolbars()`, `fillMain()`). A maximized window's Android view always fills the screen,
+  but the QWindow keeps its own size: `QLayout`'s least size made it grow (an upright arrangement in a wide window), and the
+  larger picture was drawn from the bottom up, without its top (menu bar, the first toolbars), until the next turn or start.
+  `SetNoConstraint` on the main window's layout, and `fillMain()` after each change of size or state.
+- **The shape of the window** (`MainWindowPanes.cpp`): the keyboard's rectangle is in pixels, not in units; the panes go by the
+  window's size without the keyboard.
+- **A window or menu that did not appear** (`MobileShown.cpp`, `WindowOnScreen.java`). A-T19 of run 51296859707 (c27a9fd): `fontDialog` opened
+  from `styleEditDialog` was visible and modal for Qt, the picture of the screen did not show it, not even an edge, and none of its 34 taps reached
+  any widget (they went to a window that the modal one blocks). Not seen again in 12,864 openings (run 51321908969).
+  - **Cause** (read in Qt 6.12.1's `QtWindow.java` and in Android 16's compiled classes; seen, not provoked by chance): a `QtWindow` begins `INVISIBLE`, and all it is told later (its place, its
+    surface, that it is shown) comes with `updateWindow()`: `removeCallbacks(m_applyUpdate); post(m_applyUpdate)` on Qt's thread. `View.post()` is not
+    safe there while Android's thread attaches the view (`addWindow`, a moment before): it reads `mAttachInfo` (still null), and what it then puts into
+    `mRunQueue` comes after `dispatchAttachedToWindow()` has emptied that queue. Nobody runs it; the view stays hidden, at the default place (0,0, the whole screen), until Qt's next
+    `updateWindow()`. A dialog mostly gets one as it is fitted, a menu does not. Seen in run 51364724093 (A-T06, A-T07): submenus "hidden 0,0 2944x1680" 250 ms after they
+    opened, one of them still at that place 680 ms later.
+  - `seeThatItShows()` asks 250 and 1500 ms after a window or a menu is shown, behind Qt's own calls in the same queue. Hidden: the platform window's `setGeometry()` with the
+    same geometry makes Qt post everything again. Behind another or of a wrong size: only when it is so again 150 ms later and Android has nothing left to place (`placing()`).
+    The first form of the check (2fb8248 to 44ca856f) stepped in at once and did harm: it made a hidden view visible, without a surface and as large as the screen, and
+    it brought a menu before the submenu that had just opened. What was wrong stands in the log ("is open and not on the screen: hidden | behind another | size").
+  - A view that gets its size back shows the picture that was drawn for the wrong size, stretched, and Qt does not draw a new one by itself (the window took taps and showed one
+    blurred corner): after a finding the window is told to draw itself.
+  - When Qt posts to the view through a handler of the main thread (`QtNative.runAction`, as the 6.11 classes did) or applies the update as the view is attached, the hidden view cannot come about any more.
+- **Taps**: Qt's lists close on a press held longer than the double-click interval; Android's own long press in a text comes at
+  about 400 ms (from memory of Android's sources, not looked up); a menu opened by a press closes on the release after more than
+  6 moves with a button held (`stillAsking()`).
+- **Floating windows** (`Qt::Tool`: Styles, Find by Formatting; `floatersInFront()` in `MobileCare.cpp`). `activateWindow()` on the
+  main window is `raise()` in Qt for Android, and nothing keeps a tool window before its owner: after the first button it was behind.
+  Raising it again gives it no keys (`QAndroidPlatformScreen::topVisibleWindow()` looks at windows, dialogs and popups only); a touch does.
+- **The help text** (`QTipLabel`) is an Android view of its own beside the pointer: a press that came down on it went to it, Qt hid it, and
+  with the view the way up was gone (the next tap was a move for Qt, and lost as well). `helpTextShows()` (`MobilePen.cpp`) tags the view
+  when it comes, `PenActivity.helpTextAside()` makes it invisible before Android looks for the view under a press: too late in C++,
+  the rest of a touch goes to the view that took its beginning. This was the cause of the lost pen taps of the runs 51081007657 and
+  51098562602 (52 of the pen's 94 faults of the first 14 tablets, and most of the others in their wake), not a dialog that came before the window.
+- **A pen's lost way up** (`PointerEvents::up()`) can still happen: `QGuiApplicationPrivate::processTabletEvent()` returns before it notes the
+  buttons when the window is blocked by a modal one or gone, and `ACTION_CANCEL` arrives as a press. `penCameDown()` is the time of
+  Android's own ACTION_DOWN: the event with this time is a new touch, whatever Qt still believes.
+- **Events in the wrong order**: `QPlatformWindow::setVisible()` (and so each window that comes or goes on Android) calls
+  `flushWindowSystemEvents()`: what waits is handled in the middle of the event that is on its way. The help text goes at a press, so on a
+  busy tablet the way up came before the press ("goes down and does nothing"). `PointerEvents` holds back what comes in at the same level of
+  the event loops until the press or move is through; a menu or dialog with a loop of its own gets everything. A release does not hold
+  anything back (commands run there, some with `processEvents()` for their Cancel button). Bench, busy and with help texts: 7 faults in 2
+  runs before, none after.
+- **A crash in `QAndroidPlatformWindow::setVisible()`** (A-P02, A-P07, A-P09, A-P11 of run 51127147146; SIGSEGV in the platform plugin
+  under `QWindowPrivate::setVisible`). In 6.12.1 it calls a function of its own after `QPlatformWindow::setVisible()` (seen in the
+  library's code; 6.11.2's source does not have it), and that one hands out the waiting events: a press closes the help text,
+  `QWindow::event(Close)` destroys the platform window, and the function goes on with it. `PointerEvents::closesTooSoon()` answers a
+  close event that comes in the middle of showing the same window with no and closes the window from the event loop. For every window, not
+  only the help text. A-I01 provokes it (a press that waits, then `QToolTip::showText()`). To be taken out when Qt has a fix.
+- **A popup that has only just come** fills the whole screen for Android, from 0,0, until its first layout: a press or a hovering pointer
+  arrives there with local = global (`PointerEvents::meant()`). The press closed all menus, or hit an entry of the new menu.
+  A pointer that seems to have jumped far into such a menu while it stands still by the other reckoning is taken the same way.
+- **A mouse beside a divider** (`MobileCare.cpp`, `lineNear()`, reach 9 px): a press within that reach went to the line whatever was there.
+  Under the divider of a split editor that is the upper third of the lower header. `takesClicks()`: buttons, fields, lists, scroll bars and
+  headings keep their press. Fingers were not concerned (they take the line only when they move across it). Checked by A-I01; two of the
+  mouse's faults of run 51098562602 (A-X08, A-X13).
+- **Submenus from the second one on closed after a second under a pen**: `QMenuSloppyState`'s timer of a menu further up is stopped only by a
+  mouse that enters the submenu; here the filter stops it while the pointer is in a menu below (needs `Qt6::WidgetsPrivate`).
+- **A pen's slip after a tap in a menu** (`justLifted()`): the hover events after the way up lit the next entry and changed the submenu.
+- **A slow mouse click on a list** (`stillAsking()`): Qt lets the release pass for the first 0.3 s of the list only.
+- **Beside a hardware keyboard** (the emulator has one, "qwerty") the program does not ask for the on-screen keyboard: A-W02 and A-W04
+  tell it that there is none (`noKeyboardAttached()`); without that the Back key in them put the program away.
+- **Android's notice "Viewing full screen"** lay over the first full-screen window: `immersive_mode_confirmations` is set at the start.
+- **Android's "System UI isn't responding"** lay over everything on one of 16 emulators, and all its cases failed: `close_notice()` in the script.
+- **Two hangs of the tests themselves**: the first touch of a slow emulator opened the text's menu, the second ran "Split with Selection as
+  Title", whose question nobody answered (`warmUp()`); after View > Small Interface > Small there is no menu bar (`wayTo()` takes the round button).
+- **A tap on an emulator** can take half a second and more: with a finger on a text that is Android's own long press; the test repeats it up to
+  four times (cs_hands.cpp, and `textMenu()` of A-W05), and only when the tap really lasted 0.4 s and more.
+- **Four crashes in the test's own code** (A-P18, A-P19, A-X18, A-X19 of run 51127147146): a chosen command ("Link to Document...") had
+  replaced the text area that the test asked for its place afterwards. The place is now taken before the steps are given.
+- **U-32** turns the tablet: the main window goes back to the screen's size when it is given another one.
+- **The emulator** takes a new size or density of the screen only at the app's start: the case's needs `W` and `D` set them before.
+- **A pen over the first of three menus** (`passesOver()`; A-P06 of run 51167148684, seed 974788): Qt's `QMenu::mouseMoveEvent` calls
+  `setCurrentAction(nullptr)` on the submenu of the menu the pointer is in, which hides that one's own submenu at once. A mouse comes into a
+  submenu from the menu beside it, a pen from any side: "Folder (Cyan)" of Change Icon > More Icons made a duplicate, the first menu's entry
+  below it. A pen's move there is not told to the menu; its tap is. Android tells a pen above the glass as a mouse's, so it counts as a pen until a
+  mouse presses (`m_pen`). Check: `passOverRound()` in each pen case (fails without this on the bench).
+  The same with Qt's timer: a submenu that the pointer has left is closed after a second (`QMenuSloppyState`), and where that second ended while the
+  pen was above the first menu, the second and the third one went just before the tap (A-P06 of run 51195132367, 1 of 5 pen cases until then). The
+  timer is stopped there, too (`passesAt()`); the check now also waits for more than a second above the first menu.
+- **The keys of a floating window** (`PointerEvents::keysTo()`; A-P11 of the same run). `QAndroidPlatformScreen::topVisibleWindowChanged()` gives the
+  keys to the front window of the types Window, Popup and Dialog whenever a window comes or goes: a `Qt::Tool` window (Styles, Find by
+  Formatting) lost them to the main window with every help text. The Styles window follows the cursor while it is not in use
+  (`StylesPanel::setCurrent`), so the chosen row was gone. Qt's own event (reason `ActiveWindowFocusReason`) is turned back to the floating
+  window while that is in front of its owner; a tap has another reason, and a window the program activates is in front. Check:
+  `stylesRound()` in each pen case (fails without this on the bench, which gives the keys as Android does; not tried without it on a tablet).
+- **The first line in sight of a list** (`slipsOnLine()`; A-P01 of the same run, seed 974312: the font above the one meant). For
+  `QAbstractItemView::mouseMoveEvent` every move with the button down selects by dragging, and within 16 px of the edge it starts the scrolling
+  timer: half a pixel is enough (a pen gives parts of a pixel), after 260 ms the list stood one line further, after 500 ms four to six, and the box
+  takes the line below the pen. A pen's or a mouse's move of less than `kLineSlip` (8 px, below Qt's 10 for a drag) is not told to a list; a finger's
+  not either once it has pressed. The titles of columns are left out (their edges go by the pixel). Check: `firstLineRound()` in every hand case
+  (fails without this on the bench with the pen and the mouse; a finger was never affected). Qt does the same on a computer with a mouse that moves
+  a whole pixel; Linux and Windows are not changed.
+- **A finger that rolls over the edge of a button** (`rolledOff()`; A-T11 of run 51195132367, **Paste Server Code...** in Options): a fingertip's lift lies
+  up to 4 px beside its press. Where a press goes straight to the button that was put right already; on a page that can be scrolled the press waits
+  (`Mode::Pending`), and the way up reached the button as it was, beside it. Check: `buttonEdgeRound()` in each finger case (fails without this on the bench).
+- **A pen over the arrow of a long list** (`m_onArrow`; A-P02 of run 51195132367, seed 986810: the line above the one meant). The arrow above the list of a
+  choice (`QComboBoxPrivateScroller`) scrolls it a tenth of a second after the pointer came to it. A pen that comes down from above passes it: the list
+  moved on by a line just before the tap. For a pen the arrow counts after 350 ms (`kArrowMs`). Check: `firstLineRound()` with the pen (fails without this on
+  the bench). The same seed showed a second way there: lists go by the pixel here (`ScrollPerPixel`), so the edge often cuts a line, and Qt brings the
+  line below the pointer into sight as a whole. A pen's move above a cut line of a choice is not told to the list (`overCutLine()`); a tap on it takes it.
+- **A choice's list opens at its chosen line** (A-P13 and A-P15 of run 51227316457, line 0 in sight and not 177). `QComboBox::showPopup()` scrolls the list
+  to the view's current line, and Android hands on waiting pen moves in the middle of showing a window: the line that then lay below the pen was lit, and
+  so the current one. `PointerEvents::whileListComes()` keeps a move back while the list is being shown. Qt's current line also stays where it was
+  lit last when a list is closed without a choice (Qt 6.12.1, seen on Linux too): `MobileCare::atChosen()` sets it at each press. Checks: `firstLineRound()`,
+  six openings; on a PC only with waiting moves handed on while the list is shown.
+- **The front menu stands last in Qt's list** (A-X15 of run 51227316457, a mouse, 1 of 72 parts). `QGuiApplicationPrivate::popup_list` had the Help menu last
+  although "Add-ons and Updates" was open before it, and the front menu had the keys, so that its press did not put it last either: the press on its entry
+  went to Help as one beside it, and both closed. Which of Android's words about the keys leads there was not found (one in thousands); the state is made
+  by hand in `menuOrderRound()`, where it fails without the correction. `menusInOrder()` puts the front menu last before each pointer event, and takes
+  the keys from a menu that is closed.
+- **A resting finger asks the thing it is on.** A thing that takes no press (a label, a card) leaves it to its parent, and the touch filter then held the parent
+  for the one that was touched: the menu of the synopsis picture did not open. The first one is kept now (`first` in `mouse()`). Checks:
+  `menuOrderRound()` (a label with a menu), and the hand's places "(synopsis picture)" and "(comment card)".
+- **The words of the on-screen keyboard** (`MobileWords.cpp`; older than this version, in every Android version). Android's keyboard sets a "composing
+  region" on the word at the cursor, also on a finished one about a second after a tap. Android's fields only mark it; Qt
+  (`QAndroidInputContext::focusObjectStartComposing()`, read in 6.11.2) replaces it in the document by a preedit text and hands it back as a plain
+  commit: gone from a save meanwhile, and back with the format of the letter before it, so without bold, comment (with its words) and footnote.
+  (A tap on a commented word goes to its comment in the inspector; the keyboard marks such a word when the cursor comes there another way: the
+  handle, the arrow keys, a Backspace behind it.)
+  Typing also came in without any key: no lock for a shared document, no revision color, no corrections, a link or a comment went on at its end.
+  In a field of one line a word counted only when it was finished (`QLineEdit::text()` is without a preedit text).
+  `keyboardWord()` takes such an event before the text does: only what differs is typed, as keys, and `QInputMethod::commit()` inside the event tells Qt
+  that nothing is held. Qt then keeps the region alone (its own state for a cursor outside the region) and names the place in the text with each change.
+  When the text there becomes another one (Undo, a correction of another length, a letter that waits for the lock) `QInputMethod::reset()` lets
+  the keyboard read it again; not more often, because a held Backspace may end with it. Checks: v0109c with a stand-in for Qt's part and the keyboard,
+  random rounds against a plain string too; A-W07 with the real keyboard. Enter may come as a text of one line break
+  (`InputConnection.commitText("\\n")`) and becomes a key here as well: v1000a's round "On-screen keyboard", A-W06.
+- **The keyboard lies over the window** (`MobileRoom.cpp`; Android 15 and later, for a program whose target is 35 or higher: ours is 36). Up to
+  Android 14 Qt's `SOFT_INPUT_ADJUST_RESIZE` made the window smaller; there it does nothing now (measured on Android 16: the window keeps its
+  1280 x 720 with a keyboard of 448). Qt chooses in `QtInputDelegate.updateSoftInputMode()` (read in 6.11.2): a field smaller than the room above the
+  keyboard: `ADJUST_PAN`, Android moves the window up for it; a taller one: `ADJUST_RESIZE`, so nothing, and the line at the cursor was behind the
+  keyboard. `Room` gives the view that scrolls the text (`TextColumnView`, or the field itself) a lower viewport margin of what the keyboard covers.
+  The view's size stays (no change of the least sizes, so the window cannot grow), and what goes by the viewport's height is right by itself. Then
+  `QInputMethod::show()` once more: Qt measures the field again and does not move the window for it. Not solved: the lower one of two editors
+  above each other in a wide window, which is behind the keyboard as a whole. Checks: v0109c (stand-in for the keyboard's place; 7 fail
+  without it), A-W07.
+- **A list that opens while one writes** (`suggestionList()`, same file; the quick search and a script's list, `QCompleter`). `QAndroidPlatformScreen::topVisibleWindow()`
+  gives the focus to the newest window of the types Window, Popup and Dialog; the list became the focus object, takes no text, and Qt closes the keyboard.
+  With words that counted only when finished this came late; with letters that count at once it would come after the second one. While the keyboard is
+  open the list's `QWindow` gets the type ToolTip (the widget stays a popup, so Qt's own handling of keys and presses goes on), and the list stands above
+  the keyboard (looked at again at every Move: `QCompleter` puts an open list below its line again with each letter). Check: A-W07.
+- **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
+  about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
+- **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out
+  when the place was brought into sight: `rightClickChoose()` now goes on until it is in sight. A-T05 and A-T18: a finger's tap of a quarter of a second on
+  a selected word became 0.4 to 1.6 s, Android's long press, while the machine drew the word's handles and Android's small menu; the repeat waits
+  for that and begins at 350 ms. A-W05: Yellow was compared with the paper of the round's start, which was Yellow already. A-X20 of run 51195132367
+  took the progress window "Script Format", which a slow tablet shows for a moment, for a window without a Close button: such windows are now waited for. A-T04 of that
+  run hung: a tap that the busy machine made half a second long opened the menu of a place in the window that opens files, which holds the program; the walk
+  closes such a menu now.
+  A-T24 and A-P24 of run 51227316457: the wait for a progress window ran inside the export's own report of its progress, so the export stood still for
+  the two minutes the test waited. A window that holds the program is now looked at again and again, without a wait.
+- **The script** tries a damaged download of Android's image again (tablet 12 of the same run had no Android), and asks the check after a case
+  once more when it ended by itself, without a crash and without its result (A-P19; the cause of the missing text is not known).
+- **Lost words in a joined project** (S-F01 of run 51127147146): a fault of the program on every system, see live-sync.md. The check now names
+  the place where the text first differs.
+
 ## Android 0.109.1 rc3: the bug-fix run of 2026-12-21 (the user: every open Android row of the 1.0 list)
 
 - **347, Android 17's Memory Limiter** (AOSP's page, read 2026-12-21): the limit is on the UID's cgroup

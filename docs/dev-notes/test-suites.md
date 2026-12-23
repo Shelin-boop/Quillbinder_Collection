@@ -2,6 +2,71 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A-T01 to A-X24, A-F02, A-W02 to A-W08: a hand on the tablet (Android 0.109.2)
+
+- `tests/crashsafe/cs_hands.cpp` goes through every menu of the menu bar, the right-click menus and the windows they open, and uses
+  every button, box, list, field and slider in them: `A-T..` a finger, `A-P..` a pen, `A-X..` a mouse, 24 parts each. `Hand` aims
+  beside the middle, trembles, rolls as it lifts, taps for 45 to 330 ms, slides through a menu and lifts on an entry, scrolls,
+  taps twice, changes its mind. The events come from Android's own input (`TestInput.java`: `tap`, `stroke`), not from Qt.
+- The same hand again: `QB_CS_SEED` (the seed stands in the case's log); one entry or window alone: `QB_CS_ONLY`, a pattern on
+  "Menu > Submenu > Entry" (in A-F02: finger, pen or mouse).
+- A fault says the hand's way and what the program was given meanwhile (presses, releases, windows shown and hidden, each with its
+  widget and place); the first three faults of a part have Android's picture of the screen. Each window is compared once with
+  that picture: a window drawn elsewhere than the program thinks takes its taps beside its buttons (rc4's fault with the
+  windows Qt for Android opens maximized).
+- What does not answer is a failure; what answers but is smaller than 4 mm is listed with its size, not judged.
+- An emulator does not show: how far away a pen is felt, a palm on the glass, a digitizer's faults at the edges, a wet finger.
+- Each part first makes, by hand, what a walk meets only now and then: a list's first line, a list that opens (`firstLineRound()`), open menus in the
+  wrong order (`menuOrderRound()`), a finger that rolls over a button's edge (`buttonEdgeRound()`), a pen that passes over a menu.
+- A window that shows progress is not waited for from the timer that found it: that timer runs inside the work it shows (A-T24 of run 51227316457).
+- A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
+- A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word, taps
+  on one with a comment (the comment gets the keyboard), then brings the cursor into it, waits each time until the keyboard marks the word, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then it writes with
+  a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard. Both know the
+  places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
+  new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
+- A-W08 opens the Fonts window of a style for a minute and asks Android each time whether its view can be seen and tapped (`TestWindow.stateOf()`); then
+  it takes a window off the screen on purpose (`spoil()`: hidden, behind, without its size) and looks whether the program brings it back
+  (`MobileShown.cpp`), shows it again (the picture of the screen) and gives it taps. New menus and windows are told nothing (`hold()`, `lose()`, `letGo()`: Android's
+  thread stands still while Qt makes the view, and what Qt posted to it is taken out), which is how it really comes about; and a submenu that opens as the program looks at its
+  menu keeps its place before it. Android's Back closes such a window, any other and a menu, and the app stays on the screen. A window that A-T, A-P or A-X does not find on the screen says in its fault what Android had it as.
+- The check after a case read the case's steps from outside again (until 2026-12-23): it pressed Back, and its pictures took the place of the case's
+  own. A-W08's showed the home screen; nothing in the program had put the app away. The script now takes the steps away before the check.
+- Needs: `O` steps from outside, `W` 2560 x 1600 at 2 pixels a unit, `D` 2944 x 1840 at 2 pixels a unit (Lenovo Idea Tab Pro 12.7).
+
+## v1000a (Android 0.109.2: Enter keeps the format)
+
+- `qb_v1000a_tests`: key presses in the real window, in a Markdown and in an RTF project: two Enters after a "No Style" paragraph
+  (two lines, the same spacing after them, also saved and opened again); a font, a size and an alignment set by hand; one undo step
+  per Enter; Enter over a selection whose cursor is on an empty line, selected down and up (text with bold, a comment, a linked
+  footnote and a Block Quote is replaced, one Undo brings all of it back); Block Quote, Heading 1 and lists over empty lines; a
+  selection in a list; a page break before the paragraph; a read-only text; Combined Text. Then an object's long text field
+  (`ObjectTextEdit`) and a mind map note (`NoteTextItem`), whose lists and headings stay with Qt. On 0.109.3, 35 checks fail.
+- On Android a third round hands every Enter in as an on-screen keyboard does (a `QInputMethodEvent` with a line break); without
+  `MobileWords.cpp` five of its checks fail.
+
+## v0109c (Android 0.109.2: the words of the on-screen keyboard)
+
+- `qb_v0109c_tests`: `Keyboard` stands in for the keyboard and for Qt's part for Android (the same events in the same order as Qt's
+  `qandroidinputcontext.cpp`, read in 6.11.2; check it against a new Qt). In a Markdown and an RTF project: a bold word, a comment
+  and a footnote marked and handed back; a save meanwhile; letters into such words; a new word, corrected words, curly marks, dashes, emojis,
+  deleting, a selection, a long text; Undo while a word is marked; the lock of a shared document; a read-only text. Then 200 random rounds each in
+  a `QTextEdit`, a `QPlainTextEdit`, a mind map note and a `QLineEdit` against a plain string (a second argument sets the rounds; 5,000 were
+  run once). Without `MobileWords.cpp` 28 checks fail. The line at the cursor above the keyboard, with a stand-in for the keyboard's place
+  (`mobile::setKeyboardTopForTest()`): 7 checks fail without `MobileRoom.cpp`.
+
+## v1000b (Android 0.109.2: the personal dictionary, names that look alike)
+
+- `qb_v1000b_tests`, from Linux's suite of the same name without its second processes (the app has one window): the list changed in
+  its file meanwhile (a word added, one removed) and then a word added here; the Personal Word List dialog; a write that fails
+  (`QB_TEST_WRITE_FAILS`) and is made up for when the app is left; the file removed; the apostrophes, the umlaut stored in two
+  ways and capitals, with en_US and with a small ISO 8859-1 dictionary (`de_QB`) of the suite's own; the right-click menu.
+- The suite copies the app's dictionaries out of the APK itself (`mobile::copyDictionaries`): only the program's own start does that, and
+  without it nothing is marked (the suite's first run on a tablet, 51250725050: 8 checks).
+- The runner (`android-tests.sh`) switches Android's own messages off (`hide_error_dialogs`), as the system test does: `v019` makes its
+  program crash twice, and in one run of five Android then refused the suite the clipboard ("application is not in focus"). That a crash
+  message lay over it is likely, not proven; a failed suite's log now names the window that has the tablet's focus.
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);

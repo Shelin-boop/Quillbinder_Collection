@@ -78,6 +78,8 @@ public:
     static void lockResult(const Project *project, const QString &docId, bool granted);
     // 0.106.2: whether some editor of the project holds keys that wait for the lock of this document
     static bool holdsKeys(const Project *project, const QString &docId);
+    // Android 0.109.2: a text in one piece may go in now; false: a shared document was asked for (keys would wait for it)
+    bool mayChangeNow();
     // whether some editor shows this document (text or notes): the window gives its lock up when none does
     static bool shown(const Project *project, const QString &docId);
     // 0.105.0 (item 250, Co-Op): what a watcher's editors show of the writer of a document: the writer's cursor as a blinking mark

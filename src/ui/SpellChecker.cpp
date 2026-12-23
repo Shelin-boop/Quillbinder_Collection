@@ -17,8 +17,10 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHash>
 #include <QFile>
+#include <QLockFile>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTextBlock>
@@ -154,27 +156,54 @@ SpellChecker &SpellChecker::instance()
     return s;
 }
 
-SpellChecker::SpellChecker()
+// Android 0.109.2: the one form in which words are compared. The same word can be stored in several ways that look alike: an umlaut as one
+// character or as the letter with its dots after it (texts from macOS), the apostrophe straight or curly. Before, a name added in
+// one of them was still marked in the other.
+static QString plainForm(const QString &word)
 {
-    readPersonalFile();
+    QString w = word.normalized(QString::NormalizationForm_C);
+    w.replace(QChar(0x2019), QLatin1Char('\''));
+    return w;
 }
 
-// false: the file is there but cannot be read now (another program holds it ...). It is never written over then (item 176: a list that
-// could not be read was taken for an empty one, and the next learned word replaced it).
-bool SpellChecker::readPersonalFile()
+SpellChecker::SpellChecker()
+{
+    // (not usePersonal: it colors the open texts again, which asks for this object before it is there)
+    readPersonalFile(&m_personal, &m_personalRaw);
+    for (const QString &w : std::as_const(m_personal))
+        m_personalPlain.insert(plainForm(w));
+    if (!qGuiApp)
+        return;
+    // the writer goes from one project window to another: this one takes over what was added there; one that is left tries again
+    // to save what could not be saved
+    QObject::connect(qGuiApp, &QGuiApplication::applicationStateChanged, qGuiApp, [](Qt::ApplicationState state) {
+        SpellChecker &s = instance();
+        if (state == Qt::ApplicationActive || !s.m_unsavedAdded.isEmpty() || !s.m_unsavedRemoved.isEmpty())
+            s.refreshPersonal();
+    });
+    QObject::connect(qGuiApp, &QCoreApplication::aboutToQuit, qGuiApp, [] {
+        SpellChecker &s = instance();
+        if (!s.m_unsavedAdded.isEmpty() || !s.m_unsavedRemoved.isEmpty())
+            s.savePersonal(true);
+    });
+}
+
+// Unreadable: the file is there but cannot be read now (another program holds it ...). It is never written over then (item 176: a
+// list that could not be read was taken for an empty one, and the next learned word replaced it).
+SpellChecker::PersonalFile SpellChecker::readPersonalFile(QSet<QString> *words, QByteArray *raw) const
 {
     QFile f(personalFile());
-    m_personalUnread = false;
     if (!f.exists())
-        return true;
-    if (!f.open(QIODevice::ReadOnly)) {
-        m_personalUnread = true;
-        return false;
-    }
-    for (const QByteArray &line : f.readAll().split('\n'))
+        return PersonalFile::Missing;
+    if (!f.open(QIODevice::ReadOnly))
+        return PersonalFile::Unreadable;
+    *raw = f.readAll();
+    if (f.error() != QFileDevice::NoError)
+        return PersonalFile::Unreadable;
+    for (const QByteArray &line : raw->split('\n'))
         if (!line.trimmed().isEmpty())
-            m_personal.insert(QString::fromUtf8(line.trimmed()));
-    return true;
+            words->insert(QString::fromUtf8(line.trimmed()));
+    return PersonalFile::Read;
 }
 
 SpellChecker::~SpellChecker()
@@ -265,7 +294,7 @@ bool SpellChecker::setLanguage(const QString &lang)
             takeEncoding(m_handle);
             m_language = lang;
             m_cache.clear();
-            for (const QString &w : m_personal)
+            for (const QString &w : m_personalPlain)
                 Hunspell_add(static_cast<Hunhandle *>(m_handle), toDictionary(w).constData());
             for (const QString &w : programWords())
                 Hunspell_add(static_cast<Hunhandle *>(m_handle), toDictionary(w).constData());
@@ -283,14 +312,12 @@ bool SpellChecker::isCorrect(const QString &word)
 #ifdef QB_HAVE_HUNSPELL
     if (!m_handle || word.isEmpty())
         return true;
-    if (m_ignored.contains(word) || m_personal.contains(word))
-        return true;
     auto it = m_cache.constFind(word);
     if (it != m_cache.constEnd())
         return *it;
-    QString w = word;
-    w.replace(QChar(0x2019), QLatin1Char('\''));
-    const bool ok = Hunspell_spell(static_cast<Hunhandle *>(m_handle), toDictionary(w).constData()) != 0;
+    const QString w = plainForm(word);
+    const bool ok = m_ignored.contains(w) || m_personalPlain.contains(w)
+                    || Hunspell_spell(static_cast<Hunhandle *>(m_handle), toDictionary(w).constData()) != 0;
     if (m_cache.size() > 50000)
         m_cache.clear();
     m_cache.insert(word, ok);
@@ -311,7 +338,7 @@ QStringList SpellChecker::suggestions(const QString &word)
     if (known != s_suggested.constEnd())
         return *known;
     char **list = nullptr;
-    const int n = Hunspell_suggest(static_cast<Hunhandle *>(m_handle), &list, toDictionary(word).constData());
+    const int n = Hunspell_suggest(static_cast<Hunhandle *>(m_handle), &list, toDictionary(word.normalized(QString::NormalizationForm_C)).constData());
     for (int i = 0; i < n && i < 8; ++i)
         out << fromDictionary(list[i]);
     Hunspell_free_list(static_cast<Hunhandle *>(m_handle), &list, n);
@@ -331,62 +358,125 @@ QStringList SpellChecker::personalWords() const
     return out;
 }
 
-// Writes the list anew; the dictionary is loaded again so that removed words
-// count as mistakes again (Hunspell cannot forget single added words reliably).
-void SpellChecker::setPersonalWords(const QStringList &words)
+// What was a mistake may be none any more; what was right stays right
+void SpellChecker::forgetMistakes()
 {
+    m_cache.removeIf([](const QHash<QString, bool>::iterator &it) { return !it.value(); });
+}
+
+// Takes these words as the list in use. New ones go into the loaded dictionary too, which then knows them in capitals and suggests
+// them; when words went, it is loaded again, so that they count as mistakes again (Hunspell cannot forget single added words
+// reliably).
+void SpellChecker::usePersonal(const QSet<QString> &words)
+{
+    if (words == m_personal)
+        return;
+    const bool wordsWent = !(m_personal - words).isEmpty();
+    m_personal = words;
+    const QSet<QString> before = m_personalPlain;
+    m_personalPlain.clear();
+    for (const QString &w : m_personal)
+        m_personalPlain.insert(plainForm(w));
     s_suggested.clear();
-    m_personal = QSet<QString>(words.cbegin(), words.cend());
-    m_cache.clear();
-    writePersonalFile();
-    const QString lang = m_language;
 #ifdef QB_HAVE_HUNSPELL
-    if (m_handle) {
+    if (wordsWent && m_handle) {
+        const QString lang = m_language;
         Hunspell_destroy(static_cast<Hunhandle *>(m_handle));
         m_handle = nullptr;
-    }
-#endif
-    m_language.clear();
-    if (!lang.isEmpty())
+        m_language.clear();
+        m_cache.clear();
         setLanguage(lang);
+    } else {
+        for (const QString &w : m_personalPlain)
+            if (m_handle && !before.contains(w))
+                Hunspell_add(static_cast<Hunhandle *>(m_handle), toDictionary(w).constData());
+        forgetMistakes();
+    }
+#else
+    Q_UNUSED(wordsWent);
+#endif
     rehighlightAll();
 }
 
 void SpellChecker::addToPersonal(const QString &word)
 {
-    s_suggested.clear();
-    m_personal.insert(word);
-    m_cache.remove(word);
-#ifdef QB_HAVE_HUNSPELL
-    if (m_handle)
-        Hunspell_add(static_cast<Hunhandle *>(m_handle), toDictionary(word).constData());
-#endif
-    writePersonalFile();
-    rehighlightAll();
+    changePersonal({word}, {});
 }
 
-// 0.70.0 (audit A F-09): the whole list into a new file that takes the old one's place only when it is
-// complete (before: the file was emptied first and written word by word, unchecked)
-bool SpellChecker::writePersonalFile()
+void SpellChecker::removePersonalWords(const QStringList &words)
 {
-    if (m_personalUnread && !readPersonalFile()) {
+    changePersonal({}, QSet<QString>(words.cbegin(), words.cend()));
+}
+
+// The change counts in this window at once, also when the file cannot be written now; it is then tried again (see SpellChecker())
+bool SpellChecker::changePersonal(const QSet<QString> &add, const QSet<QString> &remove)
+{
+    m_unsavedAdded.unite(add).subtract(remove);
+    m_unsavedRemoved.unite(remove).subtract(add);
+    if (savePersonal())
+        return true;
+    usePersonal((m_personal | add) - remove);
+    return false;
+}
+
+// Android 0.109.2: only this window's own changes go into the file, on top of what is in it now. Before, each window wrote the list it had
+// read at its start with its own words added, so that the words added in another window since then were lost.
+// 0.70.0 (audit A F-09): the whole list into a new file that takes the old one's place only when it is complete.
+// lastTry: the program is being closed.
+bool SpellChecker::savePersonal(bool lastTry)
+{
+    QDir().mkpath(QFileInfo(personalFile()).absolutePath());
+    // one window at a time: while another one writes, the change stays noted for the next try; where no lock can be made (a file
+    // system without them), and at the last try, it is written all the same: better than not saved
+    QLockFile lock(personalFile() + QLatin1String(".lock"));
+    if (!lock.tryLock(lastTry ? 10000 : 2000) && lock.error() == QLockFile::LockFailedError && !lastTry)
+        return false;
+    QSet<QString> onDisk;
+    QByteArray raw;
+    const PersonalFile state = readPersonalFile(&onDisk, &raw);
+    if (state == PersonalFile::Unreadable) {
         qWarning("%s: the personal dictionary cannot be read, so it is not written over", QB_APP_NAME);
         return false;
     }
-    QDir().mkpath(QFileInfo(personalFile()).absolutePath());
-    QByteArray data;
-    for (const QString &w : personalWords())
-        data += w.toUtf8() + '\n';
-    QString why;
-    if (safesave::writeFile(personalFile(), data, &why))
-        return true;
-    qWarning("%s: the personal dictionary could not be saved: %s", QB_APP_NAME, qPrintable(why));
-    return false;
+    QSet<QString> words = state == PersonalFile::Missing ? m_personal : onDisk;
+    words.unite(m_unsavedAdded).subtract(m_unsavedRemoved);
+    if (state == PersonalFile::Missing || words != onDisk) {
+        QStringList sorted(words.cbegin(), words.cend());
+        sorted.sort(Qt::CaseInsensitive);
+        raw.clear();
+        for (const QString &w : std::as_const(sorted))
+            raw += w.toUtf8() + '\n';
+        QString why;
+        if (!safesave::writeFile(personalFile(), raw, &why)) {
+            qWarning("%s: the personal dictionary could not be saved: %s", QB_APP_NAME, qPrintable(why));
+            return false;
+        }
+    }
+    m_unsavedAdded.clear();
+    m_unsavedRemoved.clear();
+    m_personalRaw = raw;
+    usePersonal(words);
+    return true;
+}
+
+void SpellChecker::refreshPersonal()
+{
+    if (!m_unsavedAdded.isEmpty() || !m_unsavedRemoved.isEmpty()) {
+        savePersonal();
+        return;
+    }
+    QSet<QString> words;
+    QByteArray raw;
+    if (readPersonalFile(&words, &raw) != PersonalFile::Read || raw == m_personalRaw)
+        return;
+    m_personalRaw = raw;
+    usePersonal(words);
 }
 
 void SpellChecker::ignore(const QString &word)
 {
-    m_ignored.insert(word);
+    m_ignored.insert(plainForm(word));
+    forgetMistakes();
     rehighlightAll();
 }
 

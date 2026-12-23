@@ -191,14 +191,16 @@ void caseU32()
     settle(500);
 
     step(QStringLiteral("the window taller than wide"));
-    const QSize wide = w->size();
-    w->resize(820, 1150);
+    // (Android 0.109.2) the tablet is turned: the main window takes the screen's size back when it is given another one
+    outsideSteps({QStringLiteral("rotate 1")}, 30000);
+    waitFor([w] { return w->isUpright(); }, 15000);
     settle(1200);
     check(w->isUpright() && status->isVisible() && edgeOfBar(status) == barplaces::EditorRight && labels->isVisible()
               && edgeOfBar(labels) == barplaces::InspectorLeft,
           QStringLiteral("an upright window: the toolbars stay with their panes"));
     shot(w, QStringLiteral("u32-upright"));
-    w->resize(wide);
+    outsideSteps({QStringLiteral("rotate 0")}, 30000);
+    waitFor([w] { return !w->isUpright(); }, 15000);
     settle(1200);
 
     step(QStringLiteral("the project closed and opened again"));

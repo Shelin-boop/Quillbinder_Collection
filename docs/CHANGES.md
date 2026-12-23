@@ -3,6 +3,104 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.109.2 rc4 (Android)
+
+Fixes for a tablet used with fingers and a pen, for Enter, for the personal dictionary, and for Live Sync. Projects are the same as with
+0.109.1.
+
+- **A finger works in every menu.** A tap on an entry of a submenu (**View > Layout**, **Themes**, **Toolbar Size** and all
+  the others) closed the menus and did nothing; only a pen or a mouse reached them. Each entry now runs with a finger, a
+  second tap on an open submenu no longer closes it, a list stays open after a longer tap, and a tap at the edge of a small
+  button counts for the button.
+- **Focus mode fills the screen**, with no menu bar at the top, as on a computer. A tap at the bottom edge, with a finger or
+  a pen, shows its control bar; the bar stays while you use it and takes every tap (before, it showed only while a pen
+  pointed at it and went when the pen touched it). With a mouse, it also stays while its zoom list is open or one of
+  its sliders is held.
+- **The layout stays as it is.** The window could change to the upright layout by itself while the tablet was held
+  wide, and **View > Layout** did not bring the other one back.
+- **The menu bar and the toolbars stay in view when the tablet is turned.** The window could grow beyond the screen, and its
+  top, with the menu bar, was cut off until the next start.
+- **A pen is where it points** in windows and menus that do not start at the corner of the screen. A menu opened with the
+  pen's side button stays open, and the colors of a menu take a pen's tap.
+- **The pen's side button opens the right-click menu**, and in Handwriting it selects text, as the manual says; on today's
+  tablets it did nothing.
+- **Windows take a tap where they show their buttons.** In windows such as **Text Statistics**, **Name Generator**,
+  **Objects**, the mind map, the **Styles** panel and **Quick Reference** a tap could land about 5 mm beside the finger,
+  and the buttons did not answer.
+- **Every window has a button that closes it.** **Quick Reference**, the **Styles** panel, a mind map in a
+  window of its own, **Scratch Pad**, **Text Statistics**, **Name Generator** and **Story Arc Analyzer** had none on a
+  tablet, which has no title bars; the **Styles** panel did not close with Android's Back either.
+- **A finger opens the text's menu on an empty page.** Hold the finger still for half a second where there is no word; the
+  menu, with **Appearance** and the color of the paper, could only be reached through selected text before.
+- **A slow tap on selected text** opens the text's menu; a tap of about a third of a second did nothing before.
+- **A window or menu that opens is on the screen.** Now and then a new one was open and did not appear, and nothing could be
+  tapped until it was closed: the order to show it got lost on its way to Android. The program now looks a moment after each
+  window or menu opens and gives the order again. Android's Back closes such a window, too.
+- **The Styles panel and Find by Formatting stay in front.** After the first button in them they went behind the main window
+  and could not be seen or used any more.
+- **A pen gets the submenu it taps.** When the pen slipped a little as it was lifted, the submenu of the next line opened
+  instead, and a tap at the very moment a submenu opened closed all menus.
+- **A pen's tap is no longer lost now and then.** The small help text that comes while the pen or the mouse rests over a button
+  lay in the way: the tap went to the help text and did nothing, and often the next one, too. A tap now goes through it, as on
+  a computer.
+- **Quillbinder no longer ends when a help text comes at the wrong moment.** A press with a pen or a mouse at the very instant
+  a help text appeared could end the program. Qt, the toolkit it is built with, went on working with the help text after the
+  press had closed it; such a window is now closed a moment later.
+- **A pen that comes back from the side** leaves a third menu open. When it passed over the first menu on its way to an entry of the third
+  (**Documents > Change Icon > More Icons**, for example), the third one closed, and the tap reached the menu below it.
+- **A style chosen in the Styles window stays chosen.** When its help text came and went, the list jumped back to the style at the
+  cursor, and **Apply**, **Edit** and **Delete** meant that one. **Find by Formatting** keeps the keys in the same way.
+- **A slow tap on the first line in sight of a long list takes that line.** With a pen or a mouse that lay there for a quarter of a second,
+  the list scrolled below it, and a line above was chosen (the fonts in **Print Settings**, for example). A pen that only passes over the
+  arrow of such a list on its way down no longer scrolls it; one that rests there does.
+- **A long list opens at the line that is chosen.** When the pen still moved after its tap, as it nearly always does, the list of the fonts,
+  for example, could open at its top; and after a look at a list without choosing, it opened at the line that was lit last.
+- **A click in a submenu reaches it.** Now and then, on a busy tablet, a mouse click on an entry of a submenu closed the menus and did nothing.
+- **A resting finger opens the menu of the picture on the index card** in the inspector (choose another image, remove it); only a pen or a mouse
+  opened it before.
+- **A quick tap on a busy tablet** no longer leaves a button pressed and without effect.
+- **Long ways through submenus** stay open under a pen (**Navigate > Open Quick Reference** and its parts could close after a second).
+- **A slow mouse click opens a list and leaves it open**; it could choose a line and close the list at once.
+- **A mouse click beside the line between two panes** reaches the button it is on. With the editor split, a click on the upper
+  third of the lower header, on its icon, its title or a button, took hold of the line and did nothing else.
+- **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after another
+  device's program had taken your last change, but before its answer came, the words you typed in the meantime could disappear
+  from the open document as soon as the connection was back. This concerned the devices that had joined a project, not the one
+  that shares it. A change that waited to be sent when the program was closed is also shown at once after the next start.
+- **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
+  the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
+  and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
+- **Enter over a selection that ends on an empty line replaces it.** The selected text stayed and lost its bold and italics, its
+  styles, and its comments and footnotes with their words (Undo brought them back).
+- **Enter in lists, headings, and after a page break.** Over a selection in a list, the item left behind keeps its spacing; in the
+  middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
+- **A word stays in the text while the on-screen keyboard holds it.** A moment after a tap into a word, such a keyboard marks it as the one
+  being written, and Qt, the toolkit Quillbinder is built with, took it out of the text for that time. When it came back, it had lost its
+  bold or italics, and a comment or a footnote on it was gone (when the cursor came into such a word with its handle, the arrow keys, or
+  a Backspace; a tap on it goes to the comment); a save at that moment was without the word, and also without the one you
+  were just writing. Now every letter is in the text at once, and a word that is only marked is not touched. In fields of one line,
+  such as the quick search, each letter counts at once, too, and not only the finished word; the list that opens meanwhile leaves the
+  keyboard open and stands above it.
+- **The line you write in stays above the on-screen keyboard.** Since Android 15, the keyboard lies over the window instead of making it
+  smaller: a line in the lower half of the text was behind it while you wrote it. The text now ends where the keyboard begins, as long as
+  it is open, in the editor, in focus mode, and in every other tall text field.
+- **The on-screen keyboard writes like a real one.** The corrections while typing (curly quotation marks, dashes, and the others in
+  **File > Options > Corrections**) and the colors of a revision work with it, too. In a project shared with Live Sync, it reserves the
+  document before the first letter, as a real keyboard does; its text went in without that before, and the sharing device could refuse it.
+- **Enter on the on-screen keyboard does what the Enter key does.** Keyboard apps that send it as text only got a further line of the
+  same kind: a list went on after an empty item, and the paragraph after a heading was a heading again.
+- **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
+- **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
+  centered.
+- **Names that look alike are one word.** A name added with a curly apostrophe (Kayel’s) was still marked with a straight one
+  (Kayel's), and an umlaut can be stored in two ways that look the same (texts from a Mac often have the other one): both
+  count now, also for the words of the dictionary itself. **Ignore** covers both apostrophes too.
+- **A name in capitals** (KAYEL) is known as soon as you add the name, not only after the next start.
+- **A word that cannot be saved** (a full disk, for example) is saved as soon as that works again, at the latest when the program
+  is closed. Before, it was tried again only with the next word you added.
+- File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
+  Dictionary").
+
 ## 0.109.1 rc3 (Android)
 
 Fixes of the Android app; a tablet with 0.109.1 and a computer with 0.109 share a project, as before. The first three

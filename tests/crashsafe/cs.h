@@ -66,6 +66,7 @@ void step(const QString &s);                          // crash::note + a line in
 // loops of their own: G2's watchdog then reports one operation that holds the thread, not the harness's loop
 void heartbeat();
 void settle(int ms = 150);
+void leaveWindowsOpen(bool on);   // a window nobody answers is closed after a while (UNANSWERED); on: not now
 bool waitFor(const std::function<bool()> &cond, int ms);
 void shot(QWidget *w, const QString &name);
 QString readText(const QString &file);
@@ -262,6 +263,8 @@ void caseAK01();
 void caseAH01();
 // (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
 bool outsideSteps(const QStringList &steps, int waitMs);
+QImage screenPicture(const QString &name);                 // the whole screen, as Android shows it
+int shownAsDrawn(QWidget *part, const QImage &screen);     // how much of it the screen shows as the program draws it (percent)
 // F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
 void caseAU01();
 void caseAE01();
@@ -271,6 +274,17 @@ void caseAS01();
 void caseAH02();
 void caseAC01();
 void caseAW01();   // (Android 0.106.0, item 346)
+void caseAW02();
+void caseAW03();
+void caseAW04();   // (Android 0.109.2) the on-screen keyboard and the panes
+void caseAW05();   // (Android 0.109.2) every entry of the View menu, with a finger
+void caseAW06();   // (Android 0.109.2) Enter on the on-screen keyboard
+void caseAW07();   // (Android 0.109.2) the words of the on-screen keyboard
+// (Android 0.109.2, cs_hands.cpp) every menu and what the menus open, with a finger (0), a pen (1) or a mouse (2), in `parts` parts;
+// and focus mode with all three
+void handsCase(int tool, int part, int parts);
+void focusCase();
+void caseAW08();   // (Android 0.109.2) a window that opens is on the screen
 void caseAR02();   // (Android 0.106.0, item 162)
 void caseAI01();   // (Android 0.106.0, item 34)
 void caseAR03();   // (Android 0.106.0, item 162)
@@ -412,7 +426,8 @@ struct Case {
     int estFullSec;
     QString needs;   // "", "S" (whisper + add-on), "L" (LibreOffice), "A" (add-ons); Android: "T" (the translation
                      // add-on and a model, fetched by the script), "K" (killed from outside), "H" (Home, then killed),
-                     // "O" (steps from outside, cs_android2.cpp), "C" (a planned crash)
+                     // "O" (steps from outside, cs_android2.cpp), "C" (a planned crash), "W" (2560 x 1600 pixels, 2 a unit)
+                     // or "D" (the screen of a Lenovo Idea Tab Pro: 2944 x 1840, 2 a unit), set before the app starts
     std::function<void()> run;
     bool verify;     // a project is left for the verify step
 };

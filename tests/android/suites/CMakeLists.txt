@@ -73,14 +73,15 @@ add_library(qbsuitebase SHARED "${QB_SUITES_HERE}/base.cpp" $<TARGET_OBJECTS:qb_
   ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileOpen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
-  ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileWords.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobileRoom.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileShown.cpp
   # (Android 0.106.0, item 340) the fault shim of the suites' child runs and the call-table hooks it is put in place with
   "${QB_SUITES_HERE}/../faultshim_android.cpp" "${QB_SUITES_HERE}/../plthook.cpp")
 set_source_files_properties("${QB_SUITES_HERE}/../faultshim_android.cpp" PROPERTIES COMPILE_OPTIONS "-U_FORTIFY_SOURCE;-fno-exceptions"
   SKIP_AUTOMOC ON)
 # qbui and qbcore only inside qbsuitebase (PRIVATE): linked PUBLIC, every suite carried its own whole copy of them (the
 # third and fourth runs filled the build machine's disk); the suites take their folders and definitions from here
-_target_link_libraries(qbsuitebase PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,qbui,qbcore>" Qt6::GuiPrivate)
+_target_link_libraries(qbsuitebase PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,qbui,qbcore>" Qt6::GuiPrivate Qt6::WidgetsPrivate)
 _target_link_libraries(qbsuitebase PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets
   Qt6::Svg Qt6::PrintSupport Qt6::Pdf Qt6::PdfWidgets Qt6::Network Qt6::Xml Qt6::Test ZLIB::ZLIB)
 target_include_directories(qbsuitebase PUBLIC "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated"

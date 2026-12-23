@@ -12,8 +12,8 @@ set(APP_ID   "quillbinder")
 # Python tools take --system android); the build takes them as APP_VERSION and APP_VERSION_LABEL, so that the program, the
 # packages and AppInfo.h see one number. A word after the number ("rc2"; empty for a normal release) is shown in Help > About
 # and System Information and is never part of version comparisons.
-set(APP_VERSION_ANDROID "0.109.1")
-set(APP_VERSION_LABEL_ANDROID "rc3")
+set(APP_VERSION_ANDROID "0.109.2")
+set(APP_VERSION_LABEL_ANDROID "rc4")
 set(APP_VERSION "${APP_VERSION_ANDROID}")
 set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")
 if(APP_VERSION_LABEL)
@@ -80,8 +80,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Xml Widgets Svg PrintSupport Pdf P
 # Page view sets the page margins of a text layout through a private Qt class
 # (src/text/PageLayout.cpp) and FontFaces.cpp: the private headers of the same Qt.
 set(QT_NO_PRIVATE_MODULE_WARNING ON) # (Qt 6.10 and later warn about private modules; used knowingly)
-find_package(Qt6 QUIET COMPONENTS GuiPrivate)
-if(NOT TARGET Qt6::GuiPrivate)
+find_package(Qt6 QUIET COMPONENTS GuiPrivate WidgetsPrivate)
+if(NOT TARGET Qt6::GuiPrivate OR NOT TARGET Qt6::WidgetsPrivate)
   message(FATAL_ERROR "The private Qt GUI headers are missing (Qt ${QB_QT_VERSION}: packaging/android/android-qt.sh).")
 endif()
 if(NOT Qt6_VERSION VERSION_EQUAL QB_QT_VERSION)
@@ -255,9 +255,11 @@ qt_add_executable(${APP_ID} src/main.cpp ${QB_RESOURCES_QRC} ${QB_TRANSLATIONS_Q
 # with two fingers. Only this program contains it (src/android is in none of the libraries).
 target_sources(${APP_ID} PRIVATE src/android/Mobile.h src/android/MobileBars.cpp src/android/MobileTouch.cpp
   src/android/MobileHandles.cpp src/android/MobileFiles.cpp src/android/MobileStart.cpp
-  src/android/MobileOpen.cpp src/android/MobileCare.cpp src/android/MobilePen.cpp)
+  src/android/MobileOpen.cpp src/android/MobileCare.cpp src/android/MobilePen.cpp src/android/MobileWords.cpp
+  src/android/MobileRoom.cpp src/android/MobileShown.cpp)
 # (Android 0.93.0: MobileWindows.cpp, the guard for new windows while the keyboard program calls, a fault of
-# Qt 6.12.0 repaired in Qt 6.12.1, is gone, and with it the program's own use of Qt's private headers.)
+# Qt 6.12.0 repaired in Qt 6.12.1, is gone.) (Android 0.109.2: MobileTouch.cpp gives Qt a pen's events once more, with the right
+# place on the screen, through a private header of the same Qt.)
 string(REPLACE "." ";" QB_VERSION_PARTS "${APP_VERSION}")
 list(GET QB_VERSION_PARTS 0 QB_V_MAJOR)
 list(GET QB_VERSION_PARTS 1 QB_V_MINOR)
@@ -294,7 +296,7 @@ set_target_properties(${APP_ID} PROPERTIES
   QT_ANDROID_MIN_SDK_VERSION 28      # Android 9, the oldest Qt ${QB_QT_VERSION} supports
   QT_ANDROID_TARGET_SDK_VERSION 36   # Android 16 (Qt ${QB_QT_VERSION} supports Android 9 to 17, API 28 to 37; the target stays 36: item 348)
   QT_ANDROID_COMPILE_SDK_VERSION 36) # built against the same SDK platform, not the newest one on the machine
-target_link_libraries(${APP_ID} PRIVATE qbui)
+target_link_libraries(${APP_ID} PRIVATE qbui Qt6::GuiPrivate Qt6::WidgetsPrivate) # (MobileTouch.cpp: the pen, the menus)
 if(QB_HUNSPELL_TARGET)
   target_link_libraries(qbcore PUBLIC ${QB_HUNSPELL_TARGET})
   target_compile_definitions(qbcore PUBLIC QB_HAVE_HUNSPELL=1)

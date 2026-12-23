@@ -87,6 +87,8 @@ namespace droid {
 // "keydown ctrl|shift|alt", "keyup ..."): tests/android/java/TestInput.java; (Android 0.109.0) to the views of the window in
 // front, in the process that shows it (cs_plat_android.cpp)
 bool mouse(const QStringList &steps);
+// (Android 0.109.2) a point of Qt's global coordinates in the screen's pixels (Qt's coordinates start below Android's status bar)
+QPoint onScreen(QWidget *of, const QPoint &global);
 // (Android 0.109.0) one key (Android's key code) down or up, from the process whose window is in front (the fake input of X-17, X-18)
 bool key(int androidCode, bool down);
 bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,

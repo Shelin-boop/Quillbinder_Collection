@@ -7,7 +7,9 @@
 #include <QStringList>
 #include <functional>
 
+class QInputMethodEvent;
 class QMainWindow;
+class QObject;
 class QWidget;
 
 namespace qb {
@@ -66,6 +68,24 @@ void setKeyboardStateSource(std::function<KeyboardState()> source);
 void followKeyboard();
 // One line for Help > Troubleshooting and Development > System Information ("physical keyboard in use (Android: keyboard qwerty, ...)").
 QString keyboardText(const KeyboardState &k);
+
+// The words of the on-screen keyboard (android/MobileWords.cpp, Android 0.109.2; the filter of installCare() calls it). A word that such a
+// keyboard writes or marks stays in the text, and what the keyboard changes in it comes in as keys. true: the event is done.
+bool keyboardWord(QObject *text, const QInputMethodEvent *event);
+void keyboardKey(); // a key came from Android itself
+// A list that a field opens while one writes in it, as it is shown or gets its place: the on-screen keyboard stays open, the list stands above it.
+void suggestionList(QWidget *list);
+// The tests' stand-ins for Qt's part for Android: "nothing is held" and "read the text again" (false: not now). Empty: the real ones.
+void setKeyboardForTest(std::function<void()> commit, std::function<bool()> reset);
+// The line one writes in stays above the on-screen keyboard (android/MobileRoom.cpp, Android 0.109.2; installCare() calls it): while the
+// keyboard lies over the view of the text, the view ends where the keyboard begins.
+void followKeyboardRoom();
+// Where the on-screen keyboard begins, on the screen, in the program's units; INT_MAX while none is open.
+int keyboardTop(const QWidget *near);
+void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
+// A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
+// installCare() calls it): Android is asked a moment later; a hidden view is told again what got lost, one behind the others or without a size is put right.
+void seeThatItShows(QWidget *window);
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.
 // A row whose toolbars need more room than the window is wide hands its last toolbars to the next row (a third row
@@ -133,6 +153,10 @@ bool saveAllNow(QMainWindow *window);
 void tabletBeforeWindow();
 // Android 0.100.0 (item 112): the pen's barrel button, eraser and hovering from Android into PenInput (MobilePen.cpp)
 void registerPen();
+// When Android's pen last came down: the time that the event itself carries (0: never yet).
+ulong penCameDown();
+// A help text (QToolTip) is about to show: its window lets every tap through to what lies below (PenActivity.java).
+void helpTextShows(QWidget *text);
 
 // Call once after the main window is shown (main.cpp): the question about the shared folders, the save when
 // Android puts the app away, the commands a tablet cannot have taken out of the menus.
