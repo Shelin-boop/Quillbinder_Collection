@@ -1,0 +1,8 @@
+suites: deps handover models6 relgate stshard verlines 
+deps rc=0 pass=79 fail=0 time=2s 0 failure(s)
+verlines rc=0 pass=20 fail=0 time=0s 0 failure(s)
+stshard rc=0 pass=38 fail=0 time=0s 0 failure(s)
+models6 rc=0 pass=61 fail=0 time=7s 0 failure(s)
+handover rc=0 pass=47 fail=0 time=0s 0 failure(s)
+relgate rc=0 pass=84 fail=0 time=8s 0 failure(s)
+all suites passed
