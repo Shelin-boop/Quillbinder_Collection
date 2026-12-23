@@ -100,11 +100,13 @@ translation-proofreading/qtplugins/tls/libqopensslbackend.so
     to GPL-3.0.txt). Source: https://download.qt.io/official_releases/qt/ (qtbase of that version).
 
 The models are not part of the add-on: it downloads the ones the writer chooses, from the releases
-"models-2" and "models-3" of Quillbinder's repository or from the model's maker, under their own licenses (each model's
-MODEL-LICENSE.txt):
+"models-2", "models-3" and "models-8" of Quillbinder's repository or from the model's maker, under their own licenses
+(each model's MODEL-LICENSE.txt):
     Qwen3 1.7B and Qwen3 4B (Qwen team, Alibaba Cloud): Apache-2.0.
     Hy-MT3 7B (Tencent), from https://huggingface.co/tencent/Hy-MT3-7B-GGUF, unchanged: Apache-2.0. It runs in the
     program's package "AI Engine" (llama.cpp), which has its own license notes.
+    Hy-MT3 7B small (Tencent's model, made smaller by mradermacher), an unchanged copy of the file from
+    https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF: Apache-2.0. It runs in the same package.
 A separate download, the German dictionary (an extract of the English Wiktionary by its contributors, through
 kaikki.org), is licensed under CC BY-SA 4.0; the add-on shows the license before the download. The meanings of English
 words are from Princeton WordNet 3.0 (see WordNet-3.0.txt, which covers both lists).
