@@ -287,7 +287,7 @@ public:
     // ---- 1.6 (0.108.0): only when apiVersion() >= 160
     // The binder of this window's project without the Trash, in the form of ProjectInfo::binder; no other instance is asked
     // (openProjects() asks every running instance). No project: empty.
-    virtual QJsonArray binder() const = 0;
+    virtual QJsonArray binder() const { return {}; }
     // One text document of this window's project by its binder id, filled as documents() fills it; its id is empty when there
     // is no such document, it has no text or it is in the Trash.
     virtual TextDocument document(const QString &id) const = 0;
