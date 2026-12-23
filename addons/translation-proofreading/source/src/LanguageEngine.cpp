@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QMutexLocker>
 #include <QSet>
+#include <QVector>
 
 #include <vector>
 
@@ -117,7 +118,12 @@ bool LanguageEngine::ask(Model &m, const QString &text, const QString &begin, co
 {
     const QByteArray t = text.toUtf8(), b = begin.toUtf8();
     // a dash between words in every form the model writes it; a hyphen inside a word stays allowed
-    static const char *const dashes[] = {"\xe2\x80\x94", " \xe2\x80\x93", nullptr};
+    QVector<const char *> banned;
+    if (o.banDashes)
+        banned << "\xe2\x80\x94" << " \xe2\x80\x93";
+    if (o.banStars)
+        banned << "*";
+    banned << nullptr;
     Call call;
     call.cancel = o.cancel;
     qbai_answer_params p{};
@@ -127,7 +133,7 @@ bool LanguageEngine::ask(Model &m, const QString &text, const QString &begin, co
     p.max_tokens = o.maxPieces;
     p.lines = o.lines;
     p.choices = choices;
-    p.banned = o.banDashes ? dashes : nullptr;
+    p.banned = banned.constData();
     p.cancel = askCancel;
     p.answer = takeAnswer;
     p.user = &call;

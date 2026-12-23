@@ -20,7 +20,9 @@ Manual in the program) describes every function.
   without one the helper says which one to download. The options page says which model does what.
 - **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
   checked.
-- The Translation Helper's list of models describes them in German when the program is in German.
+- The Translation Helper's list of models describes them in German when the program is in German, and says how large a download is
+  before you start it. Two German texts of the helper were wrong and are right now ("die Modelle dürfen keinen schreiben" for the
+  rule against em-dashes; the style **Korrekt**).
 
 ## 0.109.3 rc10
 

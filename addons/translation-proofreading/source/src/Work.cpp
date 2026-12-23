@@ -430,6 +430,7 @@ RunOptions optionsFor(const Request &r)
     if (onlyTranslates(r.model)) {   // (what it is told is in every text: askTranslation)
         o.batch = 1;
         o.banDashes = r.rules.noEmDash;
+        o.banStars = !r.text.contains(QLatin1Char('*'));
         return o;
     }
     o.system = systemPrompt(r);

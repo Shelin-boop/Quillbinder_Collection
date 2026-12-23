@@ -200,7 +200,7 @@
     </message>
     <message>
         <source>No em-dashes (a dash between words becomes a comma; the models may not write one)</source>
-        <translation>Keine Geviertstriche (ein Strich zwischen Wörtern wird zu einem Komma; die Modelle schreiben vielleicht keinen)</translation>
+        <translation>Keine Geviertstriche (ein Strich zwischen Wörtern wird zu einem Komma; die Modelle dürfen keinen schreiben)</translation>
     </message>
     <message>
         <source>American spelling (colour → color, realise → realize, towards → toward ...)</source>
@@ -303,8 +303,8 @@
         <translation>Heruntergeladen und geprüft.</translation>
     </message>
     <message>
-        <source>Not downloaded.</source>
-        <translation>Nicht heruntergeladen.</translation>
+        <source>Not downloaded (%1).</source>
+        <translation>Nicht heruntergeladen (%1).</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -441,7 +441,7 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     </message>
     <message>
         <source>Correct</source>
-        <translation>Korrigieren</translation>
+        <translation>Korrekt</translation>
     </message>
     <message>
         <source>Stop</source>

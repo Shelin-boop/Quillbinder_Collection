@@ -322,6 +322,10 @@ static void theEngine(const qbai_api *api)
     o.banDashes = false;
     e.run(slot, {QStringLiteral("x")}, o, nullptr, &error);
     check(lastAsked().banned.isEmpty(), QStringLiteral("... without the rule nothing is barred"));
+    o.banStars = true;
+    e.run(slot, {QStringLiteral("x")}, o, nullptr, &error);
+    check(lastAsked().banned == QLatin1String("*|"), QStringLiteral("... an asterisk for stress is barred on its own"), lastAsked().banned);
+    o.banStars = false;
 
     // stop in the middle of an answer
     qputenv("QBAI_FAKE_ANSWER_MS", "5000");
@@ -507,6 +511,10 @@ static void thePanel(const qbai_api *api)
     check(done && p->resultText() == QLatin1String("She flickered softly.") && !tool.setting(QStringLiteral("context")).toBool()
               && lastAsked().text.endsWith(QLatin1String("\n\nSie flackerte leise.")),
           QStringLiteral("Context off: the text goes alone"), p->resultText());
+    const QString starred = lastAsked().banned;
+    done = run(QStringLiteral("Sie flackerte *leise*."));
+    check(done && starred.contains(QLatin1String("*|")) && !lastAsked().banned.contains(QLatin1Char('*')),
+          QStringLiteral("no asterisk comes into a translation unless the text has one"), starred + lastAsked().banned);
     p->chooseContext(true);
     waitFor([&p] { return !p->isBusy(); });
     tool.setSetting(QStringLiteral("model"), smallId);
@@ -727,6 +735,36 @@ static void theGermanTexts()
     for (const QJsonValue &v : models)
         check(!de.translate("tp::Catalog", v.toObject().value(QStringLiteral("summary")).toString().toUtf8().constData()).isEmpty(),
               QStringLiteral("the line of the list: ") + v.toObject().value(QStringLiteral("id")).toString());
+
+    // the page as a German reader sees it, with the real list, on a computer that has a Qwen3 model from before
+    QTemporaryDir data;
+    FakeHost host(QString(), data.path());
+    host.version = 160;
+    LockingEngine nothing;
+    TranslateTool tool;
+    tool.setHost(&host);
+    tool.setEngineForTest(&nothing);
+    install(&tool, QStringLiteral("qwen3-1.7b"));
+    qputenv("TP_TEST_MEMINFO_MB", "16000,14000");
+    QCoreApplication::installTranslator(&de);
+    QWidget parent;
+    OptionsPage page(&tool, &parent);
+    QWidget *w = page.widget();
+    parent.resize(760, 1000);
+    w->setParent(&parent);
+    w->resize(740, 980);
+    parent.show();
+    QTest::qWait(50);
+    QStringList english;
+    for (const QJsonValue &v : models)
+        for (const QLabel *l : w->findChildren<QLabel *>())
+            if (l->text().contains(v.toObject().value(QStringLiteral("summary")).toString().left(40)))
+                english << l->text();
+    auto *hy = w->findChild<QRadioButton *>(QStringLiteral("tpChoose:hy-mt3-7b"));
+    check(hy && hy->isChecked() && english.isEmpty(), QStringLiteral("the German page: Hy-MT3 7B is chosen, no model is described in English"), english.join(QLatin1Char('|')));
+    shot(&parent, QStringLiteral("translator-options-de"));
+    QCoreApplication::removeTranslator(&de);
+    qunsetenv("TP_TEST_MEMINFO_MB");
 }
 
 static void theRealModel()
@@ -758,7 +796,7 @@ static void theRealModel()
     };
     const Case cases[] = {
         {"en", "", "Wie kann es dir so egal sein?", "not care|care so little|indifferent|n't care", "matter to you so much|mean so much"},
-        {"en", "", "Das ist mir wurst.", "don't care|do not care|couldn't care|all the same|don't mind|doesn't matter", "sausage"},
+        {"en", "", "Das ist mir wurst.", "don't care|do not care|couldn't care|all the same|don't mind|doesn't matter|don't give", "sausage"},
         {"en", "", "Er hat sie im Stich gelassen.", "let her down|abandoned|left her|deserted|let them down|in the lurch", "stitch|stab"},
         {"en", "Die Lampe auf dem Tisch war alt.", "Sie flackerte die ganze Nacht.", "\\bit\\b", "\\bshe\\b"},
         {"en", "Anna stand am Fenster.", "Sie weinte.", "\\bshe\\b", "\\bit\\b"},

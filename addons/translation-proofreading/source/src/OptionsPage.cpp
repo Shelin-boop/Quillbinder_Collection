@@ -414,6 +414,13 @@ QString OptionsPage::workOf(const QString &id) const
     return QString();
 }
 
+// (2.1) how large a download is, before the click on Download: "5.1 GB"
+static QString sizeText(const CatalogModel *m)
+{
+    const int mb = m ? m->sizeMB : 0;
+    return mb >= 1000 ? QString::number(mb / 1000.0, 'f', 1) + QStringLiteral(" GB") : QString::number(mb) + QStringLiteral(" MB");
+}
+
 void OptionsPage::refresh()
 {
     ModelStore *store = m_tool->store();
@@ -426,7 +433,7 @@ void OptionsPage::refresh()
         r.state->setText(loading ? tr("Downloading ...")
                          : installed ? tr("Downloaded and checked.") + workOf(it.key())
                          : !problem.isEmpty() ? problem
-                                              : tr("Not downloaded."));
+                                              : tr("Not downloaded (%1).").arg(sizeText(store->model(it.key()))));
         r.bar->setVisible(loading);
         r.download->setText(loading ? tr("Stop") : tr("Download"));
         r.download->setEnabled(!installed && problem.isEmpty() && (loading || !store->busy()));

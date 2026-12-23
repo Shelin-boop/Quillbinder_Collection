@@ -42,6 +42,7 @@ struct RunOptions {
     QStringList examples;
     int beam = 2;
     bool banDashes = true;  // the model may not write a dash between words
+    bool banStars = false;  // gguf: nor an asterisk (it sets them around a word it stresses; for a text that has none)
     int batch = 8;          // texts worked together (faster, more memory)
     // chat models: the model state after the system message and the examples is kept for the next run with the same ones. The
     // caller says false for a prompt that is used once (a single word, other words for a word): every kept state takes memory

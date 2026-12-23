@@ -35,6 +35,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   pronouns did not follow the noun ("Es" for the letter), and it took 2 to 4 s more a line. When the number of answer lines or a
   line's length does not fit, each line is asked for on its own (`lineFits`). From the editor: `textAround` looks for the helper's text
   in `ToolHost::editorView()`, the place nearest to the cursor; the lines before it are translated once and kept in `ResultCache`.
+- **What the context does to a text it does not belong to** (the 90 test sentences in their lists, each between strangers; judged by
+  the project): 4 wrong against 6 without context. Four that were wrong became right ("seit ihr Vater gestorben war" is no longer
+  "his father"), two that were right became wrong: "Wie kann dir das nur so egal sein?" ("How can this just be so indifferent to you?")
+  and "Dir ist wohl nicht zu helfen." ("... nothing you can do about him"). On running story text nothing became worse.
+- **Asterisks**: the model may set them around a word it stresses ("I don't want to *not* see you"): barred as the dashes are, for a
+  text that has none (`RunOptions::banStars`).
 - **Single words** go with their language named (`askWord`): "lief" alone came back as "love".
 - **Style**: Correct + Novel (the settings at the start) name no style. "Literary prose" in the prompt made the model choose rarer
   words ("It was weary" for "Es war müde").
