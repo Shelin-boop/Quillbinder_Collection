@@ -41,8 +41,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   does with a view is posted to Android's thread in one order (`QtNative.runAction`), and nothing was found that could leave it hidden or behind.
   Not seen again in 12,864 openings (run 51321908969, a busy and an idle tablet). `seeThatItShows()` asks 250 and 1500 ms after a window or a menu is
   shown, behind Qt's own calls in the same queue; what was wrong stands in the log ("is open and not on the screen: hidden | behind another | size").
-  When that line turns up, it says where to look. A view that gets its size back has lost its picture and Qt does not draw it by itself (the window
-  took taps and stayed empty, 9 times of 9): after a finding the window is told to draw itself (`found()`).
+  When that line turns up, it says where to look. A view that gets its size back shows the picture that was drawn for the wrong size, stretched, and Qt
+  does not draw a new one by itself (the window took taps and showed one blurred corner): after a finding the window is told to draw itself (`found()`).
 - **Taps**: Qt's lists close on a press held longer than the double-click interval; Android's own long press in a text comes at
   about 400 ms (from memory of Android's sources, not looked up); a menu opened by a press closes on the release after more than
   6 moves with a button held (`stillAsking()`).

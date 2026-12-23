@@ -2504,8 +2504,8 @@ void caseAW08()
                 }
                 check(waitFor([&] { return since.elapsed() > 1700 && onScreenState(&dlg).isEmpty(); }, 4000), what + QStringLiteral("the program puts it right"),
                       onScreenState(&dlg));
-                settle(500);
-                const QImage screen = screenPicture(QStringLiteral("back"));
+                settle(1800); // (its last drawing comes 1.3 s after the look)
+                const QImage screen = screenPicture(QStringLiteral("%1-%2").arg(QLatin1String(how)).arg(after));
                 const int percent = screen.isNull() ? 0 : shownAsDrawn(&dlg, screen);
                 check(percent >= 60, what + QStringLiteral("the screen shows it"), QStringLiteral("%1 percent as drawn").arg(percent));
                 hand.begin(what);
@@ -2517,6 +2517,9 @@ void caseAW08()
             }
         }
     }
+    // (each of the six was counted: the drawing after a finding goes by this number)
+    const int found = QJniObject::callStaticMethod<jint>("io/github/shelin_boop/quillbinder/WindowOnScreen", "found", "()I");
+    check(found >= 6, QStringLiteral("(the program counted the windows it found off the screen: %1)").arg(found));
     leaveWindowsOpen(false);
     finishProject(w);
     dropWindow(w);
