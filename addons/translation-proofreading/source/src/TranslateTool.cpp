@@ -716,8 +716,8 @@ QString TranslateTool::chosenModel() const
     if (m_store.model(chosen))
         return chosen;
     // (nothing chosen, and the small Hy-MT3 is there: it stays, the large one is no gain worth a second download)
-    const QString small = QStringLiteral("hy-mt3-7b-small"), standard = standardModel();
-    return standard == QLatin1String("hy-mt3-7b") && !m_store.isInstalled(standard) && m_store.model(small) && m_store.isInstalled(small) ? small : standard;
+    const QString smaller = QStringLiteral("hy-mt3-7b-small"), standard = standardModel();
+    return standard == QLatin1String("hy-mt3-7b") && !m_store.isInstalled(standard) && m_store.model(smaller) && m_store.isInstalled(smaller) ? smaller : standard;
 }
 
 QString TranslateTool::helperModel() const
