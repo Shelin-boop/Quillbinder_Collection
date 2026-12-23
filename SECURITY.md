@@ -53,7 +53,7 @@ reports stay on the computer. As with every connection, the other side sees the 
 | What | When | What is sent | To whom |
 |---|---|---|---|
 | The check for updates | at a start, at most once a day, unless switched off (Help menu); or on **Check for Updates Now** | the program's name | the project's page on GitHub |
-| An update, an add-on, a dictionary, an engine or a language model | when the writer presses its download button | the program's (or add-on's) name, for some its version | the project's releases on GitHub; the speech model and the small voices of Read Aloud (Pocket TTS, Phonon): Hugging Face |
+| An update, an add-on, a dictionary, an engine or a language model | when the writer presses its download button | the program's (or add-on's) name, for some its version | the project's releases on GitHub; the speech model, the small voices of Read Aloud (Pocket TTS, Phonon) and the large file of the Translation Helper's model Hy-MT3 7B: Hugging Face |
 | **File > Import > Web Page** | when the writer imports a page | a common browser's name and the system's languages | the site of that page and of its pictures |
 | A link the writer clicks | when it is clicked | what the writer's own browser sends | the site, in that browser |
 | Translating with DeepL (Translation Helper) | when the writer presses **Translate with DeepL** or **Translate Back**, while DeepL is switched on (off at first) | the text to translate, with the box **Context** the sentences around it; the writer's own DeepL key | DeepL (deepl.com) |

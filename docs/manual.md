@@ -85,7 +85,7 @@ By itself, {{APP}} contacts the internet for one thing only: to look for updates
 | What | When | What is sent | To whom |
 |---|---|---|---|
 | The check for updates | once a day at a start, unless you switch it off; or when you press **Check for Updates Now** | the program's name | the project's page on GitHub |
-| Downloads: an update, an add-on, a dictionary, an engine, a language model | when you press the download button | the name of the program or the add-on, for some the version | the project's releases on GitHub; the speech model and the small voices of Read Aloud (Pocket TTS, Phonon): Hugging Face |
+| Downloads: an update, an add-on, a dictionary, an engine, a language model | when you press the download button | the name of the program or the add-on, for some the version | the project's releases on GitHub; the speech model, the small voices of Read Aloud (Pocket TTS, Phonon) and the large file of the Translation Helper's model Hy-MT3 7B: Hugging Face |
 | **File > Import > Web Page…** | when you import a page | a common browser's name, your system's languages | the site of that page and its pictures |
 | A link you click | when you click it | what your own browser sends | the site, in your browser |
 | Live Sync in your network (section 21) | while Live Sync is on (off at first) | an announcement with an id that changes every hour; your shared projects, encrypted | your paired devices in the same network, nobody outside it |
@@ -95,7 +95,7 @@ By itself, {{APP}} contacts the internet for one thing only: to look for updates
 As with every connection, the other side sees your computer's internet address. Four of these in more detail:
 
 - **File > Import > Web Page…** fetches the page you name and its pictures from that site. Like a browser, it sends the name of a common browser (Firefox on Linux), the languages of your system (for the page's language) and, like every connection, your computer's internet address.
-- **Downloading a language model** for the add-on Translation Helper (section 10) fetches it from the releases of {{APP}}'s repository on GitHub; the standard model Hy-MT3 7B, in both sizes, comes from Hugging Face (huggingface.co). It sends the add-on's name ("Quillbinder-Translation-Addon") and, like every connection, your internet address.
+- **Downloading a language model** for the add-on Translation Helper (section 10) fetches it from the releases of {{APP}}'s repository on GitHub; only the large file of the model Hy-MT3 7B comes from its maker's page on Hugging Face (huggingface.co). It sends the add-on's name ("Quillbinder-Translation-Addon") and, like every connection, your internet address.
 - **Downloading a speech model** (Speech Transcription, section 10) or a small voice of Read Aloud (Pocket TTS, Phonon; section 16) fetches the model from Hugging Face (huggingface.co, a company in the USA). It sends "{{APP}}/<version>" as the program's name and, like every connection, your internet address. A model is installed only when its checksum is the known one. A model file of your own is possible only with the add-on Transcription Model (section 10).
 - **Translating with DeepL** sends the text of the Translation Helper to DeepL, a company in Germany, over an encrypted connection. Nothing goes there while you type, and nothing at all before you have switched it on with a key of your own. It takes a key of a paid DeepL API plan only; section 10 says why.
 

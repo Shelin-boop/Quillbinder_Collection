@@ -2,8 +2,8 @@
 // stand-in for the program (FakeHost.h), with a stand-in for its Qwen3 engine (LockingEngine.h) and the stand-in for the AI
 // engine that the other suites use (<build>/tests/fake-ai-engine). No model is needed (xvfb-run -a ./qb_translator_tests
 // /tmp/shots; exit code = number of failed checks).
-//   - the catalog: Qwen3 1.7B stays first and the default; Hy-MT3 comes from its maker's address at a fixed version, with its size
-//     and SHA-256; none of the older Hunyuan models, whose license leaves out the European Union
+//   - the catalog: Qwen3 1.7B stays first and the default; Hy-MT3 comes from its maker's address at a fixed version, the small one
+//     from the project's own release models-8 in parts, each file with its size and SHA-256; none of the older Hunyuan models, whose license leaves out the European Union
 //   - what Hy-MT3 is asked, and the text before a sentence as background
 //   - the engine over the program's AI engine: a text goes to it whole, no dash, stop, other words, unloading, a missing engine
 //   - both engines as one: one model in the memory at a time
@@ -153,7 +153,7 @@ static void theCatalog()
     check(ids.value(0) == QLatin1String("qwen3-1.7b") && ids.value(1) == QLatin1String("qwen3-4b") && ids.value(2) == QLatin1String("hy-mt3-7b")
               && ids.value(3) == QLatin1String("hy-mt3-7b-small"),
           QStringLiteral("Qwen3 1.7B, Qwen3 4B, and Hy-MT3 7B in two sizes after them"), ids.join(QLatin1Char(' ')));
-    static const QRegularExpression address(QStringLiteral("^https://huggingface\\.co/(tencent/Hy-MT3-7B-GGUF|mradermacher/Hy-MT3-7B-i1-GGUF)/resolve/[0-9a-f]{40}/[A-Za-z0-9._-]+$"));
+    static const QRegularExpression address(QStringLiteral("^https://huggingface\\.co/tencent/Hy-MT3-7B-GGUF/resolve/[0-9a-f]{40}/[A-Za-z0-9._-]+$"));
     static const QRegularExpression sum(QStringLiteral("^[0-9a-f]{64}$"));
     for (const QJsonObject &o : {hy, small}) {
         const QString title = o.value(QStringLiteral("title")).toString();
@@ -162,18 +162,36 @@ static void theCatalog()
                   && o.value(QStringLiteral("license")).toString() == QLatin1String("Apache-2.0")
                   && !o.value(QStringLiteral("nonCommercial")).toBool(true),
               title + QStringLiteral(" only translates; its license is Apache 2.0"));
-        bool fixed = true, weights = false, license = false;
+        const bool ours = o == small;   // the project's own copy
+        bool fixed = o.value(QStringLiteral("release")).toString() == (ours ? QLatin1String("models-8") : QLatin1String(""));
+        bool weights = false, license = false;
+        // a file of our release: no other address, and each part below the 2 GiB that GitHub takes
+        const auto asset = [&](const QJsonObject &f) {
+            return f.value(QStringLiteral("asset")).toString().startsWith(QLatin1String("hy-mt3-7b-small--"))
+                   && sum.match(f.value(QStringLiteral("sha256")).toString()).hasMatch() && f.value(QStringLiteral("size")).toDouble() < 2147483648.0;
+        };
         double bytes = 0;
         for (const QJsonValue &v : o.value(QStringLiteral("files")).toArray()) {
             const QJsonObject f = v.toObject();
-            fixed = fixed && address.match(f.value(QStringLiteral("url")).toString()).hasMatch() && sum.match(f.value(QStringLiteral("sha256")).toString()).hasMatch()
+            const QJsonArray parts = f.value(QStringLiteral("parts")).toArray();
+            double inParts = 0;
+            bool good = true;
+            for (const QJsonValue &part : parts) {
+                good = good && asset(part.toObject());
+                inParts += part.toObject().value(QStringLiteral("size")).toDouble();
+            }
+            const bool from = !ours             ? address.match(f.value(QStringLiteral("url")).toString()).hasMatch()
+                              : parts.isEmpty() ? asset(f) && !f.contains(QStringLiteral("url"))
+                                                : good && inParts == f.value(QStringLiteral("size")).toDouble() && !f.contains(QStringLiteral("url"));
+            fixed = fixed && from && sum.match(f.value(QStringLiteral("sha256")).toString()).hasMatch()
                     && f.value(QStringLiteral("size")).toDouble() > 0;
             weights = weights || f.value(QStringLiteral("name")) == o.value(QStringLiteral("weights"));
             license = license || f.value(QStringLiteral("name")).toString() == QLatin1String("MODEL-LICENSE.txt");
             bytes += f.value(QStringLiteral("size")).toDouble();
         }
         check(fixed && weights && license && qRound(bytes / 1e6) == o.value(QStringLiteral("sizeMB")).toInt(),
-              title + QStringLiteral(": its files come from one fixed version, each with its size and SHA-256, the license among them"));
+              title + (ours ? QStringLiteral(": its files come from the project's own release, each with its size and SHA-256, the license among them")
+                            : QStringLiteral(": its files come from one fixed version, each with its size and SHA-256, the license among them")));
     }
     check(small.value(QStringLiteral("credit")).toString().contains(QLatin1String("changed by mradermacher")),
           QStringLiteral("the small one says who changed Tencent's weights, as its license asks"));

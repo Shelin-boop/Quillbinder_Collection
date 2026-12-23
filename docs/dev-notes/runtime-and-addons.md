@@ -78,9 +78,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The project's own copy of the small file** (the writer's decision of 2026-12-23): the release `models-8`, made by
   `.github/workflows/models-8.yml` (a push to a branch `models-8/**`, or by hand once it is on `main`): the file and Tencent's license at
   their pins (`tools/models/models-8-sources.json`), cut in two parts by `tools/models/copy-model.py` (a file of a release may have less
-  than 2 GiB), the license file with a note of who changed what before it (`models-8-license-head.txt`), `catalog.json` last. Until the
-  release is there the catalog of the add-on names the maker's page; then the entry gets the release and the `files` of that
-  `catalog.json`, and `models-check.yml` the release's name. Must be done before 0.110.0 is released. Tried with the real file and
+  than 2 GiB), the license file with a note of who changed what before it (`models-8-license-head.txt`), `catalog.json` last. The entry of the
+  add-on's catalog has the release and the `files` of that `catalog.json`. Tried with the real file and
   `TP_TEST_CATALOG`, `QB_TP_MODEL_SOURCE`: killed at 0.9 and 2.3 GB, resumed both times, joined with the right SHA-256.
 - **Hy-MT3 7B small** (2026-12-23, for the writer's tablet: 8 GB, Android 16): the same lists without context, judged by the project,
   file / memory / wrong of 90 / seconds a sentence of story text on 4 cores: Q4_K_M 5.1 GB / 5.4 / 6 / 2.5; Q3_K_M 3.8 / 4.0 / 5 / 2.7;

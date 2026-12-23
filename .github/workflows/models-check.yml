@@ -28,7 +28,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for tag in models-1 models-2 models-3; do   # (0.108.0: the catalog names files of models-2 and models-3 only)
+          for tag in models-1 models-2 models-3 models-8; do   # (0.108.0: the catalog names files of models-2 and models-3 only; 0.110.0: and of models-8, Hy-MT3 7B small)
             { gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | "\(.name) \(.size)"' 2>/dev/null || true; } | sort > "here-$tag.txt"
             echo "$tag: $(wc -l < "here-$tag.txt") file(s), $(awk '{s+=$2} END {printf "%.0f", s/1048576}' "here-$tag.txt") MB"
           done
@@ -36,7 +36,7 @@ jobs:
           import json, sys, urllib.request
           catalog = json.load(open(sys.argv[1], encoding="utf-8"))
           have = {}
-          for tag in ("models-1", "models-2", "models-3"):
+          for tag in ("models-1", "models-2", "models-3", "models-8"):
               for line in open("here-%s.txt" % tag, encoding="utf-8"):
                   name, size = line.rsplit(" ", 1)
                   have[(tag, name)] = int(size)
@@ -58,7 +58,7 @@ jobs:
                   for part in (f.get("parts") or [f]):
                       if have.get((tag, part["asset"])) != part["size"]:
                           bad.append("%s: %s (%d bytes) is not on %s" % (model["id"], part["asset"], part["size"], tag))
-          for tag in ("models-1", "models-2", "models-3"):
+          for tag in ("models-1", "models-2", "models-3", "models-8"):
               if have.get((tag, "catalog.json")) is None:
                   bad.append("%s has no catalog.json" % tag)
           print("\n".join(bad) if bad else "every file of the catalog is at its place, with its size")

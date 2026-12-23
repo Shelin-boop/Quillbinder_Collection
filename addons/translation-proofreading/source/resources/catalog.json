@@ -197,7 +197,7 @@
       "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
       "nonCommercial": false,
       "credit": "Hy-MT3-7B by Tencent, https://huggingface.co/tencent/Hy-MT3-7B, licensed under Apache-2.0; changed by mradermacher: its weights made smaller, to about 3 bits (IQ3_XXS), https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF.",
-      "release": "",
+      "release": "models-8",
       "memoryMB": 3400,
       "mapped": true,
       "source": "https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF/tree/9426810141f5ab1052a4e623bb12f4f30879c83d",
@@ -208,17 +208,27 @@
       "files": [
         {
           "name": "MODEL-LICENSE.txt",
-          "asset": "LICENSE.txt",
-          "size": 9673,
-          "sha256": "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc",
-          "url": "https://huggingface.co/tencent/Hy-MT3-7B-GGUF/resolve/4447cb3fa166b0a9b7219fe942a7fa979ac46423/LICENSE.txt"
+          "asset": "hy-mt3-7b-small--MODEL-LICENSE.txt",
+          "size": 10607,
+          "sha256": "4c76253b7e605a577feaa20058f5d02486fafc9cea1824371c4d0f2a9ba6f474"
         },
         {
           "name": "Hy-MT3-7B.i1-IQ3_XXS.gguf",
-          "asset": "Hy-MT3-7B.i1-IQ3_XXS.gguf",
+          "asset": "",
           "size": 3048648576,
           "sha256": "a79addb428cfc71e0bc9802d02225b7ec7a7e543a7b6dfeebe848d88e646d44f",
-          "url": "https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF/resolve/9426810141f5ab1052a4e623bb12f4f30879c83d/Hy-MT3-7B.i1-IQ3_XXS.gguf"
+          "parts": [
+            {
+              "asset": "hy-mt3-7b-small--Hy-MT3-7B.i1-IQ3_XXS.gguf.part1",
+              "size": 1900000000,
+              "sha256": "8401416e11eaa3685c1200fb8e32927e76a7113b3f84f2d30413e528c29a620a"
+            },
+            {
+              "asset": "hy-mt3-7b-small--Hy-MT3-7B.i1-IQ3_XXS.gguf.part2",
+              "size": 1148648576,
+              "sha256": "0fbf77c1fe56b7eb14d3d87d08a2ec9e2323863c2d408ccea782d88d18090256"
+            }
+          ]
         }
       ],
       "sizeMB": 3049
