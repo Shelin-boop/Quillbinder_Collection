@@ -2443,6 +2443,35 @@ void caseAW08()
     check(inner > 10, QStringLiteral("(the Fonts window opened %1 times)").arg(inner));
     check(bad.isEmpty(), QStringLiteral("each window that opens is on the screen and takes a tap"), bad.join(QStringLiteral(" || ")).left(3000));
 
+    // Android's Back closes the front one and nothing else: the app stays where it is
+    const auto back = [&](QWidget *front, const QString &what) {
+        outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+        check(waitFor([&] { return !front->isVisible(); }, 3000), what + QStringLiteral("Android's Back closes it"));
+        settle(1200);
+        const QImage screen = screenPicture(QStringLiteral("back"));
+        const int percent = screen.isNull() ? 0 : shownAsDrawn(w, screen);
+        check(percent >= 60 && QGuiApplication::applicationState() == Qt::ApplicationActive, what + QStringLiteral("the app stays on the screen"),
+              QStringLiteral("%1 percent of the main window as drawn; the app's state %2").arg(percent).arg(int(QGuiApplication::applicationState())));
+    };
+    for (int i = 1; i <= 4; ++i) {
+        const QString what = QStringLiteral("%1, %2: ").arg(i % 2 ? QStringLiteral("a window") : QStringLiteral("a menu")).arg((i + 1) / 2);
+        step(what);
+        heartbeat();
+        if (i % 2) {
+            StyleEditDialog dlg(style, f, w);
+            dlg.open();
+            settle(900);
+            back(&dlg, what);
+        } else {
+            QMenu menu(w);
+            for (const char *entry : {"One", "Two", "Three"})
+                menu.addAction(QString::fromLatin1(entry));
+            menu.popup(w->mapToGlobal(QPoint(300, 300)));
+            settle(900);
+            back(&menu, what);
+        }
+    }
+
     // (soon: the program's first look finds it; after 700 ms: its second one. After both nobody looks any more, and the window stays away: so
     // it was the program that brought the others back)
     for (const char *how : {"hidden", "behind", "size"}) {
@@ -2468,8 +2497,7 @@ void caseAW08()
                 if (!looks) {
                     check(!first.isEmpty() && !waitFor([&] { return onScreenState(&dlg).isEmpty(); }, 3000),
                           what + QStringLiteral("(the window is off the screen, and stays away when nobody looks any more)"));
-                    outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
-                    check(waitFor([&] { return !dlg.isVisible(); }, 3000), what + QStringLiteral("Android's Back closes a window that cannot be seen"));
+                    back(&dlg, what + QStringLiteral("(a window that cannot be seen) "));
                     dlg.reject();
                     settle(200);
                     break;
