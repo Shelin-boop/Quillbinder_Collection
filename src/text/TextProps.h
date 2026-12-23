@@ -38,7 +38,9 @@ enum : int {
     ListIndents,                           // block: QString "level:left:first", a list paragraph's own indents in twips as read
     FaceBold,                              // char: bool, bold comes from the font's face name; the file had the bold switch off
     FaceItalic,                            // char: bool, the same for italic
-    LinkUnderline                          // char: bool, the text of a link is underlined in the file itself
+    LinkUnderline,                         // char: bool, the text of a link is underlined in the file itself
+    // 0.109.4, as Android 0.109.0 (S-E04): char: bool, not underlined set by hand where the style underlines, as NotBold and NotItalic
+    NotUnderline
 };
 } // namespace props
 
