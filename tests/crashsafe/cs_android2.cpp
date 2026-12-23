@@ -66,6 +66,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
@@ -1363,6 +1364,13 @@ void caseAW07()
     unchanged("remark", QStringLiteral("the commented word is in the text and in the saved file, as it was"));
     screenPicture(QStringLiteral("marked"));
 
+    // (Android 0.109.2) the keyboard lies over the window: the line one writes in was behind it
+    const auto keyboardTop = [&] { return w->screen()->geometry().bottom() + 1 - qRound(QGuiApplication::inputMethod()->keyboardRectangle().height() / w->devicePixelRatioF()); };
+    const auto lineOf = [](TextEditor *ed) { return QRect(ed->viewport()->mapToGlobal(ed->cursorRect().topLeft()), ed->cursorRect().size()); };
+    const auto lineFacts = [&](TextEditor *ed) {
+        const QRect r = lineOf(ed);
+        return QStringLiteral("line %1 to %2, keyboard at %3; %4").arg(r.top()).arg(r.bottom()).arg(keyboardTop()).arg(paneFacts(w));
+    };
     step(QStringLiteral("a word is written behind the text"));
     const auto same = [](const QString &x, const QString &y) { return x.compare(y, Qt::CaseInsensitive) == 0; }; // (the keyboard may begin with a capital)
     select(end, end);
@@ -1399,13 +1407,19 @@ void caseAW07()
     check(same(text(), before + QLatin1String("some more words are here now ")), QStringLiteral("every word is there once, in its order"), text().mid(before.size() - 10));
     tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
     check(d->blockCount() == 2 && d->lastBlock().text().isEmpty(), QStringLiteral("Enter begins a new paragraph"), text().right(40));
+    typeOnKeyboard(w, QStringLiteral("a"));
+    const QPoint enter = onKeyboard(w, kEnterX, kEnterY);
+    tapKeyboard({enter, enter, enter, enter});
+    typeOnKeyboard(w, QStringLiteral("so"));
     screenPicture(QStringLiteral("end"));
+    check(d->blockCount() == 6 && d->lastBlock().text().size() == 2 && lineOf(e).bottom() < keyboardTop(), QStringLiteral("the line one writes in stays above the keyboard"),
+          lineFacts(e) + QLatin1String(" | ") + text().right(20));
+    tapKeyboard({enter});
 
     check(start() == was && lacking.isEmpty(), QStringLiteral("the bold word and the comment were never gone"), start() + QLatin1String(" | ") + lacking.join(QLatin1String(" | ")));
     QObject::disconnect(looks);
 
     // ---- a list that opens while one writes: the keyboard stays (it closed with the list), and the list stands above it
-    const auto keyboardTop = [&] { return w->screen()->geometry().bottom() + 1 - qRound(QGuiApplication::inputMethod()->keyboardRectangle().height() / w->devicePixelRatioF()); };
     const auto openList = [&]() -> QWidget * {
         QWidget *list = QApplication::activePopupWidget();
         return list && list->isVisible() ? list : nullptr;
@@ -1470,6 +1484,31 @@ void caseAW07()
             screenPicture(QStringLiteral("found"));
             check(!id.isEmpty() && there && !openList(), QStringLiteral("... and a tap on a finding opens it"), id + QLatin1String(" | ") + listFacts());
             check(same(quick->text(), QStringLiteral("lighthouse")), QStringLiteral("... and the field keeps the search"), quick->text());
+
+            step(QStringLiteral("a tap into a line in the lower half of a long text: the keyboard comes up under it"));
+            TextEditor *found = w->formatTarget();
+            QScrollArea *column = nullptr;
+            for (QWidget *x = found ? found->parentWidget() : nullptr; x && !column; x = x->parentWidget())
+                column = qobject_cast<QScrollArea *>(x);
+            if (column && !QGuiApplication::inputMethod()->isVisible()) {
+                const int whole = column->viewport()->height();
+                const QPoint low = column->viewport()->mapToGlobal(QPoint(column->viewport()->width() / 2, whole * 4 / 5));
+                fingerAt(found->viewport(), found->viewport()->mapFromGlobal(low));
+                const bool open = waitFor([] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; }, 8000);
+                settle(2000);
+                screenPicture(QStringLiteral("low"));
+                check(open && low.y() > keyboardTop() && lineOf(found).bottom() < keyboardTop(), QStringLiteral("the line that was tapped stands above the keyboard"),
+                      QStringLiteral("tapped at %1; ").arg(low.y()) + lineFacts(found));
+                tapKeyboard({enter, enter, enter});
+                typeOnKeyboard(w, QStringLiteral("so"));
+                check(lineOf(found).bottom() < keyboardTop(), QStringLiteral("... and so does the one that is written"), lineFacts(found));
+                backClosesKeyboard();
+                closedKeyboard(w, "Back");
+                check(column->viewport()->height() == whole, QStringLiteral("... and the text has its whole view again when the keyboard is closed"),
+                      QStringLiteral("%1, %2").arg(whole).arg(column->viewport()->height()));
+            } else {
+                check(false, QStringLiteral("(the found text is open, the keyboard closed)"), listFacts());
+            }
         }
     } else {
         check(false, QStringLiteral("(the quick search is on the screen)"));

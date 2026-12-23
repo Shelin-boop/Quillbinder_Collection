@@ -140,11 +140,20 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the keyboard read it again; not more often, because a held Backspace may end with it. Checks: v0109c with a stand-in for Qt's part and the keyboard,
   random rounds against a plain string too; A-W07 with the real keyboard. Enter may come as a text of one line break
   (`InputConnection.commitText("\\n")`) and becomes a key here as well: v1000a's round "On-screen keyboard", A-W06.
+- **The keyboard lies over the window** (`MobileRoom.cpp`; Android 15 and later, for a program whose target is 35 or higher: ours is 36). Up to
+  Android 14 Qt's `SOFT_INPUT_ADJUST_RESIZE` made the window smaller; there it does nothing now (measured on Android 16: the window keeps its
+  1280 x 720 with a keyboard of 448). Qt chooses in `QtInputDelegate.updateSoftInputMode()` (read in 6.11.2): a field smaller than the room above the
+  keyboard: `ADJUST_PAN`, Android moves the window up for it; a taller one: `ADJUST_RESIZE`, so nothing, and the line at the cursor was behind the
+  keyboard. `Room` gives the view that scrolls the text (`TextColumnView`, or the field itself) a lower viewport margin of what the keyboard covers.
+  The view's size stays (no change of the least sizes, so the window cannot grow), and what goes by the viewport's height is right by itself. Then
+  `QInputMethod::show()` once more: Qt measures the field again and does not move the window for it. Not solved: the lower one of two editors
+  above each other in a wide window, which is behind the keyboard as a whole. Checks: v0109c (stand-in for the keyboard's place; 7 fail
+  without it), A-W07.
 - **A list that opens while one writes** (`suggestionList()`, same file; the quick search and a script's list, `QCompleter`). `QAndroidPlatformScreen::topVisibleWindow()`
   gives the focus to the newest window of the types Window, Popup and Dialog; the list became the focus object, takes no text, and Qt closes the keyboard.
   With words that counted only when finished this came late; with letters that count at once it would come after the second one. While the keyboard is
   open the list's `QWindow` gets the type ToolTip (the widget stays a popup, so Qt's own handling of keys and presses goes on), and the list stands above
-  the keyboard. Check: A-W07.
+  the keyboard (looked at again at every Move: `QCompleter` puts an open list below its line again with each letter). Check: A-W07.
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
   about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out

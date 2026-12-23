@@ -74,6 +74,7 @@ add_library(qbsuitebase SHARED "${QB_SUITES_HERE}/base.cpp" $<TARGET_OBJECTS:qb_
   ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileOpen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileWords.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobileRoom.cpp
   # (Android 0.106.0, item 340) the fault shim of the suites' child runs and the call-table hooks it is put in place with
   "${QB_SUITES_HERE}/../faultshim_android.cpp" "${QB_SUITES_HERE}/../plthook.cpp")
 set_source_files_properties("${QB_SUITES_HERE}/../faultshim_android.cpp" PROPERTIES COMPILE_OPTIONS "-U_FORTIFY_SOURCE;-fno-exceptions"

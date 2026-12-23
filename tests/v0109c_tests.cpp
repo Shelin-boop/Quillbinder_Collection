@@ -24,6 +24,7 @@
 #include "ui/Theme.h"
 
 #include <QAbstractItemView>
+#include <QAbstractScrollArea>
 #include <QApplication>
 #include <QCompleter>
 #include <QDir>
@@ -36,6 +37,7 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QRandomGenerator>
+#include <QScrollBar>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
@@ -560,6 +562,52 @@ int main(int argc, char **argv)
             TextEditor::setLockGate(wp, TextEditor::LockGate());
         }
 
+        // ---- the keyboard lies over the lower half of the text (Android 15 and later): the line one writes in stays above it
+        {
+            QTextCursor c(d);
+            c.select(QTextCursor::Document);
+            c.insertText(QStringLiteral("A line of the text.\n").repeated(80) + QStringLiteral("The last line."));
+            settle(200);
+            QAbstractScrollArea *view = nullptr;
+            for (QWidget *w = e->parentWidget(); w && !view; w = w->parentWidget())
+                view = qobject_cast<QAbstractScrollArea *>(w);
+            const int whole = view ? view->viewport()->height() : 0;
+            const int top = view ? view->viewport()->mapToGlobal(QPoint(0, whole * 2 / 5)).y() : 0;
+            const auto lineEnd = [&] { return e->viewport()->mapToGlobal(e->cursorRect().bottomLeft()).y(); };
+            const auto lineTop = [&] { return e->viewport()->mapToGlobal(e->cursorRect().topLeft()).y(); };
+            const auto inSight = [&] { return lineEnd() < top && lineTop() >= view->viewport()->mapToGlobal(QPoint(0, 0)).y(); };
+            // a tap into a line of the lower half, then the keyboard comes
+            view->verticalScrollBar()->setValue(0);
+            QTextCursor low = e->cursorForPosition(e->viewport()->mapFromGlobal(view->viewport()->mapToGlobal(QPoint(view->viewport()->width() / 2, whole * 4 / 5))));
+            QTest::mouseClick(e->viewport(), Qt::LeftButton, Qt::NoModifier, e->cursorRect(low).center());
+            e->setFocus();
+            settle(100);
+            const bool behind = lineEnd() >= top;
+            const int lines = view->verticalScrollBar()->maximum();
+            mobile::setKeyboardTopForTest([top] { return top; });
+            settle(150);
+            check(whole > 200 && behind && inSight(), in + QStringLiteral("the keyboard opens over the line at the cursor: the line comes above it"),
+                  QStringLiteral("view %1 high, keyboard at %2, line %3 to %4").arg(whole).arg(top).arg(lineTop()).arg(lineEnd()));
+            // writing on, at the end of the text
+            cursorTo(d->characterCount() - 1, d->characterCount() - 1);
+            Keyboard k(e);
+            QString hidden;
+            for (int i = 0; i < 12; ++i) {
+                QTest::keyClick(e, Qt::Key_Return);
+                k.type(QStringLiteral("more"));
+                settle(20);
+                if (!inSight())
+                    hidden += QStringLiteral(" %1: %2 to %3").arg(i).arg(lineTop()).arg(lineEnd());
+            }
+            check(hidden.isEmpty(), in + QStringLiteral("... and so does every line one writes"), QStringLiteral("keyboard at %1;%2").arg(top).arg(hidden));
+            view->verticalScrollBar()->setValue(view->verticalScrollBar()->maximum());
+            check(view->verticalScrollBar()->maximum() > lines, in + QStringLiteral("... the text can be moved up to its end"));
+            mobile::setKeyboardTopForTest({});
+            settle(150);
+            check(view->viewport()->height() == whole, in + QStringLiteral("... and the text has its whole view again when the keyboard is closed"),
+                  QStringLiteral("%1, %2").arg(whole).arg(view->viewport()->height()));
+        }
+
         // ---- a text that may not be changed
         fillNotes();
         {
@@ -615,7 +663,7 @@ int main(int argc, char **argv)
             d = note->document();
             cursorTo = [=](int p) { note->setTextCursor(at(note->textCursor(), p)); };
         }
-        field->resize(500, 300);
+        field->resize(500, line ? 300 : 800);
         field->show();
         field->activateWindow();
         field->setFocus();
@@ -654,6 +702,29 @@ int main(int argc, char **argv)
             check(open && typed == QLatin1String("lig") && line->text() == QLatin1String("lighthouse") && !list.popup()->isVisible(),
                   in + QStringLiteral("a list opens while one writes, and its line is taken"), QStringLiteral("%1, '%2', '%3'").arg(open).arg(typed, line->text()));
             line->setCompleter(nullptr);
+        }
+        if (!line) {
+            // a tall field, and a keyboard over its lower half
+            auto *view = static_cast<QAbstractScrollArea *>(field.get());
+            const int whole = view->viewport()->height(), top = view->viewport()->mapToGlobal(QPoint(0, 0)).y() + 120;
+            QTextCursor c(d);
+            c.insertText(QStringLiteral("A line\n").repeated(60));
+            cursorTo(d->characterCount() - 1);
+            settle(50);
+            const auto lineEnd = [&] {
+                QWidget *w = field.get();
+                const QRect r = w->inputMethodQuery(Qt::ImCursorRectangle).toRect();
+                return w->mapToGlobal(r.bottomLeft()).y();
+            };
+            const int before = lineEnd();
+            mobile::setKeyboardTopForTest([top] { return top; });
+            settle(150);
+            const int now = lineEnd(), height = view->viewport()->height();
+            mobile::setKeyboardTopForTest({});
+            settle(150);
+            check(field->height() > top && before >= top && now < top && height < whole, in + QStringLiteral("the line at the cursor stays above the keyboard"),
+                  QStringLiteral("field %1 high, keyboard at %2, the line ended at %3, then at %4; view %5, %6").arg(field->height()).arg(top).arg(before).arg(now).arg(whole).arg(height));
+            check(view->viewport()->height() == whole, in + QStringLiteral("... and the field is whole again"));
         }
         const auto is = [&] { return line ? line->text() : plain(d); };
         QString wrong;

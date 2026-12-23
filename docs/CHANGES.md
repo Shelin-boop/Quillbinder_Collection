@@ -78,6 +78,9 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
   were just writing. Now every letter is in the text at once, and a word that is only marked is not touched. In fields of one line,
   such as the quick search, each letter counts at once, too, and not only the finished word; the list that opens meanwhile leaves the
   keyboard open and stands above it.
+- **The line you write in stays above the on-screen keyboard.** Since Android 15, the keyboard lies over the window instead of making it
+  smaller: a line in the lower half of the text was behind it while you wrote it. The text now ends where the keyboard begins, as long as
+  it is open, in the editor, in focus mode, and in every other tall text field.
 - **The on-screen keyboard writes like a real one.** The corrections while typing (curly quotation marks, dashes, and the others in
   **File > Options > Corrections**) and the colors of a revision work with it, too. In a project shared with Live Sync, it reserves the
   document before the first letter, as a real keyboard does; its text went in without that before, and the sharing device could refuse it.

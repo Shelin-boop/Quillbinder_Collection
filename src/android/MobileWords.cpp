@@ -438,8 +438,8 @@ void suggestionList(QWidget *w)
     if (!im->isVisible())
         return;
     // it stands above the keyboard: below the line where there is room for some rows, else above it
-    const QRect screen = field->screen()->geometry(), area = field->screen()->availableGeometry();
-    const int bottom = qMin(area.bottom() + 1, screen.bottom() + 1 - qRound(im->keyboardRectangle().height() / qMax(1.0, field->devicePixelRatioF())));
+    const QRect area = field->screen()->availableGeometry();
+    const int bottom = qMin(area.bottom() + 1, keyboardTop(field));
     QRect line = field->rect();
     if (const auto *edit = qobject_cast<QTextEdit *>(field))
         line = QRect(edit->viewport()->mapTo(field, edit->cursorRect().topLeft()), edit->cursorRect().size());

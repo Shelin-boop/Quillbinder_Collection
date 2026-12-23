@@ -73,10 +73,16 @@ QString keyboardText(const KeyboardState &k);
 // keyboard writes or marks stays in the text, and what the keyboard changes in it comes in as keys. true: the event is done.
 bool keyboardWord(QObject *text, const QInputMethodEvent *event);
 void keyboardKey(); // a key came from Android itself
-// A list that a field opens while one writes in it, as it is shown or gets its size: the on-screen keyboard stays open, the list stands above it.
+// A list that a field opens while one writes in it, as it is shown or gets its place: the on-screen keyboard stays open, the list stands above it.
 void suggestionList(QWidget *list);
 // The tests' stand-ins for Qt's part for Android: "nothing is held" and "read the text again" (false: not now). Empty: the real ones.
 void setKeyboardForTest(std::function<void()> commit, std::function<bool()> reset);
+// The line one writes in stays above the on-screen keyboard (android/MobileRoom.cpp, Android 0.109.2; installCare() calls it): while the
+// keyboard lies over the view of the text, the view ends where the keyboard begins.
+void followKeyboardRoom();
+// Where the on-screen keyboard begins, on the screen, in the program's units; INT_MAX while none is open.
+int keyboardTop(const QWidget *near);
+void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.
 // A row whose toolbars need more room than the window is wide hands its last toolbars to the next row (a third row

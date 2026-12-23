@@ -492,6 +492,10 @@ public:
             if (o->isWidgetType())
                 return mouse(static_cast<QWidget *>(o), static_cast<QMouseEvent *>(e));
             break;
+        case QEvent::Move: // (a list that is open already is put below its line again with each letter)
+            if (o->isWidgetType() && static_cast<QWidget *>(o)->windowType() == Qt::Popup && static_cast<QWidget *>(o)->isVisible())
+                suggestionList(static_cast<QWidget *>(o));
+            break;
         case QEvent::Resize:
         case QEvent::WindowStateChange:
             if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow() && isMainWindow(static_cast<QWidget *>(o)))
@@ -832,6 +836,7 @@ void installCare()
         QApplication::setStyle(new TabletStyle(base));
     auto *filter = new Filter(qApp);
     qApp->installEventFilter(filter);
+    followKeyboardRoom();
     auto watch = [filter](QScreen *s) {
         QObject::connect(s, &QScreen::availableGeometryChanged, filter, [filter] {
             QTimer::singleShot(0, filter, [filter] { filter->areaChanged(); });
