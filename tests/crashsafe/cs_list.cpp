@@ -258,6 +258,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W04"), QStringLiteral("The tablet turned: the menu bar and the toolbars in full, with Shelin's profile too"), 330, 330, QStringLiteral("OW"), caseAW04, false},
         {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("OD"), caseAW05, false},
         {QStringLiteral("A-W06"), QStringLiteral("Enter on the on-screen keyboard: a paragraph, a heading, a list"), 150, 150, QStringLiteral("OW"), caseAW06, false},
+        {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted; a bold one and one with a comment"), 240, 240, QStringLiteral("OW"), caseAW07, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},

@@ -12,8 +12,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `text::insertParagraph` (the format of the cursor's paragraph without its page break and ruler). `ObjectTextEdit` and
   `NoteTextItem` ask `text::enterClearsFormat` and leave the rest to Qt. A new editor for formatted text needs the same.
 - Android's keyboard apps may send Enter as text (`InputConnection.commitText("\n")`); Qt hands it on as a `QInputMethodEvent` whose
-  commit string is one line break, and no `keyPressEvent` comes. `MobileCare.cpp`, `enterAsText`, makes a key of it for text edits
-  and for the text items of a graphics view.
+  commit string is one line break, and no `keyPressEvent` comes. `MobileWords.cpp` makes keys of it and of all other text of such a
+  keyboard, for text edits and for the text items of a graphics view (android.md, "The words of the on-screen keyboard").
 
 ## 0.106.2 rc8: the quick search's keys, extra toolbar rows, a toolbar beside a pane (items 259, 261, 266, 268)
 

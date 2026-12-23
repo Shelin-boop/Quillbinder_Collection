@@ -1104,20 +1104,59 @@ class TypedWatch : public QObject
 {
 public:
     TypedWatch() { qApp->installEventFilter(this); }
-    QStringList came;
+    QStringList came, marked;
 
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
         if (o->isWidgetType() && e->type() == QEvent::InputMethod) {
-            if (const QString t = static_cast<QInputMethodEvent *>(e)->commitString(); !t.isEmpty())
+            const auto *typed = static_cast<QInputMethodEvent *>(e);
+            if (const QString t = typed->commitString(); !t.isEmpty())
                 came << QStringLiteral("text '%1'").arg(QString(t).replace(QLatin1Char('\n'), QLatin1String("(line break)")));
+            // (a word of the text that the keyboard marks as the one being written)
+            if (const QString t = typed->preeditString(); !t.isEmpty() && typed->replacementLength() == t.size() && !marked.contains(t))
+                marked << t;
         } else if (o->isWidgetType() && e->type() == QEvent::KeyPress) {
             came << QStringLiteral("key %1").arg(static_cast<QKeyEvent *>(e)->key());
         }
         return false;
     }
 };
+
+// A place on Android's on-screen keyboard, as parts of its width and height, for a tap from outside. (Qt gives the keyboard in the window's
+// pixels. The case first took them for units: every tap went beside the screen, and Enter was "not found".)
+QPoint onKeyboard(MainWindow *w, double x, double y)
+{
+    const QRectF keys = QGuiApplication::inputMethod()->keyboardRectangle();
+    const QPointF at(keys.left() + keys.width() * x, keys.top() + keys.height() * y);
+    return plat::droid::onScreen(w, w->mapToGlobal((at / w->devicePixelRatioF()).toPoint()));
+}
+// a letter or the space, as the emulated tablet's keyboard has them (English, the tablet lying)
+QPoint keyFor(MainWindow *w, QChar c)
+{
+    static const struct { const char *letters; double x, y; } rows[] = {{"qwertyuiop", 0.0445, 0.205}, {"asdfghjkl", 0.0895, 0.407}, {"zxcvbnm", 0.1445, 0.607}};
+    for (const auto &row : rows)
+        if (const qsizetype i = QLatin1String(row.letters).indexOf(c); i >= 0)
+            return onKeyboard(w, row.x + 0.09 * double(i), row.y);
+    return onKeyboard(w, 0.5, 0.802);
+}
+constexpr double kEnterX = 0.9275, kEnterY = 0.402, kBackspaceX = 0.95, kBackspaceY = 0.205;
+
+void tapKeyboard(const QList<QPoint> &keys, int ms = 60)
+{
+    QStringList steps;
+    for (const QPoint &p : keys)
+        steps << QStringLiteral("input touchscreen swipe %1 %2 %1 %2 %3").arg(p.x()).arg(p.y()).arg(ms);
+    outsideSteps(steps, 30000 + 4000 * int(keys.size()));
+    settle(900);
+}
+void typeOnKeyboard(MainWindow *w, const QString &text)
+{
+    QList<QPoint> keys;
+    for (const QChar c : text)
+        keys << keyFor(w, c);
+    tapKeyboard(keys);
+}
 } // namespace
 
 void caseAW06()
@@ -1159,46 +1198,183 @@ void caseAW06()
 
     step(QStringLiteral("Enter is looked for on the on-screen keyboard"));
     TypedWatch watch;
-    const QRectF keys = QGuiApplication::inputMethod()->keyboardRectangle();
     QPoint key;
-    for (double y = 0.34; y < 0.9 && key.isNull(); y += 0.08) {
+    for (const double y : {kEnterY, 0.35, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9}) {
         fill(QStringLiteral("Line"));
         watch.came.clear();
-        const QPoint at = QPointF(keys.left() + keys.width() * 0.965, keys.top() + keys.height() * y).toPoint();
-        fingerAt(w, at);
+        const QPoint at = onKeyboard(w, kEnterX, y);
+        tapKeyboard({at});
         const bool found = d->blockCount() == 2 && d->begin().text() == QLatin1String("Line");
-        note(QStringLiteral("a tap at %1,%2 of the keyboard: %3%4").arg(0.965).arg(y).arg(watch.came.isEmpty() ? QStringLiteral("nothing") : watch.came.join(QLatin1String(", ")))
-                 .arg(found ? QStringLiteral(" (Enter)") : QString()));
-        if (found)
+        note(QStringLiteral("a tap at %1,%2 of the keyboard (%3,%4 on the screen): %5%6").arg(kEnterX).arg(y).arg(at.x()).arg(at.y())
+                 .arg(watch.came.isEmpty() ? QStringLiteral("nothing") : watch.came.join(QLatin1String(", "))).arg(found ? QStringLiteral(" (Enter)") : QString()));
+        if (found) {
             key = at;
+            break;
+        }
     }
     fact(QStringLiteral("the on-screen keyboard's Enter"), key.isNull() ? QStringLiteral("not found") : watch.came.join(QLatin1String(", ")));
     screenPicture(QStringLiteral("keyboard"));
-    if (key.isNull()) {
-        note(QStringLiteral("(its Enter key was not found: nothing more is tried with it)"));
-    } else {
+    check(!key.isNull(), QStringLiteral("(its Enter key was found)"), paneFacts(w));
+    if (!key.isNull()) {
         step(QStringLiteral("... after a paragraph, twice; after a heading; in a list"));
         fill(QStringLiteral("Paragraph"));
         const QTextBlockFormat was = d->begin().blockFormat();
-        fingerAt(w, key);
-        fingerAt(w, key);
+        tapKeyboard({key});
+        tapKeyboard({key});
         check(d->blockCount() == 3 && d->begin().next().blockFormat() == was && d->lastBlock().blockFormat() == was, QStringLiteral("two Enters after a paragraph add two lines with its format"), lines());
         fill(QStringLiteral("Heading"), QStringLiteral("Heading 1"));
-        fingerAt(w, key);
+        tapKeyboard({key});
         check(d->blockCount() == 2 && d->begin().blockFormat().headingLevel() == 1 && d->lastBlock().blockFormat().headingLevel() == 0,
               QStringLiteral("after a heading comes body text"), lines());
         fill(QStringLiteral("item"));
         e->toggleList(false);
         settle(300);
-        fingerAt(w, key);
+        tapKeyboard({key});
         const bool second = d->blockCount() == 2 && d->lastBlock().textList();
         const QString then = lines();
-        fingerAt(w, key);
+        tapKeyboard({key});
         check(second && d->blockCount() == 2 && d->begin().textList() && !d->lastBlock().textList(), QStringLiteral("Enter adds an item, and on the empty one it ends the list"),
               then + QStringLiteral(" | ") + lines());
     }
     backClosesKeyboard();
     closedKeyboard(w, "Back");
+    outsideSteps({QStringLiteral("ime off")}, 60000);
+    noKeyboardAttached(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W07 words on the on-screen keyboard
+// (Android 0.109.2) A second after a tap into a word Android's keyboard marks it as the one being written, and Qt took it out of the text
+// for that time: a save was without it, and it came back without its bold or its comment. v0109c tries it with a stand-in; here a finger
+// taps into the text and on the keys of the real keyboard.
+void caseAW07()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    noKeyboardAttached(true);
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    BinderItem *item = w && w->project() ? textItems(w->project()).value(0) : nullptr;
+    TextEditor *e = item ? showDoc(w, item) : nullptr;
+    if (!e) {
+        check(false, QStringLiteral("(a text is open)"));
+        noKeyboardAttached(false);
+        return;
+    }
+    settle(1500);
+    QTextDocument *d = e->document();
+    const auto select = [&](int from, int to) {
+        QTextCursor c(d);
+        c.setPosition(from);
+        c.setPosition(to, QTextCursor::KeepAnchor);
+        e->setTextCursor(c);
+    };
+    {
+        const Formatting f = w->project()->formatting;
+        QTextCursor c(d);
+        c.select(QTextCursor::Document);
+        c.removeSelectedText();
+        c.setBlockFormat(display::blockFormatFor(f, QString()));
+        c.insertText(QStringLiteral("The word and the remark stand at the start of a paragraph that somebody wrote on another day, with many more "
+                                    "words than a finger on the Backspace key takes away in a second and a half, and it ends with a "),
+                     display::charFormatFor(f, QString()));
+    }
+    select(4, 8);
+    QTextCharFormat bold;
+    bold.setFontWeight(QFont::Bold);
+    e->mergeCurrentCharFormat(bold);
+    select(17, 23);
+    e->addLinkedNote(NoteKind::Comment, QStringLiteral("What the comment says"));
+    const int end = d->characterCount() - 1;
+    select(end, end);
+    // the start of the text: its words with their formats
+    const auto start = [&] {
+        QString l;
+        for (auto it = d->begin().begin(); !it.atEnd() && it.fragment().position() < 24; ++it) {
+            const QTextCharFormat f = it.fragment().charFormat();
+            l += QStringLiteral("[%1%2%3]").arg(it.fragment().text().left(24 - it.fragment().position()), f.fontWeight() >= QFont::Bold ? QStringLiteral(" bold") : QString(),
+                                               f.stringProperty(props::NoteText).isEmpty() ? QString() : QStringLiteral(" comment"));
+        }
+        return l;
+    };
+    const auto text = [&] { return d->toPlainText(); };
+    const auto saved = [&] {
+        QString error;
+        w->project()->docs()->saveDirty(&error);
+        QFile file(w->project()->docs()->textPath(item->id));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QString was = start(), all = text();
+    QStringList lacking; // (what a save, a shared document or a crash's recovery would have had in between)
+    const QMetaObject::Connection looks = QObject::connect(d, &QTextDocument::contentsChanged, [&] {
+        if (start() != was && lacking.size() < 5)
+            lacking << start();
+    });
+    check(was.contains(QLatin1String("[word bold]")) && was.contains(QLatin1String("[remark comment]")), QStringLiteral("(the text has a bold word and a comment)"), was);
+    check(openKeyboard(w, e), QStringLiteral("Android's on-screen keyboard is open"), paneFacts(w));
+    TypedWatch watch;
+
+    const auto tapText = [&](int position) {
+        QTextCursor c(d);
+        c.setPosition(position);
+        fingerAt(e->viewport(), e->cursorRect(c).center());
+    };
+    for (const auto &[position, word] : {std::pair(6, QStringLiteral("word")), std::pair(20, QStringLiteral("remark"))}) {
+        step(QStringLiteral("a tap into \"%1\"").arg(word));
+        for (int i = 0; i < 3 && !watch.marked.contains(word); ++i) {
+            if (i > 0) // (a tap elsewhere first: the keyboard looks at a word when the cursor comes to it)
+                tapText(50);
+            tapText(position);
+            waitFor([&] { return watch.marked.contains(word); }, 5000);
+        }
+        check(watch.marked.contains(word), QStringLiteral("(the keyboard marked the word: that is what this case is about)"), watch.marked.join(QLatin1String(", ")));
+        const QByteArray file = saved();
+        check(start() == was && text() == all && file.contains(word.toUtf8()), QStringLiteral("the word is in the text and in the saved file, as it was"),
+              start() + QLatin1Char(' ') + QString::fromUtf8(file.left(200)));
+    }
+    screenPicture(QStringLiteral("marked"));
+
+    step(QStringLiteral("a word is written behind the text"));
+    const auto same = [](const QString &x, const QString &y) { return x.compare(y, Qt::CaseInsensitive) == 0; }; // (the keyboard may begin with a capital)
+    select(end, end);
+    settle(1500);
+    typeOnKeyboard(w, QStringLiteral("house"));
+    const QByteArray file = saved();
+    check(same(text(), all + QLatin1String("house")), QStringLiteral("every letter is in the text while the keyboard holds the word"), text().mid(end - 20));
+    check(QString::fromUtf8(file).contains(QLatin1String("house"), Qt::CaseInsensitive), QStringLiteral("... and in the saved file"), QString::fromUtf8(file.right(200)));
+    screenPicture(QStringLiteral("written"));
+
+    step(QStringLiteral("Undo, and another word"));
+    e->undo();
+    settle(1500);
+    const QString undone = text();
+    typeOnKeyboard(w, QStringLiteral("tree "));
+    check(same(undone, all) && same(text(), all + QLatin1String("tree ")), QStringLiteral("nothing is doubled or lost"), undone.mid(end - 20) + QLatin1String(" | ") + text().mid(end - 20));
+
+    step(QStringLiteral("Backspace: twice, then held"));
+    const QPoint back = onKeyboard(w, kBackspaceX, kBackspaceY);
+    tapKeyboard({back, back});
+    const QString twice = text();
+    check(same(twice, all + QLatin1String("tre")), QStringLiteral("two letters are gone"), twice.mid(end - 20));
+    tapKeyboard({back}, 1500);
+    const QString held = text();
+    fact(QStringLiteral("letters a Backspace held for 1.5 s took"), int(twice.size() - held.size()));
+    check(twice.startsWith(held) && twice.size() - held.size() >= 5, QStringLiteral("a held Backspace goes on deleting, and only at the end"), held.right(60));
+
+    step(QStringLiteral("a sentence at one go, and Enter"));
+    const QString before = text() + (text().endsWith(QLatin1Char(' ')) ? QString() : QStringLiteral(" "));
+    if (before != text())
+        typeOnKeyboard(w, QStringLiteral(" "));
+    typeOnKeyboard(w, QStringLiteral("some more words are here now "));
+    check(same(text(), before + QLatin1String("some more words are here now ")), QStringLiteral("every word is there once, in its order"), text().mid(before.size() - 10));
+    tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
+    check(d->blockCount() == 2 && d->lastBlock().text().isEmpty(), QStringLiteral("Enter begins a new paragraph"), text().right(40));
+    screenPicture(QStringLiteral("end"));
+
+    backClosesKeyboard();
+    closedKeyboard(w, "Back");
+    check(start() == was && lacking.isEmpty(), QStringLiteral("the bold word and the comment were never gone"), start() + QLatin1String(" | ") + lacking.join(QLatin1String(" | ")));
+    QObject::disconnect(looks);
+    note(QStringLiteral("what came from the keyboard: %1").arg(watch.came.join(QLatin1String(", ")).left(1500)));
     outsideSteps({QStringLiteral("ime off")}, 60000);
     noKeyboardAttached(false);
     finishProject(w);

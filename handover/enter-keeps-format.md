@@ -1,6 +1,6 @@
 kind: defect
 areas: ui, behavior
-files: src/ui/TextEditor.cpp, src/ui/ObjectsUi.cpp, src/ui/ObjectsUi.h, src/ui/MindMapScene.cpp, src/text/TextUtil.cpp, src/text/TextUtil.h, src/android/MobileCare.cpp
+files: src/ui/TextEditor.cpp, src/ui/ObjectsUi.cpp, src/ui/ObjectsUi.h, src/ui/MindMapScene.cpp, src/text/TextUtil.cpp, src/text/TextUtil.h, src/android/MobileWords.cpp
 suites: v1000a
 state: finished
 

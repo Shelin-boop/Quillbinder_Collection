@@ -7,7 +7,9 @@
 #include <QStringList>
 #include <functional>
 
+class QInputMethodEvent;
 class QMainWindow;
+class QObject;
 class QWidget;
 
 namespace qb {
@@ -66,6 +68,13 @@ void setKeyboardStateSource(std::function<KeyboardState()> source);
 void followKeyboard();
 // One line for Help > Troubleshooting and Development > System Information ("physical keyboard in use (Android: keyboard qwerty, ...)").
 QString keyboardText(const KeyboardState &k);
+
+// The words of the on-screen keyboard (android/MobileWords.cpp, Android 0.109.2; the filter of installCare() calls it). A word that such a
+// keyboard writes or marks stays in the text, and what the keyboard changes in it comes in as keys. true: the event is done.
+bool keyboardWord(QObject *text, const QInputMethodEvent *event);
+void keyboardKey(); // a key came from Android itself
+// The tests' stand-ins for Qt's part for Android: "nothing is held" and "read the text again" (false: not now). Empty: the real ones.
+void setKeyboardForTest(std::function<void()> commit, std::function<bool()> reset);
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.
 // A row whose toolbars need more room than the window is wide hands its last toolbars to the next row (a third row

@@ -126,8 +126,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **A resting finger asks the thing it is on.** A thing that takes no press (a label, a card) leaves it to its parent, and the touch filter then held the parent
   for the one that was touched: the menu of the synopsis picture did not open. The first one is kept now (`first` in `mouse()`). Checks:
   `menuOrderRound()` (a label with a menu), and the hand's places "(synopsis picture)" and "(comment card)".
-- **Enter from the on-screen keyboard** may come as a text of one line break (`InputConnection.commitText("\\n")`), which never reaches `keyPressEvent()`:
-  `MobileCare::enterAsText()` makes a key of it. Checks: v1000a's round "On-screen keyboard", A-W06 on the real one.
+- **The words of the on-screen keyboard** (`MobileWords.cpp`; older than this version, in every Android version). Android's keyboard sets a "composing
+  region" on the word at the cursor, also on a finished one about a second after a tap. Android's fields only mark it; Qt
+  (`QAndroidInputContext::focusObjectStartComposing()`, read in 6.11.2) replaces it in the document by a preedit text and hands it back as a plain
+  commit: gone from a save meanwhile, and back with the format of the letter before it, so without bold, comment (with its words) and footnote.
+  Typing also came in without any key: no lock for a shared document, no revision color, no corrections, a link or a comment went on at its end.
+  In a field of one line a word counted only when it was finished (`QLineEdit::text()` is without a preedit text).
+  `keyboardWord()` takes such an event before the text does: only what differs is typed, as keys, and `QInputMethod::commit()` inside the event tells Qt
+  that nothing is held. Qt then keeps the region alone (its own state for a cursor outside the region) and names the place in the text with each change.
+  When the text there becomes another one (Undo, a correction of another length, a letter that waits for the lock) `QInputMethod::reset()` lets
+  the keyboard read it again; not more often, because a held Backspace may end with it. Checks: v0109c with a stand-in for Qt's part and the keyboard,
+  random rounds against a plain string too; A-W07 with the real keyboard. Enter may come as a text of one line break
+  (`InputConnection.commitText("\\n")`) and becomes a key here as well: v1000a's round "On-screen keyboard", A-W06.
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,
   about 190 times in 4 ms (A-P11's log). It is now remembered and done once.
 - **Test, not program** (same run). S-T03: the right click on a picture was asked for 1,000 px below the screen, as the text was still being laid out

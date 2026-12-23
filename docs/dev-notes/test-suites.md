@@ -2,7 +2,7 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## A-T01 to A-X24, A-F02, A-W02 to A-W06: a hand on the tablet (Android 0.109.2)
+## A-T01 to A-X24, A-F02, A-W02 to A-W07: a hand on the tablet (Android 0.109.2)
 
 - `tests/crashsafe/cs_hands.cpp` goes through every menu of the menu bar, the right-click menus and the windows they open, and uses
   every button, box, list, field and slider in them: `A-T..` a finger, `A-P..` a pen, `A-X..` a mouse, 24 parts each. `Hand` aims
@@ -20,8 +20,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   wrong order (`menuOrderRound()`), a finger that rolls over a button's edge (`buttonEdgeRound()`), a pen that passes over a menu.
 - A window that shows progress is not waited for from the timer that found it: that timer runs inside the work it shows (A-T24 of run 51227316457).
 - A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
-- A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). It looks for the key
-  along the right edge; with a keyboard that has it elsewhere it says so and tries no more: read the log after a new system image.
+- A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word and
+  one with a comment, waits until the keyboard marks them, writes, undoes, deletes (also with a held Backspace) and saves meanwhile. Both know the
+  places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
+  new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
 - Needs: `O` steps from outside, `W` 2560 x 1600 at 2 pixels a unit, `D` 2944 x 1840 at 2 pixels a unit (Lenovo Idea Tab Pro 12.7).
 
 ## v1000a (Android 0.109.2: Enter keeps the format)
@@ -33,7 +35,16 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   selection in a list; a page break before the paragraph; a read-only text; Combined Text. Then an object's long text field
   (`ObjectTextEdit`) and a mind map note (`NoteTextItem`), whose lists and headings stay with Qt. On 0.109.3, 35 checks fail.
 - On Android a third round hands every Enter in as an on-screen keyboard does (a `QInputMethodEvent` with a line break); without
-  `enterAsText` (`MobileCare.cpp`) five of its checks fail.
+  `MobileWords.cpp` five of its checks fail.
+
+## v0109c (Android 0.109.2: the words of the on-screen keyboard)
+
+- `qb_v0109c_tests`: `Keyboard` stands in for the keyboard and for Qt's part for Android (the same events in the same order as Qt's
+  `qandroidinputcontext.cpp`, read in 6.11.2; check it against a new Qt). In a Markdown and an RTF project: a bold word, a comment
+  and a footnote marked and handed back; a save meanwhile; letters into such words; a new word, corrected words, curly marks, dashes, emojis,
+  deleting, a selection, a long text; Undo while a word is marked; the lock of a shared document; a read-only text. Then 200 random rounds each in
+  a `QTextEdit`, a `QPlainTextEdit`, a mind map note and a `QLineEdit` against a plain string (a second argument sets the rounds; 5,000 were
+  run once). Without `MobileWords.cpp` 27 checks fail.
 
 ## v1000b (Android 0.109.2: the personal dictionary, names that look alike)
 

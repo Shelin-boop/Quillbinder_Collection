@@ -892,6 +892,9 @@ QList<TextEditor *> &allEditors()
     static QList<TextEditor *> l;
     return l;
 }
+// a key that writes something (Android 0.109.2: also an emoji of the on-screen keyboard, whose first half alone is not printable)
+bool isTyped(const QKeyEvent *e) { return !e->text().isEmpty() && (e->text().at(0).isPrint() || e->text().at(0).isHighSurrogate()); }
+
 // a key that changes the text (not a movement, a selection or a shortcut that only reads)
 bool keyChangesText(const QKeyEvent *e)
 {
@@ -911,7 +914,7 @@ bool keyChangesText(const QKeyEvent *e)
     }
     if (e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier) && !(e->modifiers() & Qt::AltModifier))
         return false;
-    return !e->text().isEmpty() && e->text().at(0).isPrint();
+    return isTyped(e);
 }
 } // namespace
 
@@ -957,6 +960,8 @@ bool TextEditor::needsLock(bool notesOnly)
         return false;
     return !gate(m_item->id, m_isNotes);
 }
+
+bool TextEditor::mayChangeNow() { return m_replaying || !lockGateFor(m_project) || (!needsLock() && m_heldKeys.isEmpty()); }
 
 void TextEditor::replayHeldKeys(bool granted)
 {
@@ -1126,7 +1131,7 @@ void TextEditor::keyPressEvent(QKeyEvent *e)
             return;
         }
     }
-    const bool isText = !e->text().isEmpty() && e->text().at(0).isPrint() && noMods;
+    const bool isText = isTyped(e) && noMods;
     if (isText) {
         // do not extend links and linked notes when typing at their end
         QTextCharFormat cur = c.charFormat();

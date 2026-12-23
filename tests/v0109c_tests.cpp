@@ -1,0 +1,734 @@
+// The words of an on-screen keyboard (Android 0.109.2; ./qb_v0109c_tests [folder [random rounds]]; exit code = number of failed checks).
+// Such a keyboard holds the word at the cursor, and Qt's part for Android took the word out of the text for that time: a save was without
+// it, and a bold word, a comment or a footnote lost its format when it came back. A stand-in keyboard sends here what Qt's part sends
+// (qandroidinputcontext.cpp, Qt 6.11 and 6.12); the case A-W07 of the system test does it with the real one.
+//   - a word that is marked stays in the text, with its format, its comment and its footnote, also in the file of a save
+//   - what is written is in the text letter by letter, one word one undo step, with the marks and corrections of typed keys
+//   - a word corrected by the keyboard, letters and words deleted, a text from its clipboard, an emoji, a selection written over
+//   - Undo while a word is marked: the keyboard reads the text again, nothing is doubled
+//   - a shared document is asked for before the first letter, and no letter gets lost or changes its place
+//   - a text that may not be changed stays as it is; the plain fields, the notes of a mind map, fields of one line
+//   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
+#include "android/Mobile.h"
+#include "core/BinderItem.h"
+#include "core/BinderModel.h"
+#include "core/DocumentStore.h"
+#include "core/Project.h"
+#include "core/ProjectTemplates.h"
+#include "text/TextProps.h"
+#include "ui/AppSettings.h"
+#include "ui/EditorPane.h"
+#include "ui/MainWindow.h"
+#include "ui/MindMapScene.h"
+#include "ui/TextEditor.h"
+#include "ui/Theme.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QIcon>
+#include <QInputMethodEvent>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QRandomGenerator>
+#include <QStyleFactory>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+
+#include <cstdio>
+#include <functional>
+#include <memory>
+
+using namespace qb;
+
+static int failures = 0;
+
+static void check(bool ok, const QString &what, const QString &detail = QString())
+{
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
+    if (!ok) {
+        ++failures;
+        if (!detail.isEmpty())
+            std::printf("      %s\n", qPrintable(detail.left(1500)));
+    }
+    std::fflush(stdout);
+}
+
+static void settle(int ms = 100)
+{
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QTest::qWait(5);
+    }
+}
+
+// ================================================================ the stand-in for the on-screen keyboard and Qt's part for Android
+class Keyboard
+{
+public:
+    explicit Keyboard(QObject *text) : m_to(text)
+    {
+        mobile::setKeyboardForTest([this] { letGo(); },
+                                   [this] {
+                                       ++again;
+                                       letGo();
+                                       clear();
+                                       return true;
+                                   });
+    }
+    ~Keyboard() { mobile::setKeyboardForTest({}, {}); }
+
+    int again = 0;                  // how often the program asked it to read the text again
+    std::function<void()> between;  // called after every event
+
+    int cursor() const { return blockStart() + ask(Qt::ImCursorPosition).toInt(); }
+    int anchor() const { return blockStart() + ask(Qt::ImAnchorPosition).toInt(); }
+
+    // it writes a word, or changes the one it holds
+    void write(const QString &text)
+    {
+        Step step(this);
+        const int at = qMin(cursor(), anchor());
+        if (!m_word.isEmpty() && cursor() != anchor())
+            place(ask(Qt::ImCursorPosition).toInt());
+        if (m_start < 0)
+            m_start = at;
+        const int old = int(m_word.size());
+        const bool held = m_held >= 0;
+        m_word = text;
+        if (!text.isEmpty() && !text.contains(QLatin1Char('\n'))) {
+            m_held = m_start + int(text.size());
+            QInputMethodEvent e(text, {{QInputMethodEvent::TextFormat, 0, int(text.size()), underlined()}, {QInputMethodEvent::Cursor, int(text.size()), 1}});
+            if (old > 0 && !held)
+                e.setCommitString({}, m_start - at, old);
+            send(&e);
+        } else {
+            m_held = -1;
+            QInputMethodEvent e;
+            if (held)
+                e.setCommitString(text);
+            else
+                e.setCommitString(text, m_start - at, old);
+            if (text.isEmpty())
+                clear();
+            send(&e);
+        }
+    }
+    // it is done with the word
+    void finish()
+    {
+        Step step(this);
+        letGo();
+        clear();
+    }
+    void give(const QString &text)
+    {
+        Step step(this);
+        write(text);
+        finish();
+    }
+    // it takes a finished word of the text (a tap into the word)
+    void mark(int from, int to)
+    {
+        Step step(this);
+        finish();
+        const QVariant before = ask(Qt::ImTextBeforeCursor), after = ask(Qt::ImTextAfterCursor);
+        if (before.isValid() && after.isValid())
+            m_word = (before.toString() + after.toString()).mid(from - cursor() + int(before.toString().size()), to - from);
+        else
+            m_word = ask(Qt::ImSurroundingText).toString().mid(from - blockStart(), to - from);
+        m_start = from;
+    }
+    void select(int from, int to)
+    {
+        Step step(this);
+        letGo();
+        QInputMethodEvent e({}, {{QInputMethodEvent::Selection, from - blockStart(), to - from}});
+        send(&e);
+    }
+    void deleteBefore(int letters) // (as Qt does it when nothing is marked)
+    {
+        Step step(this);
+        letGo();
+        QInputMethodEvent e;
+        e.setCommitString({}, -letters, letters);
+        send(&e);
+    }
+    // letter by letter
+    void type(const QString &word)
+    {
+        for (int i = 1; i <= word.size(); ++i)
+            write(word.left(i));
+    }
+
+private:
+    struct Step { // (Qt marks the word again when the keyboard is through with one step)
+        explicit Step(Keyboard *k) : keyboard(k) { ++k->m_steps; }
+        ~Step()
+        {
+            if (--keyboard->m_steps == 0)
+                keyboard->take();
+        }
+        Keyboard *keyboard;
+    };
+    static QTextCharFormat underlined()
+    {
+        QTextCharFormat f;
+        f.setFontUnderline(true);
+        return f;
+    }
+    QVariant ask(Qt::InputMethodQuery what) const
+    {
+        QInputMethodQueryEvent q(what);
+        QCoreApplication::sendEvent(m_to, &q);
+        return q.value(what);
+    }
+    int blockStart() const // (a field of one line has no such number)
+    {
+        const QVariant at = ask(Qt::ImAbsolutePosition);
+        return at.isValid() ? at.toInt() - ask(Qt::ImCursorPosition).toInt() : 0;
+    }
+    void send(QInputMethodEvent *e)
+    {
+        QCoreApplication::sendEvent(m_to, e);
+        if (between)
+            between();
+    }
+    void place(int inBlock)
+    {
+        QInputMethodEvent e({}, {{QInputMethodEvent::Selection, inBlock, 0}});
+        send(&e);
+    }
+    void clear()
+    {
+        m_word.clear();
+        m_start = m_held = -1;
+    }
+    void take()
+    {
+        if (m_held >= 0 || m_word.isEmpty() || m_word.contains(QLatin1Char('\n')))
+            return;
+        const int at = cursor();
+        if (at != anchor() || at < m_start || at > m_start + m_word.size())
+            return;
+        m_held = at;
+        QInputMethodEvent e(m_word, {{QInputMethodEvent::Cursor, at - m_start, 1}, {QInputMethodEvent::TextFormat, 0, int(m_word.size()), underlined()}});
+        e.setCommitString({}, m_start - at, int(m_word.size()));
+        send(&e);
+    }
+    void letGo()
+    {
+        if (m_held < 0)
+            return;
+        const int at = m_held - blockStart();
+        m_held = -1;
+        QInputMethodEvent back;
+        back.setCommitString(m_word);
+        send(&back);
+        place(at);
+    }
+
+    QObject *m_to;
+    QString m_word;     // the word it holds
+    int m_start = -1;   // ... where it begins
+    int m_held = -1;    // the cursor, while Qt has the word out of the text
+    int m_steps = 0;
+};
+
+static QString plain(const QTextDocument *d) { return d->toPlainText(); }
+
+// the pieces of the text with what a writer sees or can lose: *bold*, {note's words}
+static QString pieces(const QTextDocument *d)
+{
+    QString s;
+    for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+        if (b != d->begin())
+            s += QLatin1Char('/');
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat f = it.fragment().charFormat();
+            QString t = it.fragment().text();
+            if (f.fontWeight() >= QFont::Bold)
+                t = QLatin1Char('*') + t + QLatin1Char('*');
+            if (isLinkedNote(NoteKind(f.intProperty(props::NoteKind))))
+                t += QLatin1Char('{') + f.stringProperty(props::NoteText) + QLatin1Char('}');
+            s += t;
+        }
+    }
+    return s;
+}
+
+static QByteArray contentsOf(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+int main(int argc, char **argv)
+{
+    QTemporaryDir home;
+    qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
+    qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+    QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0109cTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0109cTest"));
+    QApplication app(argc, argv);
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(":/icons"));
+    QIcon::setThemeName(QStringLiteral("qbicons"));
+    AppSettings &as = AppSettings::instance();
+    as.load();
+    as.theme = QStringLiteral("light");
+    as.backupOnClose = false;
+    as.backupOnOpen = false;
+    as.smartQuotes = as.smartDashes = true;
+    as.save();
+    theme::apply();
+    mobile::installCare();
+    templates::Info blank;
+    for (const auto &t : templates::all())
+        if (t.id == QLatin1String("blank"))
+            blank = t;
+
+    // ================================================================ the editor of a project
+    for (const bool rtf : {false, true}) {
+        const QString in = rtf ? QStringLiteral("RTF project: ") : QStringLiteral("Markdown project: ");
+        QTemporaryDir td;
+        QString err;
+        auto p = templates::createProject(blank, td.path(), QStringLiteral("Keyboard"), &err);
+        const QString id = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Work"))->id;
+        QTextCursor(p->docs()->text(id)).insertText(QStringLiteral("x"));
+        if (rtf)
+            p->docs()->convertStorage(StorageFormat::Rtf, &err);
+        p->save(&err);
+        const QString path = p->indexPath();
+        p.reset();
+        MainWindow w;
+        w.resize(1100, 760);
+        w.show();
+        settle(200);
+        w.openProject(path);
+        settle(400);
+        Project *wp = w.project();
+        TextEditor *e = nullptr;
+        if (wp)
+            for (EditorPane *pane : w.findChildren<EditorPane *>())
+                if (pane->isVisible() && !e) {
+                    pane->showItems({wp->item(id)}, false, int(ViewMode::Single));
+                    settle(250);
+                    e = pane->currentEditor();
+                }
+        check(e != nullptr, in + QStringLiteral("(the text is open)"), err);
+        if (!e)
+            return failures;
+        w.activateWindow();
+        e->setFocus();
+        settle(50);
+        QTextDocument *d = e->document();
+        const auto cursorTo = [&](int anchor, int position) {
+            QTextCursor c(d);
+            c.setPosition(anchor);
+            c.setPosition(position, QTextCursor::KeepAnchor);
+            e->setTextCursor(c);
+        };
+        const auto fill = [&](const QString &text) {
+            QTextCursor c(d);
+            c.select(QTextCursor::Document);
+            c.insertText(QStringLiteral("."), QTextCharFormat());
+            c.select(QTextCursor::Document);
+            c.insertText(text, QTextCharFormat());
+            d->clearUndoRedoStacks();
+            cursorTo(int(text.size()), int(text.size()));
+        };
+        // "The word and the remark, a source here.": a bold word, a comment, a footnote
+        const auto fillNotes = [&] {
+            fill(QStringLiteral("The word and the remark, a source here."));
+            cursorTo(4, 8);
+            QTextCharFormat bold;
+            bold.setFontWeight(QFont::Bold);
+            e->mergeCurrentCharFormat(bold);
+            cursorTo(17, 23);
+            e->addLinkedNote(NoteKind::Comment, QStringLiteral("What the comment says"));
+            cursorTo(27, 33);
+            e->addLinkedNote(NoteKind::LinkedFootnote, QStringLiteral("What the footnote says"));
+            d->clearUndoRedoStacks();
+            cursorTo(0, 0);
+        };
+        const QString noted = QStringLiteral("The *word* and the remark{What the comment says}, a source{What the footnote says} here.");
+
+        // ---- a tap into a word: the keyboard marks it, and later hands it back
+        fillNotes();
+        check(pieces(d) == noted, in + QStringLiteral("(the text has a bold word, a comment and a footnote)"), pieces(d));
+        {
+            Keyboard k(e);
+            QStringList lacking;
+            k.between = [&] {
+                if (pieces(d) != noted)
+                    lacking << pieces(d);
+            };
+            for (const auto &[from, to] : {std::pair(4, 8), std::pair(17, 23), std::pair(27, 33)}) {
+                cursorTo(from + 2, from + 2);
+                k.mark(from, to);
+            }
+            check(lacking.isEmpty() && k.cursor() == 29, in + QStringLiteral("a word the keyboard marks stays in the text"), lacking.join(QLatin1String("\n      ")));
+            k.finish();
+            check(pieces(d) == noted && !d->isUndoAvailable(), in + QStringLiteral("... it is still bold, still has its comment and its footnote, and is no change of the text"), pieces(d));
+
+            // ---- a save while the keyboard holds a word
+            k.between = {};
+            const auto saved = [&] {
+                wp->docs()->saveDirty(&err);
+                return contentsOf(wp->docs()->textPath(id));
+            };
+            cursorTo(39, 39);
+            k.type(QStringLiteral("xyz"));
+            const QByteArray written = saved();
+            k.finish();
+            cursorTo(19, 19);
+            k.mark(17, 23);
+            QTextCursor(d).insertText(QStringLiteral("Now "));
+            const QByteArray marked = saved();
+            check(written.contains("here.xyz") && marked.contains("remark") && marked.contains("Now "), in + QStringLiteral("a save has the word that is being written and the one that is marked"),
+                  QString::fromUtf8(written.right(600) + "\n----\n" + marked.right(600)));
+            k.finish();
+        }
+
+        // ---- letters into such words
+        fillNotes();
+        {
+            Keyboard k(e);
+            cursorTo(6, 6);
+            k.mark(4, 8);
+            k.write(QStringLiteral("woXrd"));
+            k.finish();
+            cursorTo(20, 20);
+            k.mark(18, 24);
+            k.write(QStringLiteral("remarks"));
+            k.finish();
+            const QString is = pieces(d);
+            check(is.startsWith(QLatin1String("The *woXrd* and the remark")) && is.contains(QLatin1String("{What the comment says}"))
+                      && is.contains(QLatin1String("source{What the footnote says}")) && plain(d) == QLatin1String("The woXrd and the remarks, a source here."),
+                  in + QStringLiteral("a letter written into a bold word is bold, a longer word keeps its comment"), is);
+        }
+
+        // ---- writing
+        fill(QStringLiteral("Start "));
+        {
+            Keyboard k(e);
+            QStringList steps;
+            k.between = [&] { steps << plain(d); };
+            k.type(QStringLiteral("house"));
+            k.give(QStringLiteral("house "));
+            k.between = {};
+            steps.removeDuplicates();
+            check(steps == QStringList{QStringLiteral("Start h"), QStringLiteral("Start ho"), QStringLiteral("Start hou"), QStringLiteral("Start hous"),
+                                       QStringLiteral("Start house"), QStringLiteral("Start house ")},
+                  in + QStringLiteral("each letter of a new word is in the text at once"), steps.join(QLatin1String(" | ")));
+            check(k.cursor() == 12 && k.again == 0, in + QStringLiteral("... the cursor is behind it, and the keyboard goes on undisturbed"), QStringLiteral("%1, %2").arg(k.cursor()).arg(k.again));
+            e->undo();
+            const QString one = plain(d);
+            e->redo();
+            check(one == QLatin1String("Start ") && plain(d) == QLatin1String("Start house "), in + QStringLiteral("... Undo takes it back in one step"), one + QLatin1String(" | ") + plain(d));
+            settle(20);
+        }
+        fill(QStringLiteral("Say "));
+        {
+            Keyboard k(e);
+            k.type(QStringLiteral("teh"));
+            k.give(QStringLiteral("the "));
+            check(plain(d) == QLatin1String("Say the "), in + QStringLiteral("a word corrected by the keyboard"), plain(d));
+            k.type(QStringLiteral("don't"));
+            k.give(QStringLiteral("don't "));
+            settle(20);
+            check(plain(d) == QStringLiteral("Say the don\u2019t ") && k.again == 0, in + QStringLiteral("a straight mark becomes a curly one, once, as with keys"), plain(d) + QStringLiteral(" %1").arg(k.again));
+            k.give(QStringLiteral("-"));
+            k.give(QStringLiteral("-"));
+            settle(20);
+            QTest::keyClicks(e, QStringLiteral(" --"));
+            const QString both = plain(d).mid(int(QStringLiteral("Say the don't ").size()));
+            check(both.section(QLatin1Char(' '), 0, 0) == both.section(QLatin1Char(' '), 1, 1) && both.section(QLatin1Char(' '), 0, 0).size() == 1,
+                  in + QStringLiteral("... and two hyphens the same dash"), plain(d));
+        }
+        fill(QStringLiteral("A \U0001F600"));
+        {
+            Keyboard k(e);
+            k.give(QStringLiteral("\U0001F3D4\uFE0F"));
+            k.give(QStringLiteral("\U0001F469\u200D\U0001F680"));
+            const QString all = plain(d);
+            k.deleteBefore(5);
+            k.deleteBefore(3);
+            k.deleteBefore(2);
+            check(all == QStringLiteral("A \U0001F600\U0001F3D4\uFE0F\U0001F469\u200D\U0001F680") && plain(d) == QLatin1String("A "), in + QStringLiteral("emojis come and go as a whole"), all + QLatin1String(" | ") + plain(d));
+        }
+
+        // ---- deleting
+        fill(QStringLiteral("One two\nthree four"));
+        {
+            Keyboard k(e);
+            k.mark(14, 18);
+            k.write(QStringLiteral("fou"));
+            k.write(QStringLiteral("fo"));
+            k.write(QString());
+            const QString word = plain(d);
+            k.deleteBefore(1);
+            k.deleteBefore(5);
+            const QString line = plain(d);
+            k.deleteBefore(1);
+            check(word == QLatin1String("One two\nthree ") && line == QLatin1String("One two\n") && plain(d) == QLatin1String("One two") && k.cursor() == 7,
+                  in + QStringLiteral("letters, words and a line break deleted"), QStringLiteral("%1 | %2 | %3, cursor %4").arg(word, line, plain(d)).arg(k.cursor()));
+        }
+
+        // ---- a selection is written over; a text from the keyboard's clipboard
+        fill(QStringLiteral("Keep this away"));
+        {
+            Keyboard k(e);
+            cursorTo(5, 9);
+            k.type(QStringLiteral("th"));
+            k.finish();
+            check(plain(d) == QLatin1String("Keep th away"), in + QStringLiteral("a selection is written over"), plain(d));
+            QStringList lines;
+            for (int i = 0; i < 40; ++i)
+                lines << QStringLiteral("line %1 of the \"clipboard\"").arg(i);
+            fill(QStringLiteral("A"));
+            k.give(lines.join(QLatin1Char('\n')));
+            check(plain(d) == QLatin1Char('A') + lines.join(QLatin1Char('\n')), in + QStringLiteral("a long text comes in as it is"), plain(d).left(300));
+        }
+
+        // ---- Undo while the keyboard marks a word
+        fill(QStringLiteral("Start "));
+        {
+            Keyboard k(e);
+            k.type(QStringLiteral("house"));
+            e->undo();
+            const QString undone = plain(d);
+            settle(30);
+            check(undone == QLatin1String("Start ") && k.again == 1, in + QStringLiteral("after Undo the keyboard reads the text again"), QStringLiteral("'%1', %2").arg(undone).arg(k.again));
+            k.type(QStringLiteral("tree"));
+            check(plain(d) == QLatin1String("Start tree"), in + QStringLiteral("... and the next word comes in alone"), plain(d));
+            e->undo();
+            k.write(QStringLiteral("trees")); // (before it could read the text again)
+            settle(30);
+            check(!plain(d).contains(QLatin1String("treet")) && plain(d).startsWith(QLatin1String("Start")), in + QStringLiteral("... nothing is doubled"), plain(d));
+        }
+
+        // ---- a shared document
+        if (!rtf) {
+            fill(QStringLiteral("Shared "));
+            bool held = false;
+            int asked = 0;
+            TextEditor::setLockGate(wp, [&](const QString &, bool) {
+                asked += held ? 0 : 1;
+                return held;
+            });
+            {
+                Keyboard k(e);
+                k.type(QStringLiteral("lap"));
+                const QString waiting = plain(d);
+                check(waiting == QLatin1String("Shared ") && asked > 0, in + QStringLiteral("a shared document is asked for before anything is written"), QStringLiteral("'%1', asked %2 times").arg(waiting).arg(asked));
+                settle(30);
+                k.write(QStringLiteral("t"));
+                k.write(QStringLiteral("to"));
+                held = true;
+                TextEditor::lockResult(wp, id, true);
+                settle(30);
+                const QString then = plain(d);
+                k.finish();
+                k.mark(7, 12);
+                k.write(QStringLiteral("laptop"));
+                k.give(QStringLiteral("laptop "));
+                check(then == QLatin1String("Shared lapto") && plain(d) == QLatin1String("Shared laptop "), in + QStringLiteral("... then every letter is there, in its order"), then + QLatin1String(" | ") + plain(d));
+                // a short word and Backspace while it waits; a long text waits as well
+                held = false;
+                k.type(QStringLiteral("ab"));
+                k.write(QStringLiteral("a"));
+                const QString lines = QStringLiteral("A long text from the keyboard's clipboard. ").repeated(8);
+                k.finish();
+                k.give(lines);
+                held = true;
+                TextEditor::lockResult(wp, id, true);
+                settle(30);
+                check(plain(d).startsWith(QLatin1String("Shared laptop aA long text")) && plain(d).size() == 15 + lines.size(), in + QStringLiteral("... also a letter taken back and a long text"), plain(d));
+            }
+            TextEditor::setLockGate(wp, TextEditor::LockGate());
+        }
+
+        // ---- a text that may not be changed
+        fillNotes();
+        {
+            Keyboard k(e);
+            cursorTo(6, 6);
+            e->setReadOnly(true);
+            k.mark(4, 8);
+            const bool there = pieces(d) == noted;
+            k.write(QStringLiteral("wore"));
+            k.give(QStringLiteral("more"));
+            k.deleteBefore(2);
+            check(there && pieces(d) == noted, in + QStringLiteral("a text that may not be changed stays as it is"), pieces(d));
+            e->setReadOnly(false);
+        }
+    }
+
+    // ================================================================ other fields, and random rounds against a text of Android's own kind
+    as.smartQuotes = as.smartDashes = false;
+    const int rounds = argc > 2 ? QByteArray(argv[2]).toInt() : 200;
+    for (const int kind : {0, 1, 2, 3}) {
+        const QString in = kind == 0   ? QStringLiteral("a field with formats: ")
+                           : kind == 1 ? QStringLiteral("a plain field: ")
+                           : kind == 2 ? QStringLiteral("a note of a mind map: ")
+                                       : QStringLiteral("a field of one line: ");
+        QGraphicsScene scene;
+        std::unique_ptr<QWidget> field;
+        QTextDocument *d = nullptr;
+        QLineEdit *line = nullptr;
+        std::function<void(int)> cursorTo;
+        const auto at = [](QTextCursor c, int position) {
+            c.setPosition(position);
+            return c;
+        };
+        if (kind == 0) {
+            auto *t = new QTextEdit;
+            field.reset(t);
+            d = t->document();
+            cursorTo = [=](int p) { t->setTextCursor(at(t->textCursor(), p)); };
+        } else if (kind == 1) {
+            auto *t = new QPlainTextEdit;
+            field.reset(t);
+            d = t->document();
+            cursorTo = [=](int p) { t->setTextCursor(at(t->textCursor(), p)); };
+        } else if (kind == 3) {
+            line = new QLineEdit;
+            field.reset(line);
+            cursorTo = [=](int p) { line->setCursorPosition(p); };
+        } else {
+            auto *note = new NoteTextItem(QStringLiteral("x"));
+            scene.addItem(note);
+            note->setTextInteractionFlags(Qt::TextEditorInteraction);
+            field.reset(new QGraphicsView(&scene));
+            d = note->document();
+            cursorTo = [=](int p) { note->setTextCursor(at(note->textCursor(), p)); };
+        }
+        field->resize(500, 300);
+        field->show();
+        field->activateWindow();
+        field->setFocus();
+        settle(100);
+        if (kind == 2)
+            scene.items().constFirst()->setFocus();
+        if (line) {
+            // a search that looks while one writes, a title that is taken over when the field is left
+            Keyboard k(line);
+            QStringList seen;
+            const auto edited = QObject::connect(line, &QLineEdit::textEdited, [&](const QString &now) { seen << now; });
+            k.type(QStringLiteral("moon"));
+            QObject::disconnect(edited);
+            check(seen == QStringList{QStringLiteral("m"), QStringLiteral("mo"), QStringLiteral("moo"), QStringLiteral("moon")} && line->text() == QLatin1String("moon"),
+                  in + QStringLiteral("each letter counts at once"), seen.join(QLatin1String(" | ")) + QLatin1String("; ") + line->text());
+            k.finish();
+            line->setEchoMode(QLineEdit::Password); // (Qt's own way)
+            k.give(QStringLiteral("light"));
+            check(line->text() == QLatin1String("moonlight"), in + QStringLiteral("a password comes in as before"), line->text());
+            line->setEchoMode(QLineEdit::Normal);
+        }
+        const auto is = [&] { return line ? line->text() : plain(d); };
+        QString wrong;
+        int changes = 0;
+        for (int seed = 1; seed <= rounds && wrong.isEmpty(); ++seed) {
+            QRandomGenerator random(quint32(seed * 7 + kind));
+            QString text = line ? QStringLiteral("The first words here and more of them") : QStringLiteral("The first words here\nand a second line");
+            if (line) {
+                line->setText(text);
+            } else {
+                QTextCursor c(d);
+                c.select(QTextCursor::Document);
+                c.insertText(text);
+            }
+            int cursor = int(text.size());
+            cursorTo(cursor);
+            Keyboard k(field.get());
+            QString word, did;
+            int start = -1; // the marked word, in the text as Android's own fields have it
+            const auto put = [&](const QString &with) {
+                if (start < 0)
+                    start = cursor;
+                text.replace(start, word.size(), with);
+                word = with;
+                cursor = start + int(with.size());
+            };
+            const auto done = [&] {
+                word.clear();
+                start = -1;
+            };
+            for (int step = 0; step < 30 && wrong.isEmpty(); ++step) {
+                const int what = random.bounded(10);
+                if (what < 4) { // a letter more
+                    const QString more = word + QChar(QLatin1Char(char('a' + random.bounded(26))));
+                    did += QStringLiteral(" write '%1'").arg(more);
+                    k.write(more);
+                    put(more);
+                } else if (what == 4 && !word.isEmpty()) { // a letter less
+                    const QString less = word.left(word.size() - 1);
+                    did += QStringLiteral(" write '%1'").arg(less);
+                    k.write(less);
+                    put(less);
+                    if (less.isEmpty())
+                        done();
+                } else if (what == 5) { // the word, or another one, and a space
+                    const QString whole = (random.bounded(3) || word.isEmpty() ? word : QStringLiteral("other")) + QLatin1Char(' ');
+                    did += QStringLiteral(" give '%1'").arg(whole);
+                    k.give(whole);
+                    put(whole);
+                    done();
+                } else if (what == 6) { // a tap elsewhere, and the word there is marked
+                    did += QStringLiteral(" finish");
+                    k.finish();
+                    done();
+                    cursor = random.bounded(int(text.size()) + 1);
+                    cursorTo(cursor);
+                    int a = cursor, b = cursor;
+                    while (a > 0 && text.at(a - 1).isLetter())
+                        --a;
+                    while (b < text.size() && text.at(b).isLetter())
+                        ++b;
+                    did += QStringLiteral(", cursor %1").arg(cursor);
+                    if (a < b) {
+                        did += QStringLiteral(" mark %1 to %2").arg(a).arg(b);
+                        k.mark(a, b);
+                        start = a;
+                        word = text.mid(a, b - a);
+                    }
+                } else if (what == 7 && word.isEmpty()) { // letters before the cursor go
+                    const int n = qMin(cursor, 1 + random.bounded(4));
+                    if (n > 0) {
+                        did += QStringLiteral(" delete %1").arg(n);
+                        k.deleteBefore(n);
+                        cursor -= n;
+                        text.remove(cursor, n);
+                    }
+                } else if (what == 8 && !word.isEmpty()) { // the cursor moves within the word
+                    cursor = start + random.bounded(int(word.size()) + 1);
+                    did += QStringLiteral(" cursor %1").arg(cursor);
+                    k.select(cursor, cursor);
+                } else if (what == 9 && !line) { // a new line
+                    did += QStringLiteral(" finish, new line");
+                    k.finish();
+                    done();
+                    k.give(QStringLiteral("\n"));
+                    text.insert(cursor++, QLatin1Char('\n'));
+                }
+                ++changes;
+                if (is() != text || k.cursor() != cursor || k.again > 0)
+                    wrong = QStringLiteral("round %1:%2\n      is '%3' cursor %4, should be '%5' cursor %6, read again %7").arg(seed).arg(did, is()).arg(k.cursor()).arg(text).arg(cursor).arg(k.again);
+            }
+        }
+        check(wrong.isEmpty(), in + QStringLiteral("random writing, marking, deleting and moving gives the text a field of Android's own would have (%1 steps)").arg(changes), wrong);
+    }
+
+    std::printf("\n%d failure(s)\n", failures);
+    return failures;
+}

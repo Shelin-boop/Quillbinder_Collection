@@ -71,6 +71,13 @@ Fixes for a tablet used with fingers and a pen, for Enter, for the personal dict
   styles, and its comments and footnotes with their words (Undo brought them back).
 - **Enter in lists, headings, and after a page break.** Over a selection in a list, the item left behind keeps its spacing; in the
   middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
+- **A word stays in the text while the on-screen keyboard holds it.** A moment after a tap into a word, such a keyboard marks it as the one
+  being written, and Qt, the toolkit Quillbinder is built with, took it out of the text for that time. When it came back, it had lost its
+  bold or italics, and a comment or a footnote on it was gone; a save at that moment was without the word, and also without the one you
+  were just writing. Now every letter is in the text at once, and a word that is only marked is not touched.
+- **The on-screen keyboard writes like a real one.** The corrections while typing (curly quotation marks, dashes, and the others in
+  **File > Options > Corrections**) and the colors of a revision work with it, too. In a project shared with Live Sync, it reserves the
+  document before the first letter, as a real keyboard does; its text went in without that before, and the sharing device could refuse it.
 - **Enter on the on-screen keyboard does what the Enter key does.** Keyboard apps that send it as text only got a further line of the
   same kind: a list went on after an empty item, and the paragraph after a heading was a heading again.
 - **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.

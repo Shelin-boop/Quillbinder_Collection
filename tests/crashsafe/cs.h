@@ -279,6 +279,7 @@ void caseAW03();
 void caseAW04();   // (Android 0.109.2) the on-screen keyboard and the panes
 void caseAW05();   // (Android 0.109.2) every entry of the View menu, with a finger
 void caseAW06();   // (Android 0.109.2) Enter on the on-screen keyboard
+void caseAW07();   // (Android 0.109.2) the words of the on-screen keyboard
 // (Android 0.109.2, cs_hands.cpp) every menu and what the menus open, with a finger (0), a pen (1) or a mouse (2), in `parts` parts;
 // and focus mode with all three
 void handsCase(int tool, int part, int parts);

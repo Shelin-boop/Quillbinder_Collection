@@ -17,9 +17,6 @@
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFontDialog>
-#include <QGraphicsScene>
-#include <QGraphicsTextItem>
-#include <QGraphicsView>
 #include <QGuiApplication>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -35,7 +32,6 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPointingDevice>
 #include <QProgressDialog>
@@ -48,7 +44,6 @@
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QTabBar>
-#include <QTextEdit>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolTip>
@@ -483,7 +478,7 @@ public:
         case QEvent::KeyPress:
             return key(o, static_cast<QKeyEvent *>(e));
         case QEvent::InputMethod:
-            return enterAsText(o, static_cast<QInputMethodEvent *>(e));
+            return keyboardWord(o, static_cast<QInputMethodEvent *>(e));
         case QEvent::MouseButtonRelease:
             followKeyboard();
             floatersSoon();
@@ -574,6 +569,8 @@ private:
     bool key(QObject *o, QKeyEvent *k)
     {
         const bool down = k->type() == QEvent::KeyPress;
+        if (down && k->spontaneous())
+            keyboardKey();
         // item 62: which window Enter and Esc reach (once per key: the filter sees the key again for each parent)
         if (down && !k->isAutoRepeat() && (k->key() == Qt::Key_Escape || k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter)
             && k->timestamp() != m_loggedKey) {
@@ -605,26 +602,6 @@ private:
         const QModelIndex chosen = box->model()->index(box->currentIndex(), box->modelColumn(), box->rootModelIndex());
         if (chosen.isValid() && !box->view()->isVisible() && box->view()->currentIndex() != chosen)
             box->view()->setCurrentIndex(chosen);
-    }
-
-    // Enter on the on-screen keyboard (Android 0.109.2). Keyboard apps may hand it in as a text of one line break, and Qt puts that into the
-    // text as it is. The text never saw a key: an empty item did not end its list, a heading followed a heading, and a script did not
-    // go on to its next element. In a text of several lines it is the Enter key here. (A field of one line gets "Done" or "Next".)
-    static bool enterAsText(QObject *o, const QInputMethodEvent *typed)
-    {
-        if (typed->commitString() != QLatin1String("\n") || !typed->preeditString().isEmpty() || typed->replacementLength() != 0)
-            return false;
-        const auto *view = qobject_cast<const QGraphicsView *>(o);
-        if (!qobject_cast<QTextEdit *>(o) && !qobject_cast<QPlainTextEdit *>(o)
-            && !(view && view->scene() && view->scene()->focusItem() && qobject_cast<QGraphicsTextItem *>(view->scene()->focusItem()->toGraphicsObject())))
-            return false;
-        const QPointer<QObject> to(o);
-        for (const QEvent::Type t : {QEvent::KeyPress, QEvent::KeyRelease}) {
-            QKeyEvent k(t, Qt::Key_Return, Qt::NoModifier, QStringLiteral("\r"));
-            if (to)
-                QCoreApplication::sendEvent(to, &k);
-        }
-        return true;
     }
 
     // ---- Android's Back closes what is in front (a menu, a tip, a window) instead of putting the app away; with only
