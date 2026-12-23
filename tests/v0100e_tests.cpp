@@ -307,6 +307,49 @@ static void mindMap(Project *p)
     const double z4 = view->zoom();
     QApplication::sendEvent(vp, &sideways);
     check(qFuzzyCompare(view->zoom(), z4), QStringLiteral("a sideways swipe does not zoom"));
+    // (0.109.4, as Android 0.109.0, found by this suite on the tablet's large window) the wheel zooms around the pointer also at the
+    // edge of the board: scrolled to its end, with the pointer in a corner of the view, the point under it moved (0.109.3: by 15 to
+    // 550 px of the board when zooming in), because the board was not as large as the view had to go
+    {
+        const QSize was = win->size();
+        const double zoomWas = view->zoom();
+        QStringList moved;
+        int tried = 0;
+        for (QSize sz : {QSize(900, 600), QSize(2400, 1500)}) {
+            win->resize(sz);
+            settle(200);
+            for (int corner = 0; corner < 4; ++corner)
+                for (int dir : {120, -120})
+                    for (double z : {0.3, 1.0, 3.0}) {
+                        view->setZoom(z);
+                        settle(30);
+                        const bool right = corner & 1, bottom = corner & 2;
+                        QScrollBar *h = view->horizontalScrollBar(), *v = view->verticalScrollBar();
+                        h->setValue(right ? h->maximum() : h->minimum());
+                        v->setValue(bottom ? v->maximum() : v->minimum());
+                        settle(30);
+                        const QPoint pt(right ? vp->width() - 5 : 5, bottom ? vp->height() - 5 : 5);
+                        const QPointF before = view->mapToScene(pt);
+                        QWheelEvent wv = wheel(vp, pt, dir);
+                        QApplication::sendEvent(vp, &wv);
+                        settle(30);
+                        const QPointF after = view->mapToScene(pt);
+                        ++tried;
+                        if (qAbs(after.x() - before.x()) >= 2.0 || qAbs(after.y() - before.y()) >= 2.0)
+                            moved << QStringLiteral("%1 x %2, corner %3, %4 from %5: %6,%7").arg(sz.width()).arg(sz.height()).arg(corner)
+                                         .arg(dir > 0 ? QStringLiteral("in") : QStringLiteral("out")).arg(z)
+                                         .arg(after.x() - before.x(), 0, 'f', 1).arg(after.y() - before.y(), 0, 'f', 1);
+                    }
+        }
+        check(tried == 48 && moved.isEmpty(),
+              QStringLiteral("the wheel zooms around the pointer at the edge of the board too (each corner, scrolled to the end, in and out, "
+                             "three zooms, a window of 900 x 600 and of 2400 x 1500)"),
+              QStringLiteral("%1 of %2 moved: %3").arg(moved.size()).arg(tried).arg(moved.mid(0, 6).join(QLatin1String("; "))));
+        win->resize(was);
+        settle(200);
+        view->setZoom(zoomWas);
+        settle(100);
+    }
 
     // the right button held and moved moves the map
     view->setZoom(2.0, view->mapToScene(vp->rect().center()), true);
