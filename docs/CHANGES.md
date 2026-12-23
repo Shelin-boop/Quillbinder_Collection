@@ -3,6 +3,54 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.109.2 beta
+
+A fix of every fault found so far (by the writer, by the system test and by the Android version's hand tests), as in
+Linux 0.109.4, and the label beta: 1.0.0 will be the first stable version.
+
+- **No words are lost in a project shared with Live Sync when the connection breaks for a moment.** When it broke after the
+  sharing device had taken your last change, but before its answer came, the words you typed in the meantime could
+  disappear from the open document as soon as the connection was back, and with the next save from the project. This
+  concerned the devices that had joined a project, not the one that shares it.
+- **A change that waited to be sent when the program was closed shows at once after the next start.** When it reached the
+  sharing device later, the open document went on showing the older text until the project was opened again.
+- **Letters stay in order at the start of writing in a shared document.** A letter typed in the moment when the document's edit
+  lock had just come went in before the letters that waited for it (" Laptop" became "aLptop").
+- **Enter on an empty line adds a line and keeps the format.** The second of two Enters after a paragraph was ignored and gave
+  the empty line a blank format, so that the text typed from there on had another line spacing, no space after its paragraphs
+  and no indent, although it still said "No Style"; a font and a size set by hand were gone as well.
+- **Enter over a selection that ends on an empty line replaces it.** The selected text stayed and lost its bold and italics, its
+  styles, and its comments and footnotes with their words (Undo brought them back).
+- **Enter in lists, headings, and after a page break.** Over a selection in a list, the item left behind keeps its spacing; in the
+  middle of a heading, both halves are headings; the paragraph after one that starts a new page does not start another one.
+- **A read-only text stays as it is.** Enter after a heading or in a list could add a line to a text that cannot be edited.
+- **The long text fields of objects and the notes of mind maps** no longer ignore the second of two Enters; a centered note stays
+  centered.
+- **A name added in one project window stays when another window adds one.** With two projects open, each window wrote the word
+  list it had read at its start, so the next word added in one window removed the words added in the other from the list for
+  good. Now a window adds and removes only its own words, and it knows the words of the others as soon as you go to it.
+- **Names that look alike are one word.** A name added with a curly apostrophe (Kayel’s) was still marked with a straight one
+  (Kayel's), and an umlaut can be stored in two ways that look the same (texts from a Mac often have the other one): both
+  count now, also for the words of the dictionary itself. **Ignore** covers both apostrophes too.
+- **A name in capitals** (KAYEL) is known as soon as you add the name, not only after the next start.
+- **A word that cannot be saved** (a full disk, for example) is saved as soon as that works again, at the latest when the program
+  is closed. Before, it was tried again only with the next word you added.
+- File > Options > Corrections > Spelling > **View Personal Word List...** names the command as the menu does ("Add to
+  Dictionary"), and a word that another window adds while the list is open stays.
+- **Underline switched off inside an underlined style stays off.** In a Markdown project, text of a style that underlines (a
+  script's Act Heading, for example) made not underlined by hand was underlined again after the project was opened again.
+- **Focus mode: the zoom list can be used with the mouse.** The bar at the bottom closed, and the open zoom list with it, as soon
+  as the mouse went up to an entry of the list; the same when a slider of the bar was dragged with the mouse a little too high.
+- **A slow click on the first line in sight of a list chooses that line.** When the mouse slipped by a pixel or two while the
+  button was down, the list scrolled by itself, and the click chose a line further up (in a list and in the list of a choice,
+  such as a font list).
+- **The list of a choice opens at the chosen line.** After a long list, such as the fonts, was closed without a choice, it
+  opened the next time at the line that had been lit last, with the chosen one out of sight.
+- **The mind map zooms around the pointer at the edge of the board too.** Scrolled to the end of the board, with the pointer
+  near a corner of the window, zooming in with the mouse wheel moved the point under the pointer away.
+- **The version is called beta.** As on Linux, the label is now beta, and 1.0.0 will be the first stable version. The
+  program, the download page and the release files say so.
+
 ## Windows 0.109.1
 
 - **Quick search as on Linux.** From two letters on, each document is listed once and what you type is searched as one phrase; Previous match and Next match go from place to place and on to the next document; the X takes the list, the marks and the arrows away.

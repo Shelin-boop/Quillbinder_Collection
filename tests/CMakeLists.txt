@@ -768,6 +768,14 @@ target_link_libraries(qb_v0109a_tests PRIVATE qbui Qt6::Test)
 # Split's empty last part
 add_executable(qb_v0109b_tests v0109b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
+# Windows 0.109.2: Enter keeps the format of the text: on an empty line, over a selection that ends on one, in the
+# fields of objects and the notes of a mind map; a read-only text stays as it is (qb_v1000a_tests.exe <shots>)
+add_executable(qb_v1000a_tests v1000a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
+# Windows 0.109.2: "Add to Dictionary" with several project windows, and names that look alike (starts itself again as
+# the other windows; qb_v1000b_tests.exe <shots>)
+add_executable(qb_v1000b_tests v1000b_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
 
 add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)

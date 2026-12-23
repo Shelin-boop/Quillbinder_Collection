@@ -112,7 +112,8 @@ public:
 signals:
     void stateChanged();
     void netChanged();
-    // a commit (also this device's own: `own`) is in the folder; paths are relative
+    // a commit is in the folder; paths are relative. `own`: this window asked for it, so it has what the commit holds (also when the
+    // host tells it again after a broken connection)
     void eventApplied(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths,
                       const QJsonObject &revs);
     void replicaReplaced();
@@ -150,6 +151,7 @@ private:
     QSet<QString> m_unreachable;
     QStringList m_open;
     QSet<QString> m_submitIds; // requests sent whose answer (the operation id) has not come
+    QSet<QString> m_wrote; // the operations of this window whose commit has not been told yet (see onFrame, EVENT)
     QHash<QString, QJsonObject> m_answers; // by "re"
     int m_counter = 0;
     bool m_gone = false;
