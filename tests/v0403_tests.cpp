@@ -26,6 +26,8 @@
 #include "compile/PluginManager.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
+#include "text/MarkdownIO.h"
+#include "text/RtfIO.h"
 #include "text/Styles.h"
 #include "text/TextProps.h"
 #include "text/TextUtil.h"
@@ -338,6 +340,75 @@ static void titleChecks(MainWindow &w, Project *p, BinderItem *untitled, BinderI
     BinderItem *re = again2 ? again2->item(empty->id) : nullptr;
     check(xml.contains(QLatin1String("autoTitle=\"1\"")) && re && re->title == QLatin1String("Keeper of the light") && re->autoTitle,
           QStringLiteral("the title and that it follows the text are kept in the project file"), err);
+}
+
+// (0.109.4, as Android 0.109.0, S-E04 on the tablet: a script's Act Heading made not underlined was underlined again after the
+// project was saved and opened) Underline switched off in the editor inside an underlining style is kept in the Markdown form, as
+// not bold and not italic are
+static void notUnderlinedChecks()
+{
+    std::printf("== not underlined by hand inside an underlining style, in the Markdown form\n");
+    Formatting f;
+    StyleSheet sheet = styles::sheet(f);
+    Style act;
+    act.name = QStringLiteral("Underlined Heading");
+    act.underline = true;
+    sheet.styles.append(act);
+    f = styles::withSheet(f, sheet);
+    const Style *st = styles::find(f, act.name);
+    TextEditor ed;
+    QTextDocument *doc = ed.document();
+    QTextCursor c(doc);
+    QTextBlockFormat bf;
+    bf.setProperty(props::Style, act.name);
+    c.setBlockFormat(bf);
+    QTextCharFormat under;
+    if (st)
+        styles::applyChars(under, *st);
+    c.insertText(QStringLiteral("ACT ONE the end"), under);
+    // the writer selects "the end" and switches Underline off, as the format bar and Format > Font > Underline do
+    QTextCursor sel(doc);
+    sel.setPosition(8);
+    sel.setPosition(15, QTextCursor::KeepAnchor);
+    ed.setTextCursor(sel);
+    ed.setUnderline(false);
+    QTextCursor at(doc);
+    at.setPosition(10);
+    const bool offSeen = !at.charFormat().fontUnderline();
+    const QString written = md::write(doc, f);
+    QTextDocument back;
+    md::read(written, &back, f);
+    QTextCursor b(&back);
+    b.setPosition(back.toPlainText().indexOf(QLatin1String("the end")) + 2);
+    const bool endPlain = !b.charFormat().fontUnderline();
+    b.setPosition(2);
+    const bool startUnder = b.charFormat().fontUnderline();
+    check(st && offSeen && endPlain && startUnder,
+          QStringLiteral("Underline off inside an underlining style stays off in the Markdown form (written and read back), the rest stays underlined"),
+          QStringLiteral("off in the editor %1, off after reading %2, the rest underlined %3: %4").arg(offSeen).arg(endPlain).arg(startUnder)
+              .arg(written.left(200)));
+    // ... and in the RTF form (.scriv projects)
+    const QByteArray rtfText = rtf::write(doc, f);
+    QTextDocument backRtf;
+    rtf::read(rtfText, &backRtf, f);
+    QTextCursor r(&backRtf);
+    r.setPosition(backRtf.toPlainText().indexOf(QLatin1String("the end")) + 2);
+    const bool rtfEndPlain = !r.charFormat().fontUnderline();
+    r.setPosition(2);
+    const bool rtfStartUnder = r.charFormat().fontUnderline();
+    check(rtfEndPlain && rtfStartUnder, QStringLiteral("... and in the RTF form too"),
+          QStringLiteral("off after reading %1, the rest underlined %2").arg(rtfEndPlain).arg(rtfStartUnder));
+    // Underline on again: the style's underline (and the hand's) is back after reading
+    QTextCursor again(doc);
+    again.setPosition(8);
+    again.setPosition(15, QTextCursor::KeepAnchor);
+    ed.setTextCursor(again);
+    ed.setUnderline(true);
+    QTextDocument back2;
+    md::read(md::write(doc, f), &back2, f);
+    QTextCursor b2(&back2);
+    b2.setPosition(back2.toPlainText().indexOf(QLatin1String("the end")) + 2);
+    check(b2.charFormat().fontUnderline(), QStringLiteral("... Underline on again: underlined after reading"));
 }
 
 // ======================================================================= 4: the format bar
@@ -1056,6 +1127,7 @@ int main(int argc, char **argv)
 
     titleChecks(w, p, untitled, empty, named);
     formatBarChecks(w, p, styled);
+    notUnderlinedChecks();
     spellingChecks(w, p);
     panelChecks(w, p, source, other, styled);
     alignChecks(w, p, styled, work.path());

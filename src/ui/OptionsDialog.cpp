@@ -2485,7 +2485,7 @@ QWidget *OptionsDialog::correctionsSection()
         auto *l = new QVBoxLayout(&dlg);
         l->addWidget(hint(tr("Words added with \"Add to Dictionary\" in the right-click menu of the text."), &dlg));
         auto *list = new QListWidget(&dlg);
-        SpellChecker::instance().refreshPersonal(); // (1.0.0: with the words added in other windows)
+        SpellChecker::instance().refreshPersonal(); // (Windows 0.109.2: with the words added in other windows)
         list->addItems(SpellChecker::instance().personalWords());
         list->setSelectionMode(QAbstractItemView::ExtendedSelection);
         l->addWidget(list, 1);
@@ -2504,7 +2504,7 @@ QWidget *OptionsDialog::correctionsSection()
         connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
         if (dlg.exec() != QDialog::Accepted)
             return;
-        // (1.0.0: only what was removed here: a word another window adds meanwhile is not in this list and stays)
+        // (Windows 0.109.2: only what was removed here: a word another window adds meanwhile is not in this list and stays)
         if (!removed.isEmpty())
             SpellChecker::instance().removePersonalWords(removed);
     });

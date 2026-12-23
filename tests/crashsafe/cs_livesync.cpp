@@ -960,7 +960,8 @@ void caseSF01()
           QStringLiteral("Desk's editor holds every key typed there"), norm(shownA).left(120));
     check(keys.size() < 20 || (norm(shownA).contains(norm(keys.left(20))) && norm(shownA).endsWith(norm(keys.right(12)))),
           QStringLiteral("... and the keys of the real keyboard (%1 sent)").arg(keys.size()), norm(shownA).right(100));
-    check(norm(shownB) == norm(QStringLiteral("The second chapter begins here.") + forB), QStringLiteral("Laptop's editor holds every key typed there"), norm(shownB).right(120));
+    check(norm(shownB) == norm(QStringLiteral("The second chapter begins here.") + forB), QStringLiteral("Laptop's editor holds every key typed there"),
+          firstDifference(norm(QStringLiteral("The second chapter begins here.") + forB), norm(shownB)));
     // every change arrives: the host's folder and the copy hold what both editors show
     QString d1, d2;
     const bool arrived = waitFor([&] {
