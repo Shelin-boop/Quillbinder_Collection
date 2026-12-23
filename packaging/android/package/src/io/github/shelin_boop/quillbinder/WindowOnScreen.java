@@ -31,29 +31,6 @@ public class WindowOnScreen {
         });
     }
 
-    // DIAGNOSIS ONLY
-    public static void anew(final View view) {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            ViewGroup v = (ViewGroup) view;
-            View c = v.getChildAt(0);
-            ViewGroup.LayoutParams p = c.getLayoutParams();
-            v.removeView(c);
-            v.addView(c, 0, p);
-        });
-    }
-    public static void parts(final View view, final String when) {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            ViewGroup v = (ViewGroup) view;
-            StringBuilder s = new StringBuilder("tablet: DIAG " + when + " " + v.getWidth() + "x" + v.getHeight() + ":");
-            for (int i = 0; i < v.getChildCount(); ++i) {
-                View c = v.getChildAt(i);
-                s.append(" [" + c.getClass().getSimpleName() + " vis " + c.getVisibility() + " " + c.getLeft() + "," + c.getTop() + " " + c.getWidth() + "x" + c.getHeight()
-                    + (c instanceof android.view.TextureView ? " available " + ((android.view.TextureView) c).isAvailable() : "") + "]");
-            }
-            Log.i("qb.tablet", s.toString());
-        });
-    }
-
     /** What keeps the view from being seen and tapped; empty: nothing. */
     static String wrongWith(View view, boolean inFront) {
         ViewParent p = view.getParent();
