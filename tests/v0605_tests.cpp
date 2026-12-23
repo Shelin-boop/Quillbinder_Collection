@@ -436,10 +436,21 @@ int main(int argc, char **argv)
         w.activateWindow();
         (void)QTest::qWaitForWindowActive(&w, 2000);
         settle(300);
+        const bool wasActive = w.isActiveWindow();
+        const QWidget *activeBefore = QApplication::activeWindow();
+        const QString before = activeBefore ? QString::fromLatin1(activeBefore->metaObject()->className()) : QStringLiteral("none");
+        QString saveError;
+        const QMetaObject::Connection told = QObject::connect(p, &Project::saveFailed, &w, [&saveError](const QString &e) { saveError = e; });
         QApplication::setActiveWindow(nullptr); // as when another program takes over
         settle(300);
-        check(readAll(index).contains("Cormorant") && !stale(),
-              QStringLiteral("switching to another program: the full save writes the search index"));
+        QObject::disconnect(told);
+        const bool written = readAll(index).contains("Cormorant");
+        const bool waits = stale();
+        QString what = QStringLiteral("switching to another program: the full save writes the search index");
+        if (!written || waits) // (in the line itself: the run on GitHub shows only the lines of the failed checks)
+            what += QStringLiteral(" [the window was active before: %1, active: %2; word in the index: %3, index still waits: %4; error: %5]")
+                        .arg(wasActive).arg(before).arg(written).arg(waits).arg(saveError);
+        check(written && !waits, what);
         w.activateWindow();
         (void)QTest::qWaitForWindowActive(&w, 2000);
         settle(200);
