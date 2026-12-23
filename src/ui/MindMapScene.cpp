@@ -5,6 +5,7 @@
 #include "core/ItemIcons.h"
 #include "core/Project.h"
 #include "ui/MindMapDoc.h"
+#include "text/TextUtil.h"
 #include "ui/SpellChecker.h"
 
 #include <QFocusEvent>
@@ -107,6 +108,14 @@ void NoteTextItem::keyPressEvent(QKeyEvent *e)
         }
         if (prefs.enterEndsEditing && !(e->modifiers() & Qt::ControlModifier)) {
             emit focusLost();
+            return;
+        }
+        // 0.109.4: Enter on an empty line adds a line and keeps the note's alignment and font (text::insertParagraph)
+        if (!(e->modifiers() & ~Qt::KeypadModifier) && text::enterClearsFormat(textCursor())) {
+            QTextCursor c = textCursor();
+            text::insertParagraph(c);
+            setTextCursor(c);
+            e->accept();
             return;
         }
     }

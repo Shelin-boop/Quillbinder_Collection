@@ -2,6 +2,39 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.109.4: faults found by the Android version, taken over (focus bar, lists, choices, mind map, not underlined)
+
+- **Focus mode's bar** (`CompositionWindow`, `m_hover`): it hides when the pointer is more than 70 px above the bottom. Its zoom list
+  opens upward (the bar is at the screen's bottom) and reaches beyond that edge, so the bar hid with the pointer on an entry and the
+  popup closed with it; the same for a slider dragged a little high. The bar now stays while the list is open or a slider is down
+  (Android 0.109.2 keeps it for the list as well). v021 moves the real pointer (`QCursor::setPos`): 3 checks fail without it.
+- **A slow click on the first line in sight of a list** (`windowcare` filter, `kLineSlip` 8 px, from Android 0.109.2's `slipsOnLine()`):
+  for `QAbstractItemView::mouseMoveEvent` the smallest move with the button down is a drag, and within `autoScrollMargin` (16 px) of the
+  edge it starts the scrolling timer; plain Qt 6.12.1 on X11, a press on the first line in sight, 1 px of slip, release after 0.4 s:
+  three lines up, in a `QListWidget` and in a `QComboBox` popup. Moves of less than 8 px from the press (below the 10 px of
+  `startDragDistance`) are not given to a list's viewport (headers excepted); a drag goes on as ever from the eighth pixel. v0901.
+- **A choice's list opens at the chosen line** (`windowcare` filter, `atChosen()`, from Android 0.109.2): `QComboBox::showPopup` scrolls
+  to the view's current line, which the pointer and the keys move while the list is open and nobody sets back when it closes
+  without a choice. Plain Qt 6.12.1 on X11: down 25 lines, Escape, opened again at line 35 with the chosen 10 out of sight. A press
+  on the box and its opening keys (F4, Alt+Down, Alt+Up, Space) now set the view's current line to the chosen one first. v0901.
+- **The mind map's wheel** (`MindMapView::setZoom`, Android 0.109.0): `updateSceneRect()` makes the board from the notes and what is
+  in sight with the new zoom, and near its edge the scroll bars stopped short of where the anchor needed them; the scene rectangle
+  now reaches as far as the view must go. v0100e: each corner, scrolled to the end, in and out, from 0.3, 1 and 3, a 900 x 600 and
+  a 2400 x 1500 window: 24 of 48 moved (all zooming in) on 0.109.3, by 15 to 550 px of the board.
+- **Not underlined inside an underlining style** (`props::NotUnderline`, Android 0.109.0, S-E04): as NotBold and NotItalic, set by
+  `TextEditor::setUnderline`, kept by `styles::applyChars`, written to Markdown as `text-decoration:none` and read back. RTF kept it
+  already (`\ul0`). v0403 goes through the editor's Underline: fails without it on 0.109.3.
+
+## 0.109.4: Enter never goes to Qt in the text editor
+
+- Qt's Enter (`QWidgetTextControl`, seen with Qt 6.12.1) treats an empty paragraph as the end of a list or a quote: when its format
+  is not blank it makes it blank and adds no paragraph. With a selection it does so to all of it when the cursor's paragraph is
+  empty, character formats included, and `props::NoteText` holds the words of comments and linked footnotes. A plain `QTextEdit`
+  shows the same.
+- `TextEditor::keyPressEvent` therefore handles every Enter without modifiers: the empty list item, the style's "next" style, else
+  `text::insertParagraph` (the format of the cursor's paragraph without its page break and ruler). `ObjectTextEdit` and
+  `NoteTextItem` ask `text::enterClearsFormat` and leave the rest to Qt. A new editor for formatted text needs the same.
+
 ## 0.106.2 rc8: the quick search's keys, extra toolbar rows, a toolbar beside a pane (items 259, 261, 266, 268)
 
 - `quicksearch::skipHeadings` (`QuickSearchKeys.*`): an event filter on the completer's list, installed after the completer's own, so

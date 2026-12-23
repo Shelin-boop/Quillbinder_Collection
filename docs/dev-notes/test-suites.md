@@ -2,6 +2,37 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.109.4: checks added to v0106b, v021, v0403, v0901, v0100e (faults found by the Android version)
+
+- `qb_v0106b_tests`: a key typed when the lock is there but its answer has not reached the editor goes behind the waiting keys
+  ("Guest La", not "Guesta L"). `qb_v021_tests`: focus mode, the real pointer (`QCursor::setPos`) on an entry of the zoom list above
+  the bar's edge keeps the list and the bar, a click chooses that zoom, a held slider keeps the bar (3 fail on 0.109.3).
+  `qb_v0403_tests`: Underline switched off through the editor inside an underlining style, written and read back in the Markdown and
+  the RTF form, and on again (Markdown fails on 0.109.3). `qb_v0901_tests`: a slow click (0.45 s) with 1, 3 and 7 px of slip on the
+  first line in sight of a scrolled list and of a choice's list chooses that line; a choice's list closed without a choice (lit with
+  the keys, then the mouse) opens again at the chosen line, by a click on the box and by Alt+Down (2 fail on 0.109.3); a drag over
+  four lines still selects four.
+  `qb_v0100e_tests`: the mind map's wheel at each corner of the view, scrolled to the board's end, in and out, three zooms, two
+  window sizes: the point under the pointer stays (24 of 48 moved on 0.109.3).
+
+## v1000a (0.109.4: Enter keeps the format)
+
+- `qb_v1000a_tests`: key presses in the real window, in a Markdown and in an RTF project: two Enters after a "No Style" paragraph
+  (two lines, the same spacing after them, also saved and opened again); a font, a size and an alignment set by hand; one undo step
+  per Enter; Enter over a selection whose cursor is on an empty line, selected down and up (text with bold, a comment, a linked
+  footnote and a Block Quote is replaced, one Undo brings all of it back); Block Quote, Heading 1 and lists over empty lines; a
+  selection in a list; a page break before the paragraph; a read-only text; Combined Text. Then an object's long text field
+  (`ObjectTextEdit`) and a mind map note (`NoteTextItem`), whose lists and headings stay with Qt. On 0.109.3, 35 checks fail.
+
+## v1000b (0.109.4: the personal dictionary of several windows)
+
+- `qb_v1000b_tests` starts itself again (`--window add|remove <words>`) as the other project windows, with the same data folder: a
+  word added in each window, both kept and known in both; a word removed in the other window; six windows with 15 words each at
+  the same time; the Personal Word List dialog while another window adds a word; a write that fails (`QB_TEST_WRITE_FAILS`) and
+  is made up for when the window is left; the file removed by hand; the apostrophes, the umlaut stored in two ways and capitals,
+  with en_US and with a small ISO 8859-1 dictionary (`de_QB`) of the suite's own; the right-click menu. Without the fix 21 of
+  its first 45 checks fail. Going to a window is `applicationStateChanged`, emitted by the suite.
+
 ## v0109b (Linux 0.109.2: the combined quick search, the daily writing history, Import and Split)
 
 - `qb_v0109b_tests`: `search::quickPattern` and `countMatches` (one phrase, any case, inside longer words, the count's limit);
