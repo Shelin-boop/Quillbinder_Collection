@@ -1,13 +1,13 @@
-# Quillbinder 0.109.3 rc10 (Linux)
+# Quillbinder 0.109.4 beta (Linux)
 
 | | |
 |---|---|
-| Version | 0.109.3 rc10 |
+| Version | 0.109.4 beta |
 | Release | tested |
-| Tag | v0.109.3-rc10 |
-| Source commit | e3c649107187726ee745d5b86da77d17c9c6c137, 2026-12-22 08:35 UTC |
-| Previous release | v0.109.2-rc10, 21036cfe5b28e8e1ceeb2dc4f21b8d3873728e2f |
-| Commits | 7 |
+| Tag | v0.109.4-beta |
+| Source commit | fcea669b984f7b121b8bb58254984d660df80c37, 2026-12-23 19:34 UTC |
+| Previous release | v0.109.3-rc10, e3c649107187726ee745d5b86da77d17c9c6c137 |
+| Commits | 13 |
 
 ## 1 Functionality
 
@@ -15,12 +15,18 @@
 None.
 
 ### Changed
-- **livesync-send-at-once** (verified): Live Sync's network connections send each message as soon as it is ready, instead of waiting until the other device has confirmed the one before, so that words written in a shared document show sooner on the other devices. Files: `src/core/collab/net/ByteStream.cpp`. Suites: ls1.
-- **version-0109-3** (verified): The version is 0.109.3 rc10, a fix release of the 0.109 line (the writer wants no open point left before 1.0); the README's download link names its full AppImage. Files: `CMakeLists.txt`, `README.md`. Suites: v050, v060, verlines.
+- **version-0109-4** (verified): The version is 0.109.4 beta: the release candidates end (the writer, 2026-12-22: plain versions with beta and stable from now on, 1.0.0 stable), so the program, the release files, the download page, the README and the AppStream description say beta. Files: `CMakeLists.txt`, `README.md`, `packaging/linux/quillbinder.metainfo.xml`. Suites: v050, v060, verlines.
 
 ### Fixed
-- **ask-to-edit-no-early-takeover** (verified): Right after a device asked to edit a document another device was writing in, its bar said for a moment that the other device had not answered and offered Take Over, which the host then refused. Until the other device answers, the asking device now counts the whole 20 seconds of waiting, so its bar offers only Cancel, and Take Over comes when the waiting time is over. Files: `src/core/collab/ClientSession.cpp`. Suites: ls4.
-- **handover-fixed-kind** (verified): The release notes list fixed defects under their own heading, Fixed, instead of under Known defects: an entry of a fix has the new kind fixed. An entry of the kind defect, which is for a defect the version still has, is refused unless its state is unfinished. Files: `tools/release-handover.py`, `handover/README.md`. Suites: handover.
+- **dictionary-keeps-names** (verified): Words added with Add to Dictionary in one project window stay in the list when another window adds one, and every window knows them as soon as the writer goes to it; before, the windows overwrote each other's words. A name now counts with a straight and a curly apostrophe alike, with an umlaut stored in either way, and in capitals at once. A word that could not be saved is tried again until the program is closed. Files: `src/ui/SpellChecker.cpp`, `src/ui/SpellChecker.h`, `src/ui/OptionsDialog.cpp`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: v1000b, v0102a, v021.
+- **enter-keeps-format** (verified): Enter on an empty line adds a line and keeps the format; before, it was ignored there and took the spacing, indent and font from the text typed after it. Enter over a selection that ends on an empty line replaces the selection; before, the text stayed and lost its formatting, its comments and its footnotes. The long text fields of objects and the notes of mind maps got the same fix, and Enter no longer changes a read-only text. Files: `src/ui/TextEditor.cpp`, `src/ui/ObjectsUi.cpp`, `src/ui/ObjectsUi.h`, `src/ui/MindMapScene.cpp`, `src/text/TextUtil.cpp`, `src/text/TextUtil.h`. Suites: v1000a.
+- **focus-bar-stays-in-use** (verified): In focus mode the bar at the bottom stays while its zoom list is open or one of its sliders is held. Before, the list reached up beyond the edge where the bar hides, so the bar and the list closed as soon as the mouse went up to an entry, and the zoom could not be chosen with the mouse. Files: `src/ui/Windows.cpp`. Suites: v021.
+- **letters-in-order-at-lock** (verified): In a document shared with Live Sync, a letter typed in the moment when the edit lock had just come but its answer had not yet reached the editor went in before the letters that waited for the lock ("aLptop" for " Laptop"). It now goes behind them, as on Android since 0.109.0. Files: `src/ui/TextEditor.cpp`. Suites: v0106b.
+- **list-click-slip** (verified): A slow click on the first line in sight of a long list, or of the list of a choice such as a font list, chooses that line even when the mouse slips by a few pixels while the button is down. Before, Qt took the smallest move for a drag and scrolled the list by itself, so the click chose a line further up. Files: `src/ui/WindowCare.cpp`. Suites: v0901.
+- **list-opens-at-chosen** (verified): The list of a choice (the fonts, for example) opens at the chosen line, also after it was closed without a choice. Before, it opened at the line that was lit last, with the chosen one out of sight. Files: `src/ui/WindowCare.cpp`. Suites: v0901.
+- **mind-map-zoom-at-edge** (verified): The mouse wheel zooms a mind map around the pointer also at the edge of the board: scrolled to the end, with the pointer near a corner of the window, zooming in moved the point under the pointer away, as the board was not as large as the view had to go. Files: `src/ui/MindMapView.cpp`. Suites: v0100e.
+- **not-underlined-kept** (verified): Underline switched off by hand inside a style that underlines (a script's Act Heading, for example) stays off after a Markdown project is saved and opened again; before, the style underlined it again. The Markdown form writes it as text-decoration:none, as Android has done since 0.109.0. Files: `src/text/TextProps.h`, `src/text/MarkdownIO.cpp`, `src/text/Styles.cpp`, `src/ui/TextEditor.cpp`. Suites: v0403.
+- **own-change-told-again** (verified): In a project joined with Live Sync, words typed while the connection was broken for a moment no longer disappear when it is back: the sharing device tells the window's last change again, and the window took its older text for the document. A change that waited to be sent when the program was closed is read into the open document when it arrives after the next start. Files: `src/core/collab/ServiceClient.cpp`, `src/core/collab/ServiceClient.h`. Suites: v0105a.
 
 ### Removed
 None.
@@ -28,14 +34,25 @@ None.
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **ask-to-edit-no-early-takeover** (verified): Right after a device asked to edit a document another device was writing in, its bar said for a moment that the other device had not answered and offered Take Over, which the host then refused. Until the other device answers, the asking device now counts the whole 20 seconds of waiting, so its bar offers only Cancel, and Take Over comes when the waiting time is over.
+- **dictionary-keeps-names** (verified): Words added with Add to Dictionary in one project window stay in the list when another window adds one, and every window knows them as soon as the writer goes to it; before, the windows overwrote each other's words. A name now counts with a straight and a curly apostrophe alike, with an umlaut stored in either way, and in capitals at once. A word that could not be saved is tried again until the program is closed.
+- **enter-keeps-format** (verified): Enter on an empty line adds a line and keeps the format; before, it was ignored there and took the spacing, indent and font from the text typed after it. Enter over a selection that ends on an empty line replaces the selection; before, the text stayed and lost its formatting, its comments and its footnotes. The long text fields of objects and the notes of mind maps got the same fix, and Enter no longer changes a read-only text.
+- **focus-bar-stays-in-use** (verified): In focus mode the bar at the bottom stays while its zoom list is open or one of its sliders is held. Before, the list reached up beyond the edge where the bar hides, so the bar and the list closed as soon as the mouse went up to an entry, and the zoom could not be chosen with the mouse.
+- **letters-in-order-at-lock** (verified): In a document shared with Live Sync, a letter typed in the moment when the edit lock had just come but its answer had not yet reached the editor went in before the letters that waited for the lock ("aLptop" for " Laptop"). It now goes behind them, as on Android since 0.109.0.
+- **list-click-slip** (verified): A slow click on the first line in sight of a long list, or of the list of a choice such as a font list, chooses that line even when the mouse slips by a few pixels while the button is down. Before, Qt took the smallest move for a drag and scrolled the list by itself, so the click chose a line further up.
+- **list-opens-at-chosen** (verified): The list of a choice (the fonts, for example) opens at the chosen line, also after it was closed without a choice. Before, it opened at the line that was lit last, with the chosen one out of sight.
+- **mind-map-zoom-at-edge** (verified): The mouse wheel zooms a mind map around the pointer also at the edge of the board: scrolled to the end, with the pointer near a corner of the window, zooming in moved the point under the pointer away, as the board was not as large as the view had to go.
+- **not-underlined-kept** (verified): Underline switched off by hand inside a style that underlines (a script's Act Heading, for example) stays off after a Markdown project is saved and opened again; before, the style underlined it again. The Markdown form writes it as text-decoration:none, as Android has done since 0.109.0.
+- **version-0109-4** (verified): The version is 0.109.4 beta: the release candidates end (the writer, 2026-12-22: plain versions with beta and stable from now on, 1.0.0 stable), so the program, the release files, the download page, the README and the AppStream description say beta.
 
 ### Behavior
-- **ask-to-edit-no-early-takeover** (verified): Right after a device asked to edit a document another device was writing in, its bar said for a moment that the other device had not answered and offered Take Over, which the host then refused. Until the other device answers, the asking device now counts the whole 20 seconds of waiting, so its bar offers only Cancel, and Take Over comes when the waiting time is over.
-- **livesync-send-at-once** (verified): Live Sync's network connections send each message as soon as it is ready, instead of waiting until the other device has confirmed the one before, so that words written in a shared document show sooner on the other devices.
+- **dictionary-keeps-names** (verified): Words added with Add to Dictionary in one project window stay in the list when another window adds one, and every window knows them as soon as the writer goes to it; before, the windows overwrote each other's words. A name now counts with a straight and a curly apostrophe alike, with an umlaut stored in either way, and in capitals at once. A word that could not be saved is tried again until the program is closed.
+- **enter-keeps-format** (verified): Enter on an empty line adds a line and keeps the format; before, it was ignored there and took the spacing, indent and font from the text typed after it. Enter over a selection that ends on an empty line replaces the selection; before, the text stayed and lost its formatting, its comments and its footnotes. The long text fields of objects and the notes of mind maps got the same fix, and Enter no longer changes a read-only text.
+- **letters-in-order-at-lock** (verified): In a document shared with Live Sync, a letter typed in the moment when the edit lock had just come but its answer had not yet reached the editor went in before the letters that waited for the lock ("aLptop" for " Laptop"). It now goes behind them, as on Android since 0.109.0.
+- **list-click-slip** (verified): A slow click on the first line in sight of a long list, or of the list of a choice such as a font list, chooses that line even when the mouse slips by a few pixels while the button is down. Before, Qt took the smallest move for a drag and scrolled the list by itself, so the click chose a line further up.
+- **own-change-told-again** (verified): In a project joined with Live Sync, words typed while the connection was broken for a moment no longer disappear when it is back: the sharing device tells the window's last change again, and the window took its older text for the document. A change that waited to be sent when the program was closed is read into the open document when it arrives after the next start.
 
 ### File formats
-None.
+- **not-underlined-kept** (verified): Underline switched off by hand inside a style that underlines (a script's Act Heading, for example) stays off after a Markdown project is saved and opened again; before, the style underlined it again. The Markdown form writes it as text-decoration:none, as Android has done since 0.109.0.
 
 ### Interfaces
 None.
@@ -49,10 +66,10 @@ None.
 
 ## 4 Test cases
 
-- Added: none
-- Changed: handover, ls1, ls4
+- Added: v1000a, v1000b
+- Changed: v0100e, v0105a, v0106b, v021, v0403, v0901
 - Removed: none
-- Other test files changed: none
+- Other test files changed: `tests/CMakeLists.txt`, `tests/crashsafe/cs_component3.cpp`, `tests/crashsafe/cs_livesync.cpp`
 
 ## 5 Test results
 
@@ -103,7 +120,7 @@ None.
 | v0100b | passed | 37 checks |
 | v0100c | passed | 121 checks |
 | v0100d | passed | 14 checks |
-| v0100e | passed | 84 checks |
+| v0100e | passed | 85 checks |
 | v0100f | passed | 60 checks |
 | v0100g | passed | 55 checks |
 | v0100h | passed | 34 checks |
@@ -123,10 +140,10 @@ None.
 | v0102a | passed | 48 checks |
 | v0103a | passed | 57 checks |
 | v0104a | passed | 40 checks |
-| v0105a | passed | 69 checks |
+| v0105a | passed | 77 checks |
 | v0105b | passed | 29 checks |
 | v0106a | passed | 86 checks |
-| v0106b | passed | 82 checks |
+| v0106b | passed | 83 checks |
 | v0106c | passed | 9 checks |
 | v0106w | passed | 34 checks |
 | v0108a | passed | 71 checks |
@@ -137,13 +154,13 @@ None.
 | v018 | passed | 56 checks |
 | v019 | passed | 61 checks |
 | v020 | passed | 122 checks |
-| v021 | passed | 106 checks |
+| v021 | passed | 109 checks |
 | v0211 | passed | 90 checks |
 | v0212 | passed | 104 checks |
 | v040 | passed | 52 checks |
 | v0401 | passed | 26 checks |
 | v0402 | passed | 89 checks |
-| v0403 | passed | 57 checks |
+| v0403 | passed | 60 checks |
 | v050 | passed | 46 checks |
 | v060 | passed | 25 checks |
 | v0601 | passed | 49 checks |
@@ -164,7 +181,7 @@ None.
 | v0812 | passed | 56 checks |
 | v0813 | passed | 99 checks |
 | v0900 | passed | 101 checks |
-| v0901 | passed | 77 checks |
+| v0901 | passed | 84 checks |
 | v0902 | passed | 62 checks |
 | v0903 | passed | 39 checks |
 | v0904 | passed | 12 checks |
@@ -203,6 +220,8 @@ None.
 | v0990m | passed | 39 checks |
 | v0990n | passed | 131 checks |
 | v0990o | passed | 63 checks |
+| v1000a | passed | 43 checks |
+| v1000b | passed | 49 checks |
 | verlines | passed | 20 checks |
 | w2 | passed | 21 checks |
 | w3 | passed | 10 checks |
@@ -223,5 +242,5 @@ None.
 
 ## 8 Changes without description
 
-- `docs/i18n/de/manual.md` (changed): 2c6a19a6 0.109.3 rc10: Ask to Edit offers Take Over only after the waiting time (Linux)
-- `docs/manual.md` (changed): 2c6a19a6 0.109.3 rc10: Ask to Edit offers Take Over only after the waiting time (Linux)
+- `docs/i18n/de/manual.md` (changed): e9875284 "Add to Dictionary" keeps the names of every window (Linux); 70d068b0 Enter keeps the format of the text: on an empty line and over a selection that ends on one (Linux)
+- `docs/manual.md` (changed): e9875284 "Add to Dictionary" keeps the names of every window (Linux); 70d068b0 Enter keeps the format of the text: on an empty line and over a selection that ends on one (Linux)
