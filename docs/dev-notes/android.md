@@ -6,7 +6,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 - **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of
   `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The
-  finger's filter gives the press to the menu that is under it (`inMenus()`, `keepOrder()`). All 79 submenu entries of View were
+  finger's filter gives the press to the menu that is under it (`inMenus()`, `menusInOrder()`). All 79 submenu entries of View were
   dead, the first level worked. Without a finger the order is right, so mouse, pen and triggered commands never showed it.
 - **A pen's place** (`PointerEvents`, a `QWindowSystemEventHandler`; needs `Qt6::GuiPrivate`). Qt 6.12.1's `androidjniinput.cpp`
   (tabletEvent) has `mapFromGlobalF` where `mapToGlobalF` is meant: the global position is wrong in each window that is not at
@@ -118,6 +118,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   so the current one. `PointerEvents::whileListComes()` keeps a move back while the list is being shown. Qt's current line also stays where it was
   lit last when a list is closed without a choice (Qt 6.12.1, seen on Linux too): `MobileCare::atChosen()` sets it at each press. Checks: `firstLineRound()`,
   six openings; on a PC only with waiting moves handed on while the list is shown.
+- **The front menu stands last in Qt's list** (A-X15 of run 51227316457, a mouse, 1 of 72 parts). `QGuiApplicationPrivate::popup_list` had the Help menu last
+  although "Add-ons and Updates" was open before it, and the front menu had the keys, so that its press did not put it last either: the press on its entry
+  went to Help as one beside it, and both closed. Which of Android's words about the keys leads there was not found (one in thousands); the state is made
+  by hand in `menuOrderRound()`, where it fails without the correction. `menusInOrder()` puts the front menu last before each pointer event, and takes
+  the keys from a menu that is closed.
+- **A resting finger asks the thing it is on.** A thing that takes no press (a label, a card) leaves it to its parent, and the touch filter then held the parent
+  for the one that was touched: the menu of the synopsis picture did not open. The first one is kept now (`first` in `mouse()`). Checks:
+  `menuOrderRound()` (a label with a menu), and the hand's places "(synopsis picture)" and "(comment card)".
 - **Enter from the on-screen keyboard** may come as a text of one line break (`InputConnection.commitText("\\n")`), which never reaches `keyPressEvent()`:
   `MobileCare::enterAsText()` makes a key of it. Checks: v1000a's round "On-screen keyboard", A-W06 on the real one.
 - **A window closed while it is being shown** (cause of the crash above): the close was asked for again and again until the showing was through,

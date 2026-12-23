@@ -18,6 +18,7 @@
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/Corkboard.h"
+#include "ui/Inspector.h"
 #include "ui/MainWindow.h"
 #include "ui/Outliner.h"
 #include "ui/TextColumnView.h"
@@ -46,6 +47,7 @@
 #include <QInputMethod>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QLabel>
 #include <QLineEdit>
 #include <QLineF>
 #include <QListWidget>
@@ -73,6 +75,9 @@
 #include <QToolTip>
 #include <QTreeView>
 #include <QVBoxLayout>
+
+#include <private/qguiapplication_p.h>
+#include <qpa/qwindowsysteminterface.h>
 #include <cmath>
 #include <functional>
 #include <random>
@@ -704,7 +709,7 @@ public:
     static QStringList places()
     {
         return {QStringLiteral("(selected text)"), QStringLiteral("(empty page)"), QStringLiteral("(beside the page)"), QStringLiteral("(document in the binder)"), QStringLiteral("(card)"), QStringLiteral("(row of the outliner)"),
-                QStringLiteral("(header bar)"), QStringLiteral("(toolbar)"), QStringLiteral("(full screen)")};
+                QStringLiteral("(header bar)"), QStringLiteral("(toolbar)"), QStringLiteral("(comment card)"), QStringLiteral("(synopsis picture)"), QStringLiteral("(full screen)")};
     }
 
     // the entries of such a menu: it is opened by hand, read and closed
@@ -777,6 +782,14 @@ private:
         return false;
     }
 
+    BinderItem *pageOfItsOwn(const QString &title) const
+    {
+        for (BinderItem *x : textItems(m_w->project()))
+            if (x->title == title)
+                return x;
+        return m_w->project()->model()->createItem(m_w->project()->draft(), -1, ItemType::Text, title);
+    }
+
     bool openedAt(const QString &place, const std::function<void(QMenu *)> &then)
     {
         QPointer<QWidget> on;
@@ -795,14 +808,7 @@ private:
             }
         } else if (place == QLatin1String("(empty page)")) {
             // (a new document: nothing there that could be selected first)
-            const QString name = QStringLiteral("Empty page for the hand");
-            BinderItem *empty = nullptr;
-            for (BinderItem *x : textItems(m_w->project()))
-                if (x->title == name)
-                    empty = x;
-            if (!empty)
-                empty = m_w->project()->model()->createItem(m_w->project()->draft(), -1, ItemType::Text, name);
-            if (TextEditor *e = showDoc(m_w, empty)) {
+            if (TextEditor *e = showDoc(m_w, pageOfItsOwn(QStringLiteral("Empty page for the hand")))) {
                 settle(200);
                 on = e->viewport();
                 where = QRect(QPoint(on->width() / 4, 20), QSize(on->width() / 2, qMin(140, on->height() - 40)));
@@ -853,6 +859,46 @@ private:
                         on = b;
             if (on)
                 where = on->rect();
+        } else if (place == QLatin1String("(comment card)") || place == QLatin1String("(synopsis picture)")) { // (in the inspector)
+            if (QAction *a = action(m_w, QStringLiteral("showInspector")); a && !a->isChecked())
+                a->trigger();
+            auto *in = m_w->findChild<Inspector *>();
+            const bool picture = place == QLatin1String("(synopsis picture)");
+            const auto label = [&]() -> QLabel * {
+                for (QLabel *l : in ? in->findChildren<QLabel *>() : QList<QLabel *>())
+                    if (l->isVisible() && (picture ? l->objectName() == QLatin1String("synopsisImage")
+                                                   : l->parentWidget()->contextMenuPolicy() == Qt::CustomContextMenu && l->text().startsWith(QLatin1String("Comment"))))
+                        return l;
+                return nullptr;
+            };
+            if (!picture) // (the comments of a document with others below it are listed in another way, without this menu)
+                if (TextEditor *e = m_text = showDoc(m_w, pageOfItsOwn(QStringLiteral("Page with a comment"))); e && e->document()->isEmpty()) {
+                    e->setPlainText(QStringLiteral("The bell rang in the fog."));
+                    QTextCursor c = e->textCursor();
+                    c.setPosition(4);
+                    c.setPosition(8, QTextCursor::KeepAnchor);
+                    e->setTextCursor(c);
+                }
+            if (in)
+                in->showTab(picture ? Inspector::Notes : Inspector::Comments);
+            settle(300);
+            if (in && !label()) {
+                if (picture) {
+                    const QString file = QDir::temp().filePath(QStringLiteral("synopsis-picture.png"));
+                    QImage paper(320, 200, QImage::Format_RGB32);
+                    paper.fill(QColor(120, 160, 200));
+                    paper.save(file);
+                    in->setSynopsisImage(file);
+                } else if (m_text && m_text->isVisible()) {
+                    m_text->addLinkedNote(NoteKind::Comment, QStringLiteral("Which bell?"));
+                }
+                waitFor([&] { return label() != nullptr; }, 3000);
+                settle(300);
+            }
+            if (QLabel *l = label()) { // (the card on its title)
+                on = l;
+                where = picture ? l->rect() : QRect(QPoint(0, 0), QSize(qMin(l->width(), l->sizeHint().width() + 20), l->height()));
+            }
         } else if (place == QLatin1String("(toolbar)")) {
             int widest = 0;
             for (QToolBar *b : m_w->findChildren<QToolBar *>()) // (beside its buttons)
@@ -1861,6 +1907,62 @@ void passOverRound(MainWindow *w, Hand &hand)
     settle(300);
 }
 
+// Qt's own list of the open menus: what comes from a mouse goes to the last one in it. A-X15 of 2026-12-23: the Help menu stood last there
+// although "Add-ons and Updates" was open before it, and the click on that menu's entry closed both; the menu that was closed out of its
+// turn kept the keys, and the next right click opened nothing. How Qt comes to that depends on the moment, so both are made here.
+void menuOrderRound(MainWindow *w, Hand &hand)
+{
+    hand.begin(QStringLiteral("the order of the menus"));
+    QMenu below(QStringLiteral("Below")), front(QStringLiteral("Front"));
+    QList<QAction *> rows;
+    for (int i = 0; i < 6; ++i)
+        rows << front.addAction(QStringLiteral("Entry number %1 of the front menu").arg(i + 1));
+    QAction *way = below.addMenu(&front);
+    for (int i = 0; i < 6; ++i)
+        below.addAction(QStringLiteral("Below %1").arg(i + 1));
+    QString ran;
+    for (QMenu *m : {&below, &front})
+        QObject::connect(m, &QMenu::triggered, m, [&](QAction *a) { ran = a->text(); });
+    below.popup(w->mapToGlobal(QPoint(300, 200)));
+    waitFor([&] { return below.isVisible(); }, 2500);
+    settle(400);
+    hand.tap(&below, below.actionGeometry(way));
+    waitFor([&] { return front.isVisible(); }, 2500);
+    settle(900);
+    check(below.isVisible() && front.isVisible(), QStringLiteral("(two menus are open)"), hand.way());
+    if (below.windowHandle() && front.isVisible()) {
+        // (the front menu has the keys, or its press would put it in front)
+        QWindowSystemInterface::handleFocusWindowChanged(front.windowHandle());
+        settle(200);
+        QGuiApplicationPrivate::activatePopup(below.windowHandle());
+        hand.tap(&front, front.actionGeometry(rows[3]));
+        check(waitFor([&] { return !ran.isEmpty(); }, 2500) && ran == rows[3]->text(), QStringLiteral("a tap in the front menu runs its entry, whichever menu Qt has last"),
+              ran + QStringLiteral("; ") + hand.way());
+    }
+    front.close();
+    below.close();
+    settle(600);
+
+    QDialog pad(w);
+    pad.setObjectName(QStringLiteral("menuPad"));
+    pad.resize(400, 300);
+    auto *box = new QVBoxLayout(&pad);
+    auto *page = new QLabel(QStringLiteral("a page with a menu"), &pad);
+    page->setContextMenuPolicy(Qt::CustomContextMenu);
+    box->addWidget(page);
+    bool asked = false;
+    QObject::connect(page, &QWidget::customContextMenuRequested, &pad, [&] { asked = true; });
+    pad.show();
+    waitFor([&] { return pad.isActiveWindow(); }, 4000);
+    settle(400);
+    front.grabKeyboard(); // (as Qt leaves it)
+    hand.askMenu(page, page->rect().adjusted(60, 60, -60, -60));
+    check(waitFor([&] { return asked; }, 2500), QStringLiteral("a menu that is closed takes nothing: the page behind it is asked for its menu"), hand.way());
+    front.releaseKeyboard();
+    pad.close();
+    settle(400);
+}
+
 // A style chosen in the Styles window stays chosen when its help text comes and goes (A-P11 of 2026-12-22: the main window had the keys
 // after that, the list went back to the style at the cursor, and Delete, Edit and Apply meant that one).
 void stylesRound(MainWindow *w, Hand &hand)
@@ -2154,6 +2256,8 @@ void handsCase(int toolNumber, int part, int parts)
         walk.prepare();
     }
     firstLineRound(w, hand);
+    walk.prepare();
+    menuOrderRound(w, hand);
     walk.prepare();
     if (tool == Tool::Finger) {
         buttonEdgeRound(w, hand);

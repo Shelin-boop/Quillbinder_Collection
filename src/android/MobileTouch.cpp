@@ -126,6 +126,9 @@ bool fromPen(const QMouseEvent *me)
 // And its side button: Qt 6.12.1 for Android hands the number Android gives it on as the button of a mouse, which was right for the pens
 // of old (2, the right button). Since Android 6 the button is a number of its own (32, a second one 64): the program heard of
 // a button that no menu and no text knows, and the pen's side button did nothing at all.
+// And the order of the open menus. Qt gives what comes from a mouse or a pen to the menu that stands last in its own list, and Android's
+// word of which window has the keys changes that list: on a busy tablet the first menu stood last although its submenu was open before it.
+// The press on the submenu's entry was then one beside the first menu, and both closed. The front one is put last before each press.
 constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMARY, BUTTON_STYLUS_SECONDARY
 // A submenu that has just opened under the resting pointer: its window fills the whole screen for Android until it is laid out, so a
 // press at that very moment, on the entry it was opened from, was reckoned to be beside all menus, and everything closed (and a pen
@@ -143,6 +146,32 @@ constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMAR
 // Qt for Android gives the keys to the front one of its windows, and a floating one does not count for it: they went to the main window
 // behind it. What was typed went into the text, and the Styles window, no longer in use, went back to the style at the cursor: the style
 // that was chosen in it was not chosen any more. They stay where they are, unless the main window is put in front or is tapped.
+// The menu that was opened last stands last in Qt's list; a menu that is closed keeps no keys.
+void menusInOrder()
+{
+    if (QWidget *keys = QWidget::keyboardGrabber(); keys && keys->windowType() == Qt::Popup && !keys->isVisible())
+        keys->releaseKeyboard();
+    const QWindow *last = QGuiApplicationPrivate::activePopupWindow();
+    if (!last)
+        return;
+    QMenu *front = nullptr;
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *m = qobject_cast<QMenu *>(w); m && m->isVisible() && m->windowHandle() == last)
+            front = m;
+    const QMenu *was = front;
+    for (int depth = 0; front && depth < 20; ++depth) {
+        QMenu *next = nullptr;
+        for (const QAction *a : front->actions())
+            if (QMenu *sub = a->menu(); sub && sub != front && sub->isVisible() && sub->windowType() == Qt::Popup)
+                next = sub;
+        if (!next)
+            break;
+        front = next;
+    }
+    if (front != was && front->windowHandle())
+        QGuiApplicationPrivate::activatePopup(front->windowHandle());
+}
+
 class PointerEvents : public QWindowSystemEventHandler
 {
 public:
@@ -165,6 +194,7 @@ public:
             return true;
         }
         waiting();
+        menusInOrder();
         const bool through = pass(event, level);
         waiting();
         return through;
@@ -551,7 +581,10 @@ public:
             qCInfo(lcFingers, "fingers: rested %lld ms, pressed", static_cast<long long>(m_clock.elapsed() - m_pressWall));
             deliverPress();
         });
-        connect(qApp, &QGuiApplication::focusWindowChanged, this, [](QWindow *now) { keepOrder(now); });
+        connect(qApp, &QGuiApplication::focusWindowChanged, this, [](const QWindow *now) {
+            if (now && now->type() == Qt::Popup) // (Qt puts the menu that a touch falls on last, before the one opened from it)
+                menusInOrder();
+        });
         QWindowSystemInterfacePrivate::installWindowSystemEventHandler(&m_pointer);
         m_fling.setInterval(16);
         connect(&m_fling, &QTimer::timeout, this, [this] { flingStep(); });
@@ -668,29 +701,6 @@ private:
         double speed = 0; // steps of pixels per second while thrown
     };
 
-    // ---- the open menus in the order they were opened (Qt puts the menu that a touch falls on before the one opened from it)
-    static void keepOrder(QWindow *now)
-    {
-        if (!now || now->type() != Qt::Popup)
-            return;
-        QMenu *touched = nullptr;
-        for (QWidget *x : QApplication::topLevelWidgets())
-            if (auto *m = qobject_cast<QMenu *>(x); m && m->isVisible() && m->windowHandle() == now)
-                touched = m;
-        QMenu *front = touched;
-        for (int depth = 0; front && depth < 20; ++depth) {
-            QMenu *next = nullptr;
-            for (QAction *a : front->actions())
-                if (QMenu *sub = a->menu(); sub && sub != front && sub->isVisible() && sub->windowType() == Qt::Popup)
-                    next = sub;
-            if (!next)
-                break;
-            front = next;
-        }
-        if (front && front != touched && front->windowHandle())
-            QGuiApplicationPrivate::activatePopup(front->windowHandle());
-    }
-
     // ---- a pen on a choice: the press waits until the pen goes up, then both go to it
     bool penOnChoice(QWidget *w, QMouseEvent *me, bool press)
     {
@@ -767,6 +777,9 @@ private:
             const QPointF away = me->globalPosition() - m_clickAt;
             const bool second = t == QEvent::MouseButtonDblClick && m_clicked && qMax(qAbs(away.x()), qAbs(away.y())) <= kDoubleTap;
             m_mode = Mode::Pass;
+            // (what takes no press, a picture or a card, leaves it to what it stands in: the same press once more, and still the one's menu)
+            const QPointer<QWidget> first = m_downWidget && m_downAt == timeOf(me) && w->isAncestorOf(m_downWidget) ? m_downWidget : nullptr;
+            const QPointF firstLocal = m_downLocal;
             m_downWidget = nullptr;
             if (second && !choiceOf(w))
                 return false;
@@ -774,8 +787,8 @@ private:
             if (me->button() != Qt::LeftButton)
                 return false;
             // (for the menu of a finger that rests and goes up)
-            m_downWidget = w;
-            m_downLocal = me->position();
+            m_downWidget = first ? first.data() : w;
+            m_downLocal = first ? firstLocal : me->position();
             m_downGlobal = me->globalPosition();
             m_downAt = timeOf(me);
             m_strayed = false;

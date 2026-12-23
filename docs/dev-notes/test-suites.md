@@ -16,6 +16,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   windows Qt for Android opens maximized).
 - What does not answer is a failure; what answers but is smaller than 4 mm is listed with its size, not judged.
 - An emulator does not show: how far away a pen is felt, a palm on the glass, a digitizer's faults at the edges, a wet finger.
+- Each part first makes, by hand, what a walk meets only now and then: a list's first line, a list that opens (`firstLineRound()`), open menus in the
+  wrong order (`menuOrderRound()`), a finger that rolls over a button's edge (`buttonEdgeRound()`), a pen that passes over a menu.
+- A window that shows progress is not waited for from the timer that found it: that timer runs inside the work it shows (A-T24 of run 51227316457).
 - A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
 - A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). It looks for the key
   along the right edge; with a keyboard that has it elsewhere it says so and tries no more: read the log after a new system image.
