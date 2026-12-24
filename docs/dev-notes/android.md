@@ -25,6 +25,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   busy at a stretch (driver.cpp, `pulse`). Run 51560309469 (clean; 208, 453, 406, 419, 374 ms): Desk's program was busy for more than 100 ms at a
   stretch 44 times while it typed about 100 keys (229 ms the longest), Laptop's 29 times (153 ms); Desk's message left 0 to 220 ms after the key. Two
   emulators that draw without a graphics card share one machine; a real tablet has not been measured.
+- **Test, not program**: A-X06 of run 51555209319 (seed 106290), "Change Icon > To Do > Fail (Red Cross): runs another command: Rename". The mouse went
+  straight from "To Do" to an entry further down in its submenu, across the row "TV", which has a submenu of its own: after 225 ms
+  (`SH_Menu_SubMenuPopupDelay`) Qt closes the open submenu for it. Tried with plain Qt menus on Linux: 200 ms on that row and the submenu stays, 250 ms and it
+  is gone. The emulator needed longer for the way. `approach()` now goes level into the submenu first, as `slideTo()` did already.
 - **A crash in `QMenu::internalDelayedPopup()`** (A-X07 of run 51532967066: SIGSEGV, address 0x8; once in all runs so far, the code of 0.109.2 is
   the same). A timer opens a submenu; `QPlatformWindow::setVisible()` hands out what waits in the middle of that; the pointer's event closes the
   menus, so `QMenuPrivate::hideMenu()` sets `activeMenu` to null, and `internalDelayedPopup()` goes on with

@@ -326,6 +326,11 @@ private:
         }
         if (from.y() < 0 && qobject_cast<QMenu *>(w)) // (from the menu bar down first: on the straight way lie the other titles)
             bend = QPointF(from.x() + gauss(3), qMin(to.y(), 10.0));
+        // (0.110.0, A-X06) a mouse goes level into a submenu and then down, as slideTo() does. Straight across it lies on the next entry of the
+        // first menu, and an entry that has a submenu, too, closes the open one after 225 ms (Qt's own, the same on a computer): on a slow
+        // machine the way took longer, and the click went to what was below
+        else if (m_tool == Tool::Mouse && qobject_cast<QMenu *>(w) && (from.x() < 0 || from.x() > w->width()))
+            bend = QPointF(from.x() < 0 ? 12 : w->width() - 12, qBound(3.0, from.y(), w->height() - 3.0));
         return {stroke(w, QStringLiteral("h"), int(any(90, 260)), {from, bend, to, to})};
     }
 
