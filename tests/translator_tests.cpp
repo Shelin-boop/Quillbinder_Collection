@@ -875,8 +875,11 @@ int main(int argc, char **argv)
     auto get = fake.load() ? reinterpret_cast<qbai_get_api_fn>(fake.resolve("qbai_get_api")) : nullptr;
     const qbai_api *api = get ? get(4) : nullptr;
     check(api && api->answer, QStringLiteral("the stand-in for the AI engine"), fake.errorString());
-    check(readAll(kSource + QStringLiteral("/src/tools/QbAi.h")) == readAll(kSource + QStringLiteral("/addons/translation-proofreading/source/third_party/quillbinder/QbAi.h"))
-              && readAll(kSource + QStringLiteral("/src/tools/ToolApi.h")) == readAll(kSource + QStringLiteral("/addons/translation-proofreading/source/third_party/quillbinder/ToolApi.h")),
+    // (git gives the two folders different line ends on Windows)
+    const auto header = [](const QString &path) { return readAll(kSource + path).replace("\r\n", "\n"); };
+    const QString copies = QStringLiteral("/addons/translation-proofreading/source/third_party/quillbinder/");
+    const QByteArray ai = header(QStringLiteral("/src/tools/QbAi.h")), tools = header(QStringLiteral("/src/tools/ToolApi.h"));
+    check(!ai.isEmpty() && !tools.isEmpty() && ai == header(copies + QStringLiteral("QbAi.h")) && tools == header(copies + QStringLiteral("ToolApi.h")),
           QStringLiteral("the add-on's copies of the program's two interface headers are the program's own"));
     if (api) {
         theCatalog();
