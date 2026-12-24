@@ -324,7 +324,7 @@ bool Engine::ensureLoaded(QString *error)
     if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
         QThread::msleep(ms);
     preloadEngineParts(path, {QStringLiteral("libggml-base.so"), QStringLiteral("libggml.so"), QStringLiteral("libwhisper.so"),
-                              QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
+                              QStringLiteral("libllama.so"), QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
     auto *lib = new QLibrary(path);
     const bool libraryLoaded = lib->load();
     laps.lap("library");
