@@ -1,21 +1,21 @@
 [0/2] Re-checking globbed directories...
 [1/21] Automatic MOC for target qb-media-impl
 [2/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/qb-media-impl_autogen/mocs_compilation.cpp.o
-[3/21] Automatic MOC for target qb-media
-[4/21] Automatic MOC for target qb-speech
+[3/21] Automatic MOC for target qb-speech
+[4/21] Automatic MOC for target qb-media
 [5/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/impl/QtPlayer.cpp.o
 [6/21] Automatic MOC for target qb-speech-impl
-[7/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/qb-media_autogen/mocs_compilation.cpp.o
+[7/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/qb-speech_autogen/mocs_compilation.cpp.o
 [8/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/qb-speech-impl_autogen/mocs_compilation.cpp.o
-[9/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/MediaEngine.cpp.o
-[10/21] Linking CXX shared module tool-plugins/libqb-media.so
-[11/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/qb-speech_autogen/mocs_compilation.cpp.o
-[12/21] Linking CXX shared module tool-plugins/media/libqb-media-impl.so
-[13/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechTool.cpp.o
-[14/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechLogic.cpp.o
-[15/21] Linking CXX shared module tool-plugins/libqb-speech.so
-[16/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/impl/SpeechEngine.cpp.o
-[17/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/SpeechLogic.cpp.o
+[9/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/qb-media_autogen/mocs_compilation.cpp.o
+[10/21] Linking CXX shared module tool-plugins/media/libqb-media-impl.so
+[11/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechLogic.cpp.o
+[12/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechTool.cpp.o
+[13/21] Linking CXX shared module tool-plugins/libqb-speech.so
+[14/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/MediaEngine.cpp.o
+[15/21] Linking CXX shared module tool-plugins/libqb-media.so
+[16/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/SpeechLogic.cpp.o
+[17/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/impl/SpeechEngine.cpp.o
 [18/21] Linking CXX shared module tool-plugins/speech/libqb-speech-impl.so
 [19/21] Copying qb_system_test binary to apk folder
 [20/21] Creating APK for qb_system_test
@@ -45,36 +45,26 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :checkReleaseDuplicateClasses
 > Task :generateReleaseResources
 > Task :packageReleaseResources
+> Task :mergeReleaseNativeLibs
 > Task :processReleaseNavigationResources
+> Task :stripReleaseDebugSymbols
 > Task :javaPreCompileRelease
-> Task :mapReleaseSourceSetPaths
 > Task :checkReleaseAarMetadata
 > Task :parseReleaseLocalResources
-> Task :compileReleaseNavigationResources
-> Task :mergeReleaseNativeLibs
-> Task :createReleaseCompatibleScreenManifests
-> Task :extractDeepLinksRelease
-> Task :mergeReleaseResources
-
-> Task :processReleaseMainManifest
-package="io.github.shelin_boop.quillbinder.systemtest" found in source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml.
-Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
-Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" from the source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml.
-/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml:119:13-121:40 Warning:
-	Element meta-data#android.app.background_running at AndroidManifest.xml:119:13-121:40 duplicated with element declared at AndroidManifest.xml:118:13-93
-
-> Task :processReleaseManifest
+> Task :mapReleaseSourceSetPaths
 > Task :generateReleaseRFile
+> Task :compileReleaseNavigationResources
+> Task :extractReleaseNativeSymbolTables
 > Task :compileReleaseKotlin NO-SOURCE
-> Task :stripReleaseDebugSymbols
+> Task :mergeReleaseResources
 /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/RecordService.java:80: warning: [deprecation] stopForeground(boolean) in Service has been deprecated
+> Task :compileReleaseJavaWithJavac
+
             stopForeground(true);
             ^
 /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/RecordService.java:103: warning: [deprecation] Builder(Context) in Builder has been deprecated
             b = new Notification.Builder(this);
                 ^
-
-> Task :compileReleaseJavaWithJavac
 /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:140: warning: [deprecation] getSystemWindowInsetLeft() in WindowInsets has been deprecated
                 l = wi.getSystemWindowInsetLeft(); t = wi.getSystemWindowInsetTop();
                       ^
@@ -101,29 +91,39 @@ Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" fr
                                                       ^
 10 warnings
 
-> Task :mergeReleaseStartupProfile
-> Task :mergeReleaseArtProfile
+> Task :createReleaseCompatibleScreenManifests
+> Task :extractDeepLinksRelease
+> Task :mergeReleaseNativeDebugMetadata
+
+> Task :processReleaseMainManifest
+package="io.github.shelin_boop.quillbinder.systemtest" found in source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" from the source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml.
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml:119:13-121:40 Warning:
+	Element meta-data#android.app.background_running at AndroidManifest.xml:119:13-121:40 duplicated with element declared at AndroidManifest.xml:118:13-93
+
+> Task :processReleaseManifest
 > Task :processReleaseManifestForPackage
+> Task :mergeReleaseStartupProfile
 > Task :generateReleaseAssets UP-TO-DATE
-> Task :desugarReleaseFileDependencies
-> Task :mergeReleaseAssets
+> Task :mergeReleaseArtProfile
 > Task :processReleaseResources
-> Task :extractReleaseNativeSymbolTables
+> Task :mergeReleaseAssets
 > Task :dexBuilderRelease
-> Task :mergeReleaseGlobalSynthetics
+> Task :compressReleaseAssets
 > Task :extractReleaseVersionControlInfo
 > Task :extractProguardFiles
 > Task :generateReleaseLintVitalReportModel
-> Task :compressReleaseAssets
 > Task :processReleaseJavaRes NO-SOURCE
-> Task :mergeExtDexRelease
-> Task :mergeReleaseJavaResource
 > Task :optimizeReleaseResources
 > Task :collectReleaseDependencies
+> Task :desugarReleaseFileDependencies
 > Task :sdkReleaseDependencyData
+> Task :mergeReleaseJavaResource
+> Task :mergeReleaseGlobalSynthetics
 > Task :writeReleaseAppMetadata
 > Task :writeReleaseSigningConfigVersions
-> Task :mergeReleaseNativeDebugMetadata
+> Task :mergeExtDexRelease
 > Task :mergeDexRelease
 > Task :compileReleaseArtProfile
 > Task :lintVitalAnalyzeRelease
@@ -135,7 +135,7 @@ Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" fr
 
 [Incubating] Problems report is available at: file:///home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 32s
+BUILD SUCCESSFUL in 28s
 47 actionable tasks: 47 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.1/userguide/configuration_cache_enabling.html
 Verifies
@@ -146,5 +146,5 @@ Verified using v3.1 scheme (APK Signature Scheme v3.1): false
 Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
-Android package built successfully in 37.652 ms.
+Android package built successfully in 31.371 ms.
   -- File: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build//build/outputs/apk/release/android-build-release-signed.apk
