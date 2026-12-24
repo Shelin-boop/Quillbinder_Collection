@@ -16,66 +16,22 @@
     </message>
 </context>
 <context>
-    <name>qbts::PairDialog</name>
+    <name>qbts::AllowDialog</name>
     <message>
-        <source>Pair a Device</source>
-        <translation>Gerät koppeln</translation>
+        <source>&lt;b&gt;%1&lt;/b&gt; (%2) wants to translate with this computer. Allow this device?</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; (%2) möchte mit diesem Computer übersetzen. Dieses Gerät erlauben?</translation>
     </message>
     <message>
-        <source>Codes Match</source>
-        <translation>Codes stimmen überein</translation>
+        <source>Allow only a device that you are connecting right now. It is let in by itself from then on, from other networks too (through a VPN), until you remove it from the list.</source>
+        <translation>Erlauben Sie nur ein Gerät, das Sie gerade verbinden. Es wird von da an von selbst eingelassen, auch aus anderen Netzwerken (über ein VPN), bis Sie es aus der Liste entfernen.</translation>
     </message>
     <message>
-        <source>They Differ</source>
-        <translation>Sie unterscheiden sich</translation>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
     </message>
     <message>
-        <source>Try Again</source>
-        <translation>Noch einmal</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
-    </message>
-    <message>
-        <source>Now confirm the code on the other device too.</source>
-        <translation>Bestätigen Sie den Code nun auch auf dem anderen Gerät.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Now on the other device, in Quillbinder:&lt;/b&gt; open File &amp;gt; Options &amp;gt; Translation Helper and press &quot;Set Up...&quot; under &quot;Translation server&quot;. This server appears in the list there.</source>
-        <translation>&lt;b&gt;Nun auf dem anderen Gerät, in Quillbinder:&lt;/b&gt; Öffnen Sie Datei &amp;gt; Einstellungen &amp;gt; Übersetzungshelfer und drücken Sie unter „Übersetzungsserver“ auf „Einrichten...“. Dieser Server erscheint dort in der Liste.</translation>
-    </message>
-    <message>
-        <source>No device has come. Is it in the same network, and is the firewall open (step 2)?</source>
-        <translation>Es hat sich kein Gerät gemeldet. Ist es im selben Netzwerk, und ist die Firewall offen (Schritt 2)?</translation>
-    </message>
-    <message>
-        <source>Waiting for a device: %1:%2 left. If the list there stays empty, type in this address: %3</source>
-        <translation>Warten auf ein Gerät: noch %1:%2. Bleibt die Liste dort leer, geben Sie diese Adresse ein: %3</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1&lt;/b&gt; wants to use this server. Does it show the same six digits?</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; möchte diesen Server benutzen. Zeigt es dieselben sechs Ziffern?</translation>
-    </message>
-    <message>
-        <source>Digits that differ mean that another device answered: press &quot;They Differ&quot;.</source>
-        <translation>Andere Ziffern bedeuten, dass ein fremdes Gerät geantwortet hat: Drücken Sie dann „Sie unterscheiden sich“.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1&lt;/b&gt; is paired and can translate with this server from now on.</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; ist gekoppelt und kann ab jetzt mit diesem Server übersetzen.</translation>
-    </message>
-    <message>
-        <source>The devices are not paired: the codes were not confirmed on both sides.</source>
-        <translation>Die Geräte sind nicht gekoppelt: Die Codes wurden nicht auf beiden Seiten bestätigt.</translation>
-    </message>
-    <message>
-        <source>The devices are not paired: the connection ended too early.</source>
-        <translation>Die Geräte sind nicht gekoppelt: Die Verbindung endete zu früh.</translation>
+        <source>Don&apos;t Allow</source>
+        <translation>Nicht erlauben</translation>
     </message>
 </context>
 <context>
@@ -87,10 +43,6 @@
     <message>
         <source>Port %1 is in use by another program. Choose another port.</source>
         <translation>Port %1 wird von einem anderen Programm benutzt. Wählen Sie einen anderen Port.</translation>
-    </message>
-    <message>
-        <source>Pairing was opened too often. Try again in ten minutes.</source>
-        <translation>Das Koppeln wurde zu oft geöffnet. Versuchen Sie es in zehn Minuten noch einmal.</translation>
     </message>
 </context>
 <context>
@@ -152,20 +104,16 @@
         <translation>Firewall öffnen...</translation>
     </message>
     <message>
-        <source>Paired devices</source>
-        <translation>Gekoppelte Geräte</translation>
-    </message>
-    <message>
-        <source>Pair a Device...</source>
-        <translation>Gerät koppeln...</translation>
+        <source>Allowed devices</source>
+        <translation>Erlaubte Geräte</translation>
     </message>
     <message>
         <source>Remove...</source>
         <translation>Entfernen...</translation>
     </message>
     <message>
-        <source>Remove %1? It can use this server again only after a new pairing.</source>
-        <translation>%1 entfernen? Das Gerät kann diesen Server erst nach neuem Koppeln wieder benutzen.</translation>
+        <source>Remove %1? It can use this server again only when you allow it once more.</source>
+        <translation>%1 entfernen? Das Gerät kann diesen Server erst wieder benutzen, wenn Sie es noch einmal erlauben.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -284,8 +232,8 @@
         <translation>Ihre Geräte</translation>
     </message>
     <message>
-        <source>No device is paired yet. Only paired devices can use this server. Its address: %1</source>
-        <translation>Noch ist kein Gerät gekoppelt. Nur gekoppelte Geräte können diesen Server benutzen. Seine Adresse: %1</translation>
+        <source>On the other device, in Quillbinder, open File &gt; Options &gt; Translation Helper and press &quot;Set Up...&quot; under &quot;Translation server&quot;. This server appears in the list there; press &quot;Connect&quot;. Here you are then asked whether you allow the device. If the list there stays empty, type in this address: %1</source>
+        <translation>Öffnen Sie auf dem anderen Gerät in Quillbinder Datei &gt; Einstellungen &gt; Übersetzungshelfer und drücken Sie unter „Übersetzungsserver“ auf „Einrichten...“. Dieser Server erscheint dort in der Liste; drücken Sie auf „Verbinden“. Hier werden Sie dann gefragt, ob Sie das Gerät erlauben. Bleibt die Liste dort leer, geben Sie diese Adresse ein: %1</translation>
     </message>
     <message>
         <source>The address of this server: %1</source>
@@ -312,8 +260,8 @@
         <translation>Für %1.</translation>
     </message>
     <message>
-        <source>Pair a device: step 3.</source>
-        <translation>Koppeln Sie ein Gerät: Schritt 3.</translation>
+        <source>Connect a device: step 3.</source>
+        <translation>Verbinden Sie ein Gerät: Schritt 3.</translation>
     </message>
     <message>
         <source>Ready for your devices.</source>
@@ -386,6 +334,10 @@
     <message>
         <source>Whether the firewall lets your devices in could not be found out. The button opens port %1 for your network; Windows asks for your permission.</source>
         <translation>Ob die Firewall Ihre Geräte hereinlässt, ließ sich nicht feststellen. Der Knopf öffnet Port %1 für Ihr Netzwerk; Windows fragt um Erlaubnis.</translation>
+    </message>
+    <message>
+        <source>%1 wants to translate with this computer.</source>
+        <translation>%1 möchte mit diesem Computer übersetzen.</translation>
     </message>
 </context>
 </TS>

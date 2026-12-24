@@ -3,14 +3,14 @@
 // suite v1100t of Quillbinder, against this very core.
 //   - the server's key; Windows Firewall: what its rules mean for the server, the command that opens it, a no to Windows' question
 //   - the start with Windows, also when it was switched off in Windows' settings
-//   - the window: the three steps, pairing, the symbol for off, on, working and a problem; in English and German
+//   - the window: the three steps, the question about a new device, the symbol for off, on, working and a problem; in English and German
 //   - the program itself: a second start, its end for an update, what the uninstaller takes away and what not
 // With QB_TS_ENGINE=<qbai.dll> and QB_TS_MODEL=<a .gguf file> the real engine translates a sentence too (skipped without).
+#include "AllowDialog.h"
 #include "Autostart.h"
 #include "EngineWorker.h"
 #include "Firewall.h"
 #include "ModelStore.h"
-#include "PairDialog.h"
 #include "ServerCore.h"
 #include "ServerKeys.h"
 #include "ServerWindow.h"
@@ -29,6 +29,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QGroupBox>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QPainter>
@@ -162,8 +163,8 @@ struct Device {
     QTemporaryDir dir;
     MemoryKeys keys;
     std::unique_ptr<ServerLink> link;
-    QString code, server, reason;
-    int finished = 0, paired = 0;
+    QString reason;
+    int waits = 0, finished = 0, paired = 0;
     explicit Device(const QString &name = QStringLiteral("Tablet"))
     {
         ServerLink::Config c;
@@ -174,7 +175,7 @@ struct Device {
         c.pingMs = 300;
         c.silentMs = 1500;
         link = std::make_unique<ServerLink>(c);
-        QObject::connect(link.get(), &ServerLink::pairingCode, [this](const QString &k, const QString &s) { code = k, server = s; });
+        QObject::connect(link.get(), &ServerLink::pairingWaits, [this] { ++waits; });
         QObject::connect(link.get(), &ServerLink::pairingFinished, [this](bool ok, const QString &r) { ++finished, paired += ok, reason = r; });
     }
 };
@@ -495,7 +496,7 @@ static void testWindow(bool german)
     openIt->click();
     check(waitFor([&] { return !openIt->isVisible() && fireBox->title().contains(QChar(0x2713)); }), QStringLiteral("the button opens it: the step is done"), fireBox->title());
 
-    // pairing at the window
+    // a new device
     Device d;
     QString atFirst;   // the window's line under "On" at the moment the first device is there
     QFile noModel(dir.path() + QStringLiteral("/no-model.gguf"));
@@ -506,34 +507,50 @@ static void testWindow(bool german)
         if (atFirst.isEmpty() && !core.devices().isEmpty())
             atFirst = w.findChild<QLabel *>(QStringLiteral("statusLine"))->text();
     });
-    {
-        PairDialog p(&core, QStringLiteral("192.168.1.20"), &w);
-        p.show();
-        settle(100);
-        shot(&p, QStringLiteral("server-3-pair-waiting") + lang);
-        d.link->pair(QStringLiteral("127.0.0.1"), core.port());
-        check(waitFor([&] { return p.matchButton()->isVisible() && !d.code.isEmpty(); }) && p.codeLabel()->text() == d.code, QStringLiteral("the pairing window shows the device's digits"));
-        shot(&p, QStringLiteral("server-4-pair-code") + lang);
-        p.matchButton()->click();
-        d.link->confirm(true);
-        check(waitFor([&] { return p.isPaired() && d.paired; }), QStringLiteral("and pairs"));
-        shot(&p, QStringLiteral("server-5-paired") + lang);
-        p.close();
-    }
+    AllowDialog *question = nullptr;
+    for (QWidget *q : QApplication::topLevelWidgets())
+        if (auto *a = qobject_cast<AllowDialog *>(q))
+            question = a;
+    check(question && !question->isVisible(), QStringLiteral("(the question's window waits)"));
+    w.hide();
+    d.link->pair(QStringLiteral("127.0.0.1"), core.port());
+    check(waitFor([&] { return question->isVisible(); }) && question->textLabel()->text().contains(QLatin1String("Tablet")) && question->textLabel()->text().contains(QLatin1String("127.0.0.1")),
+          QStringLiteral("a device asks: the question comes up, with the server's window closed too"), question->textLabel()->text());
+    // (what a writer types goes to the part of the question that has the keyboard)
+    const auto type = [question] {
+        for (const int key : {Qt::Key_Return, Qt::Key_Enter, Qt::Key_Space})
+            for (const QEvent::Type t : {QEvent::KeyPress, QEvent::KeyRelease}) {
+                QKeyEvent e(t, key, Qt::NoModifier, key == Qt::Key_Space ? QStringLiteral(" ") : QStringLiteral("\r"));
+                QApplication::sendEvent(question->focusWidget() ? question->focusWidget() : question, &e);
+            }
+    };
+    check(!question->allowButton()->isEnabled() && !question->refuseButton()->isEnabled(), QStringLiteral("a click that was meant for something else answers nothing"));
+    type();
+    waitFor([&] { return question->allowButton()->isEnabled(); }, 3000);
+    type();
+    settle(100);
+    check(question->isVisible() && question->allowButton()->isEnabled() && core.devices().isEmpty(), QStringLiteral("Enter and the space bar answer nothing either"));
+    shot(question, QStringLiteral("server-3-question") + lang);
+    question->allowButton()->click();
+    check(waitFor([&] { return d.paired == 1; }) && !question->isVisible(), QStringLiteral("Allow lets it in"));
+    w.show();
+    settle(100);
+    shot(&w, QStringLiteral("server-4-allowed") + lang);
     check(!atFirst.isEmpty() && atFirst != before, QStringLiteral("the line under \"On\" asks no longer for a device"), before + QStringLiteral(" / ") + atFirst);
     real.setModel({});
     auto *list = w.findChild<QListWidget *>(QStringLiteral("devices"));
     check(waitFor([&] { return list->count() == 1 && list->item(0)->text().startsWith(QLatin1String("Tablet")); }), QStringLiteral("the device is in the list"));
-    // closing the window over an open question is no yes
+    // closing the question is no yes, and it goes with its device
     {
         Device e(QStringLiteral("Phone"));
-        PairDialog p(&core, QStringLiteral("192.168.1.20"), &w);
-        p.show();
         e.link->pair(QStringLiteral("127.0.0.1"), core.port());
-        waitFor([&] { return p.matchButton()->isVisible() && !e.code.isEmpty(); });
-        e.link->confirm(true);
-        p.close();
-        check(waitFor([&] { return e.finished == 1; }) && !e.paired && core.devices().size() == 1, QStringLiteral("closing the pairing window over the digits pairs nobody"));
+        waitFor([&] { return question->isVisible(); });
+        question->close();
+        check(waitFor([&] { return e.finished == 1; }) && !e.paired && core.devices().size() == 1, QStringLiteral("closing the question lets nobody in"));
+        e.link->pair(QStringLiteral("127.0.0.1"), core.port());
+        waitFor([&] { return question->isVisible() && e.waits == 2; });
+        e.link->cancelPairing();
+        check(waitFor([&] { return !question->isVisible(); }) && core.devices().size() == 1, QStringLiteral("the question goes when the device takes it back"));
     }
     // the symbol while it works. (The window looks at the real worker for the model's state; it has none here, so the step stays
     // open: the working state is checked at the picture.)
@@ -681,9 +698,7 @@ static void testReal()
     worker.setModel({QStringLiteral("hy-mt3-7b"), QStringLiteral("Hy-MT3 7B (Tencent)"), QStringLiteral("hy-mt"), file});
     core.turnOn();
     Device d;
-    QObject::connect(&core, &ServerCore::pairingCode, &core, [&] { core.confirm(true); });
-    QObject::connect(d.link.get(), &ServerLink::pairingCode, d.link.get(), [&] { d.link->confirm(true); });
-    core.openPairing();
+    QObject::connect(&core, &ServerCore::deviceAsks, &core, [&] { core.answerDevice(true); });
     d.link->pair(QStringLiteral("127.0.0.1"), core.port());
     check(waitFor([&] { return d.paired == 1; }), QStringLiteral("(paired)"));
     QElapsedTimer t;

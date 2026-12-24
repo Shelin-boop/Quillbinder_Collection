@@ -29,6 +29,7 @@ class ModelStore;
 
 namespace qbts {
 
+class AllowDialog;
 class EngineWorker;
 class Firewall;
 class ServerCore;
@@ -47,9 +48,6 @@ public:
     void turn(bool on);                              // also kept for the next start
     void present();                                  // in front of the other windows
     void quit();                                     // ends the program
-    // "192.168.1.20", or several; empty: no network
-    static QStringList addresses();
-
     static QString defaultName();                    // the computer's name
     static constexpr quint16 kLowestPort = 1024;
 
@@ -71,7 +69,6 @@ private:
     void chooseModel(const QString &id);
     void useModel();                                 // the chosen one, when it is there, goes to the worker
     void takeFile();
-    void pairDevice();
     void openFirewall();
     QString where() const;                           // "192.168.1.20:50574"
 
@@ -89,6 +86,7 @@ private:
     qint64 m_holdUntil = 0;                          // short work stays visible for a moment
     QString m_lastDevice;
 
+    AllowDialog *m_allow = nullptr;                  // a new device asks
     QSystemTrayIcon *m_tray = nullptr;
     QMenu *m_menu = nullptr;
     QAction *m_menuState = nullptr, *m_menuOn = nullptr;
@@ -99,7 +97,7 @@ private:
     QComboBox *m_model = nullptr, *m_device = nullptr;
     QLabel *m_modelText = nullptr, *m_firewallText = nullptr, *m_devicesText = nullptr;
     QProgressBar *m_progress = nullptr;
-    QPushButton *m_download = nullptr, *m_file = nullptr, *m_open = nullptr, *m_pair = nullptr, *m_remove = nullptr;
+    QPushButton *m_download = nullptr, *m_file = nullptr, *m_open = nullptr, *m_remove = nullptr;
     QListWidget *m_devices = nullptr;
     QLineEdit *m_name = nullptr;
     QSpinBox *m_port = nullptr, *m_rest = nullptr;

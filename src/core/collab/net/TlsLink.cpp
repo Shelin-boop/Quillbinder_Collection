@@ -317,6 +317,16 @@ TlsLink *TlsLink::connectTo(const QString &host, quint16 port, DeviceIdentity *s
     auto *s = new QTcpSocket;
     auto *link = new TlsLink(s, Role::Client, self, std::move(trust), parent);
     s->connectToHost(host, port);
+    // A device that has no way to the address (it is in no network) fails within connectToHost(), before the caller could listen:
+    // the end is told once more, when it does (0.110.0; a question to the translation server waited for it forever).
+    if (link->state() == State::Closed)
+        QMetaObject::invokeMethod(
+            link,
+            [link] {
+                emit link->stateChanged(State::Closed);
+                emit link->closed(link->code);
+            },
+            Qt::QueuedConnection);
     return link;
 }
 
@@ -530,7 +540,8 @@ void TlsLink::onAuthFrame(const Frame &f)
         }
         bool admitted = false;
         claimedPin.clear();
-        if (o.value(QStringLiteral("pair")).toBool()) {
+        askedPairing = o.value(QStringLiteral("pair")).toBool();
+        if (askedPairing) {
             const QByteArray j = QByteArray::fromHex(o.value(QStringLiteral("j")).toString().toLatin1());
             if (!j.isEmpty() && trust.joinSecrets) { // 1.0 (card N4): a pairing asked for with a join code
                 for (const QByteArray &secret : trust.joinSecrets())
@@ -594,6 +605,8 @@ void TlsLink::onAuthFrame(const Frame &f)
         Trust v = trust.decide ? trust.decide(pin, role == Role::Server) : TrustPolicy::Reject;
         if (role == Role::Server && !joinedWith.isEmpty())
             v = Trust::Pairing; // (a join code's pairing: only the pairing exchange runs on it, even with a paired key)
+        else if (role == Role::Server && v == Trust::Paired && askedPairing && trust.pairsAgain)
+            v = Trust::Pairing; // (it forgot this side, which still knows it: the same exchange, and the new pairing takes the old one's place)
         if (v == TrustPolicy::Reject || (role == Role::Client && v == Trust::Unknown)) {
             failWith(QStringLiteral("IDENTITY_MISMATCH"));
             return;

@@ -12,8 +12,8 @@ Quillbinder and is in no package of it.
 
 ## The same as in the Linux line, and what differs
 
-The Linux line (branch `main`, `translation-server/`) is the master. Taken over unchanged: `ServerCore`, `Worker.h`, `PairDialog`,
-`Status`, `ServerKeys`. Windows has its own:
+The Linux line (branch `main`, `translation-server/`) is the master. Taken over unchanged: `ServerCore` (but for the names of virtual
+networks in `addresses()`), `Worker.h`, `AllowDialog`, `Status`, `ServerKeys`. Windows has its own:
 
 - `Firewall`: reads Windows Firewall's own rules (`INetFwPolicy2`; no text in the system's language) and judges them as Windows does: a rule
   that blocks wins. Windows makes such a rule when somebody says no to its own question at a program's first start, so the command that
@@ -24,7 +24,15 @@ The Linux line (branch `main`, `translation-server/`) is the master. Taken over 
 - `EngineWorker`: `qbai.dll` with its own folder (`engine\` beside the program; `core/WinDll.h`).
 - `main.cpp`: `--quit`, `--open-firewall`, `--close-firewall`, `--remove-settings` for the setup program and the uninstaller.
   `--remove-settings` deletes by name only, because `--data` may name a folder with other things in it.
-- `ServerWindow`: the firewall's texts, the names of virtual networks.
+- `ServerWindow`: the firewall's texts.
+
+## A new device
+
+The device presses Connect, the server asks "Allow this device?" with its name and address (`AllowDialog`), and a yes pairs the two: from
+then on each knows the other's key, and the device is let in from every private network without a question, also after it forgot the
+server. Nobody compares digits (the writer, 2026-12-24), so nothing proves at that first moment that nobody sits between the two; that is why
+the question says to allow only a device that is being connected just now. One question at a time, five in ten minutes, two minutes for an
+answer. The server tells its addresses to every device; the device keeps them and tries them all (`src/core/translation/ServerLink`).
 
 When a file that is the same changes in one line, change it in the other. `ServerCore` and `Worker.h` are also the counterpart of
 Quillbinder's suite `v1100t`.

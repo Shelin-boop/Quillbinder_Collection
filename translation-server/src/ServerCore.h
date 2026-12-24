@@ -1,9 +1,9 @@
 #pragma once
-// The server without its window: it listens for the writer's devices (Live Sync's encrypted link, core/collab/net), pairs new ones by
-// the six digits, takes their questions in turn and sends the answers back (core/translation/Wire.h). Everything lives in the main
-// thread and nothing waits; the model works in the Worker's thread.
+// The server without its window: it listens for the writer's devices (Live Sync's encrypted link, core/collab/net), lets new ones in
+// when the writer allows it, takes their questions in turn and sends the answers back (core/translation/Wire.h). Everything lives in
+// the main thread and nothing waits; the model works in the Worker's thread.
 //
-// Kept in the server's data folder: peers.json (the paired devices), device.json (the certificate), and the server's key in the key
+// Kept in the server's data folder: peers.json (the allowed devices), device.json (the certificate), and the server's key in the key
 // store. What the devices ask and what the model answers is written nowhere, and nothing of it is in a message or a log.
 #include "Worker.h"
 
@@ -37,6 +37,7 @@ public:
         qb::collab::mdns::UdpOptions udp;
         QString name;                                       // what the devices show
         std::function<bool(const QHostAddress &)> allowed;  // whose connections are taken (unset: the local network's)
+        std::function<QStringList()> addresses;             // the checks: what the devices are told instead of addresses()
     };
     ServerCore(const Config &config, Worker *worker, QObject *parent = nullptr);
     ~ServerCore() override;
@@ -57,15 +58,16 @@ public:
         qint64 lastSeen = 0;                                // ms since 1970; 0: not since the server's start
     };
     QList<Device> devices() const;
-    // its connection ends at once, and it can connect again only after a new pairing
+    // its connection ends at once, and it can connect again only when it is allowed once more
     bool removeDevice(const QByteArray &pin, QString *error = nullptr);
 
-    // the pairing window: open for two minutes; pairingCode() comes when a device has connected, then confirm()
-    bool openPairing(QString *error = nullptr);
-    void closePairing();
-    bool isPairingOpen();
-    qint64 pairingRemainingMs();
-    void confirm(bool match);
+    // A device that is not known asks (deviceAsks()): the writer's answer. deviceAnswered() follows, also when the device has gone or
+    // two minutes have passed.
+    void answerDevice(bool allow);
+    QString askingDevice() const { return m_asking; }       // empty: none asks
+
+    // where the devices reach this computer: its addresses in the local network and in a VPN, not those of its virtual machines
+    static QStringList addresses();
 
     // the device whose question the model works on now (empty: none), and how many wait
     QString workingFor() const { return m_workingFor; }
@@ -76,9 +78,8 @@ public:
 signals:
     void changed();                                         // on or off, a device came or went, work began or ended
     void devicesChanged();
-    void pairingCode(const QString &code, const QString &deviceName);
-    void pairingFinished(bool paired, const QString &reason);
-    void pairingWindowChanged();
+    void deviceAsks(const QString &name, const QString &address);
+    void deviceAnswered(bool allowed, const QString &reason);
 
 private:
     using TlsLink = qb::collab::net::TlsLink;
@@ -103,6 +104,7 @@ private:
     void announce();
     bool ensureIdentity(QString *error);
     Client *clientOf(const TlsLink *link);
+    Client *admit(TlsLink *link);
     QString deviceName(const QByteArray &pin) const;
 
     Config m_cfg;
@@ -111,10 +113,11 @@ private:
     qb::collab::net::DeviceIdentity *m_id = nullptr;
     std::unique_ptr<qb::collab::net::PeerStore> m_peers;
     std::unique_ptr<qb::collab::net::TlsServer> m_server;
+    QList<QPointer<qb::collab::net::TlsServer>> m_ending;   // switched off a moment ago
     std::unique_ptr<qb::collab::Discovery> m_discovery;
     qb::collab::net::PairingWindow m_window;
     QPointer<qb::collab::net::PairingSession> m_pairing;
-    QString m_pairId, m_announcedKey;
+    QString m_askId, m_announcedKey, m_asking;
     QTimer m_hourly;                                        // the ids that the devices know change every hour
     QList<Client> m_clients;                                // the paired devices that are connected, in the order of their turns
     QHash<QByteArray, qint64> m_seen;
