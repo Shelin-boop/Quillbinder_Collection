@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v1100z (0.110.0: the zoom of the inspector)
+
+- `qb_v1100z_tests` (xvfb; about 15 s): the real main window with the Translation Helper's panel in its inspector (the add-on's sources, a stand-in
+  for its host). Every tab at 50 %, 150 % and back at 100 %: each text has the zoom's size, each drop-down list and each button with text changes
+  its least height with it. A new part of an inspector tab is checked by itself. Also the buttons of Objects made anew under a zoom, the
+  strip of the writer's own server in a light and a dark theme, the helper's own window, a system font given in pixels (Android).
+- Without the fixes of 2026-12-24: 16 failures.
+
 ## v1100t (0.110.0: the writer's own translation server)
 
 - `qb_v1100t_tests`: server and device in one process over real TLS on 127.0.0.1, with a stand-in for the model: letting a device

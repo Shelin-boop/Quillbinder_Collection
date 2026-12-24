@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.110.0: what does not follow `zoom::` by itself (the writer's report of 2026-12-24, suite `v1100z`)
+
+`zoom::attachFonts` sets the font of an area; the widgets in it inherit it. Three things do not, each found in the inspector:
+
+- **A widget with a style sheet, and every widget in it.** Qt gives it the application's font (`QWidgetPrivate::naturalWidgetFont`). So: no
+  style sheet where a palette or a few lines of painting do it (the strip of the Translation Helper), or a font size of its own from the
+  widget around it (`takeSizeOf` in ObjectsUi.cpp), which `zoom::` scales.
+- **The least size of a `QComboBox`.** Its `changeEvent` forgets `sizeHint` when the font changes, but not `minimumSizeHint` (Qt 6.12). The
+  filter in Zoom.cpp sends it a `StyleChange` with every `FontChange`; so this holds for every drop-down list of the program. With
+  `AdjustToMinimumContentsLengthWithIcon` it also keeps room for a picture of 16 pixels: `setIconSize(QSize(0, 0))` where there is none.
+- **A size in points set by hand.** `QFont::pointSize()` is -1 where the system gives its font in pixels (Android). The Translation Helper took 10
+  points then, for its four fields. It sets no size now; its own zoom of each pane, which never got the wheel (the application's filter comes
+  before a widget's own), is gone, and the manual says so.
+
 ## 0.110.0: long texts and large Combined Texts (`SpellHighlighter`, `TextColumnView::setItems`)
 
 - **The highlighter is no `QSyntaxHighlighter` any more.** Qt's `rehighlight()` calls `markContentsDirty` for every paragraph with

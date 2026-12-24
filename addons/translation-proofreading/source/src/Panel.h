@@ -8,7 +8,6 @@
 // replaced job is dropped). Nothing is carried over from run to run.
 #include "Work.h"
 
-#include <QHash>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QTextBrowser>
@@ -18,6 +17,7 @@
 class QCheckBox;
 class QComboBox;
 class QFrame;
+class QGridLayout;
 class QLabel;
 class QMenu;
 class QProgressBar;
@@ -102,8 +102,6 @@ public:
     QWidget *pane(Pane p) const;
     QSplitter *mainSplitter() const { return m_split; }
     QSplitter *ioSplitter() const { return m_ioSplit; }          // the window: input beside output
-    int zoomSteps(Pane p) const { return m_zoom.value(int(p), 0); }
-    void zoomPane(Pane p, int steps);                              // Ctrl+wheel does this for the pane under the pointer
     void updateNotice();                                           // the lines above the panes: the server, a model that is missing
     QLabel *fixedLine() const { return m_fixed; }
 
@@ -184,6 +182,7 @@ protected:
     void showEvent(QShowEvent *e) override;
     void hideEvent(QHideEvent *e) override;
     bool eventFilter(QObject *watched, QEvent *e) override;
+    void changeEvent(QEvent *e) override;
 
 private:
     struct DictionaryNote;
@@ -213,7 +212,7 @@ private:
     void inputRested(int position, const QPoint &globalPos);
     QString slotName() const { return QStringLiteral("main"); }
     void saveSplitters();
-    void applyZoom();
+    void fitSpacing();
     void resetTransient();
     QString languageOfInput() const;
     QString inputWordAt(int position, QString *langOut) const;
@@ -227,6 +226,7 @@ private:
     QWidget *m_inputPane = nullptr, *m_settingsPane = nullptr, *m_outputPane = nullptr, *m_explainPane = nullptr;
     QScrollArea *m_settingsScroll = nullptr;
     QWidget *m_settingsBody = nullptr;
+    QGridLayout *m_settingsGrid = nullptr;
     InputEdit *m_input = nullptr;
     OutputView *m_output = nullptr;
     QTextBrowser *m_explain = nullptr;
@@ -243,8 +243,6 @@ private:
     QString m_aroundFor;                // ... and the input it was found for (it stays while the writer works on that text here)
     QPushButton *m_back = nullptr, *m_into = nullptr, *m_copy = nullptr, *m_stop = nullptr, *m_window = nullptr;
     bool m_sized = false;
-    QHash<int, int> m_zoom;
-    QHash<int, int> m_baseSize;        // the font size of each pane before zooming
     // the work
     bool m_busy = false;
     bool m_programmatic = false;       // the program, not the writer, changes the input

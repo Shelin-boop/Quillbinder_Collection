@@ -55,6 +55,11 @@ Manual in the program) describes every function.
 - **Live Sync: a device without a network goes on looking for the others.** When there was no way at all to the other device (the
   wireless network was just off), the program did not notice that its attempt had failed, and waited for the end of an attempt
   that was none. It notices at once now and tries again.
+- **The zoom of the inspector takes everything along.** Zoomed with Ctrl + mouse wheel (or two fingers), some parts of the inspector
+  kept their size: the strip of the translation server in the Translation Helper, the colored buttons of **Objects**, and the
+  height of every drop-down list, so that a small inspector stayed full of large boxes. Now every text, button and list follows,
+  and the helper's buttons get narrower with their text. On Android the fields of the Translation Helper were also smaller than
+  the text around them; they have its size now.
 
 ## 0.109.2 rc4 (Android)
 
