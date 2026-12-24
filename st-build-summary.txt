@@ -1,0 +1,16 @@
+commit: 1d022c09b15546613cdc52868d90111467317396
+qbwan: rc=0, library: libqbwan.so (13924 KiB) version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0) (7 min)
+qbvoice: rc=0, library: libqbvoice.so (7968 KiB) version: qbvoice 1.0.0 (ptts 0.8.4, rustc 1.97.0) (8 min)
+packs: hunspell from the pack hunspell-x86_64-android-98; openssl from the pack openssl-x86_64-android-a37; crypto from the pack crypto-x86_64-android-5eb2; aiengine no pack pinned for aiengine-x86_64 (reci; args: hunspell -DQB_ANDROID_OPENSSL=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.openssl/x86_64 -DQB_CRYPTO_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.crypto/x86_64 -DQB_QBVOICE_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbvoice/x86_64; dictionaries: 5 (8 min)
+configure: rc=0 (8 min)
+build: rc=0, error lines 0, failed files 0 (9 min)
+apk: rc=0, build-android-st-x86_64/tests/android/android-build/qb_system_test.apk (10 min)
+test program: qb-system-test.apk 60235910 bytes
+speech transcription: rc=0, package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/speech-transcription.qbpkg 524374 bytes (jfk.wa
+media playback: rc=0, package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/media-playback.qbpkg 61057 bytes
+engine packages for A-R02: rc=0, ai-engine-android-x86_64.qbpkg voice-engine-android-x86_64.qbpkg 
+tool plug-ins for the cases: libqb-scratch-pad.so 
+the speech sample for A-R02: jfk.wav  (96ec4d9823e9d0211944172da35f9f29134af990)
+the Translation Helper's stand-in for S-A08: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/tool-plugins/tp-st/addon/plugins: libqb-translation-proofreading.so  /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/tool-plugins/tp-st/engine: libqb-tp-engine.so 
+keys of other kinds for S-Z05: ed448.asc rsa2048.asc 
+result: ok

@@ -1,0 +1,4 @@
+  libqb-speech.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libQt6Widgets_x86_64.so libdl.so libQt6Gui_x86_64.so libQt6Core_x86_64.so liblog.so libGLESv2.so libEGL.so libm.so libc++_shared.so libc.so 
+  libqb-speech-impl.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libQt6Multimedia_x86_64.so libdl.so libQt6Gui_x86_64.so libGLESv2.so libEGL.so libQt6Network_x86_64.so libQt6Core_x86_64.so liblog.so libm.so libc++_shared.so libc.so 
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/speech-transcription.qbpkg  (0.52 MB)
+package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/speech-transcription.qbpkg 524374 bytes (jfk.wav: yes)

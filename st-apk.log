@@ -1,0 +1,150 @@
+[0/2] Re-checking globbed directories...
+[1/21] Automatic MOC for target qb-media-impl
+[2/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/qb-media-impl_autogen/mocs_compilation.cpp.o
+[3/21] Automatic MOC for target qb-media
+[4/21] Automatic MOC for target qb-speech
+[5/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/impl/QtPlayer.cpp.o
+[6/21] Automatic MOC for target qb-speech-impl
+[7/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/qb-media_autogen/mocs_compilation.cpp.o
+[8/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/qb-speech-impl_autogen/mocs_compilation.cpp.o
+[9/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/MediaEngine.cpp.o
+[10/21] Linking CXX shared module tool-plugins/libqb-media.so
+[11/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/qb-speech_autogen/mocs_compilation.cpp.o
+[12/21] Linking CXX shared module tool-plugins/media/libqb-media-impl.so
+[13/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechTool.cpp.o
+[14/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechLogic.cpp.o
+[15/21] Linking CXX shared module tool-plugins/libqb-speech.so
+[16/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/impl/SpeechEngine.cpp.o
+[17/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/SpeechLogic.cpp.o
+[18/21] Linking CXX shared module tool-plugins/speech/libqb-speech-impl.so
+[19/21] Copying qb_system_test binary to apk folder
+[20/21] Creating APK for qb_system_test
+Using package signing path and alias values found from the environment variables.
+Using package signing store password found from the environment variable.
+Using package signing key password found from the environment variable.
+Generating Android Package
+  Input file: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-qb_system_test-deployment-settings.json
+  Output directory: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/
+  Application binary: qb_system_test
+  Android build platform: android-36
+  Install to device: No
+Skipping createRCC
+
+Welcome to Gradle 9.5.1!
+
+Here are the highlights of this release:
+ - Task provenance in reports and failure messages
+ - Type-safe accessors for precompiled Kotlin Settings plugins
+
+For more details see https://docs.gradle.org/9.5.1/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :preBuild UP-TO-DATE
+> Task :preReleaseBuild UP-TO-DATE
+> Task :mergeReleaseJniLibFolders
+> Task :checkReleaseDuplicateClasses
+> Task :generateReleaseResources
+> Task :packageReleaseResources
+> Task :processReleaseNavigationResources
+> Task :javaPreCompileRelease
+> Task :mapReleaseSourceSetPaths
+> Task :checkReleaseAarMetadata
+> Task :parseReleaseLocalResources
+> Task :compileReleaseNavigationResources
+> Task :mergeReleaseNativeLibs
+> Task :createReleaseCompatibleScreenManifests
+> Task :extractDeepLinksRelease
+> Task :mergeReleaseResources
+
+> Task :processReleaseMainManifest
+package="io.github.shelin_boop.quillbinder.systemtest" found in source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" from the source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml.
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/AndroidManifest.xml:119:13-121:40 Warning:
+	Element meta-data#android.app.background_running at AndroidManifest.xml:119:13-121:40 duplicated with element declared at AndroidManifest.xml:118:13-93
+
+> Task :processReleaseManifest
+> Task :generateReleaseRFile
+> Task :compileReleaseKotlin NO-SOURCE
+> Task :stripReleaseDebugSymbols
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/RecordService.java:80: warning: [deprecation] stopForeground(boolean) in Service has been deprecated
+            stopForeground(true);
+            ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/RecordService.java:103: warning: [deprecation] Builder(Context) in Builder has been deprecated
+            b = new Notification.Builder(this);
+                ^
+
+> Task :compileReleaseJavaWithJavac
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:140: warning: [deprecation] getSystemWindowInsetLeft() in WindowInsets has been deprecated
+                l = wi.getSystemWindowInsetLeft(); t = wi.getSystemWindowInsetTop();
+                      ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:140: warning: [deprecation] getSystemWindowInsetTop() in WindowInsets has been deprecated
+                l = wi.getSystemWindowInsetLeft(); t = wi.getSystemWindowInsetTop();
+                                                         ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:141: warning: [deprecation] getSystemWindowInsetRight() in WindowInsets has been deprecated
+                r = wi.getSystemWindowInsetRight(); b = wi.getSystemWindowInsetBottom();
+                      ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:141: warning: [deprecation] getSystemWindowInsetBottom() in WindowInsets has been deprecated
+                r = wi.getSystemWindowInsetRight(); b = wi.getSystemWindowInsetBottom();
+                                                          ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:142: warning: [deprecation] getStableInsetLeft() in WindowInsets has been deprecated
+                al = wi.getStableInsetLeft(); at = wi.getStableInsetTop();
+                       ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:142: warning: [deprecation] getStableInsetTop() in WindowInsets has been deprecated
+                al = wi.getStableInsetLeft(); at = wi.getStableInsetTop();
+                                                     ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:143: warning: [deprecation] getStableInsetRight() in WindowInsets has been deprecated
+                ar = wi.getStableInsetRight(); ab = wi.getStableInsetBottom();
+                       ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/src/io/github/shelin_boop/quillbinder/TestWindow.java:143: warning: [deprecation] getStableInsetBottom() in WindowInsets has been deprecated
+                ar = wi.getStableInsetRight(); ab = wi.getStableInsetBottom();
+                                                      ^
+10 warnings
+
+> Task :mergeReleaseStartupProfile
+> Task :mergeReleaseArtProfile
+> Task :processReleaseManifestForPackage
+> Task :generateReleaseAssets UP-TO-DATE
+> Task :desugarReleaseFileDependencies
+> Task :mergeReleaseAssets
+> Task :processReleaseResources
+> Task :extractReleaseNativeSymbolTables
+> Task :dexBuilderRelease
+> Task :mergeReleaseGlobalSynthetics
+> Task :extractReleaseVersionControlInfo
+> Task :extractProguardFiles
+> Task :generateReleaseLintVitalReportModel
+> Task :compressReleaseAssets
+> Task :processReleaseJavaRes NO-SOURCE
+> Task :mergeExtDexRelease
+> Task :mergeReleaseJavaResource
+> Task :optimizeReleaseResources
+> Task :collectReleaseDependencies
+> Task :sdkReleaseDependencyData
+> Task :writeReleaseAppMetadata
+> Task :writeReleaseSigningConfigVersions
+> Task :mergeReleaseNativeDebugMetadata
+> Task :mergeDexRelease
+> Task :compileReleaseArtProfile
+> Task :lintVitalAnalyzeRelease
+> Task :lintVitalReportRelease
+> Task :lintVitalRelease
+> Task :packageRelease
+> Task :createReleaseApkListingFileRedirect
+> Task :assembleRelease
+
+[Incubating] Problems report is available at: file:///home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 32s
+47 actionable tasks: 47 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.1/userguide/configuration_cache_enabling.html
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Android package built successfully in 37.652 ms.
+  -- File: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build//build/outputs/apk/release/android-build-release-signed.apk

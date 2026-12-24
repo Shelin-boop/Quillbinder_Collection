@@ -1,0 +1,53 @@
+-- Android toolchain file within NDK detected: /usr/local/lib/android/sdk/ndk/30.0.16248370/build/cmake/android.toolchain.cmake
+-- Android toolchain file within NDK detected: /usr/local/lib/android/sdk/ndk/30.0.16248370/build/cmake/android.toolchain.cmake
+-- The CXX compiler identification is Clang 21.0.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE
+-- Performing Test HAVE_STDATOMIC
+-- Performing Test HAVE_STDATOMIC - Success
+-- Found WrapAtomic: TRUE
+-- Performing Test HAVE_EGL
+-- Performing Test HAVE_EGL - Success
+-- Found EGL: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include (found version "1.5")
+-- Performing Test HAVE_GLESv2
+-- Performing Test HAVE_GLESv2 - Success
+-- Found GLESv2: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include
+-- Found WrapVulkanHeaders: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include
+-- Qt 6.12.1
+-- Found OpenMP_CXX: -fopenmp=libomp (found version "5.1")
+-- Found OpenMP: TRUE (found version "5.1") found components: CXX
+CMake Warning at /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/addons/translation-proofreading/source/CMakeLists.txt:102 (message):
+  No engine: oneDNN, CTranslate2 or SentencePiece missing in
+  /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64-tp-st/no-engine-libraries
+  (packaging/build-deps.sh)
+
+
+-- Found Python3: /usr/bin/python3.12 (found version "3.12.3") found components: Interpreter
+-- Configuring done (1.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64-tp-st
+[1/17] Automatic MOC for target qb-translation-proofreading
+[2/17] Building CXX object CMakeFiles/qb-tp-standin.dir/standin.cpp.o
+[3/17] Linking CXX shared module engine/libqb-tp-engine.so
+[4/17] Automatic RCC for resources/translation-proofreading.qrc
+[5/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/qb-translation-proofreading_autogen/mocs_compilation.cpp.o
+[6/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/TranslateTool.cpp.o
+[7/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/OptionsPage.cpp.o
+[8/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/ModelStore.cpp.o
+[9/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/Panel.cpp.o
+[10/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/Logic.cpp.o
+[11/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/Jobs.cpp.o
+[12/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/Languages.cpp.o
+[13/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/Dictionary.cpp.o
+[14/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/LanguageEngine.cpp.o
+[15/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/src/Work.cpp.o
+[16/17] Building CXX object addon-build/CMakeFiles/qb-translation-proofreading.dir/qb-translation-proofreading_autogen/3YJK5W5UP7/qrc_translation-proofreading.cpp.o
+[17/17] Linking CXX shared module addon/plugins/libqb-translation-proofreading.so
