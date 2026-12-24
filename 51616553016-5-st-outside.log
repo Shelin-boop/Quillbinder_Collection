@@ -1,0 +1,78 @@
+A-W02 outside-1: ime on
+A-W02 outside-1: rotate 0
+A-W02 outside-2: input touchscreen swipe 1240 602 1240 602 90
+A-W02 outside-3: input keyevent 4
+A-W02 outside-4: input touchscreen swipe 1128 542 1128 542 90
+A-W02 outside-5: input touchscreen swipe 1128 542 1128 542 90
+A-W02 outside-6: input keyevent 4
+A-W02 outside-7: input touchscreen swipe 1128 542 1128 542 90
+A-W02 outside-8: rotate 1
+A-W02 outside-9: input touchscreen swipe 800 674 800 674 90
+A-W02 outside-10: rotate 0
+A-W02 outside-11: input keyevent 4
+A-W02 outside-12: ime off
+A-X03 outside-1: ime off
+A-X03 outside-1: rotate 0
+A-X03 outside-2: screen window
+A-X03 outside-3: screen window
+A-X03 outside-4: screen window
+A-X03 outside-5: screen window
+A-X03 outside-6: screen window
+A-X03 outside-7: screen window
+A-X03 outside-8: screen window
+A-X03 outside-9: screen window
+A-X03 outside-10: screen window
+A-X03 outside-11: screen window
+A-X03 outside-12: screen window
+A-X03 outside-13: screen window
+A-T09 outside-1: ime off
+A-T09 outside-1: rotate 0
+A-T09 outside-2: screen window
+A-T09 outside-3: screen window
+A-T09 outside-4: screen window
+A-T09 outside-5: screen window
+A-T09 outside-6: screen window
+A-T09 outside-7: screen window
+A-T09 outside-8: screen window
+A-T09 outside-9: screen window
+A-T09 outside-10: screen window
+A-T09 outside-11: screen window
+A-T09 outside-12: screen window
+A-T09 outside-13: screen window
+A-T09 outside-14: screen window
+A-T09 outside-15: screen window
+A-T09 outside-16: screen window
+A-T09 outside-17: screen window
+A-P14 outside-1: ime off
+A-P14 outside-1: rotate 0
+A-P14 outside-2: screen window
+A-P14 outside-3: screen window
+A-P14 outside-4: screen window
+A-P14 outside-5: screen window
+A-P14 outside-6: screen window
+A-P14 outside-7: screen window
+A-P14 outside-8: screen window
+A-P14 outside-9: screen window
+A-P14 outside-10: screen window
+A-P14 outside-11: screen window
+A-P14 outside-12: screen window
+A-P14 outside-13: screen window
+A-P14 outside-14: screen window
+A-P14 outside-15: screen window
+A-X19 outside-1: ime off
+A-X19 outside-1: rotate 0
+A-X19 outside-2: screen window
+A-X19 outside-3: screen window
+A-X19 outside-4: screen window
+A-X19 outside-5: screen window
+A-X19 outside-6: screen window
+A-X19 outside-7: screen window
+A-X19 outside-8: screen window
+A-X19 outside-9: screen window
+A-X19 outside-10: screen window
+A-X19 outside-11: screen window
+A-X19 outside-12: screen window
+A-X19 outside-13: screen window
+A-X19 outside-14: screen window
+A-X19 outside-15: screen window
+A-X19 outside-16: screen window
