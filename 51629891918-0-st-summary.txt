@@ -1,0 +1,19 @@
+commit: 5131cc15635b43aa9dd36bc0f5b6dff421ac24aa; shard 0 of 1; suites named: v1100z
+list=v1100z
+emulator: booted=1 (1 min)
+device: Android 16 (API 36)
+install: rc=0, Success
+source on the tablet: 88M (2 min)
+add-on packages on the tablet: 6
+test tools on the tablet: 3
+whisper.cpp's test models on the tablet: 3 (96ec4d9823e9d0211944172da35f9f29134af990)
+the speech sample on the tablet: jfk.wav
+fonts on the tablet: 54 of 54
+v1100z rc=0 pass=46 fail=0 time=20s 0 failure(s) 
+suites: 1 run, 0 failed: none
+failed=0
+the test machine's tools for the suites: 0
+0 call(s), 0
+0 with an exit code
+ended=1
+result: done
