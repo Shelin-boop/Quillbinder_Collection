@@ -15,7 +15,6 @@
 #include "core/Platform.h"
 #include "core/Project.h"
 #include "core/SafeSave.h"
-#include "core/crypto/KeyStore.h"
 #include "core/crypto/Vault.h"
 #include "core/Timing.h"
 #include "text/TextUtil.h"
@@ -23,9 +22,7 @@
 #include "ui/AiInstallPanel.h"
 #include "ui/AiModelWindow.h"
 #include "ui/MainWindow.h"
-#include "ui/SecretPlace.h"
 
-#include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -35,7 +32,6 @@
 #include <QFile>
 #include <QLocalServer>
 #include <QLocalSocket>
-#include <QRegularExpression>
 #include <QThread>
 #include <QSettings>
 #include <QStandardPaths>
@@ -252,67 +248,6 @@ void Host::searchProject(const QString &text)
 {
     if (m_window)
         m_window->toolSearch(text);
-}
-
-// ---- 1.7 (0.110.0): a tool's secret, where this device keeps its secrets (SecretPlace.h)
-
-QString Host::secretEntry(const QString &toolId, const QString &name)
-{
-    static const QRegularExpression allowed(QStringLiteral("^[A-Za-z0-9_-]{1,40}$"));
-    return allowed.match(toolId).hasMatch() && allowed.match(name).hasMatch() ? QStringLiteral("Tool %1: %2").arg(toolId, name) : QString();
-}
-
-QString Host::secret(const QString &toolId, const QString &name, QString *error)
-{
-    if (error)
-        error->clear();
-    const QString entry = secretEntry(toolId, name);
-    if (entry.isEmpty())
-        return QString();
-    QByteArray value;
-    QString why;
-    const crypto::KeyStore::Status st = crypto::KeyStore::system().read(entry, &value, &why);
-    if (st == crypto::KeyStore::Status::Ok)
-        return QString::fromUtf8(value);
-    if (st != crypto::KeyStore::Status::NotFound && error)
-        *error = why.isEmpty() ? QCoreApplication::translate("ToolHost", "The place where this device keeps its passwords could not be opened.") : why;
-    return QString();
-}
-
-bool Host::setSecret(const QString &toolId, const QString &name, const QString &value, QString *error)
-{
-    if (error)
-        error->clear();
-    const QString entry = secretEntry(toolId, name);
-    if (entry.isEmpty())
-        return false;
-    // the names (not the values) of the tools' secrets, so that a change of the place takes them along
-    QSettings s;
-    const QString list = QStringLiteral("tools/secretEntries");
-    QStringList names = s.value(list).toStringList();
-    QString why;
-    crypto::KeyStore::Status st;
-    if (value.isEmpty()) {
-        st = names.contains(entry) ? crypto::KeyStore::system().remove(entry, &why) : crypto::KeyStore::Status::NotFound;
-        if (st == crypto::KeyStore::Status::NotFound)
-            st = crypto::KeyStore::Status::Ok;
-        if (st == crypto::KeyStore::Status::Ok)
-            names.removeAll(entry);
-    } else {
-        QWidget *over = QApplication::activeModalWidget();   // (File > Options is open: the question belongs in front of it)
-        if (!secretplace::ask(over ? over : m_window))
-            return false;   // (canceled)
-        st = crypto::KeyStore::system().write(entry, value.toUtf8(), &why);
-        if (st == crypto::KeyStore::Status::Ok && !names.contains(entry))
-            names << entry;
-    }
-    if (st == crypto::KeyStore::Status::Ok) {
-        s.setValue(list, names);
-        return true;
-    }
-    if (error)
-        *error = why.isEmpty() ? QCoreApplication::translate("ToolHost", "The place where this device keeps its passwords could not be opened.") : why;
-    return false;
 }
 
 QList<tools::ProjectInfo> Host::openProjects()

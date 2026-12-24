@@ -1,6 +1,5 @@
 #include "Panel.h"
 
-#include "DeepL.h"
 #include "TranslateTool.h"
 
 #include <QAbstractTextDocumentLayout>
@@ -9,13 +8,11 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QFontMetrics>
-#include <QFrame>
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QLocale>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QProgressBar>
@@ -93,23 +90,6 @@ QString posName(const QString &pos)
     QString p = pos;
     p[0] = p.at(0).toUpper();
     return p;
-}
-
-// 2.1: what a text sent to DeepL is translated by: the text and the settings (not the text around it, which changes with every sentence
-// in the editor)
-QString onlineKeyOf(const Request &r)
-{
-    QStringList parts{r.text, r.from, r.to, r.taskChoice, r.tone, QString::number(int(r.context)), QString::number(int(r.rules.noEmDash)),
-                      QString::number(int(r.rules.american)), QString::number(int(r.rules.curlyQuotes)), QString::number(int(r.rules.plainEllipsis))};
-    for (const auto &p : r.rules.replacements)
-        parts << p.first << p.second;
-    return parts.join(QChar(0x1f));
-}
-
-QString heldText(int characters)
-{
-    return characters == 1 ? Panel::tr("Not sent yet (1 character): press Translate with DeepL.")
-                           : Panel::tr("Not sent yet (%1 characters): press Translate with DeepL.").arg(QLocale().toString(characters));
 }
 
 int paneIndex(QObject *o)
@@ -350,11 +330,10 @@ Panel::Panel(TranslateTool *tool, Place place, QWidget *parent)
     nl->addWidget(m_noticeButton);
     connect(m_noticeButton, &QPushButton::clicked, m_tool, &TranslateTool::showOptions);
     m_notice->setVisible(false);
-    buildOnlineStrip();
 
     m_pause.setSingleShot(true);
     m_pause.setInterval(typingPause());
-    connect(&m_pause, &QTimer::timeout, this, [this] { startWork(); });
+    connect(&m_pause, &QTimer::timeout, this, &Panel::startWork);
 
     // the panes zoom on their own with Ctrl+wheel
     const struct {
@@ -394,53 +373,6 @@ Panel::Panel(TranslateTool *tool, Place place, QWidget *parent)
 }
 
 Panel::~Panel() = default;
-
-// 2.1: seen at once, in every theme: its own colors, the service's name and what it means. (DeepL's terms ask for its name or its logo
-// beside what it translated; the logo is DeepL's own and is not part of this program.)
-QWidget *Panel::buildOnlineStrip()
-{
-    m_online = new QFrame(this);
-    m_online->setObjectName(QStringLiteral("tpOnline"));
-    m_online->setStyleSheet(QStringLiteral("QFrame#tpOnline { background: #ffd978; border: 1px solid #b07800; border-radius: 4px; }"
-                                           "QFrame#tpOnline QLabel { color: #2b1d00; background: transparent; }"
-                                           "QFrame#tpOnline QLabel#tpOnlineName { color: #ffffff; background: #7a3b00; border-radius: 3px; "
-                                           "padding: 1px 6px; font-weight: bold; }"));
-    auto *g = new QGridLayout(m_online);
-    g->setContentsMargins(6, 4, 6, 4);
-    g->setVerticalSpacing(4);
-    auto *name = new QLabel(tr("DeepL (online)"), m_online);
-    name->setObjectName(QStringLiteral("tpOnlineName"));
-    m_onlineText = new QLabel(m_online);
-    m_onlineText->setObjectName(QStringLiteral("tpOnlineText"));
-    m_onlineText->setWordWrap(true);
-    m_send = new QPushButton(tr("Translate with DeepL"), m_online);
-    m_send->setObjectName(QStringLiteral("tpSend"));
-    m_send->setToolTip(tr("Sends your text to DeepL over the internet, with Context also the text around it. Nothing is sent while you "
-                          "type."));
-    m_onlineOff = new QPushButton(tr("Turn Off"), m_online);
-    m_onlineOff->setObjectName(QStringLiteral("tpOnlineOff"));
-    m_onlineOff->setToolTip(tr("Translates on this computer again. DeepL is switched on in File > Options > Translation Helper."));
-    if (m_place == Place::Window) {
-        g->addWidget(name, 0, 0, Qt::AlignVCenter);
-        g->addWidget(m_onlineText, 0, 1);
-        g->addWidget(m_send, 0, 2);
-        g->addWidget(m_onlineOff, 0, 3);
-        g->setColumnStretch(1, 1);
-    } else {
-        g->addWidget(name, 0, 0, Qt::AlignLeft);
-        g->addWidget(m_onlineText, 1, 0, 1, 3);
-        g->addWidget(m_send, 2, 0, 1, 2);
-        g->addWidget(m_onlineOff, 2, 2);
-        g->setColumnStretch(1, 1);
-    }
-    connect(m_send, &QPushButton::clicked, this, &Panel::translateOnline);
-    connect(m_onlineOff, &QPushButton::clicked, this, [this] {
-        m_tool->setSetting(QStringLiteral("deepl"), false);
-        m_tool->settingsApplied();
-    });
-    m_online->setVisible(false);
-    return m_online;
-}
 
 QWidget *Panel::buildSettingsPane()
 {
@@ -586,7 +518,6 @@ void Panel::buildInspectorLayout()
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(4, 4, 4, 4);
     l->addWidget(m_fixed);
-    l->addWidget(m_online);
     l->addWidget(m_notice);
     m_split = new QSplitter(Qt::Vertical, this);
     m_split->setObjectName(QStringLiteral("tpSplitter"));
@@ -608,7 +539,6 @@ void Panel::buildWindowLayout()
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(4, 4, 4, 4);
     l->addWidget(m_fixed);
-    l->addWidget(m_online);
     l->addWidget(m_notice);
     m_split = new QSplitter(Qt::Vertical, this);
     m_split->setObjectName(QStringLiteral("tpSplitter"));
@@ -849,7 +779,6 @@ void Panel::updateButtons()
     // (TRANSLATION-6) Copy and Into Editor give the result of the text that is in the input: not while another one is on its way
     const bool has = m_hasResult && !resultText().isEmpty() && !resultOutdated();
     m_stop->setEnabled(m_busy);
-    m_send->setEnabled(!(m_busy && m_sending) && !inputText().trimmed().isEmpty() && m_task->currentData().toString() != QLatin1String("proofread"));
     m_back->setEnabled(has && !m_busy);
     m_copy->setEnabled(has);
     m_into->setEnabled(has && m_tool->host() && m_tool->host()->canInsertText());
@@ -869,7 +798,7 @@ void Panel::userTyped()
     }
     if (inputText().trimmed().isEmpty()) {
         m_pause.stop();
-        m_hasResult = m_held = false;
+        m_hasResult = false;
         m_out = Outcome();
         render();
         ++m_resultSerial;
@@ -888,13 +817,6 @@ void Panel::runNow()
 {
     m_pause.stop();
     startWork();
-}
-
-void Panel::translateOnline()
-{
-    m_pause.stop();
-    if (m_tool->deepLOn())
-        startWork(true);
 }
 
 void Panel::stop()
@@ -925,7 +847,7 @@ void Panel::findAround()
     m_aroundFor = now.found ? text : QString();
 }
 
-bool Panel::buildRequest(Request *r, QString *problem, bool send)
+bool Panel::buildRequest(Request *r, QString *problem)
 {
     const QString text = inputText();
     r->text = text;
@@ -944,20 +866,9 @@ bool Panel::buildRequest(Request *r, QString *problem, bool send)
     r->threads = m_tool->threads();
     QString word;
     const bool single = isSingleWord(text.trimmed(), &word);
-    // 2.1: DeepL translates; the key is asked for only when the writer sends the text. The model on this computer is the one that
-    // proofreads then, and that it is missing is no problem before there is something to proofread (Work.cpp says so).
-    r->online = m_tool->deepLOn();
-    r->send = r->online && send;
-    if (r->send) {
-        const QString key = m_tool->deepLKey(problem);
-        if (key.isEmpty())
-            return false;
-        m_tool->store()->prepareNetwork();
-        r->translator = std::make_shared<DeepL>(key);
-    }
-    const QString modelId = r->online ? m_tool->proofreadingModel() : m_tool->helperModel();
+    const QString modelId = m_tool->helperModel();
     if (modelId.isEmpty()) {
-        if (!single && !r->online) {
+        if (!single) {
             *problem = m_tool->missingForChosen();
             return false;
         }
@@ -966,7 +877,7 @@ bool Panel::buildRequest(Request *r, QString *problem, bool send)
     QString error;
     EngineInterface *engine = m_tool->engine(&error);
     if (!engine) {
-        if (!single && !r->online) {
+        if (!single) {
             *problem = tr("The engine cannot be used: %1").arg(error);
             return false;
         }
@@ -974,9 +885,7 @@ bool Panel::buildRequest(Request *r, QString *problem, bool send)
     }
     // never a model the computer has no room for (it would make the system swap or stop programs)
     const QString memory = m_tool->loadProblem(slotName(), modelId);
-    if (!memory.isEmpty() && r->online)
-        r->localProblem = memory;
-    if (!memory.isEmpty() && !r->online) {
+    if (!memory.isEmpty()) {
         if (!single) {
             *problem = memory;
             return false;
@@ -996,7 +905,7 @@ bool Panel::buildRequest(Request *r, QString *problem, bool send)
     return true;
 }
 
-void Panel::startWork(bool send)
+void Panel::startWork()
 {
     m_pause.stop();
     closeWordMenu();
@@ -1005,7 +914,7 @@ void Panel::startWork(bool send)
         m_tool->jobs()->cancel(m_job);
         ++m_gen;
         setBusy(false);
-        m_hasResult = m_held = false;
+        m_hasResult = false;
         m_out = Outcome();
         ++m_resultSerial;
         render();
@@ -1016,10 +925,9 @@ void Panel::startWork(bool send)
     }
     Request r;
     QString problem;
-    if (!buildRequest(&r, &problem, send)) {
+    if (!buildRequest(&r, &problem)) {
         m_tool->jobs()->cancel(m_job);
         ++m_gen;
-        m_held = m_held || r.online;
         setBusy(false);
         setStatus(problem);
         updateNotice();
@@ -1027,23 +935,11 @@ void Panel::startWork(bool send)
         return;
     }
     updateNotice();
-    // 2.1: DeepL's result on show was made for exactly this text and these settings (typed and taken back, the options closed): it stays
-    if (r.online && !send && m_hasResult && m_out.online && m_onlineKey == onlineKeyOf(r)) {
-        m_tool->jobs()->cancel(m_job);
-        ++m_gen;
-        m_held = false;
-        setBusy(false);
-        setStatus(m_onlineStatus);
-        emit finished();
-        return;
-    }
     r.cache = m_cache; // (item 200)
-    m_sending = r.send;
-    const QString onlineKey = onlineKeyOf(r);
     m_stopped = false;
     const quint64 gen = ++m_gen;
     setBusy(true);
-    setStatus(!r.online && r.engine && r.engine->loaded(r.slot) != r.model.id && !r.model.id.isEmpty()
+    setStatus(r.engine && r.engine->loaded(r.slot) != r.model.id && !r.model.id.isEmpty()
                   ? tr("Loading %1...").arg(r.modelTitle.isEmpty() ? r.model.id : r.modelTitle)
                   : tr("Working..."));
     QPointer<Panel> self(this);
@@ -1066,16 +962,13 @@ void Panel::startWork(bool send)
         }, Qt::QueuedConnection);
     };
     m_job = m_tool->jobs()->submit(
-        [self, gen, context, r, report, onlineKey](const CancelFlag &cancel) {
+        [self, gen, context, r, report](const CancelFlag &cancel) {
             TranslateTool::lowerPriority();
             const Outcome o = runRequest(r, cancel, report);
             if (QObject *c = context.data())
-                QMetaObject::invokeMethod(c, [self, gen, o, onlineKey] {
-                    if (!self)
-                        return;
-                    if (gen == self->m_gen && o.online && o.ok)
-                        self->m_onlineKey = o.cancelled ? QString() : onlineKey;   // (stopped halfway: not this text's result)
-                    self->deliver(gen, o);
+                QMetaObject::invokeMethod(c, [self, gen, o] {
+                    if (self)
+                        self->deliver(gen, o);
                 }, Qt::QueuedConnection);
         },
         QStringLiteral("run"));
@@ -1102,16 +995,7 @@ void Panel::applyOutcome(const Outcome &o)
     setBusy(false);
     m_tool->touchEngine();
     if (!o.error.isEmpty() && !o.ok) {
-        m_held = m_held || o.request.online;   // (nothing came from DeepL for this text: a result on show is not its translation)
-        updateButtons();
         setStatus(tr("The work failed: %1").arg(o.error));
-        emit finished();
-        return;
-    }
-    if (o.held && !o.single) {   // 2.1: for DeepL, and the writer has not sent it: the result on show stays, as an older one
-        m_held = true;
-        updateButtons();
-        setStatus(heldText(o.characters));
         emit finished();
         return;
     }
@@ -1122,9 +1006,6 @@ void Panel::applyOutcome(const Outcome &o)
         return;
     }
     m_out = o;
-    m_held = o.held;   // (a single word has its lists from the dictionaries here)
-    if (o.online)
-        m_out.notes.prepend(tr("Translated by DeepL (online)."));
     ++m_resultSerial;
     closeWordMenu();
     m_hasResult = true;
@@ -1132,15 +1013,6 @@ void Panel::applyOutcome(const Outcome &o)
     const QString done = tr("Done in %1 s").arg(o.seconds, 0, 'f', 1);
     if (stopped || o.cancelled) {
         setStatus(tr("Stopped. The sentences done so far are shown; the rest is as you wrote it."));
-    } else if (o.held) {
-        setStatus(heldText(o.characters));
-    } else if (o.online) {
-        // (what a paid plan is charged for)
-        setStatus((o.characters == 0 ? tr("Translated by DeepL. %1. Nothing new had to be sent.")
-                   : o.characters == 1 ? tr("Translated by DeepL. %1. 1 character sent.")
-                                       : tr("Translated by DeepL. %1. %2 characters sent.").arg(QStringLiteral("%1"), QLocale().toString(o.characters)))
-                      .arg(done));
-        m_onlineStatus = status();
     } else if (o.single) {
         setStatus(tr("%1.").arg(done));
     } else if (o.request.task == Task::Proofread) {
@@ -1402,7 +1274,7 @@ void Panel::closeWordMenu()
 // job), or the text is another one than the run was made for
 bool Panel::resultOutdated() const
 {
-    return m_hasResult && (m_busy || m_held || m_pause.isActive() || inputText() != m_out.request.text);
+    return m_hasResult && (m_busy || m_pause.isActive() || inputText() != m_out.request.text);
 }
 
 void Panel::outputClicked(int position, const QPoint &globalPos)
@@ -1431,12 +1303,6 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
     }
     if (w.word < 0) {
         menu->popup(globalPos);
-        return;
-    }
-    if (m_out.online) {
-        menu->addAction(tr("DeepL offers no other words."))->setEnabled(false);
-        menu->popup(globalPos);
-        emit otherWordsShown(0);
         return;
     }
     QAction *waiting = menu->addAction(tr("Looking for other words..."));
@@ -1704,7 +1570,7 @@ void Panel::translateBack()
     m_programmatic = true;
     m_input->replaceAll(top);   // one edit: Undo in the input brings the writer's text back
     m_programmatic = false;
-    startWork(true);   // (with DeepL: the writer pressed the button for it)
+    startWork();
 }
 
 void Panel::putIntoEditor()
@@ -1734,7 +1600,7 @@ void Panel::takeOver(Panel *other)
         return;
     // (TRANSLATION-5) work that is on its way in the other panel (a run, or a pause in typing) goes on here: the other panel lets
     // go of it, so that its answer is not delivered into a panel nobody sees
-    const bool pending = other->m_busy || other->m_pause.isActive(), sending = other->m_busy && other->m_sending;
+    const bool pending = other->m_busy || other->m_pause.isActive();
     if (pending) {
         other->m_pause.stop();
         if (other->m_busy) {
@@ -1760,9 +1626,6 @@ void Panel::takeOver(Panel *other)
     m_out = other->m_out;
     ++m_resultSerial;
     m_hasResult = other->m_hasResult;
-    m_held = other->m_held;
-    m_onlineKey = other->m_onlineKey;
-    m_onlineStatus = other->m_onlineStatus;
     render();
     setStatus(other->m_status->text());
     for (Pane p : {Pane::Input, Pane::Settings, Pane::Output, Pane::Explanation})
@@ -1771,7 +1634,7 @@ void Panel::takeOver(Panel *other)
     m_explain->setHtml(other->m_explain->toHtml());
     updateButtons();
     if (pending && !inputText().trimmed().isEmpty())
-        startWork(sending);
+        startWork();
 }
 
 void Panel::moveToWindow()
@@ -1786,17 +1649,13 @@ void Panel::moveToInspector()
 
 void Panel::updateNotice()
 {
-    const bool online = m_tool->deepLOn();
-    m_online->setVisible(online);
-    m_onlineText->setText(tr("Not on this computer: your text goes to DeepL when you press the button."));
-    m_style->setEnabled(!online);
     QStringList missing;
-    const QString model = online ? QString() : m_tool->missingForChosen();   // (DeepL needs no model)
+    const QString model = m_tool->missingForChosen();
     if (!model.isEmpty())
         missing << model;
     // (only a model that is told the text around takes it: Hy-MT3)
     const CatalogModel *now = m_tool->store()->model(m_tool->helperModel());
-    m_contextBox->setEnabled(online || (now && now->prompt == QLatin1String("hy-mt")));
+    m_contextBox->setEnabled(now && now->prompt == QLatin1String("hy-mt"));
     m_noticeText->setText(missing.join(QLatin1Char(' ')));
     m_notice->setVisible(!missing.isEmpty());
 }

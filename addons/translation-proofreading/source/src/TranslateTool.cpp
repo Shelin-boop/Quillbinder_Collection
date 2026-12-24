@@ -1,7 +1,6 @@
 #include "TranslateTool.h"
 
 #include "LanguageEngine.h"
-#include "DeepL.h"
 #include "OptionsPage.h"
 #include "Panel.h"
 
@@ -594,50 +593,6 @@ QMenu *TranslateTool::commandMenu(const QString &commandKey)
     return m_menu;
 }
 
-QString TranslateTool::deepLKey(QString *error)
-{
-    if (error)
-        error->clear();
-    if (!canUseDeepL())
-        return QString();
-    QString why;
-    if (m_deepLKey.isEmpty() && setting(QStringLiteral("deeplKey"), false).toBool())
-        m_deepLKey = m_host->secret(id(), QStringLiteral("deepl"), &why);
-    if (!m_deepLKey.isEmpty() && !usableDeepLKey(m_deepLKey)) {   // (kept by something else: never sent)
-        m_deepLKey.clear();
-        why = tr("Only a key of a paid DeepL API plan is accepted.");
-    }
-    if (m_deepLKey.isEmpty() && error)
-        *error = why.isEmpty() ? tr("DeepL needs your key: File > Options > Translation Helper.") : tr("The key for DeepL could not be read: %1").arg(why);
-    return m_deepLKey;
-}
-
-bool TranslateTool::setDeepLKey(const QString &key, QString *error)
-{
-    if (error)
-        error->clear();
-    if (!canUseDeepL())
-        return false;
-    const QString value = key.trimmed();
-    if (!value.isEmpty() && !usableDeepLKey(value)) {
-        if (error)
-            *error = tr("Only a key of a paid DeepL API plan is accepted.");
-        return false;
-    }
-    QString why;
-    const bool kept = m_host->setSecret(id(), QStringLiteral("deepl"), value, &why);
-    if (!kept && (why.isEmpty() || value.isEmpty())) {   // (canceled; or it could not be removed: it is still there)
-        if (error)
-            *error = why;
-        return false;
-    }
-    m_deepLKey = value;
-    setSetting(QStringLiteral("deeplKey"), kept && !value.isEmpty());
-    if (!kept && error)
-        *error = why;
-    return kept;
-}
-
 QVariant TranslateTool::setting(const QString &key, const QVariant &def) const
 {
     return m_host ? m_host->setting(id(), key, def) : def;
@@ -889,11 +844,6 @@ QString TranslateTool::licenseText() const
     parts << tr("Engine");
     parts << QStringLiteral("- CTranslate2 (MIT), oneDNN (Apache-2.0), SentencePiece (Apache-2.0), LLVM OpenMP (Apache-2.0 with LLVM exceptions)");
     parts << tr("- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT).");
-    parts << QString();
-    parts << tr("DeepL (online)");
-    parts << tr("- Off until you switch it on in File > Options and enter a key of your own. Then the texts you send are translated by "
-                "DeepL over the internet, under DeepL's terms: https://www.deepl.com/en/pro-license and https://www.deepl.com/en/privacy");
-    parts << tr("- DeepL is a name of DeepL SE, which has no part in this program and is not responsible for it.");
     return parts.join(QLatin1Char('\n'));
 }
 

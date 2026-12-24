@@ -20,11 +20,6 @@ Manual in the program) describes every function.
   dagegen, bis sie nachgab" (a door) becomes "He kicked it until it gave way" and not "He argued against it until she gave in".
 - **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and
   without one the helper says which one to download. The options page says which model does what.
-- **DeepL, if you want it (online, off at the start).** With a key of your own from a paid DeepL API plan the Translation Helper
-  can translate with that internet service instead of a model on your computer, which helps where the memory is too small for a
-  good model. A yellow strip **DeepL (online)** shows all the time that this is not on your computer, and nothing is sent before
-  you press **Translate with DeepL**. A key of the free plan is not accepted, because there DeepL may keep the texts and train
-  with them. The key is kept with this device's passwords. Proofreading stays on your computer.
 - **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
   checked.
 - The Translation Helper's list of models describes them in German when the program is in German, and says how large a download is
