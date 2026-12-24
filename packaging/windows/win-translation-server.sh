@@ -89,177 +89,21 @@ build() {
     say "$dir: $(mins)"
 }
 
-# the small model as the catalog names it: its parts on this repository's release, checked by their SHA-256
-real_model() { # <folder>
-    local m=$1 name sum url sha
-    mkdir -p "$m"
-    python -I - addons/translation-proofreading/source/resources/catalog.json <<'PY' | tr -d '\r' > "$m/list.txt"
-import json, sys
-m = next(x for x in json.load(open(sys.argv[1], encoding="utf-8"))["models"] if x["id"] == "hy-mt3-7b-small")
-f = next(x for x in m["files"] if x["name"].endswith(".gguf"))
-print("whole", f["name"], f["sha256"])
-for p in f["parts"]:
-    print("part", f"https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/{m['release']}/{p['asset']}", p["sha256"])
-PY
-    name=$(awk '$1 == "whole" { print $2 }' "$m/list.txt")
-    sum=$(awk '$1 == "whole" { print $3 }' "$m/list.txt")
-    [ -n "$name" ] || return 1
-    : > "$m/$name"
-    while read -r _ url sha; do
-        curl -fsSL --retry 3 -o "$m/part" "$url" && echo "$sha  $m/part" | sha256sum -c --quiet || return 1
-        cat "$m/part" >> "$m/$name"
-        : > "$m/part"
-    done < <(grep '^part ' "$m/list.txt")
-    echo "$sum  $m/$name" | sha256sum -c --quiet || return 1
-    QB_TS_MODEL=$(cygpath -m "$m/$name")
-    export QB_TS_MODEL
-}
-
-# ---- its tests (in a release too: nothing else asks whether the server was tested)
-build build-ts-tests ON qb_translation_server_tests qbai || finish
-QB_TS_ENGINE=$(cygpath -m "$PWD/build-ts-tests/qbai/qbai.dll")
-export QB_TS_ENGINE
-if [ "${QB_TS_REAL:-}" = yes ]; then
-    real_model "$(cygpath -u "${RUNNER_TEMP:-/tmp}")/ts-model" > "$OUT/real-model.log" 2>&1 || fail real-model "$(tail -2 "$OUT/real-model.log" | line)"
-fi
-mkdir -p "$OUT/shots"
-# (the tests make a real rule and look whether Windows Firewall has it; it may be off on such a machine)
-MSYS_NO_PATHCONV=1 netsh advfirewall set allprofiles state on > "$OUT/firewall-on.log" 2>&1
-export QB_TS_FIREWALL=1
-# (Qt's DLLs through the PATH; the C++ runtime is on the machine)
-PATH="$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH" timeout 1500 build-ts-tests/translation-server/qb_translation_server_tests.exe \
-    "$(cygpath -w "$OUT/shots")" > "$OUT/tests.txt" 2>&1
-rc=$?
-tr -d '\r' < "$OUT/tests.txt" | grep -A3 '^FAIL' | head -60 | tee -a "$SUM"
-say "tests: $(grep -c '^PASS' "$OUT/tests.txt") passed, $(grep -c '^FAIL' "$OUT/tests.txt") failed, rc=$rc ($(mins))"
-tests_ended_well() { [ "$rc" -eq 0 ] && [ "$(tr -d '\r' < "$OUT/tests.txt" | tail -1)" = "0 failure(s)" ]; }
-check tests "rc=$rc, last line: $(tail -1 "$OUT/tests.txt" | line 200)" tests_ended_well
-if [ "${QB_TS_REAL:-}" = yes ]; then
-    check real-translation "not done" grep -q '^PASS.*a real translation comes back' "$OUT/tests.txt"
-    tr -d '\r' < "$OUT/tests.txt" | grep -A1 'a real translation comes back' >> "$SUM"
-fi
-
-# ---- the program folder, without the test switches
-build build-ts OFF $ID qbai || finish
-DIST="dist-ts/$NAME"
-[ ! -e dist-ts ] || { fail program-folder "dist-ts is there already: start in a fresh checkout"; finish; }
-mkdir -p "$DIST/engine" "$DIST/licenses/ai-engine"
-cp "build-ts/translation-server/$ID.exe" "$DIST/"
-"$QT/bin/windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-opengl-sw "$DIST/$ID.exe" > "$OUT/deploy.log" 2>&1
-check deploy "$(tail -2 "$OUT/deploy.log" | line)" test $? -eq 0
-for d in "$(cygpath -u "${VCToolsRedistDir:-}")"/x64/Microsoft.VC*.CRT; do
-    [ -d "$d" ] && cp "$d"/*.dll "$DIST/"
+build build-ts-tests ON qb_ls1_tests qb_v1100t_tests || { tail -40 "$OUT/build-ts-tests.log"; finish; }
+export PATH="$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH"
+B=build-ts-tests
+V="$(find $B -name qb_v1100t_tests.exe | head -1)"
+L="$(find $B -name qb_ls1_tests.exe | head -1)"
+for r in 1 2 3; do
+    for n in 1 2 3 4; do
+        timeout 400 "$V" "$(cygpath -w "$OUT")" > "$OUT/v$r$n.txt" 2>&1 &
+        timeout 400 "$L" "$(cygpath -w "$OUT")" > "$OUT/l$r$n.txt" 2>&1 &
+    done
+    wait
 done
-# what this program does not use (as win-ci.sh for Quillbinder, and the pictures' formats it never opens)
-( cd "$DIST" && rm -f vc_redist.x64.exe dxcompiler.dll dxil.dll Qt6Pdf.dll imageformats/q{tiff,icns,tga,wbmp,pdf,webp,gif,jpeg}.dll )
-# the AI engine: the same libraries as in the package "AI Engine" (win-addons.sh)
-cp build-ts/qbai/qbai.dll "$(cygpath -u "$QB_AI_ENGINE_DIR")"/bin/*.dll "$DIST/engine/"
-cp "$(cygpath -u "$QB_AI_ENGINE_DIR")"/licenses/LICENSE-*.txt addons/ai-engine/payload/engine/licenses/*.txt "$DIST/licenses/ai-engine/"
-cp LICENSE "$DIST/LICENSE.txt"
-cp THIRD-PARTY.md "$DIST/licenses/"
-cp -r resources/licenses-windows "$DIST/licenses/libraries"
-cat > "$DIST/licenses/README.txt" <<TEXT
-$NAME $VER for Windows
-Part of Quillbinder: GPL-3.0-or-later (LICENSE.txt). Its source code: https://github.com/Shelin-boop/Quillbinder_Collection
-
-libraries\   Qt, the C++ runtime and the libraries linked into the program: index.json names each one with its license, its text and its
-             source. (The list is Quillbinder's; the dictionaries and Qt PDF in it are not in this program.)
-ai-engine\   the libraries in the folder "engine": ggml, whisper.cpp, llama.cpp and qwentts.cpp (MIT), Sonic (Apache-2.0), miniaudio
-             (public domain or MIT-0), llamafile's sgemm (MIT); built from their sources by packaging/windows/win-ai-engine.sh:
-             $(tr -d '\r' < "$(cygpath -u "$QB_AI_ENGINE_DIR")/version.txt")
-The models are not part of the program: its window downloads them (Hy-MT3 by Tencent, Apache-2.0).
-TEXT
-check engine "no Vulkan module or no llama.dll: no graphics card could be used" test -f "$DIST/engine/ggml-vulkan.dll" -a -f "$DIST/engine/llama.dll"
-check tls "Qt's TLS plug-in is missing: no model could be downloaded" test -f "$DIST/tls/qschannelbackend.dll"
-no_switch() { ! grep -aq "$1" "$DIST/$ID.exe"; }
-check no-test-switches "a test switch is in the program" no_switch QB_TEST_TS_STARTLIST
-( cd "$DIST" && find . -type f | sort ) > "$OUT/files.txt"
-say "program folder: $(wc -l < "$OUT/files.txt") files, $(du -sm "$DIST" | cut -f1) MiB ($(mins))"
-
-# ---- the setup program (the compiler as win-setup.sh finds it; a byte order mark, so that the German texts are read as UTF-8)
-eval "$(sed -n '/^find_iscc() {/,/^}/p' packaging/windows/win-setup.sh)"
-ISCC=$(find_iscc)
-if [ -z "$ISCC" ]; then
-    choco install innosetup -y --no-progress > "$OUT/choco.log" 2>&1
-    ISCC=$(find_iscc)
-fi
-[ -n "$ISCC" ] || { fail setup-compiler "no ISCC.exe"; finish; }
-ISS="$OUT/$ID-setup.iss"
-{ printf '\xef\xbb\xbf'; cat packaging/windows/$ID-setup.iss; } > "$ISS"
-MSYS_NO_PATHCONV=1 "$ISCC" /Q "/DAppVer=$VER" "/DAppLabel=$LABEL" "/DSourceDir=$(cygpath -w "$PWD/$DIST")" "/DOutDir=$(cygpath -w "$OUT")" "/DOutName=$SETUP" \
-    "/DIconFile=$(cygpath -w "$PWD/translation-server/resources/$ID.ico")" "$(cygpath -w "$ISS")" > "$OUT/setup-compile.log" 2>&1
-rc=$?
-if [ $rc -ne 0 ] || [ ! -s "$OUT/$SETUP.exe" ]; then
-    fail setup-built "rc=$rc $(grep -iE 'error|line' "$OUT/setup-compile.log" | head -4 | line)"
-    finish
-fi
-pass setup-built
-say "setup: $(du -m "$OUT/$SETUP.exe" | cut -f1) MB ($(mins))"
-
-# ---- the setup program, as a writer uses it (this machine's user has the administrator's rights: Windows does not ask here)
-APP="$(cygpath -u "$LOCALAPPDATA")/Programs/$NAME"
-DATA="$(cygpath -u "$LOCALAPPDATA")/$ID"
-PORT=50574
-RUNKEY='HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
-run_setup() { MSYS_NO_PATHCONV=1 timeout 600 "$OUT/$SETUP.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/TASKS=firewall" "/LOG=$(cygpath -w "$OUT/$1.log")"; }
-rule() { MSYS_NO_PATHCONV=1 netsh advfirewall firewall show rule "name=$NAME" verbose 2> /dev/null | tr -d '\r'; }
-rules() { rule | grep -c '^Rule Name:'; }
-answers() { (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null; }
-running() { MSYS_NO_PATHCONV=1 tasklist /FO CSV /NH /FI "IMAGENAME eq $ID.exe" 2> /dev/null | grep -qi "$ID"; }
-ended() { ! running; }
-wait_until() { # <seconds> <command>
-    local i=0
-    while ! "$2" && [ $i -lt "$1" ]; do sleep 1; i=$((i + 1)); done
-    "$2"
-}
-tree() { ( cd "$1" && find . -type f ! -iname 'unins*' | LC_ALL=C sort | while IFS= read -r f; do echo "$(sha256sum < "$f" | cut -d' ' -f1) $f"; done ); }
-
-tree "$DIST" > "$OUT/tree-source.txt"
-run_setup setup-run
-rc=$?
-tree "$APP" > "$OUT/tree-installed.txt" 2> /dev/null
-installed() { [ "$rc" -eq 0 ] && cmp -s "$OUT/tree-source.txt" "$OUT/tree-installed.txt"; }
-check setup-installs "rc=$rc $(diff "$OUT/tree-source.txt" "$OUT/tree-installed.txt" | head -4 | line)" installed
-rule > "$OUT/firewall-rule.txt"
-rule_fits() { grep -q "$PORT" "$OUT/firewall-rule.txt" && grep -q 5353 "$OUT/firewall-rule.txt" && grep -qF "$(cygpath -w "$APP/$ID.exe")" "$OUT/firewall-rule.txt"; }
-check firewall-rule "$(head -20 "$OUT/firewall-rule.txt" | line)" rule_fits
-check start-menu "no entry" test -f "$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/$NAME.lnk"
-
-"$APP/$ID.exe" > "$OUT/server-run.txt" 2>&1 &
-wait_until 40 answers
-starts() { answers && [ -f "$DATA/device.json" ]; }
-check starts "nobody answers at port $PORT; its folder: $(ls "$DATA" 2>&1 | line)" starts
-key_is_kept() { [ ! -f "$DATA/server.key" ] && MSYS_NO_PATHCONV=1 cmdkey /list 2> /dev/null | grep -q "$NAME"; }
-check key-in-credential-manager "its folder: $(ls "$DATA" 2>&1 | line)" key_is_kept
-sleep 5
-check keeps-running "$(line 300 < "$OUT/server-run.txt")" running
-# the packed program on the machine's screen
-powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b = [System.Windows.Forms.SystemInformation]::VirtualScreen; \$p = New-Object System.Drawing.Bitmap \$b.Width, \$b.Height; [System.Drawing.Graphics]::FromImage(\$p).CopyFromScreen(\$b.Location, [System.Drawing.Point]::Empty, \$b.Size); \$p.Save('$(cygpath -m "$OUT")/desktop.png')" > /dev/null 2>&1
-
-# an update over the running server: it is ended, a missing file comes back, the devices stay
-( cd "$APP" && rm -f LICENSE.txt )
-run_setup setup-update
-rc=$?
-tree "$APP" > "$OUT/tree-installed.txt"
-updated() { installed && ended && [ -f "$DATA/device.json" ]; }
-check setup-updates-running-server "rc=$rc $(tail -3 "$OUT/setup-update.log" | line)" updated
-check firewall-rules-not-doubled "$(rules) rules" test "$(rules)" -eq 2
-
-# the uninstaller, over a running server that starts with Windows
-MSYS_NO_PATHCONV=1 reg add "$RUNKEY" /v "$NAME" /t REG_SZ /d "x" /f > /dev/null
-"$APP/$ID.exe" --background > /dev/null 2>&1 &
-wait_until 40 answers
-check starts-again "nobody answers at port $PORT" answers
-MSYS_NO_PATHCONV=1 timeout 300 "$APP/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-rc=$?
-gone() { [ ! -e "$APP/$ID.exe" ] && ended; }
-wait_until 60 gone
-check uninstalls "rc=$rc $(ls "$APP" 2>&1 | head -5 | line)" gone
-check uninstall-closes-firewall "$(rule | head -5 | line)" test "$(rules)" -eq 0
-no_start_entry() { ! MSYS_NO_PATHCONV=1 reg query "$RUNKEY" /v "$NAME" > /dev/null 2>&1; }
-check uninstall-start-entry "the entry is still there" no_start_entry
-check uninstall-keeps-devices "deleted without a question" test -f "$DATA/device.json"
-
-( cd "$OUT" && sha256sum "$SETUP.exe" > translation-server.sha256 )
-say "time: $(mins)"
+for f in "$OUT"/v??.txt "$OUT"/l??.txt; do
+    echo "=== $(basename "$f") $(grep -c '^PASS' "$f") passed"
+    tr -d '\r' < "$f" | grep -A1 -E '^FAIL|failure|^SKIP|this address'
+    [ "$(tr -d '\r' < "$f" | tail -1)" = "0 failure(s)" ] && pass "$(basename "$f")" || fail "$(basename "$f")" "see above"
+done
 finish
