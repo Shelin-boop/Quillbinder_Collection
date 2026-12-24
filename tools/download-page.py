@@ -59,10 +59,13 @@ def pick(files):
 
 
 def others(files):
-    """The two other downloads on each system's card (item 105): the program alone, then the program update;
+    """The other downloads on each system's card (item 105): the program alone, the program update, the translation server (0.110.0);
     [(file, what it is, how to use it)], only those the release has. Android has neither."""
     win = lambda f: "windows" in f.lower()
-    server = next((f for f in files if is_server(f) and not win(f)), "")
+    servers = [f for f in files if is_server(f)]
+    server = lambda windows: (next((f for f in servers if win(f) == windows and f.endswith((".AppImage", ".exe"))), ""),
+                              "Quillbinder Translation Server", "for a strong computer of yours that translates for your other devices "
+                              "(the manual, section Translation Helper); not needed otherwise")
     files = [f for f in files if not is_server(f)]
     first = lambda test: next((f for f in files if test(f)), "")
     alone = "with its add-ons built in, without the extra video and audio formats and the engine packages (they can be installed later)"
@@ -70,8 +73,7 @@ def others(files):
     linux = [
         (first(lambda f: f.endswith(".AppImage") and "-full-" not in f), "The program alone (the small AppImage)", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and not win(f)), "Program update", update),
-        (server, "Quillbinder Translation Server", "for a strong computer of yours that translates for your other devices (the manual, section "
-                                                   "Translation Helper); not needed otherwise"),
+        server(False),
     ]
     has_setup = bool(first(lambda f: f.endswith("-setup.exe") and win(f) and "-full-" in f))
     # Windows: the setup program of the program alone when the release has setup programs, else its zip
@@ -80,6 +82,7 @@ def others(files):
     windows = [
         (small, "The program alone (setup program)" if has_setup else "The program alone", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and win(f)), "Program update", update),
+        server(True),
     ]
     keep = lambda rows: [r for r in rows if r[0]]
     return {"linux": keep(linux), "windows": keep(windows), "android": []}

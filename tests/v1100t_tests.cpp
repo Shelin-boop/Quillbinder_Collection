@@ -42,6 +42,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QPushButton>
+#include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
 #include <QStyleFactory>
@@ -895,6 +896,8 @@ static void testWindow(bool german)
     const QString lang = german ? QStringLiteral("-de") : QString();
     ServerWindow w(&core, &real, &store, &fire, &settings);
     w.show();
+    check(w.height() + 40 <= w.screen()->availableGeometry().height(), QStringLiteral("the whole window fits on a small screen, its title bar too"),
+          QStringLiteral("%1 of %2").arg(w.height()).arg(w.screen()->availableGeometry().height()));
     check(waitFor([&] { return real.areDevicesKnown(); }, 30000), QStringLiteral("the engine lists this computer's devices"));
     check(w.status() == Status::Off, QStringLiteral("a new server is off until it is turned on"));
     shot(&w, QStringLiteral("server-1-off") + lang);
@@ -1035,6 +1038,18 @@ static void testRelease()
     const qsizetype at = page.indexOf(server);
     check(at > page.indexOf(full) && page.contains(full) && !page.contains(QLatin1String("The program alone (the small AppImage)")) && page.contains(QLatin1String("Quillbinder Translation Server")),
           QStringLiteral("the download page has it under the other downloads, not as the small program"), said);
+    // (a release of Windows: its card has the server's setup program, and not the file with the checksums)
+    const QString winFull = QStringLiteral("Quillbinder-%1-full-beta-windows-x64-setup.exe").arg(version), winServer = QStringLiteral("Quillbinder-Translation-Server-%1-beta-windows-x64-setup.exe").arg(version);
+    QDir(dir.path()).mkpath(QStringLiteral("win"));
+    for (const QString &name : {winFull, winServer, winServer + QStringLiteral(".sha256")}) {
+        QFile f(dir.path() + QStringLiteral("/win/") + name);
+        f.open(QIODevice::WriteOnly);
+        f.write(name.toUtf8());
+    }
+    said = run({src + QStringLiteral("/tools/download-page.py"), dir.path() + QStringLiteral("/win"), QStringLiteral("v%1-windows-beta").arg(version), dir.path() + QStringLiteral("/both"), QStringLiteral("--also"), dist, tag});
+    const QString both = read(dir.path() + QStringLiteral("/both/index.html"));
+    check(both.contains(winServer) && both.contains(server) && both.indexOf(winServer) > both.indexOf(winFull), QStringLiteral("Windows' card has its own server file"), said);
+    check(!both.contains(winServer + QStringLiteral(".sha256")) && !both.contains(QLatin1String("The program alone (setup program)")), QStringLiteral("not its checksums, and not as the small program"), said);
 }
 
 // ---------------------------------------------------------------- the real engine
