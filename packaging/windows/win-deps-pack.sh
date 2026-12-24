@@ -26,7 +26,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TRIPLET=${VCPKG_TRIPLET:-x64-windows-static-md}
-REPO=Shelin-boop/Quillbinder_Collection # legacy pinned packs: read only
+REPO=Shelin-boop/Quillbinder_Collection # the packs are read from here and stored here
 
 msvc() {
     # major.minor of the compiler: binaries of one minor version stay usable for that version (inside MSVC's
@@ -238,12 +238,13 @@ pack)
     echo "pack made: $file ($(du -k "$out/$file" | cut -f1) KiB)"
     ;;
 upload)
-    # This independent repository must never publish to the Linux master.
-    if [ "${GITHUB_REPOSITORY:-}" != "Shelin-boop/Quillbinder_Windows" ]; then
-        echo "Pack upload requires the dedicated Windows repository." >&2
+    # (Windows 0.110.0) the packs are stored in the collection again, where the Windows line lives since 2026-12-21 (the
+    # owner's decision of 2026-12-24; between 2026-12-17 and then only the separate Windows repository could store them).
+    # Only the job "publish" of windows-packs.yml calls this (tests/windows_distribution.py); a copy of the repository stores nothing.
+    if [ "${GITHUB_REPOSITORY:-}" != "$REPO" ]; then
+        echo "win-deps-pack.sh: packs are stored by the workflow of $REPO only" >&2
         exit 2
     fi
-    REPO=Shelin-boop/Quillbinder_Windows
     # <outdir> of "pack": create the pre-release if needed and add the files; an existing file is never replaced (a pack of
     # the same name with another SHA-256 is an error), and an API failure is an error, not "not published"
     out=$3
