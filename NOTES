@@ -1,1 +1,1 @@
-sha=1d022c09b15546613cdc52868d90111467317396 status=running stage=cases kind=system build=ok run=51616553016 branch=claude/project-thread-l6jt7d-android
+sha=1d022c09b15546613cdc52868d90111467317396 status=done kind=system profile=full all=yes apis=36 ended=393 cases=failure failed=2 failedcases=S-D01,S-F09 tablets=16 run=51616553016 branch=claude/project-thread-l6jt7d-android
