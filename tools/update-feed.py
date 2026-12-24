@@ -153,6 +153,8 @@ def main():
                                      else "Windows" if args.system.startswith("windows") else "")}
     addons = {}
     for name in names:
+        if name.startswith("Quillbinder-Translation-Server"):
+            continue   # (0.110.0) a program of its own: the check for updates must never offer it as Quillbinder
         path = os.path.join(args.dist, name)
         if name.endswith(".AppImage") and version in name:
             program["appimageFull" if "-full-" in name else "appimage"] = file_entry(path, args.repo, args.tag)

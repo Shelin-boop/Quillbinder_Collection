@@ -40,6 +40,7 @@
 #include <QListWidget>
 #include <QNetworkProxy>
 #include <QPainter>
+#include <QProcess>
 #include <QPushButton>
 #include <QSettings>
 #include <QSpinBox>
@@ -997,6 +998,45 @@ static void testWindow(bool german)
     check(QApplication::exec() == 0, QStringLiteral("Quit ends the program, also without a symbol in the taskbar"));
 }
 
+// ---------------------------------------------------------------- the release's tools
+
+// The server's AppImage lies beside the program's on a release: the check for updates must never offer it as Quillbinder.
+static void testRelease()
+{
+    std::printf("\n-- the release's tools\n");
+    const QString src = QStringLiteral(QB_TEST_SOURCE_DIR), version = QStringLiteral(QB_APP_VERSION);
+    const QString full = QStringLiteral("Quillbinder-%1-full-beta-x86_64.AppImage").arg(version), server = QStringLiteral("Quillbinder-Translation-Server-%1-beta-x86_64.AppImage").arg(version);
+    QTemporaryDir dir;
+    QDir(dir.path()).mkpath(QStringLiteral("dist"));
+    for (const QString &name : {full, server}) {
+        QFile f(dir.path() + QStringLiteral("/dist/") + name);
+        f.open(QIODevice::WriteOnly);
+        f.write(name.toUtf8());
+    }
+    const auto run = [&](const QStringList &args) {
+        QProcess p;
+        p.setWorkingDirectory(src);
+        p.start(QStringLiteral("python3"), QStringList{QStringLiteral("-I")} + args);
+        p.waitForFinished(30000);
+        return QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+    };
+    const auto read = [](const QString &path) {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+    };
+    const QString tag = QStringLiteral("v%1-beta").arg(version), dist = dir.path() + QStringLiteral("/dist"), feed = dir.path() + QStringLiteral("/feed.json");
+    QString said = run({src + QStringLiteral("/tools/update-feed.py"), QStringLiteral("--dist"), dist, QStringLiteral("--tag"), tag, QStringLiteral("--repo"), QStringLiteral("a/b"), QStringLiteral("--out"), feed});
+    check(read(feed).contains(full) && !read(feed).contains(QLatin1String("Translation-Server")), QStringLiteral("the update file offers the program and not the server"), said);
+    said = run({src + QStringLiteral("/tools/release-notes.py"), dist, QStringLiteral("--test")});
+    const QString row = QStringLiteral("| %1 | Quillbinder Translation Server").arg(server);
+    check(said.contains(row) && said.count(server) == 1 && said.contains(QStringLiteral("1. Download **%1**").arg(full)), QStringLiteral("the release text names it once, as a program of its own"), said.left(1500));
+    said = run({src + QStringLiteral("/tools/download-page.py"), dist, tag, dir.path() + QStringLiteral("/site")});
+    const QString page = read(dir.path() + QStringLiteral("/site/index.html"));
+    const qsizetype at = page.indexOf(server);
+    check(at > page.indexOf(full) && page.contains(full) && !page.contains(QLatin1String("The program alone (the small AppImage)")) && page.contains(QLatin1String("Quillbinder Translation Server")),
+          QStringLiteral("the download page has it under the other downloads, not as the small program"), said);
+}
+
 // ---------------------------------------------------------------- the real engine
 
 static void testReal()
@@ -1072,6 +1112,7 @@ int main(int argc, char **argv)
         for (QTranslator *x : {&q, &h, &t, &p})
             app.removeTranslator(x);
     }
+    testRelease();
     testReal();
     std::printf("\n%d failure(s)\n", failures);
     return failures;

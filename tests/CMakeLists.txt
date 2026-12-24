@@ -746,7 +746,8 @@ target_link_libraries(qb_v1100a_tests PRIVATE qbui Qt6::Test)
 if(TARGET qbtscore)
   add_executable(qb_v1100t_tests v1100t_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc $<TARGET_OBJECTS:qbtsresources>)
   target_link_libraries(qb_v1100t_tests PRIVATE qbtscore qbui)
-  target_compile_definitions(qb_v1100t_tests PRIVATE QB_TEST_ENGINE="${CMAKE_BINARY_DIR}/qbai/libqbai.so.1")
+  target_compile_definitions(qb_v1100t_tests PRIVATE QB_TEST_ENGINE="${CMAKE_BINARY_DIR}/qbai/libqbai.so.1"
+    QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_APP_VERSION="${APP_VERSION}")
 endif()
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)

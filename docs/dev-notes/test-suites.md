@@ -8,7 +8,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   digits, "They Differ", a shut window), strangers and addresses from outside, questions in turns, Stop, a server that goes
   away and comes back, one with another address or with an address that does not work, the key's place, the firewall's commands (a stand-in runs
   them), start with the session, the server's window, Quillbinder's window (both in English and German; a check looks for cut texts in every
-  picture) and `ToolHost` 1.7. SKIP lines: no multicast on the loopback interface.
+  picture), `ToolHost` 1.7, and what the release's tools make of the server's AppImage. SKIP lines: no multicast on the loopback interface.
 - With `QB_TS_ENGINE=<libqbai.so.1>` and `QB_TS_MODEL=<a .gguf file>` the real engine translates a sentence too.
 - The helper's side: `theWritersOwnServerTranslates` in the add-on's `tests/helper_tests.cpp`.
 - By hand before a release: the AppImage on one computer, the program on another. Without a second one: both here on two X servers

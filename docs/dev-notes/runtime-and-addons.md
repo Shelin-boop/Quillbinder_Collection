@@ -23,6 +23,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   second alone, and is tried again at the end); the line under "On" still asked for a device after the first one was paired.
 - **AppImage**: `translation-server/packaging/build-appimage.sh`. It brings OpenSSL 3, which the program's AppImage takes from the system: a system
   may have only a later one. It is used for the download of a model only; the connection to the devices is Botan's.
+- **On a release** the server's AppImage lies beside the full version of the program (`release.yml`: the folder `tserver`, never `dist`, whose one
+  small AppImage the later steps look for). `tools/update-feed.py`, `release-notes.py` and `download-page.py` know it by the start of its
+  name, `Quillbinder-Translation-Server`; the update file leaves it out. The server has no check for updates of its own.
 - **A firewall**: firewalld (`--add-port=50574/tcp` and `--add-service=mdns`, for now and for good) and ufw, through pkexec, only on the
   button. GNOME shows no symbols in its bar without an extension: the window then stays as an entry in the taskbar.
 - Not in the first version: a computer outside the home network (a private network such as a VPN works by its address), Hy-MT3 30B.

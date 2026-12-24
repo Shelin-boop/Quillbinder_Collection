@@ -309,6 +309,11 @@ jobs:
           export CCACHE_DIR=/tmp/ccache CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_MAXSIZE=500M
           ccache -z > /dev/null
           tools/ci-step.sh appimage packaging/linux/build-appimage.sh
+          # 0.110.0: Quillbinder Translation Server, a program of its own (a folder of its own: "dist" holds one small AppImage)
+          tools/ci-step.sh tserver translation-server/packaging/build-appimage.sh
+          mkdir -p tserver
+          cp build-translation-server/*.AppImage tserver/
+          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen tserver/*.AppImage --version
           ccache -s
 
       - name: The compiled files into the cache (main only)
@@ -382,6 +387,7 @@ jobs:
           name: unsigned
           path: |
             dist
+            tserver
             sources
             packaging/tools/appimagetool-x86_64.AppImage
             packaging/tools/runtime-x86_64
@@ -763,6 +769,7 @@ jobs:
           path: |
             dist
             unsigned/sources
+            unsigned/tserver
             full-addons-size
           retention-days: 3
           if-no-files-found: error
@@ -831,6 +838,7 @@ jobs:
           # (the program with every part, add-on and engine inside) and no other program file; the small AppImage, the program
           # update and the packages are only the steps to it. The update file then offers the full AppImage.
           cp assembled/dist/*-full-*-x86_64.AppImage release/dist/
+          cp assembled/unsigned/tserver/*.AppImage release/dist/   # 0.110.0: the translation server
           cp -r assembled/unsigned/sources/. release/sources/
           cp assembled/full-addons-size release/full-addons-size   # (0.94.0: for the download page; not published)
           cp packaging/quillbinder-signing-public.pem release/dist/
