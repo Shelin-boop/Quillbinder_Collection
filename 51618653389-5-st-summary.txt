@@ -1,0 +1,40 @@
+commit: 62613677ce86b865c93be10803481e061d83ebc7; shard 5 of 6; suites named: none
+list=m8,m9,fixes,v018,v021,v0211,v0212,v0403,v0603,v0604,v0605,v0611,v064,v0812,v0813,v0900,v0910,v0911,v0930b,v0930c,v0930d,v0931,v0940a,v0950a,v0950c,v0950d,v0990c,v0990g,v0990o,v0100a,v0100b,v0100f,v0100k,v0100n,v0100s,v0100t,v0100u,ls1,ls2,ls3,ls5,ls6,ls7,ls9,ls10,lsroute,fuzz,welcdark,mmfmt,notesplain,qb_tests,v017,v0990k,v0100o,v0602,saveas,v0940d,v0990f,ls8,v0601,v0901,v0940c,m7,m13,v0811,v0930f,v0940e,v0930e,v0641,v0642,v0950b,v0990j,v062,m6,v0920,ui,v020,v0402,mmoverview,sticky,wan1,wan2,wan3,v0108a,v0108b,v0109a,v0109b,v0109c,v1000a,v1000b,v1100a,v1100t,v1100z,storyarc,translator,v0106c,v0106d,v0102a,v0103a,v0104a,v0105a,v0105b,v0106a,v0106b,v0106w,m11,v019,v0100x,v0950f,v0950g,ls4,v0650,v0990d,v0990e,v0100p,v0810,v0903,v0930,audit1,v0100c,v0100i,v0100j,v0990n,v0990b,v060,v0100e,v0100h,v0100r,v0700,v0902,v0904,v0913,w2,w3,v040,v050,v0940b,v0401,m10,m12,v061,v0100g,v0100l,v0990h,v0990m,w4c,m14,v0990l
+emulator: booted=1 (1 min)
+device: Android 16 (API 36)
+install: rc=0, Success
+source on the tablet: 88M (2 min)
+add-on packages on the tablet: 6
+test tools on the tablet: 3
+whisper.cpp's test models on the tablet: 3 (96ec4d9823e9d0211944172da35f9f29134af990)
+the speech sample on the tablet: jfk.wav
+fonts on the tablet: 54 of 54
+v0211 rc=0 pass=90 fail=0 time=88s 0 failure(s) 
+v0611 rc=0 pass=49 fail=0 time=13s 0 failure(s) 
+v0911 rc=0 pass=42 fail=0 time=133s 0 failure(s) 
+v0950a rc=0 pass=24 fail=0 time=16s 0 failure(s) 
+v0100a rc=0 pass=49 fail=0 time=6s 0 failure(s) 
+v0100t rc=0 pass=39 fail=0 time=10s 0 failure(s) 
+ls6 rc=0 pass=217 fail=0 time=4s 0 failure(s) 
+welcdark rc=0 pass=6 fail=0 time=4s 0 failure(s) 
+v0100o rc=0 pass=66 fail=0 time=10s 0 failure(s) 
+v0601 rc=0 pass=41 fail=0 time=26s 0 failure(s) 
+v0930f rc=0 pass=50 fail=0 time=84s 0 failure(s) 
+v0990j rc=0 pass=161 fail=0 time=19s 0 failure(s) 
+v0402 rc=0 pass=88 fail=0 time=37s 0 failure(s) 
+v0108a rc=0 pass=71 fail=0 time=19s 0 failure(s) 
+v1000b rc=0 pass=46 fail=0 time=7s 0 failure(s) 
+v0106c rc=0 pass=9 fail=0 time=4s 0 failure(s) 
+v0105b rc=0 pass=29 fail=0 time=3s 0 failure(s) 
+v0100x rc=0 pass=15 fail=0 time=4s 0 failure(s) 
+v0990e rc=0 pass=85 fail=0 time=10s 0 failure(s) 
+v0100c rc=0 pass=121 fail=0 time=13s 0 failure(s) 
+v0100e rc=0 pass=86 fail=0 time=30s 0 failure(s) 
+v0913 rc=0 pass=38 fail=0 time=159s 0 failure(s) 
+v0401 rc=0 pass=26 fail=0 time=13s 0 failure(s) 
+v0990h rc=0 pass=104 fail=0 time=10s 0 failure(s) 
+suites: 24 run, 0 failed: none
+failed=0
+the test machine's tools for the suites: 79 call(s), 20 with an exit code
+ended=24
+result: done
