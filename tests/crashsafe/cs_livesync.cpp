@@ -1243,6 +1243,11 @@ void caseSF02()
     QString typedA;
     const int k0 = typedOn(a, &typedA);
     click(b, QStringLiteral("barWaiting:Take Over"));
+    QElapsedTimer taken;
+    taken.start();
+    // (0.110.0) Desk stands still for 1.5 s just when Laptop, which writes nothing yet, gives the document up after its 5 s: with the
+    // keys typed on Desk after the takeover still waiting, Desk got the document back by itself, and Laptop's first keys were refused
+    op(a, "standStill", {{"in", 4700}, {"ms", 1500}});
     settle(2500);
     typedOn(a, nullptr, true); // (Desk stops typing)
     {
@@ -1270,13 +1275,30 @@ void caseSF02()
     fact(QStringLiteral("S-F02 Desk's drafts"), QString::fromUtf8(QJsonDocument(items).toJson(QJsonDocument::Compact)));
     grabOn(a, QStringLiteral("drafts-desk"), QStringLiteral("draftsDialog"));
     op(a, "close", {{"in", "draftsDialog"}});
+    settle(qMax(0, 8000 - int(taken.elapsed())));
+    {
+        const QStringList bars = barsOf(b).keys();
+        check(!bars.contains(QStringLiteral("barReadOnly")),
+              QStringLiteral("8 s after the takeover the document is still free for Laptop: Desk did not get it back by itself"),
+              bars.join(QLatin1Char(',')));
+        waitFor([&] { return !barsOf(b).contains(QStringLiteral("barReadOnly")); }, 15000);
+    }
     // Laptop writes; it arrives on the host
     op(b, "focusEditor");
     const QString forB = wordsText(ctx().seed + 5, 300);
     typeOn(b, forB, 100);
     waitTyped(b, 60000);
     const QString shownB = editorText(b);
-    check(norm(shownB).endsWith(norm(forB)), QStringLiteral("Laptop's editor holds every key typed after the takeover"), norm(shownB).right(80));
+    // (0.110.0) the detail shows the place: where the typed text and the end of the editor's part, seen from the end
+    const QString wantB = norm(forB), hasB = norm(shownB);
+    int same = 0;
+    while (same < wantB.size() && same < hasB.size() && wantB.at(wantB.size() - 1 - same) == hasB.at(hasB.size() - 1 - same))
+        ++same;
+    check(same == wantB.size(), QStringLiteral("Laptop's editor holds every key typed after the takeover"),
+          QStringLiteral("%1 of %2 characters equal from the end; there: \"%3\", typed: \"%4\"")
+              .arg(same).arg(wantB.size()).arg(hasB.left(hasB.size() - same).right(60) + hasB.right(same).left(20), wantB.left(wantB.size() - same).right(60) + wantB.right(same).left(20)));
+    if (same < wantB.size())
+        fact(QStringLiteral("S-F02 Laptop's Live Sync log"), op(b, "liveSync").value(QStringLiteral("log")).toArray());
     QString detail;
     {
         const bool waited = waitFor([&] { return sameEverywhere({m.folder, replicaOf(b, uuid)}, m.ch1, shownB, &detail); }, 30000);
