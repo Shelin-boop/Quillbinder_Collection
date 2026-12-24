@@ -33,6 +33,12 @@ Manual in the program) describes every function.
   language already") are in German in a German program; they were English before.
 - **The version is called beta.** There are no release candidates any more: from now on a version of Quillbinder is a beta or a stable
   one, on every system, and 1.0.0 will be the first stable version. The app, the download page and the release's files say so.
+- **Very long texts are quick.** A document with thousands of short paragraphs, a long dialogue for example, held the window up for
+  seconds when it was opened, when its zoom changed, and with every word added to the dictionary, because the whole text was laid
+  out again for each of its paragraphs. It is laid out once now. On the test computer (Linux) a text of 80,000 words in 4,000 paragraphs
+  opens in 0.15 s instead of 1.6 s, a zoom step takes 0.3 s instead of 1.9 s, and **Add to Dictionary** 0.1 s instead of 1.7 s.
+- **A large Combined Text appears faster.** 900 short documents take 0.4 s instead of 1.7 s, 100 scenes with 150,000 words 0.5 s
+  instead of 0.8 s (the same computer). The text itself, what is marked in it, Undo, and what Live Sync sends are as before.
 
 ## 0.109.2 rc4 (Android)
 

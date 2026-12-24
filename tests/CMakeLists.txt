@@ -712,6 +712,10 @@ target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
 # Android 0.109.2: the words of the on-screen keyboard stay in the text, with their formats, comments and footnotes; they come in as keys
 add_executable(qb_v0109c_tests v0109c_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0109c_tests PRIVATE qbui Qt6::Test)
+# 0.110.0: long texts and large Combined Texts: the spelling marks as Qt's highlighter would set them, the text untouched, one layout
+# for a pass (xvfb-run -a ./qb_v1100a_tests /tmp/shots)
+add_executable(qb_v1100a_tests v1100a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1100a_tests PRIVATE qbui Qt6::Test)
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
