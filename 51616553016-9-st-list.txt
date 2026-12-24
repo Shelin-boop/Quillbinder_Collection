@@ -1,0 +1,390 @@
+C-01 60 60 - Project round trip, every built-in template
+C-02 60 60 - Scrivener quick and full write
+C-03 30 30 - Document storage, every inline element
+C-04 30 30 - RTF reader, damaged and unusual input
+C-05 30 30 - Markdown reader, damaged and unusual input
+C-06 60 60 - Scrivener import, damaged projects
+C-07 90 90 - Search and replace engine, large project
+C-08 30 30 - Snapshots
+C-09 90 90 - Backups
+C-10 210 210 L Compile engine, every built-in exporter
+C-11 300 300 - Compile of the large project
+C-12 42 42 A Packages
+C-13 30 30 - Objects data
+C-14 30 30 - Mind map data
+C-15 18 18 - Project settings files
+C-16 18 18 - Text helpers
+C-17 30 30 - Styles and formatting by hand
+C-18 60 60 A File importer
+C-19 72 72 - Compare engine
+C-20 30 30 - Script engine
+C-21 18 18 G Spell checker, English and German
+C-22 30 30 - Unusual names and characters
+C-23 90 90 - File system conditions
+C-24 270 270 - Large project: open, autosave, memory
+C-25 30 30 - Folder and file structure on disk
+C-26 120 120 S Speech logic, models, and downloads
+C-27 30 30 - Settings layer
+C-28 60 60 - Tables and figures in storage, damaged input
+C-29 18 18 - Quote conversion engine
+C-30 30 30 - Deleting snapshots, both formats
+C-31 30 30 - The lock file and its judgment
+C-32 60 60 - Stamps and the versions kept
+C-33 90 90 - Opening and closing write nothing
+C-34 240 300 - Saving under injected faults: full disk, no permission, I/O errors
+C-34e 400 480 - Saving under injected faults: full disk, no permission, I/O errors (encrypted project)
+C-35 60 60 - Backups, snapshots, copies and exports under injected faults
+C-35e 88 88 - Backups, snapshots, copies and exports under injected faults (encrypted project)
+C-36 75 75 - Interrupted writes: killed in the middle of a file
+C-36e 107 107 - Interrupted writes: killed in the middle of a file (encrypted project)
+C-37 60 120 N Real Scrivener projects: open, save, compare with the original
+C-37e 88 166 - Real Scrivener projects: open, save, compare with the original (encrypted project)
+C-38 30 30 - Conflict copies that cannot be made
+C-38e 49 49 - Conflict copies that cannot be made (encrypted project)
+C-39 45 45 - Deliberate conflicts between two synchronized computers
+C-40 90 90 A Names and archives from outside
+C-41 60 60 A Loops and deep nesting in files
+C-42 45 45 - Scrivener's lock at every save
+C-43 60 60 - The save journal: a save cut off between its files, a journal that cannot be read
+S-N01 90 90 - Failed saves while writing: the sign, the notice, the retry, no lost keys
+S-N02 120 120 G The German interface
+S-N03 60 60 - A damaged document: read-only, Roll Back, kept aside
+S-N04 60 60 - A saved web page: the view, its two buttons, the Scrivener format
+S-N05 120 120 - Scrivener format: everything exchanged since 0.81.2, through the window
+S-P01 150 150 - First start and the welcome project
+S-P02 180 180 - New projects from the start dialog
+S-P03 120 120 - Changing the project format
+S-P04 150 150 N A real Scrivener project, opened directly
+S-P05 240 480 - Switching projects with everything open
+S-P06 90 90 - Project templates
+S-P07 120 120 - Leaving with unsaved work
+S-P08 90 180 N A real Scrivener project through the window, compared afterwards
+S-P09 120 120 - Scrivener opens the project while it is open here
+S-B01 180 180 - Building a novel's structure by hand
+S-B02 180 180 - Moving items
+S-B03 120 120 - Document commands on open documents
+S-B04 150 150 - The Trash
+S-B05 120 120 - Labels, status, icons
+S-B06 120 120 - Collections
+S-B07 90 90 - Document templates
+S-B08 180 180 - A binder of 1,000 items
+S-B09 120 120 - Convert to folder and to file: what happens to the content
+S-B10 150 150 - Folders and documents inside each other
+S-B11 90 90 - Snapshots when items change
+S-W01 300 300 - A scene typed like an author
+S-W02 120 120 - Character formatting
+S-W03 120 120 - Paragraph formatting and lists
+S-W04 120 120 - Styles
+S-W05 90 90 G Spelling in two languages
+S-W06 150 150 - Notes in the text, pictures, links
+S-W07 150 150 - Clipboard
+S-W08 90 90 - Find and replace in a document
+S-W09 60 60 - The Insert menu
+S-W10 60 60 - Revision mode
+S-W11 300 300 - A very long document
+S-W12 60 60 - Titles from the first line
+S-W13 90 90 - Focus mode and full screen
+S-W14 180 300 - Undo marathon
+S-W15 180 180 - Split and merge: where the content goes
+S-W16 180 180 - Clipboard with pictures and tables
+S-W17 180 180 - Every key on the German and the US keyboard
+S-W18 180 180 - Converting the quote marks of a project
+S-W19 90 90 G The spelling menu at every place of a word
+S-K01 180 180 - A novel chapter
+S-K02 240 240 - A scientific paper
+S-K03 120 120 - A poem
+S-K04 180 180 - Pictures in the text
+S-K05 150 150 L Tables
+S-T01 270 270 - Building and editing tables
+S-T02 240 240 - Tables among the other functions
+S-T03 180 180 - Pictures beside the text, captions, and descriptions
+S-T04 210 210 L Tables and figures through import, export, and compile
+S-T05 360 900 - Table monkey
+S-T06 180 180 - Undo and redo after every table command
+S-V01 270 270 - Combined Text
+S-V02 150 150 - Corkboard
+S-V03 150 150 - Outliner
+S-V04 60 60 - Filtering
+S-V05 270 270 - Split editors
+S-V06 90 90 - Copyholder
+S-V07 120 120 - Quick Reference panels
+S-V08 90 90 - Navigation
+S-V09 120 120 - Panels and layouts
+S-V10 90 90 - Zoom everywhere
+S-V11 90 90 - Page view
+S-I01 240 240 - Synopsis and Notes
+S-I02 90 90 - Metadata and keywords
+S-I03 270 270 - Bookmarks and the editable preview
+S-I04 90 90 - Snapshots
+S-I05 60 60 - Comments and Footnotes tab
+S-I06 240 240 - Mind maps
+S-I07 180 180 - Objects
+S-I08 90 90 - The look of the parts
+S-I09 150 150 - Notes on four levels
+S-I10 180 180 - Links and mind maps: do links hold?
+S-I11 90 90 - Delete Old Snapshots
+S-I12 150 150 A Links that lead out of the program
+S-I13 45 45 - Mind map with the real mouse: wheel, right button, menu, selection box
+S-I14 60 150 - Mind map: Undo of a note being edited, many times
+S-O01 120 120 - Project search
+S-O02 150 150 - Project replace
+S-O03 60 60 - Find by formatting
+S-O04 90 90 - Targets
+S-O05 60 60 - Writing history and statistics
+S-O06 150 150 - Project settings and settings files
+S-C01 240 240 L Compiling through the dialog
+S-C02 150 150 - The compile format editor
+S-C03 90 90 - Compile edge cases through the dialog
+S-C04 90 90 - Export and conversion
+S-C05 90 90 - Printing
+S-C06 150 150 - Compare and transfer
+S-M01 120 120 A Importing files
+S-M02 90 90 - Import and split
+S-M03 90 90 A Importing web pages
+S-M04 90 90 - Research: pictures and PDF
+S-M05 300 300 A Audio and video
+S-M06 30 30 - Media without the add-on
+S-L01 180 180 - Themes
+S-L02 210 210 - Options
+S-L03 150 150 - Toolbars, icon bar, shortcuts
+S-L04 90 90 - Fonts
+S-L05 120 120 - Default formatting over a whole project
+S-L06 210 210 - Settings for one project
+S-L07 180 180 G Two books in two languages
+S-L08 90 90 - A name of one's own for this computer
+S-R01 240 240 S Recording: does anything break?
+S-R02 600 600 S Recording with real recognition
+S-R03 180 180 S Speech options and models
+S-R04 150 150 S From dictation to the manuscript
+S-R05 180 180 S Record only, transcribed later on another computer
+S-R06 90 90 S Record only, Transcribe without the model, a failed transcription, Cancel
+S-R07 90 90 S The add-on Transcription Model: installed, a model file checked, off and on
+S-A01 120 120 - Script mode
+S-A02 120 120 A Writing tools
+S-A03 180 180 A Installing and managing add-ons
+S-A04 60 60 - Bibliography and citations
+S-A05 90 90 - The Help menu
+S-A06 120 120 S Tool extensions of the interface 1.1
+S-A07 90 90 A The warning before packages with program code
+S-A08 90 90 - Translation Helper 2.0: a word, a sentence, Stop, Translate Back, Into Editor, the window
+S-A09 120 120 - A part of the program switched off and on: its commands after a restart
+S-H01 60 60 - Handwriting: pen and finger, the pad, the strip
+S-H02 60 60 - Handwriting: the three modes and the button
+S-H03 45 45 - Handwriting: the rest zone
+S-H04 60 60 - Handwriting: Insert and Pin
+S-H05 45 45 - Handwriting: scratching out
+S-H06 60 60 - Handwriting: without a recognizer, then with one
+S-H07 60 60 - Handwriting: a correction teaches the next reading
+S-Z01 60 60 - Encryption: the key wizard and its files
+S-Z02 60 60 - Encryption: Import Keys on a second computer
+S-Z03 60 60 - Encryption: an encrypted project synced, conflict copies
+S-Z04 45 45 - Encryption: the recovery key alone opens the project
+S-Z05 60 60 - Encryption: a wrong passphrase, a wrong key, keys of the wrong kind
+A-F01 90 90 - The tablet's folders for projects, backups and add-ons
+A-A01 240 360 T Add-ons on Android: the translation add-on installed, loaded, translating
+A-K01 90 120 K Killed while typing
+A-H01 90 120 H Put away while typing, then ended by Android
+A-U01 60 60 - The small interface: Full, Small, Automatic, kept at a new start
+A-E01 30 30 - Encryption: a passphrase in the Android Keystore, read after a new start
+A-M01 60 60 - Media: a sound file played, paused and stopped on the tablet
+A-R01 45 45 - Read Aloud on a tablet without the AI engine: the way to the engine, the processor offered
+A-S01 90 90 O Record only with the screen off
+A-H02 75 75 O Handwriting with the tablet's pen (Android's stylus events)
+A-C01 60 60 CO A crash, and its report at the next start
+A-I01 90 90 - A keyboard and a mouse at the tablet: Ctrl and Shift clicks, the menu bar, a pane's line, a drag, Back
+A-R02 420 420 - Real models on the tablet's processor: the engine packages installed, Whisper, Pocket TTS
+A-R03 600 600 T Translation Helper with a real model on the tablet's processor: Qwen3 1.7B, a sentence and a word
+A-W01 60 60 O The window: clear of Android's bars, full screen hides them, half the tablet's width
+A-W02 150 150 OW The on-screen keyboard and the panes on a tablet of 2 pixels a unit
+A-W03 330 330 OW Menus three levels deep with a finger: Toolbar Size, the paper's color, Other...
+A-W04 330 330 OW The tablet turned: the menu bar and the toolbars in full, with Shelin's profile too
+A-W05 1500 1500 OD Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows
+A-W06 150 150 OW Enter on the on-screen keyboard: a paragraph, a heading, a list
+A-W07 330 330 OW Words on the on-screen keyboard: marked, written, undone, deleted; a script's list and the quick search
+A-W08 480 480 OD A window that opens is on the screen: again and again, and put right when Android has it hidden or behind
+A-F02 240 240 OD Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit
+A-T01 480 480 OD Every menu and what it opens, with a finger, part 1 of 24
+A-P01 480 480 OD Every menu and what it opens, with a pen, part 1 of 24
+A-X01 480 480 OD Every menu and what it opens, with a mouse, part 1 of 24
+A-T02 480 480 OD Every menu and what it opens, with a finger, part 2 of 24
+A-P02 480 480 OD Every menu and what it opens, with a pen, part 2 of 24
+A-X02 480 480 OD Every menu and what it opens, with a mouse, part 2 of 24
+A-T03 480 480 OD Every menu and what it opens, with a finger, part 3 of 24
+A-P03 480 480 OD Every menu and what it opens, with a pen, part 3 of 24
+A-X03 480 480 OD Every menu and what it opens, with a mouse, part 3 of 24
+A-T04 480 480 OD Every menu and what it opens, with a finger, part 4 of 24
+A-P04 480 480 OD Every menu and what it opens, with a pen, part 4 of 24
+A-X04 480 480 OD Every menu and what it opens, with a mouse, part 4 of 24
+A-T05 480 480 OD Every menu and what it opens, with a finger, part 5 of 24
+A-P05 480 480 OD Every menu and what it opens, with a pen, part 5 of 24
+A-X05 480 480 OD Every menu and what it opens, with a mouse, part 5 of 24
+A-T06 480 480 OD Every menu and what it opens, with a finger, part 6 of 24
+A-P06 480 480 OD Every menu and what it opens, with a pen, part 6 of 24
+A-X06 480 480 OD Every menu and what it opens, with a mouse, part 6 of 24
+A-T07 480 480 OD Every menu and what it opens, with a finger, part 7 of 24
+A-P07 480 480 OD Every menu and what it opens, with a pen, part 7 of 24
+A-X07 480 480 OD Every menu and what it opens, with a mouse, part 7 of 24
+A-T08 480 480 OD Every menu and what it opens, with a finger, part 8 of 24
+A-P08 480 480 OD Every menu and what it opens, with a pen, part 8 of 24
+A-X08 480 480 OD Every menu and what it opens, with a mouse, part 8 of 24
+A-T09 480 480 OD Every menu and what it opens, with a finger, part 9 of 24
+A-P09 480 480 OD Every menu and what it opens, with a pen, part 9 of 24
+A-X09 480 480 OD Every menu and what it opens, with a mouse, part 9 of 24
+A-T10 480 480 OD Every menu and what it opens, with a finger, part 10 of 24
+A-P10 480 480 OD Every menu and what it opens, with a pen, part 10 of 24
+A-X10 480 480 OD Every menu and what it opens, with a mouse, part 10 of 24
+A-T11 480 480 OD Every menu and what it opens, with a finger, part 11 of 24
+A-P11 480 480 OD Every menu and what it opens, with a pen, part 11 of 24
+A-X11 480 480 OD Every menu and what it opens, with a mouse, part 11 of 24
+A-T12 480 480 OD Every menu and what it opens, with a finger, part 12 of 24
+A-P12 480 480 OD Every menu and what it opens, with a pen, part 12 of 24
+A-X12 480 480 OD Every menu and what it opens, with a mouse, part 12 of 24
+A-T13 480 480 OD Every menu and what it opens, with a finger, part 13 of 24
+A-P13 480 480 OD Every menu and what it opens, with a pen, part 13 of 24
+A-X13 480 480 OD Every menu and what it opens, with a mouse, part 13 of 24
+A-T14 480 480 OD Every menu and what it opens, with a finger, part 14 of 24
+A-P14 480 480 OD Every menu and what it opens, with a pen, part 14 of 24
+A-X14 480 480 OD Every menu and what it opens, with a mouse, part 14 of 24
+A-T15 480 480 OD Every menu and what it opens, with a finger, part 15 of 24
+A-P15 480 480 OD Every menu and what it opens, with a pen, part 15 of 24
+A-X15 480 480 OD Every menu and what it opens, with a mouse, part 15 of 24
+A-T16 480 480 OD Every menu and what it opens, with a finger, part 16 of 24
+A-P16 480 480 OD Every menu and what it opens, with a pen, part 16 of 24
+A-X16 480 480 OD Every menu and what it opens, with a mouse, part 16 of 24
+A-T17 480 480 OD Every menu and what it opens, with a finger, part 17 of 24
+A-P17 480 480 OD Every menu and what it opens, with a pen, part 17 of 24
+A-X17 480 480 OD Every menu and what it opens, with a mouse, part 17 of 24
+A-T18 480 480 OD Every menu and what it opens, with a finger, part 18 of 24
+A-P18 480 480 OD Every menu and what it opens, with a pen, part 18 of 24
+A-X18 480 480 OD Every menu and what it opens, with a mouse, part 18 of 24
+A-T19 480 480 OD Every menu and what it opens, with a finger, part 19 of 24
+A-P19 480 480 OD Every menu and what it opens, with a pen, part 19 of 24
+A-X19 480 480 OD Every menu and what it opens, with a mouse, part 19 of 24
+A-T20 480 480 OD Every menu and what it opens, with a finger, part 20 of 24
+A-P20 480 480 OD Every menu and what it opens, with a pen, part 20 of 24
+A-X20 480 480 OD Every menu and what it opens, with a mouse, part 20 of 24
+A-T21 480 480 OD Every menu and what it opens, with a finger, part 21 of 24
+A-P21 480 480 OD Every menu and what it opens, with a pen, part 21 of 24
+A-X21 480 480 OD Every menu and what it opens, with a mouse, part 21 of 24
+A-T22 480 480 OD Every menu and what it opens, with a finger, part 22 of 24
+A-P22 480 480 OD Every menu and what it opens, with a pen, part 22 of 24
+A-X22 480 480 OD Every menu and what it opens, with a mouse, part 22 of 24
+A-T23 480 480 OD Every menu and what it opens, with a finger, part 23 of 24
+A-P23 480 480 OD Every menu and what it opens, with a pen, part 23 of 24
+A-X23 480 480 OD Every menu and what it opens, with a mouse, part 23 of 24
+A-T24 480 480 OD Every menu and what it opens, with a finger, part 24 of 24
+A-P24 480 480 OD Every menu and what it opens, with a pen, part 24 of 24
+A-X24 480 480 OD Every menu and what it opens, with a mouse, part 24 of 24
+S-Z06 45 45 - Encryption: an encrypted backup opened with gpg
+S-Z07 45 45 - Encryption: a Scrivener project with encrypted backups
+s_glBindAttribLocation: bind attrib 0 name position
+S-Z08 45 45 - Encryption: the passphrase from the key store
+s_glBindAttribLocation: bind attrib 1 name color
+S-G01 30 30 - Models: the unload after 10 minutes unused
+S-G02 30 30 - Models: a second model over 50 % of the memory
+S-G03 30 30 - Models: the refusal over 80 % and its reason
+S-G04 45 45 - Models: the message line under the inspector
+S-G05 60 60 - Models: the download window, a model that does not fit, Remove, the files of removed models
+S-S01 60 60 - Small interface: on and off restore the window
+S-S02 60 60 - Small interface: the round buttons
+S-S03 45 45 - Small interface: upright
+S-J01 45 45 - Read Aloud: marked text
+S-J02 60 60 - Read Aloud: from the cursor, the marked sentence
+S-J03 60 60 - Read Aloud: Pause and Stop
+S-J04 45 45 - Read Aloud: a voice the model lacks is greyed
+S-J05 60 60 - Read Aloud: a model that does not fit is refused with its reason
+S-J06 60 60 - Read Aloud: a small voice chosen in the settings reads (Pocket TTS)
+S-J07 60 60 - Read Aloud: its page, sliders, presets, the toolbar's drop-down
+S-J08 75 75 - Read Aloud: without the model, then with it (Play, Stop, the waiting note)
+S-J09 45 45 - Read Aloud: the engine choice and the controls a small voice hides
+S-J10 60 60 - Read Aloud: the pronunciation dialog, kept in the project and its backup
+S-J11 45 45 - Read Aloud: the settings of 0.99.0 come over to the one model
+S-D01 510 510 - Autosave while typing on the large project
+S-D01e 673 673 - Autosave while typing on the large project (encrypted project)
+S-D02 120 120 - Files changed outside the program
+S-D03 120 120 - Folder and disk problems through the user interface
+S-D04 120 120 - Backups through the user interface
+S-D05 420 1260 - How fast can a writer type? (speed ramp)
+S-D05e 556 1648 - How fast can a writer type? (speed ramp) (encrypted project)
+S-D06 75 75 - Full disk, no permission, I/O errors through the user interface
+S-Y01 90 90 - Two computers, one project: the lock
+S-Y01e 127 127 - Two computers, one project: the lock (encrypted project)
+S-Y02 120 120 - Changed elsewhere and here: both versions kept
+S-Y02e 166 166 - Changed elsewhere and here: both versions kept (encrypted project)
+S-Y03 60 60 - Texts that have not arrived yet
+S-Y03e 88 88 - Texts that have not arrived yet (encrypted project)
+S-Y04 360 360 - A writing week on two computers
+S-F01 90 170 - Live Sync: pair, share, both write, close and open again
+S-F02 100 100 - Live Sync: Ask to Edit, Decline, Take Over
+S-F03 220 500 - Live Sync: the host killed during a stream of commits
+S-F04 230 300 - Live Sync: failover, the old host's return, the handback
+S-F05 165 165 - Live Sync: Remove a device, Stop Sharing
+S-F06 60 60 - Live Sync off: nothing starts, nothing listens
+S-F07 160 160 - Live Sync: an encrypted project hosted again after a restart
+S-F08 110 110 - Live Sync: a recovery draft compared, kept as a copy, taken over
+S-F09 120 120 - Co-Op: live writing, the token after 5 s, the colors
+S-F10 130 130 - Co-Op with three programs: the host relays, the handover
+S-F11 150 150 - Co-Op on two computers in one network
+S-F12 60 60 - Over the internet: Invite, Ask to Join, Co-Op (one side; QB_CS_ROLE)
+S-F13 420 420 - Two computers: Live Sync switched on with the hosted project open, takeover and reunion
+S-F14 60 60 - Live Sync online at quillbinder.net while Read Aloud reads (real parts)
+S-F15 1200 1200 - The released AppImage: Live Sync online at quillbinder.net while Read Aloud reads
+S-Q01 300 300 - The Quillbinder PIN, the whole way
+S-E01 600 3600 - A writing day in Scrivener format
+S-E02 300 1200 - A writing day in Quillbinder format
+S-E03 180 600 - Twenty sessions
+S-E04 240 2000 - Menu monkey
+S-E05 900 4800 - The long run: sessions, backups and restores of a large project
+U-01 360 360 - Common workflows: steps and time
+U-02 120 120 - Menu bar structure
+U-03 210 210 - Right-click menus fit their place
+U-04 300 300 - Working with the keyboard only
+U-05 420 420 - Dialogs and windows on the writer's screen
+U-07 330 330 - Where settings live: program or project?
+U-08 60 60 - Same names everywhere; the manual's menu places exist
+U-09 240 240 - The first hour of a new writer
+U-10 240 240 - Feedback during long actions
+U-11 210 210 - Destructive commands: undo, or a question first?
+U-12 240 240 - Legibility of the themes on a 4K screen
+U-13 180 180 S Dictation: from the first wish to text in a scene
+U-14 150 150 - Which settings am I changing?
+U-15 180 180 - Tables and pictures: steps and places
+U-16 180 180 - Names for screen readers and the keyboard focus
+U-18 90 90 - The messages of a synced folder
+U-19 60 60 S Record only: from the walk to text in the scene
+U-20 120 120 - The questions that guard the writer
+U-21 60 60 - Toolbar sizes: Small, Normal, Large on every bar
+U-22 90 90 - Compile: Cancel, the old file untouched, no part file
+U-23 60 60 - Recording to text in three steps
+U-24 120 120 - The focus line: none while working, around the pane while a toolbar is dragged, every theme
+U-25 45 45 - Link contrast in every theme
+U-26 90 90 - The menu walk: depth and names
+U-27 30 30 - The mind map's format bar on several notes at once
+U-28 30 30 - Navigate > Inspect lists a tab added later
+U-29 40 40 - The welcome project in the dark theme
+U-30 30 30 - A cut-off message opens in full, with Copy
+U-31 45 45 - Toolbars at the window's left and right edges
+U-32 90 90 - Toolbars at the sides of the panes, where they are dropped
+U-33 60 60 - The turned boxes of upright toolbars
+U-34 45 45 - The icon bar's standard set; Shelin's icons
+U-35 60 60 - Full screen without the menu bar
+X-01 240 240 - Real start, real keys
+X-02 360 360 - Killed while typing
+X-03 120 120 - Ended by the system
+X-04 90 90 - A second start
+X-05 150 150 - Damaged settings and surroundings
+X-06 60 60 - The safety net itself
+X-07 90 90 - The first start after an update
+X-08 300 300 - Two real programs on one project
+X-09 240 240 - Real keys: standard corrections against none
+X-10 180 180 - Two synchronized computers, real programs
+X-11 150 150 - Two synchronized computers in Scrivener format
+X-12 150 150 - Two computers, and the versions cannot be kept
+X-13 120 120 - Killed during an encrypted save
+X-14 60 60 - Killed during a model load
+X-15 120 120 - Killed while a handwriting insert is saved
+X-16 90 90 - Killed during a cancelled compile
+X-17 120 120 - The toolbars and full screen with a mouse and keys from outside the program
+X-18 120 120 - The window as it was left, the binder beside a toolbar (a mouse from outside the program)
+U-06 60 60 - Messages
+U-17 90 90 - Undo and Redo follow the writer
