@@ -1,0 +1,22 @@
+commit: e1e5369461f76033bed0d2437337578df8c22d92; shard 0 of 1; profile full; cases named: S-D01 S-F09
+disk: 99G free
+system image: rc=0, system-images;android-36;default;x86_64 (1 min)
+emulator: booted=1, drawing swiftshader_indirect (2 min)
+the freezer of cached apps: not shown
+device: Android 16 (API 36), screen Physical size: 1920x1200 
+install: rc=0, Success
+the app's library folder: 55 files; the launcher: -rwxr-xr-x 1 system system 58888 1981-01-01 01:01 /data/app/~~gK4tyuQn7BmylIF9w_untQ==/io.github.shelin_boop.quillbinder
+the test files on the tablet: 47 of 47
+parts on the tablet: engines media-playback.qbpkg speech-transcription.qbpkg 
+the list of cases: ended, 388 cases (2 min)
+fixtures: ended, fixtures made (3 min)
+list=S-D01,S-F09
+FAILED  S-D01  Autosave while typing on the large project  (passed 12, failed 1, in the check afterwards ended: failed 0; 485 s)
+second tablet: the freezer of cached apps: not shown
+second tablet: Success; this tablet 10.0.2.16, the agent's 10.0.2.17; partner '10.0.2.17:47700' (13 min)
+FAILED  S-F09  Co-Op: live writing, the token after 5 s, the colors  (passed 28, failed 1, in the check afterwards ended: failed 0; 87 s)
+cases of this run: 2 run, 0 clean, 2 with failed checks, 0 stopped at their time limit, 0 ended early, 0 skipped, 0 left over (14 min)
+cases failed: S-D01 S-F09
+failed=2
+ended=2
+result: done
