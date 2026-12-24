@@ -53,11 +53,12 @@ private:
     std::map<QString, std::shared_ptr<Model>> m_slots;
 };
 
-// Both engines as one: a slot holds one model, of either.
+// The engines as one: a slot holds one model, of one of them. The third (2.1) is a LanguageEngine too, on the table of the writer's own
+// translation server (ToolHost::translationServerEngine): its model, type "server", works on that computer.
 class EngineChoice : public EngineInterface
 {
 public:
-    EngineChoice(EngineInterface *first, EngineInterface *language) : m_first(first), m_language(language) {}
+    EngineChoice(EngineInterface *first, EngineInterface *language, EngineInterface *server) : m_first(first), m_language(language), m_server(server) {}
 
     bool load(const QString &slot, const ModelFiles &model, int threads, QString *error) override;
     void unload(const QString &slot) override;
@@ -79,9 +80,13 @@ public:
     QString version() const override { return m_first->version(); }
 
 private:
-    EngineInterface *of(const QString &slot) const { return m_language->loaded(slot).isEmpty() ? m_first : m_language; }
+    EngineInterface *of(const QString &slot) const
+    {
+        return !m_language->loaded(slot).isEmpty() ? m_language : !m_server->loaded(slot).isEmpty() ? m_server : m_first;
+    }
     EngineInterface *m_first;        // CTranslate2 (libqb-tp-engine)
     EngineInterface *m_language;
+    EngineInterface *m_server;
 };
 
 } // namespace tp

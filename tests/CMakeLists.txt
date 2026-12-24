@@ -716,6 +716,12 @@ target_link_libraries(qb_v0109c_tests PRIVATE qbui Qt6::Test)
 # for a pass (xvfb-run -a ./qb_v1100a_tests /tmp/shots)
 add_executable(qb_v1100a_tests v1100a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1100a_tests PRIVATE qbui Qt6::Test)
+# 0.110.0: the writer's own translation server: the app's side of it over the loopback interface, with a stand-in for the model. The
+# server is a program of the Linux line; its core is here for these checks only (tests/translation-server)
+add_executable(qb_v1100t_tests v1100t_tests.cpp translation-server/ServerCore.cpp translation-server/ServerCore.h translation-server/Worker.h
+  ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_include_directories(qb_v1100t_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/translation-server)
+target_link_libraries(qb_v1100t_tests PRIVATE qbui)
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc

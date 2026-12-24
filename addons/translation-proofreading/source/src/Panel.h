@@ -17,6 +17,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QFrame;
 class QLabel;
 class QMenu;
 class QProgressBar;
@@ -103,6 +104,7 @@ public:
     QSplitter *ioSplitter() const { return m_ioSplit; }          // the window: input beside output
     int zoomSteps(Pane p) const { return m_zoom.value(int(p), 0); }
     void zoomPane(Pane p, int steps);                              // Ctrl+wheel does this for the pane under the pointer
+    void updateNotice();                                           // the lines above the panes: the server, a model that is missing
     QLabel *fixedLine() const { return m_fixed; }
 
     // ---- the settings pane
@@ -187,6 +189,7 @@ private:
     struct DictionaryNote;
     void buildInspectorLayout();
     void buildWindowLayout();
+    void buildServerStrip();
     QWidget *buildSettingsPane();
     void fillLanguageBoxes();
     void syncBoxesFromSettings();
@@ -200,7 +203,6 @@ private:
     void setStatus(const QString &text);
     void setBusy(bool busy);
     void updateButtons();
-    void updateNotice();
     void render();
     void renderSingle(QTextCursor &c, const QTextCharFormat &plain);
     QString unitText(int unit) const;
@@ -228,6 +230,8 @@ private:
     InputEdit *m_input = nullptr;
     OutputView *m_output = nullptr;
     QTextBrowser *m_explain = nullptr;
+    QFrame *m_server = nullptr;      // 2.1: shown while the writer's own translation server translates
+    QLabel *m_serverText = nullptr;
     QLabel *m_fixed = nullptr, *m_status = nullptr, *m_notesLabel = nullptr, *m_noticeText = nullptr;
     QWidget *m_notice = nullptr;
     QPushButton *m_noticeButton = nullptr;

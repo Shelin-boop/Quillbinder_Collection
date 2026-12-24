@@ -11,6 +11,7 @@
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/Wallet.h"
+#include "core/translation/ServerLink.h"
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncControl.h"
 
@@ -70,7 +71,7 @@ QString placeLine(Place place)
 
 QStringList knownEntries()
 {
-    QStringList l = {collab::net::DeviceIdentity::keyEntry(), wan::keyEntry()};
+    QStringList l = {collab::net::DeviceIdentity::keyEntry(), wan::keyEntry(), translation::ServerLink::deviceKeyEntry()};
     // the sync servers' secrets: the program's server, every server whose fingerprint is kept, the projects' own
     QStringList hosts = {livesync::prefWanServer().toLower()};
     QSettings s;

@@ -2,6 +2,24 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.110.0: the writer's own translation server (`src/core/translation`, tool interface 1.7)
+
+- **Why** (the writer, 2026-12-24): weak devices, tablets above all, let a strong computer at home translate; always encrypted, also at home:
+  there is no switch for that, and none is to be added. The server is a program of its own of the Linux line (`translation-server/` there, with
+  its notes); this line has the device's side only, and Android gets no server.
+- **Parts**: `src/core/translation/Wire.h` (port 50574, message names, limits), `ServerLink` (the device's side, one for the app,
+  `ServerLink::instance`), `NamedKeyStore` (a key of its own in the key store), `src/ui/TranslationServerDialog`. TLS, pairing by six digits, the
+  peer store and the search in the network are Live Sync's classes (`src/core/collab/net`), with a service name (`_quillbinder-ts._tcp`), a
+  folder (`translation-server`) and keys of their own: a device paired for the one is not paired for the other. These files are the same as
+  Linux', byte for byte.
+- **What goes over the line**: finished prompts and the answers. Nothing is written to a disk or a log on either side.
+- **To the add-on the server is an engine** (`qbai_api`, version 4): `translationServerEngine()` returns a table whose `load` always succeeds
+  and whose `answer` waits for the server; Stop, a lost connection and a server that is off end the wait with a sentence. So the helper's
+  code for prompts, context and long texts is the same for both.
+- **On the tablet**: the device only connects outward, so no permission beyond Live Sync's is needed. The search holds the Wi-Fi's multicast
+  lock only while something is looked for (the pairing window, or a server whose address has changed); a connection without questions closes
+  after two minutes. When Android ends the connection in the background, the question that was out is asked once more.
+
 ## Hy-MT3 7B in the Translation Helper (add-on 2.1); AI Engine 1.4, libqbai version 4
 
 - **Why**: the writer's report of 2026-12-23, "Wie kann es dir so egal sein?" -> "How could it matter to you so much?". The cause is

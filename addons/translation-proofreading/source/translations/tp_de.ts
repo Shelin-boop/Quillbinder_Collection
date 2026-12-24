@@ -433,6 +433,30 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>The model&apos;s files are checked and copied...</source>
         <translation>Die Dateien des Modells werden geprüft und kopiert...</translation>
     </message>
+    <message>
+        <source>Translation server</source>
+        <translation>Übersetzungsserver</translation>
+    </message>
+    <message>
+        <source>A strong computer of yours can translate for this one: the program Quillbinder Translation Server runs there. Your text goes to that computer only, always encrypted, and is kept nowhere there. Proofreading and the lists of a word stay on this computer.</source>
+        <translation>Ein starker Computer von Ihnen kann für diesen übersetzen: Dort läuft das Programm Quillbinder Translation Server. Ihr Text geht nur an diesen Computer, immer verschlüsselt, und wird dort nirgends gespeichert. Das Korrekturlesen und die Listen zu einem Wort bleiben auf diesem Computer.</translation>
+    </message>
+    <message>
+        <source>Translate on my own server</source>
+        <translation>Auf meinem eigenen Server übersetzen</translation>
+    </message>
+    <message>
+        <source>Set Up...</source>
+        <translation>Einrichten...</translation>
+    </message>
+    <message>
+        <source>Finds the server in your network, pairs this device with it and tests the connection.</source>
+        <translation>Findet den Server in Ihrem Netzwerk, koppelt dieses Gerät mit ihm und prüft die Verbindung.</translation>
+    </message>
+    <message>
+        <source>No server is set up.</source>
+        <translation>Es ist kein Server eingerichtet.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -739,6 +763,22 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>Copied.</source>
         <translation>Kopiert.</translation>
     </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>Translates on this computer again. The server is switched on in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Übersetzt wieder auf diesem Computer. Eingeschaltet wird der Server in Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>Translated on %1, your own server</source>
+        <translation>Übersetzt auf %1, Ihrem eigenen Server</translation>
+    </message>
+    <message>
+        <source>%1. Your text, with Context also the text around it, goes to that computer over an encrypted connection and is kept nowhere there. Proofreading stays on this computer.</source>
+        <translation>%1. Ihr Text, mit Kontext auch der Text darum herum, geht über eine verschlüsselte Verbindung an diesen Computer und wird dort nirgends gespeichert. Das Korrekturlesen bleibt auf diesem Computer.</translation>
+    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -861,6 +901,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>This model needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
         <translation>Dieses Modell braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>%1 on %2</source>
+        <translation>%1 auf %2</translation>
     </message>
 </context>
 <context>

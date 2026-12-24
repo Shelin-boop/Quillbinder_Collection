@@ -12,9 +12,14 @@ comes from its maker's page (a catalog file with a `url`) and runs in the progra
 The Windows and Android packages of 1.1 were built from the former repository and are rebuilt here when those
 systems are released from this repository.
 
+(2.1, with a program that says 1.7) The writer's own translation server is a third engine in `EngineChoice`: a `LanguageEngine` on the table that
+`ToolHost::translationServerEngine` gives, with a model of the type `server` that is in no list and not in the program's model registry. The
+prompts, the context and the cutting stay here; the server gets finished questions. `TranslateTool::serverOn()` says whether it is used (the
+setting `server` and a paired server). Proofreading, the dictionaries and the word lists never leave the computer.
+
 ## Facts the add-on depends on (from the public Quillbinder source)
 
-- Tool interface 1.6 (the functions of 1.3 are used; 1.2 since 0.94.0, 1.1 before): `third_party/quillbinder/ToolApi.h` (copied unchanged; see its README). Never
+- Tool interface 1.7 (the functions of 1.3 are used, and with 0.110.0 those of 1.7 for the writer's own translation server; 1.2 since 0.94.0, 1.1 before): `third_party/quillbinder/ToolApi.h` (copied unchanged; see its README). Never
   change it; a new Quillbinder interface version would be copied in as a whole.
 - Package format and install: Quillbinder's `docs/developer-guide.md`, sections 2, 3, 5, 6 (`packaging/make-package.py`
   writes it). Add-ons with Linux libraries carry `runtime` = `u2404-qt6.12-r1` and `minApp` >= `0.80.0`.

@@ -8030,7 +8030,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     </message>
     <message>
         <source>The title page names the author. Who is the author? The name is kept with the author information in File &gt; Options &gt; General. Left empty, the title page has no &quot;by&quot; line.</source>
-        <translation>Die Titelseite nennt die Autorin oder den Autor. Wie lautet der Name? Er wird bei den Angaben zur Autorin oder zum Autor in Datei &gt; Optionen &gt; Allgemein gespeichert. Bleibt das Feld leer, hat die Titelseite keine „von“-Zeile.</translation>
+        <translation>Die Titelseite nennt die Autorin oder den Autor. Wie lautet der Name? Er wird bei den Angaben zur Autorin oder zum Autor in Datei &gt; Einstellungen &gt; Allgemein gespeichert. Bleibt das Feld leer, hat die Titelseite keine „von“-Zeile.</translation>
     </message>
     <message>
         <source>First name:</source>
@@ -29029,6 +29029,176 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::TranslationServerDialog</name>
+    <message>
+        <source>Translation Server</source>
+        <translation>Übersetzungsserver</translation>
+    </message>
+    <message>
+        <source>A strong computer of yours can translate for this device. The program Quillbinder Translation Server runs there. Your text goes to that computer only, always encrypted, and is not kept there.</source>
+        <translation>Ein starker Computer von Ihnen kann für dieses Gerät übersetzen. Dort läuft das Programm Quillbinder Translation Server. Ihr Text geht nur an diesen Computer, immer verschlüsselt, und wird dort nicht gespeichert.</translation>
+    </message>
+    <message>
+        <source>Your server</source>
+        <translation>Ihr Server</translation>
+    </message>
+    <message>
+        <source>Test the Connection</source>
+        <translation>Verbindung prüfen</translation>
+    </message>
+    <message>
+        <source>Use Another Server...</source>
+        <translation>Anderen Server verwenden...</translation>
+    </message>
+    <message>
+        <source>Forget...</source>
+        <translation>Vergessen...</translation>
+    </message>
+    <message>
+        <source>Connect with a server</source>
+        <translation>Mit einem Server verbinden</translation>
+    </message>
+    <message>
+        <source>On the server, press &quot;Pair a Device...&quot;. It then appears here:</source>
+        <translation>Drücken Sie am Server auf „Gerät koppeln...“. Er erscheint dann hier:</translation>
+    </message>
+    <message>
+        <source>Servers in your network</source>
+        <translation>Server in Ihrem Netzwerk</translation>
+    </message>
+    <message>
+        <source>If it does not appear, type in its address. The server&apos;s window shows it.</source>
+        <translation>Erscheint er nicht, geben Sie seine Adresse ein. Das Fenster des Servers zeigt sie.</translation>
+    </message>
+    <message>
+        <source>Address of the server</source>
+        <translation>Adresse des Servers</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Compare the digits</source>
+        <translation>Vergleichen Sie die Ziffern</translation>
+    </message>
+    <message>
+        <source>Codes Match</source>
+        <translation>Codes stimmen überein</translation>
+    </message>
+    <message>
+        <source>They Differ</source>
+        <translation>Sie unterscheiden sich</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Verbindung wird aufgebaut...</translation>
+    </message>
+    <message>
+        <source>Forget the server %1? This device can use it again only after a new pairing.</source>
+        <translation>Den Server %1 vergessen? Dieses Gerät kann ihn erst nach neuem Koppeln wieder benutzen.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Vergessen</translation>
+    </message>
+    <message>
+        <source>Now confirm the digits at the server too.</source>
+        <translation>Bestätigen Sie die Ziffern nun auch am Server.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 (%2), with %3</source>
+        <translation>%1 (%2), mit %3</translation>
+    </message>
+    <message>
+        <source>Keep This Server</source>
+        <translation>Diesen Server behalten</translation>
+    </message>
+    <message>
+        <source>Translation server at %1</source>
+        <translation>Übersetzungsserver unter %1</translation>
+    </message>
+    <message>
+        <source>%1 shows six digits too. Are they the same?</source>
+        <translation>%1 zeigt ebenfalls sechs Ziffern. Sind es dieselben?</translation>
+    </message>
+    <message>
+        <source>Digits that differ mean that another device answered: press &quot;They Differ&quot;.</source>
+        <translation>Andere Ziffern bedeuten, dass ein fremdes Gerät geantwortet hat: Drücken Sie dann „Sie unterscheiden sich“.</translation>
+    </message>
+    <message>
+        <source>Paired. This device can translate with the server now.</source>
+        <translation>Gekoppelt. Dieses Gerät kann jetzt mit dem Server übersetzen.</translation>
+    </message>
+    <message>
+        <source>Not paired: the digits were not confirmed on both sides.</source>
+        <translation>Nicht gekoppelt: Die Ziffern wurden nicht auf beiden Seiten bestätigt.</translation>
+    </message>
+    <message>
+        <source>No pairing with %1. Is &quot;Pair a Device...&quot; open at the server, is it in the same network, and is its firewall open (step 2 in its window)?</source>
+        <translation>Kein Koppeln mit %1. Ist „Gerät koppeln...“ am Server geöffnet, ist er im selben Netzwerk, und ist seine Firewall offen (Schritt 2 in seinem Fenster)?</translation>
+    </message>
+    <message>
+        <source>Not paired: the connection ended too early.</source>
+        <translation>Nicht gekoppelt: Die Verbindung endete zu früh.</translation>
+    </message>
+    <message>
+        <source>Not paired: %1</source>
+        <translation>Nicht gekoppelt: %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::translation</name>
+    <message>
+        <source>The connection to %1 works.</source>
+        <translation>Die Verbindung zu %1 steht.</translation>
+    </message>
+    <message>
+        <source>The connection to %1 works. It translates with %2.</source>
+        <translation>Die Verbindung zu %1 steht. Er übersetzt mit %2.</translation>
+    </message>
+    <message>
+        <source>This device is not connected with a translation server: File &gt; Options &gt; Translation Helper.</source>
+        <translation>Dieses Gerät ist mit keinem Übersetzungsserver verbunden: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 cannot be reached. Is that computer on, in the same network, and its server switched on?</source>
+        <translation>Der Übersetzungsserver %1 ist nicht erreichbar. Ist der Computer an, im selben Netzwerk, und ist der Server dort eingeschaltet?</translation>
+    </message>
+    <message>
+        <source>The connection to the translation server %1 was lost.</source>
+        <translation>Die Verbindung zum Übersetzungsserver %1 ist abgerissen.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 does not know this device any more. Pair them again: File &gt; Options &gt; Translation Helper.</source>
+        <translation>Der Übersetzungsserver %1 kennt dieses Gerät nicht mehr. Koppeln Sie beide neu: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 is of another version. Update the server and Quillbinder.</source>
+        <translation>Der Übersetzungsserver %1 hat eine andere Version. Aktualisieren Sie den Server und Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 has no model yet: download one in its window.</source>
+        <translation>Der Übersetzungsserver %1 hat noch kein Modell: Laden Sie in seinem Fenster eines herunter.</translation>
+    </message>
+    <message>
+        <source>The text is too long for the translation server.</source>
+        <translation>Der Text ist zu lang für den Übersetzungsserver.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 has too much to do. Try again in a while.</source>
+        <translation>Der Übersetzungsserver %1 hat zu viel zu tun. Versuchen Sie es etwas später noch einmal.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 could not translate this. Its window says why.</source>
+        <translation>Der Übersetzungsserver %1 konnte das nicht übersetzen. Sein Fenster sagt, warum.</translation>
     </message>
 </context>
 </TS>

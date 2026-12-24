@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v1100t (0.110.0: the writer's own translation server)
+
+- `qb_v1100t_tests`: server and device in one process over real TLS on 127.0.0.1, with a stand-in for the model: pairing (same digits, "They
+  Differ", a shut window), strangers and addresses from outside, questions in turns, Stop, a server that goes away and comes back, one with
+  another address or with an address that does not work, Quillbinder's window (in English and German; a check looks for cut texts in every
+  picture) and `ToolHost` 1.7. SKIP lines: no multicast on the loopback interface.
+- The server's core is in `tests/translation-server`, copied unchanged from the Linux line (its README); the suite is Linux' without the checks of
+  the server's own window, firewall, key and release files. Copy both again after a change there.
+- The helper's side: `theWritersOwnServerTranslates` in the add-on's `tests/helper_tests.cpp`.
+
 ## v1100a (0.110.0: long texts and large Combined Texts)
 
 - `qb_v1100a_tests` counts, it measures no time. A real `QSyntaxHighlighter` that sets `SpellHighlighter::formatsOf` stands beside ours:

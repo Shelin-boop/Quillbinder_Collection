@@ -49,6 +49,11 @@ def cmake_var(name):
     return cmake_var(ref.group(1)) if ref and ref.group(1) != name else v
 
 
+def is_server(f):
+    """0.110.0: Quillbinder Translation Server, a program of its own."""
+    return f.startswith("Quillbinder-Translation-Server")
+
+
 def pick(files):
     """The full version of each system ("" when the release has none)."""
     win = lambda f: "windows" in f.lower()
@@ -64,12 +69,16 @@ def others(files):
     """The two other downloads on each system's card (item 105): the program alone, then the program update;
     [(file, what it is, how to use it)], only those the release has. Android has neither."""
     win = lambda f: "windows" in f.lower()
+    server = next((f for f in files if is_server(f) and not win(f)), "")
+    files = [f for f in files if not is_server(f)]
     first = lambda test: next((f for f in files if test(f)), "")
     alone = "with its add-ons built in, without the extra video and audio formats and the engine packages (they can be installed later)"
     update = "for a Quillbinder you already have (%s)" % INSTALL
     linux = [
         (first(lambda f: f.endswith(".AppImage") and "-full-" not in f), "The program alone (the small AppImage)", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and not win(f)), "Program update", update),
+        (server, "Quillbinder Translation Server", "for a strong computer of yours that translates for your other devices (the manual, section "
+                                                   "Translation Helper); not needed otherwise"),
     ]
     has_setup = bool(first(lambda f: f.endswith("-setup.exe") and win(f) and "-full-" in f))
     # Windows: the setup program of the program alone when the release has setup programs, else its zip

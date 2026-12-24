@@ -6,6 +6,8 @@
 // Screenshots go into TP_SHOTS (default: build/screenshots).
 #include "Dictionary.h"
 #include "FakeHost.h"
+#include "LanguageEngine.h"
+#include "QbAi.h"
 #include "LockingEngine.h"
 #include "OptionsPage.h"
 #include "Panel.h"
@@ -78,6 +80,51 @@ const QList<QPair<QString, QString>> kSentences = {
     {"en", "The old man walked slowly down the road, and nobody saw him go."},
     {"de", "Der alte Mann ging langsam die Straße hinunter, und niemand sah ihn gehen."},
 };
+
+// the writer's own translation server as the program gives it: a table of the AI engine's kind
+struct ServerState {
+    QStringList asked;
+    QString fail;               // the reason every question comes back with
+    std::atomic_bool hang{false};
+    int loads = 0;
+    ServerState() = default;
+    ServerState &operator=(const ServerState &o)
+    {
+        asked = o.asked, fail = o.fail, loads = o.loads, hang = o.hang.load();
+        return *this;
+    }
+} g_server;
+QByteArray g_serverError;
+
+const qbai_api *serverTable()
+{
+    static const qbai_api api = [] {
+        qbai_api a{};
+        a.version = 4;
+        a.size = int(sizeof a);
+        a.last_error = [] { return g_serverError.constData(); };
+        a.engine_version = [] { return "stand-in"; };
+        a.set_threads = [](int) {};
+        a.load = [](const qbai_load_params *) { ++g_server.loads; return reinterpret_cast<qbai_model *>(&g_server); };
+        a.unload = [](qbai_model *) {};
+        a.answer = [](qbai_model *, const qbai_answer_params *p) {
+            const QString text = QString::fromUtf8(p->text);
+            g_server.asked << text;
+            while (g_server.hang) {
+                if (p->cancel(p->user))
+                    return int(QBAI_CANCELLED);
+                QThread::msleep(20);
+            }
+            g_serverError = g_server.fail.toUtf8();
+            if (!g_server.fail.isEmpty())
+                return int(QBAI_ERROR);
+            p->answer(0, text.contains(QLatin1String("Das Haus ist alt")) ? "The house is old." : "?", p->user);
+            return int(QBAI_OK);
+        };
+        return a;
+    }();
+    return &api;
+}
 
 } // namespace
 
@@ -1401,6 +1448,116 @@ private slots:
         QVERIFY(lic.contains(QStringLiteral("WordNet")));
         QVERIFY(lic.contains(QStringLiteral("CTranslate2")));
         shot(w, QStringLiteral("helper-options"));
+    }
+
+    // 2.1: the writer's own translation server (tool interface 1.7): it translates, this computer proofreads; without it nothing changes
+    void theWritersOwnServerTranslates()
+    {
+        QTemporaryDir data;
+        FakeHost host(QString(), data.path());
+        host.version = 160;   // a program without it
+        g_server = ServerState();
+        host.serverTable = serverTable();
+        TranslateTool tool;
+        tool.setHost(&host);
+        host.settings.insert(QStringLiteral("translation-proofreading/typingPause"), 100);
+        host.settings.insert(QStringLiteral("translation-proofreading/server"), true);
+        QVERIFY(!tool.hostHasServer() && !tool.serverOn());
+        {
+            QWidget parent;
+            OptionsPage page(&tool, &parent);
+            QVERIFY(!page.widget()->findChild<QWidget *>(QStringLiteral("tpServerBox")));
+        }
+        host.version = 170;
+        QVERIFY(tool.hostHasServer() && !tool.serverOn());   // (switched on, but none is paired)
+        host.settings.remove(QStringLiteral("translation-proofreading/server"));
+        connect(&host.events_, SIGNAL(translationServerChanged()), &tool, SLOT(showServerState()));   // (setHost does it for a 1.7 program)
+        const QJsonObject tower{{"name", "Tower"}, {"host", "192.168.1.20"}, {"model", "Hy-MT3 7B (Tencent)"}, {"prompt", "hy-mt"}};
+        tool.setEngineForTest(new EngineChoice(&m_engine, new LanguageEngine([](QString *) { return nullptr; }),
+                                               new LanguageEngine([&host](QString *) { return host.translationServerEngine(4); })));
+        // the options: nothing to switch on before a server is paired; Set Up opens the program's window
+        {
+            QWidget parent;
+            OptionsPage page(&tool, &parent);
+            auto *use = page.widget()->findChild<QCheckBox *>(QStringLiteral("tpUseServer"));
+            auto *info = page.widget()->findChild<QLabel *>(QStringLiteral("tpServerInfo"));
+            QVERIFY(use && info && !use->isEnabled() && !use->isChecked());
+            QCOMPARE(info->text(), QStringLiteral("No server is set up."));
+            page.widget()->findChild<QPushButton *>(QStringLiteral("tpServerSetUp"))->click();   // (closed without a pairing)
+            QVERIFY(host.serverWindows == 1 && !use->isEnabled() && !use->isChecked());
+            host.serverAfterWindow = tower;
+            page.widget()->findChild<QPushButton *>(QStringLiteral("tpServerSetUp"))->click();
+            QVERIFY(host.serverWindows == 2 && use->isEnabled() && use->isChecked());
+            QCOMPARE(info->text(), QStringLiteral("Hy-MT3 7B (Tencent) on Tower"));
+            QVERIFY(!tool.serverOn());   // (not before OK)
+            page.widget()->resize(620, page.widget()->sizeHint().height());
+            shot(page.widget(), QStringLiteral("helper-options-server"));
+            page.apply();
+            QVERIFY(tool.serverOn());
+        }
+        // no model on this computer at all: the server translates while the writer types, and the strip says where
+        std::unique_ptr<Panel> p(qobject_cast<Panel *>(tool.createInspectorTab(TranslateTool::kTab, nullptr)));
+        p->resize(460, 1000);
+        p->show();
+        auto *strip = p->findChild<QFrame *>(QStringLiteral("tpServer"));
+        auto *notice = p->findChild<QWidget *>(QStringLiteral("tpNotice"));
+        QVERIFY(strip && strip->isVisible() && !notice->isVisible());
+        QCOMPARE(p->findChild<QLabel *>(QStringLiteral("tpServerText"))->text(), QStringLiteral("Translated on Tower, your own server"));
+        const int before = m_engine.loads;
+        p->input()->setPlainText(QStringLiteral("Das Haus ist alt."));
+        QTRY_VERIFY_WITH_TIMEOUT(p->hasResult() && !p->isBusy(), 10000);
+        QCOMPARE(out(*p), QStringLiteral("The house is old."));
+        QVERIFY2(g_server.asked.value(0).startsWith(QLatin1String("Translate the following")) || g_server.asked.value(0).contains(QLatin1String("Das Haus ist alt.")),
+                 qPrintable(g_server.asked.value(0)));
+        QVERIFY(g_server.loads == 1 && m_engine.loads == before && host.requests.isEmpty());   // (the program's list of models has nothing of it)
+        shot(p.get(), QStringLiteral("helper-server"));
+        // other words come from it too
+        QVERIFY(m_engine.runs == 0);
+        // the server is gone: the writer reads why, nothing hangs, and Turn Off translates here again
+        g_server.fail = QStringLiteral("The translation server Tower cannot be reached.");
+        p->setInput(QStringLiteral("Das Haus ist alt und leer."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy(), 10000);
+        QVERIFY2(p->status().contains(g_server.fail), qPrintable(p->status()));
+        install(QStringLiteral("qwen3-1.7b"), &tool);
+        strip->findChild<QPushButton *>(QStringLiteral("tpServerOff"))->click();
+        QVERIFY(!tool.serverOn() && !strip->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && m_engine.loaded(QStringLiteral("main")) == QLatin1String("qwen3-1.7b"), 10000);
+        QVERIFY(host.registry.contains(QStringLiteral("translation-proofreading:qwen3-1.7b")));
+        // on again: a text that is proofread stays with this computer's model, which translates nothing
+        // (switching translates again what stands in the box: it is emptied first)
+        p->setInput(QString());
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy(), 10000);
+        g_server.fail.clear();
+        g_server.asked.clear();
+        tool.setServerOn(true);
+        QVERIFY(strip->isVisible());
+        p->setInput(QStringLiteral("Their was no answer."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && out(*p) == QLatin1String("There was no answer."), 10000);
+        QVERIFY2(g_server.asked.isEmpty(), qPrintable(g_server.asked.join(QLatin1Char(10))));
+        p->setInput(QStringLiteral("Das Haus ist alt."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && out(*p) == QLatin1String("The house is old."), 10000);
+        QVERIFY(g_server.asked.size() == 1 && host.registry.isEmpty() && m_engine.loaded(QStringLiteral("main")).isEmpty());
+        // Stop ends the wait for the server at once
+        g_server.hang = true;
+        p->setInput(QStringLiteral("Das Haus ist alt und dunkel."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(g_server.asked.size() == 2, 5000);
+        QElapsedTimer t;
+        t.start();
+        p->stop();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy(), 3000);
+        QVERIFY(tool.jobs()->waitIdle(3000));
+        QVERIFY(t.elapsed() < 3000);
+        g_server.hang = false;
+        // the server is forgotten in the program's window: this computer translates
+        host.server = QJsonObject();
+        emit host.events_.translationServerChanged();
+        QVERIFY(!tool.serverOn() && !strip->isVisible());
+        tool.jobs()->shutdown(3000);
+        p.reset();
     }
 
     void theUpdateFrom16MovesTheSettingsAndOffersTheOldModelsForRemoval()
