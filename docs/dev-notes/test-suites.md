@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v1100a (0.110.0: long texts and large Combined Texts)
+
+- `qb_v1100a_tests` counts, it measures no time. A real `QSyntaxHighlighter` that sets `SpellHighlighter::formatsOf` stands beside ours:
+  the same formats in every paragraph after each of 600 random edits (typing, deleting over paragraphs, sizes, links, bold, undo,
+  redo), at another zoom, and while a word is composed (`QInputMethodEvent`) at seven places. A third text without any highlighter
+  gets the same edits: the same reports (`contentsChange`), the same HTML at the end. A pass changes no text, no undo step, no
+  "modified" and tells nobody; the next key is reported as one letter; a pass in the middle of an edit block waits.
+- One layout for a pass over 700 paragraphs, none when nothing changes (the layout's `update` signal, sent once for each). In the
+  program: 1,500 paragraphs opened and zoomed with fewer than 40 layouts, a Combined Text of 151 documents with fewer than 12 moves
+  for each, then every document's place, height, title and text (also after going away and coming back, and at another zoom), and
+  typing in the middle. Pictures `combined`, `combined-typed`.
+
 ## deepl (the Translation Helper with DeepL, add-on 2.1)
 
 - `qb_deepl_tests` is the add-on's own `tests/deepl_tests.cpp` (there `tp_deepl_tests`) with a small web server in DeepL's place: off at the start,

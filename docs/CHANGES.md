@@ -31,6 +31,12 @@ Manual in the program) describes every function.
   before you start it. Two German texts of the helper were wrong and are right now ("die Modelle dürfen keinen schreiben" for the
   rule against em-dashes; the style **Korrekt**), and its messages about the work ("Working...", "The text is in the output
   language already") are in German in a German program; they were English before.
+- **Very long texts are quick.** A document with thousands of short paragraphs, a long dialogue for example, held the window up for
+  seconds when it was opened, when its zoom changed, and with every word added to the dictionary, because the whole text was laid
+  out again for each of its paragraphs. It is laid out once now. On the test computer a text of 80,000 words in 4,000 paragraphs
+  opens in 0.15 s instead of 1.6 s, a zoom step takes 0.3 s instead of 1.9 s, and **Add to Dictionary** 0.1 s instead of 1.7 s.
+- **A large Combined Text appears faster.** 900 short documents take 0.4 s instead of 1.7 s, 100 scenes with 150,000 words 0.5 s
+  instead of 0.8 s (the same computer). The text itself, what is marked in it, Undo, and what Live Sync sends are as before.
 
 ## 0.109.4 beta
 

@@ -2,6 +2,28 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.110.0: long texts and large Combined Texts (`SpellHighlighter`, `TextColumnView::setItems`)
+
+- **The highlighter is no `QSyntaxHighlighter` any more.** Qt's `rehighlight()` calls `markContentsDirty` for every paragraph with
+  formats, and each call makes `QTextDocumentLayout::documentChanged` walk the paragraphs behind it: the time grows with the square of
+  the number of paragraphs (an edit block around it does not help, `markContentsDirty` goes to the layout at once). `pass()` sets the
+  formats of all paragraphs with `QTextLayout::setFormats` first, skips those that stay the same, and marks the text once, from the
+  first changed paragraph to the last. Typing goes the same way as with Qt's class (`contentsChange`; a word being composed keeps
+  its look). `formatsOf(block)` says what a paragraph shows beyond its stored formats.
+- **Three traps**, each with a check in `v1100a`: `setFormats` notes a change in the document (`documentChange`), which only
+  `markContentsDirty` clears, and only when there is a layout: without `documentLayout()` first, the next key typed was reported as a
+  change of the whole text (to Live Sync, to `DocMirror`). `markContentsDirty` in the middle of an edit block swallows the report of
+  that edit: `pagelayout::inEdit()` (Qt's private header) puts the pass off until the edit has ended (`contentsChanged`). A pass
+  itself sends no `contentsChanged`, so it is no edit.
+- `TextEditor::setProjectDocument` attaches it before `setDocument`: the text is laid out with its marks and not a second time.
+- **Combined Text**: `QWidget::show` of a child activates the layout of its visible parent, so 900 editors shown one by one had the
+  column arranged 900 times. The column is hidden while it is filled and shown when all are in it. Each new editor gets the
+  document's font and the column's text width before the document, which saves two layouts of each text.
+- Measured on a cloud computer (4 cores, Xvfb), 0.109.4 and after: 80,000 words in 4,000 paragraphs opened 1553 and 148 ms, zoom step
+  1870 and 277 ms, a pass over two long texts 1745 and 68 ms; Combined Text of 900 short documents 1676 and 429 ms, of 100 with
+  150,000 words 838 and 460 ms; a key in a normal text 0.93 ms both. The absolute times differ from computer to computer.
+- The Windows line also keeps a Combined Text of 32 to 256 documents in memory for a minute (`m_parked`, its 60d7854); not here.
+
 ## 0.109.4: faults found by the Android version, taken over (focus bar, lists, choices, mind map, not underlined)
 
 - **Focus mode's bar** (`CompositionWindow`, `m_hover`): it hides when the pointer is more than 70 px above the bottom. Its zoom list

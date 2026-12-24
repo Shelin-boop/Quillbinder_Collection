@@ -118,5 +118,7 @@ int textBottom(const QTextDocument *doc)
     return qCeil(r.bottom());
 }
 
+bool inEdit(const QTextDocument *doc) { return QTextDocumentPrivate::get(doc)->isInEditBlock(); }
+
 } // namespace pagelayout
 } // namespace qb

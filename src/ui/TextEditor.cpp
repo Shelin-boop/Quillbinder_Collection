@@ -200,6 +200,10 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
         detachDocument();
         return;
     }
+    // 0.110.0: what the text shows beyond its stored formats (spelling marks, zoomed sizes, link colors) is in it before it gets its
+    // place here, so that it is laid out with them. (0.99.0: the paper first, the link colors go by it)
+    setPaperProperty(doc);
+    SpellChecker::attach(doc);
     setDocument(doc);
     setFont(doc->defaultFont());
     // a document whose file could not be read is shown empty and must not be edited (0.20)
@@ -244,9 +248,6 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
     }
     connect(doc->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged, this,
             &TextEditor::updateHeight, Qt::UniqueConnection);
-    // 0.99.0: the paper first: the highlighter reacts to a changed "qbPaper" with a pass over the text
-    syncPaperProperty();
-    SpellChecker::attach(doc);
     widths::registerEditor(this);
     updateHeight();
     updateSearchSelections();
@@ -700,18 +701,18 @@ void TextEditor::changeEvent(QEvent *e)
     }
     QTextEdit::changeEvent(e);
     if (e->type() == QEvent::PaletteChange || e->type() == QEvent::EnabledChange)
-        syncPaperProperty();
+        setPaperProperty(document());
 }
 
 // 0.99.0 (UR-17): the paper of this text area is told to the document, so that the highlighter gives links the color that
 // fits it (the notes' dark paper beside a light editor paper, the index cards, the synopsis, composition mode)
-void TextEditor::syncPaperProperty()
+void TextEditor::setPaperProperty(QTextDocument *doc)
 {
-    if (!document())
+    if (!doc)
         return;
     const QColor paper = palette().color(QPalette::Base);
-    if (document()->property("qbPaper").value<QColor>() != paper)
-        document()->setProperty("qbPaper", paper);
+    if (doc->property("qbPaper").value<QColor>() != paper)
+        doc->setProperty("qbPaper", paper);
 }
 
 // The narrowest editor that shows a document decides its line width; when an
