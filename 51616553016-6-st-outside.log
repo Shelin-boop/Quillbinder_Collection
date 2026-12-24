@@ -1,0 +1,94 @@
+A-W03 outside-1: ime on
+A-W03 outside-1: rotate 0
+A-W03 outside-2: input touchscreen swipe 226 66 226 66 90
+A-W03 outside-3: input touchscreen swipe 450 538 450 538 90
+A-W03 outside-4: input touchscreen swipe 884 1138 884 1138 90
+A-W03 outside-5: screen size-default
+A-W03 outside-6: input touchscreen swipe 1154 1138 1154 1138 90
+A-W03 outside-7: input touchscreen swipe 1240 602 1240 602 1300
+A-W03 outside-8: input touchscreen swipe 1548 1356 1548 1356 90
+A-W03 outside-9: input touchscreen swipe 2090 996 2090 996 90
+A-W03 outside-10: screen paper-default-1
+A-W03 outside-11: input touchscreen swipe 1726 1034 1726 1034 90
+A-W03 outside-12: input touchscreen swipe 1240 602 1240 602 1300
+A-W03 outside-13: input touchscreen swipe 1548 1356 1548 1356 90
+A-W03 outside-14: input touchscreen swipe 2090 996 2090 996 90
+A-W03 outside-15: screen paper-default-2
+A-W03 outside-16: input touchscreen swipe 1726 1420 1726 1420 90
+A-W03 outside-17: screen color-default
+A-W03 outside-18: input touchscreen swipe 226 66 226 66 90
+A-W03 outside-19: input touchscreen swipe 450 538 450 538 90
+A-W03 outside-20: input touchscreen swipe 884 1138 884 1138 90
+A-W03 outside-21: screen size-shelins
+A-W03 outside-22: input touchscreen swipe 1154 1222 1154 1222 90
+A-W03 outside-23: input touchscreen swipe 1128 542 1128 542 1300
+A-W03 outside-24: input touchscreen swipe 1436 1296 1436 1296 90
+A-W03 outside-25: input touchscreen swipe 1978 996 1978 996 90
+A-W03 outside-26: screen paper-shelins-1
+A-W03 outside-27: input touchscreen swipe 2340 1034 2340 1034 90
+A-W03 outside-28: input touchscreen swipe 1128 542 1128 542 1300
+A-W03 outside-29: input touchscreen swipe 1436 1296 1436 1296 90
+A-W03 outside-30: input touchscreen swipe 1978 996 1978 996 90
+A-W03 outside-31: screen paper-shelins-2
+A-W03 outside-32: input touchscreen swipe 2340 1420 2340 1420 90
+A-W03 outside-33: screen color-shelins
+A-W03 outside-34: ime off
+A-T04 outside-1: ime off
+A-T04 outside-1: rotate 0
+A-T04 outside-2: screen window
+A-T04 outside-3: screen window
+A-T04 outside-4: screen window
+A-T04 outside-5: screen window
+A-T04 outside-6: screen window
+A-T04 outside-7: screen window
+A-P09 outside-1: ime off
+A-P09 outside-1: rotate 0
+A-P09 outside-2: screen window
+A-P09 outside-3: screen window
+A-P09 outside-4: screen window
+A-P09 outside-5: screen window
+A-P09 outside-6: screen window
+A-P09 outside-7: screen window
+A-P09 outside-8: screen window
+A-P09 outside-9: screen window
+A-P09 outside-10: screen window
+A-P09 outside-11: screen window
+A-P09 outside-12: screen window
+A-P09 outside-13: screen window
+A-P09 outside-14: screen window
+A-P09 outside-15: screen window
+A-P09 outside-16: screen window
+A-P09 outside-17: screen window
+A-X14 outside-1: ime off
+A-X14 outside-1: rotate 0
+A-X14 outside-2: screen window
+A-X14 outside-3: screen window
+A-X14 outside-4: screen window
+A-X14 outside-5: screen window
+A-X14 outside-6: screen window
+A-X14 outside-7: screen window
+A-X14 outside-8: screen window
+A-X14 outside-9: screen window
+A-X14 outside-10: screen window
+A-X14 outside-11: screen window
+A-X14 outside-12: screen window
+A-X14 outside-13: screen window
+A-X14 outside-14: screen window
+A-X14 outside-15: screen window
+A-T20 outside-1: ime off
+A-T20 outside-1: rotate 0
+A-T20 outside-2: screen window
+A-T20 outside-3: screen window
+A-T20 outside-4: screen window
+A-T20 outside-5: screen window
+A-T20 outside-6: screen window
+A-T20 outside-7: screen window
+A-T20 outside-8: screen window
+A-T20 outside-9: screen window
+A-T20 outside-10: screen window
+A-T20 outside-11: screen window
+A-T20 outside-12: screen window
+A-T20 outside-13: screen window
+A-T20 outside-14: screen window
+A-T20 outside-15: screen window
+A-T20 outside-16: screen window
