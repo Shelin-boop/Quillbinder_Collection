@@ -1,0 +1,19 @@
+commit: e1e5369461f76033bed0d2437337578df8c22d92; shard 0 of 1; profile full; cases named: S-D01
+disk: 99G free
+system image: rc=0, system-images;android-36;default;x86_64 (1 min)
+emulator: booted=1, drawing swiftshader_indirect (2 min)
+the freezer of cached apps: not shown
+device: Android 16 (API 36), screen Physical size: 1920x1200 
+install: rc=0, Success
+the app's library folder: 55 files; the launcher: -rwxr-xr-x 1 system system 58888 1981-01-01 01:01 /data/app/~~Gw0grjVTlYIgrw8ERrrhhA==/io.github.shelin_boop.quillbinder
+the test files on the tablet: 47 of 47
+parts on the tablet: engines media-playback.qbpkg speech-transcription.qbpkg 
+the list of cases: ended, 388 cases (2 min)
+fixtures: ended, fixtures made (3 min)
+list=S-D01
+clean  S-D01  Autosave while typing on the large project  (passed 13; 478 s)
+cases of this run: 1 run, 1 clean, 0 with failed checks, 0 stopped at their time limit, 0 ended early, 0 skipped, 0 left over (11 min)
+cases failed: 
+failed=0
+ended=1
+result: done
