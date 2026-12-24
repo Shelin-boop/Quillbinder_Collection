@@ -36,6 +36,7 @@ namespace {
 
 QString say(const char *text) { return QCoreApplication::translate("qb::translation", text); }
 
+constexpr int kKnownFirstMs = 1000;   // how long the address of the last time is tried alone
 qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
 
 thread_local QByteArray t_error;
@@ -440,7 +441,15 @@ void ServerLink::lookThroughFound()
             const QString key = a.toString() + QLatin1Char(':') + QString::number(p.port);
             if (m_triedAddresses.contains(key))
                 continue;
-            if (m_dialing) {   // the address of the last time is still being tried: this one is newer
+            if (m_dialing) {
+                // the address of the last time is still being tried. It gets a moment alone: a server may say several addresses of which
+                // this device reaches only that one (two networks, a virtual machine's). Then the found one is tried, and it once more last
+                if (const qint64 left = kKnownFirstMs - (nowMs() - m_dialStarted); left > 0) {
+                    QTimer::singleShot(int(qMin<qint64>(left, kKnownFirstMs)), this, &ServerLink::lookThroughFound);
+                    return;
+                }
+                if (m_triedAddresses.size() == 1)
+                    m_tryAgainLast = true;
                 m_dialing->disconnect(this);
                 m_dialing->close();
                 m_dialing->deleteWhenDone();
@@ -468,6 +477,7 @@ void ServerLink::connectNow()
         return settle();
     }
     m_triedAddresses.clear();
+    m_tryAgainLast = false;
     m_refusal = QStringLiteral("UNREACHABLE");
     const Info i = info();
     if (Discovery *d = discovery(); d && d->running()) {
@@ -487,6 +497,7 @@ void ServerLink::dial(const QString &host, quint16 port)
     m_triedAddresses << host + QLatin1Char(':') + QString::number(port);
     TlsLink *link = TlsLink::connectTo(host, port, m_id, TrustPolicy::pinned(record().pin, m_peers.get()), this);
     m_dialing = link;
+    m_dialStarted = nowMs();
     m_dialTimer.start();
     connect(link, &Link::stateChanged, this, [this, link, host, port](Link::State st) {
         if (st == Link::State::Ready && link == m_dialing) {
@@ -517,6 +528,10 @@ void ServerLink::dialFailed(const QString &code)
         m_refusal = code;
     if (m_locating)
         lookThroughFound();
+    if (!m_dialing && std::exchange(m_tryAgainLast, false)) {
+        const Info i = info();
+        return dial(i.host, i.port);
+    }
     if (!m_dialing && !m_locating)
         giveUp(m_refusal);
 }

@@ -155,6 +155,8 @@ private:
     QString m_pairHost;
     quint16 m_pairPort = 0;
     QStringList m_triedAddresses;
+    qint64 m_dialStarted = 0;
+    bool m_tryAgainLast = false;                      // the address of the last time was given up for a found one
     QHash<quint64, std::shared_ptr<Ask>> m_asks;      // waiting for the connection or for the server
     std::atomic<quint64> m_next{1};
     bool m_greeted = false;                           // the server has told its state on this connection

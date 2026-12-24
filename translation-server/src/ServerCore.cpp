@@ -65,7 +65,10 @@ bool ServerCore::ensureIdentity(QString *error)
     // (the pairings' secrets are in this folder: for this user alone)
     QFile::setPermissions(m_cfg.dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     qb::translation::NamedKeyStore keys(m_cfg.keys ? *m_cfg.keys : qb::crypto::KeyStore::system(), keyEntry());
-    m_ownId = DeviceIdentity::loadOrCreate(m_cfg.dir, keys, error);
+    QString why;
+    m_ownId = DeviceIdentity::loadOrCreate(m_cfg.dir, keys, &why);
+    if (!m_ownId && error)
+        *error = text(QT_TRANSLATE_NOOP("qbts::ServerCore", "This computer's key store does not hand over the server's key. Unlock it, then press Turn On. (%1)")).arg(why);
     m_id = m_ownId.get();
     return m_id != nullptr;
 }

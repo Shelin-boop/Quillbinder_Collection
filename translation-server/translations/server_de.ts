@@ -67,6 +67,10 @@
 <context>
     <name>qbts::ServerCore</name>
     <message>
+        <source>This computer&apos;s key store does not hand over the server&apos;s key. Unlock it, then press Turn On. (%1)</source>
+        <translation>Der Schlüsselspeicher dieses Computers gibt den Schlüssel des Servers nicht heraus. Entsperren Sie ihn und drücken Sie dann auf „Einschalten“. (%1)</translation>
+    </message>
+    <message>
         <source>Port %1 is in use by another program. Choose another port.</source>
         <translation>Port %1 wird von einem anderen Programm benutzt. Wählen Sie einen anderen Port.</translation>
     </message>

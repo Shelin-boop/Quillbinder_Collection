@@ -6,11 +6,16 @@
 
 namespace qbts {
 
+bool ServerKeys::goesToFile(Status s) const
+{
+    return s == Status::NoBackend || (s == Status::Failed && !QFileInfo::exists(m_identity));
+}
+
 ServerKeys::Status ServerKeys::write(const QString &entry, const QByteArray &secret, QString *error)
 {
     if (!QFileInfo::exists(m_file)) {
         const Status s = m_system.write(entry, secret, error);
-        if (s != Status::NoBackend)
+        if (!goesToFile(s))
             return s;
     }
     QSaveFile f(m_file);
@@ -32,7 +37,7 @@ ServerKeys::Status ServerKeys::read(const QString &entry, QByteArray *secret, QS
     QFile f(m_file);
     if (!f.exists()) {
         const Status s = m_system.read(entry, secret, error);
-        return s == Status::NoBackend ? Status::NotFound : s;
+        return goesToFile(s) ? Status::NotFound : s;
     }
     if (!f.open(QIODevice::ReadOnly)) {
         if (error)

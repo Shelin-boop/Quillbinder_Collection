@@ -16,6 +16,10 @@
 #include "ServerKeys.h"
 #include "ServerWindow.h"
 
+#include "core/collab/net/DeviceIdentity.h"
+#include "core/collab/net/Discovery.h"
+#include "core/collab/net/PeerStore.h"
+#include "core/translation/NamedKeyStore.h"
 #include "core/translation/ServerLink.h"
 #include "core/translation/Wire.h"
 #include "ui/ToolHost.h"
@@ -29,14 +33,18 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QGroupBox>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QNetworkProxy>
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
 #include <QSpinBox>
 #include <QStyleFactory>
+#include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -85,15 +93,15 @@ public:
     QString name() const override { return QStringLiteral("memory"); }
     Status write(const QString &entry, const QByteArray &secret, QString *) override
     {
-        if (!m_there)
-            return Status::NoBackend;
+        if (!m_there || fails)
+            return fails ? Status::Failed : Status::NoBackend;
         kept[entry] = secret;
         return Status::Ok;
     }
     Status read(const QString &entry, QByteArray *secret, QString *) override
     {
-        if (!m_there)
-            return Status::NoBackend;
+        if (!m_there || fails)
+            return fails ? Status::Failed : Status::NoBackend;
         if (!kept.contains(entry))
             return Status::NotFound;
         *secret = kept.value(entry);
@@ -101,10 +109,11 @@ public:
     }
     Status remove(const QString &entry, QString *) override
     {
-        if (!m_there)
-            return Status::NoBackend;
+        if (!m_there || fails)
+            return fails ? Status::Failed : Status::NoBackend;
         return kept.remove(entry) ? Status::Ok : Status::NotFound;
     }
+    bool fails = false;   // (a keyring that was never set up, or one that does not answer)
     QHash<QString, QByteArray> kept;
 
 private:
@@ -188,7 +197,7 @@ struct Device {
     MemoryKeys keys;
     std::unique_ptr<ServerLink> link;
     QString code, server, reason;
-    int finished = 0, paired = 0;
+    int finished = 0, paired = 0, dialMs = 1500;
     explicit Device(const QString &name = QStringLiteral("Tablet"), bool discovery = false) : m_name(name), m_discovery(discovery) { open(); }
     void open()
     {
@@ -198,13 +207,28 @@ struct Device {
         c.deviceName = m_name;
         c.discovery = m_discovery;
         c.udp = loopback();
-        c.dialMs = 1500;
+        c.dialMs = dialMs;
         c.searchMs = 2500;
         c.pingMs = 300;
         c.silentMs = 1500;
         link = std::make_unique<ServerLink>(c);
         QObject::connect(link.get(), &ServerLink::pairingCode, [this](const QString &k, const QString &s) { code = k, server = s; });
         QObject::connect(link.get(), &ServerLink::pairingFinished, [this](bool ok, const QString &r) { ++finished, paired += ok, reason = r; });
+    }
+
+    // started again, with another port of the server from the last time
+    void startAgainWith(quint16 port)
+    {
+        link.reset();
+        QFile f(dir.path() + QStringLiteral("/server.json"));
+        f.open(QIODevice::ReadWrite);
+        QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        o.insert(QStringLiteral("port"), port);
+        f.resize(0);
+        f.seek(0);
+        f.write(QJsonDocument(o).toJson());
+        f.close();
+        open();
     }
 
 private:
@@ -574,6 +598,74 @@ static void testFinding()
     check(d.link->info().port == s.core->port(), QStringLiteral("and the new address is kept"));
 }
 
+// A computer in between that hands on every byte a moment later: a slow way to a server.
+class SlowWay : public QTcpServer
+{
+public:
+    SlowWay(quint16 to, int ms) : m_to(to), m_ms(ms) { listen(QHostAddress::LocalHost); }
+
+protected:
+    void incomingConnection(qintptr handle) override
+    {
+        auto *in = new QTcpSocket(this), *out = new QTcpSocket(this);
+        in->setSocketDescriptor(handle);
+        out->setProxy(QNetworkProxy::NoProxy);
+        for (auto [from, to] : {std::pair{in, out}, {out, in}}) {
+            connect(from, &QTcpSocket::readyRead, this, [this, from, to] {
+                const QByteArray data = from->readAll();
+                QTimer::singleShot(m_ms, to, [to, data] { to->write(data); });
+            });
+            connect(from, &QTcpSocket::disconnected, to, &QTcpSocket::disconnectFromHost);
+        }
+        out->connectToHost(QHostAddress::LocalHost, m_to);
+    }
+
+private:
+    quint16 m_to;
+    int m_ms;
+};
+
+// Found with the packed program (2026-12-24): the network named an address of the server that does not work, and the one that does was
+// given up for it.
+static void testTwoAddresses()
+{
+    std::printf("\n-- a server with an address that does not work\n");
+    Server s;
+    Device d(QStringLiteral("Tablet"), true);
+    check(pairUp(s, d), QStringLiteral("(paired)"));
+    waitFor([&] { return d.link->isConnected(); });
+    s.core->turnOff();
+    waitFor([&] { return !d.link->isConnected(); });
+    s.core->setPort(0);
+    s.core->turnOn();
+    SlowWay slow(s.core->port(), 150), slower(s.core->port(), 450);
+    // an address that takes the connection and says nothing, announced as the server's
+    QTcpServer dead;
+    dead.listen(QHostAddress::LocalHost);
+    std::unique_ptr<qb::collab::Discovery> net(qb::collab::Discovery::createUdp(loopback()));
+    net->setService(collab::mdns::translationServiceName());
+    net->setAcceptLoopback(true);
+    net->startAndKeep();
+    const auto peers = qb::collab::net::PeerStore(s.dir.path()).peers();
+    const QString id = peers.isEmpty() ? QString() : peers.first().announcedFor(QDateTime::currentMSecsSinceEpoch() / 3600000);
+    if (!waitFor([&] { return net->running(); }, 3000) || id.isEmpty() || !net->publishSet({{id, false}}, dead.serverPort())) {
+        std::printf("SKIP  announcing over multicast on the loopback interface (not possible here)\n");
+        return;
+    }
+    d.dialMs = 3000;   // (three ways of 450 ms are longer than the moment the address has alone, and shorter than this)
+    for (SlowWay *way : {&slow, &slower}) {
+        d.startAgainWith(way->serverPort());
+        QElapsedTimer t;
+        t.start();
+        Ask a(d.link.get(), QStringLiteral("which way"));
+        const bool ok = a.wait(15000) && a.status == QBAI_OK;
+        check(ok, way == &slow ? QStringLiteral("the address of the last time works: it is not given up for a found one") : QStringLiteral("a very slow one is tried again when the found one does not answer"),
+              a.error + QStringLiteral(" after %1 ms").arg(t.elapsed()));
+        check(d.link->info().port == way->serverPort(), QStringLiteral("... and stays the server's address"));
+    }
+    check(dead.hasPendingConnections(), QStringLiteral("(the address that does not work was tried)"));
+}
+
 // ---------------------------------------------------------------- Quillbinder's window
 
 static void testDialog(bool german)
@@ -693,6 +785,28 @@ static void testKeys()
     const auto rights = QFile::permissions(dir.path() + QStringLiteral("/server.key"));
     check(!(rights & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::WriteGroup | QFileDevice::WriteOther)), QStringLiteral("which only this user may read"));
     check(ServerKeys(dir.path(), some).read(QStringLiteral("k"), &got) == crypto::KeyStore::Status::Ok && got == "secret", QStringLiteral("and is used on, also when a key store is there later"));
+
+    // a key store that is there and fails (found with the packed program, 2026-12-24)
+    QTemporaryDir fresh, used;
+    MemoryKeys broken;
+    broken.fails = true;
+    ServerKeys c(fresh.path(), broken);
+    QString why;
+    qb::translation::NamedKeyStore named(c, QStringLiteral("k"));
+    const auto first = qb::collab::net::DeviceIdentity::loadOrCreate(fresh.path(), named, &why);
+    check(first && QFileInfo::exists(fresh.path() + QStringLiteral("/server.key")), QStringLiteral("a key store that fails at the first start: the key is in the file, the server starts"), why);
+    const auto again = qb::collab::net::DeviceIdentity::loadOrCreate(fresh.path(), named, &why);
+    check(first && again && first->pin() == again->pin(), QStringLiteral("... and has the same key at the next start"));
+    MemoryKeys sometimes;
+    ServerKeys d(used.path(), sometimes);
+    qb::translation::NamedKeyStore other(d, QStringLiteral("k"));
+    const auto kept = qb::collab::net::DeviceIdentity::loadOrCreate(used.path(), other, &why);
+    sometimes.fails = true;
+    check(kept && !qb::collab::net::DeviceIdentity::loadOrCreate(used.path(), other, &why) && !QFileInfo::exists(used.path() + QStringLiteral("/server.key")),
+          QStringLiteral("a server that has its key in the store gets no other one because the store does not answer once"));
+    sometimes.fails = false;
+    const auto back = qb::collab::net::DeviceIdentity::loadOrCreate(used.path(), other, &why);
+    check(kept && back && kept->pin() == back->pin(), QStringLiteral("... and has it again when it answers"));
 }
 
 static void testFirewall()
@@ -920,6 +1034,7 @@ int main(int argc, char **argv)
     testAsking();
     testTrouble();
     testFinding();
+    testTwoAddresses();
     testDialog(false);
     testHost();
     testKeys();
