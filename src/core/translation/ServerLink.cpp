@@ -15,8 +15,9 @@
 #include <QSaveFile>
 #include <QThread>
 
+#include <algorithm>
 #include <cstring>
-#include <limits>
+#include <utility>
 
 namespace qb {
 namespace translation {
