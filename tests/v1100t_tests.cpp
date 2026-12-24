@@ -250,12 +250,13 @@ static bool pairUp(Server &s, Device &d)
 {
     if (!s.core->isOn())
         s.core->turnOn();
-    const int before = d.paired, asked = s.asked;
+    const int before = d.paired, asked = s.asked, listed = s.paired;
     d.link->pair(QStringLiteral("127.0.0.1"), s.core->port());
     if (!waitFor([&] { return s.asked > asked || d.paired > before; }))
         return false;
     s.core->answerDevice(true);
-    return waitFor([&] { return d.paired > before; });
+    // (the device hears of it a moment before the server has it in its list, which the checks remove it from or switch off)
+    return waitFor([&] { return d.paired > before && (s.asked == asked || s.paired > listed); });
 }
 
 // one question from a thread of its own, as the Translation Helper asks
