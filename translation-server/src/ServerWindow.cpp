@@ -106,7 +106,10 @@ ServerWindow::ServerWindow(ServerCore *core, EngineWorker *worker, tp::ModelStor
     buildTray();
 
     connect(m_core, &ServerCore::changed, this, &ServerWindow::refreshHeader);
-    connect(m_core, &ServerCore::devicesChanged, this, &ServerWindow::refreshDevices);
+    connect(m_core, &ServerCore::devicesChanged, this, [this] {
+        refreshDevices();
+        refreshHeader();   // ("Pair a device", "Connected: ...")
+    });
     connect(m_worker, &EngineWorker::devicesKnown, this, [this] {
         const QSignalBlocker b(m_device);
         const QString chosen = m_settings->value(QStringLiteral("device"), QStringLiteral("auto")).toString();
@@ -694,6 +697,8 @@ void ServerWindow::present()
 void ServerWindow::closeEvent(QCloseEvent *e)
 {
     m_settings->setValue(QStringLiteral("geometry"), saveGeometry());
+    if (m_quitting)
+        return e->accept();   // (Qt asks every window before it quits: a no here kept the server running)
     if (!m_tray->isVisible()) {
         e->ignore();
         showMinimized();
@@ -709,6 +714,7 @@ void ServerWindow::closeEvent(QCloseEvent *e)
 void ServerWindow::quit()
 {
     m_settings->setValue(QStringLiteral("geometry"), saveGeometry());
+    m_quitting = true;
     m_tray->hide();
     qApp->quit();
 }

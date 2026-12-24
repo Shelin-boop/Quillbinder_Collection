@@ -911,6 +911,15 @@ static void testWindow(bool german)
 
     // pairing at the window
     Device d;
+    QString atFirst;   // the window's line under "On" at the moment the first device is there
+    QFile noModel(dir.path() + QStringLiteral("/no-model.gguf"));
+    noModel.open(QIODevice::WriteOnly);
+    real.setModel({QStringLiteral("hy-mt3-7b"), QStringLiteral("Hy-MT3 7B"), QStringLiteral("hy-mt"), noModel.fileName()});
+    const QString before = w.findChild<QLabel *>(QStringLiteral("statusLine"))->text();
+    QObject::connect(&core, &ServerCore::devicesChanged, &w, [&] {
+        if (atFirst.isEmpty() && !core.devices().isEmpty())
+            atFirst = w.findChild<QLabel *>(QStringLiteral("statusLine"))->text();
+    });
     {
         PairDialog p(&core, QStringLiteral("192.168.1.20"), &w);
         p.show();
@@ -925,6 +934,8 @@ static void testWindow(bool german)
         shot(&p, QStringLiteral("server-5-paired") + lang);
         p.close();
     }
+    check(!atFirst.isEmpty() && atFirst != before, QStringLiteral("the line under \"On\" asks no longer for a device"), before + QStringLiteral(" / ") + atFirst);
+    real.setModel({});
     auto *list = w.findChild<QListWidget *>(QStringLiteral("devices"));
     check(waitFor([&] { return list->count() == 1 && list->item(0)->text().startsWith(QLatin1String("Tablet")); }), QStringLiteral("the device is in the list"));
     // closing the window over an open question is no yes
@@ -976,6 +987,14 @@ static void testWindow(bool german)
     w.tray()->hide();
     w.close();
     check(w.isVisible() && w.isMinimized(), QStringLiteral("no symbol in the taskbar: closing makes the window small, the server does not vanish"));
+    // ... but Quit ends it (found with the packed program: Qt asks the window, which said no)
+    w.showNormal();
+    QTimer late;
+    late.setSingleShot(true);
+    QObject::connect(&late, &QTimer::timeout, [] { QCoreApplication::exit(7); });
+    late.start(3000);
+    QTimer::singleShot(0, w.findChild<QPushButton *>(QStringLiteral("quit")), &QPushButton::click);
+    check(QApplication::exec() == 0, QStringLiteral("Quit ends the program, also without a symbol in the taskbar"));
 }
 
 // ---------------------------------------------------------------- the real engine

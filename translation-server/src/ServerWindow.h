@@ -82,6 +82,7 @@ private:
     QSettings *m_settings;
     Status m_status = Status::Off;
     int m_step = 0;
+    bool m_quitting = false;
     QTimer m_blink, m_minute;
     QString m_error;                                 // why it could not be turned on
     QString m_modelMessage;

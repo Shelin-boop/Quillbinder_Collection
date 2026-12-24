@@ -2,6 +2,31 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.110.0: the writer's own translation server (`translation-server/`, `src/core/translation`, tool interface 1.7)
+
+- **Why** (the writer, 2026-12-24): weak devices let a strong computer at home translate; a program of its own with a short setup, the firewall
+  and a symbol in the taskbar; always encrypted, also at home: there is no switch for that, and none is to be added.
+- **Parts**: `src/core/translation/Wire.h` (port 50574, message names, limits), `ServerLink` (the device's side, one for the program,
+  `ServerLink::instance`), `NamedKeyStore` (a key of its own in the key store); `translation-server/src`: `ServerCore` (listens, pairs, takes
+  questions in turns), `EngineWorker` (loads `libqbai` as the program does; model in the memory only while it is used), `Firewall`,
+  `Autostart`, `ServerKeys`, `ServerWindow`, `PairDialog`. TLS, pairing by six digits, the peer store and the search in the network are Live
+  Sync's classes (`src/core/collab/net`), with a service name (`_quillbinder-ts._tcp`), a folder (`translation-server`) and keys of their own:
+  a device paired for the one is not paired for the other.
+- **What goes over the line**: finished prompts and the answers. Nothing is written to a disk or a log on the server. It refuses addresses
+  that are not of a private network, devices that are not paired, too long texts and more than a few waiting questions of one device.
+- **To the add-on the server is an engine** (`qbai_api`, version 4): `translationServerEngine()` returns a table whose `load` always succeeds
+  and whose `answer` waits for the server; Stop, a lost connection and a server that is off end the wait with a sentence. So the helper's
+  code for prompts, context and long texts is the same for both.
+- **Found with the packed program (2026-12-24)**, each with a check in v1100t: a keyring that was never set up let the server not start (its key
+  goes to `server.key`, readable for the user only, as when there is no key store; a key that is in the store is never replaced because the
+  store does not answer once); an address found in the network ended the attempt at the working one (the address of the last time has a
+  second alone, and is tried again at the end); the line under "On" still asked for a device after the first one was paired.
+- **AppImage**: `translation-server/packaging/build-appimage.sh`. It brings OpenSSL 3, which the program's AppImage takes from the system: a system
+  may have only a later one. It is used for the download of a model only; the connection to the devices is Botan's.
+- **A firewall**: firewalld (`--add-port=50574/tcp` and `--add-service=mdns`, for now and for good) and ufw, through pkexec, only on the
+  button. GNOME shows no symbols in its bar without an extension: the window then stays as an entry in the taskbar.
+- Not in the first version: a computer outside the home network (a private network such as a VPN works by its address), Hy-MT3 30B.
+
 ## Hy-MT3 7B in the Translation Helper (add-on 2.1); AI Engine 1.4, libqbai version 4
 
 - **Why**: the writer's report of 2026-12-23, "Wie kann es dir so egal sein?" -> "How could it matter to you so much?". The cause is
