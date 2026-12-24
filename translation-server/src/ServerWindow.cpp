@@ -1,10 +1,10 @@
 #include "ServerWindow.h"
 
+#include "AllowDialog.h"
 #include "Autostart.h"
 #include "EngineWorker.h"
 #include "Firewall.h"
 #include "ModelStore.h"
-#include "PairDialog.h"
 #include "ServerCore.h"
 
 #include "core/translation/Wire.h"
@@ -28,7 +28,6 @@
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
-#include <QNetworkInterface>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScreen>
@@ -105,11 +104,23 @@ ServerWindow::ServerWindow(ServerCore *core, EngineWorker *worker, tp::ModelStor
     bottom->addWidget(quitButton);
     outer->addLayout(bottom);
     buildTray();
+    m_allow = new AllowDialog(m_core);   // (no child of this window's place on the screen: this window is mostly closed)
+    connect(m_core, &ServerCore::deviceAsks, this, [this](const QString &name) {
+        // (where a window may not come to the front by itself, this tells the writer that one waits)
+        if (m_tray->isVisible())
+            m_tray->showMessage(QStringLiteral("Quillbinder Translation Server"), tr("%1 wants to translate with this computer.").arg(name));
+    });
+    connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+        if (m_allow->isVisible()) {
+            m_allow->raise();
+            m_allow->activateWindow();
+        }
+    });
 
     connect(m_core, &ServerCore::changed, this, &ServerWindow::refreshHeader);
     connect(m_core, &ServerCore::devicesChanged, this, [this] {
         refreshDevices();
-        refreshHeader();   // ("Pair a device", "Connected: ...")
+        refreshHeader();   // ("Connect a device", "Connected: ...")
     });
     connect(m_worker, &EngineWorker::devicesKnown, this, [this] {
         const QSignalBlocker b(m_device);
@@ -169,6 +180,7 @@ ServerWindow::ServerWindow(ServerCore *core, EngineWorker *worker, tp::ModelStor
 
 ServerWindow::~ServerWindow()
 {
+    delete m_allow;
     if (m_copying)
         m_copying->wait();
 }
@@ -282,14 +294,10 @@ QGroupBox *ServerWindow::buildDevices()
     auto *g = new QGridLayout(m_devicesBox);
     m_devices = new QListWidget(m_devicesBox);
     m_devices->setObjectName(QStringLiteral("devices"));
-    m_devices->setAccessibleName(tr("Paired devices"));
+    m_devices->setAccessibleName(tr("Allowed devices"));
     m_devices->setMaximumHeight(110);
     connect(m_devices, &QListWidget::currentRowChanged, this, [this](int row) { m_remove->setEnabled(row >= 0); });
-    g->addWidget(m_devices, 0, 0, 2, 1);
-    m_pair = new QPushButton(tr("Pair a Device..."), m_devicesBox);
-    m_pair->setObjectName(QStringLiteral("pair"));
-    connect(m_pair, &QPushButton::clicked, this, &ServerWindow::pairDevice);
-    g->addWidget(m_pair, 0, 1);
+    g->addWidget(m_devices, 0, 0);
     m_remove = new QPushButton(tr("Remove..."), m_devicesBox);
     m_remove->setObjectName(QStringLiteral("removeDevice"));
     m_remove->setEnabled(false);
@@ -298,7 +306,7 @@ QGroupBox *ServerWindow::buildDevices()
         if (!i)
             return;
         QMessageBox box(QMessageBox::Question, windowTitle(),
-                        tr("Remove %1? It can use this server again only after a new pairing.").arg(i->data(Qt::UserRole + 1).toString()),
+                        tr("Remove %1? It can use this server again only when you allow it once more.").arg(i->data(Qt::UserRole + 1).toString()),
                         QMessageBox::Cancel, this);
         QPushButton *yes = box.addButton(tr("Remove"), QMessageBox::DestructiveRole);
         box.setDefaultButton(QMessageBox::Cancel);
@@ -308,7 +316,7 @@ QGroupBox *ServerWindow::buildDevices()
         if (box.clickedButton() == yes && !m_core->removeDevice(pin, &why) && !why.isEmpty())
             QMessageBox::warning(this, windowTitle(), why);
     });
-    g->addWidget(m_remove, 1, 1, Qt::AlignTop);
+    g->addWidget(m_remove, 0, 1, Qt::AlignTop);
     m_devicesText = new QLabel(m_devicesBox);
     m_devicesText->setObjectName(QStringLiteral("devicesText"));
     m_devicesText->setWordWrap(true);
@@ -386,10 +394,6 @@ void ServerWindow::buildTray()
     m_menuState->setEnabled(false);
     m_menu->addSeparator();
     m_menuOn = m_menu->addAction(QString(), this, [this] { turn(!m_core->isOn()); });
-    m_menu->addAction(tr("Pair a Device..."), this, [this] {
-        present();
-        pairDevice();
-    });
     m_menu->addAction(tr("Open the Window"), this, &ServerWindow::present);
     m_menu->addSeparator();
     m_menu->addAction(tr("Quit"), this, &ServerWindow::quit);
@@ -483,29 +487,9 @@ void ServerWindow::refreshFirewall()
     }
 }
 
-QStringList ServerWindow::addresses()
-{
-    QStringList out;
-    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
-        const auto flags = i.flags();
-        if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning) || flags.testFlag(QNetworkInterface::IsLoopBack))
-            continue;
-        // the inner networks of virtual machines and containers: no other device reaches them
-        static const QStringList inner{QStringLiteral("vEthernet (Default Switch"), QStringLiteral("vEthernet (WSL"), QStringLiteral("vEthernet (nat"),
-                                       QStringLiteral("VMware Network Adapter"), QStringLiteral("VirtualBox")};
-        if (std::any_of(inner.begin(), inner.end(), [&i](const QString &p) { return i.humanReadableName().startsWith(p); }))
-            continue;
-        for (const QNetworkAddressEntry &e : i.addressEntries())
-            if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && qb::translation::isLocalAddress(e.ip()))
-                out << e.ip().toString();
-    }
-    out.removeDuplicates();
-    return out;
-}
-
 QString ServerWindow::where() const
 {
-    const QStringList all = addresses();
+    const QStringList all = ServerCore::addresses();
     if (all.isEmpty())
         return tr("(this computer is in no network)");
     QStringList out;
@@ -533,7 +517,9 @@ void ServerWindow::refreshDevices()
     }
     m_remove->setEnabled(m_devices->currentRow() >= 0);
     m_devicesBox->setTitle(stepTitle(3, tr("Your devices"), !all.isEmpty()));
-    m_devicesText->setText(all.isEmpty() ? tr("No device is paired yet. Only paired devices can use this server. Its address: %1").arg(where())
+    m_devicesText->setText(all.isEmpty() ? tr("On the other device, in Quillbinder, open File > Options > Translation Helper and press \"Set Up...\" under \"Translation "
+                                              "server\". This server appears in the list there; press \"Connect\". Here you are then asked whether you allow the "
+                                              "device. If the list there stays empty, type in this address: %1").arg(where())
                                          : tr("The address of this server: %1").arg(where()));
 }
 
@@ -553,7 +539,7 @@ QString ServerWindow::statusLine() const
     }
     const QList<ServerCore::Device> all = m_core->devices();
     if (all.isEmpty())
-        return tr("Pair a device: step 3.");
+        return tr("Connect a device: step 3.");
     QStringList names;
     for (const ServerCore::Device &d : all)
         if (d.connected)
@@ -671,16 +657,6 @@ void ServerWindow::takeFile()
     m_modelMessage.clear();
     refreshModel();
     m_modelText->setText(tr("The file is being copied..."));
-}
-
-void ServerWindow::pairDevice()
-{
-    if (!m_core->isOn())
-        turn(true);
-    if (!m_core->isOn())
-        return;
-    PairDialog d(m_core, where(), this);
-    d.exec();
 }
 
 void ServerWindow::openFirewall()

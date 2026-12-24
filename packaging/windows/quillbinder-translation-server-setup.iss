@@ -87,8 +87,8 @@ english.StartNow=Start the server now (three short steps set it up)
 german.StartNow=Den Server jetzt starten (drei kurze Schritte richten ihn ein)
 english.StillRunning=The server is still running and could not be ended. Press Quit in its window, then start this setup again.
 german.StillRunning=Der Server läuft noch und konnte nicht beendet werden. Drücken Sie in seinem Fenster auf Beenden und starten Sie dieses Setup dann noch einmal.
-english.RemoveData=Also delete the translation models and the list of your paired devices?%n%nNo keeps them for a later installation.
-german.RemoveData=Auch die Übersetzungsmodelle und die Liste Ihrer gekoppelten Geräte löschen?%n%nMit Nein bleiben sie für eine spätere Installation erhalten.
+english.RemoveData=Also delete the translation models and the list of your allowed devices?%n%nNo keeps them for a later installation.
+german.RemoveData=Auch die Übersetzungsmodelle und die Liste Ihrer erlaubten Geräte löschen?%n%nMit Nein bleiben sie für eine spätere Installation erhalten.
 
 [Tasks]
 Name: "firewall"; Description: "{cm:Firewall}"; GroupDescription: "{cm:FirewallGroup}"

@@ -9,6 +9,8 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QNetworkInterface>
+#include <algorithm>
 
 namespace qbts {
 
@@ -43,19 +45,19 @@ ServerCore::ServerCore(const Config &config, Worker *worker, QObject *parent)
         tellAll();
         emit changed();
     });
-    connect(&m_window, &qb::collab::net::PairingWindow::closed, this, [this] {
-        if (m_discovery)
-            m_discovery->setEager(false);
-        m_pairId.clear();
-        announce();
-        emit pairingWindowChanged();
-    });
-    connect(&m_window, &qb::collab::net::PairingWindow::opened, this, &ServerCore::pairingWindowChanged);
+    // (nobody answered the question in time: that is no yes)
+    connect(&m_window, &qb::collab::net::PairingWindow::closed, this, [this] { answerDevice(false); });
     m_hourly.setInterval(60000);
     connect(&m_hourly, &QTimer::timeout, this, &ServerCore::announce);
 }
 
-ServerCore::~ServerCore() { turnOff(); }
+ServerCore::~ServerCore()
+{
+    turnOff();
+    // (what is left of the connections looks into the list of the devices, which goes now)
+    for (const QPointer<TlsServer> &s : std::as_const(m_ending))
+        delete s.data();
+}
 
 bool ServerCore::ensureIdentity(QString *error)
 {
@@ -81,7 +83,10 @@ bool ServerCore::turnOn(QString *error)
         return true;
     if (!ensureIdentity(error))
         return false;
-    auto server = std::make_unique<TlsServer>(m_id, TrustPolicy::pairedOrPairing(m_peers.get(), [this] { return m_window.isOpen(); }));
+    // (every device of the network may ask; the writer answers, see startPairing())
+    TrustPolicy trust = TrustPolicy::pairedOrPairing(m_peers.get(), [] { return true; });
+    trust.pairsAgain = true;   // (a device that forgot this server)
+    auto server = std::make_unique<TlsServer>(m_id, std::move(trust));
     // (TlsServer takes a free port when the one asked for is taken; here the firewall is open for this one only)
     if (!server->listen(m_cfg.address, m_cfg.port) || (m_cfg.port && server->port() != m_cfg.port)) {
         if (error)
@@ -90,6 +95,7 @@ bool ServerCore::turnOn(QString *error)
     }
     m_server = std::move(server);
     connect(m_server.get(), &TlsServer::newLink, this, &ServerCore::onLink);
+    m_askId = QString::fromLatin1(DeviceIdentity::newDiscoveryKey().left(8).toHex());
     if (m_cfg.discovery) {
         m_discovery.reset(Discovery::createUdp(m_cfg.udp));
         m_discovery->setService(qb::collab::mdns::translationServiceName());
@@ -97,6 +103,7 @@ bool ServerCore::turnOn(QString *error)
         connect(m_discovery.get(), &Discovery::restarted, this, [this] {
             m_announcedKey.clear();   // (announced again, at the addresses there are now)
             announce();
+            tellAll();
             emit changed();
         });
         m_discovery->startAndKeep();
@@ -113,8 +120,7 @@ void ServerCore::turnOff()
     if (!m_server)
         return;
     m_hourly.stop();
-    if (m_window.isOpen())
-        m_window.close();
+    answerDevice(false);
     if (m_running.stop)
         *m_running.stop = true;
     const QList<Client> clients = std::exchange(m_clients, {});
@@ -131,6 +137,8 @@ void ServerCore::turnOff()
     // the links are the server's children: they get a moment to send their last words
     TlsServer *old = m_server.release();
     old->disconnect(this);
+    m_ending.removeAll(nullptr);
+    m_ending << old;
     QTimer::singleShot(300, old, &QObject::deleteLater);
     emit changed();
     emit devicesChanged();
@@ -180,7 +188,7 @@ bool ServerCore::removeDevice(const QByteArray &pin, QString *error)
     return true;
 }
 
-// each paired device knows the server by an id of its own, which changes every hour; an open pairing window has one more
+// each paired device knows the server by an id of its own, which changes every hour; one more is for the devices that want to ask
 void ServerCore::announce()
 {
     if (!m_discovery || !m_server || !m_discovery->running())
@@ -189,8 +197,7 @@ void ServerCore::announce()
     for (const PeerRecord &r : m_peers->peers())
         if (const QString id = r.announcedFor(hourNow()); !id.isEmpty())
             now << Discovery::Pub{id, false};
-    if (m_window.isOpen() && !m_pairId.isEmpty())
-        now << Discovery::Pub{m_pairId, true};
+    now << Discovery::Pub{m_askId, true};
     QString key;
     for (const Discovery::Pub &p : std::as_const(now))
         key += p.id + (p.pairing ? QLatin1Char('!') : QLatin1Char(' '));
@@ -200,49 +207,46 @@ void ServerCore::announce()
     m_discovery->publishSet(now, m_server->port());
 }
 
-// ---------------------------------------------------------------- pairing
+// ---------------------------------------------------------------- a new device
 
-bool ServerCore::openPairing(QString *error)
-{
-    if (!m_server && !turnOn(error))
-        return false;
-    if (!m_window.open()) {
-        if (error)
-            *error = text(QT_TRANSLATE_NOOP("qbts::ServerCore", "Pairing was opened too often. Try again in ten minutes."));
-        return false;
-    }
-    m_pairId = QString::fromLatin1(DeviceIdentity::newDiscoveryKey().left(8).toHex());
-    if (m_discovery)
-        m_discovery->setEager(true);
-    announce();
-    return true;
-}
-
-void ServerCore::closePairing() { m_window.close(); }
-bool ServerCore::isPairingOpen() { return m_window.isOpen(); }
-qint64 ServerCore::pairingRemainingMs() { return m_window.remainingMs(); }
-
-void ServerCore::confirm(bool match)
+void ServerCore::answerDevice(bool allow)
 {
     if (m_pairing)
-        m_pairing->confirm(match);
+        m_pairing->confirm(allow);
 }
 
+// A device that is not known asks whether it may use the server; the writer sees its name and says yes or no. A yes pairs the two
+// (core/collab/net/Pairing.h): from then on each knows the other's key, and the device is let in from every network it comes from.
+// The digits of that exchange, which Live Sync's writers compare, are not shown here (the writer's decision, 2026-12-24): the first
+// connection trusts the network it is made in. One question at a time, five in ten minutes, two minutes for the answer.
 void ServerCore::startPairing(TlsLink *link)
 {
+    auto refuse = [link](const QString &code) {
+        link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_REFUSED")}, {QStringLiteral("code"), code}});
+        link->close(code);
+    };
     if (m_pairing)
-        return link->close(QStringLiteral("PAIRING_BUSY"));
+        return refuse(QStringLiteral("PAIRING_BUSY"));
+    if (!m_window.open())
+        return refuse(QStringLiteral("PAIRING_LIMIT"));
+    // (a device that forgot the server and comes back proved with its key that it is the one in the list: it was allowed already)
+    const bool known = m_peers->contains(link->peer().pin);
+    const QString from = QHostAddress(link->stream()->peerAddress()).toString();
     m_pairing = new PairingSession(PairingSession::Role::Host, link, m_id, m_peers.get(), &m_window, link, m_cfg.name);
-    connect(m_pairing.data(), &PairingSession::codeReady, this,
-            [this](const QString &code) { emit pairingCode(code, m_pairing ? m_pairing->peerName() : QString()); });
+    connect(m_pairing.data(), &PairingSession::codeReady, this, [this, known, from] {
+        if (known)
+            return answerDevice(true);
+        m_asking = m_pairing ? m_pairing->peerName() : QString();
+        emit deviceAsks(m_asking, from);
+    });
     connect(m_pairing.data(), &PairingSession::finished, this, [this](bool ok, const QString &reason) {
-        if (ok)
-            m_window.close();   // (one device, one window)
+        m_window.close();
+        m_asking.clear();
         announce();
-        emit pairingFinished(ok, reason);
+        emit deviceAnswered(ok, reason);
         emit devicesChanged();
     });
-    // (the session goes with its link, or the next device would find the pairing busy)
+    // (the session goes with its link, or the next device would find the server busy)
     connect(link, &Link::closed, this, [this, session = m_pairing] {
         QTimer::singleShot(0, this, [session] { delete session.data(); });
     });
@@ -263,20 +267,7 @@ void ServerCore::onLink(TlsLink *link)
             return startPairing(link);
         if (peer.trust != PeerInfo::Trust::Paired)
             return link->close(QStringLiteral("NOT_PAIRED"));
-        // a device has one connection: a new one takes the place of one that broke without a word
-        const QList<Client> all = m_clients;
-        for (const Client &c : all)
-            if (c.pin == peer.pin && c.link)
-                c.link->close(QStringLiteral("REPLACED"));
-        Client c;
-        c.link = link;
-        c.pin = peer.pin;
-        c.name = deviceName(peer.pin);
-        m_clients.prepend(c);   // (its first question comes before the next one of a device that has many)
-        m_seen.insert(peer.pin, QDateTime::currentMSecsSinceEpoch());
         connect(link, &Link::frameReceived, this, [this, link](const Frame &f) { onFrame(link, f); });
-        emit changed();
-        emit devicesChanged();
     });
     connect(link, &Link::closed, this, [this, link] {
         if (m_running.key && m_running.link == link)
@@ -289,6 +280,27 @@ void ServerCore::onLink(TlsLink *link)
             emit devicesChanged();
         }
     });
+}
+
+// The device has said its first word on this connection. (A device tries several addresses of the server at once and keeps the
+// connection that is there first; on the others it says nothing, so they do not count.)
+ServerCore::Client *ServerCore::admit(TlsLink *link)
+{
+    const QByteArray pin = link->peer().pin;
+    // a device has one connection: a new one takes the place of one that broke without a word
+    const QList<Client> all = m_clients;
+    for (const Client &c : all)
+        if (c.pin == pin && c.link)
+            c.link->close(QStringLiteral("REPLACED"));
+    Client c;
+    c.link = link;
+    c.pin = pin;
+    c.name = deviceName(pin);
+    m_clients.prepend(c);   // (its first question comes before the next one of a device that has many)
+    m_seen.insert(pin, QDateTime::currentMSecsSinceEpoch());
+    emit changed();
+    emit devicesChanged();
+    return clientOf(link);
 }
 
 ServerCore::Client *ServerCore::clientOf(const TlsLink *link)
@@ -314,7 +326,29 @@ void ServerCore::tellState(TlsLink *link)
                     {QStringLiteral("name"), m_cfg.name},
                     {QStringLiteral("model"), m_worker->modelTitle()},
                     {QStringLiteral("prompt"), m_worker->modelPrompt()},
-                    {QStringLiteral("state"), state}});
+                    {QStringLiteral("state"), state},
+                    {QStringLiteral("port"), int(port())},
+                    {QStringLiteral("addrs"), QJsonArray::fromStringList(m_cfg.addresses ? m_cfg.addresses() : addresses())}});
+}
+
+QStringList ServerCore::addresses()
+{
+    QStringList out;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
+        const auto flags = i.flags();
+        if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning) || flags.testFlag(QNetworkInterface::IsLoopBack))
+            continue;
+        // the inner networks of virtual machines and containers: no other device reaches them
+        static const QStringList inner{QStringLiteral("vEthernet (Default Switch"), QStringLiteral("vEthernet (WSL"), QStringLiteral("vEthernet (nat"),
+                                       QStringLiteral("VMware Network Adapter"), QStringLiteral("VirtualBox")};
+        if (std::any_of(inner.begin(), inner.end(), [&i](const QString &p) { return i.humanReadableName().startsWith(p); }))
+            continue;
+        for (const QNetworkAddressEntry &e : i.addressEntries())
+            if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && wire::isLocalAddress(e.ip()))
+                out << e.ip().toString();
+    }
+    out.removeDuplicates();
+    return out;
 }
 
 void ServerCore::tellAll()
@@ -326,9 +360,6 @@ void ServerCore::tellAll()
 
 void ServerCore::onFrame(TlsLink *link, const Frame &frame)
 {
-    Client *c = clientOf(link);
-    if (!c)
-        return;
     bool ok = false;
     const QJsonObject o = frame.object(&ok);
     const QString t = o.value(QStringLiteral("t")).toString();
@@ -339,9 +370,15 @@ void ServerCore::onFrame(TlsLink *link, const Frame &frame)
             tellState(link);   // (it says the server's version; the device tells its writer)
             return link->close(QStringLiteral("PROTOCOL_VERSION"));
         }
+        if (!clientOf(link) && !admit(link))
+            return;
         m_worker->wake();
-        tellState(link);
-    } else if (t == QLatin1String("TS_ASK")) {
+        return tellState(link);
+    }
+    Client *c = clientOf(link);
+    if (!c)
+        return;
+    if (t == QLatin1String("TS_ASK")) {
         onAsk(*c, o);
     } else if (t == QLatin1String("TS_STOP")) {
         const qint64 n = o.value(QStringLiteral("n")).toInteger();

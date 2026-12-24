@@ -21,7 +21,7 @@ def server_part(folder, version, suffix, base):
     size, sums = f"{setup.stat().st_size / 1048576:.2f} MiB", base + "translation-server.sha256"
     return f"""## Quillbinder Translation Server
 
-*Optional, a program of its own, for a computer with a strong graphics card.* It translates for the Translation Helper on your weaker computers and tablets in the same network, always encrypted, and only for the devices you have paired. Install it on the strong computer; on this one you need Quillbinder alone.
+*Optional, a program of its own, for a computer with a strong graphics card.* It translates for the Translation Helper on your weaker computers and tablets in the same network, always encrypted, and only for the devices you have allowed there. Install it on the strong computer; on this one you need Quillbinder alone.
 
 [Quillbinder Translation Server for Windows (.exe)]({base}{name}) · Windows 11 · 64-bit · {size} · [Checksum]({sums})
 
