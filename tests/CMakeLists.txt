@@ -775,7 +775,8 @@ add_executable(qb_v1100z_tests v1100z_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
   ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
   ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
   ${QB_TP}/resources/translation-proofreading.qrc)
-target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${QB_TP}/third_party/quillbinder)
+# (the program's own ToolApi.h and QbAi.h, not the add-on's copies of them: the main window's headers include the same files)
+target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v1100z_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v1100z_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="test" TP_TEST_SWITCHES)
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
