@@ -29,12 +29,14 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFrame>
+#include <QGuiApplication>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyleFactory>
@@ -159,7 +161,12 @@ int main(int argc, char **argv)
     QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(":/icons"));
     QIcon::setThemeName(QStringLiteral("qbicons"));
     QIcon::setFallbackThemeName(QStringLiteral("qbicons"));
-    QApplication::setFont(QFont(QStringLiteral("Noto Sans"), 10));
+    // 10 points at 96 dots per inch, and the same number of pixels where an inch has 72 (Android): Qt gives a drop-down
+    // list never less than 14 pixels for its line, and with a text of 10 pixels it is at that size before any zoom
+    QFont font(QStringLiteral("Noto Sans"));
+    font.setPointSizeF(10 * 96.0 / QGuiApplication::primaryScreen()->logicalDotsPerInchY());
+    QApplication::setFont(font);
+    const double normal = font.pointSizeF();
     AppSettings &as = AppSettings::instance();
     as.load();
     as.theme = QStringLiteral("light");
@@ -255,7 +262,7 @@ int main(int argc, char **argv)
             auto part = [op, name] { return op->findChild<QAbstractButton *>(QLatin1String(name)); };
             const double small = part() ? sizeOf(part()) : 0;
             zoomAll(1.0);
-            check(part() && qAbs(small - 5) < 0.3 && qAbs(sizeOf(part()) - 10) < 0.3,
+            check(part() && qAbs(small - normal / 2) < 0.3 && qAbs(sizeOf(part()) - normal) < 0.3,
                   QStringLiteral("a button of Objects made at 50 % is small and grows back (%1)").arg(QLatin1String(name)),
                   QStringLiteral("%1, then %2").arg(small).arg(part() ? sizeOf(part()) : 0));
             zoomAll(0.5);
@@ -273,8 +280,8 @@ int main(int argc, char **argv)
     zoomAll(1.0);
     const int offWidth = off->width(), stripHeight = strip->height();
     wheel(panel->input()->viewport(), -5);
-    check(qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspector)), 0.5) && qAbs(sizeOf(panel->output()) - 5) < 0.1 && qAbs(sizeOf(off) - 5) < 0.1
-              && qAbs(sizeOf(panel->fixedLine()) - 5) < 0.1,
+    check(qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspector)), 0.5) && qAbs(sizeOf(panel->output()) - normal / 2) < 0.1 && qAbs(sizeOf(off) - normal / 2) < 0.1
+              && qAbs(sizeOf(panel->fixedLine()) - normal / 2) < 0.1,
           QStringLiteral("Ctrl + wheel over one field zooms the whole helper"),
           QStringLiteral("%1 %2 %3").arg(sizeOf(panel->output())).arg(sizeOf(off)).arg(sizeOf(panel->fixedLine())));
     check(off->width() <= offWidth * 2 / 3 && strip->height() <= stripHeight * 4 / 5, QStringLiteral("the strip and its button need less room then"),
