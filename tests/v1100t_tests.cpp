@@ -4,6 +4,7 @@
 //   - nothing is said to a device that is not paired, nor over a connection that is not encrypted, nor to an address of the internet
 //   - a question comes back with its answers; several devices take turns; Stop ends a question at the server too
 //   - a server that goes away or comes back, a device that is removed, a server without a model: a sentence that says so, no waiting
+//   - Quillbinder's own window for it (File > Options > Translation Helper > Set Up) and tool interface 1.7, which the helper uses
 //   - the server's window: the three steps, the symbol for off, on, working and a problem; the firewall's question and its command
 // With QB_TS_ENGINE=<libqbai.so.1> and QB_TS_MODEL=<a .gguf file> the real engine translates a sentence too (skipped without).
 #include "Autostart.h"
@@ -17,6 +18,8 @@
 
 #include "core/translation/ServerLink.h"
 #include "core/translation/Wire.h"
+#include "ui/ToolHost.h"
+#include "ui/TranslationServerDialog.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -27,6 +30,7 @@
 #include <QFile>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
 #include <QPushButton>
@@ -278,6 +282,11 @@ struct Ask {
 static void shot(QWidget *w, const QString &name)
 {
     settle(120);
+    QStringList cut;
+    for (const QLabel *l : w->findChildren<QLabel *>())
+        if (l->isVisible() && l->wordWrap() && l->height() < l->heightForWidth(l->width()))
+            cut << l->text();
+    check(cut.isEmpty(), name + QStringLiteral(": every text is whole"), cut.join(QLatin1Char('\n')));
     w->grab().save(outDir + QLatin1Char('/') + name + QStringLiteral(".png"));
 }
 
@@ -565,6 +574,106 @@ static void testFinding()
     check(d.link->info().port == s.core->port(), QStringLiteral("and the new address is kept"));
 }
 
+// ---------------------------------------------------------------- Quillbinder's window
+
+static void testDialog(bool german)
+{
+    std::printf("\n-- Quillbinder's window%s\n", german ? " (German)" : "");
+    const QString lang = german ? QStringLiteral("-de") : QString();
+    QString host;
+    quint16 port = 0;
+    if (!german) {
+        using D = TranslationServerDialog;
+        check(D::parseAddress(QStringLiteral(" 192.168.1.20 "), &host, &port) && host == QLatin1String("192.168.1.20") && port == translation::kServerPort,
+              QStringLiteral("an address without a port has the server's own"));
+        check(D::parseAddress(QStringLiteral("tower.local:1234"), &host, &port) && host == QLatin1String("tower.local") && port == 1234, QStringLiteral("a name with a port"));
+        bool none = true;
+        for (const char *t : {"", "192.168.1", "192.168.1.999", "192.168.1.20:0", "192.168.1.20:99999", "a b", "http://tower", "192.168.1.20:", "-x"})
+            none = none && !D::parseAddress(QString::fromLatin1(t), &host, &port);
+        check(none, QStringLiteral("what is no address is not taken"));
+    }
+    Server s;
+    s.core->turnOn();
+    Device d;
+    TranslationServerDialog w(d.link.get());
+    w.show();
+    auto *find = w.findChild<QGroupBox *>(QStringLiteral("tsFind")), *mine = w.findChild<QGroupBox *>(QStringLiteral("tsMine")),
+         *codeBox = w.findChild<QGroupBox *>(QStringLiteral("tsCodeBox"));
+    auto *address = w.findChild<QLineEdit *>(QStringLiteral("tsAddress"));
+    auto *go = w.findChild<QPushButton *>(QStringLiteral("tsConnect")), *match = w.findChild<QPushButton *>(QStringLiteral("tsMatch")),
+         *differ = w.findChild<QPushButton *>(QStringLiteral("tsDiffer"));
+    auto *message = w.findChild<QLabel *>(QStringLiteral("tsMessage")), *code = w.findChild<QLabel *>(QStringLiteral("tsCode")),
+         *state = w.findChild<QLabel *>(QStringLiteral("tsMineState"));
+    check(find->isVisible() && !mine->isVisible() && !codeBox->isVisible() && !go->isEnabled(), QStringLiteral("no server yet: the window offers to find one"));
+    shot(&w, QStringLiteral("dialog-1-find") + lang);
+    address->setText(QStringLiteral("127.0.0.1:%1").arg(s.core->port()));
+    check(go->isEnabled(), QStringLiteral("an address can be typed in"));
+    go->click();
+    check(waitFor([&] { return go->isEnabled(); }) && message->text().contains(QLatin1String("127.0.0.1")) && !d.link->info().isSet(),
+          QStringLiteral("the server's pairing window is shut: the message says what to look at"), message->text());
+    shot(&w, QStringLiteral("dialog-2-refused") + lang);
+    s.core->openPairing();
+    go->click();
+    check(waitFor([&] { return codeBox->isVisible() && !s.code.isEmpty(); }) && code->text() == s.code && !find->isVisible(), QStringLiteral("the digits of both sides are the same"));
+    shot(&w, QStringLiteral("dialog-3-code") + lang);
+    differ->click();
+    check(waitFor([&] { return find->isVisible(); }) && !d.link->info().isSet() && s.core->devices().isEmpty(), QStringLiteral("They Differ: nobody is paired"), message->text());
+    waitFor([&] { return s.finished == 1; });
+    s.code.clear();
+    s.core->openPairing();
+    go->click();
+    waitFor([&] { return codeBox->isVisible() && !s.code.isEmpty(); });
+    match->click();
+    check(!match->isEnabled() && !d.link->info().isSet(), QStringLiteral("Codes Match on this side alone pairs nothing"));
+    s.core->confirm(true);
+    check(waitFor([&] { return mine->isVisible() && !find->isVisible(); }) && d.link->info().name == QLatin1String("Tower"), QStringLiteral("confirmed on both: this is the server now"),
+          message->text() + QLatin1Char('/') + s.code + QLatin1Char('/') + s.reason + QStringLiteral("/%1/%2").arg(s.paired).arg(d.paired));
+    check(waitFor([&] { return state->text().contains(QLatin1String("Hy-MT3 7B")); }), QStringLiteral("and the connection is tried at once"), state->text());
+    shot(&w, QStringLiteral("dialog-4-paired") + lang);
+    w.close();
+    // opened again: it says whether the server is there
+    s.core->turnOff();
+    waitFor([&] { return !d.link->isConnected(); });
+    TranslationServerDialog again(d.link.get());
+    again.show();
+    auto *state2 = again.findChild<QLabel *>(QStringLiteral("tsMineState"));
+    check(waitFor([&] { return state2->text().contains(german ? QLatin1String("nicht erreichbar") : QLatin1String("cannot be reached")); }, 12000),
+          QStringLiteral("a server that is off: the window says so"), state2->text());
+    shot(&again, QStringLiteral("dialog-5-gone") + lang);
+    again.findChild<QPushButton *>(QStringLiteral("tsOther"))->click();
+    check(again.findChild<QGroupBox *>(QStringLiteral("tsFind"))->isVisible(), QStringLiteral("another server can be looked for"));
+}
+
+// tool interface 1.7, as the Translation Helper uses it
+static void testHost()
+{
+    std::printf("\n-- tool interface 1.7\n");
+    toolhost::Host &h = toolhost::host();
+    check(h.apiVersion() == 170, QStringLiteral("the program offers tool interface 1.7"), QString::number(h.apiVersion()));
+    check(h.translationServer().isEmpty(), QStringLiteral("no server is paired"));
+    check(h.translationServerEngine(5) == nullptr && h.translationServerEngine(4) && h.translationServerEngine(4)->version == 4, QStringLiteral("its table is version 4"));
+    Server s;
+    s.core->turnOn();
+    ServerLink &own = ServerLink::instance();
+    int changed = 0;
+    QObject::connect(&h, &toolhost::Host::translationServerChanged, &own, [&changed] { ++changed; });
+    QObject::connect(&own, &ServerLink::pairingCode, s.core.get(), [&] {
+        own.confirm(true);
+        QTimer::singleShot(100, s.core.get(), [&] { s.core->confirm(true); });
+    });
+    s.core->openPairing();
+    own.pair(QStringLiteral("127.0.0.1"), s.core->port());
+    check(waitFor([&] { return h.translationServer().value(QStringLiteral("model")).toString() == QLatin1String("Hy-MT3 7B (Tencent)"); })
+              && h.translationServer().value(QStringLiteral("name")).toString() == QLatin1String("Tower")
+              && h.translationServer().value(QStringLiteral("prompt")).toString() == QLatin1String("hy-mt") && changed > 0,
+          QStringLiteral("a paired server is told to the tools"));
+    Ask a(&own, QStringLiteral("through the interface"));
+    check(a.wait() && a.answers == QStringList{QStringLiteral("THROUGH THE INTERFACE")}, QStringLiteral("and answers them"), a.error);
+    QObject::disconnect(&h, nullptr, &own, nullptr);
+    QObject::disconnect(&own, &ServerLink::pairingCode, s.core.get(), nullptr);
+    check(own.forget() && h.translationServer().isEmpty(), QStringLiteral("forgotten again"));
+}
+
 // ---------------------------------------------------------------- the server's own parts
 
 static void testKeys()
@@ -799,6 +908,7 @@ int main(int argc, char **argv)
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QStringLiteral("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QStringLiteral("/data")).toUtf8());
+    qputenv("QB_TEST_KEYSTORE", "memory");
     QApplication app(argc, argv);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
     QApplication::setQuitOnLastWindowClosed(false);
@@ -810,19 +920,22 @@ int main(int argc, char **argv)
     testAsking();
     testTrouble();
     testFinding();
+    testDialog(false);
+    testHost();
     testKeys();
     testFirewall();
     testAutostart();
     testWindow(false);
     {
-        QTranslator t, h, q;
-        const bool ok = q.load(QStringLiteral(":/server/translations/qt_de.qm")) && h.load(QStringLiteral(":/server/translations/tp_de.qm"))
+        QTranslator t, h, q, p;
+        const bool ok = p.load(QStringLiteral(":/translations/quillbinder_de.qm")) && q.load(QStringLiteral(":/server/translations/qt_de.qm")) && h.load(QStringLiteral(":/server/translations/tp_de.qm"))
                         && t.load(QStringLiteral(":/server/translations/server_de.qm"));
         check(ok, QStringLiteral("the German texts are in the program"));
-        for (QTranslator *x : {&q, &h, &t})
+        for (QTranslator *x : {&q, &h, &t, &p})
             app.installTranslator(x);
         testWindow(true);
-        for (QTranslator *x : {&q, &h, &t})
+        testDialog(true);
+        for (QTranslator *x : {&q, &h, &t, &p})
             app.removeTranslator(x);
     }
     testReal();

@@ -51,6 +51,7 @@ public:
     ~ServerLink() override;
     // the program's own (main thread; made at the first call)
     static ServerLink &instance();
+    static void shutdownInstance();                   // closeForExit() of the program's own, when there is one
     static QString deviceKeyEntry();                  // "Translation server device key"
     void setDeviceName(const QString &name) { m_cfg.deviceName = name; }
 

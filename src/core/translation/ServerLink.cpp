@@ -222,6 +222,14 @@ void ServerLink::Ask::finish(int withStatus, const QStringList &withAnswers, con
 
 QString ServerLink::deviceKeyEntry() { return QStringLiteral("Translation server device key"); }
 
+static ServerLink *s_own = nullptr;   // (main thread)
+
+void ServerLink::shutdownInstance()
+{
+    if (s_own)
+        s_own->closeForExit();
+}
+
 ServerLink &ServerLink::instance()
 {
     static ServerLink *link = [] {
@@ -232,7 +240,8 @@ ServerLink &ServerLink::instance()
         if (QB_TEST_ENV_SET("QB_TEST_TS_MDNS_PORT"))
             c.udp.port = quint16(QB_TEST_ENV_INT("QB_TEST_TS_MDNS_PORT", nullptr));
 #endif
-        return new ServerLink(c, QCoreApplication::instance());
+        s_own = new ServerLink(c);   // (never deleted: a work thread may still be on its way out of the table's functions)
+        return s_own;
     }();
     return *link;
 }
@@ -574,19 +583,15 @@ void ServerLink::flush()
 {
     if (!m_link || !m_greeted)
         return;
-    const QString broken = m_state == state::noModel() ? fail::noModel() : m_state == state::problem() ? fail::engine() : QString();
     QList<quint64> order = m_asks.keys();
     std::sort(order.begin(), order.end());
     for (const quint64 n : std::as_const(order)) {
         const std::shared_ptr<Ask> ask = m_asks.value(n);
         if (!ask || ask->sent)
             continue;
-        if (ask->message.isEmpty()) {   // (only the connection was asked for)
+        if (ask->message.isEmpty()) {   // (only the connection was asked for; a server without a model says so to a question)
             m_asks.remove(n);
-            if (broken.isEmpty())
-                ask->finish(QBAI_OK, {}, QString());
-            else
-                ask->finish(QBAI_ERROR, {}, sentence(broken, info().name));
+            ask->finish(QBAI_OK, {}, QString());
             continue;
         }
         ask->sent = true;
@@ -674,6 +679,8 @@ void ServerLink::check()
     ask->then = [this, a = std::weak_ptr<Ask>(ask)] {
         const auto done = a.lock();
         const Info i = info();
+        if (done && done->status == QBAI_OK && (m_state == state::noModel() || m_state == state::problem()))
+            return emit checked(false, sentence(m_state == state::noModel() ? fail::noModel() : fail::engine(), i.name));
         emit checked(done && done->status == QBAI_OK,
                      done && done->status != QBAI_OK
                          ? done->error

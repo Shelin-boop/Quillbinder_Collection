@@ -90,8 +90,8 @@ void PairDialog::begin()
         return;
     }
     m_waiting = true;
-    m_text->setText(tr("<b>Now on the other device, in Quillbinder:</b> open File > Options > Translation Helper, choose your own "
-                       "translation server and press Connect. This server appears in the list there."));
+    m_text->setText(tr("<b>Now on the other device, in Quillbinder:</b> open File &gt; Options &gt; Translation Helper and press "
+                       "\"Set Up...\" under \"Translation server\". This server appears in the list there."));
     m_timer.start();
     tick();
 }

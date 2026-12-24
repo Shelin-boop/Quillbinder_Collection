@@ -103,6 +103,17 @@ public:
             m_last.insert(slot, qMakePair(model, threads));   // (STF4c) to load it again when the program freed it before a run
         }
         const QString current = m_raw->loaded(slot);
+        // 2.1: the model of the writer's own translation server takes no memory here: the program's list has nothing of it, and the
+        // slot's model of this computer is let go
+        if (model.type == QLatin1String("server")) {
+            if (!current.isEmpty() && current != model.id) {
+                message(true);
+                m_raw->unload(slot);
+                forget(current, slot);
+                message(false);
+            }
+            return m_raw->load(slot, model, threads, error);
+        }
         bool tracked;
         {
             QMutexLocker l(&m_mutex);
@@ -428,6 +439,8 @@ void TranslateTool::setHost(ToolHost *host)
     });
     if (QObject *ev = m_host->events())
         connect(ev, SIGNAL(settingsChanged()), this, SIGNAL(settingsChangedSignal()));
+    if (QObject *ev = m_host->events(); ev && hostHasServer())   // (another server, or it has another model now)
+        connect(ev, SIGNAL(translationServerChanged()), this, SLOT(showServerState()));
     migrateSettings();
     // the add-on's own icon on the menu entries and the toolbar button (tool interface 1.1); the actions exist
     // once the main window is built
@@ -709,6 +722,39 @@ QString TranslateTool::missingForChosen() const
     return QString();
 }
 
+void TranslateTool::setServerOn(bool on)
+{
+    setSetting(QStringLiteral("server"), on);
+    settingsApplied();
+}
+
+void TranslateTool::showServerState()
+{
+    for (const QPointer<Panel> &p : m_panels)
+        if (p)
+            p->updateNotice();
+}
+
+ModelFiles TranslateTool::serverModel() const
+{
+    const QJsonObject s = server();
+    ModelFiles f;
+    f.type = QStringLiteral("server");
+    f.id = QStringLiteral("server:") + s.value(QStringLiteral("model")).toString();   // (another model there: no kept sentence of the old one)
+    f.dir = s.value(QStringLiteral("name")).toString() + QLatin1Char('/') + s.value(QStringLiteral("host")).toString();
+    f.prompt = s.value(QStringLiteral("prompt")).toString();
+    if (f.prompt.isEmpty())   // (it has not told yet; every model a server offers is asked in this way)
+        f.prompt = QStringLiteral("hy-mt");
+    return f;
+}
+
+QString TranslateTool::serverTitle() const
+{
+    const QJsonObject s = server();
+    const QString name = s.value(QStringLiteral("name")).toString(), model = s.value(QStringLiteral("model")).toString();
+    return model.isEmpty() ? name : tr("%1 on %2").arg(model, name);
+}
+
 QString TranslateTool::proofreadingModel() const
 {
     const QString id = helperModel();
@@ -901,7 +947,7 @@ EngineInterface *TranslateTool::engine(QString *error)
         if (!api && why)
             *why = tr("This model needs the AI engine 1.4 or later: install it in File > Options > Translation Helper.");
         return api;
-    }));
+    }), new LanguageEngine([this](QString *) -> const qbai_api * { return hostHasServer() ? m_host->translationServerEngine(4) : nullptr; }));
     return wrapped();
 }
 

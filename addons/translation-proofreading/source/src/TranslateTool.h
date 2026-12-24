@@ -89,6 +89,15 @@ public:
     QString proofreadingModel() const;
     // 2.1: the program's AI engine is installed with the part a .gguf model needs (looked up in its folder, nothing is loaded)
     bool languageEngineInstalled() const;
+    // 2.1: the writer's own translation server (tool interface 1.7): the one this device is paired with (its name, its model; empty:
+    // none, or a program without it), and whether the translations are made there (the writer's switch, and a server is there).
+    // Proofreading and the lists of a word stay on this computer.
+    bool hostHasServer() const { return m_host && m_host->apiVersion() >= 170; }
+    QJsonObject server() const { return hostHasServer() ? m_host->translationServer() : QJsonObject(); }
+    bool serverOn() const { return hostHasServer() && setting(QStringLiteral("server"), false).toBool() && !server().isEmpty(); }
+    void setServerOn(bool on);
+    ModelFiles serverModel() const;
+    QString serverTitle() const;    // "Hy-MT3 7B (Tencent) on Tower"
     // the downloaded dictionaries, by language ("de" ...; English has none: WordNet is built in)
     QHash<QString, QString> dictionaries() const;
     QString dictionaryFile(const QString &lang) const;   // or empty when it is not downloaded
@@ -143,6 +152,9 @@ signals:
     void settingsChangedSignal();
     // 1.4: a loaded model was freed after the waiting time: the text and how long the program should show it (ms)
     void modelsUnloaded(const QString &message, int milliseconds);
+
+private slots:
+    void showServerState();
 
 private:
     void installTranslations();

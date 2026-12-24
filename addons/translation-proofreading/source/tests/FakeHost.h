@@ -24,6 +24,7 @@ class FakeEvents : public QObject
 signals:
     void projectChanged();
     void settingsChanged();
+    void translationServerChanged();
 };
 
 class FakeHost : public qb::tools::ToolHost
@@ -244,6 +245,20 @@ public:
     void addEditorButton(const QString &) override {}
     QJsonArray binder() const override { return {}; }
     qb::tools::TextDocument document(const QString &) const override { return {}; }
+    // ---- 1.7: the writer's own translation server (set `version` to 170 to use it)
+    QJsonObject server;                      // what translationServer() says
+    const qbai_api *serverTable = nullptr;
+    int serverWindows = 0;                   // showTranslationServer() calls
+    QJsonObject serverAfterWindow;           // ... and the server the writer has paired in that window
+    QJsonObject translationServer() const override { return server; }
+    void showTranslationServer(QWidget *) override
+    {
+        ++serverWindows;
+        if (!serverAfterWindow.isEmpty())
+            server = serverAfterWindow;
+        emit events_.translationServerChanged();
+    }
+    const qbai_api *translationServerEngine(int) override { return serverTable; }
     // The program's rule in a check: asks the tool to unload a model, as the program's idle timer does, and takes it off its
     // list when the tool says true.
     QElapsedTimer clock = [] { QElapsedTimer t; t.start(); return t; }();

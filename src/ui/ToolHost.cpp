@@ -16,12 +16,15 @@
 #include "core/Project.h"
 #include "core/SafeSave.h"
 #include "core/crypto/Vault.h"
+#include "core/translation/ServerLink.h"
 #include "core/Timing.h"
 #include "text/TextUtil.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiInstallPanel.h"
 #include "ui/AiModelWindow.h"
+#include "ui/LiveSyncControl.h"
 #include "ui/MainWindow.h"
+#include "ui/TranslationServerDialog.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -100,6 +103,7 @@ void Host::shutdownTools()
     // tool (its ToolModels), and the program must not end while a thread is inside the AI engine
     modelmem::ModelMemory::instance().shutdown();
     ai::Engine::instance().shutdown();
+    translation::ServerLink::shutdownInstance();   // (0.110.0: nobody waits for a server's answer any more)
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         t->shutdown();
 }
@@ -450,6 +454,38 @@ QList<QPair<QString, QString>> Host::aiDeviceChoices()
         return ai::deviceChoices(e.knownDevices());   // no engine (or it could not be loaded): none, as before
     e.prepare();
     return {qMakePair(QStringLiteral("checking"), tr("Checking ..."))};
+}
+
+// 1.7 (0.110.0): the writer's own translation server (core/translation). The program's connection to it is made with the first call.
+static translation::ServerLink &serverLink(Host *host)
+{
+    translation::ServerLink &l = translation::ServerLink::instance();
+    QObject::connect(&l, &translation::ServerLink::infoChanged, host, &Host::translationServerChanged, Qt::UniqueConnection);
+    return l;
+}
+
+QJsonObject Host::translationServer() const
+{
+    return onMainThread(const_cast<Host *>(this), "translationServer", [this] {
+        const translation::ServerLink::Info i = serverLink(const_cast<Host *>(this)).info();
+        return !i.isSet() ? QJsonObject()
+                          : QJsonObject{{QStringLiteral("name"), i.name}, {QStringLiteral("host"), i.host}, {QStringLiteral("model"), i.model}, {QStringLiteral("prompt"), i.prompt}};
+    });
+}
+
+void Host::showTranslationServer(QWidget *parent)
+{
+    translation::ServerLink &l = serverLink(this);
+    l.setDeviceName(livesync::prefDeviceName());
+    TranslationServerDialog d(&l, parent);
+    d.exec();
+}
+
+const qbai_api *Host::translationServerEngine(int version)
+{
+    if (version < 1 || version > 4)
+        return nullptr;
+    return onMainThread(this, "translationServerEngine", [this] { return serverLink(this).table(); });
 }
 
 QWidget *Host::aiPanel(const QStringList &kinds, QWidget *parent)

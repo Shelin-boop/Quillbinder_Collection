@@ -220,21 +220,22 @@ QString LanguageEngine::version() const
 bool EngineChoice::load(const QString &slot, const ModelFiles &model, int threads, QString *error)
 {
     // the slot's model of the other engine goes first: two large models never lie in the memory side by side
-    const bool language = model.type == QLatin1String("gguf");
-    (language ? m_first : m_language)->unload(slot);
-    return (language ? m_language : m_first)->load(slot, model, threads, error);
+    EngineInterface *e = model.type == QLatin1String("gguf") ? m_language : model.type == QLatin1String("server") ? m_server : m_first;
+    for (EngineInterface *other : {m_first, m_language, m_server})
+        if (other != e)
+            other->unload(slot);
+    return e->load(slot, model, threads, error);
 }
 
 void EngineChoice::unload(const QString &slot)
 {
-    m_language->unload(slot);
-    m_first->unload(slot);
+    for (EngineInterface *e : {m_language, m_server, m_first})
+        e->unload(slot);
 }
 
 QString EngineChoice::loaded(const QString &slot) const
 {
-    const QString id = m_language->loaded(slot);
-    return id.isEmpty() ? m_first->loaded(slot) : id;
+    return of(slot)->loaded(slot);
 }
 
 } // namespace tp

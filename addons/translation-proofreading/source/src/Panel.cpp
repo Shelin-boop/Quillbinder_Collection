@@ -10,6 +10,7 @@
 #include <QFontMetrics>
 #include <QGridLayout>
 #include <QGuiApplication>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -330,6 +331,7 @@ Panel::Panel(TranslateTool *tool, Place place, QWidget *parent)
     nl->addWidget(m_noticeButton);
     connect(m_noticeButton, &QPushButton::clicked, m_tool, &TranslateTool::showOptions);
     m_notice->setVisible(false);
+    buildServerStrip();
 
     m_pause.setSingleShot(true);
     m_pause.setInterval(typingPause());
@@ -373,6 +375,28 @@ Panel::Panel(TranslateTool *tool, Place place, QWidget *parent)
 }
 
 Panel::~Panel() = default;
+
+// 2.1: always seen while the text leaves this computer, although it goes to the writer's own: its own colors in every theme
+void Panel::buildServerStrip()
+{
+    m_server = new QFrame(this);
+    m_server->setObjectName(QStringLiteral("tpServer"));
+    m_server->setStyleSheet(QStringLiteral("QFrame#tpServer { background: #d6e8fb; border: 1px solid #2f6fb0; border-radius: 4px; }"
+                                           "QFrame#tpServer QLabel { color: #0d2a45; background: transparent; }"));
+    auto *h = new QHBoxLayout(m_server);
+    h->setContentsMargins(6, 3, 6, 3);
+    m_serverText = new QLabel(m_server);
+    m_serverText->setObjectName(QStringLiteral("tpServerText"));
+    m_serverText->setTextFormat(Qt::PlainText);
+    m_serverText->setWordWrap(true);
+    h->addWidget(m_serverText, 1);
+    auto *off = new QPushButton(tr("Turn Off"), m_server);
+    off->setObjectName(QStringLiteral("tpServerOff"));
+    off->setToolTip(tr("Translates on this computer again. The server is switched on in File > Options > Translation Helper."));
+    connect(off, &QPushButton::clicked, this, [this] { m_tool->setServerOn(false); });
+    h->addWidget(off);
+    m_server->setVisible(false);
+}
 
 QWidget *Panel::buildSettingsPane()
 {
@@ -518,6 +542,7 @@ void Panel::buildInspectorLayout()
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(4, 4, 4, 4);
     l->addWidget(m_fixed);
+    l->addWidget(m_server);
     l->addWidget(m_notice);
     m_split = new QSplitter(Qt::Vertical, this);
     m_split->setObjectName(QStringLiteral("tpSplitter"));
@@ -539,6 +564,7 @@ void Panel::buildWindowLayout()
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(4, 4, 4, 4);
     l->addWidget(m_fixed);
+    l->addWidget(m_server);
     l->addWidget(m_notice);
     m_split = new QSplitter(Qt::Vertical, this);
     m_split->setObjectName(QStringLiteral("tpSplitter"));
@@ -866,8 +892,10 @@ bool Panel::buildRequest(Request *r, QString *problem)
     r->threads = m_tool->threads();
     QString word;
     const bool single = isSingleWord(text.trimmed(), &word);
-    const QString modelId = m_tool->helperModel();
-    if (modelId.isEmpty()) {
+    // 2.1: the writer's own translation server: its model translates, this computer's (if there is one) proofreads
+    const bool server = m_tool->serverOn();
+    const QString modelId = server ? QString() : m_tool->helperModel();
+    if (modelId.isEmpty() && !server) {
         if (!single) {
             *problem = m_tool->missingForChosen();
             return false;
@@ -884,7 +912,7 @@ bool Panel::buildRequest(Request *r, QString *problem)
         return true;
     }
     // never a model the computer has no room for (it would make the system swap or stop programs)
-    const QString memory = m_tool->loadProblem(slotName(), modelId);
+    const QString memory = server ? QString() : m_tool->loadProblem(slotName(), modelId);
     if (!memory.isEmpty()) {
         if (!single) {
             *problem = memory;
@@ -893,8 +921,10 @@ bool Panel::buildRequest(Request *r, QString *problem)
         return true;
     }
     r->engine = engine;
-    r->model = m_tool->store()->files(modelId);
-    if (const CatalogModel *c = m_tool->store()->model(modelId))
+    r->model = server ? m_tool->serverModel() : m_tool->store()->files(modelId);
+    if (server)
+        r->modelTitle = m_tool->serverTitle();
+    else if (const CatalogModel *c = m_tool->store()->model(modelId))
         r->modelTitle = c->title;
     // 2.1: a model that only translates (Hy-MT3) has another one beside it for a text that is proofread
     const QString proof = m_tool->proofreadingModel();
@@ -1649,13 +1679,21 @@ void Panel::moveToInspector()
 
 void Panel::updateNotice()
 {
+    const bool server = m_tool->serverOn();
+    if (server) {
+        const QString name = m_tool->server().value(QStringLiteral("name")).toString();
+        m_serverText->setText(tr("Translated on %1, your own server").arg(name));
+        m_serverText->setToolTip(tr("%1. Your text, with Context also the text around it, goes to that computer over an encrypted connection and is "
+                                    "kept nowhere there. Proofreading stays on this computer.").arg(m_tool->serverTitle()));
+    }
+    m_server->setVisible(server);
     QStringList missing;
-    const QString model = m_tool->missingForChosen();
+    const QString model = server ? QString() : m_tool->missingForChosen();   // (the server has the model)
     if (!model.isEmpty())
         missing << model;
     // (only a model that is told the text around takes it: Hy-MT3)
     const CatalogModel *now = m_tool->store()->model(m_tool->helperModel());
-    m_contextBox->setEnabled(now && now->prompt == QLatin1String("hy-mt"));
+    m_contextBox->setEnabled(server || (now && now->prompt == QLatin1String("hy-mt")));
     m_noticeText->setText(missing.join(QLatin1Char(' ')));
     m_notice->setVisible(!missing.isEmpty());
 }

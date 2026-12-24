@@ -23,7 +23,8 @@ struct ModelFiles {
     QString id;             // catalog id, "coedit-large"
     QString dir;
     QString type;           // "seq2seq" (CoEdIT, OPUS-MT: text in, text out), "chat" (1.1: Qwen, told what to do) or
-                            // "gguf" (2.1: Hy-MT3, run by the program's AI engine)
+                            // "gguf" (2.1: Hy-MT3, run by the program's AI engine) or
+                            // "server" (2.1: the model of the writer's own translation server; dir names the server, no file)
     QString tokenizer;      // "t5" (one SentencePiece file), "marian" (one for each side) or "bpe" (tokenizer.json)
     QString spm;            // t5: the file name in dir; bpe: the tokenizer.json
     QString spmSource;      // marian

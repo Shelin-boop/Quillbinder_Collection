@@ -395,7 +395,8 @@ static void theEngine(const qbai_api *api)
 
     section("both engines as one");
     LockingEngine qwen;
-    EngineChoice both(&qwen, &e);
+    LanguageEngine server([](QString *) { return nullptr; });   // (the writer's own server: none here; suite v1100t)
+    EngineChoice both(&qwen, &e, &server);
     ModelFiles chat;
     chat.id = QStringLiteral("qwen3-1.7b");
     chat.type = QStringLiteral("chat");
@@ -441,7 +442,8 @@ static void thePanel(const qbai_api *api)
     LockingEngine qwen;
     qwen.answerFor = [](const QString &, const QString &, const QString &text) { return QString(text).replace(QLatin1String("Their was"), QLatin1String("There was")); };
     LanguageEngine language([&host](QString *) { return host.aiEngine(4); });
-    EngineChoice both(&qwen, &language);
+    LanguageEngine server([](QString *) { return nullptr; });
+    EngineChoice both(&qwen, &language, &server);
     TranslateTool tool;
     tool.setHost(&host);
     tool.setEngineForTest(&both);
